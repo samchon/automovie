@@ -88,14 +88,12 @@ export function statementRequirements(
         else add((asked) => statementFaults(props, number, wanted, asked), whole, kept, { target: 0 });
         break;
       }
-      if (pace.type !== "even") {
-        open(`A coordinate at a stated rate is compared only at an even pace, and this one is "${pace.type}".`);
-        break;
-      }
       const walk: StatementWalk = new StatementWalk(one);
       walk.window();
       const { least: rate }: IMeasureBounds = walkBounds(walk, schedule.seconds, { least: course.rate });
-      const even: IAutoMovieMotionInterval = { start: whole.start + pace.ramp, end: whole.end - pace.ramp };
+      // A rate has no end to come to, so no pace changes it but the ramps of an even one.
+      const ramp: number = pace.type === "even" ? pace.ramp : 0;
+      const even: IAutoMovieMotionInterval = { start: whole.start + ramp, end: whole.end - ramp };
       if (even.start <= even.end) exact((asked) => coordinateFaults(props, number, { least: rate, most: rate }, 1, null, asked), even);
       break;
     }
@@ -109,8 +107,15 @@ export function statementRequirements(
       }
       break;
     case "lock":
-      if (statement.while !== undefined) open("When the condition of this lock is true is not told, so its values are not compared.");
-      else exact((asked) => lockFaults(props, number, whole.start, statement.coordinates.length, asked), whole, [at(whole.start)]);
+      if (statement.while !== undefined && props.opened === undefined) {
+        open("When the condition of this lock is true is not told, so its values are not compared.");
+        break;
+      }
+      for (const { start, end } of statement.while === undefined ? [whole] : props.opened!.flatMap((one) => (one.statement === number ? [one.interval] : []))) {
+        const held: IAutoMovieMotionInterval = { start: Math.max(whole.start, start), end: Math.min(whole.end, end) };
+        if (held.start <= held.end)
+          exact((asked) => lockFaults(props, number, held.start, statement.coordinates.length, asked), held, [at(held.start)]);
+      }
       break;
     // None of these asks for a place, a value or a rate of the movement. A condition is judged and an instant is timed.
     case "base":

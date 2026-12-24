@@ -47,6 +47,7 @@ export function checkMovement(
     tracks,
     forces,
     loose: simulatedIn(timed),
+    opened: [...timed.opened].flatMap(([statement, times]) => times.map((interval) => ({ statement, interval }))),
     interval: { start: schedule.seconds[timed.begin]!, end: schedule.seconds[1]! },
     last,
   });

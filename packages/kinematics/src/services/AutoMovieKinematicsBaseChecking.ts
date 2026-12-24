@@ -73,13 +73,20 @@ export namespace AutoMovieKinematicsBaseChecking {
      */
     readonly loose?: readonly ILoose[];
 
+    /**
+     * The seconds in which each lock with a condition holds. One without an entry holds in none.
+     * Absent, nobody knows them, and every such lock stays untested.
+     */
+    readonly opened?: readonly IOpened[];
+
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
 
     /**
      * The last look, or `null` for the first one. What reads nothing that moved since
      * then keeps its answer, so the result is the same as with `null`. The staging, the
-     * schedule, the reads, what is loose and the seconds that are looked at have to be those of that look.
+     * schedule, the reads, what is loose, the seconds of the locks and those that are looked at have to be
+     * those of that look.
      */
     readonly last: ILast | null;
   }
@@ -100,6 +107,15 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** The forces and moments other than weight. An empty list says that nothing pushes. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+  }
+
+  /** When a lock with a condition holds. */
+  export interface IOpened {
+    /** Number of the lock. */
+    readonly statement: number;
+
+    /** Seconds in which its condition is met. They may reach beyond the lock. */
+    readonly interval: IAutoMovieMotionInterval;
   }
 
   /** What moves by itself over one phase. */
@@ -269,9 +285,6 @@ export namespace AutoMovieKinematicsBaseChecking {
    * that read them.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    // @todo Test the coordinate at a stated rate under a pace that is not even, and a lock with
-    // a condition. Nobody gives that pace or the times of that condition as curves, so both are
-    // named as untested.
     return checkMovement(props);
   }
 }

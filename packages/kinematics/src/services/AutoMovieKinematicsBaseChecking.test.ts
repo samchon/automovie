@@ -397,6 +397,9 @@ interface IStood {
 
   /** The bodies whose root a simulation moves, and the ids of the relations whose force it finds, in every phase. */
   readonly loose?: { readonly bodies: readonly number[]; readonly relations: readonly string[] };
+
+  /** The seconds in which the locks with a condition hold, by the id of the lock. */
+  readonly opened?: Readonly<Record<string, readonly IAutoMovieMotionInterval[]>>;
 }
 
 function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
@@ -436,7 +439,7 @@ interface IStand extends IChecked, Pick<IProps, "staging"> {
 }
 
 /** Stand a rack on the ground for 60 seconds and check it. */
-function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, loose }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, loose, opened }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
@@ -486,7 +489,10 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
       loose: schedule.phases.map((_, phase) => ({ phase, bodies: Int32Array.from(loose.bodies), relations: Int32Array.from(loose.relations, numberOf) })),
     }),
   };
-  const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ staging, schedule, reads, clearances: [], interval, last, ...asked }));
+  const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+    staging, schedule, reads, clearances: [], interval, last, ...asked,
+    ...(opened === undefined ? {} : { opened: Object.entries(opened).flatMap(([id, times]) => times.map((time) => ({ statement: numberOf(id), interval: time }))) }),
+  }));
   return { ...checked, staging, look: { ...asked, checked } };
 }
 
@@ -800,20 +806,36 @@ describe("What is asked between two frames", (): void => {
     assert.deepEqual([before.interval.start, behind.interval.end], [21, 29]);
     near(before.interval.end, passesSpeed(0.0051), 1e-6);
     near(behind.interval.start, passesSpeed(0.0049), 1e-6);
-    const keyed = turns({ type: "keyed" });
-    assert.deepEqual([keyed.violations.length, keyed.holds.length, keyed.untested.length], [0, 0, 1]);
+    // A rate has no end to come to, so every other pace asks for it over the whole time.
+    for (const pace of [{ type: "keyed" }, { type: "eased" }, { type: "fastest" }, { type: "damped", frequency: 1 }, { type: "even", ramp: 0 }] as const) {
+      const { violations: [early, late, ...more], untested } = turns(pace);
+      assert.ok(early !== undefined && late !== undefined && more.length === 0 && untested.length === 0);
+      assert.deepEqual([early.interval.start, late.interval.end], [20, 30]);
+      near(early.interval.end, passesSpeed(0.0051), 1e-6);
+      near(late.interval.start, passesSpeed(0.0049), 1e-6);
+    }
   });
 
   test("a lock keeps the value of its begin", (): void => {
-    const lock = (more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}): IOwn =>
-      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more });
+    const lock = (more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}, opened?: readonly IAutoMovieMotionInterval[]): IOwn =>
+      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more }, opened === undefined ? {} : { opened: { stays: opened } });
     const { violations: [found, ...others] } = lock();
     assert.ok(found !== undefined && others.length === 0);
     near(found.worst, 30, 1e-6);
     near(found.remains.value, 0.4 / 9, 1e-9);
     near(found.interval.start, passes(0.4 * (8 / 9) + 0.005), 1e-6);
-    const some = lock({ while: { type: "within", measure: { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } }, within: { least: 0 } } });
+    const met = { while: { type: "within", measure: { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } }, within: { least: 0 } } } as const;
+    const some = lock(met);
     assert.deepEqual([some.violations.length, some.untested.length], [0, 1]);
+    // One whose condition is never met holds nothing. Each time in which it is met keeps the value of its own begin.
+    const never = lock(met, []);
+    assert.deepEqual([never.violations.length, never.holds.length, never.untested.length], [0, 0, 0]);
+    const whole = lock(met, [{ start: 20, end: Infinity }]);
+    assert.deepEqual(whole.violations.map(({ worst, interval, remains }) => [worst, interval, remains.value]), [[found.worst, found.interval, found.remains.value]]);
+    const parts = lock(met, [{ start: 0, end: 21 }, { start: 30, end: 40 }]);
+    assert.equal(parts.untested.length, 0);
+    assert.ok(parts.violations.length > 0 && parts.violations.every(({ interval }) => interval.end <= 21 || interval.start > 30));
+    near(parts.violations.at(-1)!.remains.value, -0.4 / 9, 1e-9);
   });
 
   test("a frame that leaves its way, or that an addition did not move, is found", (): void => {
