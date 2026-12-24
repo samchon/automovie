@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { prepareLeafFlutter } from "../leaf-flutter/prepareLeafFlutter";
+import { prepareWindBend } from "../wind-bend/prepareWindBend";
 import { isMesh } from "../three-kinds/isMesh";
 
 /**
@@ -76,7 +76,7 @@ export function mountModelLeaves(props: {
     });
   }
   try {
-    const turned: IAutoMovieRenderLeavesObject = prepareLeafFlutter({
+    const turned: IAutoMovieRenderLeavesObject = prepareWindBend({
       wind: props.wind,
       leaves: kinds.map(
         ([mesh, beam]: [THREE.Mesh, IAutoMovieMotionBranch]) => ({ mesh, beam }),

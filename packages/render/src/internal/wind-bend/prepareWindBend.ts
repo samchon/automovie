@@ -6,7 +6,6 @@ import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoM
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
-
 import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
@@ -18,9 +17,8 @@ import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformat
 import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { ILeafBlades } from "./ILeafBlades";
-import type { ILeafFlutter } from "./ILeafFlutter";
-import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
-import { createLeafFlutterDeformation } from "./createLeafFlutterDeformation";
+import type { IWindBend } from "./IWindBend";
+import { createWindBendDeformation } from "./createWindBendDeformation";
 import { readLeafBlades } from "./readLeafBlades";
 
 /**
@@ -43,14 +41,13 @@ import { readLeafBlades } from "./readLeafBlades";
  * at rest do not hold it.
  *
  * Leaves stand still, and their mesh names why, when a leaf has no base and tip,
- * and when the wind or the beam is refused. A wind of more gusts than the shader
- * sums keeps those that turn a leaf most.
+ * and when the wind or the beam is refused.
  */
-export function prepareLeafFlutter(
+export function prepareWindBend(
   props: IAutoMovieRenderPrepareLeavesProps,
 ): IAutoMovieRenderLeavesObject {
   const undo: Array<() => void> = [];
-  const bound: [ILeafFlutter, readonly AutoMoviePhysicsWind.IGust[]][] = [];
+  const bound: [IWindBend, readonly AutoMoviePhysicsWind.IGust[]][] = [];
   function release(): void {
     for (const step of undo.splice(0).reverse()) step();
   }
@@ -63,7 +60,7 @@ export function prepareLeafFlutter(
           message: `The leaves "${mesh.name}" stand still in the wind, because ${reason}.`,
         });
       }
-      for (const code of [STILL, GUSTS]) clearDrawFaults(mesh, code);
+      clearDrawFaults(mesh, STILL);
       const others: readonly IVertexDeformation[] = readVertexDeformations(mesh);
       const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
         AutoMoviePhysicsWind.leaves(beam, props.wind);
@@ -79,29 +76,18 @@ export function prepareLeafFlutter(
         stand(blades);
         continue;
       }
-      const harmonics: readonly AutoMoviePhysicsWind.IGust[] = leaves.harmonics.length <= LEAF_FLUTTER_GUSTS
-        ? leaves.harmonics
-        : [...leaves.harmonics].sort((a, b): number => Math.abs(b.gain) - Math.abs(a.gain)).slice(
-            0,
-            LEAF_FLUTTER_GUSTS,
-          );
-      if (harmonics !== leaves.harmonics) setDrawFault(mesh, {
-        code: GUSTS,
-        category: "warning",
-        message: `The leaves "${mesh.name}" turn in the ${LEAF_FLUTTER_GUSTS} strongest of ${leaves.harmonics.length} gusts, which is as many as their shader sums.`,
-      });
-      undo.push((): void => clearDrawFaults(mesh, GUSTS));
+      const { harmonics } = leaves;
       geometry.setAttribute(
-        "automovieLeafBase",
+        "automovieBendBase",
         new THREE.BufferAttribute(blades.base, 3),
       );
       geometry.setAttribute(
-        "automovieLeafTip",
+        "automovieBendTip",
         new THREE.BufferAttribute(blades.tip, 3),
       );
       undo.push((): void => {
-        geometry.deleteAttribute("automovieLeafBase");
-        geometry.deleteAttribute("automovieLeafTip");
+        geometry.deleteAttribute("automovieBendBase");
+        geometry.deleteAttribute("automovieBendTip");
       });
 
       updateWorldPlacement(mesh);
@@ -110,34 +96,30 @@ export function prepareLeafFlutter(
       const peak: number = (leaves.peak(top) * Math.PI) / 180;
       const reach: number = 2 * Math.sin(peak / 2) * blades.reach * maxSpread;
 
-      const flutter: ILeafFlutter = {
+      const bend: IWindBend = {
         uniforms: {
-          automovieLeafMean: { value: vector(leaves.mean) },
-          automovieLeafDirection: { value: vector(leaves.direction) },
-          automovieLeafShear: {
+          automovieBendMean: { value: vector(leaves.mean) },
+          automovieBendDirection: { value: vector(leaves.direction) },
+          automovieBendShear: {
             value: new THREE.Vector2(
               leaves.shear?.height ?? 1,
               leaves.shear?.exponent ?? 0,
             ),
           },
-          automovieLeafSlope: { value: leaves.slope },
-          automovieLeafLength: { value: beam.length },
-          automovieLeafGusts: {
-            value: Array.from(
-              { length: LEAF_FLUTTER_GUSTS },
-              (_: unknown, i: number): THREE.Vector3 => {
-                const gust: AutoMoviePhysicsWind.IGust | undefined = harmonics[i];
-                return new THREE.Vector3(
-                  gust?.gain ?? 0,
-                  gust?.wavenumber ?? 0,
-                  gust?.phase ?? 0,
-                );
-              },
-            ),
+          automovieBendSlope: { value: leaves.slope },
+          automovieBendLength: { value: beam.length },
+          automovieBendGusts: {
+            // A shader has no empty array, so a steady wind has one gust of no gain.
+            value: harmonics.length === 0
+              ? [new THREE.Vector3()]
+              : harmonics.map(
+                  ({ gain, wavenumber, phase }: AutoMoviePhysicsWind.IGust): THREE.Vector3 =>
+                    new THREE.Vector3(gain, wavenumber, phase),
+                ),
           },
         },
       };
-      bound.push([flutter, harmonics]);
+      bound.push([bend, harmonics]);
 
       // Grow the rest bounds by the reach, so culling never cuts a turned leaf.
       const box: THREE.Box3 = geometry.boundingBox!.clone();
@@ -171,7 +153,7 @@ export function prepareLeafFlutter(
       const own: THREE.Material | THREE.Material[] = mesh.material;
       const copies: THREE.Material[] = [];
       const deformation: IPlacedDeformation =
-        createLeafFlutterDeformation(flutter);
+        createWindBendDeformation(bend);
       const copy = (source: THREE.Material): THREE.Material => {
         const made: THREE.Material = copyRenderMaterial(source);
         copies.push(made);
@@ -210,7 +192,7 @@ export function prepareLeafFlutter(
         ): void => {
           // Reduce in double precision, so a long shot keeps the phase a float holds.
           const advanced: number = (phase - rate * seconds) % TURN;
-          uniforms.automovieLeafGusts.value[i]!.z = advanced < 0 ? advanced + TURN : advanced;
+          uniforms.automovieBendGusts.value[i]!.z = advanced < 0 ? advanced + TURN : advanced;
         });
     },
     dispose: release,
@@ -218,7 +200,6 @@ export function prepareLeafFlutter(
 }
 
 const STILL: string = "leaves-still";
-const GUSTS: string = "leaves-gusts";
 
 /** Measure highest world Y and maximum scale anisotropy across all placements. */
 function measurePlacements(

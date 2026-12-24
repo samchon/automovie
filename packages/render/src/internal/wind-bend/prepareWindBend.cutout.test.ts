@@ -15,7 +15,7 @@ import { bindShadowMask } from "../environment-lighting/bindShadowMask";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
-import { LEAF_FLUTTER_POSITION } from "./LEAF_FLUTTER_POSITION";
+import { WIND_BEND_POSITION } from "./WIND_BEND_POSITION";
 
 test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (): void => {
   // Two texels straddle the half-coverage edge, as the hair card's test draws.
@@ -45,7 +45,7 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
     assert.equal(colour.side, THREE.DoubleSide);
     assert.deepEqual(
       readMaterialShaderPatches(colour).map(({ key }) => key),
-      ["automovie-leaf-flutter"],
+      ["automovie-wind-bend-16"],
     );
 
     const renderer: THREE.WebGLRenderer = {
@@ -64,14 +64,14 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
       );
       assert.equal(shadow.map, map);
       assert.equal(shadow.alphaTest, 0.5);
-      assert.match(shadow.customProgramCacheKey(), /automovie-leaf-flutter.*::shadow-mask$/u);
+      assert.match(shadow.customProgramCacheKey(), /automovie-wind-bend.*::shadow-mask$/u);
       const shader: THREE.WebGLProgramParametersWithUniforms = {
         vertexShader: base.vertexShader,
         fragmentShader: base.fragmentShader,
         uniforms: {},
       } as unknown as THREE.WebGLProgramParametersWithUniforms;
       shadow.onBeforeCompile(shader, renderer);
-      assert.ok(shader.vertexShader.includes(LEAF_FLUTTER_POSITION));
+      assert.ok(shader.vertexShader.includes(WIND_BEND_POSITION));
       assert.ok(shader.fragmentShader.includes("#include <color_pars_fragment>"));
       // A cut card is solid where it is drawn.
       assert.equal(shader.uniforms.automovieShadowPassing?.value, -1);
@@ -84,7 +84,7 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
     assert.equal(guide.side, THREE.DoubleSide);
     assert.deepEqual(
       readMaterialShaderPatches(guide).map(({ key }) => key).sort(),
-      ["automovie-leaf-flutter", "automovie-palette-mask"],
+      ["automovie-wind-bend-16", "automovie-palette-mask"],
     );
 
     leaves.dispose();

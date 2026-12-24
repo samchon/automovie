@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-import type { ILeafFlutter } from "./ILeafFlutter";
+import type { IWindBend } from "./IWindBend";
 
 /**
- * The program's own turn of one vertex, on the CPU: `LEAF_FLUTTER_PARS` and
- * `LEAF_FLUTTER_POSITION` line by line, in double precision.
+ * The program's own turn of one vertex, on the CPU: `writeWindBendPars` and
+ * `WIND_BEND_POSITION` line by line, in double precision.
  *
  * @param place The placement, model matrix times instance matrix.
  * @param base The vertex's leaf base, geometry units.
@@ -13,7 +13,7 @@ import type { ILeafFlutter } from "./ILeafFlutter";
  * @returns The vertex turned, geometry units, and the leaf's turn, degrees.
  */
 export function turnLeafPoint(
-  { uniforms }: ILeafFlutter,
+  { uniforms }: IWindBend,
   place: THREE.Matrix4,
   base: THREE.Vector3,
   tip: THREE.Vector3,
@@ -23,23 +23,23 @@ export function turnLeafPoint(
   const d: THREE.Vector3 = tip.clone().applyMatrix4(place).sub(b).normalize();
   const middle: THREE.Vector3 = b
     .clone()
-    .addScaledVector(d, 0.5 * uniforms.automovieLeafLength.value);
-  const shear: THREE.Vector2 = uniforms.automovieLeafShear.value;
+    .addScaledVector(d, 0.5 * uniforms.automovieBendLength.value);
+  const shear: THREE.Vector2 = uniforms.automovieBendShear.value;
   const scale: number =
     shear.y === 0 ? 1 : (Math.max(middle.y, 0) / shear.x) ** shear.y;
-  const mean: THREE.Vector3 = uniforms.automovieLeafMean.value;
+  const mean: THREE.Vector3 = uniforms.automovieBendMean.value;
   const across: THREE.Vector3 = mean
     .clone()
     .addScaledVector(d, -d.dot(mean))
     .multiplyScalar(scale);
   const load: number = across.lengthSq();
   if (load === 0) return { point: point.clone(), angle: 0 };
-  const along: number = uniforms.automovieLeafDirection.value.dot(middle);
+  const along: number = uniforms.automovieBendDirection.value.dot(middle);
   let factor: number = 1;
-  for (const gust of uniforms.automovieLeafGusts.value)
+  for (const gust of uniforms.automovieBendGusts.value)
     factor += gust.x * Math.cos(gust.z + gust.y * along);
   const angle: number = Math.atan(
-    uniforms.automovieLeafSlope.value * load * factor,
+    uniforms.automovieBendSlope.value * load * factor,
   );
   const axis: THREE.Vector3 = d.clone().cross(across).normalize();
   const world: THREE.Vector3 = point.clone().applyMatrix4(place).sub(b);

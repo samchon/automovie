@@ -1,7 +1,6 @@
-import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
-
 /**
- * The leaf's declarations: the wind's numbers from `AutoMoviePhysicsWind.leaves`,
+ * Write the declarations of a bend that sums `gusts` harmonics, at least one:
+ * the wind's numbers from `AutoMoviePhysicsWind.leaves`,
  * each leaf's base and tip, and the turn about the base in world space.
  *
  * The turn is `atan(slope * p)` about `d × across`, `d` the unit way from base to
@@ -15,17 +14,18 @@ import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
  * its bones in a skin. So the leaves of a tree that bends turn as those of a rigid
  * one. Four texels for each of four bones is what a skinned leaf costs more.
  */
-export const LEAF_FLUTTER_PARS: string = `
-uniform vec3 automovieLeafMean;
-uniform vec3 automovieLeafDirection;
-uniform vec2 automovieLeafShear;
-uniform float automovieLeafSlope;
-uniform float automovieLeafLength;
-uniform vec3 automovieLeafGusts[${LEAF_FLUTTER_GUSTS}];
-attribute vec3 automovieLeafBase;
-attribute vec3 automovieLeafTip;
+export function writeWindBendPars(gusts: number): string {
+  return `
+uniform vec3 automovieBendMean;
+uniform vec3 automovieBendDirection;
+uniform vec2 automovieBendShear;
+uniform float automovieBendSlope;
+uniform float automovieBendLength;
+uniform vec3 automovieBendGusts[${gusts}];
+attribute vec3 automovieBendBase;
+attribute vec3 automovieBendTip;
 
-mat4 automovieLeafPlace() {
+mat4 automovieBendPlace() {
   mat4 place = modelMatrix;
   #ifdef USE_BATCHING
     place *= getBatchingMatrix(getIndirectIndex(gl_DrawID));
@@ -43,22 +43,22 @@ mat4 automovieLeafPlace() {
   return place;
 }
 
-mat3 automovieLeafTurn(const in mat4 place, out vec3 base) {
-  base = (place * vec4(automovieLeafBase, 1.0)).xyz;
-  vec3 d = normalize((place * vec4(automovieLeafTip, 1.0)).xyz - base);
-  vec3 middle = base + d * (0.5 * automovieLeafLength);
-  float scale = automovieLeafShear.y == 0.0
+mat3 automovieBendTurn(const in mat4 place, out vec3 base) {
+  base = (place * vec4(automovieBendBase, 1.0)).xyz;
+  vec3 d = normalize((place * vec4(automovieBendTip, 1.0)).xyz - base);
+  vec3 middle = base + d * (0.5 * automovieBendLength);
+  float scale = automovieBendShear.y == 0.0
     ? 1.0
-    : pow(max(middle.y, 0.0) / automovieLeafShear.x, automovieLeafShear.y);
-  vec3 across = scale * (automovieLeafMean - d * dot(d, automovieLeafMean));
+    : pow(max(middle.y, 0.0) / automovieBendShear.x, automovieBendShear.y);
+  vec3 across = scale * (automovieBendMean - d * dot(d, automovieBendMean));
   float load = dot(across, across);
   if (load == 0.0) return mat3(1.0);
-  float along = dot(automovieLeafDirection, middle);
+  float along = dot(automovieBendDirection, middle);
   float factor = 1.0;
-  for (int i = 0; i < ${LEAF_FLUTTER_GUSTS}; ++i)
-    factor += automovieLeafGusts[i].x *
-      cos(automovieLeafGusts[i].z + automovieLeafGusts[i].y * along);
-  float slope = automovieLeafSlope * load * factor;
+  for (int i = 0; i < ${gusts}; ++i)
+    factor += automovieBendGusts[i].x *
+      cos(automovieBendGusts[i].z + automovieBendGusts[i].y * along);
+  float slope = automovieBendSlope * load * factor;
   float c = inversesqrt(1.0 + slope * slope);
   float s = slope * c;
   vec3 k = normalize(cross(d, across));
@@ -66,3 +66,4 @@ mat3 automovieLeafTurn(const in mat4 place, out vec3 base) {
   return mat3(1.0) + s * K + (1.0 - c) * (K * K);
 }
 `;
+}

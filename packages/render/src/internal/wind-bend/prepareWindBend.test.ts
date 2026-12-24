@@ -16,14 +16,14 @@ import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformatio
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { createPlacedDeformation } from "../vertex-deformation/createPlacedDeformation";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
-import type { ILeafFlutter } from "./ILeafFlutter";
-import { LEAF_FLUTTER_POSITION } from "./LEAF_FLUTTER_POSITION";
+import type { IWindBend } from "./IWindBend";
+import { WIND_BEND_POSITION } from "./WIND_BEND_POSITION";
 import { turnLeafPoint } from "./turnLeafPoint";
 
 describe("AutoMovieRenderLeaves.prepare", () => {
   it("turns each leaf by its stem's tip turn and keeps its stem in place", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = flutterOf(mesh);
+    const bend: IWindBend = bendOf(mesh);
     const field = AutoMoviePhysicsWind.prepare(GUSTY);
     assert.ok(field.success);
     for (const t of [0, 1, 1.1, 7.25]) {
@@ -38,10 +38,10 @@ describe("AutoMovieRenderLeaves.prepare", () => {
           .normalize();
         const sway = AutoMoviePhysicsWind.sway({ ...BEAM, base: world, direction }, field.value);
         assert.ok(sway.success);
-        const turned = turnLeafPoint(flutter, mesh.matrixWorld, base, tip, tip);
+        const turned = turnLeafPoint(bend, mesh.matrixWorld, base, tip, tip);
         assert.ok(Math.abs(turned.angle - sway.value(t).angle(1)) < 1e-9);
         assert.ok(turned.point.distanceTo(tip) > 0);
-        const stem = turnLeafPoint(flutter, mesh.matrixWorld, base, tip, base);
+        const stem = turnLeafPoint(bend, mesh.matrixWorld, base, tip, base);
         assert.ok(stem.point.distanceTo(base) < 1e-12);
       }
     }
@@ -50,10 +50,10 @@ describe("AutoMovieRenderLeaves.prepare", () => {
 
   it("gives neighbours their own turn and a second the same turn however reached", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = flutterOf(mesh);
+    const bend: IWindBend = bendOf(mesh);
     const angle = (blade: number): number => {
       const { base, tip } = ends(mesh, blade);
-      return turnLeafPoint(flutter, mesh.matrixWorld, base, tip, tip).angle;
+      return turnLeafPoint(bend, mesh.matrixWorld, base, tip, tip).angle;
     };
     leaves.apply(2);
     const direct: number[] = [angle(0), angle(1)];
@@ -68,7 +68,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
 
   it("turns colour, depth and distance with one patch reading the same cells", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = flutterOf(mesh);
+    const bend: IWindBend = bendOf(mesh);
     for (const [material, base] of [
       [mesh.material as THREE.Material, THREE.ShaderLib.physical],
       [mesh.customDepthMaterial!, THREE.ShaderLib.depth],
@@ -76,11 +76,11 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     ] as const) {
       assert.deepEqual(
         readMaterialShaderPatches(material).map(({ key }) => key),
-        ["automovie-leaf-flutter"],
+        ["automovie-wind-bend-16"],
       );
       const shader = compileMaterialShaderSource(material, base);
-      assert.ok(shader.vertexShader.includes(LEAF_FLUTTER_POSITION));
-      for (const [name, cell] of Object.entries(flutter.uniforms))
+      assert.ok(shader.vertexShader.includes(WIND_BEND_POSITION));
+      for (const [name, cell] of Object.entries(bend.uniforms))
         assert.equal(shader.uniforms[name], cell, name);
     }
     leaves.dispose();
@@ -89,7 +89,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
   it("turns the leaves in the passes that swap their materials", () => {
     const { mesh, leaves } = prepare(GUSTY);
     const other = prepare(GUSTY).mesh;
-    const flutter: ILeafFlutter = flutterOf(mesh);
+    const bend: IWindBend = bendOf(mesh);
     const scene = new THREE.Scene().add(mesh);
     const own = mesh.material;
     const handle = overrideRenderModeMaterials(
@@ -101,7 +101,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
       mesh.material as THREE.Material,
       THREE.ShaderLib.depth,
     );
-    assert.equal(depth.uniforms["automovieLeafGusts"], flutter.uniforms.automovieLeafGusts);
+    assert.equal(depth.uniforms["automovieBendGusts"], bend.uniforms.automovieBendGusts);
     handle.restore();
     assert.equal(mesh.material, own);
 
@@ -111,8 +111,8 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     assert.equal(slot(mesh, 1), mine);
     assert.notEqual(slot(other, 1), mine);
     assert.equal(
-      compileMaterialShaderSource(mine).uniforms["automovieLeafGusts"],
-      flutter.uniforms.automovieLeafGusts,
+      compileMaterialShaderSource(mine).uniforms["automovieBendGusts"],
+      bend.uniforms.automovieBendGusts,
     );
     for (const made of created) made.dispose();
     leaves.dispose();
@@ -129,7 +129,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     assert.equal(mesh.material, original);
     assert.equal(original.onBeforeCompile, THREE.Material.prototype.onBeforeCompile);
     assert.equal(mesh.customDepthMaterial, undefined);
-    assert.equal(mesh.geometry.getAttribute("automovieLeafBase"), undefined);
+    assert.equal(mesh.geometry.getAttribute("automovieBendBase"), undefined);
     assert.equal(readVertexDeformations(mesh).length, 0);
   });
 
@@ -166,7 +166,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: [{ mesh, beam: BEAM }] });
     assert.deepEqual(readDrawFaults(mesh), []);
     assert.deepEqual([readVertexDeformations(mesh).length, readVertexDeformations(mesh)[1], mesh.frustumCulled], [2, other, false]);
-    assert.deepEqual(readMaterialShaderPatches(mesh.customDepthMaterial!).map(({ key }) => key), ["lift", "automovie-leaf-flutter"]);
+    assert.deepEqual(readMaterialShaderPatches(mesh.customDepthMaterial!).map(({ key }) => key), ["lift", "automovie-wind-bend-16"]);
     leaves.dispose();
     assert.deepEqual([readVertexDeformations(mesh), mesh.customDepthMaterial, mesh.frustumCulled], [[other], shadow, true]);
   });
@@ -178,7 +178,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
       shear: { height: 1, exponent: 0.3 },
     };
     const { mesh, leaves } = prepare(wind);
-    const flutter: ILeafFlutter = flutterOf(mesh);
+    const bend: IWindBend = bendOf(mesh);
     const box: THREE.Box3 = mesh.geometry.boundingBox!.clone();
     const sphere: THREE.Sphere = mesh.geometry.boundingSphere!.clone();
     const position = mesh.geometry.getAttribute("position");
@@ -189,7 +189,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
         const { base, tip } = ends(mesh, blade);
         for (let i: number = blade * 6; i < blade * 6 + 6; ++i) {
           const rest = new THREE.Vector3().fromBufferAttribute(position, i);
-          const { point } = turnLeafPoint(flutter, mesh.matrixWorld, base, tip, rest);
+          const { point } = turnLeafPoint(bend, mesh.matrixWorld, base, tip, rest);
           moved = Math.max(moved, point.distanceTo(rest));
           assert.ok(box.containsPoint(point) && sphere.containsPoint(point));
         }
@@ -225,14 +225,14 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     leaves.dispose();
     assert.equal(mesh.material, original);
     assert.equal(mesh.customDepthMaterial, undefined);
-    assert.equal(mesh.geometry.getAttribute("automovieLeafTip"), undefined);
+    assert.equal(mesh.geometry.getAttribute("automovieBendTip"), undefined);
     assert.equal(readVertexDeformations(mesh).length, 0);
   });
 });
 
 /** The live cells of the one deformation bound to the leaves. */
-function flutterOf(mesh: THREE.Mesh): ILeafFlutter {
-  const [deformation] = readVertexDeformations(mesh) as (IVertexDeformation & ILeafFlutter)[];
+function bendOf(mesh: THREE.Mesh): IWindBend {
+  const [deformation] = readVertexDeformations(mesh) as (IVertexDeformation & IWindBend)[];
   return deformation!;
 }
 
@@ -305,11 +305,11 @@ function ends(mesh: THREE.Mesh, blade: number): { base: THREE.Vector3; tip: THRE
   const vertex: number = blade * 6;
   return {
     base: new THREE.Vector3().fromBufferAttribute(
-      mesh.geometry.getAttribute("automovieLeafBase") as THREE.BufferAttribute,
+      mesh.geometry.getAttribute("automovieBendBase") as THREE.BufferAttribute,
       vertex,
     ),
     tip: new THREE.Vector3().fromBufferAttribute(
-      mesh.geometry.getAttribute("automovieLeafTip") as THREE.BufferAttribute,
+      mesh.geometry.getAttribute("automovieBendTip") as THREE.BufferAttribute,
       vertex,
     ),
   };
