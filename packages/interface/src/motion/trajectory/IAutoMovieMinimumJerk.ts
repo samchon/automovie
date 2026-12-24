@@ -1,8 +1,5 @@
 /**
- * Data and callback contracts shared by the MinimumJerk operations.
- *
- * @todo Waits for the engine to play one law of time given by keys, tangents
- *   and required continuity. Then that one law replaces this type.
+ * The quintic law of time that starts and ends at rest with the least jerk.
  */
 export namespace IAutoMovieMinimumJerk {
   /** The profile at one instant. */

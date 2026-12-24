@@ -17,9 +17,6 @@ export interface IDeclareQuadrupedBodyProps {
   /** Radius at the muzzle, in metres. */
   muzzleRadius: IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** What it stands on: hooves, or its digits' pads. */
-  foot: "hoof" | "paw";
-
   /** Measured limb joint angles. */
   angles: Readonly<IQuadrupedJointAngles>;
 

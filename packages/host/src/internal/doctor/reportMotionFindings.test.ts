@@ -10,7 +10,7 @@ function finding(
 ): IAutoMovieMotionError {
   return {
     domain: "motion",
-    kind: "base",
+    kind: "parameter",
     axis: "pose",
     feasible: null,
     path: "$.actions[0]",

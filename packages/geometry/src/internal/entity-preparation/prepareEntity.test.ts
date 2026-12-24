@@ -18,7 +18,6 @@ describe("prepareEntity", (): void => {
     };
     const entity: IAutoMovieEntity<"hip" | "foot", never> = {
       id: "hopper",
-      profile: null,
       rig: {
         id: "hopper",
         bones: [
@@ -42,7 +41,6 @@ describe("prepareEntity", (): void => {
         {
           id: "sole",
           link: "foot",
-          kind: "foot",
           chain: ["hip", "foot"],
           contact: { position: { x: 0, y: -0.2, z: 0 }, rotation: IDENTITY },
         },

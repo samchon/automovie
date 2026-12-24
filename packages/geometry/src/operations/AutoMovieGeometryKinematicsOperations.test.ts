@@ -129,7 +129,6 @@ describe("prepareEntity", () => {
       chain: string[],
     ): IAutoMovieEntity["effectors"][number] => ({
       id: "foot",
-      kind: "foot",
       link,
       contact: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       chain,
@@ -171,7 +170,6 @@ describe("prepareEntity", () => {
 function entity(bones: IAutoMovieArticulatedRig.IBone[]): IAutoMovieEntity {
   return {
     id: "entity",
-    profile: null,
     rig: { id: "rig", bones },
     bodies: [],
     sites: [],
@@ -216,7 +214,6 @@ describe("Entity preparation scoped link reads", (): void => {
     });
     return {
       id: "scoped",
-      profile: null,
       rig: {
         id: "scoped",
         bones: [
@@ -441,7 +438,6 @@ describe("entity pose", (): void => {
     });
     return {
       id: "car",
-      profile: null,
       rig: {
         id: "car",
         bones: [

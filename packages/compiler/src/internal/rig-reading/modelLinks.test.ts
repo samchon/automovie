@@ -31,7 +31,7 @@ function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
     joints: [arm],
     unweighed: ["beam", "cap"],
     entity: {
-      id: "thing", profile: null, bodies, sites: [], effectors: [],
+      id: "thing", bodies, sites: [], effectors: [],
       rig: { id: "thing", bones: [
         { bone: "base", parent: null, rest: { ...rest, translation: origin }, joint: { type: "fixed" } },
         { bone: "arm", parent: "base", rest: arm.rest, joint: {

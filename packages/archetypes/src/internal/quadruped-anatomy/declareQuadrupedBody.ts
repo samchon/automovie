@@ -42,7 +42,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   >
 > &
   Pick<IAutoMovieModelPhysics, "shares"> {
-  const { body, withers, section, foot, ears } = props;
+  const { body, withers, section, ears } = props;
   const { croup } = body;
   const ofHeight = (share: number): number => share * withers;
   /** The same measure the other way along its axis. */
@@ -267,7 +267,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       ...head.connections,
     ],
     joints: declareQuadrupedJoints(props),
-    entity: declareQuadrupedEntity(body, foot, props.muzzleRadius),
+    entity: declareQuadrupedEntity(body, props.muzzleRadius),
     ...(mass === undefined
       ? {}
       : {

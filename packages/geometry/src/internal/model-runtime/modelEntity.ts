@@ -83,7 +83,6 @@ export function modelEntity(
   const entity: IAutoMovieEntity = {
     id: input.id,
     rig: { id: input.id, bones },
-    profile: input.entity?.profile ?? null,
     bodies: [],
     effectors: [],
     sites,

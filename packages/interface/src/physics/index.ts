@@ -1,6 +1,5 @@
 export type * from "./IAutoMovieCombinePhysicalMassProperties";
 export type * from "./IAutoMovieContactReceipt";
-export type * from "./IAutoMoviePhysicalCoupledTargetFit";
 export type * from "./IAutoMoviePhysicalHullFaces";
 export type * from "./IAutoMoviePhysicalHullMass";
 export type * from "./IAutoMoviePhysicalHullNearest";

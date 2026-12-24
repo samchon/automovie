@@ -77,7 +77,6 @@ export function createDogArchetype(
     const skeleton = declareQuadrupedBody({
       body,
       withers,
-      foot: "paw",
       section: {
         across: { dimension: "barrelWidthRadius" },
         along: { dimension: "barrelDepthRadius" },

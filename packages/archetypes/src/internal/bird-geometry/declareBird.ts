@@ -259,8 +259,6 @@ export function declareBird(
     );
     effectors.push({
       id: `${side}Foot`,
-      kind: "foot",
-      side,
       at: {
         part: toes,
         align: { y: "min", z: "min" },

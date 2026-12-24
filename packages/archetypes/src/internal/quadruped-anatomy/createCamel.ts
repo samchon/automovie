@@ -38,7 +38,6 @@ export function createCamel(
         withers,
         girth,
         girths: { neck: neckGirth },
-        foot: "paw",
         humps: humps.map(({ id }) => id),
         fragments: ({ body, withers: height }) => [
           {

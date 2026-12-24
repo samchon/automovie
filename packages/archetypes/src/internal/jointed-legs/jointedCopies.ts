@@ -6,15 +6,14 @@ export function jointedCopies(
 ): readonly ICopy[] {
   return part.paired
     ? [
-        { side: "left", sign: 1, prefix: "left" },
-        { side: "right", sign: -1, prefix: "right" },
+        { sign: 1, prefix: "left" },
+        { sign: -1, prefix: "right" },
       ]
-    : [{ side: undefined, sign: 1, prefix: "" }];
+    : [{ sign: 1, prefix: "" }];
 }
 
-/** One copy of a part: its side, the sign of its `X` and its names' prefix. */
+/** One copy of a part: the sign of its `X` and its names' prefix. */
 interface ICopy {
-  side: "left" | "right" | undefined;
   sign: 1 | -1;
   prefix: string;
 }

@@ -659,7 +659,7 @@ test("running gear and dry friction are resolved independently of unavailable pa
 test("a rig-only fixed link publishes its contact body in the same frame as its solids", () => {
   const physical = { mass: 1, restitution: 0.6, centerOfMass: { x: 1, y: 0, z: 0 } };
   const scene = { ...compile(panel).scene, body: null, parts: [], affordances: [], entity: {
-    id: "ball", profile: null, sites: [], effectors: [],
+    id: "ball", sites: [], effectors: [],
     rig: { id: "ball", bones: [{ bone: "ball", parent: null, joint: { type: "fixed" as const },
       rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
@@ -675,7 +675,7 @@ test("a child-first entity applies a world root separately and keeps model part 
   const { scene } = compile(panel);
   const value = suppliedModel({
     ...scene, affordances: [], entity: {
-      id: "door", profile: null, sites: [], effectors: [],
+      id: "door", sites: [], effectors: [],
       rig: { id: "door", bones: [
         { bone: "hinge", parent: "root", rest: identity(), joint: {
           type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },

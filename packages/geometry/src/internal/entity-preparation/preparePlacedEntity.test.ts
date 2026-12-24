@@ -16,7 +16,6 @@ const at = (y: number): IAutoMovieTransform => ({
 /** A cabinet whose drawer slides along +X. */
 const entity: IAutoMovieEntity = {
   id: "cabinet",
-  profile: null,
   rig: {
     id: "cabinet",
     bones: [

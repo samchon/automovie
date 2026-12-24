@@ -62,7 +62,7 @@ describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) =
 
 test("a body in the middle turns the other way on the hinge that is named, and no foot need hang", (): void => {
   const rig = stateLeggedRig({
-    entity: { effectors: [{ id: "Foot", kind: "foot", at: { part: null }, chain: ["knee"] }] },
+    entity: { effectors: [{ id: "Foot", at: { part: null }, chain: ["knee"] }] },
     joints: [{ id: "tail", kind: "hinge", rides: null }, { id: "knee", kind: "hinge", rides: null }],
     sites: [], feet: ["Foot"], paired: [["leftFoot", "rightFoot"]], hangs: false, turned: ["tail"],
   });

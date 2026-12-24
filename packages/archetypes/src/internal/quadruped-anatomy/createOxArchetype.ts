@@ -24,7 +24,7 @@ export function createOxArchetype(
     cohort: "kathani-working-bullock",
     rows: [{
       key: "kathani-working-bullock",
-      body: buildOxBody(params.rig), withers, girth, foot: "hoof", ears: true,
+      body: buildOxBody(params.rig), withers, girth, ears: true,
       // The stock horns and ears grow with the animal.
       fragments: ({ body, scale }) => [declareOxHead(
         horns === false ? undefined : {

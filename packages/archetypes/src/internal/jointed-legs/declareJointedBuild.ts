@@ -152,7 +152,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     }
 
   for (const limb of build.limbs)
-    for (const { side, sign, prefix } of jointedCopies(limb)) {
+    for (const { sign, prefix } of jointedCopies(limb)) {
       const id = `${prefix}${limb.id}`;
       const root = limb.points[0]!;
       const tip = limb.points.at(-1)!;
@@ -193,8 +193,6 @@ export function declareJointedBuild<D extends string, Id extends string>(
       if (limb.foot)
         effectors.push({
           id,
-          kind: "foot",
-          side,
           at: {
             part: bones.at(-1)!.part,
             farthest: { x: 0, y: -1, z: 0 },

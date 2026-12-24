@@ -12,9 +12,6 @@ import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
  * Follows `RevoluteJoint` and `LinearJoint` of build123d's `joints.py`.
  *
  * @template Id The model's joint and site ids.
- * @todo Waits for the engine to use any declared site and joint with any
- *   effector whose shape and load fit. Then a site with its contact shape, or a
- *   joint, replaces this type.
  */
 export interface IAutoMovieModelJointTravel<
   Id extends string = string,

@@ -9,7 +9,8 @@ import type { IAutoMovieSite } from "./IAutoMovieSite";
 /**
  * Anything that has a pose at a film second: a person, an animal, a vehicle, a
  * fixture or a prop, described by one rig, its link bodies, its contact sites
- * and the effectors it touches the world with.
+ * and the effectors it touches the world with. The compiler makes one from the
+ * products of a model and reads the staged rig from it.
  *
  * Class-specific behaviour is data on these fields and the laws that read them;
  * no consumer branches on what kind of thing an entity is. A rigid prop is a
@@ -20,8 +21,6 @@ import type { IAutoMovieSite } from "./IAutoMovieSite";
  *
  * @template Link The entity's closed link vocabulary.
  * @template Site The entity's closed site vocabulary.
- * @todo Waits for the engine to read every body and object as one tree of links
- *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMovieEntity<
   Link extends string = string,
@@ -29,13 +28,6 @@ export interface IAutoMovieEntity<
 > {
   /** Stable id cited by frame targets, claims and plans. */
   id: string;
-
-  /**
-   * The id of the skeleton profile its link vocabulary instantiates,
-   * or null for a rig no motion is retargeted
-   * onto, such as a car's or a door's.
-   */
-  profile: string | null;
 
   /** The links and the joints between them. */
   rig: IAutoMovieArticulatedRig<Link>;

@@ -55,7 +55,7 @@ const still = { x: 0, y: 0, z: 0, w: 1 };
 const gate: IAutoMovieSuppliedModel = {
   type: "supplied-model", id: "gate", location,
   source: { type: "rig", entity: {
-    profile: null, sites: [], effectors: [],
+    sites: [], effectors: [],
     rig: { id: "gate", bones: [
       { bone: "post", parent: null, rest: { translation: { x: 0, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: { type: "fixed" } },
       { bone: "wing", parent: "post", rest: { translation: { x: 0, y: 1, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: {

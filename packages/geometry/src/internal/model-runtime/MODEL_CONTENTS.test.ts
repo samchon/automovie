@@ -26,7 +26,7 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
         transform: { translation: { x: arm / 2, y: 2, z: 0 }, rotation: IDENTITY, scale: UNIT } },
     ],
     entity: {
-      id, profile: null, sites: [], effectors: [],
+      id, sites: [], effectors: [],
       rig: { id, bones: [
         { bone: "root", parent: null, joint: { type: "fixed" },
           rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: UNIT } },

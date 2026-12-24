@@ -1,26 +1,14 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
-import type { AutoMovieEffectorKind } from "./AutoMovieEffectorKind";
 
 /**
- * A link that touches the world, with the frame it touches by: a palm, a sole,
- * a hoof, a tyre's patch, a muzzle.
+ * A place on a link by which a body touches the world.
  *
- * Foot placement, ground fit, support polygons, grips and slot claims address
- * effectors by id, never by a named bone. One kernel therefore plants a
- * person's foot, a horse's hoof and a road wheel. `contact` is the contact
- * frame in the link's frame, with `+Y` out of the contact surface. `chain`
- * lists the links an inverse-kinematic solve may move to place it.
- *
- * @todo Waits for the engine to derive a contact from two shapes and their
- *   materials. Then the contact's shape and its free directions replace this
- *   type.
+ * The rig reading makes it an end of the staged rig and a point site, under the
+ * same id. What touches is told by this frame and the shapes of the link.
  */
 export interface IAutoMovieEffector<Link extends string = string> {
   /** The effector's id, unique within the entity. */
   id: string;
-
-  /** What it touches with. */
-  kind: AutoMovieEffectorKind;
 
   /** The link that carries it. */
   link: Link;
@@ -33,9 +21,6 @@ export interface IAutoMovieEffector<Link extends string = string> {
    * `link`. It is empty for an effector no solve places, such as a road wheel.
    */
   chain: Link[];
-
-  /** Its side, for mirrored laws; absent on the midline. */
-  side?: "left" | "right";
 
   /** The joint a gait folds at mid-swing, such as a carpus or hock. */
   swingFold?: IAutoMovieEffector.ISwingFold<Link>;

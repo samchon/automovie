@@ -29,7 +29,7 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
 
 export namespace IDeclareQuadrupedAnimalProps {
   export interface IRow<Id extends string> extends Pick<
-    IDeclareQuadrupedBodyProps, "foot" | "ears" | "withers"
+    IDeclareQuadrupedBodyProps, "ears" | "withers"
   > {
     key: string;
 

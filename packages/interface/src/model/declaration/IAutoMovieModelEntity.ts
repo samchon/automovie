@@ -2,24 +2,14 @@ import type { IAutoMovieEffector } from "../../entity/IAutoMovieEffector";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * What motion laws read of a body that moves itself: its link vocabulary, its
- * root and where it touches the world.
+ * The root of a body that moves itself and the places by which it touches the
+ * world.
  *
  * The compiler derives the rest of `IAutoMovieEntity` from the model: one link
  * for each joint, under the joint's id, with the parts it carries and their mass,
  * and every site on the link that moves it.
- *
- * @todo Waits for the engine to derive a contact from two shapes and their
- *   materials. Then the contact's shape and its free directions replace this
- *   type.
  */
 export interface IAutoMovieModelEntity {
-  /**
-   * The skeleton profile its joint ids instantiate, such as `quadruped`; none
-   * when absent.
-   */
-  profile?: string;
-
   /**
    * The part whose frame the root link has and whose id it takes. Absent, the
    * root link is `root`, in the model's own frame.
@@ -34,10 +24,7 @@ export namespace IAutoMovieModelEntity {
    * A place that touches the world. The joint that carries the anchor's part
    * carries it too.
    */
-  export interface IEffector extends Pick<
-    IAutoMovieEffector,
-    "id" | "kind" | "side"
-  > {
+  export interface IEffector extends Pick<IAutoMovieEffector, "id"> {
     /** The contact frame at rest, `+Y` out of the contact. */
     at: IAutoMovieModelAnchor;
 

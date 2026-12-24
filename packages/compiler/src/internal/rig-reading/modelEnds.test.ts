@@ -22,14 +22,14 @@ function strut(effector: Partial<IAutoMovieEffector>): IModelSource {
   return modelSource({
     joints: [joint("upper", null, 2), joint("lower", "upper", -1)],
     entity: {
-      id: "strut", profile: null, bodies: [], sites: [],
+      id: "strut", bodies: [], sites: [],
       rig: { id: "strut", bones: [
         { bone: "head", parent: null, rest: lift(0), joint: { type: "fixed" } },
         { bone: "upper", parent: "head", rest: lift(2), joint: { type: "revolute", axis: across, limit } },
         { bone: "lower", parent: "upper", rest: lift(-1), joint: { type: "revolute", axis: across, limit } },
       ] },
       effectors: [{
-        id: "pad", kind: "tool", link: "lower", contact: { position: { x: 0, y: -1, z: 0 }, rotation: upright },
+        id: "pad", link: "lower", contact: { position: { x: 0, y: -1, z: 0 }, rotation: upright },
         chain: ["upper", "lower"], swingFold: { link: "lower", direction: 1 }, ...effector,
       }],
     },

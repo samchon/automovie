@@ -61,7 +61,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const fragments = [...own, ...leadFragments, ...equipmentFragments];
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
     const skeleton = declareQuadrupedBody({
-      body, withers, section: BARREL, foot: row.foot,
+      body, withers, section: BARREL,
       ears: ears === undefined ? row.ears : undefined,
       angles: { ...props.angles, ...build?.angles },
       ranges: build?.ranges,

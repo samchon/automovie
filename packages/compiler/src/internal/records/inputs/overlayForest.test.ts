@@ -19,7 +19,7 @@ function supplied(id: string): IAutoMovieSuppliedModel {
   return {
     type: "supplied-model", id, location: { file: "rig.ts", line: 2, column: 1 },
     source: { type: "rig", entity: {
-      profile: null, rig: { id, bones: [] }, bodies: [], sites: [], effectors: [],
+      rig: { id, bones: [] }, bodies: [], sites: [], effectors: [],
     } },
   };
 }

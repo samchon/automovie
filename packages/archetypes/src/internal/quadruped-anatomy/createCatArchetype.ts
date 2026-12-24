@@ -28,7 +28,6 @@ export function createCatArchetype(
         girths: { head: headGirth },
         bareMass: mass,
         body: buildCatBody(),
-        foot: "paw",
         fragments: () => [],
       },
     ],

@@ -29,7 +29,6 @@ export function createEquidArchetype(
   const animal = declareQuadrupedBody({
     body,
     withers: withersHeight,
-    foot: "hoof",
     angles: { ...EQUINE_JOINT_ANGLES, ...params.angles },
     ranges: params.ranges,
     muzzleRadius: measureQuadruped(body.head.radius, withersHeight),

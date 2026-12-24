@@ -139,7 +139,7 @@ describe("A limp part of a model", (): void => {
 
   test("is taken out of the sum that an entity states for its link", (): void => {
     const { rig } = rigOf({ ...banner, entity: {
-      id: "banner", profile: null, sites: [], effectors: [], rig: { id: "banner", bones: [
+      id: "banner", sites: [], effectors: [], rig: { id: "banner", bones: [
         { bone: "base", parent: null, joint: { type: "fixed" }, rest: { translation: { x: 0, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } } },
       ] },
       bodies: [{

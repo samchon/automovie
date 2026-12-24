@@ -31,7 +31,7 @@ export function createDeerArchetype(
         ? { false: {}, true: {} }
         : { false: {} };
       return {
-        key, body: buildDeerBody(key), withers, girth, bareMass: mass, foot: "hoof",
+        key, body: buildDeerBody(key), withers, girth, bareMass: mass,
         ...(params.antlers === undefined
           ? {}
           : { choices: { antlers: { value: String(params.antlers), options } } }),

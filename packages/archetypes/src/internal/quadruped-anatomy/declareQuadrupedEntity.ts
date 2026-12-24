@@ -21,17 +21,15 @@ import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
  */
 export function declareQuadrupedEntity(
   body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
-  foot: "hoof" | "paw",
   headRadius: IAutoMovieModelDeclaration.IBind<number, string>,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, string> {
   return {
-    profile: "quadruped",
     root: "trunk",
     effectors: [
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
           const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
-          const { side, end } = QUADRUPED_LIMB_PLACES[limb];
+          const { end } = QUADRUPED_LIMB_PLACES[limb];
           const chain = body.chains?.[end];
           const slope: number =
             chain === undefined
@@ -39,8 +37,6 @@ export function declareQuadrupedEntity(
               : chain.offsets[3].ahead;
           return {
             id: limb,
-            kind: foot,
-            side,
             at: {
               ...soleQuadrupedLimb(bones[3], slope),
               axes: "model",
@@ -59,7 +55,6 @@ export function declareQuadrupedEntity(
       ),
       {
         id: "haunches",
-        kind: "pelvis",
         optional: true,
         at: {
           part: "hindquarters",
@@ -77,7 +72,6 @@ export function declareQuadrupedEntity(
       },
       {
         id: "muzzle",
-        kind: "mouth",
         at: {
           part: "head",
           align: { y: "max" },

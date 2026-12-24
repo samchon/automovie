@@ -16,9 +16,6 @@ import type { IAutoMovieVideoEncodingError } from "./IAutoMovieVideoEncodingErro
 
 /**
  * SDK findings, discriminated by the producer's domain.
- *
- * @todo Waits for the engine to report a failed constraint with its frames,
- *   interval, value and bound. Then that finding replaces the human law here.
  */
 export type IAutoMovieError =
   | IAutoMovieArchetypeError

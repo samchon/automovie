@@ -54,13 +54,8 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
       }
     }
   assert.deepEqual(
-    (entity.effectors as readonly { id: string; side?: string }[]).map(
-      ({ id, side }) => [id, side],
-    ),
-    [
-      ["leftLeg", "left"],
-      ["rightLeg", "right"],
-    ],
+    entity.effectors.map(({ id }) => id),
+    ["leftLeg", "rightLeg"],
   );
 });
 

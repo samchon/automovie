@@ -26,7 +26,7 @@ function binding(extra: number): IArticulatedRigBinding<string> {
 }
 
 function effector(id: string, link: string, chain: string[]): IAutoMovieEffector<string> {
-  return { id, kind: "hand", link, chain, contact: { position: { x: 0, y: 0, z: 0.1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  return { id, link, chain, contact: { position: { x: 0, y: 0, z: 0.1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
 }
 
 class CountedPlaces extends Map<string, number> {
