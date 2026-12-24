@@ -121,6 +121,7 @@ export function projectShot(
       lens: member.field("lens")!.value,
       focus: member.field("focus")!.value,
       exposure: member.field("exposure")!.value,
+      adjustments: member.field("adjustments")?.value ?? [],
       clearance: member.field("clearance")!.value,
       lightSet: member.field("lightSet")!.value,
     },

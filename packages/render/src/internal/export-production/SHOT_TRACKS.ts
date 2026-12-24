@@ -3,6 +3,7 @@ import type {
   IAutoMoviePracticalSurfaceTrack,
   IAutoMovieSurfaceGraphicLayer,
   IAutoMovieSurfaceGraphicTrack,
+  IAutoMovieTrack,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
@@ -59,5 +60,15 @@ export const SHOT_TRACKS: {
       feature: "medium", path: ["flame", id],
       shown: on ? [[on.start, on.end]] : [[-Infinity, Infinity]],
     }));
+  },
+  adjustments({ adjustments = [] }: IOmitted): IShotTrack[] {
+    return adjustments.flatMap(({ channel }: IAutoMovieTrack): IShotTrack[] => {
+      if (channel.kind !== "pointer") return [];
+      const path: string[] = channel.pointer.split("/").slice(1);
+      return [{
+        feature: path[0] === "exposure" ? "exposure" : "camera", path,
+        shown: [[-Infinity, Infinity]],
+      }];
+    });
   },
 };

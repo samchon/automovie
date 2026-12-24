@@ -268,6 +268,10 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
+              adjustments: [{
+                channel: { kind: "pointer", pointer: "/exposure/iso", valueType: "scalar" },
+                times: [0], values: [200], interpolation: "step",
+              }],
             },
           };
         },
@@ -284,6 +288,7 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
       .map((error: IAutoMovieExportError): string => error.path)
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     [
+    '["shot","1","exposure","iso"]',
     '["shot","1","flame","now"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',

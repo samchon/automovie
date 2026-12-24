@@ -235,7 +235,7 @@ export namespace AutoMovieRenderExport {
      * Omitted tracks that the shot declares. The adapter reports the ones active
      * in the selected range without publishing cue content or loading resources.
      */
-    readonly omitted?: Pick<IAutoMovieShot, "surfaceGraphics" | "practicalSurfaces" | "flames">;
+    readonly omitted?: Pick<IAutoMovieShot, "surfaceGraphics" | "practicalSurfaces" | "flames" | "adjustments">;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];

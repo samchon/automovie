@@ -16,11 +16,13 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import type { ICameraSample } from "../camera/ICameraSample";
 import { frameInputs } from "../camera/frameInputs";
+import { exposure } from "../camera/exposure";
 import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
 import { placementStations } from "../camera/placementStations";
 import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
+import { projection as project } from "../camera/projection";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -41,6 +43,7 @@ import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
 import { practicalMaterials } from "./practicalMaterials";
+import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareOptics } from "./prepareOptics";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -118,7 +121,6 @@ export function prepareShot(
       tell("lens", "The shifted gate or clip range is degenerate, so the lens forms no picture.");
     return conclude<IShotReader | null>(null, found);
   }
-  const gate: IAutoMovieFilmView.IProjection = projection;
   const { settings, optics } = gather(
     found,
     prepareOptics(request, queries, shot),
@@ -140,19 +142,39 @@ export function prepareShot(
   const { placed } = played;
   const scene: ISceneReader = stagedScene(played);
 
-  const plan: ReturnType<typeof preparePlacement>["value"] =
-    gather(
-      found,
-      preparePlacement(
-        placement,
-        inputs,
-        gate,
-        start,
-        held === null ? interval : [held, held],
-      ),
+  function framing(gate: IAutoMovieFilmView.IProjection): ReturnType<typeof preparePlacement> {
+    return preparePlacement(
+      placement,
+      inputs,
+      gate,
+      start,
+      held === null ? interval : [held, held],
     );
+  }
+  const plan: ReturnType<typeof preparePlacement>["value"] =
+    gather(found, framing(projection));
   if (!plan) return conclude<IShotReader | null>(null, found);
-  const evaluate: NonNullable<typeof plan> = plan;
+  const stated: ILens = { lens, projection, settings, optics, evaluate: plan, errors: [] };
+  const adjust: ReturnType<typeof prepareAdjustments>["value"] =
+    gather(found, prepareAdjustments(shot, end - start));
+  let last: { readonly second: number; readonly side: AutoMovieCompilerSide | undefined; readonly at: ILens | null } | null = null;
+  /** The lens at a film second. Null where it forms no picture or shows no region as asked. */
+  function through(second: number, side?: AutoMovieCompilerSide): ILens | null {
+    if (!adjust) return stated;
+    if (last && last.second === second && last.side === side) return last.at;
+    const turned: ReturnType<typeof adjust> = adjust(second - start, side);
+    const gate: IAutoMovieFilmView.IProjection | null = project(turned.lens);
+    const evaluate: ILens["evaluate"] | null = gate && framing(gate).value;
+    const exposed: ReturnType<typeof prepareOptics> = prepareOptics(request, {
+      exposure: (_request, input) => ({ success: true, value: exposure(input) }),
+    }, turned);
+    const at: ILens | null = gate && evaluate && {
+      lens: turned.lens, projection: gate, evaluate, ...exposed.value,
+      errors: exposed.success ? [] : exposed.errors,
+    };
+    last = { second, side, at };
+    return at;
+  }
   const focusAt: ReturnType<typeof prepareFocus> = prepareFocus(
     shot.focus,
     inputs,
@@ -233,11 +255,11 @@ export function prepareShot(
     : null;
 
   function desired(sample: ICameraSample): IAutoMovieResolvedCamera | null {
-    return evaluate(
+    return through(sample.filmSecond, sample.side)?.evaluate(
       sample,
       parents,
       (key) => queries.placement(request, key).value,
-    );
+    ) ?? null;
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
@@ -252,7 +274,7 @@ export function prepareShot(
       ? "The regions have one centre, lie along the up guide or leave the clipping planes."
       : "A target, path or orientation is degenerate.";
   if (!opening) tell("source", `The scene has no pose at ${openingSecond} s.`);
-  else if (!initial) tell("placement", `${unplaced} The camera has no place at ${openingSecond} s, ${
+  else if (!initial) tell("placement", `${through(openingSecond) ? unplaced : BLIND} The camera has no place at ${openingSecond} s, ${
     rests ? "and it is held there" : "and the picture is black while that lasts"}.`);
   if (rests && !initial) return conclude<IShotReader | null>(null, found);
   const fixed: IAutoMovieResolvedCamera | null = rests ? initial : null;
@@ -314,6 +336,7 @@ export function prepareShot(
   }
   function place(
     sample: ICameraSample,
+    { evaluate }: ILens,
     second: number,
     side?: AutoMovieCompilerSide,
   ): IAutoMovieResolvedCamera | null {
@@ -350,8 +373,10 @@ export function prepareShot(
         return nothing("source", "The requested pose or limit is unavailable.");
       sample = posed;
     }
-    const pose: IAutoMovieResolvedCamera | null = place(sample, second, side);
-    return pose ? { success: true, value: { camera: pose, projection: gate } } :
+    const at: ILens | null = through(second, side);
+    if (!at) return nothing("lens", BLIND);
+    const pose: IAutoMovieResolvedCamera | null = place(sample, at, second, side);
+    return pose ? { success: true, value: { camera: pose, projection: at.projection } } :
       nothing("placement", "The camera placement is unresolved at this time.");
   }
   function read(
@@ -363,8 +388,11 @@ export function prepareShot(
     const sample: ISceneReader.ISample | null = scene.read(second, side);
     if (!sample)
       return nothing("source", "The requested pose or limit is unavailable.");
+    const at: ILens | null = through(second, side);
+    if (!at) return nothing("lens", BLIND);
     const pose: IAutoMovieResolvedCamera | null = place(
       sample.camera,
+      at,
       second,
       side,
     );
@@ -377,11 +405,12 @@ export function prepareShot(
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
-      environment: stage, draws, camera: pose, projection: gate, lens, settings, ...optics,
-      ...(sharp ? { focus: gate.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
+      environment: stage, draws, camera: pose, projection: at.projection,
+      lens: at.lens, settings: at.settings, ...at.optics,
+      ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       ...burn(second - start, side, sample.moved),
-    }, { errors: focusAt && sharp ?
-      [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [], warnings: [] });
+    }, { errors: [...at.errors, ...(focusAt && sharp ?
+      [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed,
     played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
@@ -391,6 +420,16 @@ export function prepareShot(
     found,
   );
 }
+
+/** What the camera takes its picture through at one instant. */
+interface ILens extends Pick<IAutoMovieFilmView, "lens" | "projection" | "settings"> {
+  readonly optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure">;
+  readonly evaluate: NonNullable<ReturnType<typeof preparePlacement>["value"]>;
+  /** What was assumed at this instant. */
+  readonly errors: readonly IFilmFinding[];
+}
+
+const BLIND: string = "As it is turned at this time, the lens forms no picture or shows no region as the placement asks.";
 
 /** What a camera that follows no body reads of the scene. */
 const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { place: () => null };

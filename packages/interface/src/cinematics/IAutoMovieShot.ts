@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerUse,
 } from "../compiler";
+import type { IAutoMovieTrack } from "../core";
 import type {
   IAutoMovieEventSound,
   IAutoMovieShotEventContract,
@@ -63,6 +64,18 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly lens: IAutoMovieShotLens;
   readonly focus: IAutoMovieShotFocus;
   readonly exposure: IAutoMovieShotExposure;
+  /**
+   * What the operator turns while the shot runs, keyed in shot seconds.
+   *
+   * Each track addresses one number of the lens or of the exposure, such as
+   * `/lens/focalLength` or `/exposure/iso`. It replaces that number at every instant,
+   * and before its first key and after its last one the nearest key holds. No two
+   * tracks address one number.
+   *
+   * A camera with a stated place or a held one zooms. One that is placed by the size
+   * of a region in the picture keeps that size, so it travels while the lens changes.
+   */
+  readonly adjustments?: readonly IAutoMovieTrack[];
   readonly clearance: IAutoMovieShotClearance;
   /** Environment light set id, null for the environment's unfiltered lights. */
   readonly lightSet: string | null;
