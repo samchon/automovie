@@ -14,6 +14,7 @@ Contacts that turn or part from each other have no such proof. They are read at 
 
 - `h^4 / 384` and `h^2 / 12` are the errors of a cubic through value and slope at both ends and of its second rate.
 - `2 sqrt(3)` puts a pair out of two balls into the hull of twelve points.
+- `1 / 8` to `1 / 256` of the weight is the size of the loads around the resting weight that the contacts of a phase are asked for once. A load near them is a middle of one of these and another load, so one question replaces twelve where its answer is enough.
 - One over the root of 3 is Jung's ratio (1901) between the width of a set and the circle around it. It bounds the turn that friction can hold.
 - `2 ** -12` of the phase is the shortest stretch, also where `within` asks for a part of the phase alone. One that is still open there, or passes the border there, is answered as `samples`.
 - `64 * Number.EPSILON` times a length is the rounding of a few products, and `2 ** -48` of a second joins two knots.

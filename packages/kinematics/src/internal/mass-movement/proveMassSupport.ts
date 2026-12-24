@@ -21,12 +21,14 @@ import type { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinem
 import type { IBearingReader } from "./IBearingReader";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassLoadModel } from "./IMassLoadModel";
+import type { IMassMargin } from "./IMassMargin";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import type { IMassVariation } from "./IMassVariation";
 import { MASS_PROOF } from "./MASS_PROOF";
 import { boundMassVariation } from "./boundMassVariation";
 import { findCommonWay } from "./findCommonWay";
+import { findMassMargin } from "./findMassMargin";
 import { listMassParts } from "./listMassParts";
 import { listMovementKnots } from "./listMovementKnots";
 import { modelMassLoad } from "./modelMassLoad";
@@ -91,7 +93,12 @@ export function proveMassSupport(
   const way: IAutoMovieStagedCurve | null | undefined = findCommonWay(contacts);
   const bearing: IBearingReader = prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance);
   const corners: readonly Vector[] = contacts.flatMap(({ at }) => at.corners);
-  const weight: number = V.length(gravity) * parts.reduce((sum, { mass }) => sum + mass, 0);
+  const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
+  const weight: number = V.length(gravity) * mass;
+  // One margin serves the whole phase, since the contacts rest in it.
+  let found: IMassMargin | null | undefined;
+  const margin = (): IMassMargin | null =>
+    (found === undefined ? (found = findMassMargin(bearing, contacts.map(({ at }) => at), V.scale(gravity, -mass))) : found);
   const look = (stretch: IAutoMovieMotionInterval, second: number): IAutoMovieStagingResult<IMassReading> =>
     readMassParts(parts, prepareBodyPlacing(MASS_PROOF, staging, pieces, stretch, second, true));
 
@@ -166,7 +173,7 @@ export function proveMassSupport(
           // With less than this the stretch is halved, so the search ends at the first load that has less.
           const needed: number = border !== undefined && least >= border ? border
             : near && !holds ? -Infinity : Math.min(border === undefined || holds ? enough : Infinity, least - tolerance);
-          const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, opens.value <= closes.value ? controls : controls.slice().reverse(), about, force, moment, needed);
+          const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, opens.value <= closes.value ? controls : controls.slice().reverse(), about, force, moment, needed, margin);
           if (!proved.success) return proved;
           const known: boolean = proved.value === least || least - proved.value <= tolerance || (near && !holds && proved.value > -Infinity);
           if (border === undefined ? proved.value >= enough || known : least < border ? known : proved.value >= border) {
