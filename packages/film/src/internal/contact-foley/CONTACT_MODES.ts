@@ -43,10 +43,9 @@ import type { IContactModes } from "./IContactModes";
  * and modes below `audibleHz` or at or above
  * the mix's Nyquist frequency are not synthesized.
  *
- * @todo Every body rings as a bar unless it declares the modes of its own shape
- * (`IAutoMovieAcousticModes`). Once the engine has a function that solves the
- * modes of a compiled shape at the struck point, `contactParticipants` fills
- * them and the bar goes.
+ * Every body rings as a bar unless it declares the modes of its own shape
+ * (`IAutoMovieAcousticModes`). No modes are solved from the shape, because the
+ * material and the size are what a listener hears in a short strike.
  */
 export const CONTACT_MODES: Readonly<IContactModes> = {
   referenceSizeMeters: 0.3,

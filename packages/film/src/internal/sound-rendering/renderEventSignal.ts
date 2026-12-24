@@ -63,11 +63,8 @@ export function renderEventSignal(
     event.contact,
     sampleRate / 2,
   );
-  // @todo Only a contact solver knows the impulse and the time of a strike. An
-  // event declares them as `sound.strike` now, and without them the pulse is one
-  // sample at the level of the impact speed. Once the engine has a function that
-  // gives both for the contact of a performance, `occurrenceSound` fills
-  // `IContact.strike` from it.
+  // An event may declare the impulse and the time of its strike as `sound.strike`.
+  // Without them the pulse is one sample at the level of the impact speed.
   const pulse: Float64Array = strikePulse(event.contact?.strike, sampleRate);
   const sample: ReturnType<typeof prepareContactSampler> = prepareContactSampler(
     voice,

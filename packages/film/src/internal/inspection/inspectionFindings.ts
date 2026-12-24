@@ -60,7 +60,9 @@ export function inspectionFindings(
           representation: request.representation,
           reason: sample.sweep?.type === "uncertain"
             ? sample.sweep.reason
-            : "The requested sample lacks sufficient evidence.",
+            : request.representation !== "proxy" && (request.check === "clearance" || request.check === "visibility")
+              ? "Distances are measured to the proxy shapes only."
+              : "The requested sample lacks sufficient evidence.",
         };
     add(result, ["samples", i], {
       filmSecond: sample.filmSecond,

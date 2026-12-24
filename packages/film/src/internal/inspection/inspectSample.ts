@@ -90,8 +90,8 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
-  // @todo The physics package measures the distance to simplified shapes only.
-  // Once it measures real surfaces, the loop below runs on them as well.
+  // Distances are measured to the simplified shapes only, so a check of what is
+  // displayed stays undecided and its finding names the proxy as the way out.
   if (check.representation !== "proxy" || (staged &&
     !staged.links))
     return sample;
