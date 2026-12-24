@@ -1,4 +1,5 @@
 import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
+import { ROOM_INPUTS } from "../executable/cases/internal/ROOM_INPUTS";
 import { MIRROR_INPUTS } from "../executable/cases/internal/MIRROR_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
@@ -81,7 +82,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "cafe",
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
-                { counterMass: 62, tableMass: 34, chairMass: FURNITURE_INPUTS.seat.dining.mass,
+                { ...ROOM_INPUTS.cafe,
                   room: { type: "size", width: 10, depth: 8 },
                   aisle: 0.915,
                   tables: 2,

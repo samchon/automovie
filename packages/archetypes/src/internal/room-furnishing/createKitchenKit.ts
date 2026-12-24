@@ -1,75 +1,65 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentFurnishing,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentPiece,
-  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
 
 /**
- * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
- * a range and a second counter, each abutting the one before.
+ * One run along the `-z` wall of a refrigerator, a counter, a range and a second
+ * counter, each abutting the one before, with the work aisle in front of all but
+ * the refrigerator.
  *
- * The roles are `refrigerator`, `counter-1`, `range` and `counter-2`. The
- * refrigerator starts at the run's corner. The range stands as high as the
- * counters beside it, since a freestanding cooker's height is set to suit the
- * worktop (APPLIANCE_COOKERS). Each counter and the range keeps the
- * NKBA work aisle in front of it, as wide as its own box and named `work aisle`:
- * ROOM_CLEARANCES.workAisle for one cook and ROOM_CLEARANCES.sharedWorkAisle for
- * two. No archetype draws a kitchen sink, so the kit has no sink role; a
- * production that needs one adds a coarse form. The figures are a coarse layout
- * rule, not a code compliance claim.
- *
- * @param params The room layout and the number of cooks.
- * @param seed Seeds the models.
- * @returns What stands in the room.
+ * The range stands as high as the counters beside it, since a freestanding
+ * cooker's height is set to suit the worktop (APPLIANCE_COOKERS).
  */
 export function createKitchenKit(
   location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const aisle: number = (
-    params.cooks === 1
-      ? ROOM_CLEARANCES.workAisle
-      : ROOM_CLEARANCES.sharedWorkAisle
-  ).depth;
-  const refrigerator: IAutoMovieModelDeclaration = createRefrigeratorArchetype({ location }, seed);
-  const { counterHeight } = params;
-  const counter = createTableArchetype(
-    { location, kind: "counter", length: params.counterLength, height: counterHeight, mass: params.counterMass },
-    seed,
-  );
-  const range: IAutoMovieModelDeclaration = createRangeArchetype(
-    { location, height: counterHeight },
-    seed,
-  );
+  const { counterHeight: height, refrigerator, counter, range } = params;
+  const cold: IAutoMovieEnvironmentModelSource =
+    refrigerator?.source === undefined
+      ? createRefrigeratorArchetype({ ...refrigerator, location }, seed)
+      : refrigerator.source;
+  const worktop: IAutoMovieEnvironmentModelSource =
+    counter.source === undefined
+      ? createTableArchetype(
+          { ...counter, location, kind: "counter", height },
+          seed,
+        )
+      : counter.source;
+  const cooker: IAutoMovieEnvironmentModelSource =
+    range?.source === undefined
+      ? createRangeArchetype({ ...range, location, height }, seed)
+      : range.source;
 
   /** A run piece after the one before, keeping the work aisle across its front. */
   const work = (
     id: string,
-    model: IAutoMovieModelDeclaration,
+    model: IAutoMovieEnvironmentModelSource,
     after: string,
   ): IAutoMovieEnvironmentPiece => ({
     id,
     model,
     relation: { type: "next", piece: after, gap: 0 },
-    clear: [{ name: "work aisle", side: "front", depth: aisle }],
+    clear: [{ name: "work aisle", side: "front", depth: params.workAisle }],
   });
   return declareFurnishing(params, [
     {
       id: "refrigerator",
-      model: refrigerator,
+      model: cold,
       relation: { type: "wall", wall: "-z", along: { align: "start" }, gap: 0 },
     },
-    work("counter-1", counter, "refrigerator"),
-    work("range", range, "counter-1"),
-    work("counter-2", counter, "range"),
+    work("counter-1", worktop, "refrigerator"),
+    work("range", cooker, "counter-1"),
+    work("counter-2", worktop, "range"),
   ]);
 }

@@ -1,5 +1,4 @@
-import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
-import { GYM_INPUTS } from "../executable/cases/internal/GYM_INPUTS";
+import { ROOM_INPUTS } from "../executable/cases/internal/ROOM_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
@@ -49,41 +48,6 @@ type Result = ReturnType<typeof compileEnvironment>;
 type KitResult = ReturnType<
   typeof AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
 >;
-
-const LIVING_INPUTS = {
-  coffeeHeight: 0.43,
-  coffeeMass: 12,
-  sofa: FURNITURE_INPUTS.seat.sofa,
-  armchair: FURNITURE_INPUTS.seat.armchair,
-  bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
-  tableGap: 0.45,
-} as const;
-const KITCHEN_INPUTS = {
-  counterLength: 1.8,
-  counterMass: 65,
-  counterHeight: 0.914,
-  cooks: 1,
-} as const;
-const BEDROOM_INPUTS = {
-  bed: "double",
-  chestGap: 0.1,
-  bedThickness: FURNITURE_INPUTS.bed.double.thickness,
-  bedMass: FURNITURE_INPUTS.bed.double.mass,
-  wardrobe: FURNITURE_INPUTS.storage.wardrobe,
-  chest: FURNITURE_INPUTS.storage.chest,
-} as const;
-const OFFICE_INPUTS = {
-  deskLength: 1.4,
-  deskMass: 28,
-  chair: FURNITURE_INPUTS.seat.office,
-  filing: FURNITURE_INPUTS.storage.filingCabinet,
-  bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
-} as const;
-const CAFE_INPUTS = {
-  counterMass: 62,
-  tableMass: 34,
-  chairMass: FURNITURE_INPUTS.seat.dining.mass,
-} as const;
 
 function attempt(content: KitResult): Result {
   return compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 57, column: 10 },
@@ -165,13 +129,13 @@ const OFFICE: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, dep
 describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
   test("each kit fits a stated room with every role and affordance", (): void => {
     assertFits(
-      build(AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 129, column: 13 }, { ...LIVING_INPUTS, room: LIVING })),
+      build(AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 129, column: 13 }, { ...ROOM_INPUTS.living, room: LIVING })),
       "living",
       LIVING,
     );
     assertFits(
       build(
-        AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 135, column: 9 }, { ...OFFICE_INPUTS,
+        AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 135, column: 9 }, { ...ROOM_INPUTS.office,
           room: OFFICE, aisle: 0.915,
           desks: 3,
         }),
@@ -184,7 +148,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
   test("a bedroom 0.10 m wider than the bed and both side clearances fits, and one 0.10 m narrower is refused", (): void => {
     const roomy = build(
       AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 147, column: 7 }, {
-        ...BEDROOM_INPUTS,
+        ...ROOM_INPUTS.bedroom,
         room: { type: "size", width: 6, depth: 4.2 },
       }),
     );
@@ -192,13 +156,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const bound: number = bed.max.x - bed.min.x + 2 * 0.76;
     const wide: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: bound + 0.1, depth: 4.2 };
     assertFits(
-      build(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 155, column: 13 }, { ...BEDROOM_INPUTS, room: wide })),
+      build(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 155, column: 13 }, { ...ROOM_INPUTS.bedroom, room: wide })),
       "bedroom",
       wide,
     );
     const narrow = attempt(
       AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 160, column: 7 }, {
-        ...BEDROOM_INPUTS,
+        ...ROOM_INPUTS.bedroom,
         room: { type: "size", width: bound - 0.1, depth: 4.2 },
       }),
     );
@@ -211,7 +175,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
 
   test("a kitchen leaving 1.10 m before its run serves one cook and refuses two at the work aisle", (): void => {
     const wide = build(
-      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 173, column: 7 }, { ...KITCHEN_INPUTS, 
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 173, column: 7 }, { ...ROOM_INPUTS.kitchen, 
         room: { type: "size", width: 8, depth: 3 },
       }),
     );
@@ -230,12 +194,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     );
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: runWidth + 0.3, depth: frontage + 1.1 };
     assertFits(
-      build(AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 192, column: 13 }, { ...KITCHEN_INPUTS,  room, cooks: 1 })),
+      build(AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 192, column: 13 }, { ...ROOM_INPUTS.kitchen,  room })),
       "kitchen",
       room,
     );
     const two = attempt(
-      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 197, column: 7 }, { ...KITCHEN_INPUTS,  room, cooks: 2 }),
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 197, column: 7 }, { ...ROOM_INPUTS.kitchen,  room, workAisle: AutoMovieArchetypeEnvironmentFurnishing.CLEARANCES.sharedWorkAisle.depth }),
     );
     assert.ok(!two.success);
     assert.ok(
@@ -246,7 +210,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
 
   test("each office chair faces its desk and the filing cabinet's clear floor holds no chair", (): void => {
     const office = build(
-      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 208, column: 7 }, { ...OFFICE_INPUTS,
+      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 208, column: 7 }, { ...ROOM_INPUTS.office,
         room: OFFICE, aisle: 0.915,
         desks: 3,
       }),
@@ -289,7 +253,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       const rest = restOf(
         build(
           AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 250, column: 11 },
-            { ...LIVING_INPUTS, room: LIVING },
+            { ...ROOM_INPUTS.living, room: LIVING },
             seed,
           ),
         ),
@@ -302,7 +266,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       for (const seed of [3, 4]) {
         const room = build(
           AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 263, column: 11 },
-            { ...LIVING_INPUTS,
+            { ...ROOM_INPUTS.living,
               room: LIVING,
               tableGap: gap,
             },
@@ -326,20 +290,19 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const kits = [
       (seed?: number) =>
         AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 287, column: 9 },
-          { ...LIVING_INPUTS, room: LIVING },
+          { ...ROOM_INPUTS.living, room: LIVING },
           seed,
         ),
       (seed?: number) =>
         AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 292, column: 9 },
-          { ...KITCHEN_INPUTS, 
+          { ...ROOM_INPUTS.kitchen, 
             room: { type: "size", width: 8, depth: 4 },
-            cooks: 1,
           },
           seed,
         ),
       (seed?: number) =>
         AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 300, column: 9 },
-          { ...OFFICE_INPUTS, room: OFFICE, aisle: 0.915, desks: 3 },
+          { ...ROOM_INPUTS.office, room: OFFICE, aisle: 0.915, desks: 3 },
           seed,
         ),
     ];
@@ -363,7 +326,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     };
     const made = build(
       AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 324, column: 7 }, {
-        ...BEDROOM_INPUTS,
+        ...ROOM_INPUTS.bedroom,
         room,
         chestGap: 0.6,
       }),
@@ -378,7 +341,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       );
     assert.ok(nclose(spacing(made), 0.6, 1e-9), "the stated chest gap separates the two pieces");
     const closer = build(
-      AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 339, column: 7 }, { ...BEDROOM_INPUTS, room }),
+      AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 339, column: 7 }, { ...ROOM_INPUTS.bedroom, room }),
     );
     assert.ok(nclose(spacing(closer), 0.1, 1e-9), "a closer chest gap is honoured");
   });
@@ -387,7 +350,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const kitchen = build(
         AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 348, column: 9 },
-          { ...KITCHEN_INPUTS,  room: { type: "size", width: 8, depth: 4 } },
+          { ...ROOM_INPUTS.kitchen,  room: { type: "size", width: 8, depth: 4 } },
           seed,
         ),
       );
@@ -401,7 +364,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const authored = build(
       AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(
         { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 363, column: 9 },
-        { ...KITCHEN_INPUTS, counterHeight: 0.914, room: { type: "size", width: 8, depth: 4 } },
+        { ...ROOM_INPUTS.kitchen, counterHeight: 0.914, room: { type: "size", width: 8, depth: 4 } },
         1,
       ),
     );
@@ -414,7 +377,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       for (const seed of [1, 2, 3]) {
         const room = build(
           AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 366, column: 11 },
-            { ...LIVING_INPUTS, room: { type: "size", width: 6, depth: 6 }, tableGap: gap },
+            { ...ROOM_INPUTS.living, room: { type: "size", width: 6, depth: 6 }, tableGap: gap },
             seed,
           ),
         );
@@ -453,7 +416,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
     const cafe = build(
       AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 405, column: 7 },
-        { ...CAFE_INPUTS, room, aisle: 0.915, tables: 2 },
+        { ...ROOM_INPUTS.cafe, room, aisle: 0.915, tables: 2 },
         1,
       ),
     );
@@ -472,7 +435,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
     const gym = build(
       AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 424, column: 7 },
-        { room, aisle: 0.915, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 2 },
+        { room, aisle: 0.915, ...ROOM_INPUTS.gym, stations: 2 },
         1,
       ),
     );
@@ -488,7 +451,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const compile = (stations: number) =>
       attempt(
         AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 440, column: 9 },
-          { room, aisle: 0.915, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations },
+          { room, aisle: 0.915, ...ROOM_INPUTS.gym, stations },
           1,
         ),
       );
@@ -511,7 +474,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
     const office = build(
       AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 460, column: 7 },
-        { ...OFFICE_INPUTS, room, aisle: 0.915, desks: 3 },
+        { ...ROOM_INPUTS.office, room, aisle: 0.915, desks: 3 },
         1,
       ),
     );
@@ -522,7 +485,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const compile = (desks: number) =>
       attempt(
         AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 471, column: 9 },
-          { ...OFFICE_INPUTS, room, aisle: 0.915, desks },
+          { ...ROOM_INPUTS.office, room, aisle: 0.915, desks },
           1,
         ),
       );
@@ -558,7 +521,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     for (const aisle of [0.915, 1.4]) {
       const gym = build(
         AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 505, column: 9 },
-          { room, aisle, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 2 },
+          { room, aisle, ...ROOM_INPUTS.gym, stations: 2 },
           1,
         ),
       );
@@ -584,7 +547,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
 
   test("a kit refuses a row of no group by the row's count", (): void => {
     const empty = attempt(
-      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 532, column: 7 }, { ...CAFE_INPUTS, room: OFFICE, aisle: 0.915, tables: 0 }, 1),
+      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 532, column: 7 }, { ...ROOM_INPUTS.cafe, room: OFFICE, aisle: 0.915, tables: 0 }, 1),
     );
     assert.ok(!empty.success);
     assert.deepEqual(
@@ -595,7 +558,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
 
   test("an office chair's front meets its desk's front edge, and a cafe group keeps an aisle clear of the counter", (): void => {
     const office = build(
-      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 543, column: 7 }, { ...OFFICE_INPUTS, room: OFFICE, aisle: 0.915, desks: 2 }, 1),
+      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 543, column: 7 }, { ...ROOM_INPUTS.office, room: OFFICE, aisle: 0.915, desks: 2 }, 1),
     );
     for (const index of [1, 2])
       assert.ok(
@@ -603,7 +566,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         `chair ${index} meets its desk`,
       );
     const cafe = build(
-      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 551, column: 7 }, { ...CAFE_INPUTS, room: OFFICE, aisle: 0.915, tables: 2 }, 1),
+      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 551, column: 7 }, { ...ROOM_INPUTS.cafe, room: OFFICE, aisle: 0.915, tables: 2 }, 1),
     );
     // The approach: an aisle deep out of the counter's front, as wide as the
     // counter and at least an aisle wide, about its middle.

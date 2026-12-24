@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { FURNITURE_INPUTS } from "../cases/internal/FURNITURE_INPUTS";
+import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 
 /**
@@ -310,12 +310,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "ground", "living"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 293, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 289, column: 130 },
           {
-            coffeeHeight: 0.43,
-            coffeeMass: 12,
-            sofa: FURNITURE_INPUTS.seat.sofa,
-            armchair: FURNITURE_INPUTS.seat.armchair,
-            bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
-            tableGap: 0.45,
+            ...ROOM_INPUTS.living,
             room: { type: "size", width: 5.85, depth: 4.85 },
           },
         ),
@@ -324,7 +319,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       id: "kitchen",
       place: { on: ["house", "ground", "kitchen"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 303, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 297, column: 130 },
-          { counterLength: 1.8, counterMass: 65, counterHeight: 0.914, cooks: 1, room: { type: "size", width: 5.85, depth: 3.85 } },
+          { ...ROOM_INPUTS.kitchen, room: { type: "size", width: 5.85, depth: 3.85 } },
         ),
     },
     {
@@ -332,12 +327,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "upper", "bedroom"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 305, column: 130 },
           {
-            bed: "double",
-            bedThickness: FURNITURE_INPUTS.bed.double.thickness,
-            bedMass: FURNITURE_INPUTS.bed.double.mass,
-            wardrobe: FURNITURE_INPUTS.storage.wardrobe,
-            chest: FURNITURE_INPUTS.storage.chest,
-            chestGap: 0.1,
+            ...ROOM_INPUTS.bedroom,
             room: { type: "size", width: 5.85, depth: 4.85 },
           },
         ),
@@ -347,11 +337,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "upper", "study"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 323, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 130 },
           {
-            deskLength: 1.4,
-            deskMass: 28,
-            chair: FURNITURE_INPUTS.seat.office,
-            filing: FURNITURE_INPUTS.storage.filingCabinet,
-            bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
+            ...ROOM_INPUTS.office,
             room: { type: "size", width: 5.85, depth: 3.85 },
             desks: 1,
             aisle: 0.915,

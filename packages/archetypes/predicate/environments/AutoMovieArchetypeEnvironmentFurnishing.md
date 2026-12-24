@@ -22,13 +22,15 @@ The rooms test asks that each affordance of the model is an anchor under its occ
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-The counter stands against the `-z` wall with a service approach in front, and one row repeats a table with a chair beside its front and one beside its back, both turned toward it. The count of tables, the aisle, the room, the areas kept clear and the overrides are the options.
+The counter stands against the `-z` wall with a service approach in front, and one row repeats a table with a chair turned toward it at each stated side. Counter, table and chair take every size of their family or the author's own model. The count of tables, the aisle, the approach, the room, the areas kept clear and the overrides are the other options.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-How many groups fit and where each stands is not asked here; the row states a count and an aisle and the compiler lays it out. The aisle is the author's.
+How many groups fit and where each stands is not asked here; the row states a count and an aisle and the compiler lays it out. The aisle is the author's, and the approach is as deep as the aisle where none is stated.
+
+What is fixed: the counter's wall and one chair to a side, which an override or `furnishedRoom` replaces.
 
 - satisfied: false
 
@@ -42,13 +44,15 @@ The furnishing tests ask for the counter at the middle of its wall, for each cha
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-A filing cabinet takes the start of the `-x` wall together with its clear floor, a bookcase takes the start of the `+x` wall, and a row repeats a desk with a chair that faces its front. Desk, chair, filing cabinet and bookcase take the sizes and masses the author gives.
+A filing cabinet takes the start of the `-x` wall together with its clear floor, a bookcase takes the start of the `+x` wall, and a row repeats a desk with a chair that faces its front. Desk, chair, filing cabinet and bookcase take every size of their family or the author's own model.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-The clear floor in front of the cabinet is the package's cited 0.76 m by 1.22 m figure, stated as a free space. How far the cabinet moves from the corner to keep it is left to the wall relation.
+The clear floor in front of the cabinet is the author's, or the cited 0.76 m by 1.22 m where none is stated. How far the cabinet moves from the corner to keep it is left to the wall relation.
+
+What is fixed: which piece stands at which wall, which an override or `furnishedRoom` replaces.
 
 - satisfied: false
 
@@ -62,13 +66,15 @@ The rooms test asks that each chair faces its desk with its front at the desk's 
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-The bed is centred on the `-z` wall with a free space at either long side, the wardrobe starts the `+z` wall, and the chest is the next piece after it. The bed's size, the gap between wardrobe and chest and the pieces' own heights and masses are asked of the author.
+The bed is centred on the `-z` wall with a free space at either long side, the wardrobe starts the `+z` wall, and the chest is the next piece after it. Each piece takes every size of its family or the author's own model, and the gap between wardrobe and chest is asked of the author.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-The gap is passed on with a smallest value of 0 for the compiler to refuse a negative one. Free floor beside the bed and in front of the storage are the cited figures of the package, and nothing tests here whether the room holds them.
+The gap is passed on with a smallest value of 0 for the compiler to refuse a negative one. Free floor beside the bed and in front of the storage are the author's or the cited figures of the package, and nothing tests here whether the room holds them.
+
+What is fixed: which piece stands at which wall, which an override or `furnishedRoom` replaces.
 
 - satisfied: false
 
@@ -102,13 +108,15 @@ The tests ask for relations and clearances in a mixed room, for a wall piece at 
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-A station is a bench with a dumbbell beside its left and one beside its right, and a row repeats the station. Bench and dumbbell are given by the author in the terms of their own families.
+A station is a bench with a dumbbell beside its left and one beside its right, and a row repeats the station. Bench and dumbbell are given by the author in the terms of their own families or as models, and so is the floor between them.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
 Only the number of stations and the aisle are stated for the row. Where a station stands follows in the compiler from the measured boxes.
+
+What is fixed: one weight at each side of a bench, which `furnishedRoom` replaces.
 
 - satisfied: false
 
@@ -122,19 +130,21 @@ The rooms test asks for a dumbbell on each side of the bench, both on the floor,
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-Refrigerator, counter, range and second counter are one run along the `-z` wall, each declared as the next piece after the one before. Length and height of the counters come from the author, and the range is given the same height as they are.
+Refrigerator, counter, range and second counter are one run along the `-z` wall, each declared as the next piece after the one before. Each piece takes every size of its family or the author's own model, and counters and range are given one height.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-The number of cooks selects one of two cited aisles, 1.067 m for one and 1.219 m for two. The aisle is stated as a free space before both counters and the range, and the room is checked against it elsewhere.
+The author states the work aisle, for which the package cites 1.067 m for one cook and 1.219 m for more. It is a free space before both counters and the range, and the room is checked against it elsewhere.
+
+What is fixed: the order of the run and its wall, which `furnishedRoom` replaces.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test leaves 1.10 m before the run, which serves one cook and is refused for two at the work aisle, and asks that the top of the range is level with its counters at several seeds. These tests failed in the last CI run and have not passed since.
+The rooms test leaves 1.10 m before the run, which holds the aisle of one cook and is refused with the aisle of more, and asks that the top of the range is level with its counters at several seeds. These tests failed in the last CI run and have not passed since.
 
 - satisfied: false
 
@@ -142,13 +152,15 @@ The rooms test leaves 1.10 m before the run, which serves one cook and is refuse
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-The sofa is centred on the `-z` wall and the bookcase on the `-x` wall. The coffee table stands before the sofa at `tableGap`, and two armchairs are placed from the sofa across the table, the same gap past it and apart. Each piece takes its author's sizes and masses.
+The sofa is centred on the `-z` wall and the bookcase on the `-x` wall. The coffee table stands before the sofa at `tableGap`, and two armchairs are placed from the sofa across the table, the same gap past it and apart. Each piece takes every size of its family or the author's own model.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-One gap is repeated in the relations and never added to a measured box. A negative one is refused through the relation's smallest gap of 0.
+The gaps are the author's, stand in the relations and are never added to a measured box. A negative table gap is refused through the relation's smallest gap of 0.
+
+What is fixed: which piece stands at which wall and a pair of armchairs, which an override or `furnishedRoom` replaces.
 
 - satisfied: false
 

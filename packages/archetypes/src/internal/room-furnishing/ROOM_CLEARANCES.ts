@@ -1,7 +1,7 @@
 import type { IRoomClearance } from "./IRoomClearance";
 
 /**
- * The clear floor figures the room kits reserve, each with its source:
+ * Published clear floor figures that a room may keep, each with its source:
  *
  * - `clearFloor`: 2010 ADA Standards 305.3, a clear floor space 30 in (760 mm) by
  *   48 in (1220 mm), its 1220 mm depth reached by a forward approach (305.5);
@@ -12,11 +12,12 @@ import type { IRoomClearance } from "./IRoomClearance";
  *   aisle, at least 42 in (1067 mm) for one cook and 48 in (1219 mm) for more
  *   than one, spanning the run it serves.
  *
- * The kits use these as a coarse layout rule for a film set, not as an
- * accessibility or building-code compliance claim.
+ * They are a coarse layout rule for a film set, not an accessibility or
+ * building-code compliance claim.
  */
 export const ROOM_CLEARANCES: Readonly<
-  Record<"clearFloor" | "bedSide" | "workAisle" | "sharedWorkAisle", IRoomClearance>
+  Record<"clearFloor" | "bedSide", Readonly<Required<IRoomClearance>>> &
+    Record<"workAisle" | "sharedWorkAisle", Readonly<IRoomClearance>>
 > = {
   clearFloor: {
     depth: 1.22,
@@ -32,13 +33,11 @@ export const ROOM_CLEARANCES: Readonly<
   },
   workAisle: {
     depth: 1.067,
-    width: null,
     source:
       "NKBA Kitchen Planning Guidelines, work aisle at least 42 inches (1067 mm) wide for one cook (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf)",
   },
   sharedWorkAisle: {
     depth: 1.219,
-    width: null,
     source:
       "NKBA Kitchen Planning Guidelines, work aisle at least 48 inches (1219 mm) wide for more than one cook (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf)",
   },

@@ -1,7 +1,8 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentFurnishing,
-  IAutoMovieModelDeclaration,
+  IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentPiece,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
@@ -9,40 +10,52 @@ import { createSeat } from "../seat-geometry/createSeat";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { declareFurnishing } from "./declareFurnishing";
 
+/** The name of the chair at each side of a table. */
+const CHAIRS = {
+  front: "chair-near",
+  back: "chair-far",
+  left: "chair-left",
+  right: "chair-right",
+} as const;
+
 /**
- * Furnish a room with a service counter and dining groups of one table and two
- * chairs.
- *
- * The room's local +Z faces customers from the service counter. The roles are
- * `counter` and, for each group, `table-1`, `table-1/chair-near` on +Z and
- * `table-1/chair-far` on -Z. The counter stands at the middle of the `-z` wall
- * with an approach in front of it, as deep as the aisle and at least as wide. The
- * groups stand in rows, one aisle from the walls and from each other.
- *
- * @param params The room layout and positive number of dining tables.
- * @param seed Seeds the models.
- * @returns What stands in the room.
+ * A service counter at the middle of the `-z` wall with an approach in front of
+ * it, at least as wide as the aisle, and rows of tables with a chair at each
+ * stated side, one aisle from the walls and from each other.
  */
 export function createCafeKit(
   location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const counter: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "serviceCounter", mass: params.counterMass }, seed);
-  const table: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "dining", mass: params.tableMass }, seed);
-  const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "dining", mass: params.chairMass }, seed);
-  const { aisle } = params;
-  return declareFurnishing(params,
+  const { aisle, counter, table, chair } = params;
+  const service: IAutoMovieEnvironmentModelSource =
+    counter.source === undefined
+      ? createTableArchetype(
+          { ...counter, location, kind: "serviceCounter" },
+          seed,
+        )
+      : counter.source;
+  const board: IAutoMovieEnvironmentModelSource =
+    table.source === undefined
+      ? createTableArchetype({ ...table, location, kind: "dining" }, seed)
+      : table.source;
+  const seat: IAutoMovieEnvironmentModelSource =
+    chair.source === undefined
+      ? createSeat({ ...chair, location, kind: "dining" }, seed)
+      : chair.source;
+  return declareFurnishing(
+    params,
     [
       {
         id: "counter",
-        model: counter,
+        model: service,
         relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0, withClear: true },
         clear: [
           {
             name: "service approach",
             side: "front",
-            depth: aisle,
+            depth: params.approach ?? aisle,
             minimumWidth: aisle,
           },
         ],
@@ -58,33 +71,23 @@ export function createCafeKit(
         pieces: [
           {
             id: "table",
-            model: table,
+            model: board,
             relation: { type: "at", at: { x: 0, z: 0 }, heading: 0 },
           },
-          {
-            id: "chair-near",
-            model: chair,
-            relation: {
-              type: "beside",
-              piece: "table",
-              side: "front",
-              gap: 0,
-              along: { align: "center" },
-              faces: "toward",
-            },
-          },
-          {
-            id: "chair-far",
-            model: chair,
-            relation: {
-              type: "beside",
-              piece: "table",
-              side: "back",
-              gap: 0,
-              along: { align: "center" },
-              faces: "toward",
-            },
-          },
+          ...(params.seats ?? (["front", "back"] as const)).map(
+            (side): IAutoMovieEnvironmentPiece => ({
+              id: CHAIRS[side],
+              model: seat,
+              relation: {
+                type: "beside",
+                piece: "table",
+                side,
+                gap: 0,
+                along: { align: "center" },
+                faces: "toward",
+              },
+            }),
+          ),
         ],
       },
     ],

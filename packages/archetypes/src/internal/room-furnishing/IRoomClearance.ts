@@ -8,9 +8,9 @@ export interface IRoomClearance {
   depth: number;
 
   /**
-   * Length along the face, or null where the kit spans the face it serves.
+   * Length along the face; absent where the figure spans the face it serves.
    */
-  width: number | null;
+  width?: number;
 
   /**
    * The clause, quoted with its address.
