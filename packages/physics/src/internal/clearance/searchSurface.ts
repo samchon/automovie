@@ -3,7 +3,7 @@ import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
-import { packTriangle } from "./packTriangle";
+import { surfaceTriangle } from "./surfaceTriangle";
 
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
@@ -45,7 +45,7 @@ export function searchSurface(
       const first: number = corners + 9 * tree[from + 6]!;
       for (let at: number = first; at < first + 9 * count; at += 9)
         if (
-          Separation.separateCores(core, places, atA, packTriangle(tree, at), places, atB, Math.min(within, least), separation, found)
+          Separation.separateCores(core, places, atA, surfaceTriangle(tree, at), places, atB, Math.min(within, least), separation, found)
         )
           least = found.distance;
       return;

@@ -3,6 +3,7 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseGlue } from "./ILooseGlue";
 import type { ILooseLever } from "./ILooseLever";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
+import type { ILooseRoom } from "./ILooseRoom";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSum } from "./ILooseSum";
 import type { ILooseSweep } from "./ILooseSweep";
@@ -33,6 +34,9 @@ export interface ILooseRun {
 
   /** Half of the matter around each point now, metres. */
   readonly radii: Float64Array;
+
+  /** How far points are from the solids at least. */
+  readonly room: ILooseRoom;
 
   /** Metres by which each point still lies in a solid, by slot. */
   readonly left: Map<number, number>;

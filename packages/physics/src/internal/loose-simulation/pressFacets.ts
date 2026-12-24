@@ -20,6 +20,7 @@ import { holdSlip } from "./holdSlip";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
+import { readRoom } from "./readRoom";
 import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
@@ -42,10 +43,15 @@ const TRIANGLE = {
  *
  * A triangle pushes only by how much deeper it lies than its corners, so one that lies flat adds nothing and one
  * over an edge or on a thin rod is held there. Its friction counts by the way of this step alone.
+ *
+ * No place of a triangle is farther from its nearest corner than its longest edge by the root of 3. So one whose
+ * corners are all known to be farther from the solid than that touches nothing, and its distance is not read.
+ *
+ * @reference Jung, Ueber die kleinste Kugel, die eine räumliche Figur einschliesst, J. reine angew. Math. 123, 1901
  */
 export function pressFacets(run: ILooseRun): void {
-  const { one, meshes: { walls, solids: shapes, work }, sweep, from, frames, radii, left, glues, touches, end } = run;
-  const { solids, owners, meshes } = one;
+  const { one, meshes: { walls, solids: shapes, work }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
+  const { solids, owners, meshes, links: declared } = one;
   const { places, before, states, length } = sweep;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
   const facets: readonly Uint32Array[] = Array.from(
@@ -74,6 +80,7 @@ export function pressFacets(run: ILooseRun): void {
       ? []
       : [point * solids.length + solid])),
   );
+  const here: Float64Array = new Float64Array(3);
   const corners: Float64Array = new Float64Array(9);
   const weights: Float64Array = new Float64Array(3);
   for (const [facet, points] of facets.entries())
@@ -114,6 +121,21 @@ export function pressFacets(run: ILooseRun): void {
         radii[points[1]],
         radii[points[2]],
       );
+      const longest: number = Math.sqrt(Math.max(
+        u[0] ** 2 + u[1] ** 2 + u[2] ** 2,
+        v[0] ** 2 + v[1] ** 2 + v[2] ** 2,
+        (u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2,
+      ));
+      const apart: number = points.reduce(
+        (least, point, corner) => Math.min(
+          least,
+          // What is known is told of the ball around the point.
+          readRoom(room, slots[corner], links, solid, places, point, here) +
+            declared!.balls[4 * (solids.length + point) + 3],
+        ),
+        Infinity,
+      );
+      if (apart >= radius + longest / Math.sqrt(3)) continue;
       if (
         !readSolidDistance("apart", { type: "convex", solid: TRIANGLE, corners: packTriangle(corners, 0), spread: 0 }, 7 * solids.length, shape, 7 * solid, poses, radius, work)
       )

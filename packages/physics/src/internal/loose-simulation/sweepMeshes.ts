@@ -5,7 +5,7 @@ import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
-import type { ILoosePair } from "./ILoosePair";
+import type { ILooseRoom } from "./ILooseRoom";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -35,9 +35,9 @@ import { pullSheet } from "./pullSheet";
 import { readEnd } from "./readEnd";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
-import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
+import { readWalls } from "./readWalls";
 import { resistPasses } from "./resistPasses";
 import { searchMeshes } from "./searchMeshes";
 import { solveSmall } from "./solveSmall";
@@ -208,6 +208,10 @@ export function sweepMeshes(
   // What cords have there stays, and what sheets and volumes have is found anew.
   kept.marks.fill(0, strung * solids.length, masses.length * solids.length);
   kept.sunk.fill(0, strung * solids.length, masses.length * solids.length);
+  const room: ILooseRoom = known?.room ?? {
+    gaps: new Float64Array(masses.length * solids.length).fill(-Infinity),
+    spots: new Float64Array(3 * masses.length * solids.length),
+  };
   const run: ILooseRun = {
     one,
     meshes: own,
@@ -217,6 +221,7 @@ export function sweepMeshes(
     end,
     frames,
     radii: before.swept!.radii,
+    room,
     left: new Map(),
     glues: [...before.swept!.glues],
     touches: new Map(),
@@ -225,16 +230,24 @@ export function sweepMeshes(
     loosened: [],
     unlapped: [],
   };
-  const listed = listNearPairs(
+  // Only how far something goes in the step is asked here. What is so near is known by the distances of before.
+  const { near } = listNearPairs(
     one,
-    { pairs: own.pairs, meets: [] },
+    { pairs: [], meets: [] },
     before,
     frames.map(([first]) => first),
     begin,
     length,
   );
-  const pairs: readonly ILoosePair[] = listed.pairs.map(({ pair }) => pair);
-  const readings = readPairs(one, pairs, places, states, end);
+  const { pairs, readings } = readWalls(
+    one,
+    own.pairs,
+    places,
+    states,
+    end,
+    near,
+    room,
+  );
   stickMeshes(run, pairs, readings);
   pressSolids(run, pairs, readings);
   settle();
@@ -266,7 +279,7 @@ export function sweepMeshes(
   // never looks farther ahead than an edge is long. So it holds a few pairs for each edge however fast a point goes.
   const watch: ILooseWatch = known && measureApart(known.places, before.places) + 2 * way <= known.slack
     ? known
-    : searchMeshes(one, own, before.places, 2 * way + Math.min(2 * (SERVES - 1) * way, spacing) + distance);
+    : { ...searchMeshes(one, own, before.places, 2 * way + Math.min(2 * (SERVES - 1) * way, spacing) + distance), room };
   budget.left -= 100 * (watch.corners.length + watch.edges.length);
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
@@ -274,8 +287,8 @@ export function sweepMeshes(
   const passed: number = limitMoves(sweep, close, distance);
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
-  const farthest: number = listed.near > 0 && own.pairs.length > 0
-    ? measureMost(predicted, places, [0, 0, 0]) / listed.near
+  const farthest: number = near > 0 && own.pairs.length > 0
+    ? measureMost(predicted, places, [0, 0, 0]) / near
     : 0;
 
   for (let point: number = strung; point < masses.length; ++point)

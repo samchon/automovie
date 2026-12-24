@@ -22,7 +22,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  */
 export function listClose(
   { one, meshes: { crosses }, sweep: { before }, from: { swept }, radii, glues }: IGiven,
-  { corners, edges }: ILooseWatch,
+  { corners, edges }: Pick<ILooseWatch, "corners" | "edges">,
   way: number,
 ): readonly ILooseClose[] {
   const { matters, owners, rest, meshes } = one;

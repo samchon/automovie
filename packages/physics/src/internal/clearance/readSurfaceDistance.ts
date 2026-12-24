@@ -5,11 +5,13 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { carryPoint } from "./carryPoint";
 import { copyReadout } from "./copyReadout";
 import { placePoint } from "./placePoint";
+import { readBallDistanceToSurface } from "./readBallDistanceToSurface";
 import { readMargin } from "./readMargin";
 import { readSurfaceSpot } from "./readSurfaceSpot";
 import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
 import { turnDirection } from "./turnDirection";
+import { visitSurfaceCorners } from "./visitSurfaceCorners";
 import { writeWitness } from "./writeWitness";
 
 /**
@@ -44,6 +46,22 @@ export function readSurfaceDistance(
   work: IClearanceWorkspace,
   out: IClearanceReadout,
 ): boolean {
+  if (
+    a.type === "convex" &&
+    a.corners.count === 1 &&
+    a.corners.disc === null
+  )
+    return readBallDistanceToSurface(
+      type,
+      a,
+      atA,
+      b,
+      atB,
+      places,
+      within,
+      work,
+      out,
+    );
   const { found, point, spot, way } = work;
   const { corners } = a;
   const { radius } = corners;
@@ -94,28 +112,32 @@ export function readSurfaceDistance(
       writeWitness(point, way, radius, distance, out);
     }
   }
-  // The corners of B in the volume of A. A point or a line with a radius has no more than was read.
+  // The corners of B in the volume of A. A line or a triangle has none, with a radius no more than was read.
   if (
     type === "apart" &&
-    (a.type === "convex" ? a.corners.faces.length > 0 : a.closed)
+    (a.type === "convex" ? a.corners.count > 3 : a.closed)
   ) {
     carryPoint(places, atB, b.corners.centre, 0, atA, point);
     out.near = Math.min(b.closed ? out.near : 0, outOfA() - b.corners.reach);
-    for (let at: number = 0; at < 3 * b.corners.count; at += 3) {
+    const middle: Float64Array = new Float64Array(3);
+    carryPoint(places, atA, corners.centre, 0, atB, middle);
+    visitSurfaceCorners(b.tree, middle, corners.reach + edge, (at): void => {
       carryPoint(places, atB, b.corners.vertices, at, atA, point);
       const distance: number = outOfA();
-      if (distance >= 0 || distance + spread >= out.far) continue;
+      if (distance >= 0 || distance + spread >= out.far) return;
       out.far = distance + spread;
       if (a.type === "convex")
         turnDirection(places, atA, 1, spot[1]!, spot[2]!, spot[3]!, way);
       else turnDirection(places, atA, 1, -spot[4]!, -spot[5]!, -spot[6]!, way);
       placePoint(places, atB, b.corners.vertices, at, point);
       writeWitness(point, way, -distance, distance, out);
-    }
+    });
   }
   const depth: number = out.far - spread;
   out.near = Math.min(out.near, depth);
-  if (out.near < within && depth < Infinity) moveOut();
+  // Where both numbers are one already, no way out tells more.
+  if (out.near < within && depth < Infinity && depth - out.near > edge)
+    moveOut();
   if (depth - out.near <= edge) out.near = depth;
   return out.near < within;
 

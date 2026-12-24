@@ -20,7 +20,7 @@ export function searchMeshes(
   { crosses }: ILooseMeshSpan,
   places: Float64Array,
   slack: number,
-): ILooseWatch {
+): Omit<ILooseWatch, "room"> {
   const { facets, edges, points } = meshes!;
   const [sides, lines]: readonly (readonly Uint32Array[])[] = [
     Array.from({ length: facets.length / 3 }, (_, facet) =>
@@ -41,7 +41,7 @@ export function searchMeshes(
     return second >= cords.length &&
       crosses.has(first * matters.length + second);
   }
-  const found: ILooseWatch = {
+  const found: Omit<ILooseWatch, "room"> = {
     places: places.slice(),
     slack,
     corners: new Uint32Array(0),

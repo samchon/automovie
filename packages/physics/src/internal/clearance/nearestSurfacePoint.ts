@@ -8,7 +8,8 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
  *
  * @param weights Three numbers of scratch.
  * @param out Receives the point, then the unit normal of its triangle.
- * @returns The distance.
+ * @param within Give up beyond this distance.
+ * @returns The distance, or `Infinity` when nothing is nearer than `within`. Nothing is written then.
  */
 export function nearestSurfacePoint(
   tree: Float64Array,
@@ -17,11 +18,13 @@ export function nearestSurfacePoint(
   z: number,
   weights: Float64Array,
   out: Float64Array,
+  within: number = Infinity,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  let least: number = Infinity;
-  let nearest: number = corners;
+  let least: number = within * within;
+  let nearest: number = -1;
   descend(0);
+  if (nearest < 0) return Infinity;
   const at: number = nearest;
   AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
     x,

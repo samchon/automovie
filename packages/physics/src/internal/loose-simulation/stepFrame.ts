@@ -202,6 +202,7 @@ export function stepFrame(
       // The coordinates stop here, while the places go on.
       states.push(sampleState(one, state, step.second, "left"));
       ({ one, state } = dropJoints(one, state, step.dropped, step.second));
+      watch = null;
     }
     if (
       cut?.severed ||

@@ -2,8 +2,8 @@ import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
-import { packTriangle } from "./packTriangle";
 import { placePoint } from "./placePoint";
+import { surfaceTriangle } from "./surfaceTriangle";
 
 /**
  * Find the two nearest triangles of two surfaces by walking both trees together.
@@ -47,14 +47,14 @@ export function searchSurfaces(
         9 * b[fromB +
         6]!;
       for (let one: number = firstA; one < firstA + 9 * countA; one += 9) {
-        const triangle: Separation.ISeparationCore = packTriangle(a, one);
+        const triangle: Separation.ISeparationCore = surfaceTriangle(a, one);
         for (
           let other: number = firstB;
           other < firstB + 9 * countB;
           other += 9
         )
           if (
-            Separation.separateCores(triangle, places, atA, packTriangle(b, other), places, atB, Math.min(within, least), separation, found)
+            Separation.separateCores(triangle, places, atA, surfaceTriangle(b, other), places, atB, Math.min(within, least), separation, found)
           )
             least = found.distance;
       }
