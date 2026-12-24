@@ -46,7 +46,7 @@ export function reachCases(): readonly IStagedCase[] {
             AutoMovieMotionContact.hold({
               id: "takes", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, lasts: null,
               // The fingers lie across the bar, and the hand may turn round it.
-              ...barGrip.join("right", { on: onPart("load", "right"), radius: 0.018 }), lead: 0,
+              ...barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lead: 0,
               stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
             }),
             // The handle lies below a hand that hangs at the side.
@@ -131,7 +131,7 @@ export function reachCases(): readonly IStagedCase[] {
         return {
           seconds: 1.4, bodies: [GROUND, placed.body, load.body], declarations: [placed.declaration, load.declaration], misses: ["reaches/way/arrives"],
           statements: [AutoMovieMotionReach.bring({
-            id: "reaches", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, end: onPart("a", "rightPalm"), target: onPart("load", "right"),
+            id: "reaches", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, end: onPart("a", "rightPalm"), target: onPart("load", "rightGrip"),
             stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
           })],
         };

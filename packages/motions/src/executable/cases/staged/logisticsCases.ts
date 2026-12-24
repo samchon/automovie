@@ -60,7 +60,7 @@ function carton(open: number): IPlacedModel {
 }
 
 /** The flaps of each fold and the hand that turns each. */
-const FLAPS = { majors: { left: "flapFront", right: "flapBack" }, minors: { left: "flapLeft", right: "flapRight" } } as const;
+const FLAPS = { majors: { left: "frontFlap", right: "backFlap" }, minors: { left: "leftFlap", right: "rightFlap" } } as const;
 type IFold = keyof typeof FLAPS;
 
 /** Both hands turn two flaps at once by their free edges. */
@@ -103,7 +103,7 @@ function unpacks(): IStagedCase {
       }),
       propAct.leads("readies", at("takes cutter/end"), tip, [[blade(0.12, 0.12), 0.5], [blade(0.12, -0.006), 0.4]], nearly(20)), slide("opens blade", at("takes cutter/end"), 0.045, at("cuts/arrival0")), slide("shuts blade", at("cuts/arrival0"), 0, 0.05),
       propAct.leads("cuts", at("readies/arrival1"), tip, [[blade(-0.16, -0.006), 0.9]], nearly(20)), propAct.puts({ id: "lays cutter", from: at("cuts/arrival0"), thing: "cutter", on: onTable(rest), arrives: 0.7, returns: { arrives: 0.3 } }),
-      ...steadies("steadies", "left", BEGIN, { a: shifted(onPart("box", "left"), { y: 0.002 }), b: facing(onPart("a", "leftPalm")), hold: nearly(30) }, 0.7, "cuts/end"),
+      ...steadies("steadies", "left", BEGIN, { a: shifted(onPart("box", "leftGrip"), { y: 0.002 }), b: facing(onPart("a", "leftPalm")), hold: nearly(30) }, 0.7, "cuts/end"),
       ...folds("majors", at("lays cutter/end"), 160), ...folds("minors", at("right majors/end"), 160), propAct.home(at("left minors/end"), "left", 0.5),
       propAct.takes({ id: "takes mug", from: at("right minors/end"), thing: "mug", grip: barGrip.join("right", { on: upright(shifted(onPart("mug"), { y: 0.06 })), radius: 0.042, hold: "firm" }), lies: shifted(onTable(inside), { y: 0.004 }), arrives: 0.7, clear: HEIGHT, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" }, holds: at("puts mug/leaves") }),
       propAct.puts({ id: "puts mug", from: at("takes mug/end"), thing: "mug", on: onTable(out), arrives: 0.9, clear: 0.05 }),

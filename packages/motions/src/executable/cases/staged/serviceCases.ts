@@ -200,7 +200,7 @@ function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CAR
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
       propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, 0.0375), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
-      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, seen.AHEAD), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightHandle"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
+      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, seen.AHEAD), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
       stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, "walks/end", { least: limbs.metre(0.03) }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), seen.UP, "walks/end", { least: limbs.metre(0.15) }),
       seen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
     ],

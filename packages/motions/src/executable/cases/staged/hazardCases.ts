@@ -216,10 +216,10 @@ function box(): IPlacedModel {
 function bears(): readonly IAutoMovieStagingStatement[] {
   const level = { type: "bounded", least: -5, most: 5 } as const;
   return [
-    inHand.round("left", "box", "left", HANDLE, { turn: 180 }), propAct.joins("right holds", STAGE_START, barGrip.join("right", { on: onPart("box", "right"), radius: HANDLE }), null),
+    inHand.round("left", "box", "leftGrip", HANDLE, { turn: 180 }), propAct.joins("right holds", STAGE_START, barGrip.join("right", { on: onPart("box", "rightGrip"), radius: HANDLE }), null),
     ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, null)),
     propAct.keeps("box stays", STAGE_START, propAct.comes(onPart("box"), shifted(onPart("a"), limbs.arms({ x: 0, y: 0.17, z: 0.69 })), 0.5, { turnX: level, turnY: level, turnZ: level })),
-    promised("the box is level", here(), during(at("goes/still"), null), { type: "distance", from: onPart("box", "right"), to: onPart("box", "left"), along: seen.UP }, { least: -0.03, most: 0.03 }),
+    promised("the box is level", here(), during(at("goes/still"), null), { type: "distance", from: onPart("box", "rightGrip"), to: onPart("box", "leftGrip"), along: seen.UP }, { least: -0.03, most: 0.03 }),
   ];
 }
 

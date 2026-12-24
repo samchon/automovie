@@ -83,12 +83,12 @@ function passedAlong(): IStagedCase {
         id: "goes", location: here(), from: at(STAGE_START.id, 0.3), bearings: [], balanced: [],
         items: [{
           lifts: {
-            ...takes("a", "right", "leftHandle"), support: { a: lies(first, 0), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.8, loads: 0.15,
+            ...takes("a", "right", "leftGrip"), support: { a: lies(first, 0), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.8, loads: 0.15,
             carry: comesTo(onPart("pail"), worldAt({ x: first, y: 1, z: near }), 0.5), stays: 0, pose: UNSTATED,
           },
           passes: [
-            { offers: offered(-0.35, 0), receives: UNSTATED, dwell: 0.3, takes: { ...takes("b", "left", "rightHandle"), opens: null }, returns: [goesHome({ side: "right" })] },
-            { offers: offered(-1.05, 180), receives: UNSTATED, dwell: 0.3, takes: { ...takes("c", "left", "leftHandle"), opens: null }, returns: [goesHome({ person: "b", side: "left" })] },
+            { offers: offered(-0.35, 0), receives: UNSTATED, dwell: 0.3, takes: { ...takes("b", "left", "rightGrip"), opens: null }, returns: [goesHome({ side: "right" })] },
+            { offers: offered(-1.05, 180), receives: UNSTATED, dwell: 0.3, takes: { ...takes("c", "left", "leftGrip"), opens: null }, returns: [goesHome({ person: "b", side: "left" })] },
           ],
           stacks: { place: { a: lies(last, 180), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person: "c", side: "left" }), stays: null, pose: UNSTATED },
         }],

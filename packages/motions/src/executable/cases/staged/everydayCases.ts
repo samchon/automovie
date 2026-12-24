@@ -232,7 +232,7 @@ function laughs(): IStagedCase {
     seconds: 3, boxes: [tableAt(place)], things: () => [placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true }, 1), at: place })],
     does: () => [
       propAct.takes({
-        id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "right"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
+        id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
         closes: { side: "right", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
       }),
       playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows("grins", 1.3, [[0, still(FACES.grin)], [0.3, FACES.grin], [1, FACES.grin], [0.4, still(FACES.grin)]]),

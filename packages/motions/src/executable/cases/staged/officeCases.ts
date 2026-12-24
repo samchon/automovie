@@ -329,11 +329,11 @@ function bag(): readonly IStagedCase[] {
       seconds: 3.4, things: () => [lying(tote(), { at: { x: -0.4, y: 0, z: 0.2 }, facing: 90 })],
       does: () => [
         propAct.takes({
-          id: "takes", from: BEGIN, thing: "tote", grip: barGrip.join("right", { on: onPart("tote", "strap"), radius: 0.0125 }), lies: shifted(onPart("ground", "top"), { x: -0.4, z: 0.2 }, worldTurned(90)), arrives: 0.7, clear: 0.1,
-          closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("slings/leaves"), carry: propAct.comes(onPart("tote", "strap"), worldAt({ x: -0.35, y: 1.6, z: 0.15 }), 0.7),
+          id: "takes", from: BEGIN, thing: "tote", grip: barGrip.join("right", { on: onPart("tote", "strapGrip"), radius: 0.0125 }), lies: shifted(onPart("ground", "top"), { x: -0.4, z: 0.2 }, worldTurned(90)), arrives: 0.7, clear: 0.1,
+          closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("slings/leaves"), carry: propAct.comes(onPart("tote", "strapGrip"), worldAt({ x: -0.35, y: 1.6, z: 0.15 }), 0.7),
         }),
-        propAct.puts({ id: "slings", from: at("takes/end"), thing: "tote", base: "strap", on: facing(facing(onPart("a", "rightShoulderTop"))), hold: propAct.nearly(35), arrives: 0.4, returns: { arrives: 0.4 } }),
-        seen.apart(onPart("tote", "strap"), "rightShoulderTop", ["slings/contact", "slings/end"], { most: 0.03 }),
+        propAct.puts({ id: "slings", from: at("takes/end"), thing: "tote", base: "strapGrip", on: facing(facing(onPart("a", "rightShoulderTop"))), hold: propAct.nearly(35), arrives: 0.4, returns: { arrives: 0.4 } }),
+        seen.apart(onPart("tote", "strapGrip"), "rightShoulderTop", ["slings/contact", "slings/end"], { most: 0.03 }),
       ],
     }),
   ];

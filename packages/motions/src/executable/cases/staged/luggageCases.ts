@@ -63,7 +63,7 @@ function trailed(): IStagedCase {
         // The arm stretches behind the walker first.
         tilted(3.3, AXLE + 0.03, 40), tilted(4, AXLE + 0.18, 40), tilted(5.5, AXLE + 1.81, 40), tilted(6.3, AXLE + 2.41, 40, 0),
       ]),
-      ...rollsOn("suitcase", ["wheelSpinLeft", "wheelSpinRight"]),
+      ...rollsOn("suitcase", ["leftWheel", "rightWheel"]),
       goesAlong({ id: "walks", from: at(STAGE_START.id, tipped), ...walk }),
       promised("the case has come along", here(), at("walks/end"), { type: "distance", from: held(onPart("suitcase"), at("walks/begin")), to: onPart("suitcase"), along: AXES.ahead }, { least: 2 }),
     ],
@@ -96,7 +96,7 @@ function stowed(): IStagedCase {
     seconds: 2.7, things: () => [withJoints(suitcase({ x: -0.3, y: 0, z: 0.35 }, 180), [{ of: "telescope", value: DRAWN }])],
     does: () => [
       thingStays("suitcase"), jointKept("suitcase", "telescope", DRAWN, { until: at("pushes/contact") }),
-      propAct.drives({ id: "pushes", from: BEGIN, joint: ["suitcase", "telescope"], arrives: 0.8, values: [[0, 0.5]], lasts: 0.2, join: barGrip.join("right", { on: onPart("suitcase", "pull"), radius: BAR, turn: 180 }) }),
+      propAct.drives({ id: "pushes", from: BEGIN, joint: ["suitcase", "telescope"], arrives: 0.8, values: [[0, 0.5]], lasts: 0.2, join: barGrip.join("right", { on: onPart("suitcase", "pullGrip"), radius: BAR, turn: 180 }) }),
       jointKept("suitcase", "telescope", 0, { from: at("pushes/end") }), propAct.home(at("pushes/end"), "right", 0.6),
     ],
   });
@@ -104,7 +104,7 @@ function stowed(): IStagedCase {
 
 /** From the floor before the feet to the chest, up to the opening of a bin with a step toward it, and in. */
 function hoisted(): IStagedCase {
-  const take = (side: "left" | "right") => barGrip.join(side, { on: onPart("suitcase", side === "left" ? "sideHandle" : "handle"), radius: BAR, turn: side === "left" ? 180 : 0 });
+  const take = (side: "left" | "right") => barGrip.join(side, { on: onPart("suitcase", side === "left" ? "supportGrip" : "grip"), radius: BAR, turn: side === "left" ? 180 : 0 });
   const shelf: number = BIN.mountHeight + BIN.wall + CASE.depth / 2;
   return companyCase("luggage-hoist", {
     seconds: 5.6, persons: [{ id: "a", moves: true }],
@@ -128,14 +128,14 @@ function hoisted(): IStagedCase {
         place: { a: shifted(onPart("bin"), { x: -0.275, y: shelf, z: (BIN.depth - CASE.width) / 2 }, turnedTo(AXES.up, AXES.left)), b: facing(onPart("suitcase")), clear: 0 },
         others: [{ grip: null, opens: null, returns: goesHome({ side: "left", arrives: 0.8 }) }],
       }),
-      promised("the case has come up", here(), at("sets in/end"), { type: "distance", from: held(onPart("suitcase", "handle"), STAGE_START), to: onPart("suitcase", "handle"), along: AXES.up }, { least: 1.2 }),
+      promised("the case has come up", here(), at("sets in/end"), { type: "distance", from: held(onPart("suitcase", "grip"), STAGE_START), to: onPart("suitcase", "grip"), along: AXES.up }, { least: 1.2 }),
     ],
   });
 }
 
 /** The right hand closes on the bar of the case and keeps it to the end. */
 function takesBar(turn: number, arrives: number = 0.9): IAutoMovieStagingGroup {
-  return AutoMovieMotionContact.hold({ ...barGrip.join("right", { on: onPart("suitcase", "pull"), radius: BAR, turn }), id: "takes the bar", location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
+  return AutoMovieMotionContact.hold({ ...barGrip.join("right", { on: onPart("suitcase", "pullGrip"), radius: BAR, turn }), id: "takes the bar", location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
 }
 
 /** The case with its bar in. */

@@ -68,7 +68,7 @@ const TOP: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.45 };
 function bars(mass: number): ILoad {
   return {
     thing: () => ({ model: placeModel({ declaration: AutoMovieArchetypeBox.create({ location: here(), id: "load", width: 0.34, height: 0.28, depth: 0.28, mass, sideHandles: true }, 1), at: TOP }) }),
-    grip: (side) => barGrip.join(side, { on: onPart("load", side), radius: 0.018, turn: side === "right" ? 0 : 180 }),
+    grip: (side) => barGrip.join(side, { on: onPart("load", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 }),
   };
 }
 const CARTON: ILoad = bars(2.5);
@@ -83,7 +83,7 @@ const PLAIN: ILoad = {
 /** The fingers go under both ends of a tray and the thumbs lie on its rim. */
 const TRAY: ILoad = {
   thing: () => ({ model: placeModel({ declaration: AutoMovieArchetypeServingTray.create({ location: here(), id: "load", mass: 0.7, wall: 0.012 }, 1), at: TOP }) }),
-  grip: (side) => gripOf({ side, on: onPart("load", `${side}Handle`), at: { x: 0, y: 0, z: 0 }, out: AXES.up, fingers: { x: 1, y: 0, z: 0 }, before: { y: 0.006, z: 0.04 } }),
+  grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: { x: 0, y: 0, z: 0 }, out: AXES.up, fingers: { x: 1, y: 0, z: 0 }, before: { y: 0.006, z: 0.04 } }),
 };
 
 /** Both hands take the load off the table: the act `lifts`. */
@@ -265,7 +265,7 @@ function stays(until: string | null): ReturnType<IStagedCase["stage"]>["statemen
 
 /** A palm round a bar of the crate, face to face as this act asks for it. */
 function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
-  const { a, b, ...join } = barGrip.join(side, { on: onPart("sled", side), radius: 0.018, turn: side === "right" ? 0 : 180 });
+  const { a, b, ...join } = barGrip.join(side, { on: onPart("sled", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 });
   return { ...join, a, b: facing(b) };
 }
 
