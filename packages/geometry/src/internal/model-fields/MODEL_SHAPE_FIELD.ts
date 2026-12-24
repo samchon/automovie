@@ -147,7 +147,14 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       longitudes: MODEL_PLACE.ratio,
       arc: MODEL_ARC_FIELD,
     },
-    stone: { type: MODEL_PLACE.fixed, diameter: MODEL_PLACE.metres, seed: MODEL_PLACE.word },
+    stone: {
+      type: MODEL_PLACE.fixed,
+      diameter: MODEL_PLACE.metres,
+      height: MODEL_PLACE.metres,
+      breadth: MODEL_PLACE.metres,
+      corners: MODEL_PLACE.ratio,
+      seed: MODEL_PLACE.word,
+    },
     extrusion: {
       type: MODEL_PLACE.fixed,
       outer: { list: MODEL_OUTLINE_POINT_FIELD },
