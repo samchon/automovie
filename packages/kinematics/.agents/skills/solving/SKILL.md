@@ -14,7 +14,7 @@ To decide when a target, a joint limit or balance is met, read [Pose tolerances]
 - Carry the relative transform of a rigid grasp from contact until release. A pause on a moving platform keeps the pose in the platform's frame.
 - Read a known partner at the event, and solve one meeting frame and time when both paths are free. Apply only declared or sourced correction shares, none to a fixed role.
 - Take a simulated response from the physics [simulation](../../../../physics/.agents/skills/dynamics/SKILL.md#simulation) with all coupled participants.
-- Measure what the nearest pose misses on the played path and report it as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
+- Measure what a pose misses on the played path.
 
 ## Paths
 

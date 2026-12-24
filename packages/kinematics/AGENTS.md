@@ -13,5 +13,5 @@
 | Certify signs or roots, or draw reproducible values | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 
 - Let [no pass](.agents/skills/contracts/clauses.md#no-subject-knowledge) know an action, body part or human.
-- Play every declaration as near as it can be played, and name in a finding what is missed and by how much. One faulty statement costs that statement alone, and the rest plays.
+- Play every declaration as near as it can be played, and name in a finding what is missed and by how much. A fault costs at most the statement that holds it, and the rest plays.
 - In shipped source, import implementation code only from the public roots of `@automovie/physics` and `@automovie/geometry`, and no `node:` module or `three`. A body arrives as data, so never import `@automovie/human`. Never import `@automovie/compiler`, which injects its contracts.
