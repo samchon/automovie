@@ -265,7 +265,7 @@ export function prepareHumanSkin(
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
-  const { boneIndices: bodySlots, weights: bodyWeights, unbound, correctives }: IHumanBodySkin = keep(
+  const { boneIndices: bodySlots, weights: bodyWeights, borrowed, unbound, correctives }: IHumanBodySkin = keep(
     "body",
     (input: IHumanBodySkinInput): IHumanBodySkin => bindHumanBodySkin(input, observer),
     {
@@ -623,6 +623,21 @@ export function prepareHumanSkin(
     );
   }
 
+  // The contacts of the tongue add to the notes after `data` holds them.
+  const notes: IAutoMovieConstructionDiagnostic[] = [
+    ...options.diagnostics ?? [],
+    ...jawNotes,
+    ...borrowed.length === 0 ? [] : [{
+      node: "skin",
+      contract: "a weight reaches a vertex along the skin",
+      detail: `${borrowed.length} vertices of the body, the first of them vertex ${borrowed[0]}, lie on a piece of skin that takes no weight from the body. Each is drawn with the joints of the nearest vertex that has some.`,
+    }],
+    ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
+      node: "skin",
+      contract: "a vertex follows a joint",
+      detail: `Vertex ${vertex} of the body has no weight of any joint. It is drawn with the hips, so the skin tears where a limb moves away from it.`,
+    })),
+  ];
   const data: Omit<
     IAutoMovieHumanPreparedSkin,
     "coordinate" | "locate" | "instantiate"
@@ -650,15 +665,7 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     mouth,
-    constructionDiagnostics: [
-      ...options.diagnostics ?? [],
-      ...jawNotes,
-      ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
-        node: "skin",
-        contract: "a vertex follows a joint",
-        detail: `Vertex ${vertex} of the body has no weight of any joint. It is drawn with the hips, so the skin tears where a limb moves away from it.`,
-      })),
-    ],
+    constructionDiagnostics: notes,
     pieceDiagnostics: options.pieceDiagnostics ?? {},
   };
   // Quantize base mesh attributes before baking consonant tongue contacts so
@@ -715,6 +722,7 @@ export function prepareHumanSkin(
       tongueMesh,
       tongueStrain.instantiatePositions(),
       tongueRest.thickness,
+      notes,
     );
     compactHumanSkinTargets(tongueMesh.targets);
     if (emitSubStage !== undefined) {

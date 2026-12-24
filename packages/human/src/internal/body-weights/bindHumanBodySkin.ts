@@ -81,5 +81,5 @@ export function bindHumanBodySkin(
             folds: deriveHumanSkinFolds(binding, restBones),
           }
         : bindHumanBodyCorrectives(binding, restBones, registration);
-  return { boneIndices, weights, unbound, correctives };
+  return { boneIndices, weights, borrowed: binding.rows.borrowed, unbound, correctives };
 }

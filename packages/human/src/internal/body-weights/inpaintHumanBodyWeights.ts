@@ -4,6 +4,7 @@ import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanBodyRowBinding } from "./IHumanBodyRowBinding";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
+import { borrowHumanBodyWeightRows } from "./borrowHumanBodyWeightRows";
 
 /**
  * Fill the rows without a match with the fixed-boundary minimizer of section
@@ -25,6 +26,11 @@ import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
  * Cotangent stiffness rows assemble into flat CSR typed arrays directly from
  * flat triangle triplets (libigl `fef4d6da6a` `include/igl/cotmatrix.cpp`,
  * MPL-2.0, read as an algorithm reference) with zero per-vertex `Map` tables.
+ *
+ * A piece of skin without any fixed row on it, or one whose block cannot be
+ * factored, has no minimizer. Its vertices take the row of the nearest vertex
+ * that has one and are listed in `rows.borrowed`. They stay without a row only
+ * where no vertex has any.
  */
 export function inpaintHumanBodyWeights(
   input: IHumanBodyRowBinding,
@@ -496,6 +502,14 @@ export function inpaintHumanBodyWeights(
   let slotRhsCap: number = 64;
   let slotRhsLocal: Int32Array = new Int32Array(slotRhsCap);
   let slotRhsVal: Float64Array = new Float64Array(slotRhsCap);
+  const stranded: number[] = [];
+
+  /** Leave a whole component without a solution, and its joints to the next. */
+  function strand(cid: number, joints: number): void {
+    for (let idx: number = compVertexStarts[cid]!; idx < compVertexStarts[cid + 1]!; ++idx)
+      stranded.push(missing[compVertices[idx]!]!);
+    for (let c: number = 0; c < joints; ++c) slotToActive[activeSlots[c]!] = -1;
+  }
 
   for (let cid: number = 0; cid < compCount; ++cid) {
     const vStart: number = compVertexStarts[cid]!;
@@ -514,8 +528,8 @@ export function inpaintHumanBodyWeights(
       }
     }
     if (activeCount === 0) {
-      const firstGlobal: number = compVertices[vStart]!;
-      throw new Error(`No boundary weight reaches vertex ${missing[firstGlobal]}.`);
+      strand(cid, 0);
+      continue;
     }
     for (let a: number = 1; a < activeCount; ++a) {
       const keySlot: number = activeSlots[a]!;
@@ -552,8 +566,10 @@ export function inpaintHumanBodyWeights(
     if (cn === 1) {
       const gi: number = compVertices[vStart]!;
       const d0: number = diagonal[gi]!;
-      if (d0 <= 0)
-        throw new Error("Cannot factor the missing body weight rows.");
+      if (!(d0 > 0)) {
+        strand(cid, activeCount);
+        continue;
+      }
       for (let k: number = rStart; k < rEnd; ++k) {
         const slot: number = compRhsSlot[k]!;
         rowVals[slot] = compRhsVal[k]! / d0;
@@ -568,9 +584,8 @@ export function inpaintHumanBodyWeights(
         sum += value;
       }
       const v: number = missing[gi]!;
-      if (usedCount === 0)
-        throw new Error(`No boundary weight reaches vertex ${v}.`);
-      appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
+      if (usedCount === 0) stranded.push(v);
+      else appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
       for (let c: number = 0; c < activeCount; ++c) {
         const slot: number = activeSlots[c]!;
         rowVals[slot] = 0;
@@ -616,8 +631,10 @@ export function inpaintHumanBodyWeights(
         normb: 0,
       });
     const solve: ReturnType<typeof factor.update> = factor.update(empty);
-    if (solve === null)
-      throw new Error("Cannot factor the missing body weight rows.");
+    if (solve === null) {
+      strand(cid, activeCount);
+      continue;
+    }
 
     // Bucket this component's sparse RHS entries by active joint index.
     const rLen: number = rEnd - rStart;
@@ -647,7 +664,6 @@ export function inpaintHumanBodyWeights(
     const rhsSlice: Float64Array = rhsBuf.subarray(0, cn);
     const solvedCols: Float64Array[] = new Array<Float64Array>(activeCount);
     for (let c: number = 0; c < activeCount; ++c) {
-      const slot: number = activeSlots[c]!;
       const sStart: number = slotRhsStarts[c]!;
       const sEnd: number = slotRhsStarts[c + 1]!;
       for (let k: number = sStart; k < sEnd; ++k)
@@ -655,9 +671,12 @@ export function inpaintHumanBodyWeights(
       const result: Float64Array | undefined = solve(rhsSlice);
       for (let k: number = sStart; k < sEnd; ++k)
         rhsSlice[slotRhsLocal[k]!] = 0;
-      if (result === undefined)
-        throw new Error(`Body weight inpainting failed for ${palette[slot]}.`);
+      if (result === undefined) break;
       solvedCols[c] = result;
+    }
+    if (solvedCols[activeCount - 1] === undefined) {
+      strand(cid, activeCount);
+      continue;
     }
 
     for (let local: number = 0; local < cn; ++local) {
@@ -672,14 +691,14 @@ export function inpaintHumanBodyWeights(
         rowVals[slot] = value;
         sum += value;
       }
-      if (usedCount === 0)
-        throw new Error(`No boundary weight reaches vertex ${v}.`);
-      appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
+      if (usedCount === 0) stranded.push(v);
+      else appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
     }
 
     for (let c: number = 0; c < activeCount; ++c)
       slotToActive[activeSlots[c]!] = -1;
   }
+  rows.borrowed = borrowHumanBodyWeightRows(input, stranded);
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "bodyTransfer",
