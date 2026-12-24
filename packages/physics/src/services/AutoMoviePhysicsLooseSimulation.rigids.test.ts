@@ -629,7 +629,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
     const begun: number = -mass * G * length * Math.cos(angle) * [0.5, 1.5, 2.5].reduce((sum, one) => sum + one, 0);
     near(energy, begun, 0.01 * Math.abs(begun), "energy");
-    assert.ok(loads.every(({ body }) => body === 0));
+    assert.deepEqual(loads, [], "nothing outside of the body touches it");
   });
 
   test("two bodies that are held to each other turn about their common middle", (): void => {
@@ -998,7 +998,11 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const [first, middle] = [turnOf([...end[0].places]), turnOf([...end[0].places], 1)];
     near(first, turn, 0.004, "turn of the first link");
     near(middle, Math.PI / 2, 0.003, "the middle one stays level");
-    assert.ok(loads.some(({ body }) => body === 0), "the root bears them");
+    // What the hold of the loop gives to the root it takes from the last link, so the body as a whole gets nothing.
+    const sums: Float64Array = new Float64Array(3);
+    for (const { force: { coefficients } } of loads) for (const axis of [0, 1, 2]) sums[axis] += coefficients[coefficients.length - 12 + 4 * axis];
+    assert.ok(loads.length > 0);
+    for (const sum of sums) near(sum, 0, 1e-9, "force on the whole body");
   });
 
   test("a request that goes on gives the bits of one long request", (): void => {

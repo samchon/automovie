@@ -25,7 +25,7 @@ export interface ILooseStep {
   /** Impacts at its end. */
   readonly strikes: readonly ILooseStrike[];
 
-  /** What led things receive, those of the touches included. */
+  /** What led things and rigid bodies receive, those of the touches included. What a joint hands on is not among them. */
   readonly loads: readonly ILooseLoad[];
 
   /** What the impacts give them, newton seconds in place of newtons. */

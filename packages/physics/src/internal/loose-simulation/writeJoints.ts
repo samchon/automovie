@@ -3,7 +3,6 @@ import { turnVector } from "../influence/turnVector";
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
-import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseRelation } from "./ILooseRelation";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
@@ -23,9 +22,6 @@ interface IJoints {
   /** Where the friction of each coordinate holds from now on. */
   readonly grips: Float64Array;
 
-  /** What the led sides receive. */
-  readonly loads: readonly ILooseLoad[];
-
   /** Greatest way past a bound, metres at the lever of its joint. */
   readonly depth: number;
 }
@@ -37,9 +33,6 @@ interface IHinge {
 
   /** Newtons on what carries it. */
   readonly force: [number, number, number];
-
-  /** Newton metres on that. */
-  readonly moment: [number, number, number];
 }
 
 /** One loose coordinate as it stands in this round. */
@@ -95,7 +88,6 @@ export function writeJoints(
   const { joints, lengths, holds, poses, relations } = one;
   const values: Float64Array = turns.slice();
   const grips: Float64Array = from.grips.slice();
-  const loads: ILooseLoad[] = [];
   const coordinates: ICoordinate[] = [];
   let depth: number = 0;
 
@@ -109,22 +101,19 @@ export function writeJoints(
     for (const { number, slope } of pushed) carry(coordinates[number].hinge, coordinates[number].way, pull * slope);
   }
   /** The child is pulled along the negative direction, so its carrier gets the positive one. */
-  function carry({ force, moment }: IHinge, way: readonly number[], pull: number): void {
-    for (let axis: number = 0; axis < 3; ++axis) {
-      force[axis] += pull * way[axis];
-      moment[axis] += pull * way[3 + axis];
-    }
+  function carry({ force }: IHinge, way: readonly number[], pull: number): void {
+    for (let axis: number = 0; axis < 3; ++axis) force[axis] += pull * way[axis];
   }
 
   for (const [number, joint] of joints.entries()) {
-    const { child, parent, mover, first, freedoms, lever } = joint;
+    const { child, parent, first, freedoms, lever } = joint;
     const { base, link, reading } = readHinge(one, joint, states, values, second, "left");
     values.set(reading.values, first);
     const ends: readonly ILooseGrip[] = [[child, 1], [parent, -1]].flatMap(([rigid, share]): ILooseGrip[] => (rigid < 0 ? [] : [{
       node: system.rigids[rigid], point: -1, share,
       arm: [link[0] - states[STATE * rigid], link[1] - states[STATE * rigid + 1], link[2] - states[STATE * rigid + 2]],
     }]));
-    const hinge: IHinge = { ends, force: [0, 0, 0], moment: [0, 0, 0] };
+    const hinge: IHinge = { ends, force: [0, 0, 0] };
     function turn(own: readonly number[]): readonly number[] {
       return [...turnVector(base, { x: own[0], y: own[1], z: own[2] }, 1), ...turnVector(base, { x: own[3], y: own[4], z: own[5] }, 1)];
     }
@@ -146,7 +135,6 @@ export function writeJoints(
     for (const { node: own, share, arm } of ends) if (arm) stiffenArm(system, own, arm, hinge.force.map((value) => -share * value));
     for (const [k, freedom] of freedoms.entries())
       coordinates.push({ hinge, way: turn(reading.shares[k]), gives: freedom.turns ? from.give / (lever * lever) : from.give, reach: freedom.turns ? lever : 1 });
-    if (parent < 0) loads.push({ statement: -1, mover, force: hinge.force, moment: hinge.moment, point: [link[0], link[1], link[2]] });
   }
 
   for (const { first, freedoms } of joints)
@@ -206,5 +194,5 @@ export function writeJoints(
         press(termsOf(number, unit, slopes), (unit * past) / gives, 1 / gives, null);
         depth = Math.max(depth, unit * past * far);
       }
-  return { turns: values, grips, loads, depth };
+  return { turns: values, grips, depth };
 }

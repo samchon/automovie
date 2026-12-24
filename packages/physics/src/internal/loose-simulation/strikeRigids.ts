@@ -40,7 +40,7 @@ const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 
  *
  * @param state The state in which they meet.
  * @param hits What touches then.
- * @returns The state afterwards, what led things received, and the impacts.
+ * @returns The state afterwards, what led things and rigid bodies received by anything but a joint, and the impacts.
  */
 export function strikeRigids(
   one: ILooseCase,
@@ -154,13 +154,21 @@ export function strikeRigids(
   }
   const impulses: readonly (readonly [number, number, number])[] = resolved.touches.map(({ impulse: { x, y, z } }) => [x, y, z]);
   const pushes: readonly ILooseLoad[] = [
-    ...met.flatMap(({ meet: { b, rule }, place }, index): ILooseLoad[] =>
-      (carriers[b] < 0 ? [] : [{ statement: rule.statement, mover: carriers[b], force: impulses[index], point: place }])),
-    ...joins.flatMap(({ join: { statement, rows, point }, carrier: [, mover] }, index): ILooseLoad[] => {
-      if (mover < 0) return [];
-      const push: Float64Array = resolved.joins[index];
+    ...met.flatMap(({ meet: { a, b, rule: { statement } }, place: point }, index): readonly ILooseLoad[] => {
+      const [x, y, z] = impulses[index];
+      return [
+        { statement, mover: carriers[a], rigid: solids[a].rigid, force: [-x, -y, -z], point }, { statement, mover: carriers[b], rigid: solids[b].rigid, force: [x, y, z], point },
+      ];
+    }),
+    // Joints come first among them.
+    ...joins.slice(joints.length).flatMap(({ join: { statement, b, rows, point }, carrier: [rigid, mover] }, index): readonly ILooseLoad[] => {
+      const push: Float64Array = resolved.joins[joints.length + index];
       const [u, v, w, x, y, z]: readonly number[] = [0, 1, 2, 3, 4, 5].map((k) => push.reduce((sum, value, row) => sum - value * rows[6 * row + k], 0));
-      return [{ statement, mover, force: [x, y, z], moment: [u, v, w], point: [point.x, point.y, point.z] }];
+      const place: readonly [number, number, number] = [point.x, point.y, point.z];
+      return [
+        { statement, mover, rigid, force: [x, y, z], moment: [u, v, w], point: place },
+        { statement, mover: -1, rigid: b.body, force: [-x, -y, -z], moment: [-u, -v, -w], point: place },
+      ];
     }),
   ];
   const momenta: Float64Array = readMomenta(rigids, after, second);

@@ -227,7 +227,7 @@ export function writeTouches(
     touches.push({
       pair, depth, anchor, strikes, slides: stays, turns: stays !== slides,
       normal: [-up[0], -up[1], -up[2]], approach: [u[0] - v[0], u[1] - v[1], u[2] - v[2]],
-      load: { statement: rule.statement, mover: carriers[solid], force: [-force[0], -force[1], -force[2]], point: at },
+      load: { statement: rule.statement, mover: carriers[solid], rigid, force: [-force[0], -force[1], -force[2]], point: at },
     });
   }
   return touches;

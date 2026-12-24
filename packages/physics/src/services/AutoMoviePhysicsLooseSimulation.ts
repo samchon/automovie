@@ -356,7 +356,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Movement of free roots and of loose joints, by body. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
-    /** What the led bodies receive. */
+    /**
+     * What the led bodies receive, their own loose links included. What a loose joint hands on inside of
+     * its body is not among them, because these links belong to the mass of the body.
+     */
     readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
 
     /** Impacts and holds that let go, in order of time. */

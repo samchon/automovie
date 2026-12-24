@@ -107,8 +107,9 @@ export function stepLoose(
   const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const latched: ReadonlySet<number> = listLatched(one, from.turns, second);
+  const earlier: ReadonlySet<number> = listLatched(one, from.turnsBefore, second - from.step);
   /** Whether a joint is latched or freed here, so that its speed jumps. */
-  const switched: boolean = from.step > 0 && [...listLatched(one, from.turnsBefore, second - from.step)].sort().join() !== [...latched].sort().join();
+  const switched: boolean = from.step > 0 && (earlier.size !== latched.size || [...latched].some((coordinate) => !earlier.has(coordinate)));
   const ratio: number = from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
   const whole: number = 1 + 2 * ratio;
   const [near, far]: [number, number] = [((1 + ratio) * (1 + ratio)) / whole, (-ratio * ratio) / whole];
@@ -201,7 +202,7 @@ export function stepLoose(
     const kept = writeHolds(one, system, places, states, from, pulls, end);
     const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls, latched);
     ({ turns, grips } = joined);
-    holding = [...kept.loads, ...joined.loads, ...turned];
+    holding = [...kept.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
     touches = writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left);
     nears = readMeets(one, meets, places, states, end, from.spots);
@@ -338,14 +339,19 @@ export function stepLoose(
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
-    ...hits.map(({ meet: { b, rule }, force, place }): ILooseLoad => ({ statement: rule.statement, mover: carriers[b], force: [-force[0], -force[1], -force[2]], point: place })),
-    ...rolls.map(({ meet: { b, rule }, moment: [x, y, z], place }): ILooseLoad => ({ statement: rule.statement, mover: carriers[b], force: [0, 0, 0], moment: [-x, -y, -z], point: place })),
+    ...hits.flatMap(({ meet: { a, b, rule: { statement } }, force: [x, y, z], place: point }): readonly ILooseLoad[] => [
+      { statement, mover: carriers[a], rigid: solids[a].rigid, force: [x, y, z], point }, { statement, mover: carriers[b], rigid: solids[b].rigid, force: [-x, -y, -z], point },
+    ]),
+    ...rolls.flatMap(({ meet: { a, b, rule: { statement } }, moment: [x, y, z], place: point }): readonly ILooseLoad[] => [
+      { statement, mover: carriers[a], rigid: solids[a].rigid, force: [0, 0, 0], moment: [x, y, z], point },
+      { statement, mover: carriers[b], rigid: solids[b].rigid, force: [0, 0, 0], moment: [-x, -y, -z], point },
+    ]),
     ...one.ties.map(({ point, mover }): ILooseLoad => ({
-      statement: -1, mover,
+      statement: -1, mover, rigid: -1,
       force: [system.forces[3 * point], system.forces[3 * point + 1], system.forces[3 * point + 2]],
       point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],
     })),
-  ].filter(({ mover }) => mover >= 0);
+  ];
   const lasting: Float64Array = lengths.slice();
   const long: Float64Array = measurePieces(pieces, places);
   for (const { start, pieces: own, cord } of cords) {

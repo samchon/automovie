@@ -19,7 +19,7 @@ const FREE: number = 1 / 1_048_576;
  *
  * @param attitudes Those of all pieces, in line with the present places.
  * @param late The strains from which the rates count.
- * @returns The moments that led links receive.
+ * @returns The moments that links receive.
  */
 export function writeCurls(
   { curls, clamps, owners }: ILooseCase,
@@ -49,11 +49,13 @@ export function writeCurls(
       if (clamp.rigid >= 0)
         // Of a turn of the body the part along the piece twists it. The rest moves its points.
         parts.push({ node: rigids[clamp.rigid], wide: 6, move: [x, y, z].flatMap((value) => [0, 0, 0, sign * value * x, sign * value * y, sign * value * z]) });
-      else {
-        const along: number = -sign * (x * moment[0] + y * moment[1] + z * moment[2]);
-        const point: number = 3 * curl.points[k];
-        loads.push({ statement: -1, mover: clamp.mover, force: [0, 0, 0], moment: [along * x, along * y, along * z], point: [places[point], places[point + 1], places[point + 2]] });
-      }
+      // What the bend asks of the piece about itself goes to the link behind it.
+      const along: number = -sign * (x * moment[0] + y * moment[1] + z * moment[2]);
+      const point: number = 3 * curl.points[k];
+      loads.push({
+        statement: -1, mover: clamp.rigid >= 0 ? -1 : clamp.mover, rigid: clamp.rigid,
+        force: [0, 0, 0], moment: [along * x, along * y, along * z], point: [places[point], places[point + 1], places[point + 2]],
+      });
     }
     for (const [k, point] of curl.points.entries())
       addForce(forces, point, [0, 1, 2].map((column) => moves[k][column] * moment[0] + moves[k][3 + column] * moment[1] + moves[k][6 + column] * moment[2]), -1);

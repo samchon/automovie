@@ -29,7 +29,7 @@ import { stiffenArm } from "./stiffenArm";
  * @param from The state at the begin of the step.
  * @param second Second at the end of the step. A led end is read there.
  * @param pulls The pulls of the pieces, then six numbers for each hold.
- * @returns What the led ends receive, and the greatest way by which a rigid body gave.
+ * @returns What the ends receive that are no points, and the greatest way by which a rigid body gave.
  */
 export function writeHolds(
   one: ILooseCase,
@@ -100,9 +100,9 @@ export function writeHolds(
     }
     for (const { node: own, share, arm } of grips) if (arm) stiffenArm(system, own, arm, force.map((value) => -share * value));
     for (const [end, sign] of [[a, 1], [b, -1]] as const)
-      if (end.mover >= 0)
+      if (end.mover >= 0 || end.rigid >= 0)
         loads.push({
-          statement, mover: end.mover, point: near.place,
+          statement, mover: end.rigid >= 0 ? -1 : end.mover, rigid: end.rigid, point: near.place,
           force: [-sign * force[0], -sign * force[1], -sign * force[2]], moment: [-sign * moment[0], -sign * moment[1], -sign * moment[2]],
         });
   }
