@@ -1,4 +1,5 @@
 import type { IStagedCase } from "./IStagedCase";
+import { adHocSurfaceCases } from "./adHocSurfaceCases";
 import { aidWalkCases } from "./aidWalkCases";
 import { barCases } from "./barCases";
 import { barbellCases } from "./barbellCases";
@@ -25,6 +26,7 @@ import { martialArtCases } from "./martialArtCases";
 import { matCases } from "./matCases";
 import { racketCases } from "./racketCases";
 import { relayCases } from "./relayCases";
+import { sportCases } from "./sportCases";
 import { sportStanceCases } from "./sportStanceCases";
 import { stageFightCases } from "./stageFightCases";
 import { standingSetCases } from "./standingSetCases";
@@ -39,9 +41,9 @@ import { trunkHoldCases } from "./trunkHoldCases";
 /** Exercises, sports, fights and ways over the ground. */
 export function activityCases(): readonly IStagedCase[] {
   return [
-    ...aidWalkCases(), ...barCases(), ...barbellCases(), ...barSetCases(), ...benchSetCases(), ...bladeCases(), ...conditioningCases(), ...courtCases(), ...danceStepCases(), ...dartCases(), ...defenceCases(), ...evadeCases(),
+    ...adHocSurfaceCases(), ...aidWalkCases(), ...barCases(), ...barbellCases(), ...barSetCases(), ...benchSetCases(), ...bladeCases(), ...conditioningCases(), ...courtCases(), ...danceStepCases(), ...dartCases(), ...defenceCases(), ...evadeCases(),
     ...floorStationCases(), ...gaitCases(), ...golfCases(), ...guardCases(), ...hazardCases(), ...jugglingCases(), ...legSetCases(), ...loadedCases(), ...locomotionCases(), ...machineSetCases(), ...martialArtCases(), ...matCases(),
-    ...racketCases(), ...relayCases(), ...sportStanceCases(),
+    ...racketCases(), ...relayCases(), ...sportCases(), ...sportStanceCases(),
     ...stageFightCases(), ...standingSetCases(), ...stretchCases(), ...strikeCases(), ...struckBallCases(), ...teamBallCases(), ...terrainCases(), ...throwCases(), ...trunkHoldCases(),
   ];
 }
