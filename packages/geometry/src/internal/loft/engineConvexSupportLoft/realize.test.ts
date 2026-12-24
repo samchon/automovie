@@ -121,13 +121,20 @@ describe("realize", () => {
       refuses(input, /invalid-support-loft:/);
   });
 
-  test("refuses duplicate identities and non-unit normals", () => {
+  test("refuses duplicate identities and normals without a direction", () => {
     const duplicate = prism();
     duplicate.loft.planes[1] = { id: "right", normal: [0, 1] };
     refuses(duplicate, /invalid-support-plane:/);
+    const none = prism();
+    none.loft.planes[1] = { id: "front", normal: [0, 0] };
+    refuses(none, /invalid-support-plane:/);
+  });
+
+  test("keeps the plane of a normal of another length", () => {
     const scaled = prism();
     scaled.loft.planes[1] = { id: "front", normal: [0, 2] };
-    refuses(scaled, /invalid-support-plane:/);
+    scaled.loft.spans[0]!.offsets[1] = [2, 2, 2, 2];
+    assert.deepEqual(realize(scaled), realize(prism()));
   });
 
   test("refuses normals that leave a half-plane of directions unbounded", () => {
