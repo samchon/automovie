@@ -14,7 +14,7 @@ export function admitWriting(
   props: AutoMovieKinematicsMotionWriting.IProps,
   report: ReportFinding,
 ): IAdmitted {
-  const { staging, schedule, pieces, loose, events, end } = props;
+  const { staging, schedule, pieces, loose, events, opened, end } = props;
   const first: number = schedule.seconds[0]!;
   let last: number = schedule.seconds[1]!;
   let timed: IAutoMovieResolvedSchedule = schedule;
@@ -55,6 +55,7 @@ export function admitWriting(
     ...props, schedule: timed, end: end === undefined || Number.isNaN(end) ? last : Math.min(Math.max(end, first), last),
     pieces: pieces.filter(({ body }, index) => names(["pieces", index, "body"], body)),
     loose: loose.filter(({ body }, index) => names(["loose", index, "body"], body)),
+    ...(opened && { opened: opened.filter(({ body }, index) => names(["opened", index, "body"], body)) }),
     events: events.map((event, index) => {
       const known: Int32Array = event.bodies.filter((body, at) => names(["events", index, "bodies", at], body));
       return known.length === event.bodies.length ? event : { ...event, bodies: known };

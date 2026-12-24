@@ -20,7 +20,10 @@ import { endLoose } from "./endLoose";
 export function endStagedMotion(
   props: AutoMovieKinematicsMotionWriting.IProps,
   end: number,
-): Pick<AutoMovieKinematicsMotionWriting.IProps, "pieces" | "loose" | "events"> {
+): Pick<
+  AutoMovieKinematicsMotionWriting.IProps,
+  "pieces" | "loose" | "events" | "opened"
+> {
   const [first, last] = [
     props.schedule.seconds[0]!,
     props.schedule.seconds[1]!,
@@ -66,5 +69,8 @@ export function endStagedMotion(
     events: props.events.filter(
       ({ second }) => second <= end || !(second <= last),
     ),
+    ...(props.opened && {
+      opened: props.opened.filter(({ second }) => second <= end),
+    }),
   };
 }

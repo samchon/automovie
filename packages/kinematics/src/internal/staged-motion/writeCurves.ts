@@ -20,6 +20,7 @@ import { readHolders } from "./readHolders";
 import { spanOf } from "./spanOf";
 import { writeCoordinates } from "./writeCoordinates";
 import { writeLoose } from "./writeLoose";
+import { writeOpened } from "./writeOpened";
 import { writeOrders } from "./writeOrders";
 import { writeParted } from "./writeParted";
 import { writePlacements } from "./writePlacements";
@@ -37,7 +38,7 @@ export function writeCurves(
     start: schedule.seconds[0]!,
     end,
   };
-  const { pieces, loose, events: impacts } = endStagedMotion(
+  const { pieces, loose, events: impacts, opened = [] } = endStagedMotion(
     admitted,
     end,
   );
@@ -104,6 +105,7 @@ export function writeCurves(
         report,
       ),
       ...writeParted(body.id, entries[number]!, list, report),
+      ...writeOpened(body, number, opened, report),
     })),
     report,
   );

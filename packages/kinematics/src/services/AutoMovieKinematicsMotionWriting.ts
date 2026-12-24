@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
   IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
@@ -37,10 +38,22 @@ export namespace AutoMovieKinematicsMotionWriting {
     readonly events: readonly IAutoMovieStagedEvent[];
 
     /**
+     * Closed loops of joints that let go for good, by body, in order of time. Absent, none
+     * does.
+     */
+    readonly opened?: readonly IOpened[];
+
+    /**
      * Second at which the written motion ends, for one that is judged before what follows
      * is known. Absent, the end of the staging.
      */
     readonly end?: number;
+  }
+
+  /** A closed loop of joints of one body that lets go. */
+  export interface IOpened extends IAutoMovieStagedBody.IOpened {
+    /** Number of the body. */
+    readonly body: number;
   }
 
   /** The loose parts of one body. */
