@@ -9,7 +9,7 @@ export interface IAutoMovieRigLink {
 
   /**
    * Its mass. `null` states that it is unknown, and a solve that weighs the
-   * link refuses. A link without mass states 0 kilograms.
+   * link assumes one and warns. A link without mass states 0 kilograms.
    */
   readonly mass: IAutoMovieRigMass | null;
 

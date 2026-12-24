@@ -8,7 +8,10 @@ export interface IAutoMovieNumberRange {
   /** The variant. */
   readonly type: "range";
 
-  /** The coordinate. One without both limits is refused. */
+  /**
+   * The coordinate. For one without both limits the number has no value, and what states
+   * it is left out, with a finding.
+   */
   readonly coordinate: IAutoMovieCoordinateReference;
 
   /** 0 is the least value and 1 the greatest. */

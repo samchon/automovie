@@ -15,8 +15,8 @@ export interface IAutoMovieRigCouplingLoop {
   readonly b: string;
 
   /**
-   * What holds between them. Values that change over time or that are read at a
-   * moment are refused, because a rig has no clock.
+   * What holds between them. A rig has no clock, so a coupling whose values change
+   * over time or are read at a moment is left out, with a finding.
    */
   readonly hold: IAutoMovieDirections;
 }

@@ -15,7 +15,7 @@ export interface IAutoMovieInstantNamed {
   /**
    * Pass of the cycle that owns the instant, from 0. A negative number counts
    * back from the last pass. Absent inside that cycle, it is the same pass.
-   * Absent outside it, the reference is refused.
+   * Absent outside it, the reference names nothing.
    *
    * @multipleOf 1
    */

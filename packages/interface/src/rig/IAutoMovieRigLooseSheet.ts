@@ -78,8 +78,8 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly thread?: Float64Array;
 
   /**
-   * Ids of loose sheets of the rig that lie below this one. Sheets that overlap at
-   * the start are refused without it.
+   * Ids of loose sheets of the rig that lie below this one. Without it an overlap at
+   * the start pushes nothing, and a finding names both sheets.
    */
   readonly over?: readonly string[];
 

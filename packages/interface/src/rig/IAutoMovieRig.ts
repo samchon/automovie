@@ -19,8 +19,8 @@ import type { IAutoMovieRigSymmetry } from "./IAutoMovieRigSymmetry";
  *
  * A rig states a tree of links with their joints, and everything a solve may
  * ask about them. No field has a default taken from a kind of body. A field
- * that may be absent says what its absence means, and a solve that needs an
- * absent value refuses with the name of that field.
+ * that may be absent says what its absence means. A solve that needs an absent
+ * value assumes one, and a warning names the field and the number taken.
  *
  * Ids of links, sites and loose parts share one namespace, because frames name
  * them. Ids of joints, shares and channels share another one, because

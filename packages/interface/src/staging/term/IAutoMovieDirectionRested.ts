@@ -4,7 +4,8 @@ import type { IAutoMovieInstantReference } from "./IAutoMovieInstantReference";
  * Held at a value that the solver chooses once for the interval.
  *
  * The value is the one nearest to the rest place that the rig states for the
- * chain that ends at the frame. A chain without a rest place is refused.
+ * chain that ends at the frame. For a chain without a rest place it is the nearest
+ * place that is known, and a finding tells that the rest place is missing.
  */
 export interface IAutoMovieDirectionRested {
   /** The variant. */

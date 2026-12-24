@@ -20,7 +20,7 @@ export interface IAutoMovieRigSite {
   /** Its surface. */
   readonly surface: IAutoMovieRigSurface;
 
-  /** Id of a material of the rig. Absent, a solve that needs friction refuses. */
+  /** Id of a material of the rig. Absent, a solve that needs friction assumes one and warns. */
   readonly material?: string;
 
   /**

@@ -16,7 +16,10 @@ import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantRefere
  * leading `../` leaves the scope in which the reference stands before the search
  * begins, and each further one leaves another. So `../end` is the `end` outside,
  * although the group has one of its own. It holds for every id that a statement
- * names. More of them than there are scopes are refused.
+ * names. With more of them than there are scopes the id names nothing.
+ *
+ * A statement that names something that is not there is left out, and so is what can
+ * only be read through it. A finding names each. Everything else is played.
  */
 export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
   /** The variant. */

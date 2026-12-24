@@ -3,8 +3,9 @@ import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMat
 /**
  * How a surface of a rig answers a touch.
  *
- * A member that is absent is unknown. What needs it then takes nothing in its
- * place and refuses or reports the pair, whichever its contract says.
+ * A member that is absent is unknown, unless it says what its absence means. What
+ * needs it for a pair takes that of the other side. Where neither states it, a number
+ * is assumed. A warning names what was taken.
  */
 export interface IAutoMovieRigMaterial {
   /**
@@ -26,8 +27,8 @@ export interface IAutoMovieRigMaterial {
    * `pairs` has the mean of both.
    *
    * Where one of the two gives way, a `restitution` in the row of the pair counts
-   * first, then `damping`, and this one last. A meeting for which none of them is
-   * stated is refused as missing.
+   * first, then `damping`, and this one last. Where none of them is stated, the
+   * meeting takes an assumed share, and a warning names it.
    *
    * @minimum 0
    * @maximum 1
@@ -145,8 +146,8 @@ export namespace IAutoMovieRigMaterial {
   }
 
   /**
-   * The answer of one pair. One side states it. Two sides that state different
-   * numbers are refused.
+   * The answer of one pair. One side states it. Where both state different numbers,
+   * that of the side named first in the pair counts, and a finding names both.
    */
   export interface IPair {
     /** Id of the other material, in this rig or in another one. */

@@ -2,7 +2,10 @@ import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
 
 /** A range that depends on the value of another coordinate of the rig. */
 export interface IAutoMovieRigRangeBy {
-  /** The other coordinate. Two coordinates that depend on each other are refused. */
+  /**
+   * The other coordinate. Where coordinates depend on each other in a ring, one of
+   * them loses this range, with a finding.
+   */
   readonly coordinate: IAutoMovieRigCoordinate;
 
   /**

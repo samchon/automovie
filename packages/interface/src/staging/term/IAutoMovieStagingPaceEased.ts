@@ -36,8 +36,9 @@ export interface IAutoMovieStagingPaceEased {
    * gives the stated speed in the stated time.
    *
    * Speed, time and share fix each other. A stated share and a stated speed give
-   * the time, when nothing else states it. All three are refused, unless the way
-   * is left to a turning point.
+   * the time, when nothing else states it. Where all three are stated, time and share
+   * hold, and the report tells by how much the speed is missed, unless the way is left
+   * to a turning point.
    */
   readonly passes?: IAutoMovieStagingNumber;
 }

@@ -6,7 +6,7 @@ import type { IAutoMovieDirection } from "./IAutoMovieDirection";
  * The place and the attitude are those of `b` seen from `a`. Turns are the
  * components of one rotation vector in the axes of `a`, so they do not depend
  * on an order of turning. An absent direction is held at 0. A held turn beyond
- * half a turn is refused, because it has no single meaning.
+ * half a turn has no single meaning, so what states it is left out, with a finding.
  */
 export interface IAutoMovieDirections {
   /** Along `+X` of `a`, metres. */

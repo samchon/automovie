@@ -23,9 +23,9 @@ import type { IAutoMovieStagingBaseRoot } from "./IAutoMovieStagingBaseRoot";
  *
  * Keys stand at declared moments, so a base inside a cycle repeats with it and
  * stretches with its period. Two bases may follow each other or name different
- * coordinates. Two that name one coordinate at one time are refused unless the
- * later one takes over by `ramp`. An addition lies on top of the base before
- * anything is corrected.
+ * coordinates. Where two name one coordinate at one time and the later one does not
+ * take over by `ramp`, the one that stands first in the text counts, and a finding
+ * names the other. An addition lies on top of the base before anything is corrected.
  */
 export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
   /** The variant. */
@@ -71,9 +71,9 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
    * and so does the whole state from which a staging goes on. A coordinate that `start`
    * does not name begins at the first value of the base.
    *
-   * Absent, 0. A value that then differs by more than the tolerance is refused, with the
-   * coordinate, the second and both values, because a played motion has no jump. A
-   * smaller difference runs out until the next key.
+   * Absent, 0. A value that then differs by more than the tolerance is a finding, with
+   * the coordinate, the second and both values. A smaller difference runs out until the
+   * next key.
    *
    * @minimum 0
    */

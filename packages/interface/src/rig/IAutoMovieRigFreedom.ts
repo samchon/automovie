@@ -36,7 +36,7 @@ export interface IAutoMovieRigFreedom {
    * Moment per radian, or force per metre, that draws it back to `rest`, as a
    * spring does. Loose parts and pushes read it. It says nothing of what the body
    * likes, which is `comfort`. Absent, it is unknown, and a solve that needs it
-   * refuses.
+   * takes 0 and warns.
    *
    * @minimum 0
    */

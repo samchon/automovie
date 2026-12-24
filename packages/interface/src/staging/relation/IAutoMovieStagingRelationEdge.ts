@@ -24,7 +24,7 @@ export interface IAutoMovieStagingRelationEdge {
   /**
    * Speed with which the frames meet or part along the normal of `a`, metres
    * per second. Absent, 0. Any other speed is an impact with a momentum that
-   * both bodies answer. A negative one is refused.
+   * both bodies answer. A negative one is read as 0, with a finding.
    */
   readonly speed?: IAutoMovieStagingNumber;
 
@@ -42,8 +42,8 @@ export interface IAutoMovieStagingRelationEdge {
   readonly stiff?: readonly IAutoMovieCoordinateReference[];
 
   /**
-   * How the free end comes to the relation. Only at its begin; at its end it is
-   * refused. Absent, as for a goal without one.
+   * How the free end comes to the relation. Only at its begin; at its end it is not
+   * read, with a finding. Absent, as for a goal without one.
    */
   readonly approach?: IAutoMovieStagingApproach;
 }
