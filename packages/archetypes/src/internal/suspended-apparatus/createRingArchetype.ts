@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetype
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { RING_BANDS } from "./RING_BANDS";
-import { RING_LEVELS } from "./RING_LEVELS";
+import { RING_GUIDE } from "./RING_GUIDE";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";
 
@@ -14,9 +14,9 @@ export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRing.Affordance, Dimension> {
-  const { size, platform, postDiameter, mass, apron, rope, levels } = params;
+  const { size, platform, postDiameter, mass, apron, postInset, rope, levels } = params;
   const stated = {
-    size, platform, postDiameter, mass, apron, rope,
+    size, platform, postDiameter, mass, apron, postInset, rope,
     topRope: params.topRope ?? (levels === undefined ? undefined : Math.max(...levels)),
   };
   return declareRing({
@@ -25,7 +25,11 @@ export function createRingArchetype(
     seed,
     fixed: stated,
     ...withLimits(stated),
-  }, params, levels ?? RING_LEVELS);
+    constraints: [{
+      terms: { apron: 1, postInset: -1 }, minimum: 0,
+      reason: "The posts stand at the ropes' corners or outside them.",
+    }],
+  }, params, levels ?? RING_GUIDE.levels);
 }
 
 function withLimits(stated: Readonly<Partial<Record<Dimension, number | undefined>>>) {

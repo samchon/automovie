@@ -3,36 +3,40 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_AIBA_SOURCE } from "./RING_AIBA_SOURCE";
-import { RING_APRON } from "./RING_APRON";
-import { RING_ROPE } from "./RING_ROPE";
+import { RING_GUIDE } from "./RING_GUIDE";
 
 /** The band of each free ring dimension. */
 export const RING_BANDS: Readonly<
   Partial<Record<AutoMovieArchetypeRing.Dimension, IAutoMovieModelBand>>
 > = {
   size: AutoMovieArchetypeBand.metres(
-    6.1,
-    6.1,
+    RING_GUIDE.size,
+    RING_GUIDE.size,
     `${RING_AIBA_SOURCE}, canvas: 6.10 m square inside the line of the ropes`,
   ),
   platform: AutoMovieArchetypeBand.metres(
-    1,
-    1,
-    `${RING_AIBA_SOURCE}, poles: 230 cm in all and 130 cm above the canvas, so the canvas stands 100 cm high`,
+    RING_GUIDE.platform,
+    RING_GUIDE.platform,
+    `${RING_AIBA_SOURCE}, skirts: the canvas stands 100 cm high`,
   ),
   topRope: AutoMovieArchetypeBand.metres(
-    1.3,
-    1.3,
+    Math.max(...RING_GUIDE.levels),
+    Math.max(...RING_GUIDE.levels),
     `${RING_AIBA_SOURCE}, ropes: the four at 40, 70, 100 and 130 cm from the canvas`,
   ),
   apron: AutoMovieArchetypeBand.metres(
-    RING_APRON,
-    RING_APRON,
+    RING_GUIDE.apron,
+    RING_GUIDE.apron,
     `${RING_AIBA_SOURCE}, canvas: 85 cm beyond the line of the ropes`,
   ),
+  postInset: AutoMovieArchetypeBand.metres(
+    RING_GUIDE.postInset,
+    RING_GUIDE.postInset,
+    `${RING_AIBA_SOURCE}, poles: 35 cm inside the edge of the ring`,
+  ),
   rope: AutoMovieArchetypeBand.metres(
-    RING_ROPE,
-    RING_ROPE,
+    RING_GUIDE.rope,
+    RING_GUIDE.rope,
     `${RING_AIBA_SOURCE}, ropes: 4 cm thick without the cover`,
   ),
 };

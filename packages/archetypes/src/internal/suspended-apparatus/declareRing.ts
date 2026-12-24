@@ -10,8 +10,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 /**
- * A square raised platform with a post at each corner and ropes between them at
- * the given levels, each rope at its level's share of the highest.
+ * A square raised platform with a post at each corner and ropes round it at the
+ * given levels, each rope at its level's share of the highest. Ties hold the ropes'
+ * corners to the posts, which stand farther out; they vanish where a post stands at
+ * the corner itself.
  *
  * @todo The ropes stay straight when a body leans on them. The engine's elastic
  *   line, which gives by its load and springs back, replaces the stiff ropes.
@@ -30,23 +32,33 @@ export function declareRing(
   const mass = { dimension: "mass" } as const;
   const postDiameter = { dimension: "postDiameter" } as const;
   const apron = quantity<AutoMovieArchetypeRing.Dimension>("apron");
+  const postInset = quantity<AutoMovieArchetypeRing.Dimension>("postInset");
   const rope = quantity<AutoMovieArchetypeRing.Dimension>("rope");
   const deck = sum(size, scaled(2, apron));
-  // Each post stands an apron in from a corner of the platform's top.
+  // The posts and the ropes' corners lie in from the corners of the platform's top.
   const corners = [
     { id: "corner1", x: "max", z: "max", in: { x: -1, z: -1 } },
     { id: "corner2", x: "min", z: "max", in: { x: 1, z: -1 } },
     { id: "corner3", x: "min", z: "min", in: { x: 1, z: 1 } },
     { id: "corner4", x: "max", z: "min", in: { x: -1, z: 1 } },
   ] as const;
+  type Expr = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeRing.Dimension>;
+  const over = (
+    { x, z, in: way }: (typeof corners)[number], inset: Expr, height: Expr,
+  ) => ({
+    part: "platform",
+    align: { x, y: "max" as const, z },
+    offset: { x: scaled(way.x, inset), y: height, z: scaled(way.z, inset) },
+  });
   const x = { x: 1, y: 0, z: 0 };
   const z = { x: 0, y: 0, z: 1 };
-  // Each rope runs toward positive X or Z between two posts and faces the canvas.
+  // Each rope runs toward positive X or Z between two corners and faces the canvas.
+  const [first, second, third, fourth] = corners;
   const sides = [
-    { name: "north", from: "corner2", to: "corner1", along: x, out: { x: 0, y: 0, z: -1 } },
-    { name: "south", from: "corner3", to: "corner4", along: x, out: { x: 0, y: 0, z: 1 } },
-    { name: "east", from: "corner4", to: "corner1", along: z, out: { x: -1, y: 0, z: 0 } },
-    { name: "west", from: "corner3", to: "corner2", along: z, out: { x: 1, y: 0, z: 0 } },
+    { name: "north", from: second, to: first, along: x, out: { x: 0, y: 0, z: -1 } },
+    { name: "south", from: third, to: fourth, along: x, out: { x: 0, y: 0, z: 1 } },
+    { name: "east", from: fourth, to: first, along: z, out: { x: -1, y: 0, z: 0 } },
+    { name: "west", from: third, to: second, along: z, out: { x: 1, y: 0, z: 0 } },
   ] as const;
   const highest: number = Math.max(...levels);
   return {
@@ -65,48 +77,44 @@ export function declareRing(
         },
       },
       ...corners.map(
-        ({ id: corner, x, z, in: inset }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
-          id: `${corner}Post`,
+        (corner): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
+          id: `${corner.id}Post`,
           color: "#c9ccd1",
           shape: {
             type: "strut",
             radius: { operator: "*", left: 0.5, right: postDiameter },
-            from: {
-              part: "platform",
-              align: { x, y: "max", z },
-              offset: { x: scaled(inset.x, apron), z: scaled(inset.z, apron) },
-            },
-            to: {
-              part: "platform",
-              align: { x, y: "max", z },
-              offset: {
-                x: scaled(inset.x, apron),
-                y: topRope,
-                z: scaled(inset.z, apron),
-              },
-            },
+            from: over(corner, postInset, 0),
+            to: over(corner, postInset, topRope),
           },
         }),
       ),
-      ...levels.flatMap((level: number, index: number) =>
-        sides.map(
-          (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
-            id: `${side.name}Rope${index + 1}`,
-            color: "#b22222",
-            shape: {
-              type: "strut",
-              radius: scaled(0.5, rope),
-              from: {
-                part: `${side.from}Post`,
-                align: { y: { share: level / highest } },
+      ...levels.flatMap(
+        (level: number, index: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
+          const height = scaled(level / highest, topRope);
+          return [
+            ...sides.map((side) => ({
+              id: `${side.name}Rope${index + 1}`,
+              color: "#b22222",
+              shape: {
+                type: "strut" as const,
+                radius: scaled(0.5, rope),
+                from: over(side.from, apron, height),
+                to: over(side.to, apron, height),
               },
-              to: {
-                part: `${side.to}Post`,
-                align: { y: { share: level / highest } },
+            })),
+            ...corners.map((corner) => ({
+              id: `${corner.id}Tie${index + 1}`,
+              color: "#c9ccd1",
+              shape: {
+                type: "strut" as const,
+                radius: scaled(0.5, rope),
+                from: over(corner, postInset, height),
+                to: over(corner, apron, height),
+                vanish: true as const,
               },
-            },
-          }),
-        ),
+            })),
+          ];
+        },
       ),
     ],
     connections: [
