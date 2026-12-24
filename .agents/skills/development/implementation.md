@@ -6,7 +6,7 @@ Search for an existing operation before writing a new one, and choose the method
 
 Compute each quantity at one owner, from its inputs and by the law that governs it, and read it from there. Never hardcode a result, special-case a scene, asset or input, or try one value after another in place of a method. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body.
 
-Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body.
+Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. Add a public option only for a use that exists.
 
 Never replace or wrap a global, a prototype or another module's method at run time. Change it at its owner.
 
