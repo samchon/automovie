@@ -25,9 +25,9 @@ const SIDES = [
  * a bone, so no joint stops them, and no study that states how wide a squid
  * spreads its arms was found.
  *
- * @todo Waits for an engine function that deforms a closed soft shell by a
- *   declared strain. Then the mantle narrows with each jet, in place of the
- *   rigid tube.
+ * The channel `contraction` narrows the mantle about its axis. The mantle keeps its
+ * length and the fins their size, and each fin beats as a stiff blade about that
+ * axis, so no wave runs along its edge.
  */
 export function createSquidArchetype(
   params: AutoMovieArchetypeSquid.IParams,
@@ -107,20 +107,19 @@ export function createSquidArchetype(
           })),
         },
       },
-      {
-        id: "fins",
+      ...SIDES.map(([side, x]) => ({
+        id: `${side}Fin`,
         color: made.color,
         shape: {
-          type: "extrusion",
+          type: "extrusion" as const,
           depth: share(made.finThickness),
           outer: [
             { x: 0, y: along(made.finRoot) },
-            { x: scaled<Dimension>(0.5, finSpan), y: along(made.finWidest) },
+            { x: scaled<Dimension>(0.5 * x, finSpan), y: along(made.finWidest) },
             { x: 0, y: mantleLength },
-            { x: scaled<Dimension>(-0.5, finSpan), y: along(made.finWidest) },
           ],
         },
-      },
+      })),
       {
         id: "head",
         color: made.color,
@@ -144,7 +143,9 @@ export function createSquidArchetype(
     ],
     connections: [
       placeAt<Dimension>("mantle", {}, undefined, { x: 90 }),
-      placeAt<Dimension>("fins", {}, { z: "center" }, { x: 90 }),
+      ...SIDES.map(([side]) =>
+        placeAt<Dimension>(`${side}Fin`, {}, { z: "center" }, { x: 90 }),
+      ),
       placeAt<Dimension>("head", { z: share(-made.headBack) }),
       ...SIDES.map(([side, x]) =>
         placeAt<Dimension>(`${side}Eye`, {
@@ -153,8 +154,38 @@ export function createSquidArchetype(
         }),
       ),
     ],
-    joints: [...arms.joints, ...tentacles.joints],
+    joints: [
+      ...arms.joints,
+      ...tentacles.joints,
+      ...SIDES.map(([side, x]) => ({
+        id: `${side}Fin` as const,
+        kind: "hinge" as const,
+        at: {
+          part: null,
+          facing: { out: { x: 0, y: 0, z: x }, along: { x, y: 0, z: 0 } },
+        },
+        travel: made.finBeat,
+        reverse: made.finBeat,
+        carries: [`${side}Fin`],
+        rides: null,
+      })),
+    ],
     entity: { effectors: [] },
+    rig: {
+      channels: [
+        {
+          id: "contraction",
+          unit: "share",
+          range: { least: 0, most: 1 },
+          rest: 0,
+        },
+      ],
+    },
+    outputs: (["x", "z"] as const).map((axis) => ({
+      channel: "contraction",
+      factor: -made.jet,
+      to: { type: "scale" as const, part: "mantle", axis },
+    })),
     physics: {
       mass: { dimension: "mass" },
       material: "skin",

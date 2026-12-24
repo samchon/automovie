@@ -2,6 +2,8 @@ import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieA
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeSquid.REFERENCE;
 const squid = (
@@ -21,7 +23,7 @@ export const squidCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => squid(),
     promises: [
       MASS_PROMISE,
-      spanPromise("x", "finSpan", ["fins"]),
+      spanPromise("x", "finSpan", ["leftFin", "rightFin"]),
       {
         name: "the mantle's tip leads by its length",
         read: {
@@ -75,12 +77,30 @@ export const squidCases: Readonly<Record<string, IArchetypeCase>> = {
       squid({ build: { arms: 6, armLinks: 2, finRoot: 0.3, finWidest: 0.6 } }),
     promises: [
       MASS_PROMISE,
-      spanPromise("x", "finSpan", ["fins"]),
+      spanPromise("x", "finSpan", ["leftFin", "rightFin"]),
       {
         name: "the fins run from 0.3 of the mantle to its tip",
-        read: { type: "extent", along: "z", parts: ["fins"] },
+        read: { type: "extent", along: "z", parts: ["leftFin", "rightFin"] },
         equals: { read: { type: "dimension", id: "mantleLength" }, times: 0.7 },
       },
+    ],
+  },
+  "squid-fins-raised": {
+    create: () => squid(),
+    state: travelEndState({ leftFin: "travel", rightFin: "travel" }),
+    promises: [
+      travelPromise("leftFin"),
+      travelPromise("rightFin"),
+      ...["leftFin", "rightFin"].map((fin) => ({
+        name: `the edge of the raised ${fin} is above the mantle's axis`,
+        read: {
+          type: "distance" as const,
+          from: { at: {} },
+          to: { parts: [fin], align: { y: "max" as const } },
+          along: "y" as const,
+        },
+        least: { read: { type: "dimension" as const, id: "finSpan" }, times: 0.3 },
+      })),
     ],
   },
   "squid-fins-inside-the-mantle": {

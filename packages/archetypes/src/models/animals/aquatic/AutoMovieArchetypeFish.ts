@@ -21,7 +21,8 @@ export namespace AutoMovieArchetypeFish {
    * The body from snout to caudal peduncle is one link between each two of the
    * stated sections, all of equal length, each an eight-sided cell deeper than
    * it is wide, as a trout is compressed. The head's link rides the model's root
-   * and carries the pectoral fins; each later link hangs on a hinge, `segment1`
+   * and carries the pectoral fins, each on a hinge along its root; each later link
+   * hangs on a hinge, `segment1`
    * on, at its joint with the link ahead, about `+Y`, riding the hinge ahead of
    * it. The dorsal fin rides the link under it and the caudal fin the last, so
    * the last link runs to the tail's tip. The hinges form one
@@ -53,9 +54,13 @@ export namespace AutoMovieArchetypeFish {
   /**
    * The hinge ahead of each link but the head's, `segment1` behind the head to
    * the one ahead of the tail's link; each bends the body behind it the build's
-   * `bend` either way.
+   * `bend` either way. `leftPectoral` and `rightPectoral` turn a pectoral fin
+   * about its root by the build's `finBeat` either way, a positive turn up.
    */
-  export type Affordance = `segment${number}`;
+  export type Affordance =
+    | "leftPectoral"
+    | "rightPectoral"
+    | `segment${number}`;
 
   /** Snout to the caudal fin's tip, total length, metres. */
   export type DrawnDimension = "length";
@@ -100,6 +105,13 @@ export namespace AutoMovieArchetypeFish {
   export interface IBuild {
     /** The turn of each hinge to either side, degrees. */
     bend: number;
+
+    /**
+     * How far a pectoral fin beats up and down, degrees.
+     *
+     * @minimum 0
+     */
+    finBeat: number;
 
     /**
      * The section the dorsal fin begins at, counted from the snout's 0.

@@ -5,6 +5,7 @@ export const FISH_BUILD: AutoMovieArchetypeFish.IBuild = {
   // Five hinges bent this far curl the body past a half turn, as a startled
   // fish's does.
   bend: 45,
+  finBeat: 45,
   dorsal: 2,
   dorsalPeak: 0.3,
   pectoralRoot: 0.5,

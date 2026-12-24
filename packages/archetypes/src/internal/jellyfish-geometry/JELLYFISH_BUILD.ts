@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/A
 
 /** A jellyfish's build; authored. */
 export const JELLYFISH_BUILD: AutoMovieArchetypeJellyfish.IBuild = {
+  pulse: 0.3,
   tentacles: 8,
   tentacleLinks: 4,
   tentacleRadius: 0.15,

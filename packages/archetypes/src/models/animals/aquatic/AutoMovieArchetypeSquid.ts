@@ -19,8 +19,8 @@ export namespace AutoMovieArchetypeSquid {
    * The origin is the centre of the mantle's opening. The mantle's tip leads
    * toward `+Z` and the arms trail along `-Z`, the way a backward jet carries
    * it; `-Y` is the funnel's side. `build` states the outline, the number of
-   * arms and links and their shares. The mantle keeps its resting width while
-   * the motion pulses.
+   * arms and links and their shares. The rig's channel `contraction` narrows the
+   * mantle from 0 at rest to 1, where it is narrower by the build's `jet`.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the squid is made to.
@@ -44,12 +44,16 @@ export namespace AutoMovieArchetypeSquid {
    *   about `Z` from `+X`; `arm1Link2` is the joint between its first two links.
    * - `leftTentacle` and `rightTentacle`: a tentacle's ball joint at the
    *   head; `+X` is left. The joints along it are named alike.
+   * - `leftFin` and `rightFin`: a fin's hinge along the mantle's axis. A positive
+   *   turn raises its edge.
    *
-   * All swing and twist without a limit: a squid's limb has no bone and no joint
-   * that would stop it. Positive flexion spreads a limb outward.
+   * The limbs swing and twist without a limit: a squid's limb has no bone and no
+   * joint that would stop it. Positive flexion spreads a limb outward.
    */
   export type Affordance =
-    `${`arm${number}` | "leftTentacle" | "rightTentacle"}${"" | `Link${number}`}`;
+    | "leftFin"
+    | "rightFin"
+    | `${`arm${number}` | "leftTentacle" | "rightTentacle"}${"" | `Link${number}`}`;
 
   /**
    * The measurements, metres except where stated:
@@ -93,6 +97,21 @@ export namespace AutoMovieArchetypeSquid {
      * @minItems 2
      */
     mantle: readonly (readonly [along: number, radius: number])[];
+
+    /**
+     * How much narrower the mantle is at the end of a jet, a share of its diameter.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    jet: number;
+
+    /**
+     * How far each fin beats up and down, degrees.
+     *
+     * @minimum 0
+     */
+    finBeat: number;
 
     /** Where the fins begin, a share of the mantle's length. */
     finRoot: number;

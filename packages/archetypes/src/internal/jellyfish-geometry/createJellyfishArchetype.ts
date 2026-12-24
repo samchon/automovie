@@ -12,9 +12,9 @@ import { JELLYFISH_UNITS } from "./JELLYFISH_UNITS";
 /**
  * A domed bell with trailing tentacles and mouth arms.
  *
- * @todo Waits for an engine function that deforms a closed soft shell by a
- *   declared strain. Then the bell's wall closes at its margin with each pulse,
- *   in place of the rigid dome.
+ * The channel `contraction` narrows the whole bell about its axis, and its slides
+ * carry the tentacles' roots inward with the margin. The bell keeps its height and
+ * its wall's share of the radius, so the margin does not curl under.
  */
 export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
@@ -26,14 +26,21 @@ export function createJellyfishArchetype(
   const bellWall = { dimension: "bellWall" } as const;
   const tentacleLength = { dimension: "tentacleLength" } as const;
   const radius = scaled<Dimension>(0.5, { dimension: "bellDiameter" });
+  // From the middle of the bell's wall.
+  const margin = difference(radius, scaled(0.5, bellWall));
+  const inward = scaled(made.pulse, margin);
+  const rims = Array.from({ length: made.tentacles }, (_, index) => ({
+    id: `margin${index + 1}` as const,
+    angle: ((2 * Math.PI) / made.tentacles) * index,
+  }));
   const tentacles = declareRadialLimbs<Dimension, Affordance>({
     count: made.tentacles,
     links: made.tentacleLinks,
     part: (index) => `thread${index + 1}`,
     joint: (index) => `tentacle${index + 1}`,
     radius: scaled(made.tentacleRadius, bellWall),
-    // From the middle of the bell's wall.
-    root: { along: 0, out: difference(radius, scaled(0.5, bellWall)) },
+    root: { along: 0, out: margin },
+    rides: (index) => rims[index]!.id,
     tip: {
       along: scaled(-1, tentacleLength),
       out: scaled(made.tentacleSpread, radius),
@@ -104,8 +111,50 @@ export function createJellyfishArchetype(
       ...tentacles.parts,
     ],
     connections: [placeAt<Dimension>("bell", {}, undefined, { x: 90 })],
-    joints: [...tentacles.joints, ...arms.joints],
+    joints: [
+      ...rims.map(({ id, angle }) => ({
+        id,
+        kind: "slider" as const,
+        at: {
+          part: null,
+          facing: {
+            out: { x: 0, y: 0, z: 1 },
+            along: { x: -Math.cos(angle), y: -Math.sin(angle), z: 0 },
+          },
+        },
+        travel: inward,
+        carries: [],
+        rides: null,
+      })),
+      ...tentacles.joints,
+      ...arms.joints,
+    ],
     entity: { effectors: [] },
+    rig: {
+      channels: [
+        {
+          id: "contraction",
+          unit: "share",
+          range: { least: 0, most: 1 },
+          rest: 0,
+        },
+      ],
+      couplings: rims.map(({ id }) => ({
+        type: "table" as const,
+        id: `${id}#contraction`,
+        leader: { of: "contraction" },
+        follower: { of: id },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: 1, follower: inward },
+        ],
+      })),
+    },
+    outputs: (["x", "z"] as const).map((axis) => ({
+      channel: "contraction",
+      factor: -made.pulse,
+      to: { type: "scale" as const, part: "bell", axis },
+    })),
     physics: {
       mass: { dimension: "mass" },
       material: "skin",

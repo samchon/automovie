@@ -15,6 +15,7 @@ import { FISH_UNITS } from "./FISH_UNITS";
 /**
  * A straight fish: a chain of eight-sided links between its sections, each on a
  * hinge at its joint with the link ahead, with the fins on the links under them.
+ * Each pectoral fin beats about its root as a stiff blade.
  */
 export function declareFish(
   params: AutoMovieArchetypeFish.IParams,
@@ -169,6 +170,21 @@ export function declareFish(
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       child: { part: `${side}-pectoral-fin` },
+    });
+    joints.push({
+      id: `${side}Pectoral`,
+      kind: "hinge",
+      at: {
+        part: "segment-0",
+        align: { y: "max" },
+        axes: "model",
+        offset: { x: x * widths[1]!, y: down },
+        // Along the root, so that a positive turn raises the fin's edge.
+        facing: { out: { x: 0, y: 0, z: x }, along: { x, y: 0, z: 0 } },
+      },
+      travel: build.finBeat,
+      reverse: build.finBeat,
+      carries: [`${side}-pectoral-fin`],
     });
   }
 

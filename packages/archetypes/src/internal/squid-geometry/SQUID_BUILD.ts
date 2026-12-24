@@ -2,6 +2,8 @@ import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoM
 
 /** A squid's build; authored. */
 export const SQUID_BUILD: AutoMovieArchetypeSquid.IBuild = {
+  jet: 0.3,
+  finBeat: 45,
   mantle: [
     [0, 0.9],
     [0.35, 1],
