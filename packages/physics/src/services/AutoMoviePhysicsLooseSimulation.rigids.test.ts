@@ -544,7 +544,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const body: IBody = crate(0, 5, [0.1, 0.1, 0.1]);
     const interval = { start: 0, end: 0.5 };
     const tied = AutoMoviePhysicsInfluencePreparing.prepare({
-      gravity: { x: 0, y: -G, z: 0 }, interval, body: { body: 0, links: [{ mass: 5, centre: zero, solids: [box("crate", [0.1, 0.1, 0.1])], flow: null, moves: null }] },
+      gravity: { x: 0, y: -G, z: 0 }, interval, tolerance: 0.001, body: { body: 0, links: [{ mass: 5, centre: zero, solids: [box("crate", [0.1, 0.1, 0.1])], flow: null, moves: null }] },
       laws: [{
         statement: 9, during: always, size: null, type: "tie", a: { type: "moves", move: move([0, 3, 0]) }, over: [],
         b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [2]), stretch: 500, damping: 0, breaks: 40,

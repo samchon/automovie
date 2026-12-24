@@ -51,7 +51,7 @@ interface IMember extends IBodyMass {
  * @param movers What leads so far. The carriers of loose joints are added.
  */
 export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLooseSimulation.IProps, movers: ILooseMover[]): IPreparedRigids {
-  const { bodies, outside, laws, gravity, interval } = props;
+  const { bodies, outside, laws, gravity, interval, tolerance } = props;
   const rigids: Omit<ILooseRigid, "reach">[] = [];
   const joints: ILooseJoint[] = [];
   const groups: ILooseGroup[] = [];
@@ -159,7 +159,7 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
               moves: one.link === link ? null : createStillMove(one.frame, interval.start),
             })),
           },
-          laws: acting, gravity, interval,
+          laws: acting, gravity, interval, tolerance: tolerance.distance,
         }));
         rigids.push({ index, body, link, mass: whole.mass, outside: reader, shape: prepareFlightBody({ shape: filled.shape }) });
         joints.push({ child, parent: carrier.rigid, mover: carrier.mover, frame: base, motion, first: coordinates, freedoms, lever: leverOf(whole.mass, filled.shape[0]) });

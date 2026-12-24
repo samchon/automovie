@@ -113,7 +113,7 @@ describe("The time of a flight", (): void => {
     const hold = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
       ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 20), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
     const outside = AutoMoviePhysicsInfluencePreparing.prepare({
-      gravity: vector(0, -9.81), interval: { start: 0, end: 20 }, body: { body: 0, links: [{ mass, centre: zero, solids, flow: null, moves: null }] },
+      gravity: vector(0, -9.81), interval: { start: 0, end: 20 }, tolerance: 0.001, body: { body: 0, links: [{ mass, centre: zero, solids, flow: null, moves: null }] },
       laws: [{
         type: "fluid", statement: 9, during: { start: 0, end: 20 }, size: null, on: [0], bounded: false, density: 1.2, viscosity: 0, flow: zero,
         surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },

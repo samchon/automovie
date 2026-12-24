@@ -22,6 +22,9 @@ export interface IFlowPush {
   readonly bounds: readonly (readonly [nx: number, ny: number, nz: number, height: number])[];
   readonly inside: boolean;
 
+  /** Metres of depth over which a face that lies level comes into the fluid at least. */
+  readonly width: number;
+
   /** Write the speed of a point of the link against the fluid, in the axes of the link. */
   readonly stream: (x: number, y: number, z: number, out: Float64Array) => void;
 }

@@ -33,7 +33,9 @@ const THIN: number = 10;
  *
  * @param producer The operation that is asked.
  * @param told Takes what is assumed, left out or in conflict.
- * @returns The influences, the pushes, and the mass of each link of a body as it counts.
+ * @param width Metres of depth over which a face that lies level comes into a fluid at least.
+ * @returns The influences, the pushes, the mass of each link of a body as it counts, and the
+ *   cubic metres of all solids of a body.
  */
 export function prepareInfluences(
   producer: string,
@@ -44,7 +46,11 @@ export function prepareInfluences(
     readonly interval: IAutoMovieMotionInterval;
   },
   told: IFinding[],
-): { readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[]; readonly weigh: (body: number) => readonly number[] } {
+  width: number,
+): {
+  readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[];
+  readonly weigh: (body: number) => readonly number[]; readonly fill: (body: number) => number;
+} {
   type Law = AutoMoviePhysicsInfluencePreparing.ILaw;
   type Fluid = AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
   const influences: IPreparedInfluence[] = [];
@@ -180,11 +186,11 @@ export function prepareInfluences(
             for (const [axis, value] of readAcceleration(field, second, carrier, at).entries()) sum[axis] += value;
           }
           return sum;
-        }),
+        }, width),
       });
     }
   }
-  return { influences, pushes, weigh };
+  return { influences, pushes, weigh, fill: (body) => readSolids(body).reduce((sum, { volume }) => sum + volume, 0) };
 }
 
 /** Read the least value of a curve of one number. */

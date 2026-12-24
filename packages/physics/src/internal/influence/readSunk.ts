@@ -9,8 +9,9 @@ import { shareTriangle } from "./shareTriangle";
  *
  * @param inside Whether the fluid lies below the surfaces. Otherwise it fills all space
  *   except there, since another fluid has that place.
+ * @param width Metres of depth over which a level face of an open surface comes in at least.
  */
-export function readSunk(solid: IFlowSolid, surfaces: readonly IFlowSurface[], inside: boolean): IFlowSunk {
+export function readSunk(solid: IFlowSolid, surfaces: readonly IFlowSurface[], inside: boolean, width: number): IFlowSunk {
   let [volume, share, change]: [number, number, number] = [0, 0, 0];
   const sum: [number, number, number] = [0, 0, 0];
   for (const { normal, height, speed, turning } of surfaces) {
@@ -20,7 +21,7 @@ export function readSunk(solid: IFlowSolid, surfaces: readonly IFlowSurface[], i
       for (let at: number = 0; at < faces.length; at += 13) {
         const [a, b, c] = [0, 3, 6].map((k) =>
           height + normal[0] * faces[at + k] + normal[1] * faces[at + k + 1] + normal[2] * faces[at + k + 2]);
-        wet += faces[at + 12] * shareTriangle(a, b, c);
+        wet += faces[at + 12] * shareTriangle(a, b, c, width);
         whole += faces[at + 12];
       }
       share += whole === 0 ? 0 : wet / whole;

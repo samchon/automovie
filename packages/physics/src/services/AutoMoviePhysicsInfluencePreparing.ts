@@ -26,6 +26,14 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** Seconds in which it is asked. */
     readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * Metres that count as met. A face that lies level comes into a fluid over this depth, so
+     * that no force jumps where a step cannot see it.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
   }
 
   /** A body as forces see it. */

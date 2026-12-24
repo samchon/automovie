@@ -381,7 +381,7 @@ describe("A free body", (): void => {
 
   /** What acts on a body of one link in still or streaming space. */
   const prepare = (law: AutoMoviePhysicsInfluencePreparing.ILaw, solids: readonly IAutoMovieRigSolid[], mass: number, gravity: IAutoMovieVector3, flow: IAutoMovieRigFlow | null = null): AutoMoviePhysicsInfluencePreparing.IReader => {
-    const reader = AutoMoviePhysicsInfluencePreparing.prepare({ laws: [law], gravity, interval: { start: 0, end: 20 }, body: { body: 0, links: [{ mass, centre: zero, solids, flow, moves: null }] } });
+    const reader = AutoMoviePhysicsInfluencePreparing.prepare({ laws: [law], gravity, interval: { start: 0, end: 20 }, tolerance: 0.001, body: { body: 0, links: [{ mass, centre: zero, solids, flow, moves: null }] } });
     assert.ok(reader.success);
     return reader.value;
   };

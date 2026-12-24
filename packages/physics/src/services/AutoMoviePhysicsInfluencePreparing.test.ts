@@ -25,7 +25,7 @@ describe("Forces as a function of the state", (): void => {
   const sphere = (radius: number): IAutoMovieRigSolid => ({ ...at, kind: "sphere", id: "ball", radius });
   const box = (x: number, y: number, z: number): IAutoMovieRigSolid => ({ ...at, kind: "box", id: "block", halfExtents: vector(x, y, z) });
   const ask = (solids: readonly IAutoMovieRigSolid[], laws: readonly Law[], flow: IAutoMovieRigFlow | null = null, mass: number | null = 1): ReturnType<typeof AutoMoviePhysicsInfluencePreparing.prepare> =>
-    AutoMoviePhysicsInfluencePreparing.prepare({ gravity: vector(0, -9.81, 0), interval, laws, body: { body: 0, links: [{ mass, centre: vector(), flow, moves: null, solids }] } });
+    AutoMoviePhysicsInfluencePreparing.prepare({ gravity: vector(0, -9.81, 0), interval, tolerance: 0.001, laws, body: { body: 0, links: [{ mass, centre: vector(), flow, moves: null, solids }] } });
   const prepare = (...props: Parameters<typeof ask>): AutoMoviePhysicsInfluencePreparing.IReader => {
     const reader = ask(...props);
     assert.ok(reader.success);
@@ -60,6 +60,27 @@ describe("Forces as a function of the state", (): void => {
     for (let turn: number = 0.1; turn < 3; turn += 0.3) {
       const attitude = [Math.sin(turn) * 0.6, 0, Math.sin(turn) * 0.8, Math.cos(turn)];
       near(read(prepare([box(0.1, 0.4, 0.9)], [fluid()]), state(undefined, undefined, undefined, attitude))[1], 9810 * 0.144, 1e-8);
+    }
+  });
+
+  test("a level face comes in over the tolerance, at any tilt without a jump", (): void => {
+    const [speed, area] = [2, 1];
+    const pool = prepare([box(0.5, 0.25, 0.5)], [fluid()], { face: 1 });
+    /** The push on the faces that lie across the way down, less what the volume bears. */
+    const push = (depth: number, angle: number = 0): number =>
+      read(pool, state([0, 0.25 - depth, 0], [0, -speed, 0], undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]))[1] - 9810 * area * Math.min(0.5, Math.max(0, depth));
+    const half = 0.25 * 1000 * area * speed * speed;
+    // The bottom takes half of the push of a plate, and the top the other half.
+    for (const [depth, share] of [[0, 0], [0.00025, 0.25], [0.0005, 0.5], [0.001, 1], [0.3, 1], [0.5, 1], [0.5005, 1.5], [0.501, 2], [3, 2]] as const)
+      near(push(depth), half * share, 1e-6 * half);
+    // A tilt that spreads the face over a part of the width, all of it, and more changes nothing at once.
+    for (const angle of [2e-4, 9.99e-4, 1e-3, 1.001e-3, 3e-3]) {
+      let before = push(-0.003, angle);
+      for (let depth: number = -0.003; depth < 0.004; depth += 1e-5) {
+        const now = push(depth, angle);
+        assert.ok(Math.abs(now - before) < 0.03 * half, `${now - before} at ${depth} for ${angle}`);
+        before = now;
+      }
     }
   });
 
@@ -241,7 +262,7 @@ describe("Forces as a function of the state", (): void => {
     near(y, (-40 * 4) / 125, 1e-12);
     // Of two links the nearer one is pulled harder, which turns the body.
     const pair = AutoMoviePhysicsInfluencePreparing.prepare({
-      gravity: vector(), interval, laws: [field({ central: 40 })],
+      gravity: vector(), interval, tolerance: 0.001, laws: [field({ central: 40 })],
       body: { body: 0, links: [1, -1].map((side) => ({ mass: 1, centre: vector(side, 0, 0), solids: [], flow: null, moves: null })) },
     });
     assert.ok(pair.success);
