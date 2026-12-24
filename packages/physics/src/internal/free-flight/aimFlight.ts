@@ -10,14 +10,19 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
+import type { IFlightPass } from "./IFlightPass";
+import type { IFlightPieces } from "./IFlightPieces";
 import type { IFlightTime } from "./IFlightTime";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 import { aimForced } from "./aimForced";
 import { findFlightTime } from "./findFlightTime";
+import { listPasses } from "./listPasses";
+import { listPassingTimes } from "./listPassingTimes";
 import { prepareFreeWay } from "./prepareFreeWay";
 import { readTop } from "./readTop";
 import { solveTurn } from "./solveTurn";
+import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
 /** Greatest number of times that the turn at the end is brought in line with the time. */
@@ -26,6 +31,9 @@ const ROUNDS: number = 12;
 /** Share of what counts as met within which two rounds are one. */
 const SAME: number = 1 / 1024;
 
+/** Share of a time by which it is changed to see to which side a flight moves. */
+const TRIAL: number = 1 / 64;
+
 /**
  * Find how a body has to leave so that its wishes come true.
  *
@@ -33,7 +41,7 @@ const SAME: number = 1 / 1024;
  * gets to its place. The speed follows from the way and the time. Forces that depend on
  * its state then correct both by flights.
  *
- * A closed speed beside such forces has no arrival, because only its flight tells it.
+ * A closed speed beside such forces has no arrival here. Only its flight tells it, as `findForcedTime` does.
  *
  * What is left open takes the slowest begin. Of several places with a second the first in
  * the list is aimed at. Whether the others are met is judged on the finished flight.
@@ -147,27 +155,89 @@ export function aimFlight(
     }
   }
   /** The speed of the centre of mass that leads to the last place in a time. */
-  function aimPlace(seconds: number): IAutoMovieVector3 {
+  function aimPlace(seconds: number, told: IFindingReport): IAutoMovieVector3 {
     if (!(seconds > 0)) return zero;
     const at: Float64Array = new Float64Array(3);
     Cubic.readStagedCurve(last.at, begins + seconds, "left", at);
-    const way: IAutoMovieVector3 = Vector.subtract(Vector.add(vector(at, 0), readOffset(seconds, report)), centre);
+    const way: IAutoMovieVector3 = Vector.subtract(Vector.add(vector(at, 0), readOffset(seconds, told)), centre);
     return Vector.addScaled(Vector.scale(way, 1 / seconds), gravity, -seconds / 2);
   }
+  /** Where a flight is nearest to a place, or `null` when it cannot be stored. */
+  function readPass(way: IFlightWay | null, { at }: AutoMoviePhysicsFlight.IWishPlace): IFlightPass | null {
+    const written: IFlightPieces | null = way && writeFlightPieces(body, way, distance, angle);
+    return written && listPasses(written.place, at, begins, way!.end).reduce((best, one) => (one.distance < best.distance ? one : best));
+  }
   /**
-   * The time to the last place over a place on the way, both of which stand.
+   * The time to the last place over a place on the way, and the side to which a longer flight moves
+   * beside that place.
    *
    * It is `null` when the last place alone tells the time. What that means for the other one is told
-   * here, or judged on the flight where the begin is closed or a straight line.
+   * here, or judged on the flight where the begin is closed or where that flight passes it anyway.
+   *
+   * Two places that stand have one time, in closed form. Where one moves, or the body turns about a centre
+   * beside its root, the time is searched at which the flight to the last place comes nearest to the
+   * other one. What is stated of the begin beside both is one wish too many. When no such time does it, the
+   * first in the text counts.
    */
-  function findPassing(pass: AutoMoviePhysicsFlight.IWishPlace): IFlightTime | null {
-    if (closed || weight === 0) return null;
+  function findPassing(pass: AutoMoviePhysicsFlight.IWishPlace): { readonly time: IFlightTime; readonly along: IAutoMovieVector3 } | null {
+    if (closed) return null;
     const moves = ({ coefficients }: IAutoMovieStagedCurve): boolean => coefficients.some((value, at) => at % 4 !== 0 && value !== 0);
-    const pair: readonly number[] = [pass.statement, last.statement];
-    if (moves(pass.at) || moves(last.at) || others.length > 0) {
-      report.tell("uncalculated", pair, "a second for one of both places", `Statements ${pair.join(" and ")} are two places without a second, and one of them moves or the begin is bound further. The body flies to the last one, and that of statement ${pass.statement} is left out.`, "State the second at which it reaches one of them.", [pass.statement]);
-      return null;
+    const stand: boolean = !moves(pass.at) && !moves(last.at);
+    // Without a weight each time leads along the same straight line.
+    if (weight === 0 && stand) return null;
+    // Under forces that depend on the state a speed is judged on the flights.
+    const bound: readonly AutoMoviePhysicsFlight.IWish[] = outside ? others.filter(({ type }) => type !== "speed") : others;
+    const quiet: IFindingReport = report.open();
+    const reach = (seconds: number): IFlightPass | null =>
+      (seconds > 0 && seconds < Infinity ? readPass(prepareFreeWay(body, gravity, launch(join(aimPlace(seconds, quiet))), begins, begins + seconds, angle), pass) : null);
+    const free: number = findTime("prefers", bound, quiet).prefers;
+    if ((reach(free)?.distance ?? Infinity) <= near) return null;
+    const times: readonly number[] | null = stand && body.firm && Vector.length(turning) === 0 ? passStill(pass) : passMoving(pass, free, (seconds) => reach(seconds)?.distance ?? Infinity);
+    if (!times) return null;
+
+    const holds = (wish: AutoMoviePhysicsFlight.IWish, seconds: number): boolean => {
+      const leaves: IAutoMovieVector3 = aimPlace(seconds, quiet);
+      const [size, same]: [number, number] = [Vector.length(leaves), near / seconds];
+      if (wish.type === "speed") return size >= wish.least - same && size <= wish.most + same;
+      if (wish.type === "direction") {
+        const along: number = Vector.dot(leaves, wish.direction);
+        return along > 0 && Vector.length(Vector.addScaled(leaves, wish.direction, -along)) <= same;
+      }
+      const climb: number = Vector.dot(leaves, up);
+      return wish.type !== "height" || Math.abs((climb * Math.abs(climb)) / (2 * weight) - wish.above) <= near;
+    };
+    const seconds: number = times.find((one) => bound.every((wish) => holds(wish, one))) ?? times[0];
+    const lost: readonly AutoMoviePhysicsFlight.IWish[] = bound.filter((wish) => !holds(wish, seconds));
+    if (lost.length > 0) {
+      const leads: boolean = wishes.indexOf(pass) < wishes.indexOf(lost[0]);
+      const names: readonly number[] = lost.map(({ statement }) => statement);
+      const drops: readonly number[] = leads ? names : [pass.statement];
+      report.tell("conflict", [pass.statement, last.statement, ...names, seconds], "one begin for all that is stated", `The flight over the place of statement ${pass.statement} to that of statement ${last.statement} lasts ${seconds} seconds and leaves with ${Vector.length(aimPlace(seconds, quiet))} metres per second, which is not what statement ${names.join(" and ")} asks for. Statement ${drops.join(" and ")} is left out.`, "Drop one of the statements, or move one of the places.", drops);
+      if (!leads) return null;
     }
+    const [before, after]: readonly (IFlightPass | null)[] = [1 - TRIAL, 1 + TRIAL].map((share) => reach(share * seconds));
+    const way: IAutoMovieVector3 = before && after ? Vector.subtract(vector(after.offset, 0), vector(before.offset, 0)) : zero;
+    const size: number = Vector.length(way);
+    return { time: { least: seconds, most: seconds, prefers: seconds, several: times.length > 1 }, along: size === 0 ? up : Vector.scale(way, 1 / size) };
+  }
+  /** Tell that a place on the way is on no flight to the last one, which then leads alone. */
+  function passNone(pass: AutoMoviePhysicsFlight.IWishPlace, value: readonly number[], expected: string, reason: string, fix: string): null {
+    report.tell("conflict", [pass.statement, last.statement, ...value], expected, `No flight to the place of statement ${last.statement} passes that of statement ${pass.statement}${reason}. The body flies to the last one.`, fix, [pass.statement]);
+    return null;
+  }
+  /** The times of the flight over a place, where one of both moves or the root turns about the centre of mass. */
+  function passMoving(pass: AutoMoviePhysicsFlight.IWishPlace, free: number, read: (seconds: number) => number): readonly number[] | null {
+    const at: Float64Array = new Float64Array(6);
+    for (const [index, place] of [pass, last].entries()) Cubic.readStagedCurve(place.at, begins, "right", at, null, 3 * index);
+    const far: number = Math.max(...[0, 3].map((index) => Vector.distance(vector(at, index), start.place)));
+    const found = listPassingTimes(free > 0 && free < Infinity ? free : weight > 0 && far > 0 ? Math.sqrt((2 * far) / weight) : 1, read);
+    const met: readonly number[] = found.filter(({ distance: miss }) => miss <= near).map(({ seconds }) => seconds);
+    if (met.length > 0) return met;
+    const nearest: number = found.reduce((least, { distance: miss }) => Math.min(least, miss), Infinity);
+    return passNone(pass, nearest < Infinity ? [nearest] : [], `a distance of at most ${near} metres`, nearest < Infinity ? ` nearer than ${nearest} metres` : "", "Move one of the places, or state the second at which it reaches one of them.");
+  }
+  /** The time of the flight over a place, where both stand. */
+  function passStill(pass: AutoMoviePhysicsFlight.IWishPlace): readonly number[] | null {
     const [inner, outer]: readonly IAutoMovieVector3[] = [pass, last].map(({ at }) => {
       const own: Float64Array = new Float64Array(3);
       Cubic.readStagedCurve(at, begins, "right", own);
@@ -175,17 +245,20 @@ export function aimFlight(
     });
     const flat = (one: IAutoMovieVector3): IAutoMovieVector3 => Vector.addScaled(one, up, -Vector.dot(one, up));
     const level: IAutoMovieVector3 = flat(outer);
+    if (Vector.length(level) <= near && Vector.length(flat(inner)) <= near) {
+      // Straight up and down again: the slowest begin turns at the place.
+      const [top, end]: readonly number[] = [inner, outer].map((one) => Vector.dot(one, up));
+      if (top > Math.max(0, end)) return [Math.sqrt((2 * top) / weight) + Math.sqrt((2 * (top - end)) / weight)];
+    }
     const share: number = Vector.dot(flat(inner), level) / Vector.dot(level, level);
     const above: number = Vector.dot(inner, up) - share * Vector.dot(outer, up);
-    if (!(share > 0 && share < 1 && above > 0) || Vector.distance(flat(inner), Vector.scale(level, share)) > near) {
-      report.tell("conflict", pair, "a place on the way above the straight line to the last one", `No flight to the place of statement ${last.statement} passes that of statement ${pass.statement}. The body flies to the last one.`, "Put it above the straight line between begin and end, and between both.", [pass.statement]);
-      return null;
-    }
-    const seconds: number = Math.sqrt((2 * above) / (weight * share * (1 - share)));
-    return { least: seconds, most: seconds, prefers: seconds, several: false };
+    if (!(share > 0 && share < 1 && above > 0) || Vector.distance(flat(inner), Vector.scale(level, share)) > near)
+      return passNone(pass, [], "a place on the way above the straight line to the last one", "", "Put it above the straight line between begin and end, and between both.");
+    return [Math.sqrt((2 * above) / (weight * share * (1 - share)))];
   }
 
   let time: IFlightTime | null = null;
+  let passing: ReturnType<typeof findPassing> = null;
   let arrival: number | null = null;
   let speed: IAutoMovieVector3 = closed ?? zero;
   const bounds = others.filter((wish) => wish.type === "speed");
@@ -196,7 +269,8 @@ export function aimFlight(
     else if (!outside || !closed) {
       // Forces change the speed that a time needs, so its bounds are judged on the flights.
       const free: boolean = outside !== null;
-      time = (places.length > 1 ? findPassing(places[places.length - 2]) : null) ?? findTime("prefers", free ? others.filter(({ type }) => type !== "speed") : others, report);
+      if (places.length > 1) passing = findPassing(places[places.length - 2]);
+      time = passing?.time ?? findTime("prefers", free ? others.filter(({ type }) => type !== "speed") : others, report);
       arrival = time.prefers;
       if (places.length === 1 && !free) {
         // Each end of the range has its own turn at the arrival. What is wrong is told already.
@@ -208,7 +282,7 @@ export function aimFlight(
         };
       }
     }
-    if (!closed && arrival !== null) speed = aimPlace(arrival);
+    if (!closed && arrival !== null) speed = aimPlace(arrival, report);
   } else if (!closed) {
     if (height && direction && Vector.dot(direction.direction, up) <= 0) {
       const drops: AutoMoviePhysicsFlight.IWish = others.indexOf(height) < others.indexOf(direction) ? direction : height;
@@ -285,7 +359,9 @@ export function aimFlight(
     const { several } = time;
     const top: number = height?.above ?? 0;
     const reach = (bound: number): ((own: Float64Array) => number) => (own) => ((Vector.length(vector(own, 0)) - bound) * guess) / distance;
-    const best = height ? shot.fit((_, way) => (readTop(way, up) - top) / distance, guess, values)
+    // A flight that cannot be stored is told where it is followed, and is not corrected here.
+    const best = passing ? shot.fit((_, way) => Vector.dot(vector(readPass(way, places[places.length - 2])?.offset ?? [0, 0, 0], 0), passing!.along) / distance, guess, values)
+      : height ? shot.fit((_, way) => (readTop(way, up) - top) / distance, guess, values)
       : direction ? shot.fit((own) => (Vector.dot(vector(own, 0), normal) * guess) / distance, guess, values)
         : shot.fit("slowest", guess, values);
     if (best.type !== "met") unmet(best.type, best.miss);
@@ -295,9 +371,9 @@ export function aimFlight(
     const least: number = Vector.length(vector(values, 0));
     // A speed that shifts the end by less than what counts as met is the same speed.
     const same: number = near / best.time;
-    if (least > fast + same || (height || direction) && least < slow - same)
-      report.tell("conflict", [last.statement, ...others.map(({ statement }) => statement), least], `a speed from ${slow} to ${fast} metres per second`, `Under the forces that act on the body, the place of statement ${last.statement} ${height || direction ? "asks for" : "is reached with no less than"} ${least} metres per second. This speed is taken.`, "Allow this speed, or bring the place nearer.", bounds.map(({ statement }) => statement));
-    else if (!height && !direction && best.type === "met") {
+    if (least > fast + same || (passing || height || direction) && least < slow - same)
+      report.tell("conflict", [last.statement, ...others.map(({ statement }) => statement), least], `a speed from ${slow} to ${fast} metres per second`, `Under the forces that act on the body, the place of statement ${last.statement} ${passing || height || direction ? "asks for" : "is reached with no less than"} ${least} metres per second. This speed is taken.`, "Allow this speed, or bring the place nearer.", bounds.map(({ statement }) => statement));
+    else if (!passing && !height && !direction && best.type === "met") {
       // Without forces the same share above the slowest speed has these times.
       const share: number = Vector.length(speed) / least;
       ends[0] = 0;
@@ -306,7 +382,7 @@ export function aimFlight(
         if (bound === Infinity || bound <= least) continue;
         const plain: IFlightTime = findTime(side === 0 ? "least" : "most", [{ type: "speed", statement: last.statement, least: 0, most: bound * share }], report.open());
         const from: number = side === 0 ? plain.least : plain.most;
-        const end = shot.fit(reach(bound), from, join(aimPlace(from)));
+        const end = shot.fit(reach(bound), from, join(aimPlace(from, report)));
         ends[side] = end.time;
         if (end.type !== "met")
           report.tell("undecided", [...bounds.map(({ statement }) => statement), end.time], `the time of the flight with ${bound} metres per second`, `Under the forces that act on the body, the time in which it gets to the place of statement ${last.statement} with ${bound} metres per second was not found. ${end.time} seconds come nearest.`, "State the second of the arrival, or widen the speed.");
