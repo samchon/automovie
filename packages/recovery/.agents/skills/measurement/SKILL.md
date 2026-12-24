@@ -21,16 +21,16 @@ Name the source of every scale:
 | --- | --- | --- |
 | Reference | A known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Supplied stature, or the mean that referenced views measure | Lengths relative to that stature |
-| Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption, without metric evidence |
-| Relative | The model's own height | Ratios only, without metric evidence |
+| Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption |
+| Relative | The model's own height | Ratios only |
 
 - A span never measures the scale it establishes, and a ruler at unknown depth fixes none.
 - Without a metric anchor, refit at each trial stature across the feasible range and report only that range.
-- Leave out an invalid explicit reference and name it. Never present another scale as that reference. Replacing a reference invalidates every estimate derived from it.
+- Leave out an invalid reference and name it. Never present another scale as that reference. Replacing a reference invalidates every estimate derived from it.
 
 ## Silhouettes and portraits
 
-- Never infer from a silhouette what it cannot show: girth, sex, pigmentation, tissue composition, maximum jaw excursion or hair geometry. A loft fitted from silhouettes is always partial.
+- Never infer from a silhouette girth, sex, pigmentation, tissue composition, maximum jaw excursion or hair geometry. A loft fitted from silhouettes is always partial.
 - A garment boundary is an outer envelope, not a landmark. Never match silhouette edges across views as one material point.
 - A frontal chord measures a dimension only when its endpoints share a depth, or with a [qualified correction](../qualification/SKILL.md#learned-corrections).
 - When a field fails a check, keep its baseline value and record the failed check. Never clip a value into range or average a field over several portraits.
@@ -38,4 +38,4 @@ Name the source of every scale:
 
 ## Saved evidence
 
-Save the author's neutral record apart from estimates, priors and resolved snapshots, each with its version. Across an edit, keep evidence only for unchanged fields. Keep an original of another version, report that it cannot be replayed exactly and never rewrite a saved file silently.
+Save the author's neutral record apart from estimates, priors and resolved snapshots, each with its version. Across an edit, keep evidence only for unchanged fields. Never rewrite a saved file of another version. Report that it cannot be replayed exactly.
