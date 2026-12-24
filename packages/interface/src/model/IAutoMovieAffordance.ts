@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieR
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMovieRigStrength } from "../rig/IAutoMovieRigStrength";
 import type { IAutoMovieRigSurfaceLine } from "../rig/IAutoMovieRigSurfaceLine";
 import type { IAutoMovieRigSurfacePatch } from "../rig/IAutoMovieRigSurfacePatch";
 import type { IAutoMovieRigSurfacePoint } from "../rig/IAutoMovieRigSurfacePoint";
@@ -69,6 +70,15 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * @exclusiveMinimum 0
    */
   rollingRadius?: number;
+
+  /**
+   * What drives an articulation by itself, such as a motor or a brake, as the
+   * `strength` of a rig's coordinate: newton metres for a turn, newtons for a
+   * slide. A `most` of 0 both ways is an axle that turns freely. Absent, it is
+   * unknown. Where the `rig` of an `entity` states a strength for the same
+   * coordinate, that one counts. Other kinds ignore it.
+   */
+  strength?: IAutoMovieRigStrength;
 
   /**
    * Stack-top support points in the affordance-local XZ plane: at least three

@@ -37,6 +37,7 @@ export interface IAutoMovieModelSite<
   | "reverse"
   | "follows"
   | "rollingRadius"
+  | "strength"
   | "surface"
 > {
   /** What the place is for. */

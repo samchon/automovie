@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelJoint,
   IAutoMovieModelJointLimit,
   IAutoMovieModelJointTravel,
+  IAutoMovieRigFactor,
+  IAutoMovieRigStrength,
 } from "@automovie/interface";
 
 import { MODEL_AFFORDANCE_FIELD } from "./MODEL_AFFORDANCE_FIELD";
@@ -33,6 +35,14 @@ const DIRECTION: ModelField.ISlots<IAutoMovieModelJointLimit.IDirection> = {
   fields: { ahead: MODEL_PLACE.metres, down: MODEL_PLACE.metres },
 };
 
+const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {
+  list: { fields: { at: MODEL_PLACE.own, factor: MODEL_PLACE.ratio } },
+};
+
+const EFFORT: ModelField.IRecord<IAutoMovieRigStrength.IDirection> = {
+  fields: { most: MODEL_PLACE.own, byValue: FACTORS, bySpeed: FACTORS, braking: MODEL_PLACE.own },
+};
+
 /** A joint, whose travel is in the unit of its kind. */
 export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
   fields: {
@@ -46,6 +56,7 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
     height: MODEL_PLACE.metres,
     radius: MODEL_PLACE.metres,
     rollingRadius: MODEL_PLACE.metres,
+    strength: { fields: { raising: EFFORT, lowering: EFFORT } },
     outline: { list: modelAxesField("m") },
     travel: TRAVEL,
     reverse: TRAVEL,
