@@ -6,12 +6,8 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import * as AutoMovieGeometryShapeValidationOperations from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
-
-const ARKIT_CHANNELS = AutoMovieGeometryShapeValidationOperations.ARKIT_CHANNELS;
-const EXPRESSION_PRESETS = AutoMovieGeometryShapeValidationOperations.EXPRESSION_PRESETS;
 
 /**
  * Require each morph target to carry a unique name, one delta triple per
@@ -21,17 +17,19 @@ const EXPRESSION_PRESETS = AutoMovieGeometryShapeValidationOperations.EXPRESSION
  * an undriven target with a nonempty strictly increasing curve, and a name no
  * expression writes.
  *
- * An expression factor may name a preset or ARKit channel that this mesh has no
- * target for, since expressions write one weight to every part of a model.
+ * An expression factor may name a channel that this mesh has no target for, since
+ * expressions write one weight to every part of a model.
  *
- * Expressions write preset and ARKit names without regard to case. A
- * collision would replace a driven weight. The strain solve needs that
- * weight alone before contact uses the fully expressed surface.
+ * Expressions write names without regard to case. A collision would replace a
+ * driven weight. The strain solve needs that weight alone before contact uses the
+ * fully expressed surface.
  *
  * T targets over V vertices cost O(T V) with one name set and one folded
  * expression-name set per call.
  *
  * Only collector rows remain; buffers stay borrowed.
+ *
+ * @param channels The names that expressions weigh on the whole model.
  */
 export function validateMeshTargets(
   targets: IAutoMovieMeshMorphTarget[],
@@ -40,12 +38,11 @@ export function validateMeshTargets(
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendSink,
   helperNames: ReadonlySet<string> = new Set<string>(),
+  channels: ReadonlySet<string> = new Set<string>(),
 ): void {
   const names: Set<string> = new Set<string>();
   const expressionNames: Set<string> = new Set<string>(
-    [...EXPRESSION_PRESETS, ...ARKIT_CHANNELS].map((name: string): string =>
-      name.toLowerCase(),
-    ),
+    [...channels].map((name: string): string => name.toLowerCase()),
   );
   const drivers: Map<string, boolean> = new Map(
     targets.map(
@@ -111,7 +108,7 @@ export function validateMeshTargets(
       collector.push(
         "type",
         `${tp}.name`,
-        `driven morph target "${target.name}" shares its name with an expression preset or ARKit channel, which expressions overwrite`,
+        `driven morph target "${target.name}" shares its name with a channel, which expressions overwrite`,
         target.name,
       );
     if (driver.factors.length === 0)

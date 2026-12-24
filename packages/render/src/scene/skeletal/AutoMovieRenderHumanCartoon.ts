@@ -1,5 +1,4 @@
 import type {
-  AutoMovieFacialControlChannel,
   IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -141,7 +140,7 @@ export namespace AutoMovieRenderHumanCartoon {
    * @returns The expression and the shown channels that have no mark.
    */
   export function fromChannels(
-    weights: ReadonlyMap<AutoMovieFacialControlChannel, number>,
+    weights: ReadonlyMap<string, number>,
   ): IChannelExpression {
     return readCartoonChannels(weights);
   }
@@ -152,7 +151,7 @@ export namespace AutoMovieRenderHumanCartoon {
     expression: IExpression;
 
     /** Channels with a weight that the cartoon has no mark for. */
-    unsupported: readonly AutoMovieFacialControlChannel[];
+    unsupported: readonly string[];
   }
 
   /** Sided FACS intensities and optional named mouth actions. */

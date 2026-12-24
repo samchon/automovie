@@ -1,9 +1,7 @@
-import type { AutoMovieExpressionPreset } from "./AutoMovieExpressionPreset";
-
 /** A preset that goes while another comes. */
 export interface IAutoMovieExpressionLeaving {
   /** The preset, never `neutral`. */
-  preset: AutoMovieExpressionPreset;
+  preset: string;
 
   /**
    * How strongly it still applies.

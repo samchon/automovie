@@ -25,7 +25,7 @@ import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodySkin } from "../body-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../body-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../body-weights/bindHumanBodySkin";
-import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
+import { HUMAN_GAZE_JOINTS } from "../eye-rig/HUMAN_GAZE_JOINTS";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
@@ -548,15 +548,7 @@ export function prepareHumanSkin(
     asset: null,
     parts,
     skeleton,
-    expressionJoints,
-    // The gaze turns the eyes over their whole range of motion.
-    lookAt: {
-      type: "bone",
-      horizontalInner: HUMAN_EYE_TURN.inner,
-      horizontalOuter: HUMAN_EYE_TURN.outer,
-      verticalDown: HUMAN_EYE_TURN.down,
-      verticalUp: HUMAN_EYE_TURN.up,
-    },
+    expressionJoints: [...expressionJoints, ...HUMAN_GAZE_JOINTS],
     body: null,
     materials: [
       {

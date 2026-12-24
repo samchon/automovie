@@ -1,5 +1,4 @@
 import type {
-  AutoMovieArkitChannel,
   AutoMovieHumanHairColor,
   IAutoMovieHumanAppearance,
 } from "@automovie/interface";
@@ -28,7 +27,7 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   ];
   function action(
     name: string,
-    blendshapes: { channel: AutoMovieArkitChannel; weight: number }[],
+    blendshapes: { channel: string; weight: number }[],
     twist: number = 0,
   ): IHumanCaptureAction {
     return {
@@ -48,7 +47,7 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
     };
   }
   function both(channel: "eyeBlink" | "eyeWide" | "eyeSquint", weight: number): {
-    channel: AutoMovieArkitChannel;
+    channel: string;
     weight: number;
   }[] {
     return [

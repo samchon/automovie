@@ -1,5 +1,3 @@
-import type { AutoMovieFacialControlChannel } from "@automovie/interface";
-
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { CARTOON_ACTION_UNITS } from "./CARTOON_ACTION_UNITS";
 import { CARTOON_CHANNEL_UNITS } from "./CARTOON_CHANNEL_UNITS";
@@ -13,13 +11,13 @@ import type { ICartoonChannelUnit } from "./ICartoonChannelUnit";
  * whatever order the weights have.
  */
 export function readCartoonChannels(
-  weights: ReadonlyMap<AutoMovieFacialControlChannel, number>,
+  weights: ReadonlyMap<string, number>,
 ): AutoMovieRenderHumanCartoon.IChannelExpression {
   const sums: Map<
     AutoMovieRenderHumanCartoon.ActionUnit,
     AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
   > = new Map();
-  const unsupported: AutoMovieFacialControlChannel[] = [];
+  const unsupported: string[] = [];
   for (const [channel, weight] of weights) {
     if (weight === 0) continue;
     const moved: ICartoonChannelUnit | undefined = CARTOON_CHANNEL_UNITS[channel];

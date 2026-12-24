@@ -1,8 +1,9 @@
 import type {
-  AutoMovieFacialControlChannel,
   AutoMovieViseme,
   IAutoMovieRigSoundValue,
 } from "@automovie/interface";
+
+import type { AutoMovieHumanFaceChannel } from "./AutoMovieHumanFaceChannel";
 
 /**
  * The mouth of a person at each sound of speech, as shares of the channels of the face.
@@ -41,7 +42,7 @@ export const AutoMovieHumanSounds: Readonly<
 };
 
 /** A channel of the face as the rig names it. */
-type Channel = AutoMovieFacialControlChannel;
+type Channel = AutoMovieHumanFaceChannel;
 
 /** The first part of the name of a channel that each side has. */
 type Paired = Channel extends infer Name

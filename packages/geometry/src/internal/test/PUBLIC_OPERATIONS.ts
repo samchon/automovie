@@ -124,15 +124,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "rootsViewPolynomial",
     "rootsViewSinPolynomial",
   ],
-  AutoMovieGeometryExpressionChannelsOperations: [
-    "EXPRESSION_PRESET_CHANNELS",
-    "FACIAL_CHANNEL_LAYOUT",
-    "FACIAL_CHANNEL_PROJECTION",
-    "HUMAN_FACE_SHAPES",
-    "flattenExpressionRecipe",
-    "projectFacialChannels",
-    "scaleFacialSides",
-  ],
   AutoMovieGeometryFilmPassOperations: [
     "filmGlareBlurs",
     "filmGlareKernels",
@@ -161,11 +152,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "placeBetween",
     "placeMass",
     "placeProjected",
-  ],
-  AutoMovieGeometryGazeAimOperations: [
-    "GAZE_CHANNELS",
-    "GAZE_PRESET_CHANNELS",
-    "dropGazeWeights",
   ],
   AutoMovieGeometryGradedGroundOperations: [
     "prepareGradedGround",
@@ -524,10 +510,8 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "prepareClampJointToSkeletonOf",
     "prepareClampJointToSkeletonResolved",
     "prepareClampPose",
-    "prepareExpression",
     "prepareResolveAttachment",
     "prepareResolveHelperFollow",
-    "prepareResolveLookAt",
     "prepareSkeletonPoseResolution",
     "prepareValidateJointRom",
     "restRelativeConstraint",
@@ -607,8 +591,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "resolveShadowProfile",
   ],
   AutoMovieGeometryShapeValidationOperations: [
-    "ARKIT_CHANNELS",
-    "EXPRESSION_PRESETS",
     "appendMeshTopology",
   ],
   AutoMovieGeometryShortestPathOperations: [

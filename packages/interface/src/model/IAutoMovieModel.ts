@@ -9,7 +9,6 @@ import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
-import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
@@ -110,20 +109,9 @@ export interface IAutoMovieModel {
   imported?: IAutoMovieImportedModel;
 
   /**
-   * How the gaze channels of an expression turn this model's eyes.
-   *
-   * Omitted, gaze drives morph targets and expression sinks, as `"expression"`
-   * does. `"bone"` turns the skeleton's `leftEye` and `rightEye` instead, by
-   * the ranges it declares.
-   */
-  lookAt?: IAutoMovieLookAt;
-
-  /**
-   * Facial channels that move the skeleton's joints, each a channel, a joint
-   * and its motion at weight 1, resolved before `lookAt`. A channel may move
-   * several joints and a joint may take several channels; their motions add.
-   * A gaze channel `lookAt` type `"bone"` owns is refused. Omitted, no channel
-   * moves a joint.
+   * Channels that move the skeleton's joints, each a channel, a joint and its
+   * motion at weight 1. A channel may move several joints and a joint may take
+   * several channels; their motions add. Omitted, no channel moves a joint.
    */
   expressionJoints?: IAutoMovieExpressionJoint[];
 }

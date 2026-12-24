@@ -1,5 +1,4 @@
 import type {
-  AutoMovieFacialControlChannel,
   IAutoMovieFigureSkeleton,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
@@ -76,7 +75,7 @@ export function createRenderPolygonFigure(
     bindBody: (body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding => {
       if (disposed) throw new Error("The polygon figure is disposed");
       drawing.setPose(rest);
-      const weights: Map<AutoMovieFacialControlChannel, number> = new Map();
+      const weights: Map<string, number> = new Map();
       const { object, bones, helpers, parts, chestDepth }: IHumanPolygonDrawing = drawing;
       const chest: readonly Object3D[] = [bones.get(CHEST), helpers.get(CHEST)].filter(
         (node): node is Object3D => node !== undefined,
@@ -90,7 +89,7 @@ export function createRenderPolygonFigure(
           names: new Set([...Object.keys(CARTOON_CHANNEL_UNITS), COMPRESSION]),
           setExpressionValue: (name: string, value: number): void => {
             if (name === COMPRESSION) compression = Math.min(chestDepth, value);
-            else weights.set(name as AutoMovieFacialControlChannel, value);
+            else weights.set(name, value);
           },
         }],
       }, body);

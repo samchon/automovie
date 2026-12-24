@@ -7,7 +7,7 @@ import type { IAutoMovieHelperFollowTerm } from "./IAutoMovieHelperFollowTerm";
  * A lid can follow its eye down by another share than up, and one turn of the
  * eye can move the lid on several axes. A term therefore names a source axis, a
  * helper axis and one share for each sign of the source angle, and terms add.
- * The source angles are the pose's, after gaze and expression joints are
+ * The source angles are the pose's, after expression joints are
  * resolved, so a lid follows its eye whether a pose or a channel turned it.
  */
 export interface IAutoMovieHelperFollow {

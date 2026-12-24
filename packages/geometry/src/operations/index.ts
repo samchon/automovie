@@ -17,12 +17,10 @@ export * as AutoMovieGeometryCurveMath64Operations from "./AutoMovieGeometryCurv
 export * as AutoMovieGeometryDenseLinearAlgebraOperations from "./AutoMovieGeometryDenseLinearAlgebraOperations";
 export * as AutoMovieGeometryDisjointSetOperations from "./AutoMovieGeometryDisjointSetOperations";
 export * as AutoMovieGeometryExactPolynomialsOperations from "./AutoMovieGeometryExactPolynomialsOperations";
-export * as AutoMovieGeometryExpressionChannelsOperations from "./AutoMovieGeometryExpressionChannelsOperations";
 export * as AutoMovieGeometryFilmPassOperations from "./AutoMovieGeometryFilmPassOperations";
 export * as AutoMovieGeometryFilmToleranceOperations from "./AutoMovieGeometryFilmToleranceOperations";
 export * as AutoMovieGeometryFormCheckOperations from "./AutoMovieGeometryFormCheckOperations";
 export * as AutoMovieGeometryFrameRuleOperations from "./AutoMovieGeometryFrameRuleOperations";
-export * as AutoMovieGeometryGazeAimOperations from "./AutoMovieGeometryGazeAimOperations";
 export * as AutoMovieGeometryGradedGroundOperations from "./AutoMovieGeometryGradedGroundOperations";
 export * as AutoMovieGeometryHarmonicFieldOperations from "./AutoMovieGeometryHarmonicFieldOperations";
 export * as AutoMovieGeometryInterpolationOperations from "./AutoMovieGeometryInterpolationOperations";

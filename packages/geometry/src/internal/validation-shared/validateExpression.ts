@@ -8,7 +8,7 @@ import {
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 
 /**
- * Admit intensity/weight ranges and duplicate facial channels.
+ * Admit intensity/weight ranges and duplicate channels.
  */
 export function validateExpression<
   Sink extends IAutoMovieViolationAppendRangeSink,
@@ -47,7 +47,7 @@ export function validateExpression(
         collector.push(
           "type",
           `${cp}.channel`,
-          `ARKit channel "${c.channel}" is set more than once`,
+          `channel "${c.channel}" is set more than once`,
           c.channel,
         );
       seen.add(c.channel);

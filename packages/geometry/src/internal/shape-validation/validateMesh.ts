@@ -15,6 +15,8 @@ import { validateTupleBuffer } from "./validateTupleBuffer";
  * Admit tuple/cardinality buffers, dense numeric elements, vertex references,
  * skin bindings, a part skin's packing (its joints are the owning model's to
  * judge), morph targets and their drivers, and shared welded topology.
+ *
+ * @param channels The names that expressions weigh on the whole model.
  */
 export function validateMesh(
   mesh: IAutoMovieMesh,
@@ -22,6 +24,7 @@ export function validateMesh(
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
   helperNames: ReadonlySet<string> = new Set<string>(),
+  channels: ReadonlySet<string> = new Set<string>(),
 ): void {
   validateTupleBuffer(mesh.positions, 3, `${path}.positions`, collector);
   // An empty buffer is a multiple of 3, so validateTupleBuffer accepts it; a
@@ -165,6 +168,7 @@ export function validateMesh(
       boneNames,
       collector,
       helperNames,
+      channels,
     );
 
   // Tier-5 topology (#1183): 2-manifold + consistent winding over the welded

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieFacialControlChannel,
   AutoMovieViseme,
   IAutoMovieExpression,
 } from "@automovie/interface";
@@ -10,12 +9,10 @@ import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds
 export function expressHumanCaptureSounds(
   sounds: Readonly<Partial<Record<AutoMovieViseme, number>>>,
 ): IAutoMovieExpression {
-  const weights: Map<AutoMovieFacialControlChannel, number> = new Map();
+  const weights: Map<string, number> = new Map();
   for (const [sound, share] of Object.entries(sounds))
-    for (const { of, value } of AutoMovieHumanSounds[sound as AutoMovieViseme]) {
-      const channel: AutoMovieFacialControlChannel = of as AutoMovieFacialControlChannel;
-      weights.set(channel, (weights.get(channel) ?? 0) + share * value);
-    }
+    for (const { of, value } of AutoMovieHumanSounds[sound as AutoMovieViseme])
+      weights.set(of, (weights.get(of) ?? 0) + share * value);
   return {
     preset: "neutral",
     intensity: 1,

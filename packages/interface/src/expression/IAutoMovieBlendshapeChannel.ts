@@ -1,15 +1,13 @@
-import type { AutoMovieFacialControlChannel } from "./AutoMovieFacialControlChannel";
-
 /**
- * One facial channel set to a weight.
+ * One channel of a face set to a weight.
  *
  * The weight is a coefficient, not a mesh target or proof of visible
  * deformation. It replaces the expanded preset weight for the
  * same channel; unmatched morph names have no effect.
  */
 export interface IAutoMovieBlendshapeChannel {
-  /** The channel: one of ARKit's 52, or an addition a face may lack. */
-  channel: AutoMovieFacialControlChannel;
+  /** Name of the channel, as the model states it. */
+  channel: string;
 
   /**
    * Activation weight in `[0, 1]`: `0` inactive, `1` full.

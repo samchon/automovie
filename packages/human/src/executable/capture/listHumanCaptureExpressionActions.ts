@@ -1,24 +1,17 @@
-import {
-  AutoMovieGeometryArkitChannels,
-  AutoMovieGeometryExpressionChannelsOperations as Channels,
-  AutoMovieGeometryRigOperations as Rig,
-} from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
-  AutoMovieExpressionPreset,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_CAPTURE_EXPRESSION_PRESETS } from "./HUMAN_CAPTURE_EXPRESSION_PRESETS";
+import { HUMAN_EXPRESSIONS } from "../../internal/face-channels/HUMAN_EXPRESSIONS";
+import { HUMAN_FACE_BASE_NAMES } from "../../internal/face-channels/HUMAN_FACE_BASE_NAMES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 
 /**
  * Preserve the full-strength sweep, then exercise partial and combined inputs.
  *
- * Expand blink and gaze through the engine's preset table. A preset name is
- * also a morph name on some models, so retain only its ARKit rows as overrides.
+ * Blink and gaze are listed as the channels of their expressions.
  */
 export function listHumanCaptureExpressionActions(
   skeleton: string,
@@ -31,7 +24,7 @@ export function listHumanCaptureExpressionActions(
   ];
   function add(
     name: string,
-    preset: AutoMovieExpressionPreset,
+    preset: string,
     blendshapes: IAutoMovieBlendshapeChannel[] | null,
     intensity: number = 1,
   ): void {
@@ -39,7 +32,7 @@ export function listHumanCaptureExpressionActions(
     actions.push({ name, sample: { pose, expression } });
   }
   function sweep(weight: number): void {
-    for (const channel of AutoMovieGeometryArkitChannels)
+    for (const channel of HUMAN_FACE_BASE_NAMES)
       add(`${channel} ${weight}`, "neutral", [{ channel, weight }]);
   }
   if (selection === "blink") {
@@ -54,7 +47,7 @@ export function listHumanCaptureExpressionActions(
       sample: { pose, expression: null },
       target,
     });
-  for (const preset of HUMAN_CAPTURE_EXPRESSION_PRESETS)
+  for (const preset of Object.keys(HUMAN_EXPRESSIONS))
     add(`preset ${preset}`, preset, null);
   sweep(0.5);
   for (const weight of [0.25, 0.5, 0.75])
@@ -64,30 +57,15 @@ export function listHumanCaptureExpressionActions(
       { channel: `eye${field}Left`, weight: 1 },
       { channel: `eye${field}Right`, weight: 1 },
     ]);
-  const emotions: readonly AutoMovieExpressionPreset[] = [
+  const emotions: readonly string[] = [
     "happy",
     "angry",
     "sad",
     "relaxed",
     "surprised",
   ];
-  const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({}, Channels.HUMAN_FACE_SHAPES);
-  function channels(
-    preset: AutoMovieExpressionPreset,
-  ): IAutoMovieBlendshapeChannel[] {
-    const overrides: IAutoMovieBlendshapeChannel[] = [];
-    for (const [name, weight] of expand(
-      {
-        preset,
-        intensity: 1,
-        blendshapes: null,
-      },
-    ).weights) {
-      const channel: AutoMovieArkitChannel = name as AutoMovieArkitChannel;
-      if (AutoMovieGeometryArkitChannels.has(channel))
-        overrides.push({ channel, weight });
-    }
-    return overrides;
+  function channels(preset: string): IAutoMovieBlendshapeChannel[] {
+    return (HUMAN_EXPRESSIONS[preset] ?? []).map(([channel, weight]) => ({ channel, weight }));
   }
   const blink: IAutoMovieBlendshapeChannel[] = channels("blink");
   for (const emotion of emotions) add(`${emotion} blink`, emotion, blink);

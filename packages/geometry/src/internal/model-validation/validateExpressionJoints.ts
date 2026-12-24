@@ -3,32 +3,24 @@ import type {
   IAutoMovieBone,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
-  IAutoMovieLookAt,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { FACIAL_CHANNEL_LAYOUT } from "../expression-channels/FACIAL_CHANNEL_LAYOUT";
-import { GAZE_CHANNELS } from "../gaze-aim/GAZE_CHANNELS";
-
 /**
- * Admit a model's channel-to-joint bindings against its skeleton and gaze.
+ * Admit a model's channel-to-joint bindings against its skeleton.
  *
- * Each binding needs a channel of the face, a joint among the skeleton's bones and
- * helpers, finite angles and, only on a helper, a finite slide; a channel binds
- * a joint once. A `"bone"` gaze already turns the eyes by the `eyeLook*`
- * channels, so a binding of one is refused, as it would turn the eyes twice.
+ * The model names its channels itself. Each binding needs a joint among the skeleton's
+ * bones and helpers and, only on a helper, a slide; a channel binds a joint once.
  *
  * @param bindings The model's `expressionJoints`.
  * @param skeleton The model's rig, or `null` for an unrigged model.
- * @param lookAt The model's gaze declaration, if any.
  * @param path Diagnostic path of `bindings`.
  * @param collector Receives the violations.
  */
 export function validateExpressionJoints(
   bindings: readonly IAutoMovieExpressionJoint[],
   skeleton: IAutoMovieSkeleton | null,
-  lookAt: IAutoMovieLookAt | undefined,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
@@ -45,20 +37,6 @@ export function validateExpressionJoints(
   const seen: Set<string> = new Set();
   bindings.forEach((binding: IAutoMovieExpressionJoint, i: number): void => {
     const bp: string = `${path}[${i}]`;
-    if (!(binding.channel in FACIAL_CHANNEL_LAYOUT))
-      collector.push(
-        "type",
-        `${bp}.channel`,
-        `"${binding.channel}" is not a channel of the face`,
-        binding.channel,
-      );
-    else if (lookAt?.type === "bone" && GAZE_CHANNELS.includes(binding.channel))
-      collector.push(
-        "type",
-        `${bp}.channel`,
-        `the "bone" lookAt already turns the eyes by "${binding.channel}"`,
-        binding.channel,
-      );
     const helper: boolean = helpers.has(binding.joint);
     if (!bones.has(binding.joint) && !helper)
       collector.push(

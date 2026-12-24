@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
-  AutoMovieFacialControlChannel,
   AutoMovieQuaternionTuple,
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
@@ -265,7 +264,7 @@ export function deriveHumanTongueRig(
   // Each channel of the face: every control that it sets at its weight.
   const expressionJoints: IAutoMovieExpressionJoint[] = [];
   for (const [channel, fields] of Object.entries(law.channels) as [
-    AutoMovieFacialControlChannel,
+    string,
     Partial<Record<keyof IAutoMovieHumanTonguePose, number>>,
   ][]) for (const p of placed) {
     const sum: number[] = [0, 0, 0, 0, 0, 0];

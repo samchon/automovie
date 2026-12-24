@@ -1,6 +1,4 @@
 import {
-  AutoMovieGeometryArkitChannels,
-  AutoMovieGeometryExpressionChannelsOperations as Channels,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
@@ -8,8 +6,6 @@ import {
   type AutoMovieGeometryImplicitSkinning,
 } from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
-  AutoMovieFacialControlChannel,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMovieGeometryError,
@@ -33,6 +29,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
+import { readHumanFaceStandIn } from "../face-channels/readHumanFaceStandIn";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
@@ -48,8 +46,8 @@ import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
  * channel of `expressionWeights` moves the joints the model binds to it by its
  * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
  * bones they follow, and the placed pose drives the skin, its correctives and
- * the helper frames. Bone gaze consumes its eye channels. The remaining
- * expression channels drive matching undriven shapes on the body and mouth.
+ * the helper frames. Each channel also drives the undriven shape of its name on
+ * the body and mouth.
  *
  * A weight that the skin cannot follow is not drawn, and motions that the jaw
  * does not reach together are drawn at their nearest place. The update then
@@ -236,13 +234,12 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    // Resolve joints, gaze and helper follow in the player's order. Bone
-    // gaze consumes its channels so they cannot also move carried shapes.
+    // Resolve joints and helper follow in the player's order.
     const blendshapes: IAutoMovieBlendshapeChannel[] = [];
     resolvedWeights.clear();
     for (const [name, weight] of Object.entries(drawnWeights))
-      if (name in Channels.FACIAL_CHANNEL_LAYOUT)
-        blendshapes.push({ channel: name as AutoMovieFacialControlChannel, weight });
+      if (HUMAN_FACE_BASE_CHANNELS.has(name) || readHumanFaceStandIn(name))
+        blendshapes.push({ channel: name, weight });
       else
         resolvedWeights.set(
           name,
@@ -306,10 +303,10 @@ export function createHumanSkinInstance(
 
   /** Whether a name moves something of this face, by itself or through its neighbours. */
   function shows(name: string): boolean {
-    return AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel) ||
+    return HUMAN_FACE_BASE_CHANNELS.has(name) ||
       targetIndexByName.has(name) ||
       prepared.model.expressionJoints?.some(({ channel }) => channel === name) === true ||
-      Object.entries(Channels.FACIAL_CHANNEL_PROJECTION).some(([channel, row]) => channel === name && row.length > 0);
+      (readHumanFaceStandIn(name)?.length ?? 0) > 0;
   }
 
   /** The weights that the skin draws of those asked for, and what it does not draw. */

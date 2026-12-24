@@ -28,7 +28,6 @@ import { validateJointConstraint } from "./validateJointConstraint";
 import { validateJointFollows } from "./validateJointFollows";
 import { validateJointSumLimits } from "./validateJointSumLimits";
 import { validateJointTurns } from "./validateJointTurns";
-import { validateLookAt } from "./validateLookAt";
 import { validateMaterialLobes } from "./validateMaterialLobes";
 import { validateMaterialOverlays } from "./validateMaterialOverlays";
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
@@ -45,8 +44,7 @@ const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMod
 
 /**
  * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
- * gaze, transform, body/profile/affordance and material checks in stable
- * order.
+ * transform, body/profile/affordance and material checks in stable order.
  */
 export function validateModel(
   props: IAutoMovieValidateModel.IProps,
@@ -101,6 +99,15 @@ export function validateModel(
   if (model.skeleton !== null)
     validateSkeletonGraph(model.skeleton, `${path}.skeleton`, collector);
 
+  // An expression weighs the undriven shapes of every part and moves joints by its channels.
+  const channels: ReadonlySet<string> = new Set([
+    ...(model.expressionJoints ?? []).map(({ channel }): string => channel),
+    ...model.parts.flatMap(({ geometry }): readonly string[] =>
+      geometry.type === "mesh"
+        ? (geometry.mesh.targets ?? []).flatMap(({ name, driver }) => driver ? [] : [name])
+        : []),
+  ]);
+
   if (model.parts.length === 0)
     collector.push(
       "type",
@@ -136,6 +143,7 @@ export function validateModel(
           boneNames,
           collector,
           helperNames,
+          channels,
         );
         if (part.geometry.mesh.partSkin !== undefined)
           validatePartSkin(
@@ -218,14 +226,10 @@ export function validateModel(
     validateSkeletonHelpers(model.skeleton, `${path}.skeleton`, collector);
   }
 
-  if (model.lookAt !== undefined)
-    validateLookAt(model.lookAt, model.skeleton, `${path}.lookAt`, collector);
-
   if (model.expressionJoints !== undefined)
     validateExpressionJoints(
       model.expressionJoints,
       model.skeleton,
-      model.lookAt,
       `${path}.expressionJoints`,
       collector,
     );

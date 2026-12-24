@@ -1,5 +1,3 @@
-import type { AutoMovieFacialControlChannel } from "@automovie/interface";
-
 import type { ICartoonChannelUnit } from "./ICartoonChannelUnit";
 
 /** State the action one channel moves, and against it when `sign` is -1. */
@@ -22,7 +20,7 @@ function moves(
  * takes back what `jawOpen` parts. A channel without a row has no mark.
  */
 export const CARTOON_CHANNEL_UNITS: Readonly<
-  Partial<Record<AutoMovieFacialControlChannel, ICartoonChannelUnit>>
+  Partial<Record<string, ICartoonChannelUnit>>
 > = {
   browInnerUp: moves("innerBrowRaiser", "both"),
   browInnerUpLeft: moves("innerBrowRaiser", "left"),

@@ -7,7 +7,7 @@ import { validateMeshTargets } from "./validateMeshTargets";
 function check(targets: object[], vertexCount: number = 1): unknown[][] {
   const items: unknown[][] = [];
   const out = { push: (kind: unknown, path: unknown, _: unknown, value: unknown): void => void items.push([kind, path, value]) };
-  validateMeshTargets(targets as IAutoMovieMeshMorphTarget[], vertexCount, "$t", new Set(["jaw"]), out as unknown as IAutoMovieViolationAppendSink);
+  validateMeshTargets(targets as IAutoMovieMeshMorphTarget[], vertexCount, "$t", new Set(["jaw"]), out as unknown as IAutoMovieViolationAppendSink, new Set(), new Set(["mouthClose", "eyeBlinkLeft"]));
   return items;
 }
 
@@ -77,8 +77,8 @@ describe("validateMeshTargets", (): void => {
     ]);
   });
 
-  test("a driven target may not take an expression or ARKit name, in any case", (): void => {
-    assert.deepEqual(check([target({ name: "HAPPY", driver: driver("jaw", [0]) }), target({ name: "eyeblinkleft", driver: driver("jaw", [0]) })]).map((item) => item[2]), ["HAPPY", "eyeblinkleft"]);
+  test("a driven target may not take the name of a channel of the model, in any case", (): void => {
+    assert.deepEqual(check([target({ name: "HAPPY", driver: driver("jaw", [0]) }), target({ name: "eyeblinkleft", driver: driver("jaw", [0]) })]).map((item) => item[2]), ["eyeblinkleft"]);
   });
 
   test("a driver needs a model bone, a point, and strictly increasing sources", (): void => {

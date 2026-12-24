@@ -5,8 +5,7 @@ import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollecto
 /** Inputs of expression admission, with an optional violation sink. */
 export namespace IAutoMovieValidateExpression {
   /**
-   * Admit preset/channel membership, intensity/weight ranges and duplicate
-   * ARKit channels.
+   * Admit intensity/weight ranges and duplicate channels.
    *
    * A supplied sink is advanced and returned unchanged. Omission creates a full
    * collector; a narrower supplied sink is required because it is returned.

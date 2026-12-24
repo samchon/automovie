@@ -1,9 +1,10 @@
 import type {
-  AutoMovieFacialControlChannel,
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   IAutoMovieHumanTonguePose,
 } from "@automovie/interface";
+
+import type { AutoMovieHumanFaceChannel } from "../../skeleton/rig/AutoMovieHumanFaceChannel";
 
 /**
  * A tongue's rig as laws: where its joints sit and how each tongue pose field
@@ -29,7 +30,7 @@ export interface IHumanTongueLaw {
   readonly channels: Readonly<
     Partial<
       Record<
-        AutoMovieFacialControlChannel,
+        AutoMovieHumanFaceChannel,
         Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>
       >
     >

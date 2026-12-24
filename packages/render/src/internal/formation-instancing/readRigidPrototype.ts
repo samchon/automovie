@@ -15,7 +15,7 @@ export function readRigidPrototype(
   if (Object.getOwnPropertyDescriptor(model, "origin")?.value !== "generated" ||
     Object.getOwnPropertyDescriptor(model, "skeleton")?.value !== null ||
     Object.getOwnPropertyDescriptor(model, "asset")?.value !== null ||
-    "lookAt" in model || "expressionJoints" in model)
+    "expressionJoints" in model)
     return undefined;
   // Labels are observed by scene assembly even though they do not alter
   // the merged vertices. Never elide a live label getter on a matching model.

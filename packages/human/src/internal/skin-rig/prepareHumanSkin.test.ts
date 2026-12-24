@@ -259,11 +259,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
     // This jaw has no registered guidance and opens about its centre alone. The
     // other channels also slide it, and the tongue's base with it.
-    // Every ARKit jaw channel turns the jaw joint; the tongue's channels move the
-    // tongue helpers.
+    // Every channel of the jaw turns the jaw joint. The tongue's channels move the
+    // tongue helpers and the gaze turns the eyes.
     assert.deepEqual(
       prepared.model.expressionJoints!
-        .filter((j) => !j.channel.startsWith("tongue"))
+        .filter((j) => !/^(tongue|eyeLook)/u.test(j.channel))
         .map((j) => [j.channel, j.joint])
         .sort(),
       [
@@ -392,7 +392,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  test("bone gaze consumes its channel without also driving the carried gaze shape", (): void => {
+  test("a gaze channel turns its eye and weighs a shape of its name", (): void => {
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       syntheticMesh(),
       createHumanSkinTubeFrames(),
@@ -429,7 +429,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     assert.deepEqual(
       Array.from(instance.morphWeights(), (value: number | undefined): number => value ?? 0),
-      [0, 0.5],
+      [1, 0.5],
     );
     instance.dispose();
   });

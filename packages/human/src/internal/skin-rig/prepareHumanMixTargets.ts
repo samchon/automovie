@@ -1,9 +1,5 @@
-import {
-  AutoMovieGeometryArkitChannels,
-  AutoMovieGeometrySkinning,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
   AutoMovieMorphTargetDriverFactor,
   AutoMovieVector3Tuple,
   IAutoMovieBlendshapeChannel,
@@ -12,6 +8,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
 import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanMixTargetInput } from "./IHumanMixTargetInput";
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
@@ -94,7 +91,7 @@ export function prepareHumanMixTargets(
     return (names: readonly string[]): IPose => {
       const blendshapes: IAutoMovieBlendshapeChannel[] = names.map((
         name: string,
-      ): IAutoMovieBlendshapeChannel => ({ channel: name as AutoMovieArkitChannel, weight: 1 }));
+      ): IAutoMovieBlendshapeChannel => ({ channel: name, weight: 1 }));
       const { sample, weights } = express({
         pose: { skeleton: skeleton.id, root: null, joints: [] },
         expression: { preset: "neutral", intensity: 0, blendshapes },
@@ -138,7 +135,7 @@ export function prepareHumanMixTargets(
       a < b ? -1 : a > b ? 1 : 0,
     )
   ) {
-    if (!AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel)) continue;
+    if (!HUMAN_FACE_BASE_CHANNELS.has(name)) continue;
     drawn.push(unite([name], pose([name])));
   }
   function unite(names: readonly string[], posed: IPose): IUnit {
