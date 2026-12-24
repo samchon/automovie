@@ -26,7 +26,6 @@ import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanMouthWall } from "./readHumanMouthWall";
 import { stateSkinHelper } from "./stateSkinHelper";
-import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /** A tongue 50 mm long and 22 mm high inside a lower arch, scaled by `k`. */
 function rest(k: number = 1): IAutoMovieHumanTongueRest {
@@ -212,12 +211,8 @@ describe("deriveHumanTongueRig", (): void => {
         const scores: Map<string, number> = new Map();
         for (const sign of [-1, 1]) {
           const y: number = section.centre + (sign === 1 ? section.up : -section.down);
-          const binding: ReturnType<typeof truncateAndNormalizeWeights> = truncateAndNormalizeWeights(
-            rig.weigh([x / 1000, y / 1000, 0]),
-          );
-          binding.joints.forEach((joint: string, i: number): void => {
-            scores.set(joint, (scores.get(joint) ?? 0) + sign * binding.weights[i]!);
-          });
+          for (const [joint, weight] of rig.weigh([x / 1000, y / 1000, 0]))
+            scores.set(joint, (scores.get(joint) ?? 0) + sign * weight);
         }
         return Math.max(...Array.from(scores.values(), Math.abs));
       }
@@ -274,30 +269,19 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("a symmetric slide has no crease at the dorsal midline", (): void => {
-    const dorsal = (z: number): number => {
-      const binding = truncateAndNormalizeWeights(
-        rig.weigh([0.04, 0.021, z]),
-      );
-      return binding.weights[binding.joints.indexOf("tongueBody")]!;
-    };
+    const dorsal = (z: number): number => rig.weigh([0.04, 0.021, z]).get("tongueBody")!;
     const centre: number = dorsal(0);
     const near: number = Math.abs(dorsal(0.00005) - centre);
     const far: number = Math.abs(dorsal(0.0001) - centre);
     assert.ok(near <= far / 3 + 1e-12, `dorsal change ${near} vs ${far}`);
   });
 
-  test("the fourth influence leaves the dorsum continuously", (): void => {
+  test("no weight jumps across the dorsum", (): void => {
     for (const x of [32, 40]) {
       let previous: Map<string, number> = new Map();
       let jump: number = 0;
       for (let i: number = 0; i <= 3000; ++i) {
-        const binding = truncateAndNormalizeWeights(
-          rig.weigh([x / 1000, 0.021, i / 1e6]),
-        );
-        const next: Map<string, number> = new Map();
-        binding.joints.forEach((joint: string, k: number): void => {
-          next.set(joint, (next.get(joint) ?? 0) + binding.weights[k]!);
-        });
+        const next: Map<string, number> = rig.weigh([x / 1000, 0.021, i / 1e6]);
         if (i > 0)
           for (const [joint, weight] of previous)
             jump = Math.max(jump, Math.abs(weight - (next.get(joint) ?? 0)));

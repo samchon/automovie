@@ -24,7 +24,7 @@ export interface IHumanTongueRig {
    * The weights a rest point of the tongue carries.
    *
    * @param point The point, metres.
-   * @returns Each joint with a positive weight and its weight, unnormalized.
+   * @returns Each joint with a positive weight and its weight, one in sum.
    */
   weigh(point: readonly number[]): Map<string, number>;
 }

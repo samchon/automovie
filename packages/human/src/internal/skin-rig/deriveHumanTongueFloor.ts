@@ -11,10 +11,8 @@ import type {
 import { HUMAN_TONGUE_ROUND } from "../head/mouth-construction/HUMAN_TONGUE_ROUND";
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
-import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanMouthRelief } from "./deriveHumanMouthRelief";
-import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
  * Declare the floor of the mouth, on which the tongue rests, and the palate.
@@ -74,15 +72,11 @@ export function deriveHumanTongueFloor(input: {
         (across * half) / 1000,
       ];
       resting.push(point);
-      const { joints, weights }: IHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(weigh(point));
-      const held: number[] = weights.flatMap((weight, k) => (weight === 0
-        ? []
-        : [k]));
+      const held: ReadonlyMap<string, number> = weigh(point);
       points.push({
         position: place(point),
-        links: held.map((k) => joints[k]!),
-        weights: held.map((k) => weights[k]!),
+        links: [...held.keys()],
+        weights: [...held.values()],
       });
     }
   }

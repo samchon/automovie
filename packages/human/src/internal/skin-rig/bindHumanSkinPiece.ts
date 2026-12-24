@@ -8,10 +8,9 @@ import type {
 import type { IHumanSkinChainRig } from "./IHumanSkinChainRig";
 import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinSlide } from "./IHumanSkinSlide";
-import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
+import { packHumanSkinSlotWeights } from "./packHumanSkinSlotWeights";
 import { smoothSkinNormals } from "./smoothSkinNormals";
-import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
  * Hang one part beside the skin of the body on its link, or on the chain that it bends with.
@@ -56,6 +55,9 @@ export function bindHumanSkinPiece(
 /**
  * A piece's rest mesh with smooth normals, skinned to its link, with a target per
  * slide that shifts every vertex alike, or to the links of its chain, whose first one slides.
+ *
+ * A piece that bends keeps as many links per vertex as the skin of the body. A vertex to
+ * which its chain gives no weight stays on the first link.
  */
 function skinnedMesh(
   piece: IHumanSkinPiece,
@@ -66,32 +68,36 @@ function skinnedMesh(
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
   const slides: readonly IHumanSkinSlide[] = chain ? [] : shifts;
-  const seat: string = chain ? chain.helpers[0]!.bone : piece.joint;
-  const weigh: ReturnType<IHumanSkinChainRig["weigh"]> | undefined = chain?.weigh(piece);
-  const joints: string[] = [seat];
-  const jointIndex: Map<string, number> = new Map([[seat, 0]]);
-  const boneIndices: number[] = new Array<number>(4 * count).fill(0);
-  const weights: number[] = new Array<number>(4 * count).fill(0);
-  for (let v: number = 0; v < count; ++v) {
-    if (!weigh) {
-      weights[4 * v] = 1;
-      continue;
-    }
-    const binding: IHumanSkinWeightBinding = truncateAndNormalizeWeights(weigh(v));
-    for (let k: number = 0; k < 4; ++k) {
-      const joint: string = binding.joints[k];
-      let index: number | undefined = jointIndex.get(joint);
-      if (index === undefined) {
-        index = joints.length;
-        joints.push(joint);
-        jointIndex.set(joint, index);
+  const joints: string[] = chain ? chain.helpers.map(({ bone }) => bone) : [piece.joint];
+  const stride: 4 | 8 = chain ? 8 : 4;
+  const boneIndices: number[] = new Array<number>(stride * count).fill(0);
+  const weights: number[] = Array.from({ length: stride * count }, (_: unknown, k: number): number =>
+    k % stride === 0 ? 1 : 0);
+  if (chain) {
+    const weigh: ReturnType<IHumanSkinChainRig["weigh"]> = chain.weigh(piece);
+    const slotOf: ReadonlyMap<string, number> = new Map(
+      joints.map((joint: string, slot: number): [string, number] => [joint, slot]),
+    );
+    const accumulated: Float64Array = new Float64Array(joints.length);
+    const used: Int32Array = new Int32Array(joints.length);
+    const largest: Float64Array = new Float64Array(stride + 1);
+    const slots: Int32Array = new Int32Array(joints.length);
+    const shares: Float64Array = new Float64Array(joints.length);
+    for (let v: number = 0; v < count; ++v) {
+      let listed: number = 0;
+      for (const [joint, weight] of weigh(v)) {
+        const slot: number = slotOf.get(joint)!;
+        accumulated[slot] = weight;
+        used[listed++] = slot;
       }
-      boneIndices[4 * v + k] = index;
-      weights[4 * v + k] = binding.weights[k];
+      packHumanSkinSlotWeights(
+        accumulated, used, listed, stride, largest, slots, shares,
+        boneIndices, weights, stride * v,
+      );
     }
   }
   const compactWeights: number[] | Float32Array =
-    chain ? quantizeSkinWeightsU16(weights, 4) : weights;
+    chain ? quantizeSkinWeightsU16(weights, stride) : weights;
   return {
     positions,
     normals: smoothSkinNormals(positions, indices),
@@ -103,6 +109,7 @@ function skinnedMesh(
       // thickness long keeps half its amplitude, as on the body: the Helmholtz response is
       // 1 / (1 + (k r)^2).
       ...(chain && {
+        influences: stride,
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(chain.thickness / (2 * Math.PI)) },
       }),
     },

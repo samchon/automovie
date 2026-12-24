@@ -228,9 +228,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.equal(part.mesh.positions[0], Math.fround(0.09));
       const skin = part.mesh.skin!;
       assert.equal(skin.joints[0], part.name === "mouth.tongue" ? "tongueBase" : part.bone);
-      for (let v: number = 0; v < skin.weights.length / 4; ++v) {
+      const stride: number = part.name === "mouth.tongue" ? 8 : 4;
+      assert.equal(skin.influences ?? 4, stride);
+      for (let v: number = 0; v < skin.weights.length / stride; ++v) {
         let sum: number = 0;
-        for (let k: number = 0; k < 4; ++k) sum += skin.weights[4 * v + k]!;
+        for (let k: number = 0; k < stride; ++k) sum += skin.weights[stride * v + k]!;
         assert.ok(Math.abs(sum - 1) < 1e-6);
       }
       if (part.name === "mouth.tongue")
