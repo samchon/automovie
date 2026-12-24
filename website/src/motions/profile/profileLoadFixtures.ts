@@ -68,9 +68,9 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })],
     act("washDish", {
       sponge: "item", side: "right",
-      dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },
-      contact: pose(0, 0, -0.04), far: pose(0, 0, 0.04), clear: pose(0, 0.05, -0.04),
-      approachSeconds: 0.7, outSeconds: 0.4, backSeconds: 0.4, liftSeconds: 0.5,
+      from: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.31) },
+      to: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.39) },
+      count: 1, clear: 0.05, pace: { approach: 0.7, scrub: 0.8, lift: 0.5 },
     }));
 
   fixtures.set("holdHandles", {

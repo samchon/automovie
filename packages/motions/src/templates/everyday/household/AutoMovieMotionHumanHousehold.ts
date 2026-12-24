@@ -24,6 +24,7 @@ import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -34,106 +35,206 @@ export namespace AutoMovieMotionHumanHousehold {
     name: string,
     decisive: string,
     phases: IAutoMovieMotionHumanPhases.IPhase<string>[],
-    work: readonly IAutoMovieMotionHumanOperand[],
+    work: readonly IAutoMovieMotionHumanOperand<string>[],
   ): IAutoMovieMotionHumanPlay {
     return contactPlay.sequence(name, { phases }, work, decisive);
   }
 
-  /** Seat the bundle at its base site, steady it, then release and retract. */
+  /**
+   * Put a bundle into a washer or a basket, steady it, let go and draw the hand out.
+   *
+   * With an `opening` the bundle is in it at `entered`. It lies in its place at `loaded` and
+   * the hand lets go at `released`.
+   *
+   * @param p The bundle, its place, the opening before it and the paces.
+   * @returns The play. The bundle keeps its form.
+   */
   export function loadLaundry(p: ILoadLaundry): IAutoMovieMotionHumanPlay {
+    const { opening } = p;
+    const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = opening === undefined ? [] : [{
+      type: "goal", start: "entered", end: "entered",
+      goal: { effector: { type: "held", prop: p.bundle, site: p.baseSite }, target: opening.at, align: "frame" },
+    }];
     return action("loadLaundry", "loaded", [
       { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+      ...(opening === undefined ? [] : [{ name: "entered", length: opening.seconds, fixed: true }]),
       { name: "loaded", length: p.dwellSeconds, fixed: true },
       { name: "released", length: p.retractSeconds, fixed: true },
     ], [
-      AutoMovieMotionHumanCustody.place({
+      AutoMovieMotionHumanCustody.place<string>({
         prop: p.bundle, side: p.side, via: p.baseSite,
-        setback: p.setback, retreat: p.retreat,
+        setback: p.setback, retreat: p.retreat, ...(p.approach === undefined ? {} : { approach: p.approach }),
         target: { type: "rest", on: p.receiving }, freedom: { type: "fixed" },
+        ...(opening === undefined ? {} : { stages }),
         start: "start", time: "loaded", holdEnd: "released", end: "end",
       }),
     ]);
   }
 
-  /** Scrub out and back against the dish before lifting the sponge clear. */
+  /**
+   * Scrub a dish that stands or is held with strokes there and back, and lift the sponge off.
+   *
+   * The sponge is on the dish from `scrubbing` to `scrubbingLeft` and turns back at
+   * `scrubTurn1` and on. It is `clear` metres off the dish at the end.
+   *
+   * @param p The sponge, the two ends of a stroke on the dish and the paces.
+   * @returns The play. The sponge stays in the hand. Foam and dirt are not shown.
+   */
   export function washDish(p: IWashDish): IAutoMovieMotionHumanPlay {
-    return action("washDish", "scrubStart", [
-      { name: "approach", length: p.approachSeconds, fixed: true, event: false },
-      { name: "scrubStart", length: p.outSeconds, fixed: true },
-      { name: "scrubTurn", length: p.backSeconds, fixed: true },
-      { name: "scrubEnd", length: p.liftSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.move({
-        prop: p.sponge, lead: p.side, frame: p.dish,
-        path: [
-          { time: "scrubStart", pose: p.contact },
-          { time: "scrubTurn", pose: p.far },
-          { time: "scrubEnd", pose: p.contact },
-          { time: "end", pose: p.clear },
-        ],
-      }),
-    ]);
+    const { sponge, side, from, to, count, clear, body, pace, manner } = p;
+    return workPlay({
+      name: "washDish", decisive: "scrubbing", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "sponge", prop: sponge, hand: side, start: { type: "held" },
+          stops: [
+            {
+              name: "scrubbing", seconds: pace.approach, hold: pace.scrub,
+              move: { type: "strokes", site: "face", from, to, count, align: "contact", events: "scrubTurn" },
+            },
+            {
+              name: "lifted", seconds: pace.lift,
+              move: { type: "at", site: "face", target: { type: "proportional", of: from, y: { metres: clear } }, align: "contact" },
+            },
+          ],
+        }, "start", "end"),
+        { phases: [], operations: besides({ ...body, reached: "scrubbing", leave: "scrubbingLeft" }) },
+      ],
+    });
   }
 
-  /** Raise the knife, cut on the board and lift clear without releasing it. */
+  /**
+   * Chop on a board: the whole edge comes down from above, once or again and again.
+   *
+   * The knife is up at `raised`, its edge is on the board at `cut1` and on, and it is up
+   * again at `lifted1` and on. It is up at the end.
+   *
+   * @param p The knife, the board, the height, the cuts and the paces.
+   * @returns The play. The knife stays in the hand. `AutoMovieMotionHumanKitchen.diceAndMince`
+   *   cuts with a low blade before the other hand.
+   * @todo Waits for a change of matter along an edge. Then the food parts where the edge
+   *   lies on the board at `cut1` and on.
+   */
   export function chopOnBoard(p: IChopOnBoard): IAutoMovieMotionHumanPlay {
-    return action("chopOnBoard", "cut", [
-      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
-      { name: "raised", length: p.cutSeconds, fixed: true },
-      { name: "cut", length: p.liftSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.move({
-        prop: p.knife, lead: p.side, frame: p.board,
-        path: [
-          { time: "raised", pose: p.raised },
-          { time: "cut", pose: p.cut },
-          { time: "end", pose: p.clear },
-        ],
-      }),
-    ]);
+    const { knife, side, board, height, count, slice = 0, body, pace, manner } = p;
+    /** The edge looks down and its point ahead on the board. */
+    const stop = (name: string, seconds: number, cuts: number, up: number): handledBeat.IStop => ({
+      name, seconds,
+      move: {
+        type: "at", site: "face",
+        target: {
+          type: "proportional", of: board, x: { metres: cuts * slice }, y: { metres: up },
+          facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 1, y: 0, z: 0 } },
+        },
+      },
+    });
+    return workPlay({
+      name: "chopOnBoard", decisive: "cut1", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "knife", prop: knife, hand: side, start: { type: "held" },
+          stops: [
+            stop("raised", pace.raise, 0, height),
+            ...Array.from({ length: count }, (_, i) => [
+              stop(`cut${i + 1}`, pace.cut, i, 0),
+              // On its way up it goes over the place of the next cut.
+              stop(`lifted${i + 1}`, pace.lift, i + 1 === count ? i : i + 1, height),
+            ]).flat(),
+          ],
+        }, "start", "end"),
+        { phases: [], operations: besides({ ...body, reached: "raised", leave: `cut${count}` }) },
+      ],
+    });
   }
 
-  /** Tip the held cup at the lips and dwell before lowering it. */
+  /** The performer's own mouth: +Y out of the face, -Z up along it and +X to the left. */
+  const MOUTH: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
+
+  /** A place these metres before the mouth, turned with the head as `facing` states in the frame of the mouth. */
+  function beforeMouth(
+    gap: number, facing: IAutoMovieMotionFrameTargetProportional.IFacing, pitch: number,
+  ): IAutoMovieMotionFrameTargetProportional {
+    return { type: "proportional", of: MOUTH, y: { metres: gap }, facing, pitch };
+  }
+
+  /**
+   * Drink a dose from a small cup in the hand, and lower it.
+   *
+   * The rim is at the lips at `atLips`, the cup is tipped from `tipped` to `tippedLeft` with
+   * the rim still there, a gulp starts at `gulp1`, and the arm is back at the end.
+   *
+   * @param p The cup, the tilt, the gulp and the paces.
+   * @returns The play. The cup stays in the hand. What is drunk is not shown.
+   */
   export function takeMedicine(p: ITakeMedicine): IAutoMovieMotionHumanPlay {
-    return action("takeMedicine", "tipped", [
-      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
-      { name: "atLips", length: p.tipSeconds, fixed: true },
-      { name: "tipped", length: p.dwellSeconds, fixed: true },
-      { name: "lower", length: p.lowerSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.move({
-        prop: p.cup, lead: p.side, frame: p.mouth,
-        path: [
-          { time: "atLips", pose: p.atLips },
-          { time: "tipped", pose: p.tipped },
-          { time: "lower", pose: p.tipped },
-          { time: "end", pose: p.lowered },
-        ],
-      }),
-    ]);
+    const { cup, side, gap, tipDegrees, swallow, body, pace, manner } = p;
+    /** Upright before the face, the drinking side of the rim to the mouth. */
+    const lips = (tilt: number) => beforeMouth(gap, { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } }, tilt);
+    const gulp = ["gulp1", "gulp2", "gulp3", "gulp4"] as const;
+    return workPlay({
+      name: "takeMedicine", decisive: "tipped", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "cup", prop: cup, hand: side, start: { type: "held" }, back: pace.lower,
+          stops: [
+            { name: "atLips", seconds: pace.raise, move: { type: "at", site: "lip", target: lips(0) } },
+            {
+              name: "tipped", seconds: pace.tip, hold: pace.drink,
+              ...(swallow === undefined ? {} : { within: gulp.map((name) => ({ name, length: swallow.seconds / gulp.length })) }),
+              move: { type: "at", site: "lip", target: lips(tipDegrees) },
+            },
+          ],
+        }, "start", "end"),
+        {
+          phases: [],
+          operations: [
+            ...(swallow === undefined ? [] : AutoMovieMotionHumanFaceAct.oralHabit<string>({
+              kind: "gulp", intensity: swallow.share, times: [...gulp, "tippedLeft"],
+            })),
+            ...besides({ ...body, reached: "atLips", leave: "tippedLeft" }),
+          ],
+        },
+      ],
+    });
   }
 
-  /** Keep the mouthpiece sealed throughout the digit press and return. */
+  /**
+   * Use an inhaler: seal the lips on its mouthpiece, press it and breathe the dose in.
+   *
+   * The mouthpiece is at the mouth from `sealed` to `sealedLeft`. The digit is down at
+   * `actuated` and back at `breathing`, and the arm is back at the end.
+   *
+   * @param p The inhaler, the press and the paces.
+   * @returns The play. The inhaler stays in the hand. The spray is not shown.
+   */
   export function useInhaler(p: IUseInhaler): IAutoMovieMotionHumanPlay {
-    return action("useInhaler", "actuated", [
-      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
-      { name: "sealed", length: p.pressSeconds, fixed: true },
-      { name: "actuated", length: p.releaseSeconds, fixed: true },
-      { name: "lower", length: p.lowerSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.move({
-        prop: p.inhaler, lead: p.side, frame: p.mouth,
-        path: [
-          { time: "sealed", pose: p.sealed },
-          { time: "lower", pose: p.sealed },
-          { time: "end", pose: p.lowered },
-        ],
-      }),
-      AutoMovieMotionHumanHand.sequence({
-        side: p.side, prop: p.inhaler, start: "sealed", back: "lower",
-        keys: [{ time: "actuated", digits: [p.press], stop: true }],
-      }),
-    ]);
+    const { inhaler, side, gap, press, body, pace, manner } = p;
+    return workPlay({
+      name: "useInhaler", decisive: "actuated", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "inhaler", prop: inhaler, hand: side, start: { type: "held" }, back: pace.lower,
+          stops: [{
+            name: "sealed", seconds: pace.raise, hold: pace.press,
+            within: [{ name: "actuated", length: pace.release }, { name: "breathing", length: pace.breathe }],
+            move: {
+              type: "at", site: "mouthpiece",
+              // Into the mouth, the canister up along the face.
+              target: beforeMouth(gap, { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: -1 } }, 0),
+            },
+          }],
+        }, "start", "end"),
+        {
+          phases: [],
+          operations: [
+            AutoMovieMotionHumanHand.sequence<string>({
+              side, prop: inhaler, start: "sealed", back: "breathing", keys: [{ time: "actuated", digits: [press], stop: true }],
+            }),
+            ...besides({ ...body, reached: "sealed", leave: "sealedLeft" }),
+          ],
+        },
+      ],
+    });
   }
 
   /** Release at the displayed grip velocity and relax the hand as the prop falls. */
@@ -457,6 +558,10 @@ export namespace AutoMovieMotionHumanHousehold {
     });
   }
 
+  /**
+   * @todo Waits for a soft thing that a hand carries by one of its own places while the rest
+   *   of it follows and lies down. Then the cover folds and spreads under the hands.
+   */
   function drawnCover(stage: IDrawCover, from: string, after: string): IWorkBeat {
     const { name, cover, grips, on, lying, drawn, sweeps, count, body, pace } = stage;
     return {
@@ -477,6 +582,10 @@ export namespace AutoMovieMotionHumanHousehold {
     };
   }
 
+  /**
+   * @todo Waits for a yielding body that rises where a hand lifts it, and for a soft thing
+   *   that a hand pushes along. Then the mattress and the sheet follow the hands.
+   */
   function tuckedCorner(stage: ITuckCorner, from: string, after: string): IWorkBeat {
     const { name, hand, corner, push, count, body, pace } = stage;
     const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
@@ -591,7 +700,10 @@ export namespace AutoMovieMotionHumanHousehold {
      * Seconds the thumb holds the steam button, from the end of `pace.iron`, and seconds the
      * passes go on after it, each longer than 0; the button is not pressed when absent.
      */
-    readonly steam?: Readonly<Record<"seconds" | "after", number>>;
+    readonly steam?: Readonly<Record<"seconds" | "after", number>> & {
+      /** The place of the button under the thumb; `steamButtonPad`, that of the iron of the archetypes, when absent. */
+      readonly button?: string;
+    };
 
     /** Where its heel is stood afterwards, +Y into the support and +Z to the side of the handle. */
     readonly rest: IAutoMovieMotionHumanCustody.IDestination;
@@ -669,7 +781,7 @@ export namespace AutoMovieMotionHumanHousehold {
               }],
             })]),
             ...(steam === undefined ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
-              prop: iron, side: hand, by: { digit: "thumb", site: "steamButtonPad" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
+              prop: iron, side: hand, by: { digit: "thumb", site: steam.button ?? "steamButtonPad" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
             })]),
             ...besides({ ...body, reached: "ironing", leave: "ironingLeft" }),
           ],
@@ -791,14 +903,23 @@ export namespace AutoMovieMotionHumanHousehold {
     });
   }
 
-  /** The joint and the handle of each thing before a window. */
-  const COVERINGS = {
-    curtain: { articulation: "track", handle: "leftDrawEdge" },
+  /** A joint of a thing before a window and the place it is moved by. */
+  export interface ICovering {
+    readonly articulation: string;
+    readonly handle: string;
+
+    /** The edge that goes the other way with the same joint; the thing has none when absent. */
+    readonly opposite?: string;
+  }
+
+  /** The curtain, the blinds and the window of the archetypes. A thing of one's own states its {@link ICovering}. */
+  export const COVERINGS = {
+    curtain: { articulation: "track", handle: "leftDrawEdge", opposite: "rightDrawEdge" },
     curtainWand: { articulation: "track", handle: "wand" },
     blindsTilt: { articulation: "slatTilt", handle: "tiltWand" },
     blindsLift: { articulation: "cordPull", handle: "liftCord" },
     window: { articulation: "sash", handle: "handle" },
-  } as const;
+  } as const satisfies Record<string, ICovering>;
 
   /** The parameters of {@link operateCurtainsAndWindow}. */
   export type IWindowWork = ICoveringWork | ICurtainWork;
@@ -825,18 +946,24 @@ export namespace AutoMovieMotionHumanHousehold {
 
   /** A sash, a blind or a curtain on its wand, worked by one hand. */
   export interface ICoveringWork extends ICoveringShared {
-    readonly kind: Exclude<keyof typeof COVERINGS, "curtain">;
+    /** One of {@link COVERINGS} by name, or a joint and a handle of one's own. */
+    readonly kind: Exclude<keyof typeof COVERINGS, "curtain"> | ICovering;
 
     /** Where the palm of the other hand goes along, such as beside the handle of a hung sash; it does nothing when absent. */
     readonly palm?: IAutoMovieMotionFrameTarget;
+
+    readonly both?: undefined;
   }
 
   /** A curtain drawn by its leading edge, or by both of them. */
   export interface ICurtainWork extends ICoveringShared {
-    readonly kind: "curtain";
+    /** That of {@link COVERINGS}, or a joint of one's own with two edges. */
+    readonly kind: "curtain" | (ICovering & { readonly opposite: string });
 
-    /** Whether the other hand takes the other edge, which goes the other way; one hand works when absent. */
+    /** Whether the other hand takes the opposite edge; one hand works when absent. */
     readonly both?: true;
+
+    readonly palm?: undefined;
   }
 
   /**
@@ -849,30 +976,30 @@ export namespace AutoMovieMotionHumanHousehold {
    * @returns The play. The joint stays where the last travel left it.
    */
   export function operateCurtainsAndWindow(props: IWindowWork): IAutoMovieMotionHumanPlay {
-    const { prop, hand, travels, body, pace, manner } = props;
+    const { prop, hand, kind, both, palm, travels, body, pace, manner } = props;
     const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
+    const { articulation, handle, opposite }: ICovering = typeof kind === "string" ? COVERINGS[kind] : kind;
     return workPlay({
       name: "operateCurtainsAndWindow", decisive: "moved1", ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
-          name: "covering", prop, hand, ...COVERINGS[props.kind], reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
+          name: "covering", prop, hand, articulation, handle, reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: travels.map((travel, i) => ({ name: `moved${i + 1}`, ...travel })),
         }, "start", "end"),
         {
           phases: [],
           operations: [
-            ...(props.kind === "curtain"
-              ? props.both === undefined ? [] : [AutoMovieMotionHumanGrip.on<string>({
-                  target: { type: "site", entity: prop, site: "rightDrawEdge" }, side: free, take: false,
-                  start: "start", time: "coveringHeld", release: "coveringLeft", back: "end",
-                })]
-              : props.palm === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
-                  side: free, back: "end",
-                  stages: [{
-                    type: "goal", start: "coveringHeld", end: "coveringLeft", touch: true,
-                    goal: { effector: { type: "hand", side: free, surface: "palm" }, target: props.palm, align: "contact" },
-                  }],
-                })]),
+            ...(both === undefined || opposite === undefined ? [] : [AutoMovieMotionHumanGrip.on<string>({
+              target: { type: "site", entity: prop, site: opposite }, side: free, take: false,
+              start: "start", time: "coveringHeld", release: "coveringLeft", back: "end",
+            })]),
+            ...(palm === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
+              side: free, back: "end",
+              stages: [{
+                type: "goal", start: "coveringHeld", end: "coveringLeft", touch: true,
+                goal: { effector: { type: "hand", side: free, surface: "palm" }, target: palm, align: "contact" },
+              }],
+            })]),
             ...besides({ ...body, reached: "coveringHeld", leave: "coveringLeft" }),
           ],
         },
@@ -892,9 +1019,17 @@ export namespace AutoMovieMotionHumanHousehold {
     side: AutoMovieHumanSide;
     /** Material site on the bundle that lands on the receiving frame. */
     baseSite: string;
-    /** Fixed receiving frame inside the washer or basket. */
+    /** Fixed receiving frame inside the washer or basket. The base site lies in it, turned as it is. */
     receiving: IAutoMovieMotionFrameTarget;
-    /** Seconds to bring the bundle to the receiving frame. */
+    /** The direction the bundle arrives along, a unit vector in the axes of `receiving`; its -Y when absent. */
+    approach?: IAutoMovieVector3;
+    /**
+     * Where the base site is as the bundle goes through the opening, turned as it is there,
+     * and the seconds from there to its place, longer than 0. The bundle goes straight to its
+     * place when absent.
+     */
+    opening?: { readonly at: IAutoMovieMotionFrameTarget; readonly seconds: number };
+    /** Seconds to bring the bundle to the opening, or to its place without one. */
     approachSeconds: number;
     /** Seconds to steady the bundle before release. */
     dwellSeconds: number;
@@ -902,98 +1037,96 @@ export namespace AutoMovieMotionHumanHousehold {
     retractSeconds: number;
   }
 
-  /** One scrubbing pass on a supported dish. */
-  export interface IWashDish {
-    /** Sponge already in hand. */
-    sponge: string;
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
-    /** The frame of the supported dish. */
-    dish: IAutoMovieMotionFrameTarget;
-    /** Sponge pose in `dish` at both ends of the scrub's round trip. */
-    contact: IAutoMovieRigidTransform;
-    /** Sponge pose in `dish` at the turn of the scrub. */
-    far: IAutoMovieRigidTransform;
-    /** Sponge pose in `dish` after lifting off. */
-    clear: IAutoMovieRigidTransform;
-    /** Seconds to lower onto the dish. */
-    approachSeconds: number;
-    /** Seconds along the outward pass. */
-    outSeconds: number;
-    /** Seconds along the return pass. */
-    backSeconds: number;
-    /** Seconds to lift off. */
-    liftSeconds: number;
+  /** What each of the short acts at the sink, the board and the mouth takes. */
+  interface IShortAct extends IAutoMovieMotionHumanTemplateParams {
+    /** The hand that holds the thing as the act opens and keeps it. */
+    readonly side: AutoMovieHumanSide;
+
+    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
+    readonly body?: besides.IBody;
   }
 
-  /** One chopping stroke through an ingredient. */
-  export interface IChopOnBoard {
-    /** Knife already in hand. */
-    knife: string;
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
-    /** The cutting board's frame. */
-    board: IAutoMovieMotionFrameTarget;
-    /** Knife pose in `board` above the ingredient. */
-    raised: IAutoMovieRigidTransform;
-    /** Knife pose in `board` with the edge at the cutting surface. */
-    cut: IAutoMovieRigidTransform;
-    /** Knife pose in `board` after the edge clears the surface. */
-    clear: IAutoMovieRigidTransform;
-    /** Seconds to raise the knife. */
-    raiseSeconds: number;
-    /** Seconds for the chopping stroke. */
-    cutSeconds: number;
-    /** Seconds to clear the cutting surface. */
-    liftSeconds: number;
+  /** The parameters of {@link washDish}. */
+  export interface IWashDish extends IShortAct {
+    /** The sponge, whose `face` rubs. */
+    readonly sponge: IAutoMoviePropRef<"face">;
+
+    /** The two ends of a stroke on the dish, +Y out of it. */
+    readonly from: IAutoMovieMotionFrameTarget;
+    readonly to: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Strokes there and back.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /** Metres the sponge is lifted out of the dish over `from` in the end. */
+    readonly clear: number;
+
+    /** Seconds to the dish, of all strokes and off it. Each is longer than 0. */
+    readonly pace: Readonly<Record<"approach" | "scrub" | "lift", number>>;
   }
 
-  /** One sip from a prepared medicine cup. */
-  export interface ITakeMedicine {
-    /** Medicine cup already in hand. */
-    cup: string;
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
-    /** The staged mouth frame. */
-    mouth: IAutoMovieMotionFrameTarget;
-    /** Cup pose in `mouth` at first lip contact. */
-    atLips: IAutoMovieRigidTransform;
-    /** Cup pose in `mouth` tipped with the rim still at the lips. */
-    tipped: IAutoMovieRigidTransform;
-    /** Cup pose in `mouth` after lowering. */
-    lowered: IAutoMovieRigidTransform;
-    /** Seconds to reach the lips. */
-    raiseSeconds: number;
-    /** Seconds to tip the cup. */
-    tipSeconds: number;
-    /** Seconds to hold the cup tipped. */
-    dwellSeconds: number;
-    /** Seconds to lower the cup. */
-    lowerSeconds: number;
+  /** The parameters of {@link chopOnBoard}. */
+  export interface IChopOnBoard extends IShortAct {
+    /** A knife whose `face` is the middle of its edge, +Y out of the edge and +X to the point. */
+    readonly knife: IAutoMoviePropRef<"face">;
+
+    /** Where the middle of the edge first meets the board: +Y up and +Z to the point of the knife. */
+    readonly board: IAutoMovieMotionFrameTarget;
+
+    /** Metres of the edge over the board before and after each cut. */
+    readonly height: number;
+
+    /**
+     * Cuts.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /** Metres from one cut to the next one along the +X of `board`; every cut falls on the same place when absent. */
+    readonly slice?: number;
+
+    /** Seconds up at first, down of each cut and up again. Each is longer than 0. */
+    readonly pace: Readonly<Record<"raise" | "cut" | "lift", number>>;
   }
 
-  /** One staged actuation of a held inhaler. */
-  export interface IUseInhaler {
-    /** Uncapped inhaler already in hand. */
-    inhaler: string;
-    /** The holding and pressing hand. */
-    side: AutoMovieHumanSide;
-    /** The staged mouth frame. */
-    mouth: IAutoMovieMotionFrameTarget;
-    /** Inhaler pose in `mouth` during the actuation. */
-    sealed: IAutoMovieRigidTransform;
-    /** Inhaler pose in `mouth` after lowering. */
-    lowered: IAutoMovieRigidTransform;
+  /** The parameters of {@link takeMedicine}. */
+  export interface ITakeMedicine extends IShortAct {
+    /** The cup. Its `lip` is the place of the rim that is drunk from: +Y up out of the cup and +Z away from its middle. */
+    readonly cup: IAutoMoviePropRef<"lip">;
+
+    /** Metres of the rim before the middle of the mouth as it lies on the lower lip. */
+    readonly gap: number;
+
+    /** Degrees the cup is tipped toward the mouth from upright along the face. */
+    readonly tipDegrees: number;
+
+    /** The share of a gulp that shows, from 0 to 1, and its seconds, longer than 0, once the cup has been tipped for `pace.drink`; none when absent. */
+    readonly swallow?: Readonly<Record<"share" | "seconds", number>>;
+
+    /** Seconds to the lips, of the tilt, of the drink and back. Each is longer than 0. */
+    readonly pace: Readonly<Record<"raise" | "tip" | "drink" | "lower", number>>;
+  }
+
+  /** The parameters of {@link useInhaler}. */
+  export interface IUseInhaler extends IShortAct {
+    /** The inhaler without its cap. Its `mouthpiece` has +Y out of the inhaler and +Z to its canister. */
+    readonly inhaler: IAutoMoviePropRef<"mouthpiece">;
+
+    /** Metres from the middle of the mouth out to the end of the mouthpiece; negative between the lips. */
+    readonly gap: number;
+
     /** The pressed digit's angles or a momentary touch on the actuator frame. */
-    press: IAutoMovieMotionHumanHandSequencePose | IActuatorTouch;
-    /** Seconds to bring the mouthpiece to the lips. */
-    raiseSeconds: number;
-    /** Seconds from the seal to the pressed key. */
-    pressSeconds: number;
-    /** Seconds for the digit to release and return. */
-    releaseSeconds: number;
-    /** Seconds to lower the device. */
-    lowerSeconds: number;
+    readonly press: IAutoMovieMotionHumanHandSequencePose | IActuatorTouch;
+
+    /** Seconds to the lips, of the press, of the digit back, of the breath after it and down. Each is longer than 0. */
+    readonly pace: Readonly<Record<"raise" | "press" | "release" | "breathe" | "lower", number>>;
   }
 
   /** A digit touches the actuator at `actuated` and can return immediately. */

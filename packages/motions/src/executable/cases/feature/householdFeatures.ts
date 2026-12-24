@@ -1,12 +1,11 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type {
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieBody,
   IAutoMovieModelDeclaration,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,17 +17,20 @@ import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/house
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
+import { socialActCase } from "../internal/socialActCase";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
+import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { AHEAD, facing, goesTo, owns, point, region, siteAt, touches, UP, X } from "./workCase";
 
 interface IHouseholdStage {
   cloth?: { model: IAutoMovieModelDeclaration; lift: number } &
     Pick<AutoMovieMotionHumanHousehold.ILoadLaundry, "setback" | "retreat">;
   sponge?: { model: IAutoMovieModelDeclaration; lift: number };
   cup?: { model: IAutoMovieModelDeclaration; lift: number };
-  knife?: { body: IAutoMovieBody; lift: number };
+  knife?: { model: IAutoMovieModelDeclaration };
   inhaler?: { body: IAutoMovieBody; lift: number };
 }
 
@@ -37,271 +39,187 @@ function item<T>(input: T | undefined, name: string): T {
   return input;
 }
 
-/**
- * A held household object keeps its grip through its work: the laundry leaves
- * the hand where it is set down, a sponge scrubs out and back, a knife comes
- * down onto the board, an inhaler's mouthpiece reaches the mouth, and a
- * medicine cup's lip stays on the mouth from the raise through the tip.
- */
-export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotionFeatureCase[] {
-  const laundry = (event: string): IMotionFeatureCase.IEvent =>
-    at(event, "loadLaundry");
-  return [
-    {
-      name: "household-load-laundry",
-      location: here(),
-      performers: [PERFORMER],
-      get props() { return [onShelf(item(stage.cloth, "cloth").model)]; },
-      get composition() {
-        const { lift, setback, retreat } = item(stage.cloth, "cloth");
-        return taken(lift).play({
-          id: "loadLaundry",
-          location: here(),
-          ...AutoMovieMotionHumanHousehold.loadLaundry({
-            bundle: "item", setback, retreat,
-            side: "right",
-            baseSite: "face",
-            receiving: world(
-              { x: -0.15, y: 0.9, z: 0.4 },
-              AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
-            ),
-            approachSeconds: 0.8,
-            dwellSeconds: 0.3,
-            retractSeconds: 0.6,
-          }),
-        });
-      },
-      promises: [
-        { type: "order", instants: [laundry("loaded"), laundry("released")] },
-        {
-          type: "meet",
-          a: { type: "site", prop: "item", site: "face" },
-          b: { type: "world", point: { x: -0.15, y: 0.9, z: 0.4 } },
-          during: { type: "at", instants: [laundry("loaded")] },
-        },
-        held(laundry("loaded")),
-        {
-          type: "contact",
-          part: "rightHand",
-          with: "item",
-          open: false,
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-        },
-      ],
-    },
-    {
-      name: "household-wash-dish",
-      location: here(),
-      performers: [PERFORMER],
-      get props() { return [onShelf(item(stage.sponge, "sponge").model)]; },
-      get composition() {
-        return taken(item(stage.sponge, "sponge").lift).play({
-          id: "work",
-          location: here(),
-          ...AutoMovieMotionHumanHousehold.washDish({
-            sponge: "item",
-            side: "right",
-            dish: world({ x: -0.15, y: 0.87, z: 0.35 }),
-            contact: pose(0, 0, -0.04),
-            far: pose(0, 0, 0.04),
-            clear: pose(0, 0.05, -0.04),
-            approachSeconds: 0.7,
-            outSeconds: 0.4,
-            backSeconds: 0.4,
-            liftSeconds: 0.5,
-          }),
-        });
-      },
-      promises: [
-        {
-          type: "order",
-          instants: [at("scrubStart"), at("scrubTurn"), at("scrubEnd")],
-        },
-        {
-          type: "travel",
-          point: { type: "site", prop: "item", site: "grip" },
-          from: at("scrubStart"),
-          to: at("scrubTurn"),
-          measure: "floor",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
-        {
-          type: "travel",
-          point: { type: "site", prop: "item", site: "grip" },
-          from: at("scrubStart"),
-          to: at("scrubEnd"),
-          measure: "distance",
-          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-        },
-        held(at("scrubTurn")),
-        held({ type: "film", bound: "end" }),
-      ],
-    },
-    {
-      name: "household-chop-on-board",
-      location: here(),
-      performers: [PERFORMER],
-      get props() { return [slim(item(stage.knife, "knife").body, 0.28, 0.012, 0.1, LAID)]; },
-      get composition() {
-        return taken(item(stage.knife, "knife").lift).play({
-          id: "work",
-          location: here(),
-          ...AutoMovieMotionHumanHousehold.chopOnBoard({
-            knife: "item",
-            side: "right",
-            board: world({ x: -0.12, y: 0.87, z: 0.22 }),
-            raised: pose(0, 0.1, 0, LAID),
-            cut: pose(0, 0.012, 0.02, LAID),
-            clear: pose(0, 0.04, 0.02, LAID),
-            raiseSeconds: 0.5,
-            cutSeconds: 0.25,
-            liftSeconds: 0.35,
-          }),
-        });
-      },
-      promises: [
-        { type: "order", instants: [at("raised"), at("cut")] },
-        {
-          type: "travel",
-          point: { type: "site", prop: "item", site: "grip" },
-          from: at("raised"),
-          to: at("cut"),
-          measure: "height",
-          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
-        held(at("cut")),
-        held({ type: "film", bound: "end" }),
-      ],
-    },
-    {
-      name: "household-use-inhaler",
-      location: here(),
-      performers: [PERFORMER],
-      get props() { return [slim(item(stage.inhaler, "inhaler").body, 0.09, 0.015, 0.09, AutoMovieGeometryQuaternion.identity())]; },
-      get composition() {
-        const sealed = atMouth(mouthpiece(0.015), UPRIGHT);
-        return taken(item(stage.inhaler, "inhaler").lift).play({
-          id: "work",
-          location: here(),
-          ...AutoMovieMotionHumanHousehold.useInhaler({
-            inhaler: "item",
-            side: "right",
-            mouth: { type: "site", site: "mouth" },
-            sealed,
-            lowered: lowered(sealed),
-            press: { type: "pose", digit: "index", flexion: [20, 15, 5] },
-            raiseSeconds: 0.8,
-            pressSeconds: 0.25,
-            releaseSeconds: 0.3,
-            lowerSeconds: 0.7,
-          }),
-        });
-      },
-      promises: [
-        { type: "order", instants: [at("sealed"), at("actuated")] },
-        {
-          type: "meet",
-          a: { type: "site", prop: "item", site: "mouthpiece" },
-          b: { type: "region", region: "mouth" },
-          during: { type: "at", instants: [at("sealed"), at("actuated")] },
-        },
-        held({ type: "film", bound: "end" }),
-      ],
-    },
-    medicine(stage.cup),
-  ];
-}
+const DOWN = { x: 0, y: -1, z: 0 } as const;
+const BACK = { x: 0, y: 0, z: -1 } as const;
+
+/** Two millimetres: the things meet a place through a hand. */
+const CLOSE = 0.002;
 
 /**
- * A medicine cup taken by its handle is raised until its lip, on the rim
- * opposite the handle, rests on the mouth, tipped 30 degrees toward the face
- * about that lip, and lowered: the lip is on the mouth at the raise and at the
- * tip, and the cup stays in hand.
+ * A held household object keeps its grip through its work: the laundry leaves
+ * the hand where it is set down, straight or through an opening, a sponge scrubs there and
+ * back on a dish, the whole edge of a knife comes down onto a board, an inhaler's mouthpiece
+ * stays at the mouth through the press and the breath, and a medicine cup tips about its lip
+ * at the mouth.
  */
-function medicine(cup: IHouseholdStage["cup"]): IMotionFeatureCase {
-  // Turned half round so the lip faces the mouth, then stood up in its frame.
-  const facing: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-    UPRIGHT,
-    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
-  );
-  const tipped: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
-    facing,
-  );
+export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotionFeatureCase[] {
+  return [laundry(stage.cloth, false), laundry(stage.cloth, true), dish(stage.sponge), chop(stage.knife), inhale(stage.inhaler), medicine(stage.cup)];
+}
+
+/** The bundle lies down from above on a place before the performer, or is first held through an opening nearer to them. */
+function laundry(cloth: IHouseholdStage["cloth"], opened: boolean): IMotionFeatureCase {
+  const seat: IAutoMovieVector3 = { x: -0.15, y: 0.9, z: 0.4 };
+  const gate: IAutoMovieVector3 = { x: -0.15, y: 1.1, z: 0.28 };
+  /** The face of the bundle looks down. */
+  const under = ({ x, y, z }: IAutoMovieVector3): IAutoMovieMotionFrameTarget => facing(x, y, z, DOWN, AHEAD);
+  const base = siteAt("item", "face");
   return {
-    name: "household-take-medicine",
+    name: opened ? "household-load-laundry-opening" : "household-load-laundry",
     location: here(),
     performers: [PERFORMER],
-    get composition() { return taken(item(cup, "cup").lift, "handle"); },
-    get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-      const { model } = item(cup, "cup");
-      return {
-        model, site: "lip",
-        place: () => ({ props: [onShelf(model)] }),
-        continueWith(track, lip) {
-          const atLips = atMouth(lip, facing);
-          return track.play({
-            id: "work",
-            location: here(),
-            ...AutoMovieMotionHumanHousehold.takeMedicine({
-              cup: "item",
-              side: "right",
-              mouth: { type: "site", site: "mouth" },
-              atLips,
-              tipped: atMouth(lip, tipped),
-              lowered: lowered(atLips),
-              raiseSeconds: 0.8,
-              tipSeconds: 0.4,
-              dwellSeconds: 0.5,
-              lowerSeconds: 0.7,
-            }),
-          });
-        },
-      };
+    get props() { return [onShelf(item(cloth, "cloth").model)]; },
+    get composition() {
+      const { lift, setback, retreat } = item(cloth, "cloth");
+      return taken(lift, "grip", AutoMovieMotionHumanHousehold.loadLaundry({
+        bundle: "item", setback, retreat, side: "right", baseSite: "face", receiving: under(seat),
+        // The frame looks down like the face, so that its +Y is the way down.
+        approach: UP, ...(opened ? { opening: { at: under(gate), seconds: 0.5 } } : {}),
+        approachSeconds: 0.8, dwellSeconds: 0.3, retractSeconds: 0.6,
+      }));
     },
     promises: [
-      { type: "order", instants: [at("atLips"), at("tipped"), at("lower")] },
+      actingOrder(...(opened ? ["entered"] : []), "loaded", "released"),
+      ...(opened
+        ? [{ type: "apart", a: base, b: point(gate.x, gate.y, gate.z), during: actingAt("entered"), maximum: CLOSE } as const]
+        : []),
+      // It comes straight down over the last stretch.
       {
-        type: "meet",
-        a: { type: "site", prop: "item", site: "lip" },
-        b: { type: "region", region: "mouth" },
-        during: { type: "at", instants: [at("atLips"), at("tipped")] },
+        type: "past", point: base, of: point(seat.x, seat.y, seat.z), along: UP, minimum: 0.03,
+        during: { type: "at", instants: [{ type: "share", from: actingEvent(opened ? "entered" : "start"), to: actingEvent("loaded"), share: 0.7 }] },
       },
-      held({ type: "film", bound: "end" }),
+      { type: "apart", a: base, b: point(seat.x, seat.y, seat.z), during: actingDuring("loaded", "end"), maximum: CLOSE },
+      touches("right", "item", true, actingAt("loaded")), touches("right", "item", false, actingAt("end")),
+      { type: "apart", a: region("palmRight"), b: siteAt("item", "grip"), during: actingAt("end"), minimum: 0.06 },
     ],
   };
 }
 
-/** Stand, then take the object from the bench beside the right hand. */
-function taken(lift: number, handle: string = "grip"): AutoMovieMotionHumanChainCore {
-  return AutoMovieMotionHumanChain.subject("a")
-    .play({
-      id: "stand",
-      location: here(),
-      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-    })
+/** Two strokes there and back on a dish, then off it. */
+function dish(sponge: IHouseholdStage["sponge"]): IMotionFeatureCase {
+  const [height, near, far, clear] = [0.87, 0.31, 0.39, 0.05] as const;
+  const on = (z: number): IAutoMovieMotionFrameTarget => facing(-0.15, height, z, UP, AHEAD);
+  const face = siteAt("item", "face");
+  return {
+    name: "household-wash-dish",
+    location: here(),
+    performers: [PERFORMER],
+    get props() { return [onShelf(item(sponge, "sponge").model)]; },
+    get composition() {
+      return taken(item(sponge, "sponge").lift, "grip", AutoMovieMotionHumanHousehold.washDish({
+        sponge: "item", side: "right", from: on(near), to: on(far), count: 2, clear, pace: { approach: 0.7, scrub: 1.6, lift: 0.5 },
+      }));
+    },
+    promises: [
+      actingOrder("scrubbing", "scrubTurn1", "scrubTurn2", "scrubbingLeft"),
+      {
+        type: "past", point: face, of: point(0, height, 0), along: UP, during: actingDuring("scrubbing", "scrubbingLeft"), minimum: -CLOSE, maximum: CLOSE,
+      },
+      { type: "faces", point: face, toward: DOWN, during: actingDuring("scrubbing", "scrubbingLeft"), maximum: 2 },
+      goesTo("item", "face", "scrubbing", "scrubTurn1", AHEAD, far - near - CLOSE),
+      { type: "travel", point: face, from: actingEvent("scrubTurn1"), to: actingEvent("scrubTurn2"), maximum: CLOSE },
+      goesTo("item", "face", "scrubTurn2", "scrubbingLeft", BACK, far - near - CLOSE),
+      goesTo("item", "face", "scrubbingLeft", "end", UP, clear - CLOSE), owns("item", actingDuring("start", "end")),
+    ],
+  };
+}
+
+/** Three cuts from above with a way to the left between them. */
+function chop(knife: IHouseholdStage["knife"]): IMotionFeatureCase {
+  const [top, height, slice] = [0.92, 0.06, 0.01] as const;
+  const edge = siteAt("item", "face");
+  const over = (events: readonly string[], minimum: number, maximum: number): IMotionFeaturePromise => ({
+    type: "past", point: edge, of: point(0, top, 0), along: UP, during: actingAt(...events), minimum, maximum,
+  });
+  return {
+    name: "household-chop-on-board",
+    location: here(),
+    performers: [PERFORMER],
+    get props() { return [socialActCase.inHand("item", item(knife, "knife").model, "right", "grip")]; },
+    composition: standing().play({
+      id: "act", location: here(),
+      ...AutoMovieMotionHumanHousehold.chopOnBoard({
+        knife: "item", side: "right", board: facing(-0.12, top, 0.5, UP, AHEAD), height, count: 3, slice, pace: { raise: 0.6, cut: 0.2, lift: 0.3 },
+      }),
+    }),
+    promises: [
+      actingOrder("raised", "cut1", "lifted1", "cut2", "lifted2", "cut3"),
+      over(["raised", "lifted1", "lifted2", "end"], height - CLOSE, height + CLOSE), over(["cut1", "cut2", "cut3"], -CLOSE, CLOSE),
+      // The edge looks down at the board, so that the whole blade meets it.
+      { type: "faces", point: edge, toward: DOWN, during: actingDuring("raised", "end"), maximum: 2 },
+      { type: "travel", point: edge, from: actingEvent("cut1"), to: actingEvent("cut3"), along: X, minimum: 2 * slice - CLOSE, maximum: 2 * slice + CLOSE },
+      owns("item", actingDuring("start", "end")),
+    ],
+  };
+}
+
+/** The mouthpiece is at the mouth through the press and the breath, the canister up. */
+function inhale(inhaler: IHouseholdStage["inhaler"]): IMotionFeatureCase {
+  const piece = siteAt("item", "mouthpiece");
+  return {
+    name: "household-use-inhaler",
+    location: here(),
+    performers: [PERFORMER],
+    get props() { return [canister(item(inhaler, "inhaler").body)]; },
+    get composition() {
+      return taken(item(inhaler, "inhaler").lift, "grip", AutoMovieMotionHumanHousehold.useInhaler({
+        inhaler: "item", side: "right", gap: 0, press: { type: "pose", digit: "index", flexion: [20, 15, 5] },
+        pace: { raise: 0.8, press: 0.25, release: 0.3, breathe: 1, lower: 0.7 },
+      }));
+    },
+    promises: [
+      actingOrder("sealed", "actuated", "breathing", "sealedLeft"),
+      { type: "apart", a: piece, b: region("mouth"), during: actingDuring("sealed", "sealedLeft"), maximum: CLOSE },
+      { type: "faces", point: piece, toward: BACK, during: actingDuring("sealed", "sealedLeft"), maximum: 20 },
+      { type: "past", point: siteAt("item", "grip"), of: piece, along: UP, during: actingDuring("sealed", "sealedLeft"), minimum: 0.02 },
+      { type: "bend", bone: "rightIndexProximal", axis: "flexion", since: actingEvent("sealed"), during: actingAt("breathing"), minimum: -3, maximum: 3 },
+      { type: "apart", a: piece, b: region("mouth"), during: actingAt("end"), minimum: 0.15 }, owns("item", actingDuring("start", "end")),
+    ],
+  };
+}
+
+/** The cup is taken by its handle, which is opposite the lip, so that the lip comes to the mouth. */
+function medicine(cup: IHouseholdStage["cup"]): IMotionFeatureCase {
+  const lip = siteAt("item", "lip");
+  const tip = 30;
+  /** Degrees between the rim's own up and the world's. */
+  const leans = (during: IMotionFeatureCase.Span, minimum: number, maximum: number): IMotionFeaturePromise =>
+    ({ type: "faces", point: lip, toward: UP, during, minimum, maximum });
+  return {
+    name: "household-take-medicine",
+    location: here(),
+    performers: [PERFORMER],
+    get props() { return [onShelf(item(cup, "cup").model)]; },
+    get composition() {
+      return taken(item(cup, "cup").lift, "handle", AutoMovieMotionHumanHousehold.takeMedicine({
+        cup: "item", side: "right", gap: 0.004, tipDegrees: tip, swallow: { share: 0.8, seconds: 0.8 },
+        pace: { raise: 0.8, tip: 0.4, drink: 0.5, lower: 0.7 },
+      }));
+    },
+    promises: [
+      actingOrder("atLips", "tipped", "gulp1", "gulp2", "gulp3", "gulp4", "tippedLeft"),
+      { type: "apart", a: lip, b: region("mouth"), during: actingDuring("atLips", "tippedLeft"), maximum: 0.015 },
+      leans(actingAt("atLips"), 0, 12), leans(actingDuring("tipped", "tippedLeft"), tip - 12, tip + 12),
+      // The far side rises about the lip as the top comes to the face. It would sink if the cup poured the other way.
+      goesTo("item", "handle", "atLips", "tipped", UP, 0.02),
+      { type: "apart", a: lip, b: region("mouth"), during: actingAt("end"), minimum: 0.15 }, owns("item", actingDuring("start", "end")),
+    ],
+  };
+}
+
+/** The performer before anything happens. */
+function standing(): AutoMovieMotionHumanChainCore {
+  return AutoMovieMotionHumanChain.subject("a").play({ id: "stand", location: here(), ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }) });
+}
+
+/** Stand, take the object from the bench beside the right hand and do the act with it. */
+function taken(lift: number, handle: string, play: IAutoMovieMotionHumanPlay): AutoMovieMotionHumanChainCore {
+  return standing()
     .play({
       id: "pickUp",
       location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right", lift, gripClosed: 0.15 }),
-    });
-}
-
-/** The right hand grips the object at an instant. */
-function held(instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
-  return {
-    type: "contact",
-    part: "rightHand",
-    kind: "grip",
-    with: "item",
-    open: true,
-    during: { type: "at", instants: [instant] },
-  };
-}
-
-/** An event of the household action. */
-function at(event: string, action: string = "work"): IMotionFeatureCase.IEvent {
-  return { type: "event", subject: "a", event, action };
+    })
+    .play({ id: "act", location: here(), ...play });
 }
 
 function onShelf(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
@@ -314,22 +232,16 @@ function onShelf(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerforman
 }
 
 /**
- * A slim object: a capsule along its +Y, its `grip` on its right side and its
- * `mouthpiece` jutting from its near side as an inhaler's does.
+ * An inhaler: a capsule along its +Y, its `grip` on its right side and its `mouthpiece` 30 mm
+ * past its near side, out of it and with the canister up. The sizes are authored.
  */
-function slim(
-  body: IAutoMovieBody,
-  length: number,
-  radius: number,
-  gripLength: number,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionPerformance.IProp {
-  const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+function canister(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
+  const [length, radius] = [0.09, 0.015] as const;
   return rigidCaptureProp(
     {
       id: "item",
       location: here(),
-      frame: { position: SHELF, rotation }, points: {},
+      frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() }, points: {},
     },
     "household-item", body,
     [
@@ -346,69 +258,17 @@ function slim(
       },
     ],
     [
-      toolCaseContact(
-        "mouthpiece",
-        "surface",
-        mouthpiece(radius),
-        { x: 0, y: 0, z: -1 },
-        x,
-      ),
+      toolCaseContact("mouthpiece", "surface", { x: 0, y: radius, z: -radius - 0.03 }, BACK, X),
       toolCaseContact(
         "grip",
         "handle",
         { x: -radius, y: length / 2, z: 0 },
         { x: -1, y: 0, z: 0 },
-        { x: 0, y: 1, z: 0 },
-        { grip: "power", aperture: 2 * radius, length: gripLength },
+        UP,
+        { grip: "power", aperture: 2 * radius, length },
       ),
     ],
   );
-}
-
-/** An inhaler's mouthpiece juts 30 mm past its canister. */
-function mouthpiece(radius: number): IAutoMovieVector3 {
-  return { x: 0, y: radius, z: -radius - 0.03 };
-}
-
-/**
- * The pose in the mouth's frame (+Y out of the face, +X to the left, +Z down)
- * that sets a point of an object, turned by `rotation`, on the mouth.
- */
-function atMouth(
-  point: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieRigidTransform {
-  return AutoMovieGeometryRigidTransform.prepareParent({
-    position: point, rotation: AutoMovieGeometryQuaternion.identity(),
-  })({ position: { x: 0, y: 0, z: 0 }, rotation });
-}
-
-/** The object lowered to the chest, ahead of and below the mouth. */
-function lowered(sealed: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-  return {
-    rotation: sealed.rotation,
-    position: {
-      x: sealed.position.x,
-      y: sealed.position.y + 0.15,
-      z: sealed.position.z + 0.25,
-    },
-  };
-}
-
-function world(
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
-): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position, rotation } };
-}
-
-function pose(
-  x: number,
-  y: number,
-  z: number,
-  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
-): IAutoMovieRigidTransform {
-  return { position: { x, y, z }, rotation };
 }
 
 /** The one person. */
@@ -419,17 +279,3 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 
 /** The bench beside the right hand. */
 const SHELF: IAutoMovieVector3 = { x: -0.25, y: 0.95, z: 0.3 };
-
-/** An object's +Y stood up in the mouth's frame, where up is -Z. */
-const UPRIGHT: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
-  x: 1,
-  y: 0,
-  z: 0,
-})(-90);
-
-/** A long object laid level, its +Y ahead. */
-const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
-  x: 1,
-  y: 0,
-  z: 0,
-})(90);

@@ -92,8 +92,8 @@ export namespace AutoMovieMotionHumanDining {
           start: grip === undefined ? { type: "held" } : { type: "taken", grip, reach: pace.reach },
           stops: [
             stop("cooling", pace.raise, rim(near.below, near.before), blow?.seconds), stop("atLips", pace.near, lips),
-            // Positive is forward: the rim at the mouth goes down.
-            stop("sipped", pace.tilt, { ...lips, pitch: -sipDegrees }, pace.sip),
+            // The lip faces the performer, so that a positive pitch takes the top of the cup to the mouth.
+            stop("sipped", pace.tilt, { ...lips, pitch: sipDegrees }, pace.sip),
             {
               ...stop("righted", pace.tilt, rim(near.below, near.before), pace.pause),
               within: ["swallowed", "swallowing", "cleared"].map((name) => ({ name, length: pace.pause })),
@@ -207,6 +207,7 @@ export namespace AutoMovieMotionHumanDining {
    *
    * @param props The food, its places, the face, the chewing and the paces.
    * @returns The play. The food or the utensil stays in the hand.
+   * @todo Waits for a change of matter. Then what is bitten off leaves the food at `bitten`.
    */
   export function eatAndChewBite(props: IEat): IAutoMovieMotionHumanPlay {
     const { foodOrUtensil, hand, biteSite, places, mouth, chew, dab, body, pace, manner } = props;

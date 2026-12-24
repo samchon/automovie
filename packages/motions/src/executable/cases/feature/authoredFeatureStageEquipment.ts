@@ -2,6 +2,7 @@ import {
   AutoMovieArchetypeCane,
   AutoMovieArchetypeCleaning,
   AutoMovieArchetypePourVessel,
+  AutoMovieArchetypeTableKnife,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieBody,
@@ -188,7 +189,7 @@ export function authoredFeatureStageEquipment(): Pick<
         model: AutoMovieArchetypePourVessel.create({ location: LOCATION, kind: "cup" }, 1),
         lift: 0,
       },
-      knife: { body: rigidBody(0.18), lift: 0 },
+      knife: { model: AutoMovieArchetypeTableKnife.create({ location: LOCATION, model: "eichenlaub", gripDiameter: 0.0095 }, 1) },
       inhaler: { body: rigidBody(0.04), lift: 0 },
     },
     dress: {

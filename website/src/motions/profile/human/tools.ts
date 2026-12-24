@@ -71,22 +71,21 @@ export function tools(cases: HumanCases): void {
     perform: () => tableSetting().perform!(),
   });
   stage(cases, act("chopOnBoard", {
-    knife: "knife", side: "right", board: frame,
-    raised: pose(0, 0.025, 0), cut: pose(0, 0, 0.02), clear: pose(0, 0.025, 0.02),
-    raiseSeconds: 0.4, cutSeconds: 0.35, liftSeconds: 0.35,
+    knife: "knife", side: "right", board: frame, height: 0.025, count: 1,
+    pace: { raise: 0.4, cut: 0.35, lift: 0.35 },
   }), () => [inHand("knife", "createTableKnife", "grip", "right", knifeInputs)]);
 
-  const mouth: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 1.55, 0.13) };
   stage(cases, act("takeMedicine", {
-    cup: "cup", side: "right", mouth, atLips: pose(0, -0.06, 0.04),
-    tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
-    lowered: pose(-0.15, -0.35, 0.2), raiseSeconds: 1, tipSeconds: 0.45, dwellSeconds: 0.4, lowerSeconds: 1,
+    cup: "cup", side: "right", gap: 0.004, tipDegrees: 20,
+    pace: { raise: 1, tip: 0.45, drink: 0.4, lower: 1 },
   }), () => [inHand("cup", "createDrinkware", "body", "right", PROFILE_SPECIMENS.cup)]);
+  const mouthpiece: IAutoMovieAffordance = site("mouthpiece", "socket", { x: 0, y: 0.03, z: -0.04 });
+  // Out of the inhaler toward the face, with its canister up.
+  const outward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
   stage(cases, act("useInhaler", {
-    inhaler: "inhaler", side: "right", mouth, sealed: pose(0, -0.03, 0.04),
-    lowered: pose(-0.15, -0.35, 0.2), press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
-    raiseSeconds: 1, pressSeconds: 0.25, releaseSeconds: 0.25, lowerSeconds: 1,
-  }), () => [held("inhaler", "right", [site("mouthpiece", "socket", { x: 0, y: 0.03, z: -0.04 })])]);
+    inhaler: "inhaler", side: "right", gap: 0, press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
+    pace: { raise: 1, press: 0.25, release: 0.25, breathe: 0.5, lower: 1 },
+  }), () => [held("inhaler", "right", [{ ...mouthpiece, frame: { ...mouthpiece.frame, rotation: outward } }])]);
   const closure = {
     side: "right", steady: "left", frame, loosened: turn(35), lifted: turn(35, 0.065),
     turnSeconds: 0.65, liftSeconds: 0.5,

@@ -20,7 +20,9 @@ const { at, fixture, inHand, loose, siteOf, world } = socialActCase;
 /** Dishes, a bed, laundry, plants, curtains, blinds, a window, a mirror, a pane and a floor are seen to. */
 export function houseworkFeatures(): readonly IMotionFeatureCase[] {
   return [
-    dishes(), bed(), corner(), hang(), iron(), water(), curtains(), tilt(), lift(), sash(), mirror(), columns(), mopping(), vacuuming(),
+    dishes(), dishKept(), bed(), corner(), hang(), iron(), water(), waterHeld(), curtains("housework-curtains", "curtain"),
+    curtains("housework-curtains-stated", { articulation: "track", handle: "leftDrawEdge", opposite: "rightDrawEdge" }), wand(), tilt(), lift(), sash(),
+    mirror(), columns(), mopping(), vacuuming(),
   ];
 }
 
@@ -84,6 +86,31 @@ function dishes(): IMotionFeatureCase {
       { type: "travel", point: towel, from: actingEvent("wiping"), to: part("wiping", "wipingLeft", 1 / 6), minimum: 0.09 },
       owns("plate", actingDuring("start", "dishDown")), touches("right", "sponge", false, actingDuring("wiping", "end")),
       still("plate", "top", "dishPlaced", "end"), touches("left", "plate", false, actingAt("end")),
+    ],
+  });
+}
+
+/** One face is scrubbed and nothing else: the hands keep the plate and the sponge. */
+function dishKept(): IMotionFeatureCase {
+  const top = siteAt("plate", "top");
+  return workCase({
+    name: "housework-dish-kept",
+    props: [
+      inHand("plate", AutoMovieArchetypeTableware.create({ location: LOCATION, id: "plate", kind: "plate", model: "dinnerPlate" }, 1), "left", "leftRim"),
+      inHand("sponge", AutoMovieArchetypeCleaning.create({ location: LOCATION, id: "sponge", kind: "sponge", mass: 0.02 }, 1), "right", "grip"),
+    ],
+    play: Household.washAndDryDishes({
+      dish: "plate", sponge: "sponge", hand: "right",
+      faces: [{ site: "top", held: facing(0.04, 1.08, 0.42, { x: 0, y: 0.7, z: -0.7 }, { x: 0, y: 0.7, z: 0.7 }), radius: 0.05, turns: 2, seconds: 1.2 }],
+      pace: { approach: 0.9, turn: 0.7, lower: 0.8, withdraw: 0.6 },
+    }),
+    promises: [
+      actingOrder("scrubbed1", "scrubbed1Left"),
+      {
+        type: "apart", a: siteAt("sponge", "face"), b: top, during: actingDuring("scrubbed1", "scrubbed1Left"), minimum: 0.05 - CLOSE, maximum: 0.05 + CLOSE,
+      },
+      { type: "apart", a: siteAt("sponge", "face"), b: top, during: actingAt("end"), minimum: 0.1 },
+      owns("plate", actingDuring("start", "end")), owns("sponge", actingDuring("start", "end")),
     ],
   });
 }
@@ -239,6 +266,9 @@ function iron(): IMotionFeatureCase {
       actingOrder("ironTaken", "ironing", "steaming", "steamed", "ironingLeft", "ironPlaced"), gripsOn("right", "iron", "handle", "ironTaken", "ironPlaced"),
       { type: "past", point: sole, of: point(0, board, 0), along: UP, during: actingDuring("ironing", "ironingLeft"), minimum: -CLOSE, maximum: CLOSE },
       { type: "travel", point: sole, from: actingEvent("ironing"), to: part("ironing", "ironingLeft", 0.2), along: X, minimum: 0.18 },
+      // The sole stays at its height, so that only the button goes down and comes back.
+      goesTo("iron", "steamButtonPad", "ironing", "steaming", DOWN, clothesIron.buttonTravel - 0.0005),
+      goesTo("iron", "steamButtonPad", "steamed", "ironingLeft", UP, clothesIron.buttonTravel - 0.0005),
       { type: "past", point: region("palmLeft"), of: point(0, board, 0), along: UP, during: actingDuring("ironTaken", "ironingLeft"), minimum: -0.01, maximum: 0.01 },
       { type: "past", point: region("palmLeft"), of: sole, along: X, during: actingDuring("ironing", "ironingLeft"), minimum: 0.15 },
       { type: "apart", a: siteAt("iron", "heelRest"), b: point(heel.x, heel.y, heel.z), during: actingDuring("ironPlaced", "end"), maximum: CLOSE },
@@ -282,14 +312,55 @@ function water(): IMotionFeatureCase {
   });
 }
 
+/** The can is in the hand from the start and stays there; the other palm bears on its rear handle. */
+function waterHeld(): IMotionFeatureCase {
+  const soil = { x: -0.05, y: TOP + 0.2, z: 0.86 } as const;
+  const rose = siteAt("can", "roseHead");
+  return workCase({
+    name: "housework-water-both-hands",
+    props: [
+      BENCH, inHand("can", AutoMovieArchetypeWateringCan.create({ location: LOCATION, id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE }), "right", "topHandle"),
+    ],
+    play: Household.waterPlant({
+      can: "can", hand: "right", support: siteOf("can", "rearHandle"), tilt: 25,
+      plants: [{ name: "fern", at: world(soil.x, soil.y, soil.z), gap: 0.15, sweep: 0.03, count: 1, seconds: { way: 1.2, pour: 1.4 } }],
+      pace: { reach: 0.8, tip: 0.6, lower: 0.9, withdraw: 0.6 },
+    }),
+    promises: [
+      actingOrder("fernOver", "fernWatered", "fernWateredLeft", "fernLevel"),
+      { type: "past", point: rose, of: point(soil.x, soil.y, soil.z), along: UP, during: actingDuring("fernOver", "fernLevel"), minimum: 0.15 - CLOSE, maximum: 0.15 + CLOSE },
+      { type: "apart", a: region("palmLeft"), b: siteAt("can", "rearHandle"), during: actingDuring("fernOver", "fernLevel"), maximum: 0.03 },
+      goesTo("can", "rearHandle", "fernOver", "fernWatered", UP, 0.15), owns("can", actingDuring("start", "end")),
+      touches("left", "can", false, actingAt("end")),
+    ],
+  });
+}
+
 const { REFERENCE: COVERING, create: createCovering } = AutoMovieArchetypeWindowCovering;
 
-function curtains(): IMotionFeatureCase {
+/** A curtain on its wand: one hand works and both edges go. */
+function wand(): IMotionFeatureCase {
   return workCase({
-    name: "housework-curtains",
+    name: "housework-curtain-wand",
     props: [fixture("curtain", createCovering({ location: LOCATION, id: "curtain", kind: "curtain", ...COVERING.curtain }), at(0, 0, 0.5, 180))],
     play: Household.operateCurtainsAndWindow({
-      kind: "curtain", prop: "curtain", hand: "right", both: true, travels: [{ travel: 0.42, seconds: 1.2 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
+      kind: "curtainWand", prop: "curtain", hand: "right", travels: [{ travel: 0.3, seconds: 1 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
+    }),
+    promises: [
+      actingOrder("coveringHeld", "moved1", "coveringLeft"), gripsOn("right", "curtain", "wand", "coveringHeld", "coveringLeft"),
+      goesTo("curtain", "wand", "coveringHeld", "moved1", RIGHT, 0.3 - CLOSE), goesTo("curtain", "rightDrawEdge", "coveringHeld", "moved1", X, 0.3 - CLOSE),
+      still("curtain", "wand", "moved1", "end"), touches("left", "curtain", false, actingDuring("start", "end")), touches("right", "curtain", false, actingAt("end")),
+    ],
+  });
+}
+
+/** Both edges of a curtain, of the archetype's name or stated by joint and handles. */
+function curtains(name: string, kind: Household.ICurtainWork["kind"]): IMotionFeatureCase {
+  return workCase({
+    name,
+    props: [fixture("curtain", createCovering({ location: LOCATION, id: "curtain", kind: "curtain", ...COVERING.curtain }), at(0, 0, 0.5, 180))],
+    play: Household.operateCurtainsAndWindow({
+      kind, prop: "curtain", hand: "right", both: true, travels: [{ travel: 0.42, seconds: 1.2 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
     }),
     promises: [
       actingOrder("coveringHeld", "moved1", "coveringLeft"),
@@ -387,20 +458,21 @@ function mirror(): IMotionFeatureCase {
   });
 }
 
-/** The hand alone, down two columns of a pane with a step to the left between them. */
+/** The hand alone, down two columns of a wall mirror with a step to the left between them. */
 function columns(): IMotionFeatureCase {
   const [top, bottom, clear, step] = [0.25, -0.25, 0.06, 0.3] as const;
   const palm = region("palmRight");
-  const middle = 1.35;
-  const pane = 0.5;
+  const glass = siteAt("mirror", "face");
   /** A sole beside the place it has as the act opens. */
   const beside = (site: "soleLeft" | "soleRight"): IAutoMovieMotionFrameTarget => ({
     type: "proportional", of: { type: "site", site }, axes: "heading", x: { metres: step },
   });
   return workCase({
     name: "housework-pane-columns",
+    // 0.61 m wide, so that both columns lie on it.
+    props: [fixture("mirror", AutoMovieArchetypeMirror.create({ location: LOCATION, id: "mirror", kind: "wall", size: "24x36", bottom: 0.9, mass: 9 }), at(0, 0, 0.5, 180))],
     play: Surface.wipeVerticalAndGlass({
-      on: facing(0, middle, pane, BACK, UP), hand: "right",
+      on: { type: "proportional", of: siteOf("mirror", "face"), axes: "world", facing: { y: BACK, z: UP } }, hand: "right",
       passes: [
         { pattern: "squeegeeVertical", column: -0.12, top, bottom, seconds: 1.2 },
         {
@@ -413,9 +485,9 @@ function columns(): IMotionFeatureCase {
     promises: [
       actingOrder("pass1", "pass1Left", "pass1Clear", "pass2Way", "pass2", "pass2Left", "pass2Clear"),
       ...["pass1", "pass2"].flatMap((pass): readonly IMotionFeaturePromise[] => [
-        { type: "past", point: palm, of: point(0, middle, pane), along: AHEAD, during: actingDuring(pass, `${pass}Left`), minimum: -0.01, maximum: 0.01 },
+        { type: "past", point: palm, of: glass, along: AHEAD, during: actingDuring(pass, `${pass}Left`), minimum: -0.01, maximum: 0.01 },
         { type: "travel", point: palm, from: actingEvent(pass), to: actingEvent(`${pass}Left`), along: DOWN, minimum: 0.48 },
-        { type: "past", point: palm, of: point(0, middle, pane), along: BACK, during: actingAt(`${pass}Clear`), minimum: clear - 0.01 },
+        { type: "past", point: palm, of: glass, along: BACK, during: actingAt(`${pass}Clear`), minimum: clear - 0.01 },
       ]),
       { type: "travel", point: region("soleLeft"), from: actingEvent("pass1Clear"), to: actingEvent("pass2Way"), along: X, minimum: step - 0.01 },
       { type: "travel", point: region("soleRight"), from: actingEvent("pass1"), to: actingEvent("pass2Way"), maximum: 0.01 },
