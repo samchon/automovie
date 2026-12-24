@@ -35,7 +35,7 @@ const GAUSS: readonly (readonly [at: number, weight: number])[] = [
  * @reference ihmc-open-robotics-software `4d2cfccb1e`, Apache-2.0,
  *   `dynamicPlanning/comPlanning/CoMTrajectoryPlanner.java:284-327, 658, 686, 817`: the
  *   arrangement of the rows, equal place and speed at each change and a flight as a phase
- *   with weight alone. Bounds, goal and jumps are added here.
+ *   with weight alone. The method alone, no code. Bounds, goal and jumps are added here.
  */
 export function statePressRows(
   group: ILevelGroup,

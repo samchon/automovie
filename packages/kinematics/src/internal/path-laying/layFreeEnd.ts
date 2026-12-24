@@ -32,7 +32,7 @@ const SEARCH_ROUNDS = 3;
  *
  * @param tolerance Greatest error of the attitude, degrees.
  *
- * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `TwoWaypointSwingGenerator` and `MultiCubicSpline1DSolver`: a swing through two waypoints by cubics with the least integral of the squared acceleration. Departure: the speeds at the waypoints keep the straight pieces straight, and the times are found with the same integral and not stated.
+ * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `TwoWaypointSwingGenerator` and `MultiCubicSpline1DSolver`: a swing through two waypoints by cubics with the least integral of the squared acceleration. The method alone, no code. Departure: the speeds at the waypoints keep the straight pieces straight, and the times are found with the same integral and not stated.
  */
 export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,

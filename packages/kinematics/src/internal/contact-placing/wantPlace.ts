@@ -24,7 +24,7 @@ const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
  *
  * A base that moves the chain and brings the end near its ground gives the place instead.
  *
- * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `ContinuousStepGenerator.calculateNextFootstepPose2D`: the next place of a foot is the frame of the body composed with the rest place of the foot. Departure: any carrier and any number of ends, and the middle of the contact in place of its begin.
+ * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `ContinuousStepGenerator.calculateNextFootstepPose2D`: the next place of a foot is the frame of the body composed with the rest place of the foot. The method alone, no code. Departure: any carrier and any number of ends, and the middle of the contact in place of its begin.
  * @reference unicycle-footstep-planner dbfb496c (BSD-3-Clause), `src/UnicycleFoot.cpp`, `getFootPositionFromUnicycle`: the same along a curved way.
  *
  * @param near Metres from the ground within which a base decides.

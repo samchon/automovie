@@ -25,7 +25,7 @@ const PRECISION: number = 1e-13;
  * @param tolerance Greatest error of the place, metres.
  * @reference ihmc-open-robotics-software `4d2cfccb1e`, Apache-2.0,
  *   `dynamicPlanning/comPlanning/CenterOfMassDynamicsTools.java:102-160`: the closed form
- *   over a press point that moves on a line, in other terms. The swing is added here.
+ *   over a press point that moves on a line, in other terms. The method alone, no code. The swing is added here.
  */
 export function stepMassPiece(piece: IMassPiece, tolerance: number): (at: number) => IMassStep {
   const { bears, length, carry, press, arm, aside, mass } = piece;
