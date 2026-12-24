@@ -8,7 +8,6 @@ export type * from "./AutoMovieJointTwistPlacement";
 export type * from "./AutoMovieSkinHelperBone";
 export type * from "./AutoMovieSkinJoint";
 export type * from "./IAutoMovieAngleRange";
-export type * from "./IAutoMovieAttachment";
 export type * from "./IAutoMovieBodyMeasure";
 export type * from "./IAutoMovieBone";
 export type * from "./IAutoMovieFigureBone";

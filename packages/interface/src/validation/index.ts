@@ -34,7 +34,6 @@ export type * from "./IAutoMovieValidateExpression";
 export type * from "./IAutoMovieValidateMaterialLobes";
 export type * from "./IAutoMovieValidateMaterialProcedural";
 export type * from "./IAutoMovieValidateModel";
-export type * from "./IAutoMovieValidatePose";
 export type * from "./IAutoMovieValidateSpace";
 export type * from "./IAutoMovieValidateTextureScale";
 export type * from "./IAutoMovieValidateTransformScalars";

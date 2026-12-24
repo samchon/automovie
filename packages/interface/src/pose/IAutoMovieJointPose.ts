@@ -15,10 +15,7 @@
  * Each axis is number or null. Null keeps the axis at the rig's rest
  * orientation, which reads as its axis frame's `neutral`
  * (`IAutoMovieAxisFrame`), not as clinical zero. Where the rest pose is
- * not clinical zero, such as a hanging arm, null and 0 differ. On an immobile
- * constraint axis, AutoMovieGeometryRigOperations.prepareValidateJointRom admits
- * both null and numeric zero and refuses nonzero motion. These declared numeric
- * limits do not certify a complete anatomical or dynamic outcome.
+ * not clinical zero, such as a hanging arm, null and 0 differ.
  *
  * The axes of the three turns are those that the bone declares, so the words are labels
  * and no anatomy. A joint that slides, or that has other coordinates, is stated by a

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieSkeleton } from "@automovie/interface";
 
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { borrowClampJoint } from "./borrowClampJoint";
 import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
 
 const REST = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
@@ -49,11 +48,6 @@ describe("prepareClampJointToSkeleton", () => {
     const bare = prepareClampJointToSkeleton({ id: "rig", bones: [spine] })(turned);
     assert.deepEqual(bare, prepareClampJointToSkeleton({ id: "rig", bones: [{ ...spine, axes: DEFAULT_JOINT_AXES }] })(turned));
     assert.notDeepEqual(bare, turned);
-  });
-
-  test("declares itself as an owned clamp", () => {
-    const clamp = prepareClampJointToSkeleton(SKELETON, {});
-    assert.equal(borrowClampJoint(clamp), clamp);
   });
 
   test("refuses a swing-twist bone with degenerate axes only when it is used", () => {

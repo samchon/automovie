@@ -15,7 +15,6 @@ import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRan
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import type { IPair } from "./IPair";
-import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";
 
 /**
@@ -69,7 +68,7 @@ export function prepareClampJointToSkeleton(
   // record clamp returns for the record of those values (an unconstrained
   // bone's a fresh record of them, where the record clamp hands its input
   // back), on the same per-bone constraints and frames.
-  const clamp: IAutoMovieClampPose.IJoints = Object.assign(
+  return Object.assign(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
       pairs[BONE_INDEX[joint.bone]]!.joint(joint),
     {
@@ -87,5 +86,4 @@ export function prepareClampJointToSkeleton(
         ),
     },
   );
-  return declareOwnedClamp(clamp, undefined);
 }

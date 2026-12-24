@@ -1,4 +1,5 @@
-import type { IClamp } from "./IClamp";
+import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import type { IValues } from "./IValues";
 
 /*
@@ -8,7 +9,7 @@ export interface IPair {
   /*
    * The record clamp.
    */
-  joint: IClamp;
+  joint: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
 
   /*
    * The angle-taking form.
