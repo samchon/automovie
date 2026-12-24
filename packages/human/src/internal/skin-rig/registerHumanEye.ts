@@ -1,5 +1,10 @@
 import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEyeGlobe, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanEyeGlobe,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { prepareHumanGlobeRadius } from "../eye-rig/prepareHumanGlobeRadius";
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
@@ -10,14 +15,17 @@ import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
  * Seat a globe at the eye joint and look forward.
  *
  * The biometric profile gives the shape. Its size is the largest that leaves
- * the tear film clear at every vertex of the eye pocket.
+ * the tear film clear at every vertex of the eye pocket. Where the joint has no
+ * room in the pocket, the globe takes the size of its profile.
  *
  * @param centre Eye joint in the skin's space, metres.
  * @param pocket Vertices of the eye pocket in the same space.
+ * @param notes Takes an entry for a joint without room in its pocket.
  */
 export function registerHumanEye(
   centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
   globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): { positions: number[]; indices: number[] } {
   const { radial, limbusRadius, cornealRadius } = globe;
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
@@ -68,7 +76,14 @@ export function registerHumanEye(
     const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
     scale = Math.min(scale, (Math.hypot(x, y, z) - humanEyelidRule.gap / 1000) / radius(x, y, z));
   }
-  if (!(scale > 0 && scale < Infinity)) throw new RangeError("The eye joint lies outside its pocket.");
+  if (!(scale > 0 && scale < Infinity)) {
+    scale = 1;
+    notes.push({
+      node: "eye.pocket",
+      contract: "the centre of an eye lies inside its pocket",
+      detail: `The pocket of the ${centre[2] > 0 ? "right" : "left"} eye leaves no room round the centre of its globe. The globe is drawn with a radius of ${radial.toFixed(1)} mm and meets the skin.`,
+    });
+  }
   return { indices, positions: local.map((value, i) => centre[i % 3]! + scale * value) };
 }
 

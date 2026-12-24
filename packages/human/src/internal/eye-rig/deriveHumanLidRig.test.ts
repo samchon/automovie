@@ -13,6 +13,7 @@ import type {
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieBone,
   IAutoMovieExpressionJoint,
@@ -171,6 +172,24 @@ describe("deriveHumanLidRig", (): void => {
     project(samples, counted);
     assert.ok(probes > 2 * samples.size);
     assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
+  });
+
+  test("a pinned edge inside the globe is named and leaves the lining where the pose puts it", (): void => {
+    const radius = (): number => RADIUS;
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    const posed: AutoMovieVector3Tuple[] = [[0.9 * RADIUS, 0, 0], [1.01 * RADIUS, 0.001, 0], [1.1 * RADIUS, 0, 0.001]];
+    posed.forEach((point, v) => {
+      const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, v * 0.001, 0];
+      const gap: number = Math.hypot(...rest) - RADIUS;
+      points.set(v, { rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0 });
+      samples.set(v, { point: [...point], posed: [...point], gap, upper: 0, lower: 0, conform: 1 });
+    });
+    const pierced: Set<number> = new Set();
+    prepareHumanLidChords(points, [0, 1, 2], new Map([[0, 0], [2, 0]]), radius, pierced)(samples, radius);
+    assert.deepEqual([...pierced], [0]);
+    assert.deepEqual(samples.get(0)!.point, posed[0]);
+    assert.ok(Math.hypot(...samples.get(1)!.point) < 1.2 * RADIUS);
   });
 
   /** Project the free second vertex while the first and third stay pinned. */
@@ -1052,6 +1071,28 @@ describe("deriveHumanLidRig", (): void => {
         }
       }
     }
+  });
+
+  test("edges beside the pupil leave the columns and edges that meet leave the lids at rest", (): void => {
+    const { input, lids, positions } = syntheticLids();
+    const [side, other] = lids.sides;
+    const at = (degrees: number): number => side!.vertices.find((v) =>
+      Math.abs(Math.asin(Math.min(1, Math.max(-1, (positions[3 * v + 2]! - side!.centre[2]) / (RADIUS + 0.0002)))) * 180 / Math.PI - degrees) < 1 &&
+      positions[3 * v + 1]! > side!.centre[1])!;
+    const derive = (path: number[]): { rig: IHumanLidRig | null; notes: IAutoMovieConstructionDiagnostic[] } => {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const margins: Map<number, [number[], number[]]> = new Map([[Math.sign(side!.centre[2]), [path, path]]]);
+      return { rig: deriveHumanLidRig({ ...input, margins }, notes), notes };
+    };
+    const beside = derive([at(8), at(14)]);
+    assert.deepEqual(beside.rig!.sides.map(({ contact, margins }) => [contact, margins]),
+      lids.sides.map(({ contact }) => [contact, undefined]));
+    assert.deepEqual(beside.notes.map(({ node, contract }) => [node, contract]),
+      [[side!.eye, "the edges of the lids cross the pupil"]]);
+    const closed = derive([at(-8), at(8)]);
+    assert.deepEqual(closed.rig!.sides.map(({ eye }) => eye), [other!.eye]);
+    assert.deepEqual(closed.notes.map(({ node, contract }) => [node, contract]),
+      [[side!.eye, "the lids are apart at rest"]]);
   });
 
   test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {

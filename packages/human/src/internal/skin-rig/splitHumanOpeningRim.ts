@@ -3,32 +3,30 @@
  *
  * @param links The two neighbours along the rim of each rim vertex.
  * @param cycle The vertices of one rim.
- * @returns Both paths toward +Z, sharing their first and last vertices.
+ * @returns Both paths toward +Z, sharing their first and last vertices, or null
+ *   for a rim that is no single closed loop.
  */
 export function splitHumanOpeningRim(
   positions: ArrayLike<number>, links: ReadonlyMap<number, readonly number[]>, cycle: readonly number[],
-): [number[], number[]] {
+): [number[], number[]] | null {
   const z = (v: number): number => positions[3 * v + 2]!;
   const start: number = cycle.reduce((a, b) => (z(a) < z(b) ? a : b));
   const end: number = cycle.reduce((a, b) => (z(a) > z(b) ? a : b));
-  const pair = (v: number): readonly number[] => {
-    const ends: readonly number[] = links.get(v)!;
-    if (ends.length !== 2) throw new Error("The rim of an opening branches or ends.");
-    return ends;
-  };
+  // A rim that branches or ends has no two paths.
+  if (cycle.some((v) => links.get(v)!.length !== 2)) return null;
   const path = (next: number): number[] => {
     const arc: number[] = [start, next];
-    while (next !== end) {
-      if (arc.length >= cycle.length) throw new Error("The rim of an opening is no single loop.");
-      const [a, b] = pair(next);
+    while (next !== end && arc.length < cycle.length) {
+      const [a, b] = links.get(next)!;
       next = a === arc.at(-2) ? b! : a!;
       arc.push(next);
     }
     return arc;
   };
-  const [a, b] = pair(start);
+  const [a, b] = links.get(start)!;
   const paths: [number[], number[]] = [path(a!), path(b!)];
-  if (paths[0].length + paths[1].length !== cycle.length + 2)
-    throw new Error("The rim of an opening is no single loop.");
-  return paths;
+  // A second loop leaves vertices on neither path.
+  return paths.every((arc) => arc.at(-1) === end) && paths[0].length + paths[1].length === cycle.length + 2
+    ? paths
+    : null;
 }

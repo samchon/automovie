@@ -1,5 +1,6 @@
 import type {
   AutoMovieSkinJoint,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPhysicalVertices,
@@ -37,4 +38,7 @@ export interface IHumanFaceSkin {
 
   /** The jaw's motion under each viseme. */
   readonly visemeJaws: IHumanJawRig.IMotion[];
+
+  /** What the lids and the lips of this skin do not do as they should. */
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
 }

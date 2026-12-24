@@ -8,6 +8,9 @@ export interface IHumanLidSurface {
   /** All vertices read by the projection, including canthi beyond the globe band. */
   vertices: ReadonlySet<number>;
 
+  /** Vertices of the lids' edges that a projection so far left inside the globe. */
+  pierced: ReadonlySet<number>;
+
   /** Place both margins and the adjoining surfaces on a turned globe. */
   project(
     samples: ReadonlyMap<number, IHumanLidSample>,

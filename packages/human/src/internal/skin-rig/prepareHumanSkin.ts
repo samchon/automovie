@@ -320,7 +320,7 @@ export function prepareHumanSkin(
 
   const {
     palette: joints, boneIndices, weights, skeleton, physicalVertices, targets: faceTargets,
-    expressionJoints, visemeJoints, visemeJaws,
+    expressionJoints, visemeJoints, visemeJaws, notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
@@ -627,6 +627,7 @@ export function prepareHumanSkin(
   const notes: IAutoMovieConstructionDiagnostic[] = [
     ...options.diagnostics ?? [],
     ...jawNotes,
+    ...faceNotes,
     ...borrowed.length === 0 ? [] : [{
       node: "skin",
       contract: "a weight reaches a vertex along the skin",

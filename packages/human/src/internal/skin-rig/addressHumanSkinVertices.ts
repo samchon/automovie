@@ -9,20 +9,23 @@
  * The triangle is looked for along the surface, because the skin of the other lip
  * can be closer through the air. Of the first ones met, the vertex takes the one
  * with the least sum of absolute barycentric weights, which carries the least of
- * its chart's error on.
+ * its chart's error on. Without such a triangle the vertex takes the row of the
+ * first unchanged vertex of its surface that is met, or keeps its own.
  *
  * @param mesh Positions and closed triangles of the skin.
  * @param labels Surface of each vertex. A vertex takes an address of its own surface.
  * @param changed Vertices whose rows are replaced.
  * @param coordinates The `[owner, station, phase]` rows, changed in place.
+ * @returns The changed vertices that have no address of their own.
  */
 export function addressHumanSkinVertices(
   mesh: { readonly positions: ArrayLike<number>; readonly indices: ArrayLike<number> },
   labels: ArrayLike<number>,
   changed: ReadonlySet<number>,
   coordinates: Float64Array,
-): void {
-  if (!changed.size) return;
+): number[] {
+  const alone: number[] = [];
+  if (!changed.size) return alone;
   const { positions, indices } = mesh;
   const starts: Int32Array = new Int32Array(labels.length + 1);
   for (let i = 0; i < indices.length; ++i) ++starts[indices[i]! + 1]!;
@@ -35,6 +38,7 @@ export function addressHumanSkinVertices(
     const seen: Set<number> = new Set([v]);
     let ring: number[] = [v];
     let least: number = Infinity;
+    let beside: number | undefined;
     while (least === Infinity) {
       const next: number[] = [];
       for (const from of ring)
@@ -45,6 +49,7 @@ export function addressHumanSkinVertices(
             if (labels[corner] === labels[v] && !seen.has(corner)) {
               seen.add(corner);
               next.push(corner);
+              if (!changed.has(corner)) beside ??= corner;
             }
           const [a, b, c] = corners;
           const owner: number = coordinates[3 * a]!;
@@ -57,10 +62,16 @@ export function addressHumanSkinVertices(
           least = reach;
           continueChart(coordinates, v, corners, weights);
         }
-      if (least === Infinity && !next.length) throw new RangeError("An opening changed all its vertices.");
+      if (least === Infinity && !next.length) {
+        alone.push(v);
+        if (beside !== undefined)
+          for (let k = 0; k < 3; ++k) coordinates[3 * v + k] = coordinates[3 * beside + k]!;
+        break;
+      }
       ring = next;
     }
   }
+  return alone;
 }
 
 type ICorners = readonly [a: number, b: number, c: number];

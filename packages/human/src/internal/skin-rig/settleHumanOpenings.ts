@@ -1,3 +1,5 @@
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+
 import { addressHumanSkinVertices } from "./addressHumanSkinVertices";
 import { keepHumanOpeningPatches } from "./keepHumanOpeningPatches";
 import { trimHumanOpeningRims } from "./trimHumanOpeningRims";
@@ -10,7 +12,9 @@ import { trimHumanOpeningRims } from "./trimHumanOpeningRims";
  * here takes an address of its own on its new side (`addressHumanSkinVertices`).
  *
  * @param openings Owners of the surface that each opening shows. The cuts of one
- *   opening can leave several. Each opening needs vertices.
+ *   opening can leave several.
+ * @param notes Takes an entry for each opening that the skin does not have and
+ *   one for the vertices without an address of their own.
  * @returns The `[owner, station, phase]` rows with settled owners.
  */
 export function settleHumanOpenings(
@@ -21,6 +25,7 @@ export function settleHumanOpenings(
     readonly owners: readonly string[];
   },
   openings: readonly (readonly string[])[],
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): Float64Array {
   const { positions, indices, owners } = mesh;
   const coordinates: Float64Array = mesh.coordinates.slice();
@@ -39,8 +44,17 @@ export function settleHumanOpenings(
     if (labels[v] !== drawn[v]) changed.add(v);
   }
   openings.forEach((parts, i) => {
-    if (!present.has(i + 1)) throw new RangeError(`The skin has no opening: ${parts.join(", ")}`);
+    if (!present.has(i + 1)) notes.push({
+      node: parts[0]!,
+      contract: "the skin has each of its openings",
+      detail: `No vertex of the skin belongs to ${parts.join(" or ")}. The skin is drawn closed there.`,
+    });
   });
-  addressHumanSkinVertices({ positions, indices }, labels, changed, coordinates);
+  const alone: number[] = addressHumanSkinVertices({ positions, indices }, labels, changed, coordinates);
+  if (alone.length) notes.push({
+    node: "skin",
+    contract: "an address names one vertex",
+    detail: `${alone.length} vertices at the openings, the first of them vertex ${alone[0]}, have no whole triangle of their new part beside them. They share the address of the nearest vertex, so what is attached there can land on either.`,
+  });
   return coordinates;
 }

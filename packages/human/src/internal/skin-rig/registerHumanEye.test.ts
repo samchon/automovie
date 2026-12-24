@@ -1,7 +1,8 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import { registerHumanEye } from "./registerHumanEye";
 
@@ -43,7 +44,12 @@ test("the globe fills its pocket up to the tear film at any size", (): void => {
   }
 });
 
-test("a joint on or outside the wall of its pocket is refused", (): void => {
-  assert.throws(() => registerHumanEye(CENTRE, [CENTRE]), RangeError);
-  assert.throws(() => registerHumanEye(CENTRE, []), RangeError);
+test("a joint without room in its pocket gets a globe of its own size and is named", (): void => {
+  for (const wall of [[CENTRE], []]) {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const { positions } = registerHumanEye(CENTRE, wall, undefined, notes);
+    const aside: number = Math.max(...positions.filter((_, i) => i % 3 === 1).map((y) => y - CENTRE[1]));
+    assert.ok(Math.abs(aside - resolveHumanEyeGlobe().radial / 1000) < 5e-5);
+    assert.deepEqual(notes.map(({ contract }) => contract), ["the centre of an eye lies inside its pocket"]);
+  }
 });
