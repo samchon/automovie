@@ -1,7 +1,6 @@
 import type { IAutoMovieRigFlow } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { FACE } from "./FACE";
 import { FRAME } from "./FRAME";
 import type { IFlowPush } from "./IFlowPush";
 import type { IFlowSolid } from "./IFlowSolid";
@@ -100,8 +99,7 @@ export function prepareFluidLaw(
           second,
         )
       : 1);
-    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ??
-      { face: FACE };
+    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ?? {};
     const [wx, wy, wz] = turning;
     return {
       surfaces,
@@ -155,7 +153,7 @@ export function prepareFluidLaw(
   return {
     statement, during, links: reached, even: false, parts: null, inside: null,
     doubts: reached.map((link) => solids.reduce((most, solid) => {
-      const stated: boolean = own[link].flow !== null && !solid.rod && (solid.rounds.length === 0 || own[link].flow?.round !== undefined);
+      const stated: boolean = !solid.rod && (solid.rounds.length === 0 ? own[link].flow?.face !== undefined : own[link].flow?.round !== undefined);
       return solid.link !== link || stated ? most : Math.max(most, solid.doubt);
     }, 0)),
     entry: bounded && depths.length > 0 ? (second, links): number => Math.min(...depths.map((

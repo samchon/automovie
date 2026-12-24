@@ -8,7 +8,10 @@ export interface IFlowPush {
   /** Pascal seconds. */
   readonly viscosity: number;
 
-  /** Coefficients of a face that meets the stream squarely, by the side from which it comes. */
+  /**
+   * Coefficients of a face that meets the stream squarely, by the side from which it comes. Where none
+   * is stated, that of the form of its solid counts.
+   */
   readonly face: Pick<IAutoMovieRigFlow, "face" | "sides">;
 
   /** Coefficient of round solids, or `null` for that of a smooth sphere. */

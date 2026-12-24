@@ -10,6 +10,7 @@ import { latheMesh } from "./latheMesh";
 import { measureVolume } from "./measureVolume";
 import { prepareEllipsoid } from "./prepareEllipsoid";
 import { splitFaces } from "./splitFaces";
+import { squareFaces } from "./squareFaces";
 import { writeStillFrame } from "./writeStillFrame";
 
 /**
@@ -67,6 +68,7 @@ export function prepareFlowSolid(
       centre: middle,
       mesh: null,
       faces: new Float64Array(),
+      squares: new Float64Array(),
       side: 1 / 2,
       rod: null,
       rounds: [{ place: middle, radius, share: 1 }],
@@ -120,10 +122,14 @@ export function prepareFlowSolid(
       halfLength + (ball ? radius : 0),
       radius,
     ];
+    const faces: Float64Array = splitFaces(
+      carry(Float64Array.from([...lids, ...top])),
+      radius,
+    );
     return {
       link, middle, axes, half, volume, centre: middle, mesh, side: 1 / 2,
       reach: ball ? wider * (halfLength + radius) : wider * Math.sqrt(radius * radius + halfLength * halfLength),
-      faces: splitFaces(carry(Float64Array.from([...lids, ...top])), radius),
+      faces, squares: squareFaces(faces, axes, half),
       rod: halfLength > 0 ? { way, half: halfLength, radius } : null,
       rounds: ball ? [-1, 1].map((end) => ({ place: place(0, end * halfLength, 0), radius, share: 1 / 2 })) : [],
       ellipsoid: prepareEllipsoid(half, volume),
@@ -172,12 +178,13 @@ export function prepareFlowSolid(
     ? measureVolume(triangles)
     : [0, ...middle];
   const reach: number = Math.sqrt(half[0] ** 2 + half[1] ** 2 + half[2] ** 2);
-  const [, shorter, longer] = [...half].sort((a, b) => a - b);
+  const [least, shorter, longer] = [...half].sort((a, b) => a - b);
+  const faces: Float64Array = splitFaces(triangles, reach);
   return {
     link, middle, axes, half, reach, volume, centre: [cx, cy, cz], mesh: closed ? triangles : null,
-    faces: splitFaces(triangles, reach), side: closed ? 1 / 2 : 1, rod: null, rounds: [],
+    faces, squares: squareFaces(faces, axes, half), side: closed ? 1 / 2 : 1, rod: null, rounds: [],
     ellipsoid: prepareEllipsoid(half, volume),
-    // Plates longer than 1 : 5 are pushed up to 41 % harder than a square one.
-    doubt: longer > 5 * shorter ? 0.41 : 0.1,
+    // The number is that of a plate. How deep a long bar is along the stream changes it as well.
+    doubt: longer > 5 * shorter && 10 * least > shorter ? 0.41 : 0.1,
   };
 }

@@ -29,6 +29,9 @@ export interface IFlowSolid {
   /** Faces that meet the stream by their angle: corners, normal and area, 13 numbers each. */
   readonly faces: Float64Array;
 
+  /** Push on each face that meets the stream squarely, as its form tells it. One number each. */
+  readonly squares: Float64Array;
+
   /** Share of the push that one side of a face takes: half for a closed solid. */
   readonly side: number;
 

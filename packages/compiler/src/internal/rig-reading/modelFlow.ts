@@ -46,15 +46,14 @@ export function modelFlow(
   if (drag.out === undefined) return links;
 
   const out: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(drag.out);
-  const [round, whole, usual]: readonly number[] = [{ face: 0 }, { face: 1 }, null].map(
-    (flow) => pushOfLinks(links, tree, out, flow),
+  const [round, whole]: readonly number[] = [0, 1].map((face) =>
+    pushOfLinks(links, tree, out, { face }),
   );
   // The push grows evenly with the number of the faces, so two of them tell every other one.
   const faces: number = whole! - round!;
   const own: number = (measured - round!) / faces;
   if (!(faces > 0) || own < 0) return links;
   return give(({ id }) => ({
-    face: (usual! - round!) / faces,
     sides: [
       {
         out: AutoMovieGeometryQuaternion.rotateVector(

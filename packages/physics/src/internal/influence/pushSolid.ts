@@ -35,7 +35,7 @@ export function pushSolid(
   out: Float64Array,
 ): void {
   const { density, viscosity, bounds, inside, width, stream, turning } = push;
-  const { axes, half, faces, side, rod, rounds, ellipsoid, centre, middle, reach: extent } = solid;
+  const { axes, half, faces, squares, side, rod, rounds, ellipsoid, centre, middle, reach: extent } = solid;
   const near: boolean = bounds.some(
     ([nx, ny, nz, height]) => Math.abs(height + nx * middle[0] + ny * middle[1] + nz * middle[2]) <= extent + width,
   );
@@ -111,7 +111,7 @@ export function pushSolid(
       const force: number = pushFace(
         across,
         speed,
-        0.5 * density * faceToStream(push.face, u[0], u[1], u[2], speed) * side * area,
+        0.5 * density * faceToStream(squares[at / 13], push.face, u[0], u[1], u[2], speed) * side * area,
       );
       // A surface without an inside has a skin on both sides.
       const skin: number = 2 *

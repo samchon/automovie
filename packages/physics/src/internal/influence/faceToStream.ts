@@ -8,12 +8,14 @@ import type { IAutoMovieRigFlow } from "@automovie/interface";
  * against it and nothing jumps in between. The square is a choice, because sources measure only the
  * stream straight against a side. Shares that add up to more than 1 are divided by their sum.
  *
+ * @param form The number of the face by the form of its solid, which counts where `face` is not stated.
  * @param x Speed of the place against the stream, in the axes of the link, metres per second. It points
  *   to where the stream comes from.
  * @param speed Its length.
  */
 export function faceToStream(
-  { face, sides }: Pick<IAutoMovieRigFlow, "face" | "sides">,
+  form: number,
+  { face = form, sides }: Pick<IAutoMovieRigFlow, "face" | "sides">,
   x: number,
   y: number,
   z: number,

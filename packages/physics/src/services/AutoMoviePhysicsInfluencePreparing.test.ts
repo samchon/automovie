@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieRigFlow, IAutoMovieRigSolid, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieRigFlow, IAutoMovieRigSolid, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -384,6 +384,21 @@ describe("Forces as a function of the state", (): void => {
     assert.equal(sunk.warnings?.[0]?.kind, "missing");
     near(read(sunk.value, state([0, -3, 0]))[1], 0, 1e-12);
     near(read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow: vector(0, 5, 0) })], { face: 1.2 }), state())[1], 0.5 * 1.2 * 1.2 * 2 * 25, 1e-9);
+  });
+
+  test("a plate that states nothing has the push that is measured for its sides", (): void => {
+    const plate = (wide: number, long: number, rotation: IAutoMovieQuaternion = still): IAutoMovieRigSolid => ({
+      kind: "mesh", id: "plate", material: "stuff", transform: { position: vector(), rotation }, closed: false,
+      positions: Float64Array.of(-wide, 0, -long, wide, 0, -long, wide, 0, long, -wide, 0, long).map((value) => value / 2), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    });
+    const push = (solid: IAutoMovieRigSolid, flow: IAutoMovieVector3): Float64Array => read(prepare([solid], [fluid({ bounded: false, density: 1.2, flow })]), state());
+    // White, Fluid Mechanics, table 7.3: plates by their sides, across the stream. The endless one is 2.
+    for (const [ratio, measured] of [[1, 1.18], [5, 1.2], [10, 1.3], [20, 1.5], [1000, 2]] as const)
+      for (const [wide, long] of [[1, ratio], [ratio, 1]] as const)
+        near(push(plate(wide, long), vector(0, 5, 0))[1] / (0.5 * 1.2 * ratio * 25), measured, 0.03 * measured);
+    // Turned with the stream, it is pushed as hard.
+    const quarter = { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 };
+    near(push(plate(1, 10, quarter), vector(5, 0, 0))[0], push(plate(1, 10), vector(0, 5, 0))[1], 1e-9);
   });
 
   test("a side that states its own push has it against the stream, and shares it in between", (): void => {

@@ -4,11 +4,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 export interface IAutoMovieRigFlow {
   /**
    * Push on a face that meets the stream squarely, as a multiple of
-   * `½ density speed² area`.
+   * `½ density speed² area`. Absent, each face has that of a plate with the sides of its
+   * solid: 1.15 for a square one, 2 for a long strip.
    *
    * @minimum 0
    */
-  readonly face: number;
+  readonly face?: number;
 
   /**
    * Sides that are pushed otherwise, such as the hollow one of a bowl. The number of a side
