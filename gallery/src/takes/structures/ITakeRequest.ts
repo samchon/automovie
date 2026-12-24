@@ -12,8 +12,6 @@ export interface IComputeTakeRequest {
   composition: IPlaygroundComposition;
   /** Frames a second of its track. */
   fps: number;
-  /** Draw the SDK's failed performance value for authoring inspection. */
-  preview?: boolean;
 }
 
 export interface IVerdictsRequest {

@@ -60,10 +60,11 @@ const BODIES: readonly number[] = [0, 2];
  * 6. Both wrestlers sustain a common clasp and bearings on the table.
  * 7. The pianist depresses a real key. The guitarist keeps the instrument on
  *    the thigh while playing. The writer contacts the paper and held screen.
- * 8. A push far beyond the feet's capture range refuses on the impulse.
+ * 8. A push far beyond the feet's capture range is an error at the impulse,
+ *    beside what can be drawn of the take.
  *
  * The filmed scenarios read the office's first take, every Dinner take and
- * both casts for Fall and Rise and Sneaking In. The probe reads the refusal.
+ * both casts for Fall and Rise and Sneaking In. The probe reads the error.
  */
 export namespace checkEverydayScenes {
   /** The takes supplying the displayed contacts. */
@@ -77,7 +78,7 @@ export namespace checkEverydayScenes {
     { scene: "grappling", takes: BODIES, read: checkGrappling },
   ];
 
-  /** The balance refusal on both body combinations. */
+  /** The push beyond capture on both body combinations. */
   export function probe(): void {
     const fall: IScene = SCENES.find(
       (scene: IScene): boolean => scene.id === "fall-and-rise",
@@ -101,19 +102,20 @@ export namespace checkEverydayScenes {
         wait: 0.2,
         recover: 1,
       };
-      const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+      const pushed: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         composition,
         SCENE_FPS,
       );
       assert(
-        !("track" in refused) &&
-          refused.errors?.some((error): boolean =>
+        !("track" in pushed) &&
+          pushed.take !== null &&
+          pushed.errors?.some((error): boolean =>
             error.domain === "compiler" &&
             error.location?.subject === "dee" &&
             error.location.act === "balanceRecovery" &&
             error.segments?.at(-1) === "impulse",
           ),
-        choice.label + " refuses the push beyond capture",
+        choice.label + " names the push beyond capture and draws the rest",
       );
     }
   }

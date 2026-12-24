@@ -588,6 +588,25 @@ describe("SceneTrack.record", () => {
     assert.equal(packed.errors[0]?.location?.subject, "cart");
     assert.equal(packed.errors[0]?.location?.filmTime, 0.25);
   });
+
+  test("keeps the frames before the one its reader cannot give, and names no fault of its own", () => {
+    for (const last of [0, 2]) {
+      const reads: number[] = [];
+      const { orders, packed, end } = SceneTrack.record(4, (frame) => {
+        reads.push(frame);
+        return frame === last ? null : [[{
+          bone: "frame", position: { x: frame, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        }]];
+      }, { subjects: ["cart"], time: (frame) => frame / 4 }, [], false);
+      assert.deepEqual(reads, last === 0 ? [0] : [0, 1, 2]);
+      assert.deepEqual(orders, last === 0 ? [] : [["frame"]]);
+      assert(!packed.success);
+      assert.deepEqual(packed.errors, []);
+      assert.equal(packed.value?.frames ?? null, last === 0 ? null : 2);
+      assert.equal(end, last === 0 ? 0 : 0.25);
+    }
+  });
 });
 
 describe("SceneTrack.encode", () => {

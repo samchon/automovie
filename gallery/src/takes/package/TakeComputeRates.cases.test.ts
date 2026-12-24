@@ -137,7 +137,7 @@ test("water and spray match at every shared second, and a changed or missing sam
   );
 });
 
-test("unknown body refusal preserves structured findings and skips second-rate preparation work", (): void => {
+test("a cast without one known body has nothing to draw, says why and skips second-rate preparation work", (): void => {
   const broken: IPlaygroundComposition = {
     ...PAIR,
     performers: [{ ...PAIR.performers[0]!, body: "missing-body" }],
@@ -147,11 +147,12 @@ test("unknown body refusal preserves structured findings and skips second-rate p
   try {
     const prepared: TakeCompute.IPrepared = TakeCompute.prepare(broken, undefined, undefined, undefined, undefined, compiler);
     const first = prepared.record(FILM_FPS);
-    assert.ok(!("track" in first), "unknown body refuses the take");
+    assert.ok(!("track" in first), "an unknown body is an error");
+    assert.equal(first.take, null, "the composition has nobody and nothing else to draw");
     assert.ok(first.errors?.some((error) => error.path === "performers.body"));
     tracker.reset();
     const second = prepared.record(SCENE_FPS);
-    assert.deepEqual([tracker.counts.phases, tracker.counts.actions], [{}, 0], "refused preparation is never recomputed");
+    assert.deepEqual([tracker.counts.phases, tracker.counts.actions], [{}, 0], "a failed preparation is never recomputed");
     assert.ok(!("track" in second));
   } finally {
     compiler.close();

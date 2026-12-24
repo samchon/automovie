@@ -71,7 +71,7 @@ describe("playgroundVehicleTrajectory", (): void => {
     assert.equal(carriageRide.success, true, carriageRide.success ? undefined : JSON.stringify(carriageRide.errors));
   });
 
-  test("refuses non-carrier models, rowing inputs on wheeled vehicles, separate joints on quadrupeds, and non-towed tows", (): void => {
+  test("names non-carrier models and non-towed tows, and rides without rowing inputs on wheels or separate joints on quadrupeds", (): void => {
     const straight = { legs: [{ kind: "straight" as const, length: 2 }], cruise: 1, acceleration: 1, deceleration: 1 };
     const bench: IPlaygroundComposition.IObject = {
       subject: "bench",
@@ -98,8 +98,9 @@ describe("playgroundVehicleTrajectory", (): void => {
       joints: { neck: [{ seconds: 0, value: 0 }, { seconds: 1, value: 10 }] },
     };
     const horseRide = playgroundVehicleTrajectory(horseWithJoints, SceneArchetype.model(horseWithJoints));
-    assert.equal(horseRide.success, false);
-    if (!horseRide.success) assert.equal(horseRide.errors[0]?.path, "joints");
+    assert.ok(!horseRide.success && horseRide.value !== null);
+    assert.deepEqual(horseRide.errors.map(({ path }) => path), ["joints"]);
+    assert.ok(Math.abs(horseRide.value.placement(60).position.z - 2) < 1e-3, "the horse covers its route");
 
     const chariot: IPlaygroundComposition.IObject = {
       subject: "chariot",
@@ -109,8 +110,9 @@ describe("playgroundVehicleTrajectory", (): void => {
       trajectory: { ...straight, water: "pond" },
     };
     const rowingOnChariot = playgroundVehicleTrajectory(chariot, SceneArchetype.model(chariot));
-    assert.equal(rowingOnChariot.success, false);
-    if (!rowingOnChariot.success) assert.equal(rowingOnChariot.errors[0]?.path, "trajectory");
+    assert.ok(!rowingOnChariot.success && rowingOnChariot.value !== null);
+    assert.deepEqual(rowingOnChariot.errors.map(({ path }) => path), ["trajectory"]);
+    assert.ok(Math.abs(rowingOnChariot.value.placement(60).position.z - 2) < 1e-3, "the chariot covers its route");
 
     const horseLeader: IPlaygroundComposition.IObject = {
       ...SceneBuild.stock("leader", "saddledHorse", 0, 0),

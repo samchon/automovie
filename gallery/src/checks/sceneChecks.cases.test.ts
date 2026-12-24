@@ -26,8 +26,8 @@ import { sceneChecks } from "./sceneChecks";
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 afterAll((): void => compiler.close());
 
-/** A saved origin-to-wall route remains failed while the author can see the real prefix. */
-test("a saved route previews a moving prefix with its blocking witness", (): void => {
+/** A saved origin-to-wall route remains failed while the author sees the real prefix. */
+test("a saved route draws a moving prefix with its blocking witness", (): void => {
   const { act, person, to } = SceneBuild;
   const mesh = {
     area: {
@@ -48,13 +48,9 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   };
   const composition = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
   assert(composition);
-  const request = { kind: "take", composition, fps: 12 } as const;
-  const strict = TakeCompute.answer(request);
-  assert(strict.kind === "refusal" && strict.value === null);
-
-  const response = TakeCompute.answer({ ...request, preview: true });
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "refusal" && response.value !== null);
-  assert.deepEqual(response.refusal.errors, strict.refusal.errors);
+  assert.deepEqual(response.value.errors, response.refusal.errors);
   const [finding] = response.refusal.errors ?? [];
   assert(finding?.domain === "motion");
   assert.equal(response.refusal.performer, finding.performer);
@@ -83,11 +79,11 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   ), "the blocked destination did not produce an arrival cue");
 });
 
-test("preview sampling retains the admitted prop track after an unrelated model refusal", (): void => {
+test("a prop whose model cannot be built is left out and named, and the others are drawn", (): void => {
   const { act, object, person } = SceneBuild;
   const composition: IPlaygroundComposition = {
     version: 3,
-    seed: "refused-model-preview",
+    seed: "unbuilt-model",
     performers: [person("actor", "m1", 0, 0, 0, [act("stand", { hold: 1 })])],
     mutuals: [],
     objects: [
@@ -95,7 +91,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
       object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
     ],
   };
-  const response = TakeCompute.answer({ kind: "take", composition, fps: 12, preview: true });
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "refusal" && response.value !== null);
   assert.deepEqual(response.value.props, ["chair"]);
   assert.equal(response.value.track.orders.length, 2);
@@ -104,7 +100,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
     error.domain === "archetype" && error.location?.subject === "unknown-seat"));
 
   const alone = TakeCompute.answer({
-    kind: "take", fps: 12, preview: true,
+    kind: "take", fps: 12,
     composition: { ...composition, objects: [composition.objects![0]!] },
   });
   assert(alone.kind === "refusal" && alone.value !== null);

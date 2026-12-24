@@ -5,15 +5,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
-/** Keep exact custody boundaries independently of the packed frame clock. */
+/**
+ * Keep exact custody boundaries independently of the packed frame clock.
+ *
+ * @returns Every span that can be read, with the reason for each that cannot.
+ */
 export function prepareTakeAttachments(
   performance: IAutoMoviePerformanceReader,
   figures: readonly PlaygroundPerformance.IFigure[],
   props: readonly string[],
-): IAutoMovieResult<SceneTrack.IAttachment[], IAutoMovieError, null> {
+): IAutoMovieResult<SceneTrack.IAttachment[], IAutoMovieError> {
   return prepareTakeAttachments.read(performance, figures, props);
 }
 
@@ -23,8 +28,9 @@ export namespace prepareTakeAttachments {
     performance: IAutoMoviePerformanceReader,
     figures: readonly PlaygroundPerformance.IFigure[],
     props: readonly string[],
-  ): IAutoMovieResult<SceneTrack.IAttachment[], IAutoMovieError, null> {
+  ): IAutoMovieResult<SceneTrack.IAttachment[], IAutoMovieError> {
     const out: SceneTrack.IAttachment[] = [];
+    const errors: IAutoMovieError[] = [];
     if (props.length === 0 || performance.custody.length === 0)
       return { success: true, value: out };
     const custodyByProp = new Map<string, IAutoMoviePerformanceReader["custody"][number][]>();
@@ -53,8 +59,7 @@ export namespace prepareTakeAttachments {
         if (bone === null) continue;
         const figure: number | undefined = figureBySubject.get(carrier);
         if (figure === undefined) continue;
-        const bind = figures[figure]!.bones;
-        if (bind === undefined) throw new Error(`Missing polygon bind on ${carrier}`);
+        const bind = figures[figure]!.bones ?? [];
         let boneSlots = boneSlotsByFigure[figure];
         if (boneSlots === undefined) {
           boneSlots = new Map<string, number>();
@@ -65,49 +70,56 @@ export namespace prepareTakeAttachments {
           boneSlotsByFigure[figure] = boneSlots;
         }
         const slot: number | undefined = boneSlots.get(bone);
-        if (slot === undefined) throw new Error(`Missing display bone ${bone} on ${carrier}`);
-        function local(
-          time: number,
-          world: SceneTrack.ITransform,
-        ): IAutoMovieResult<SceneTrack.ITransform, IAutoMovieError, null> {
+        const undrawn = (path: string, time: number): IAutoMovieError => ({
+          ...PlaygroundConstraintRefusal.finding(
+            prop, path, `${carrier}.${bone}`, `The displayed body of ${carrier} has no ${bone} to hold ${prop}.`,
+            "Hold the prop with a bone that the body displays.",
+          ),
+          location: { subject: prop, filmTime: time },
+        });
+        if (slot === undefined) {
+          errors.push(undrawn("custody.bone", start));
+          prior = undefined;
+          continue;
+        }
+        const local = (time: number, world: SceneTrack.ITransform | null): SceneTrack.ITransform | null => {
+          if (world === null) return null;
           // The displayed joint can be offset from the carrier's rig origin.
           // Undo the display reflection and invert the joint in one step.
           const sample = performance.read({ filmSecond: time });
-          if (!sample.success)
-            return { success: false, value: null, errors: sample.errors };
-          const polygon = sample.value.performers.find(({ id }) => id === carrier)?.polygon;
-          const entry = polygon?.[slot!];
-          if (entry === undefined)
-            throw new Error(`Missing polygon placement for ${carrier}.${bone} at ${time}`);
+          if (!sample.success) {
+            errors.push(...sample.errors);
+            return null;
+          }
+          const entry = sample.value.performers.find(({ id }) => id === carrier)?.polygon?.[slot];
+          if (entry === undefined) {
+            errors.push(undrawn("custody.polygon", time));
+            return null;
+          }
           const { position: p, rotation: q } = entry;
           const inverse = { x: q.z, y: q.y, z: q.x, w: q.w };
           return {
-            success: true,
-            value: {
-              position: AutoMovieGeometryQuaternion.rotateVector(
-                inverse,
-                AutoMovieGeometryVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x }),
-              ),
-              rotation: AutoMovieGeometryQuaternion.multiply(inverse, world.rotation),
-            },
+            position: AutoMovieGeometryQuaternion.rotateVector(
+              inverse,
+              AutoMovieGeometryVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x }),
+            ),
+            rotation: AutoMovieGeometryQuaternion.multiply(inverse, world.rotation),
           };
+        };
+        const placed = (time: number): SceneTrack.ITransform | null => {
+          const result = performance.prop(prop, { filmSecond: time });
+          if (!result.success) errors.push(...result.errors);
+          return result.value;
+        };
+        const closed: SceneTrack.ITransform | null = prior?.end === start ? prior.released : placed(start);
+        const released: SceneTrack.ITransform | null = placed(end);
+        const opening: SceneTrack.ITransform | null = local(start, closed);
+        const final: SceneTrack.ITransform | null = moving ? local(end, released) : null;
+        // Without one of its ends the prop follows its own stored frames.
+        if (closed === null || released === null || opening === null || (moving && final === null)) {
+          prior = undefined;
+          continue;
         }
-        let closed: SceneTrack.ITransform;
-        if (prior?.end === start) closed = prior.released;
-        else {
-          const placed = performance.prop(prop, { filmSecond: start });
-          if (!placed.success)
-            return { success: false, value: null, errors: placed.errors };
-          closed = placed.value;
-        }
-        const releasedResult = performance.prop(prop, { filmSecond: end });
-        if (!releasedResult.success)
-          return { success: false, value: null, errors: releasedResult.errors };
-        const released: SceneTrack.ITransform = releasedResult.value;
-        const localStart = local(start, closed);
-        if (!localStart.success) return localStart;
-        const localEnd = moving ? local(end, released) : undefined;
-        if (localEnd !== undefined && !localEnd.success) return localEnd;
         prior = {
           group: figures.length + index,
           figure,
@@ -117,12 +129,12 @@ export namespace prepareTakeAttachments {
           end,
           closed,
           released,
-          local: localStart.value,
-          ...(localEnd === undefined ? {} : { final: localEnd.value }),
+          local: opening,
+          ...(final === null ? {} : { final }),
         };
         out.push(prior);
       }
     }
-    return { success: true, value: out };
+    return errors.length === 0 ? { success: true, value: out } : { success: false, value: out, errors };
   }
 }

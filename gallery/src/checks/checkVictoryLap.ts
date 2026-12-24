@@ -46,7 +46,8 @@ const PLANTED: number = 0.005;
  * 1. Both palms arrive together at no more than the 10-mm site bound.
  * 2. The runner-up begins the thumbs-up after the meeting and its raised hand
  *    stays over two planted feet. The third athlete reaches the firm press.
- * 3. A runner-up moved 1.2 m away refuses the low five.
+ * 3. A runner-up moved 1.2 m away misses the low five, an error beside what
+ *    can be drawn of the lap.
  *
  * Scenarios 1 and 2 read each take, seed and body alike, as its job plays it;
  * the probe plays scenario 3.
@@ -71,9 +72,10 @@ export namespace checkVictoryLap {
       (person: IPlaygroundComposition.IPerformer): boolean =>
         person.subject === "w2",
     )!.x -= 1.2;
-    const refused = PlaygroundPerformance.prepare(impossible);
-    assert(!refused.success);
-    assert(refused.errors.some((error) => error.domain === "compiler" && error.location?.act === "lowFive"));
+    const missed = PlaygroundPerformance.prepare(impossible);
+    assert(!missed.success);
+    assert(missed.value !== null, "both runners are drawn without the hands that miss");
+    assert(missed.errors.some((error) => error.domain === "compiler" && error.location?.act === "lowFive"));
   }
 }
 

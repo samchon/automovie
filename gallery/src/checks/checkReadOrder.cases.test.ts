@@ -183,7 +183,7 @@ describe("entity studies read the same in every order", () => {
   for (const { id, composition } of studies)
     test(id, () => {
       const motion = composition!.entityMotion!;
-      const { record, live } = takeEntityMotion(composition!, motion, TakeCompute.PROP, false);
+      const { record, live } = takeEntityMotion(composition!, motion, TakeCompute.PROP);
       const recorded = record(SCENE_FPS);
       assert(recorded.success, id);
       assert(live.size > 0, `${id} has no live reader`);

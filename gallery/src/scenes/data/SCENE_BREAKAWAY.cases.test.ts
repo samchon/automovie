@@ -75,7 +75,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
 });
 
 /** A bad partition keeps its available intact frame and its original finding. */
-test("unusable fracture sites preserve the intact prop only in preview", (): void => {
+test("unusable fracture sites leave the prop intact and name the fault", (): void => {
   const composition = SCENE_BREAKAWAY.composition!;
   const motion = composition.entityMotion!;
   const [law] = motion.laws;
@@ -84,7 +84,6 @@ test("unusable fracture sites preserve the intact prop only in preview", (): voi
   const response = TakeCompute.answer({
     kind: "take",
     fps: 24,
-    preview: true,
     composition: {
       ...composition,
       entityMotion: {

@@ -195,7 +195,7 @@ describe("PlaygroundObjects", (): void => {
     );
   });
 
-  test("keeps fitted costume refusals and independently admitted pieces", (): void => {
+  test("draws the wearer without a costume piece that cannot be built, and every other piece", (): void => {
     const cuirass: IPlaygroundComposition.IObject = SceneBuild.fitted(
       "cuirass",
       "cuirass",
@@ -218,7 +218,9 @@ describe("PlaygroundObjects", (): void => {
         objects: [{ ...cuirass, params: { mass: 2, thickness: 0.1, pad: 0.02 } }],
       },
     }));
-    assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
+    assert.ok(response.kind === "refusal" && response.value !== null);
+    assert.deepEqual(response.value.figures.map(({ subject }) => subject), ["ser"]);
+    assert.deepEqual(response.value.props, [], "a piece without a model cannot enter the take");
     assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
       ["compiler", "$.draw.fixed.mass"],
       ["compiler", "$.draw.fixed.thickness"],
@@ -230,7 +232,9 @@ describe("PlaygroundObjects", (): void => {
       fps: 24,
       composition: { ...composition, objects: [{ ...cuirass, kind: "retiredCuirass" }] },
     }));
-    assert.ok(unknown.kind === "refusal");
+    assert.ok(unknown.kind === "refusal" && unknown.value !== null);
+    assert.deepEqual(unknown.value.figures.map(({ subject }) => subject), ["ser"]);
+    assert.deepEqual(unknown.value.props, []);
     assert.equal(unknown.refusal.axis, "kind");
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));

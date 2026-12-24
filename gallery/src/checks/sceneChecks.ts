@@ -154,7 +154,7 @@ export namespace sceneChecks {
 
   /** What the checks said of one take. */
   export interface IInspection {
-    /** Every failure, one per line, or null when the take played and every reading held. */
+    /** Every failure, one per line, or null when the take played as declared and every reading held. */
     failure: string | null;
 
     /**
@@ -185,9 +185,9 @@ export namespace sceneChecks {
   }
 
   /**
-   * Judge one played take: why it did not play, or run every check's reading
-   * of it. Each reading runs even when another fails, so the verdict names
-   * every check the take breaks. A human take must also read the same at each
+   * Judge one played take: why it does not play as declared, and every check's
+   * reading of what is drawn. Each reading runs even when another fails, so the
+   * verdict names every check the take breaks. A human take must also read the same at each
    * second whatever was read before it.
    *
    * @param compiler The session that played it, still open.
@@ -200,18 +200,17 @@ export namespace sceneChecks {
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
   ): IInspection {
-    if (result.success === false)
-      return {
-        failure: result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`).join("\n"),
-        readings: [],
-      };
-    const failures: string[] = [];
+    const failures: string[] = result.success
+      ? []
+      : result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`);
     const readings: string[] = [];
+    const { value } = result;
+    if (value === null) return { failure: failures.join("\n"), readings };
     for (const { name, readers } of CHECKS)
       for (const reader of readers)
         if (reader.scene === job.id && reader.takes.includes(job.index))
           try {
-            const { performance, ...played } = result.value;
+            const { performance, ...played } = value;
             if ("readTrack" in reader) {
               if (reader.readTrack({ ...played, compiler }) !== 0) readings.push(name);
               continue;
@@ -226,7 +225,7 @@ export namespace sceneChecks {
     // Every human take is read in three orders, whether or not a named check
     // reads it. An entity study keeps no live reader past its track, so
     // `checkReadOrder.cases.test.ts` reads those studies from their own preparation.
-    const { performance, ...played } = result.value;
+    const { performance, ...played } = value;
     if (performance !== undefined)
       try {
         const order: string | null = checkReadOrder.read({ ...played, performance, compiler });

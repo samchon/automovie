@@ -104,10 +104,20 @@ export namespace PlaygroundPerformance {
           "Pick an installed playground body for this performer.",
         ));
       }
+    const mutuals = composition.mutuals.filter(({ name, cast }) => {
+      const absent = Object.values(cast).filter((subject) => unavailable.has(subject));
+      if (absent.length !== 0)
+        errors.push(PlaygroundConstraintRefusal.finding(
+          absent[0]!, "cast", absent,
+          `${name} is left out because ${absent.join(", ")} has no installed body.`,
+          "Pick an installed playground body for this performer.",
+        ));
+      return absent.length === 0;
+    });
     const result = prepareAtInstants(unavailable.size === 0 ? composition : {
       ...composition,
       performers: composition.performers.filter(({ subject }) => !unavailable.has(subject)),
-      mutuals: composition.mutuals.filter(({ cast }) => Object.values(cast).every((subject) => !unavailable.has(subject))),
+      mutuals,
     }, oceans, observe, polygon, demand, compiler);
     if (errors.length === 0) return result;
     return {
@@ -136,7 +146,8 @@ export namespace PlaygroundPerformance {
     for (;;) {
       const probe = playgroundObjectInstants.held(scene, checked);
       if (probe === null) break;
-      const held = once(probe, oceans, compiler, undefined, true);
+      // The final build samples the same seconds again and reports what it finds.
+      const held = once(probe, oceans, compiler, observe && ((): void => undefined), true);
       if (!held.success && !held.value) return {
         ...held, errors: [...errors, ...held.errors], warnings: [...warnings, ...(held.warnings ?? [])],
       };
@@ -228,7 +239,7 @@ export namespace PlaygroundPerformance {
     ];
     const roots = compiler.replace([...models.values()].map((model) => model.declaration));
     warnings.push(...(roots.warnings ?? []));
-    if (!roots.success) return { success: false, value: null, errors: [...errors, ...roots.errors], warnings };
+    if (!roots.success) errors.push(...roots.errors);
     const people = figures.map(({ subject }) => subject);
     const result = compiler.motion.author.prepare(source, {
       ...(demand ?? {}),

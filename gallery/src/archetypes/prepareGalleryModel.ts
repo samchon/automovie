@@ -101,6 +101,7 @@ export namespace prepareGalleryModel {
         IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
         null
       >;
+      readonly joints?: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
     };
     affordance(id: string): IAutoMovieAffordance;
   }
@@ -108,17 +109,36 @@ export namespace prepareGalleryModel {
   /**
    * Pose named joints in their authored units: one number for a joint with one
    * axis, or every coordinate in the order of the joint's axes.
+   *
+   * @returns The posed model. A failure still shows it: a coordinate past the
+   *   range of its joint stands at the nearest end of it, and a joint that the
+   *   reader does not accept beside the ones before it rests.
    */
   export function pose<Model extends IPoseable>(
     model: Model,
     state: Readonly<Partial<Record<string, number | readonly number[]>>>,
-  ): IAutoMovieResult<Model, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError> {
     const coordinates: Record<string, readonly number[]> = Object.create(null);
     for (const [name, value] of Object.entries(state))
       if (value !== undefined) coordinates[name] = typeof value === "number" ? [value] : value;
-    const result = model.reader.read({ type: "pose", state: coordinates });
-    if (!result.success) return result;
-    return { ...result, value: frame(model, [...result.value.parts], [...result.value.affordances]) };
+    type Pose = Record<string, readonly number[]>;
+    const read = (joints: Pose): ReturnType<IPoseable["reader"]["read"]> =>
+      model.reader.read({ type: "pose", state: joints });
+    const framed = ({ parts, affordances }: Pick<IAutoMovieModelPoseSample, "parts" | "affordances">): Model =>
+      frame(model, [...parts], [...affordances]);
+    const result = read(coordinates);
+    if (result.success) return { ...result, value: framed(result.value) };
+    const accepted: Pose = Object.create(null);
+    for (const [name, value] of Object.entries(coordinates)) {
+      const axes = model.reader.joints?.find(({ id }) => id === name)?.axes;
+      const nearest: readonly number[] = value.map((coordinate, index) => {
+        const range = axes?.[index]?.range;
+        return range ? Math.min(range[1], Math.max(range[0], coordinate)) : coordinate;
+      });
+      if (read({ ...accepted, [name]: nearest }).success) accepted[name] = nearest;
+    }
+    const shown = read(accepted);
+    return { ...result, value: shown.success ? framed(shown.value) : model };
   }
 
   /** Keep the parts and contacts of an articulated frame together. */

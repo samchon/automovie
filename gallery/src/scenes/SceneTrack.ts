@@ -163,22 +163,23 @@ export namespace SceneTrack {
    * of ozz-animation's SamplingJob::Run (744eb9d9, sampling_job.cc).
    *
    * The first pose supplies prop orders after the declared figure orders.
-   * A take includes at least its opening pose. Stop at the first unencodable
-   * frame so the caller never samples past the refused prefix.
+   * Stop at the first frame that cannot be encoded, or for which the reader
+   * returns null, so the caller never samples past the prefix. A reader that
+   * stops reports why itself: the packed prefix then fails with no error.
    */
   export function record(
     count: number,
-    read: (frame: number, seconds: number) => readonly (readonly IPlacement[])[],
+    read: (frame: number, seconds: number) => readonly (readonly IPlacement[])[] | null,
     address: IFilmAddress,
     figures: readonly string[][],
     measure: boolean,
   ): IRecording {
     let previous: number = 0;
     let seconds: number = address.time(0);
-    const first: readonly (readonly IPlacement[])[] = read(0, seconds);
+    const first: readonly (readonly IPlacement[])[] | null = read(0, seconds);
     const orders: string[][] = [
       ...figures,
-      ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
+      ...(first ?? []).slice(figures.length).map((group) => group.map(({ bone }) => bone)),
     ];
     const start: number = measure ? performance.now() : 0;
     let samplingMs: number = 0;
@@ -187,7 +188,7 @@ export namespace SceneTrack {
       const before: number = measure ? performance.now() : 0;
       previous = seconds;
       seconds = address.time(frame);
-      const pose: readonly (readonly IPlacement[])[] = read(frame, seconds);
+      const pose: readonly (readonly IPlacement[])[] | null = read(frame, seconds);
       if (measure) samplingMs += performance.now() - before;
       return pose;
     }, orders, { subjects: address.subjects, time: () => seconds });
@@ -219,7 +220,7 @@ export namespace SceneTrack {
 
   function pack(
     count: number,
-    read: (frame: number) => readonly (readonly IPlacement[])[],
+    read: (frame: number) => readonly (readonly IPlacement[])[] | null,
     orders: readonly (readonly string[])[],
     address?: IFilmAddress,
   ): ReturnType<typeof encode> {
@@ -231,8 +232,11 @@ export namespace SceneTrack {
     let values: Values = new Int16Array(count * stride);
     let wide: boolean = false;
     let k: number = 0;
+    const prefix = (frames: number): IEncoded | null =>
+      frames === 0 ? null : { frames, values: values.slice(0, frames * stride) };
     for (let frame: number = 0; frame < count; ++frame) {
       const groups = read(frame);
+      if (groups === null) return { success: false, value: prefix(frame), errors: [] };
       if (groups.length !== orders.length)
         throw new Error(`Frame ${frame} gives other groups than its order`);
       for (let group: number = 0; group < groups.length; ++group) {
@@ -253,7 +257,7 @@ export namespace SceneTrack {
           if (axis !== undefined)
             return {
               success: false,
-              value: frame === 0 ? null : { frames: frame, values: values.slice(0, frame * stride) },
+              value: prefix(frame),
               errors: [{
                 domain: "constraint", kind: "range", severity: "error",
                 path: `track.frames[${frame}].groups[${group}].${placement.bone}.position.${axis}`,

@@ -74,8 +74,8 @@ test("entity studies stay intact across the playground address", (): void => {
   }
 });
 
-/** The take response carries a positioned SDK refusal. */
-test("a refused stock pose names the placed animal and authored key", (): void => {
+/** The take response carries a positioned SDK finding beside the animal at its placement. */
+test("a stock pose with unordered keys names the placed animal and authored key, and draws it", (): void => {
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");
   const composition = scene?.composition;
   const motion = composition?.entityMotion;
@@ -97,7 +97,8 @@ test("a refused stock pose names the placed animal and authored key", (): void =
       },
     },
   }));
-  assert.ok(response.kind === "refusal");
+  assert.ok(response.kind === "refusal" && response.value !== null);
+  assert.deepEqual(response.value.props, [subject]);
   assert.equal(response.refusal.performer, subject);
   assert.equal(response.refusal.axis, "keys[1].time");
   assert.equal(response.refusal.value, 0);
@@ -136,7 +137,8 @@ test("a malformed road names its car and both authored constraints", (): void =>
       },
     },
   });
-  assert.ok(response.kind === "refusal");
+  assert.ok(response.kind === "refusal" && response.value !== null);
+  assert.ok(response.value.props.includes(law.subject), "the car stays drawn where it is placed");
   assert.equal(response.refusal.performer, law.subject);
   assert.equal(response.refusal.axis, "$input.trajectory.legs");
   assert.deepEqual(
@@ -167,22 +169,20 @@ test("a missing model and subject preserve an independent road take", (): void =
       entityMotion: { ...motion, laws: [law, { ...law, subject: broken }, { ...law, subject: absent }] },
     },
   };
-  const strict = TakeCompute.answer(request);
-  const preview = TakeCompute.answer({ ...request, preview: true });
-  assert(strict.kind === "refusal" && strict.value === null);
-  assert(preview.kind === "refusal" && preview.value !== null);
-  assert.deepEqual(preview.refusal, strict.refusal);
-  assert.deepEqual(preview.refusal.errors?.map(({ path, location }) => [path, location?.subject]), [
+  const response = TakeCompute.answer(request);
+  assert(response.kind === "refusal" && response.value !== null);
+  assert.deepEqual(response.value.errors, response.refusal.errors);
+  assert.deepEqual(response.refusal.errors?.map(({ path, location }) => [path, location?.subject]), [
     ["producer", broken],
     ["entityMotion.laws[2].subject", absent],
   ]);
-  assert.deepEqual(preview.value.props, [car.subject]);
-  assert.deepEqual(SceneTrack.sample(preview.value.track, 1)[0], SceneTrack.sample(original.take.track, 1)[0]);
-  assert.deepEqual(preview.value.timeline, original.take.timeline);
+  assert.deepEqual(response.value.props, [car.subject]);
+  assert.deepEqual(SceneTrack.sample(response.value.track, 1)[0], SceneTrack.sample(original.take.track, 1)[0]);
+  assert.deepEqual(response.value.timeline, original.take.timeline);
 });
 
-/** Authoring still draws the certified first flight leg and reports its stop. */
-test("a refused aircraft course plays its reachable prefix only in preview", (): void => {
+/** The certified first flight leg is drawn, and the finding tells where it stops. */
+test("an aircraft course with a leg out of reach plays its reachable prefix", (): void => {
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
   const law = composition?.entityMotion?.laws[0];
   assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
@@ -211,15 +211,12 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
       },
     },
   };
-  const strict = TakeCompute.answer(request);
-  const preview = TakeCompute.answer({ ...request, preview: true });
-  assert(strict.kind === "refusal" && strict.value === null);
-  assert(preview.kind === "refusal" && preview.value !== null);
-  assert.deepEqual(preview.refusal, strict.refusal);
-  const [finding] = preview.refusal.errors ?? [];
+  const response = TakeCompute.answer(request);
+  assert(response.kind === "refusal" && response.value !== null);
+  const [finding] = response.refusal.errors ?? [];
   assert.equal(finding?.path, "$input.course.legs[1].speed");
   assert.deepEqual(finding?.location?.point, { x: 0, y: 2, z: 8 });
-  const track = preview.value.track;
+  const track = response.value.track;
   assert.equal(SceneTrack.sample(track, 1)[0]![0]!.position.z, 4);
   assert.equal(SceneTrack.sample(track, 2.5)[0]![0]!.position.z, 8);
 });
@@ -251,16 +248,13 @@ test("a position beyond the track's storage range trims the displayed take", ():
       },
     },
   };
-  const strict = TakeCompute.answer(request);
-  const preview = TakeCompute.answer({ ...request, preview: true });
-  assert(strict.kind === "refusal" && strict.value === null);
-  assert(preview.kind === "refusal" && preview.value !== null);
-  assert.deepEqual(preview.refusal, strict.refusal);
-  const [finding] = preview.refusal.errors ?? [];
+  const response = TakeCompute.answer(request);
+  assert(response.kind === "refusal" && response.value !== null);
+  const [finding] = response.refusal.errors ?? [];
   assert.equal(finding?.path, "track.frames[2].groups[0].frame.position.z");
   assert.equal(finding?.location?.subject, law.subject);
   assert.equal(finding?.location?.filmTime, 2 / 12);
-  const { duration, track, timeline } = preview.value;
+  const { duration, track, timeline } = response.value;
   assert.equal(duration, 1 / 12);
   assert.equal(timeline.duration, duration);
   assert.equal(timeline.tracks[0]?.spans[0]?.to, duration);
@@ -285,7 +279,7 @@ test("a recorded wake follows the same path in either prop order", (): void => {
 });
 
 /** Only the ox can walk when the cart has no hitch to follow. */
-test("removing the yoke preserves the ox stride in a preview and refuses the cart", (): void => {
+test("removing the yoke preserves the ox stride and leaves the cart where it stands", (): void => {
   const composition: IPlaygroundComposition | null | undefined =
     SCENES_ENTITY.find(({ id }) => id === "entity-ox-cart")?.composition;
   assert.ok(composition?.objects);
@@ -301,17 +295,14 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
       }),
     },
   };
-  const strict: ITakeResponse = TakeCompute.answer(request);
-  const preview: ITakeResponse = TakeCompute.answer({ ...request, preview: true });
-  assert.ok(strict.kind === "refusal" && strict.value === null);
-  assert.ok(preview.kind === "refusal" && preview.value !== null);
-  assert.deepEqual(preview.refusal, strict.refusal);
-  assert.equal(preview.refusal.errors?.[0]?.path, "move.guide.site");
-  assert.equal(preview.refusal.errors?.[0]?.location?.subject, "cart");
-  assert.deepEqual(preview.value.timeline.tracks.map(({ subject }) => subject), ["ox"]);
-  const { track, props } = preview.value;
+  const response: ITakeResponse = TakeCompute.answer(request);
+  assert.ok(response.kind === "refusal" && response.value !== null);
+  assert.equal(response.refusal.errors?.[0]?.path, "move.guide.site");
+  assert.equal(response.refusal.errors?.[0]?.location?.subject, "cart");
+  assert.deepEqual(response.value.timeline.tracks.map(({ subject }) => subject), ["ox"]);
+  const { track, props } = response.value;
   const start: SceneTrack.IPlacement[][] = SceneTrack.sample(track, 0);
-  const end: SceneTrack.IPlacement[][] = SceneTrack.sample(track, preview.value.duration);
+  const end: SceneTrack.IPlacement[][] = SceneTrack.sample(track, response.value.duration);
   const ox: number = props.indexOf("ox");
   const cart: number = props.indexOf("cart");
   // Catavitello et al. (2018), Table 1. The walk lasts four seconds at 0.71 m/s.

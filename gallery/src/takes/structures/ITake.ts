@@ -61,6 +61,12 @@ export interface ITake {
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
 
+  /**
+   * What the take does not show as its composition declares it, retained
+   * through playback and baking. Absent when it plays as declared.
+   */
+  errors?: readonly IAutoMovieError[];
+
   /** Non-blocking findings retained through playback and baking. */
   warnings?: readonly IAutoMovieError[];
 }

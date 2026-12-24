@@ -33,7 +33,7 @@ export namespace checkEntityMotion {
     takes: takes.map((_: IScene.ITake, index: number): number => index),
     readTrack: ({ composition, compiler }): number => {
       const motion = composition.entityMotion!;
-      const { live, turns } = takeEntityMotion(composition, motion, TakeCompute.PROP, false, undefined, undefined, compiler);
+      const { live, turns } = takeEntityMotion(composition, motion, TakeCompute.PROP, undefined, undefined, compiler);
       const failures: string[] = [];
       let judged: number = 0;
       for (const [channel, read] of live) {
