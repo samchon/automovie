@@ -8,6 +8,8 @@ Trace one real request to its consumer. Count the calls, distinct inputs, used r
 
 ## Judge the change
 
+A result that passes its checks above its consumer's time or memory budget fails. Fix its cost in the same change.
+
 - Run one version with and without a skip, stage or store, require identical results and report for each pair whether the output digests are equal. Judge a new method by the limits and quality checks, not by the old output.
 - Build both versions from one committed revision plus only the files each version changes, never from a working tree that others change.
 - Compare the versions on the same inputs and machine. On a machine that other work loads, run both versions of each case concurrently so they see the same load.

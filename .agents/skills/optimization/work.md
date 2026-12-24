@@ -2,6 +2,8 @@
 
 ## Method
 
+Before designing a solve, a store or a table, read an open-source implementation of the same primitive, where one exists, down to its solver core, primitives and data structures. A keyword search is not research.
+
 Take the first method that gives the required result, and check the conditions it assumes.
 
 1. Skip the result if no output, effect or check uses it.

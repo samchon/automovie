@@ -5,9 +5,7 @@ description: Makes a calculation cheap at unchanged quality.
 
 # Optimization
 
-A result that passes its checks above its consumer's time or memory budget fails. Fix its cost in the same change.
-
-Before designing a solve, a store or a table, read an open-source implementation of the same primitive, where one exists, down to its solver core, primitives and data structures. A keyword search is not research.
+The cost of a calculation at unchanged quality.
 
 | Task | Read |
 | --- | --- |

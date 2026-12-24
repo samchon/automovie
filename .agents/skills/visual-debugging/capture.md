@@ -6,7 +6,7 @@ Restore a broken viewer or capture before other work, and verify it through the 
 
 ## Conditions
 
-Capture the actual consumer at the current revision, and record what reproduces each still.
+Judge appearance from captured stills. Capture the actual consumer at the current revision, and record what reproduces each still.
 
 Judge pose, contacts, form, staging and silhouette in clay, with material detail off under the scene's lights. Judge materials, lighting, shadows and textures in the beauty pass of the delivery renderer.
 

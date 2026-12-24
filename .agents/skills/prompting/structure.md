@@ -36,7 +36,7 @@ Start at the root `AGENTS.md` and follow the `SKILL.md` and task links that matc
 
 ## Portals and resources
 
-When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. Keep the scope, shared rules and task-specific links there, and put each topic in its own document in the skill folder.
+When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. It holds only the scope and the links by task. Put every rule in the page of its topic in the skill folder.
 
 Give each resource one task and a name that describes it. Name a nested portal's skill `<parent>-<folder>`.
 
