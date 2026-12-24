@@ -2,13 +2,11 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
-  IAutoMovieStagedMotion,
   IAutoMovieStagedPlacement,
   IAutoMovieStagedState,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IPlayback } from "./IPlayback";
 import { playMoment } from "./playMoment";
@@ -23,13 +21,8 @@ import { stagedFinding } from "./stagedFinding";
  * so whoever goes on from here starts with the same bits and not with a difference of two frames.
  */
 export function readMotionState(
-  { motion: written, second, side: facing }: AutoMovieKinematicsMotionPlaying.IMoment,
-): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
-  const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check(
-    { motion: written },
-  );
-  if (!checked.success) return checked;
-  const motion: IAutoMovieStagedMotion = checked.value;
+  { motion, second, side: facing }: AutoMovieKinematicsMotionPlaying.IMoment,
+): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> {
   const { start, end } = motion.interval;
   const playback: IPlayback = prepareStagedMotion(
     motion,

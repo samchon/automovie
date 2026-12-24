@@ -50,14 +50,14 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * end from the left. A body outside its existence is `absent`. An array that a
    * reading returns belongs to the caller and is never written again.
    *
-   * The preparation checks that every number points to an existing earlier member
-   * and refuses a motion that does not fit together, such as a damaged file. The
+   * The motion is one that was written here, or that `AutoMovieKinematicsMotionChecking`
+   * has accepted when it came out of a file. Its form is not tested again. The
    * cost of a reading grows with the links, and not with the length of the motion
    * except for one search in the times of each curve.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample> | null> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
     return prepareMotionReader(props);
   }
 
@@ -83,11 +83,11 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * The state names neither the motion nor the second.
    *
    * A second outside the motion gives the state of the nearest end with an error of the
-   * kind `range`. A damaged motion has no state.
+   * kind `range`. The form of the motion is not tested, as in {@link prepare}.
    */
   export function state(
     props: IMoment,
-  ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
+  ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> {
     return readMotionState(props);
   }
 }

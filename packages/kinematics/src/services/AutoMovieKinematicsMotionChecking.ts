@@ -23,8 +23,9 @@ export namespace AutoMovieKinematicsMotionChecking {
    * no test of its own afterwards.
    *
    * It says nothing about what the motion shows. Everything that is wrong is
-   * refused as `damaged` with its place in the motion. Whoever plays, stores or
-   * loads a motion asks here. The cost grows with the size of the motion.
+   * refused as `damaged` with its place in the motion. Whoever takes a motion out
+   * of a file asks here once. One that was written by the engine was tested when it was written.
+   * The cost grows with the size of the motion.
    */
   export function check(
     props: IProps,

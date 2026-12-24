@@ -1,11 +1,9 @@
 import type {
   IAutoMovieCompilerReader,
-  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -16,19 +14,15 @@ import { readStagedMotion } from "./readStagedMotion";
 import { stagedFinding } from "./stagedFinding";
 
 /**
- * Test a motion, prepare it and give a reader of it.
+ * Prepare a motion and give a reader of it.
  *
- * A reading has no way to tell of a fault. So whatever could be wrong is asked here: the form
- * of the motion and the asked numbers. A number of no body is left out.
+ * A reading has no way to tell of a fault, so the asked numbers are tested here. A number of no
+ * body is left out. The form of a motion is tested where it comes out of a file.
  */
 export function prepareMotionReader(
   props: AutoMovieKinematicsMotionPlaying.IProps,
-): IAutoMovieStagingResult<Reader, Reader | null> {
-  const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check(
-    { motion: props.motion },
-  );
-  if (!checked.success) return checked;
-  const { bodies } = checked.value;
+): IAutoMovieStagingResult<Reader, Reader> {
+  const { bodies } = props.motion;
   const errors: StagedFinding[] = [];
   const asked: boolean[] = bodies.map(() => props.bodies === undefined);
   for (const [index, number] of (props.bodies ?? new Int32Array(0)).entries())
@@ -43,7 +37,7 @@ export function prepareMotionReader(
         fix: "Ask for a body that the motion has.",
       }));
 
-  const playback: IPlayback = prepareStagedMotion(checked.value, asked);
+  const playback: IPlayback = prepareStagedMotion(props.motion, asked);
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
   ): IAutoMovieStagedSample =>

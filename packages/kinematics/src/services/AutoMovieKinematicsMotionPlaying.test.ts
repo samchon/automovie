@@ -465,9 +465,4 @@ describe("Playing a motion", (): void => {
     assert.deepEqual(refuseStaged(loosed).map(({ kind, segments }) => [kind, segments[2]]), [["damaged", 3]]);
     assert.deepEqual([loosed.value?.bodies[3]?.held, loosed.value?.bodies[3]?.sample.type], [null, "present"]);
   });
-
-  test("a motion whose numbers point nowhere is refused", (): void => {
-    const motion: IAutoMovieStagedMotion = acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 4));
-    refuseStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: { ...motion, curves: [] } }));
-  });
 });

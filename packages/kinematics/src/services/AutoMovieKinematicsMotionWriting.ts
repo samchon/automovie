@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { draftStagedMotion } from "../internal/staged-motion/draftStagedMotion";
 import { writeStagedMotion } from "../internal/staged-motion/writeStagedMotion";
 
 /** Put everything that was found into the form that is played. */
@@ -76,5 +77,19 @@ export namespace AutoMovieKinematicsMotionWriting {
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
     return writeStagedMotion(props);
+  }
+
+  /**
+   * Write a movement that is read once more while it is solved, and that nobody keeps.
+   *
+   * Its curves, placements, relations and seconds are those of {@link write}. It has no
+   * digest and no groups, its events tell no place and no normal, and neither its form nor its
+   * jumps are tested. The movement that is given out goes through {@link write}, which tells all of
+   * that once.
+   */
+  export function draft(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
+    return draftStagedMotion(props);
   }
 }

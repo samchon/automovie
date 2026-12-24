@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
-import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
@@ -27,18 +26,14 @@ import { followFrames } from "./followFrames";
 import { settleFrame } from "./settleFrame";
 
 /**
- * Test a motion, find what the names in the asked frames mean in it and prepare their
+ * Find what the names in the asked frames mean in a motion and prepare their
  * placing. Frames that are stated alike are resolved once and share their place. One that
  * means nothing in the motion has no place at any second.
  */
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
-): IAutoMovieStagingResult<Reader, Reader | null> {
-  const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check(
-    { motion: props.motion },
-  );
-  if (!checked.success) return checked;
-  const motion: IAutoMovieStagedMotion = checked.value;
+): IAutoMovieStagingResult<Reader, Reader> {
+  const { motion }: { readonly motion: IAutoMovieStagedMotion } = props;
   const report: IReadingReport = openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
   const layouts: Map<number, IRigLayout> = new Map();

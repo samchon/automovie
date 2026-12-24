@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { listStagedGroups } from "../group-timing/listStagedGroups";
 import { answerWith } from "../staged-answers/answerWith";
@@ -23,7 +24,8 @@ import { writeEvents } from "./writeEvents";
  * Put curves, stored states, holders, relations and events into one motion.
  *
  * Each step tells what it finds wrong and hands on what can be played of it, so the next
- * one stands on a sound input and the motion is always written. It is written first without
+ * one stands on a sound input and the motion is always written. Its form is tested here once, so
+ * whoever plays it needs no test. It is written first without
  * its events. The players of that form tell where a relation begins and whether a change of a
  * holder moves a body. What no player can read, such as an attitude without length, is given as
  * it came, with the damage named.
@@ -63,11 +65,12 @@ export function writeStagedMotion(
     };
     return answerWith(value, errors);
   };
-  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  if (!player.value) {
-    if (!player.success) errors.push(...player.errors);
+  const checked = AutoMovieKinematicsMotionChecking.check({ motion });
+  if (!checked.success) {
+    errors.push(...checked.errors);
     return close({ ...motion, events: moments });
   }
+  const { read } = AutoMovieKinematicsMotionPlaying.prepare({ motion }).value;
   const edged: readonly number[] = Array.from(
     new Set(
       moments.flatMap(
@@ -91,7 +94,7 @@ export function writeStagedMotion(
     moments,
     new Map(edged.map((number, index) => [number, leading.turners[index]!])),
   );
-  checkSeams(staging, motion, events, player.value.read, report);
+  checkSeams(staging, motion, events, read, report);
   return close({ ...motion, events });
 }
 

@@ -30,7 +30,7 @@ export function measureFaults(
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { readers, aim } = resolveMeasures(one, schedule.seconds);
   const { stated, tolerance, ...bounds } = aim!;
-  const motion = AutoMovieKinematicsMotionWriting.write({
+  const motion = AutoMovieKinematicsMotionWriting.draft({
     staging,
     schedule,
     pieces,
