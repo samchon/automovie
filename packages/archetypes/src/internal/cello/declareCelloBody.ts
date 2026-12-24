@@ -72,7 +72,6 @@ export function declareCelloBody(
     lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
   });
   const { face, bridgeTop, stringRadius } = body;
-  const bridgeY = sum(endpinLength, body.bridgeY);
   return {
     type: "model",
     location: params.location,
@@ -184,7 +183,10 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "fingerboard",
-          offset: { y: scaled(0.5, neckLength), z: face(scaled(0.5, neckLength)) },
+          offset: {
+            y: sum(bodyLength, scaled(0.5, neckLength)),
+            z: face(scaled(0.5, neckLength)),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: neckWidth,
@@ -196,7 +198,7 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "bridge",
-          offset: { y: bridgeY, z: bridgeTop },
+          offset: { y: body.bridgeY, z: bridgeTop },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: scaled(saddle.wide, stringSpacing),

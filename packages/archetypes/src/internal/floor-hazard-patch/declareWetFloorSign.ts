@@ -20,8 +20,8 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 const YELLOW: string = "#f2c230";
 
 const PANELS = [
-  { name: "front", sign: 0.5, face: "max", turn: 0 },
-  { name: "back", sign: -0.5, face: "min", turn: 180 },
+  { name: "front", side: 1, face: "max", turn: 0 },
+  { name: "back", side: -1, face: "min", turn: 180 },
 ] as const;
 
 /** Two plastic panels leaning together under a cap with a carrying bar. */
@@ -86,18 +86,30 @@ export function declareWetFloorSign(
     ],
     stands: true,
     parts: [
-      ...PANELS.flatMap(({ name, sign }): Node<IAutoMovieModelElement>[] => [
-        {
+      ...PANELS.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
+        // The panel's inner face, from its foot on the floor to where both meet.
+        const foot = {
+          part: null,
+          offset: { z: scaled(0.5 * side, difference(spread, panel)) },
+        } as const;
+        const top = { part: null, offset: { y: upperEdge } } as const;
+        const out = { x: 0, y: 0, z: side };
+        return [{
           id: `panel-${name}`,
           color: YELLOW,
           surface: "plastic",
           shape: {
             type: "strut",
             section: { width, depth: panel },
-            from: { part: null, offset: { z: scaled(sign, spread) } },
+            from: {
+              ...foot,
+              facing: { out, along: { to: top } },
+              reach: { y: scaled(0.5, panel) },
+            },
             to: {
-              part: null,
-              offset: { y: upperEdge, z: scaled(sign, panel) },
+              ...top,
+              facing: { out, along: { to: foot } },
+              reach: { y: scaled(0.5, panel) },
             },
           },
         },
@@ -119,8 +131,8 @@ export function declareWetFloorSign(
               ],
             ],
           },
-        },
-      ]),
+        }];
+      }),
       {
         id: "cap",
         color: YELLOW,

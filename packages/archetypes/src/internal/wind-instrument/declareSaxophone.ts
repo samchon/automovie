@@ -129,6 +129,8 @@ export function declareSaxophone(
           radius: bowRadius,
           tube: scaled(0.5, bodyDiameter),
           arc: { from: 90, to: 270 },
+          // An even count puts one corner at the lowest place, on the floor.
+          segments: 12,
           round: true,
         },
         color: BRASS,

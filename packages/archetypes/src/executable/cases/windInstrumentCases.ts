@@ -255,7 +255,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "windInstrument-trumpet-wide-bell": refusal(
     "trumpet",
-    { bellDiameter: 0.25 },
+    { bellDiameter: 0.35 },
     "tuningSlide",
   ),
   "windInstrument-keys-on-trumpet": refusal(

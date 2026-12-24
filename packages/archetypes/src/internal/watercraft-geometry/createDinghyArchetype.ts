@@ -211,7 +211,7 @@ export function createDinghyArchetype(
         shape: {
           type: "strut",
           radius: 0.003,
-          from: { part: "stem", align: { y: "max" } },
+          from: { part: "stem", align: { y: "max", z: "center" } },
           to: hounds,
         },
         color: DINGHY_SPARS,

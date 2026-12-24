@@ -49,7 +49,12 @@ export function createPruningShears(
   const opening = { dimension: "opening" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const middle = scaled(0.5, handleThickness);
+  // The grips lie on the floor with their thickest place, half of it above and
+  // half below the plane that the two plates share.
+  const middle = scaled(
+    0.5 * Math.max(...form.grip.map(({ size }) => size)),
+    handleThickness,
+  );
   const tangLength = difference(handleLength, gripLength);
   const halfTang = scaled(form.tang, handleWidth);
 
@@ -117,7 +122,7 @@ export function createPruningShears(
           "xy",
           scaled(-1, sum(tangLength, scaled(back, gripLength))),
           scaled(0.5 * size, handleWidth),
-          scaled(size, middle),
+          scaled(0.5 * size, handleThickness),
           scaled(form.gripCut * size, handleThickness),
           { x: scaled(side * out, spread), other: middle },
         ),
@@ -247,7 +252,6 @@ export function createPruningShears(
         },
       },
     ],
-    stands: true,
     physics: { mass, material: "steel" },
   };
 }
