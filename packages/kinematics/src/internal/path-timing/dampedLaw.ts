@@ -5,6 +5,7 @@ import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { forwardPieces } from "./forwardPieces";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 
@@ -26,9 +27,10 @@ const END_TOLERANCE = 1e-12;
  */
 export function dampedLaw(
   { frequency }: IAutoMovieStagingPaceDamped,
-  { from, to, start, end }: ITimingStretch,
+  stretch: ITimingStretch,
   tolerance: number,
 ): IAutoMovieStagingResult<ITimingLaw> {
+  const { from, to, start, end }: ITimingStretch = stretch;
   const pull: number = 2 * Math.PI * frequency;
   const length: number = to - from;
   if (end > 0)
@@ -89,7 +91,7 @@ export function dampedLaw(
       draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> =>
         duration > least
           ? { times: [...times, duration], coefficients: [...coefficients, to, 0, 0, 0] }
-          : { times, coefficients: [...coefficients] },
+          : duration < least ? forwardPieces(stretch, duration) : { times, coefficients: [...coefficients] },
       refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),
     },
   };

@@ -99,7 +99,8 @@ export namespace AutoMovieKinematicsPathTiming {
 
     /**
      * The least seconds that the limits allow, which the solve of the moments
-     * takes as a bound.
+     * takes as a bound. Beside an error that says that no time keeps the limits they
+     * are those of the pace alone, 0 where it can have any.
      */
     readonly least: number;
 
@@ -132,8 +133,8 @@ export namespace AutoMovieKinematicsPathTiming {
   /**
    * Find how the parameter runs over time.
    *
-   * The way itself is never changed. No limit is exceeded at any time between
-   * begin and end, not only at samples. The speed at the begin is the one that
+   * The way itself is never changed. An answer without an error exceeds no limit at any
+   * time between begin and end, not only at samples. The speed at the begin is the one that
    * is there, so a way that starts out of a motion does not jump. At every place
    * in `rests` the speed is 0. Marks are passed with the least squared acceleration,
    * as long as the parameter does not run back. Where it would, its rate is bounded
@@ -148,21 +149,31 @@ export namespace AutoMovieKinematicsPathTiming {
    * end is the duration. A damped pace comes to rest at the end and waits there when
    * it is given more time.
    *
-   * A stated duration or mark that the limits forbid is refused as `missed`, with the
-   * least duration and the limit that forbids it. A speed at the begin from which the
-   * limits cannot be kept is refused too. With a limit of jerk and a speed at both
-   * ends a way may have no course for some durations: it is over before, or it nearly
-   * stops and takes longer. The refusal names the seconds at both sides, and the
-   * caller takes the later ones.
+   * What cannot be had is told by an error, and the timing stands beside it. The stated
+   * duration stays, and so do the seconds of the marks that lie in it, in their order. The
+   * limit gives way, and where that does not help the pace: the way then goes forward at one
+   * even speed between those at its ends. An eased way that has too much time for its speed at
+   * the end gets the greatest one that this time allows. The course never runs back.
    *
-   * A limit of jerk holds between begin and end. It is refused as `conflict` where the
-   * bend of a curve jumps, and beside marks at which the acceleration has to step.
+   * `missed` tells of a duration, a mark or a speed that the limits forbid, with the least
+   * duration and the limit. `undecided` tells of a duration below that of the shortest course
+   * that was found, where no proof forbids a shorter one. With a limit of jerk and a speed at
+   * both ends a way may have no course for some durations: it is over before, or it nearly
+   * stops and takes longer. The error names the seconds at both sides, and a caller that is
+   * free takes the later ones.
+   *
+   * A limit of jerk holds between begin and end. Where the bend of a curve jumps, and beside
+   * marks at which the acceleration has to step, it bounds nothing, which is told as
+   * `conflict`.
+   *
+   * There is no timing, and `value` is `null`, only without any time: when 0 seconds are
+   * stated, or none, and neither a limit nor a speed at an end gives them.
    *
    * `least` is known without a second of any moment. So a path is timed once,
    * before the moments are solved, and is timed again for the duration that it
    * was given. The cost grows with the pieces of the curves.
    */
-  export function time(props: IProps): IAutoMovieStagingResult<ITiming> {
+  export function time(props: IProps): IAutoMovieStagingResult<ITiming, ITiming | null> {
     return timePath(props);
   }
 }

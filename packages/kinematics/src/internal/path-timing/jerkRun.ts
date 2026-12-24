@@ -16,6 +16,7 @@ import { refuseEndSpeed } from "./refuseEndSpeed";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 import { refuseShortWay } from "./refuseShortWay";
+import { refuseStill } from "./refuseStill";
 import { sayLimit } from "./sayLimit";
 import { segmentPieces } from "./segmentPieces";
 
@@ -23,7 +24,7 @@ import { segmentPieces } from "./segmentPieces";
  * The fastest pace under constant limits with a greatest change of acceleration.
  *
  * Between two speeds above 0 some durations may have no course: the one that keeps moving
- * is over before, and the one that nearly stops takes longer. They are refused with the
+ * is over before, and the one that nearly stops takes longer. They are told with the
  * seconds at both sides.
  *
  * @param paint Writes a course as pieces of the way's own parameter.
@@ -40,19 +41,15 @@ export function jerkRun(
   if (fastest === null)
     return refuseShortWay(along, { track: limits.jerkTrack, by: "jerk" }, jerkRamp(start, end, limits).way / (to - from));
   if (fastest.seconds === Infinity)
-    return refusePath({
-      kind: "missed",
-      value: 0,
-      expected: "Limits above 0 for everything that moves",
-      reason: `${sayLimit(along, limits.jerkTrack, "jerk")} and the other limits hold the way where it is.`,
-      fix: "State greater limits, or a way on which this curve stands still.",
-    });
+    return refuseStill(`${sayLimit(along, limits.jerkTrack, "jerk")} and the other limits hold the way where it is.`);
   const dips: IJerkDips | null = Math.min(start, end) > 0 ? jerkDips(limits, stretch) : null;
   const most: number | null = dips === null || dips.until === Infinity || dips.lower !== null ? null : dips.until;
   return {
     success: true,
     value: {
       least: fastest.seconds,
+      proven: fastest.seconds,
+      free: fastest.seconds,
       most,
       tight: { track: limits.jerkTrack, by: "jerk" },
       draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {

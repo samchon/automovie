@@ -56,7 +56,7 @@ export function boundKeys(
           const [start, end] = [before, key].map(({ rate }) => (way === 0 ? 0 : (share * (rate ?? 0)) / way)) as [number, number];
           // A key that leads back is told where the way is laid.
           if (way === 0 || !isBounded || end < 0) continue;
-          const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = passes.timeWay(
+          const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> = passes.timeWay(
             `${unitOf(staging, number)}/${key.moment}/${coordinate}`,
             { along, pace, start: Math.max(0, start), end, duration: null, marks: [], rests: [], tolerance: staging.staging.tolerance.time },
           );

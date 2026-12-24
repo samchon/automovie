@@ -11,6 +11,7 @@ import { clipCell } from "./clipCell";
 import { profilePieces } from "./profilePieces";
 import { profileRun } from "./profileRun";
 import { refusePath } from "./refusePath";
+import { refuseStill } from "./refuseStill";
 import { sweepForward } from "./sweepForward";
 import { timingGrid } from "./timingGrid";
 
@@ -88,15 +89,9 @@ export function sweepRun(
   const slow: ITimingProfile = sweepForward(places, rows, least, most, begin, false);
   const stands: number = fast.squares.findIndex((rate: number, at: number): boolean => at < count && rate + fast.squares[at + 1] === 0);
   if (stands >= 0)
-    return refusePath({
-      kind: "missed",
-      value: places[stands],
-      expected: "Limits above 0 for everything that moves",
-      reason: `At parameter ${Number(places[stands].toPrecision(6))} a limit of 0 holds the way.`,
-      fix: "State a greater limit, or a way on which this curve stands still.",
-    });
+    return refuseStill(`At parameter ${Number(places[stands].toPrecision(6))} a limit of 0 holds the way.`);
   return {
     success: true,
-    value: profileRun(fast, slow, (profile: ITimingProfile) => ({ success: true, value: profilePieces(profile) })),
+    value: profileRun(fast, slow, false, (profile: ITimingProfile) => ({ success: true, value: profilePieces(profile) })),
   };
 }

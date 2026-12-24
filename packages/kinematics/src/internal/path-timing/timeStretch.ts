@@ -11,10 +11,12 @@ import { evenLaw } from "./evenLaw";
 import { fastestRun } from "./fastestRun";
 import { keyedLaw } from "./keyedLaw";
 import { lawRun } from "./lawRun";
+import { movingRun } from "./movingRun";
 import { restRun } from "./restRun";
 
 /**
- * Every duration of one stretch under the stated pace.
+ * Every duration of one stretch under the stated pace, or `null` beside the errors when no
+ * course has that pace and these limits.
  *
  * @param stretch The whole way for a keyed pace, which holds its rests itself.
  * @param last Whether the way ends with it. A stated share belongs to that end alone.
@@ -24,14 +26,20 @@ export function timeStretch(
   tracks: readonly ITimingTrack[],
   stretch: ITimingStretch,
   last: boolean,
-): IAutoMovieStagingResult<ITimingRun> {
+): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> {
   const { along, pace, tolerance }: AutoMovieKinematicsPathTiming.IProps = props;
-  const follow = (law: IAutoMovieStagingResult<ITimingLaw>): IAutoMovieStagingResult<ITimingRun> =>
-    law.success ? lawRun(along, tracks, law.value) : law;
+  const follow = (law: IAutoMovieStagingResult<ITimingLaw, ITimingLaw | null>): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> => {
+    if (law.success) return lawRun(along, tracks, law.value);
+    if (law.value === null) return { ...law, value: null };
+    const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = lawRun(along, tracks, law.value);
+    return { success: false, value: run.value, errors: [...law.errors, ...(run.success ? [] : run.errors)] };
+  };
   switch (pace.type) {
     case "fastest": {
       const run: IAutoMovieStagingResult<ITimingRun> = fastestRun(along, tracks, stretch);
-      return run.success && stretch.start === 0 && stretch.end === 0 ? { success: true, value: restRun(run.value, tracks) } : run;
+      if (!run.success) return run;
+      const rests: boolean = stretch.start === 0 && stretch.end === 0;
+      return { success: true, value: rests ? restRun(run.value, tracks) : movingRun(run.value, tracks, stretch) };
     }
     case "even":
       return follow(evenLaw(pace, stretch));

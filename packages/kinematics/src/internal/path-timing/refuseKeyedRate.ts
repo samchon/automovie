@@ -5,7 +5,7 @@ import type { IKeyedKnot } from "./IKeyedKnot";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { refusePath } from "./refusePath";
 
-/** The refusal of the first stated rate at which a keyed way would run back, or `null`. */
+/** What is told of the first stated rate at which one cubic beside it would run back, or `null`. */
 export function refuseKeyedRate(
   knots: readonly IKeyedKnot[],
 ): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> | null {
@@ -18,7 +18,7 @@ export function refuseKeyedRate(
       kind: "conflict",
       value: rate,
       expected: `A change of the parameter from 0 to ${Number(greatest.toPrecision(6))} per second there`,
-      reason: `At ${Number(second.toPrecision(6))} s and parameter ${Number(at.toPrecision(6))} the way would run back with ${Number(rate.toPrecision(6))} per second, because the marks beside it leave it too much time.`,
+      reason: `At ${Number(second.toPrecision(6))} s and parameter ${Number(at.toPrecision(6))} the way would run back with ${Number(rate.toPrecision(6))} per second, because the marks beside it leave it too much time. It changes its speed in a part of that time.`,
       fix: "State a lower speed there, or other seconds of the marks.",
     });
   }

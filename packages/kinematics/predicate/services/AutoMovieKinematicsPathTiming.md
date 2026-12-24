@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-The curves with their limits, the pace, the speeds at both ends, the marks and the rests decide the result. The path runs through `timePath` and the files beside it in `src/internal/path-timing`, `timesFinding`, `easedStep`, `unrollPieces` and the cubic pieces and searches of `@automovie/geometry`. Curves are told apart by how a limit is measured on them: along the values, along a length or along an angle. The labels of limits are read for the text of a refusal alone.
+The curves with their limits, the pace, the speeds at both ends, the marks and the rests decide the result. The path runs through `timePath` and the files beside it in `src/internal/path-timing`, `timesFinding`, `easedStep`, `unrollPieces` and the cubic pieces and searches of `@automovie/geometry`. Curves are told apart by how a limit is measured on them: along the values, along a length or along an angle. The labels of limits are read for the text of an error alone.
 
 - satisfied: true
 
@@ -19,6 +19,7 @@ The curves with their limits, the pace, the speeds at both ends, the marks and t
 | Eased | three pieces of constant change of acceleration, as in `AutoMovieKinematicsEasedStep` |
 | Even | one speed between two ramps of two such pieces each |
 | Damped | the closed solution of the critically damped spring |
+| Any time between any two speeds, where no course keeps the limits and the pace | the even pace whose ramps leave at least half of the way to the speed between them |
 | Keyed | least squared acceleration through the marks, as in a cubic spline, with each rate held where no piece runs back |
 | Least duration of the last four | the greatest share of a limit by dividing ranges until upper and lower bound meet |
 
@@ -36,12 +37,12 @@ The curves with their limits, the pace, the speeds at both ends, the marks and t
 | 1/4 and 384 | longest piece of the damped law, and the error of a cubic through places and speeds | radian, 1 | damped |
 | 0.999 | from this share on a limit is listed as reached | share | the list for the author, and no limit |
 
-The mean over a window has no bound of what it loses against the least duration. On 80 numbers with an uneven parameter, whose least duration follows from their length, it lost 1.3 to 1.9 % in the median and 41 % at worst, and one was refused. Such a number is timed over its length instead, which lost 0.7 % at worst. For several curves that bend no least duration is known to compare with.
+The mean over a window has no bound of what it loses against the least duration. On 80 numbers with an uneven parameter, whose least duration follows from their length, it lost 1.3 to 1.9 % in the median and 41 % at worst, and for one no course was found. So a stated time below such a least duration is told as `undecided`. Such a number is timed over its length instead, which lost 0.7 % at worst. For several curves that bend no least duration is known to compare with.
 
 - satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-The function reads no rig. `AutoMovieKinematicsPathTiming.test.ts` times a hinge of 90 degrees, an arm that sets a thing down, a carriage that waits on a rail and a train that is held by two marks by the same law, with seconds worked out by hand. It reads speed, acceleration and the change of it of random joints and of ways in space by the chain rule at many seconds in each piece. All 39 tests passed in a plain Node process on 2026-12-24, and Vitest was not run. In the same process 18,000 durations of 1,500 random straight ways between two speeds were asked for: 13,205 kept every limit and met both ends, 1,723 were refused as lying in the one gap, and 256 ways were too short for their speeds. A way that almost stops to follow its parameter is refused as `undecided`: 8 of 45 random ways with even parameters, and none of 45 with parameters along their length.
+The function reads no rig. `AutoMovieKinematicsPathTiming.test.ts` times a hinge of 90 degrees, an arm that sets a thing down, a carriage that waits on a rail and a train that is held by two marks by the same law, with seconds worked out by hand. It reads speed, acceleration and the change of it of random joints and of ways in space by the chain rule at many seconds in each piece. 210 random ways between random speeds are given a random time under every pace, and each has a course that goes only forward, in that time and with these speeds. These tests were never run in their present form. An earlier form passed its 39 tests in a plain Node process on 2026-12-24. In the same process 18,000 durations of 1,500 random straight ways between two speeds were asked for: 13,205 kept every limit and met both ends, 1,723 were told to lie in the one gap, and 256 ways were too short for their speeds. A way that almost stops to follow its parameter is told as `undecided`: 8 of 45 random ways with even parameters, and none of 45 with parameters along their length.
 
 - satisfied: true

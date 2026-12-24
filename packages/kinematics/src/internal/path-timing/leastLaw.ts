@@ -1,13 +1,11 @@
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingReach } from "./ITimingReach";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { scaleSeconds } from "./scaleSeconds";
 
 /** Greatest number of times a duration is doubled. The speed between the ends is then a billionth of the first. */
 const DOUBLINGS = 30;
-
-/** Share by which the least duration may lie above the true one. */
-const DURATION_CLOSENESS = 1e-4;
 
 /**
  * The least duration at which a law keeps all limits, or `null` when none does.

@@ -112,7 +112,7 @@ export function timedWay(
       pace, start: Math.max(0, start), end, duration: seconds, marks: [], rests: [], tolerance: time,
     });
     if (!timed.success)
-      return { ...timed, errors: timed.errors.map((error) => ({ ...error, reason: `${name}, from ${state.second} to ${key.second} s: ${error.reason}` })) };
+      return { ...timed, value: null, errors: timed.errors.map((error) => ({ ...error, reason: `${name}, from ${state.second} to ${key.second} s: ${error.reason}` })) };
     const { progress } = timed.value;
 
     const begin: ICurveKnot = state;

@@ -57,8 +57,8 @@ export function smoothMoving(
       }
       const run: ITimingRun = core.value;
       if (best !== null && run.least + window >= best.run.least + best.window) continue;
-      const course: IAutoMovieStagingResult<ITimingPieces> = run.draw(run.least);
-      if (!course.success) return course;
+      const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(run.least);
+      if (!course.success) return { ...course, value: null };
       const reach: ITimingReach | null = worstReach(averagePieces(course.value, stretch, window), tracks);
       if (reach === null || reach.ratio <= 1 + SPEED_ROUNDING) best = { run, window };
       else if (nearest === null || reach.ratio < nearest.ratio) nearest = reach;

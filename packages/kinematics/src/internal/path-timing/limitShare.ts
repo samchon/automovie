@@ -30,10 +30,12 @@ export function limitShare(
   const place = (second: number): number =>
     Math.min(length, Math.max(0, cubicValue(cubic, 0, second) - begin));
   const { first, second, third }: ITrackRanges = trackRanges(track, part, place(from), place(to));
+  // What stands still keeps a limit of 0.
+  const over = (value: number, limit: number): number => (value === 0 ? 0 : value / limit);
   const rate: IPlainRange = cubicRange(cubic, 0, from, to, 1);
   if (by === "speed") {
     const speed: IPlainRange = multiplyRanges(first, rate);
-    return Math.max(speed.greatest, -speed.least) / track.speed;
+    return over(Math.max(speed.greatest, -speed.least), track.speed);
   }
   const change: IPlainRange = cubicRange(cubic, 0, from, to, 2);
   const square: IPlainRange = {
@@ -49,11 +51,11 @@ export function limitShare(
     ];
     const least: number = parts.reduce((sum: number, one: IPlainRange): number => sum + one.least, 0);
     const greatest: number = parts.reduce((sum: number, one: IPlainRange): number => sum + one.greatest, 0);
-    return Math.max(greatest, -least) / track.jerk;
+    return over(Math.max(greatest, -least), track.jerk);
   }
   const own: IPlainRange = multiplyRanges(first, change);
   const bend: IPlainRange = multiplyRanges(second, square);
   const forward: number = rises ? own.greatest + bend.greatest : -(own.least + bend.least);
   const backward: number = rises ? -(own.least + bend.least) : own.greatest + bend.greatest;
-  return by === "acceleration" ? forward / track.gain : backward / track.braking;
+  return by === "acceleration" ? over(forward, track.gain) : over(backward, track.braking);
 }

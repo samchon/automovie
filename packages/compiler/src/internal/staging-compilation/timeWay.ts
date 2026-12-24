@@ -27,7 +27,7 @@ export function timeWay(props: {
   const { course } = way.course;
   const speedAt = (point: number): IAutoMovieVector3 | undefined =>
     course.type === "points" ? course.points[point]!.velocity : undefined;
-  return props.passes.timeWay(unitOf(props.staging, way.statement), {
+  const answer: ReturnType<IPasses["timeWay"]> = props.passes.timeWay(unitOf(props.staging, way.statement), {
     along: way.along,
     pace: way.path.pace,
     start: slopeOnWay(laid.place, 0, way.course.start.rate),
@@ -43,4 +43,6 @@ export function timeWay(props: {
     rests: Array.from(laid.corners, (at): AutoMovieKinematicsPathTiming.IRest => ({ at, seconds: 0 })),
     tolerance: props.staging.staging.tolerance.time,
   });
+  // A timing beside an error is not taken over here, only what the error says.
+  return answer.success ? answer : { ...answer, value: null };
 }

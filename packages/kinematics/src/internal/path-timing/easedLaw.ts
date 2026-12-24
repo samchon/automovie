@@ -4,10 +4,12 @@ import type { IEasedStep } from "./IEasedStep";
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
+import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { easedPieces } from "./easedPieces";
 import { easedProduct } from "./easedProduct";
 import { easedShare } from "./easedShare";
 import { easedStep } from "./easedStep";
+import { forwardPieces } from "./forwardPieces";
 import { refusePath } from "./refusePath";
 
 /** Greatest speed at the end, times the time over the way, of a movement that only goes forward. */
@@ -18,14 +20,17 @@ const GREATEST_PRODUCT = 3;
  *
  * Speed at the end, time and share fix each other. With a stated share the speed follows
  * from the time, or the time from a stated speed. Without one the share follows from
- * both.
+ * both. In a time that is too long for the speed at the end it gets the greatest one that
+ * this time allows. Where the speed at the begin alone would go past the end, it gives way
+ * sooner.
  *
  * @param pace The pace with its numbers read.
  */
 export function easedLaw(
   pace: IAutoMovieStagingPaceEased,
-  { from, to, start, end }: ITimingStretch,
+  stretch: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingLaw> {
+  const { from, to, start, end }: ITimingStretch = stretch;
   const step: IEasedStep = easedStep(typeof pace.peak === "number" ? pace.peak : 0.5);
   const length: number = to - from;
   const stated: number | null = typeof pace.passes === "number" ? pace.passes : null;
@@ -49,6 +54,7 @@ export function easedLaw(
       scales: start === 0 && end === 0,
       draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
         const way: number = length - (start * duration) / 2;
+        if (way < -SPEED_ROUNDING * length) return forwardPieces(stretch, duration);
         const share: number = stated ?? (end === 0 ? 1 : easedShare(step, Math.min(GREATEST_PRODUCT, (end * duration) / way)));
         return easedPieces(step, from, length, start, share, duration);
       },
