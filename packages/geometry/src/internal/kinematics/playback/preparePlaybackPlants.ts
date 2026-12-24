@@ -2,6 +2,7 @@ import { normalizeQuaternionRow } from "../../quaternion-rows/normalizeQuaternio
 import { conjugateQuaternionRow } from "../../quaternion-rows/conjugateQuaternionRow";
 import { rotateVectorByQuaternionRow } from "../../quaternion-rows/rotateVectorByQuaternionRow";
 import { slerpQuaternionRows } from "../../quaternion-rows/slerpQuaternionRows";
+import { acosBinary64, hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IPlaybackJointSpec } from "./IPlaybackJointSpec";
 
 /** One articulated tree with what holds it in each interval. */
@@ -117,9 +118,9 @@ export function preparePlaybackPlants(
           const joint: boolean = carrier < specs.length;
           const turn: number = joint ? turns[carrier]! : turnOf(carrier, frame);
           const at: number = 6 * i;
-          const lever: number = Math.max(Math.hypot(origins[at]!, origins[at + 1]!, origins[at + 2]!),
-            Math.hypot(origins[at + 3]!, origins[at + 4]!, origins[at + 5]!));
-          const slide: number = Math.hypot(origins[at + 3]! - origins[at]!,
+          const lever: number = Math.max(hypotBinary64(origins[at]!, origins[at + 1]!, origins[at + 2]!),
+            hypotBinary64(origins[at + 3]!, origins[at + 4]!, origins[at + 5]!));
+          const slide: number = hypotBinary64(origins[at + 3]! - origins[at]!,
             origins[at + 4]! - origins[at + 1]!, origins[at + 5]! - origins[at + 2]!);
           held = (joint ? padding[carrier]! : 0) + turn * (turn * lever + 2 * slide) / 8;
         }
@@ -157,10 +158,10 @@ export function preparePlaybackPlants(
       // Half a unit on each of four components turns a unit quaternion by at most
       // twice its share of the stored length.
       const row: number = (frame + end) * width + carrier * entrySize + 3;
-      slack += 2 * Math.hypot(point[0]!, point[1]!, point[2]!) /
-        Math.hypot(values[row]!, values[row + 1]!, values[row + 2]!, values[row + 3]!);
+      slack += 2 * hypotBinary64(point[0]!, point[1]!, point[2]!) /
+        hypotBinary64(values[row]!, values[row + 1]!, values[row + 2]!, values[row + 3]!);
     }
-    return Math.hypot(ends[3]! - ends[0]!, ends[4]! - ends[1]!, ends[5]! - ends[2]!) <= slack;
+    return hypotBinary64(ends[3]! - ends[0]!, ends[4]! - ends[1]!, ends[5]! - ends[2]!) <= slack;
   }
 
   /** Read a packed entry between two frames, on a line and along the shorter arc. */
@@ -183,9 +184,9 @@ export function preparePlaybackPlants(
     const to: number = from + width;
     let dot: number = 0;
     for (let part: number = 0; part < 4; ++part) dot += values[from + part]! * values[to + part]!;
-    const lengths: number = Math.hypot(values[from]!, values[from + 1]!, values[from + 2]!, values[from + 3]!) *
-      Math.hypot(values[to]!, values[to + 1]!, values[to + 2]!, values[to + 3]!);
-    return 2 * Math.acos(Math.min(1, Math.abs(dot) / lengths));
+    const lengths: number = hypotBinary64(values[from]!, values[from + 1]!, values[from + 2]!, values[from + 3]!) *
+      hypotBinary64(values[to]!, values[to + 1]!, values[to + 2]!, values[to + 3]!);
+    return 2 * acosBinary64(Math.min(1, Math.abs(dot) / lengths));
   }
 
   /** Turn the carrier's reading into the space the held joint is stored in. */
