@@ -83,7 +83,6 @@ export type * from "./IAutoMovieModelShapeSkin";
 export type * from "./IAutoMovieModelShapeStone";
 export type * from "./IAutoMovieModelShapeStrap";
 export type * from "./IAutoMovieModelShapeStrut";
-export type * from "./IAutoMovieModelShapeSweep";
 export type * from "./IAutoMovieModelShapeTorus";
 export type * from "./IAutoMovieModelShapeTube";
 export type * from "./IAutoMovieModelSite";

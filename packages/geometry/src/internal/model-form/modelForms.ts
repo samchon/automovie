@@ -70,7 +70,6 @@ export function modelForms({ shape, physical }: {
       case "mesh":
       case "sheet":
       case "revolution":
-      case "sweep":
         return {
           success: true,
           value: [meshForm(shape, physical)],

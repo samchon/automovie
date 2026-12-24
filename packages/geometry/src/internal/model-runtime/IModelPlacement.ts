@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelElement,
-  IAutoMovieSweepSurface,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -15,7 +14,5 @@ export interface IModelPlacement {
   readonly bend?: IBentPart;
   /** The drawing has a morph target for each other shape of the part. */
   readonly formed?: true;
-  /** Exists during placement only. Compiled records contain no surface closures. */
-  surface?: IAutoMovieSweepSurface;
   frame: IAutoMovieTransform;
 }

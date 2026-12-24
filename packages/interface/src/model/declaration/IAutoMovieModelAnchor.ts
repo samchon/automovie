@@ -60,10 +60,10 @@ export interface IAutoMovieModelAnchor {
   >;
 
   /**
-   * A place along a long part: a share of a `sweep`, `bar`, `strut`, `oval` or
-   * line, an edge of an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
-   * distance along a `track` or the `course` of an extrusion. Its frame has `+X` along the part
-   * and `+Y` out of the section.
+   * A place along a long part: a share of a `bar`, `strut`, `oval` or line, an edge of
+   * an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
+   * distance along the `course` of an extrusion. Its frame has `+X` along the part and
+   * `+Y` out of the section.
    */
   station?: IAutoMovieModelAnchor.IStation;
 
@@ -369,7 +369,7 @@ export namespace IAutoMovieModelAnchor {
     angle: number;
   }
 
-  /** A place on a `track` or on the `course` of an extrusion. */
+  /** A place on the `course` of an extrusion. */
   export interface ITravel {
     /**
      * Distance along it from its start, metres.
@@ -383,11 +383,7 @@ export namespace IAutoMovieModelAnchor {
   export interface IShare {
     edge?: never;
     /**
-     * Normalized chord-length coordinate along the spine, as
-     * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the
-     * polygon's length (`compute_params_curve` of NURBS-Python's
-     * `geomdl/fitting.py`). On a straight bar it is the share of the length from
-     * its first anchor to its second.
+     * Share of the part's length from its first end or anchor to its second.
      *
      * @minimum 0
      * @maximum 1

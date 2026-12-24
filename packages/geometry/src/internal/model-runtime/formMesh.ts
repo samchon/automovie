@@ -25,7 +25,7 @@ export function formMesh(form: IModelForm, like: IModelForm): IAutoMovieMesh {
   if (geometry.type === "primitive" && like.geometry.type === "primitive")
     return tessellateToMesh(geometry.shape, like.geometry.shape);
   if (geometry.type !== "mesh" || cell)
-    throw new RangeError("A part changes between shapes with points of their own: a primitive, a solid loft, a sweep, a revolution, a sheet or a mesh");
+    throw new RangeError("A part changes between shapes with points of their own: a primitive, a solid loft, a revolution, a sheet or a mesh");
   return geometry.mesh;
 }
 

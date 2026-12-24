@@ -51,7 +51,6 @@ export function declareTennisNet(
   const hem: number = cord / 2 - band + twine;
   const foot: number = twine / 2;
   const binding: number = cord + twine;
-  const bound: number = binding / 2;
   const postHem = ({
     operator: "+",
     left: { dimension: "post" },
@@ -81,38 +80,17 @@ export function declareTennisNet(
     broad: number,
     from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeTennisNet.Dimension>,
     to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeTennisNet.Dimension>,
-    normal: { x: number; y: number; z: number },
+    across: { x: number; y: number; z: number },
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension> {
-    const half: number = broad / 2;
     return {
       id: part,
       color: "#f7f7f7",
+      drawn: true,
       shape: {
-        type: "sweep",
-        sweep: {
-          spine: {
-            points: [
-              { ...from, z: 0 },
-              { ...to, z: 0 },
-            ],
-            normal,
-          },
-          correspondence: "parameter",
-          stations: [
-            {
-              at: 0,
-              section: {
-                type: "polygon",
-                points: [
-                  { x: -half, y: -bound },
-                  { x: half, y: -bound },
-                  { x: half, y: bound },
-                  { x: -half, y: bound },
-                ],
-              },
-            },
-          ],
-        },
+        type: "strut",
+        section: { width: broad, depth: binding, across },
+        from: { part: null, offset: from },
+        to: { part: null, offset: to },
       },
     };
   }

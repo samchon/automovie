@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { revolveProfile } from "../form-geometry/revolveProfile";
-import { sweepForm } from "../form-geometry/sweepForm";
 import { meshOf } from "../mesh-building/meshOf";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
@@ -19,7 +18,7 @@ import { convexForm } from "./convexForm";
 import { outlinePoints } from "./outlinePoints";
 
 export function meshForm(
-  shape: Extract<IAutoMovieModelShape, { type: "sheet" | "sweep" | "mesh" | "revolution" }>,
+  shape: Extract<IAutoMovieModelShape, { type: "sheet" | "mesh" | "revolution" }>,
   physical: boolean,
 ): IModelForm {
   const budget = { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff };
@@ -40,9 +39,7 @@ export function meshForm(
     }
     mesh = meshOf(p, [...region.value.triangles], uv);
   } else {
-    const surface = shape.type === "sweep"
-      ? sweepForm(shape, budget)
-      : revolveProfile(shape, budget);
+    const surface = revolveProfile(shape, budget);
     if (!surface.success)
       throw new FormFailure("model." + shape.type, surface.errors);
     mesh = surface.value;

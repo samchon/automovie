@@ -43,7 +43,6 @@ import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
-import { sweepStation } from "./sweepStation";
 import { turnToPlane } from "./turnToPlane";
 
 // build123d fce780c8c0 src/build123d/geometry.py (Location, Rotation).
@@ -207,8 +206,7 @@ export function modelAnchor(
     placed &&
     anchor.station.edge === undefined
   ) {
-    frame = placed.element.shape.type === "sweep"
-      ? sweepStation(placed, anchor.station) : barStation(placed, anchor.station);
+    frame = barStation(placed, anchor.station);
   } else if (anchor.touch) {
     frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most,
       tell && name !== null ? (reason) => tell(name, reason) : undefined);

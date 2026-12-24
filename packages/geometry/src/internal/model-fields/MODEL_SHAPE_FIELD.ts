@@ -18,7 +18,6 @@ import { MODEL_PLACE } from "./MODEL_PLACE";
 import { MODEL_POINT_FIELD } from "./MODEL_POINT_FIELD";
 import { MODEL_ROUND_SECTION_FIELD } from "./MODEL_ROUND_SECTION_FIELD";
 import { MODEL_SKIN_FIELD } from "./MODEL_SKIN_FIELD";
-import { MODEL_SWEEP_FIELD } from "./MODEL_SWEEP_FIELD";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
 import { modelPlaneField } from "./modelPlaneField";
@@ -314,14 +313,6 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       segments: MODEL_PLACE.ratio,
       arc: MODEL_ARC_FIELD,
       radii: MODEL_PLACE.fixed,
-    },
-    sweep: {
-      type: MODEL_PLACE.fixed,
-      sweep: MODEL_SWEEP_FIELD,
-      rows: { list: MODEL_PLACE.ratio },
-      columns: MODEL_PLACE.ratio,
-      caps: MODEL_PLACE.fixed,
-      shading: MODEL_PLACE.fixed,
     },
     revolution: {
       type: MODEL_PLACE.fixed,
