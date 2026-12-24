@@ -54,10 +54,10 @@ test("the measures of a person close one skin round the bind", (): void => {
     for (const k of [1, 2]) root[find(indices[i + k]!)] = find(indices[i]!);
   assert.equal(new Set(Array.from(root, (_, i) => find(i))).size, 1);
 
-  // Every part comes to the surface.
+  // Every part comes to the surface but the hollow of the head behind each ear, whose walls the ear covers.
   const shown: Set<number> = new Set();
   for (let i = 0; i < coordinates.length; i += 3) shown.add(coordinates[i]!);
-  assert.deepEqual(owners.filter((_, i) => !shown.has(i)), []);
+  assert.deepEqual(owners.filter((_, i) => !shown.has(i)).sort(), ["auricle.left.hollow", "auricle.right.hollow"]);
   assert.deepEqual(options.eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
 });
 

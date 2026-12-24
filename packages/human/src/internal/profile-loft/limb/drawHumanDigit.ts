@@ -17,7 +17,7 @@ import { smoothHumanShare } from "./smoothHumanShare";
  */
 const POINTS: number = 48;
 const STEP: number = 2.2;
-const DETAIL: number = 2.8;
+const DETAIL: number = 1.4;
 
 /**
  * The skin rises to a bank round the nail and falls from it to the bed under

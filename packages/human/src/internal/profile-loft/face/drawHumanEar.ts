@@ -5,9 +5,10 @@ import { smoothHumanShare } from "../limb/smoothHumanShare";
 import { limitHumanOffset } from "../limitHumanOffset";
 import type { IHumanEar } from "./IHumanEar";
 import { betweenHumanPoints } from "./betweenHumanPoints";
+import { rootHumanEar } from "./rootHumanEar";
 import { roundHumanCourse } from "./roundHumanCourse";
 
-const DETAIL: number = 1.4;
+const DETAIL: number = 0.8;
 /** Points of a sketch round the ear. */
 const POINTS: number = 72;
 /**
@@ -41,8 +42,6 @@ const DEEP: number = 12;
  * Millimetres.
  */
 const RUN: readonly (readonly [share: number, stand: number, root: number])[] = [[0.3, 0.55, 0.35], [0.62, 0.2, 0.8], [0.95, 0.03, 0.45]];
-/** The front of the helix lies before this turn, and the lobule behind it. */
-const FRONT: number = 0.75;
 /** From this corner after the rim on, the section looks at the head. */
 const UNDER: number = 4;
 /** The crus runs into the rim over this height, in millimetres. */
@@ -124,13 +123,12 @@ function trace(ear: IHumanEar, turn: number): AutoMovieVector3Tuple[] {
     return [...at, ear.head(...at) + high * ridge - (i ? DIVE.first : 0)];
   });
   const grown: readonly AutoMovieVector3Tuple[] = [first!, second!, third!, slope!, sunk!, under, [under[0], under[1], low]];
-  // In front the side that looks at the head goes under its skin first, so no gap stays open behind the edge.
   const flat: number = Math.max(BEFORE.least, 1 - BEFORE.ways * FOOT / Math.max(FOOT, V.norm(V.sub(start, [middle[0], middle[1], start[2]]))));
   // The floor has no point in its middle, where all sections meet.
   const bowl: readonly AutoMovieVector3Tuple[] = FLOOR.map((part) =>
     floor(betweenHumanPoints(middle, start, flat * part), middle[2] + (flat * part) ** 2 * (base![2] - middle[2])));
   const course: readonly AutoMovieVector3Tuple[] = [bowl.at(-1)!, foot, rim!, ...free.map((point, k) =>
-    betweenHumanPoints(point, grown[k]!, smoothHumanShare(turn > FRONT ? root : k < UNDER ? 2 * root - 1 : 2 * root)))];
+    betweenHumanPoints(point, grown[k]!, rootHumanEar(turn, root, k < UNDER ? "seen" : "head")))];
   return [
     ...bowl,
     ...roundHumanCourse(course, [FOOT, RIM, FURROW, TUBE * helix, TUBE * helix, TUBE * helix, TUBE * helix, BEHIND]),

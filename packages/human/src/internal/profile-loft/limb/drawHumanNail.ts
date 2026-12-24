@@ -43,7 +43,7 @@ const ALONG: readonly number[] = [-0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0
 const FRONT: readonly number[] = [0.12, 0.35, 0.65];
 /** Points of half a sketch as shares of its half breadth. */
 const ACROSS: readonly number[] = [0.2, 0.4, 0.52, 0.62, 0.71, 0.8, 0.9, 1];
-const DETAIL: number = 1.4;
+const DETAIL: number = 0.7;
 
 /** Draw the plate of a nail. What shows of it is the nail alone; the bank round it belongs to the digit. */
 export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovieGeometryLoftAssembly.ISketch {

@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanEar } from "./IHumanEar";
+import { rootHumanEar } from "./rootHumanEar";
 
 const DETAIL: number = 1.9;
 /** Points of a sketch round the ear. */
@@ -34,7 +35,8 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     const outward: AutoMovieVector3Tuple = V.unit([way[0], way[1], 0]) ?? [1, 0, 0];
     const far = (point: AutoMovieVector3Tuple): number => V.dot(outward, V.sub(point, middle));
     // At the back the shell is thinner than the hollow keeps away, so it runs halfway in it.
-    const root: number = ear.rooted(turn);
+    // Where the auricle grows out of the head it widens, but never before the auricle itself does.
+    const root: number = Math.min(ear.rooted(turn), rootHumanEar(turn, ear.rooted(turn), "head"));
     // On the head the auricle reaches under the skin before its edge, and the hollow stays inside that.
     const cover: number = far(rim) + COVER * Math.max(0, far(edge) - far(rim));
     const wall = (point: AutoMovieVector3Tuple): number => {
