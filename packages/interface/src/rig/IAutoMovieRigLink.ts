@@ -1,3 +1,4 @@
+import type { IAutoMovieRigContents } from "./IAutoMovieRigContents";
 import type { IAutoMovieRigFlow } from "./IAutoMovieRigFlow";
 import type { IAutoMovieRigMass } from "./IAutoMovieRigMass";
 import type { IAutoMovieRigSolid } from "./IAutoMovieRigSolid";
@@ -8,10 +9,14 @@ export interface IAutoMovieRigLink {
   readonly id: string;
 
   /**
-   * Its mass. `null` states that it is unknown, and a solve that weighs the
-   * link assumes one and warns. A link without mass states 0 kilograms.
+   * Its mass, with its contents as they are at rest. `null` states that it is
+   * unknown, and a solve that weighs the link assumes one and warns. A link
+   * without mass states 0 kilograms.
    */
   readonly mass: IAutoMovieRigMass | null;
+
+  /** What its rooms hold while channels fill and empty them. Absent, its mass never changes. */
+  readonly contents?: readonly IAutoMovieRigContents[];
 
   /**
    * Its solids in link axes. An empty list states that the link has no extent,

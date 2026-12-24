@@ -159,5 +159,10 @@ function moveLinks(
     }
     links.push(moving);
   }
-  return { links, freedoms, parted: new Set(parted.keys()) };
+  return {
+    links,
+    freedoms,
+    value: (coordinate) => stateOf(coordinate)[0],
+    parted: new Set(parted.keys()),
+  };
 }

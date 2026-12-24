@@ -7,18 +7,22 @@ import { addFinding } from "./addFinding";
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
 import { checkNumber } from "./checkNumber";
+import { checkRigContents } from "./checkRigContents";
 import { checkRigMass } from "./checkRigMass";
 import { checkRotation } from "./checkRotation";
 import { refuseMaterial } from "./refuseMaterial";
 
-/** Test the masses, the solids and the flow of all links. */
+/** Test the masses, the contents, the solids and the flow of all links. */
 export function checkRigLinks(
   layout: IRigLayout,
   report: IReadingReport,
 ): void {
   const { rig, names, links, places } = layout;
-  rig.links.forEach(({ mass, solids, drawn, flow }, link: number): void => {
+  rig.links.forEach(({ mass, contents, solids, drawn, flow }, link: number): void => {
     if (mass) checkRigMass(report, ["links", link, "mass"], mass);
+    contents?.forEach((room, index: number): void =>
+      checkRigContents(layout, report, ["links", link, "contents", index], room),
+    );
     solids.forEach((solid, index: number): void =>
       checkSolid(solid, link, ["links", link, "solids", index]),
     );

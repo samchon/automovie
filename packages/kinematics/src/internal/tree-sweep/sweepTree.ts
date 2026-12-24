@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ISweptLinks } from "./ISweptLinks";
+import { fillMasses } from "./fillMasses";
 import { sweepFrames } from "./sweepFrames";
 import { sweepMass } from "./sweepMass";
 import { weighLinks } from "./weighLinks";
@@ -19,7 +20,8 @@ const DEGREE: number = 180 / Math.PI;
  * Answer one request of the sweep: the frames and what was wanted beside them.
  *
  * What the pose or the rig does not state is assumed with a warning, so every body has an
- * answer: a speed that is missing is 0, and a mass is that of `weighLinks`.
+ * answer: a speed that is missing is 0, and a mass is that of `weighLinks`. The rooms of the
+ * links are as full as the channels of the pose say.
  */
 export function sweepTree(
   { rig, pose: stated, want, masses: known }: AutoMovieKinematicsTreeSweep.IProps,
@@ -83,7 +85,11 @@ export function sweepTree(
             writeDerivative(rig, swept, link),
           )
         : null,
-      mass: weighed && sweepMass(rig, swept, weighed.masses),
+      mass: weighed && sweepMass(
+        rig,
+        swept,
+        fillMasses(rig, weighed.masses, (coordinate) => pose.values[coordinate]!),
+      ),
     },
     ...(warnings.length > 0 && { warnings }),
   };

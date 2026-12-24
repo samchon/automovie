@@ -11,6 +11,7 @@ export type * from "./IAutoMovieRigComfort";
 export type * from "./IAutoMovieRigComfortRows";
 export type * from "./IAutoMovieRigComfortSquare";
 export type * from "./IAutoMovieRigCondition";
+export type * from "./IAutoMovieRigContents";
 export type * from "./IAutoMovieRigCoordinate";
 export type * from "./IAutoMovieRigCoupling";
 export type * from "./IAutoMovieRigCouplingLatch";

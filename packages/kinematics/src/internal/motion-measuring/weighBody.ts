@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { fillMasses } from "../tree-sweep/fillMasses";
 import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
 import type { IWeighedBody } from "./IWeighedBody";
@@ -37,13 +38,14 @@ export function weighBody(
   const { add, addScaled, cross, scale, subtract } = AutoMovieGeometryVector3;
   const [loose] = rig.rig.loose ?? [];
   if (loose) return `movement of the mass of ${loose.id} of ${id}`;
-  const masses: IAutoMovieRigMass[] = [];
+  const rested: IAutoMovieRigMass[] = [];
   for (const { id: link } of rig.links) {
     const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === link)?.mass ??
       null;
     if (!stated) return `mass of ${link} of ${id}`;
-    masses.push(stated);
+    rested.push(stated);
   }
+  const masses: readonly IAutoMovieRigMass[] = fillMasses(rig, rested, moved.value);
   const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
     shiftMoving(moved.links[link]!, centre),
   );
