@@ -16,7 +16,8 @@ import { reachOf } from "./reachOf";
  *
  * Two points are never farther apart than the way along the matter between them. That way is at
  * most twice the longest one from a single point. Matter that gives way is drawn out by its own
- * weight as well. What hangs on it may draw it out farther, which nobody knows beforehand.
+ * weight and by that of the parts that lie on it. What hangs on it otherwise may draw it out
+ * farther, which nobody knows beforehand.
  *
  * @param gravity Metres per second squared, without its direction.
  */
@@ -57,13 +58,18 @@ export function drawnReach(
     }
   }
   const longest: number = Math.max(0, ...ways);
+  const { carries = [] } = loose;
+  const load: number = carries.reduce((sum, { mass = 0 }) => sum + mass, weight);
   // Matter without any width where it hangs is bounded by nothing.
   const strain: number = stretch === null
     ? 0
     : stretch > 0
-      ? (weight * gravity) / stretch
+      ? (load * gravity) / stretch
       : Infinity;
-  return (longest === 0 ? 0 : 2 * longest * (1 + strain)) + thickness;
+  return (
+    (longest === 0 ? 0 : 2 * longest * (1 + strain)) +
+    Math.max(thickness, ...carries.map(({ reach = 0 }) => 2 * reach))
+  );
 }
 
 /** What of a part of points bounds its reach. */

@@ -126,5 +126,8 @@ describe("Loose things that are run together", (): void => {
     assert.ok(line?.type === "cord");
     const soft = { ...rig, rig: { ...rig.rig, loose: [{ ...line, stretch: 0.2 * 9.80665 * 10 }] } };
     near(drawnReach(passes, soft, 0, 9.80665), 2.22, distance, "one that gives way by a tenth");
+    const carries = [{ part: "pendant", points: [{ index: 2, weight: 1 }], mass: 0.4, reach: 0.03 }];
+    const loaded = { ...rig, rig: { ...rig.rig, loose: [{ ...soft.rig.loose[0]!, carries }] } };
+    near(drawnReach(passes, loaded, 0, 9.80665), 2.66, distance, "one with a pendant of twice its weight, 0.03 m thick to each side");
   });
 });
