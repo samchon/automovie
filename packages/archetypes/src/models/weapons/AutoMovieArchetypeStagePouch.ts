@@ -46,6 +46,7 @@ export namespace AutoMovieArchetypeStagePouch {
     | "location"
     | "id"
     | "color"
+    | "tinColor"
     | "slots"
     | "length"
     | "thickness"

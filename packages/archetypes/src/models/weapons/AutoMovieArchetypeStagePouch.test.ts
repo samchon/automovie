@@ -44,6 +44,16 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
   });
 
+  test("takes its author's color for the leather and for the tins", (): void => {
+    const { parts } = AutoMovieArchetypeStagePouch.create({
+      ...COSTUME_INPUTS.pouch,
+      color: "#010203",
+      tinColor: "#040506",
+    });
+    for (const { id, color } of parts)
+      assert.equal(color, id.startsWith("tin") ? "#040506" : "#010203", id);
+  });
+
   test("honours custom slot count and reports invalid counts or missing flap and mass inputs", (): void => {
     const seven = requireArchetypeFixture(
       compiler.model.compile(

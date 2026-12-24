@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SIEGE_ENGINE_COLORS } from "../../internal/siege-geometry/SIEGE_ENGINE_COLORS";
 import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_KINDS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
@@ -169,6 +170,18 @@ export namespace AutoMovieArchetypeSiegeEngine {
     | "winchRatio"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wood`: the frame, the arm, the axle, the trestle and the windlass's drum.
+   * - `iron`: the box and its pin, the release rod, the crank and the hook.
+   * - `cord`: the slings and the cradle.
+   */
+  export type Colored = "wood" | "iron" | "cord";
+
+  /** The authored colors of an engine whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SIEGE_ENGINE_COLORS;
+
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -194,6 +207,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
     /** How the pouch is joined to the arm; `folded` when absent. */
     sling?: Sling;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `siegeEngine` when absent. */
     id?: string;

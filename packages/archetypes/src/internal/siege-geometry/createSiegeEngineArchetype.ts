@@ -42,6 +42,7 @@ export function createSiegeEngineArchetype(
       hasReverse: boxed || (params.cocked !== undefined && params.cocked > 0),
       location: params.location,
       id: params.id,
+      colors: params.colors,
     },
     withReference<Dimension>(
       {

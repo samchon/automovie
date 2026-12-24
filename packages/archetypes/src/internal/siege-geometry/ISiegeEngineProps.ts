@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMov
 export interface ISiegeEngineProps
   extends Pick<
     AutoMovieArchetypeSiegeEngine.IParams,
-    "kind" | "location" | "id"
+    "kind" | "location" | "id" | "colors"
   > {
   /** Whether a box hangs from the short arm. */
   boxed: boolean;

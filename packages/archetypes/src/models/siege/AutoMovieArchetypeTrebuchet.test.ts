@@ -29,6 +29,18 @@ test("offers the arm, counterweight, pin and winch joints and the pouch and fram
   }
 });
 
+test("takes its author's color for the wood, the iron and the cord", (): void => {
+  const colors = { wood: "#010203", iron: "#040506", cord: "#070809" } as const;
+  const { parts, lines } = AutoMovieArchetypeTrebuchet.create({
+    ...TREBUCHET_INPUTS,
+    colors,
+  });
+  assert.deepEqual(
+    new Set([...parts, ...lines!].map(({ color }) => color)),
+    new Set(Object.values(colors)),
+  );
+});
+
 test("raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(

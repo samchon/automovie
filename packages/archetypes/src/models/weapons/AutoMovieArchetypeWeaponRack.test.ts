@@ -136,6 +136,15 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       assert.ok(!compiler.model.compile(rack(slots)).success, `${slots} slots`);
   });
 
+  test("takes its author's color for the whole rack", (): void => {
+    const { parts } = AutoMovieArchetypeWeaponRack.create({
+      model: "medievalExtreme",
+      ...COSTUME_INPUTS.weaponRack,
+      color: "#010203",
+    });
+    for (const { id, color } of parts) assert.equal(color, "#010203", id);
+  });
+
   test("reports omitted unmeasured dimensions and impossible post or base sizes", (): void => {
     assert.ok(
       !compiler.model.compile(

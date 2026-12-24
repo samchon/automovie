@@ -7,6 +7,7 @@ import type {
 
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BUILD } from "../../internal/costume-fittings/WEAPON_RACK_BUILD";
+import { WEAPON_RACK_COLOR } from "../../internal/costume-fittings/WEAPON_RACK_COLOR";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
@@ -91,7 +92,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = WEAPON_RACK_MODELS;
 
-  /** The recesses that hold the weapons, metres, and the color of the wood. */
+  /** The recesses that hold the weapons, metres, and how many there are. */
   export interface IBuild {
     /** A slot in the base: its size along `X` and `Z` and how deep it is. */
     seat: Readonly<Record<"width" | "depth" | "recess", number>>;
@@ -101,13 +102,13 @@ export namespace AutoMovieArchetypeWeaponRack {
 
     /** The slots along the base where `slots` states no other count. */
     slots: number;
-
-    /** Color of the whole rack, as `#rrggbb`. */
-    color: string;
   }
 
   /** What `build` changes: the makers' six slots, and the rest authored. */
   export const BUILD: Readonly<IBuild> = WEAPON_RACK_BUILD;
+
+  /** The authored color of the wood. */
+  export const COLOR: string = WEAPON_RACK_COLOR;
 
   /** Source location, model selection and authored rack dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -127,6 +128,9 @@ export namespace AutoMovieArchetypeWeaponRack {
 
     /** What the rack is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** Color of the whole rack, as `#rrggbb`; {@link COLOR} when absent. */
+    color?: string;
 
     /** The model's id, unique in a scene; `weaponRack` when absent. */
     id?: string;

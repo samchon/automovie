@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
+import { CARTRIDGE_BOX_TIN_COLOR } from "../../internal/costume-fittings/CARTRIDGE_BOX_TIN_COLOR";
 import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
@@ -415,6 +416,9 @@ export namespace AutoMovieArchetypeHolster {
     /** The inside and back of the box, over {@link BOX_BUILD}. */
     build?: Partial<IBoxBuild>;
 
+    /** Color of the tins, as `#rrggbb`; {@link TIN_COLOR} when absent. */
+    tinColor?: string;
+
     /** Never present: a cartridge box has no ride. */
     model?: never;
 
@@ -459,9 +463,6 @@ export namespace AutoMovieArchetypeHolster {
 
     /** Height of the middle of the shoulder belt's loops, metres. */
     strap: number;
-
-    /** Color of the tins, as `#rrggbb`. */
-    tinColor: string;
   }
 
   /** The upper parts of the tins, which hold the loose cartridges. */
@@ -522,6 +523,9 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The authored color of a blade carrier's metal throat. */
   export const THROAT_COLOR: string = HOLSTER_THROAT_COLOR;
+
+  /** The authored color of a cartridge box's tins. */
+  export const TIN_COLOR: string = CARTRIDGE_BOX_TIN_COLOR;
 
   /** The tins of the 1841 manual in an authored sheet, and authored loops. */
   export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;

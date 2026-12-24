@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ISiegeEngineProps } from "./ISiegeEngineProps";
+import { SIEGE_ENGINE_COLORS } from "./SIEGE_ENGINE_COLORS";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 type Quantity =
@@ -62,9 +63,7 @@ export function declareSiegeEngine(
   const pinLength: Quantity = dim("pinLength");
   const pinDiameter: Quantity = dim("pinDiameter");
   const pinTravel: Quantity = dim("pinTravel");
-  const wood: string = "#6b5a3e";
-  const iron: string = "#5a5a5a";
-  const cord: string = "#645139";
+  const { wood, iron, cord } = { ...SIEGE_ENGINE_COLORS, ...props.colors };
   const butt: Quantity = scaled(0.5, dim("buttDiameter"));
   const radius: Quantity = scaled(0.5, dim("tipDiameter"));
   const shaft: Quantity = scaled(0.5, dim("axleDiameter"));

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SIEGE_ENGINE_COLORS } from "../../internal/siege-geometry/SIEGE_ENGINE_COLORS";
 import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_UNITS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
@@ -61,6 +62,11 @@ export namespace AutoMovieArchetypeTrebuchet {
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     SIEGE_ENGINE_REFERENCE.trebuchet;
+
+  /** The authored colors of a trebuchet whose author states none. */
+  export const COLORS: Readonly<
+    Record<AutoMovieArchetypeSiegeEngine.Colored, string>
+  > = SIEGE_ENGINE_COLORS;
 
   /** The siege engine's parameters without its kind and what pulls it. */
   export type IParams = Omit<
