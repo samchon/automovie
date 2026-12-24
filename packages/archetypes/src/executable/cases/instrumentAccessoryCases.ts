@@ -48,7 +48,7 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-saxophone-strap": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 48, column: 7 },
+        location: { file: FILE, line: 50, column: 7 },
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
       }),
@@ -79,7 +79,7 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-plectrum": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 78, column: 7 },
+        location: { file: FILE, line: 81, column: 7 },
         kind: "plectrum",
         ...REFERENCE.plectrum,
       }),
@@ -100,6 +100,50 @@ export const instrumentAccessoryCases: Readonly<
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" } },
+      },
+    ],
+  },
+  "instrument-accessory-plectrum-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeInstrumentAccessory.create({
+        location: { file: FILE, line: 108, column: 7 },
+        kind: "plectrum",
+        ...REFERENCE.plectrum,
+        length: 0.024,
+        width: 0.016,
+        outline: [
+          { out: 0.12, up: 0.5 },
+          { out: 0.4, up: 0.3 },
+          { out: 0.5, up: 0 },
+          { out: 0.4, up: -0.36 },
+          { out: 0.15, up: -0.5 },
+        ],
+      }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the author's teardrop is as wide as stated at its own widest place",
+        read: { type: "extent", parts: ["plate"], along: "x" },
+        equals: 0.016,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-accessory-saxophone-hook-nearly-shut": {
+    create: () =>
+      AutoMovieArchetypeInstrumentAccessory.create({
+        location: { file: FILE, line: 134, column: 7 },
+        kind: "saxophoneStrap",
+        ...REFERENCE.saxophoneStrap,
+        hookMouth: 30,
+      }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the hook closes on both sides",
+        read: { type: "extent", parts: ["hook"], along: "x" },
+        equals: { read: { type: "dimension", id: "hookRadius" }, times: 2, plus: { read: { type: "dimension", id: "cordDiameter" }, times: 0.5 } },
+        within: 0.0005,
       },
     ],
   },

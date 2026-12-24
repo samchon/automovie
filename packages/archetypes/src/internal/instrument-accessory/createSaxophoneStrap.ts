@@ -11,10 +11,15 @@ type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
 /** Straight edges of the neck loop. */
 const SEGMENTS: number = 32;
 
-/** Part of a circle the hook covers, degrees; the rest is its mouth. */
-const HOOK: number = 270;
+/** Mouth of a hook whose author states none, degrees of its circle; authored. */
+const MOUTH: number = 90;
 
-/** A neck loop with a cord down to an open hook, hanging in the XY plane. */
+/**
+ * A neck loop with a cord down to an open hook, hanging in the XY plane.
+ *
+ * @todo The cord is stiff. The engine has no closed cord that lies round a neck
+ *   and draws straight under a load; one replaces the loop and the lead.
+ */
 export function createSaxophoneStrap(
   params: AutoMovieArchetypeInstrumentAccessory.ISaxophoneStrapParams,
   seed?: number,
@@ -22,7 +27,7 @@ export function createSaxophoneStrap(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, hookMouth = MOUTH, ...fixed } = params;
   const cord = scaled<Dimension>(0.5, { dimension: "cordDiameter" });
   const down = scaled<Dimension>(0.5, { dimension: "neckDrop" });
   const hook = { dimension: "hookRadius" } as const;
@@ -87,7 +92,7 @@ export function createSaxophoneStrap(
           type: "torus",
           radius: hook,
           tube: scaled(0.5, cord),
-          arc: { from: 0, to: HOOK },
+          arc: { from: 0, to: 360 - hookMouth },
           round: true,
         },
         color: "#b9bec4",

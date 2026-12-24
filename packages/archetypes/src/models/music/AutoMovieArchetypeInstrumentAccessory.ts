@@ -115,6 +115,12 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
 
     /** Scene object ID, defaulting to `saxophoneStrap`. */
     id?: string;
+
+    /**
+     * The gap in the hook through which a ring enters, degrees of its circle; an
+     * authored 90 when absent.
+     */
+    hookMouth?: number;
   }
 
   /** Source location, optional scene ID and plectrum measurements. */
@@ -127,6 +133,21 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
 
     /** Scene object ID, defaulting to `plectrum`. */
     id?: string;
+
+    /**
+     * One edge of its outline from the tip to the butt, the other its mirror
+     * image; a rounded triangle when absent.
+     */
+    outline?: readonly IEdgePoint[];
+  }
+
+  /** A point of a plectrum's edge. */
+  export interface IEdgePoint {
+    /** Distance from the middle, of the width; at most 0.5. */
+    out: number;
+
+    /** Place along the plectrum, of its length: 0.5 at the tip, -0.5 at the butt. */
+    up: number;
   }
 
   /** Parameters of any accessory. */

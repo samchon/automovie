@@ -707,7 +707,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 50,
       },
       {
-        name: "the lever lifts 39 degrees (GROHE Eurosmart)",
+        name: "the lever lifts the authored 39 degrees where its author names no lift",
         read: { type: "size", site: "lift", of: "travel" },
         equals: 39,
       },

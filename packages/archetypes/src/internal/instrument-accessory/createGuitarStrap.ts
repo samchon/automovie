@@ -11,7 +11,13 @@ type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
 /** Straight edges of each side of the arch. */
 const SEGMENTS: number = 24;
 
-/** A flat band arched over the shoulder, its two ends hanging level. */
+/**
+ * A flat band arched over the shoulder, its two ends hanging level.
+ *
+ * @todo The band is stiff. The engine has no strap that bends round a shoulder
+ *   and hangs from it by a guitar's two buttons; one replaces the arch, and with
+ *   it `span` and `drop`, by its length.
+ */
 export function createGuitarStrap(
   params: AutoMovieArchetypeInstrumentAccessory.IGuitarStrapParams,
   seed?: number,

@@ -8,10 +8,10 @@ import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
 
 /**
- * Half of the rounded triangle's outline from the tip to the butt: shares of the
- * width out from the middle, and of the length from the middle toward the tip.
+ * Half of a rounded triangle from the tip to the butt, for a plectrum whose
+ * author states no outline; authored.
  */
-const EDGE: readonly Readonly<{ out: number; up: number }>[] = [
+const TRIANGLE: readonly AutoMovieArchetypeInstrumentAccessory.IEdgePoint[] = [
   { out: 0.05, up: 0.5 },
   { out: 0.16, up: 0.42 },
   { out: 0.4, up: 0 },
@@ -20,7 +20,7 @@ const EDGE: readonly Readonly<{ out: number; up: number }>[] = [
   { out: 0.25, up: -0.5 },
 ];
 
-/** A rounded triangle lying flat with its tip toward `+Z`. */
+/** A thin plate lying flat with its tip toward `+Z`, a rounded triangle by default. */
 export function createPlectrum(
   params: AutoMovieArchetypeInstrumentAccessory.IPlectrumParams,
   seed?: number,
@@ -28,12 +28,12 @@ export function createPlectrum(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, outline = TRIANGLE, ...fixed } = params;
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const corner = (side: 1 | -1) =>
-    ({ out, up }: (typeof EDGE)[number]) => ({
+    ({ out, up }: AutoMovieArchetypeInstrumentAccessory.IEdgePoint) => ({
       x: scaled<Dimension>(side * out, width),
       y: scaled<Dimension>(up, length),
     });
@@ -58,8 +58,8 @@ export function createPlectrum(
         shape: {
           type: "extrusion",
           outer: [
-            ...EDGE.map(corner(1)),
-            ...[...EDGE].reverse().map(corner(-1)),
+            ...outline.map(corner(1)),
+            ...[...outline].reverse().map(corner(-1)),
           ],
           depth: thickness,
         },
