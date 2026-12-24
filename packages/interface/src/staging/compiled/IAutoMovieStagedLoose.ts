@@ -54,14 +54,17 @@ export interface IAutoMovieStagedLoose {
 export namespace IAutoMovieStagedLoose {
   /**
    * What the points of a block are made of. A point that a cut makes on a side lies
-   * between two old ones, and one inside a triangle between three. Several points may
-   * come from the same one.
+   * between two old ones, one inside a triangle between three and one inside a tetrahedron
+   * between four. Several points may come from the same one.
+   *
+   * Each point has the same count of origins: four in a block where some point needs four,
+   * else three. The lists over the number of points of the block tell which.
    */
   export interface IOrigins {
-    /** Three numbers of points of the block before, for each point. */
+    /** Three or four numbers of points of the block before, for each point. */
     readonly points: Uint32Array;
 
-    /** The weight of each of them. The three of a point add up to 1. */
+    /** The weight of each of them. Those of a point add up to 1. */
     readonly weights: Float64Array;
   }
 }

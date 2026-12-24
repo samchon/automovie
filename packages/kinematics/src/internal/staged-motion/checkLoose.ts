@@ -5,8 +5,8 @@ import { findBreak } from "./findBreak";
 import { pointsAt } from "./pointsAt";
 
 /**
- * Greatest error of the sum of the three weights of an origin. At this share a point of a
- * part of 1 km lies 1 µm beside its place, and three divisions round by a ten-millionth of it.
+ * Greatest error of the sum of the weights of an origin. At this share a point of a
+ * part of 1 km lies 1 µm beside its place, and a few divisions round by a ten-millionth of it.
  */
 const WEIGHTS: number = 1e-9;
 
@@ -70,18 +70,22 @@ function checkBlock(block: IAutoMovieStagedLoose, matter: IMatter, links: number
     return lost;
   }
   if (from) {
-    if (from.points.length !== 3 * points || from.weights.length !== 3 * points) {
-      const field: "points" | "weights" = from.points.length !== 3 * points ? "points" : "weights";
-      report(["from", field], from[field].length, `${3 * points} numbers, three for each point`);
+    // A point inside a tetrahedron comes from four others, any other one from three at most.
+    const width: number = from.points.length === 4 * points ? 4 : 3;
+    if (from.points.length !== width * points || from.weights.length !== width * points) {
+      const field: "points" | "weights" = from.points.length !== width * points ? "points" : "weights";
+      report(["from", field], from[field].length, field === "points"
+        ? `${3 * points} or ${4 * points} numbers, three or four for each point`
+        : `${width * points} numbers, as many as there are origins`);
       return lost;
     }
     const far: number = before.count === null ? -1 : from.points.findIndex((one) => one >= before.count!);
     if (far >= 0) report(["from", "points", far], from.points[far]!, `The number of one of ${before.count} points before this block`);
-    const wrong: number = Array.from({ length: points }, (_, point) => 3 * point).findIndex((at) => {
-      const own: Float64Array = from.weights.subarray(at, at + 3);
-      return !(own.every((one) => one >= 0 && one <= 1) && Math.abs(own[0]! + own[1]! + own[2]! - 1) <= WEIGHTS);
+    const wrong: number = Array.from({ length: points }, (_, point) => width * point).findIndex((at) => {
+      const own: Float64Array = from.weights.subarray(at, at + width);
+      return !(own.every((one) => one >= 0 && one <= 1) && Math.abs(own.reduce((sum, one) => sum + one, 0) - 1) <= WEIGHTS);
     });
-    if (wrong >= 0) report(["from", "weights", 3 * wrong], from.weights[3 * wrong]!, `Three weights from 0 to 1 whose sum is 1 within ${WEIGHTS}`);
+    if (wrong >= 0) report(["from", "weights", width * wrong], from.weights[width * wrong]!, `${width === 4 ? "Four" : "Three"} weights from 0 to 1 whose sum is 1 within ${WEIGHTS}`);
   } else if (before.count !== null && points !== before.count) {
     report(["points"], points, `${before.count} points, as many as before this block, or their origins`);
     return lost;

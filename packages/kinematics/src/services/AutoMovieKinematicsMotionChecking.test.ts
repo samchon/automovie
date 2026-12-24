@@ -202,6 +202,17 @@ describe("The form of a motion", (): void => {
     assert.deepEqual(origins(points, weights.slice(1)), at(1, "from", "weights"));
     assert.deepEqual(origins([...same(5), 5, 1, 1], weights), at(1, "from", "points", 15));
     for (const weight of [0.6, NaN, -0.5]) assert.deepEqual(origins(points, [...own(5), weight, 0.5, 0]), at(1, "from", "weights", 15));
+
+    // A block may name four origins for each point, as one inside a tetrahedron needs.
+    const four: readonly number[] = Array.from({ length: 5 }, (_, point) => [point, point, point, point]).flat();
+    const whole: readonly number[] = Array.from({ length: 5 }, () => [1, 0, 0, 0]).flat();
+    const inside = (last: readonly number[], shares: readonly number[]): IAutoMovieStagedMotion =>
+      put(first, { ...second, from: { points: Uint32Array.from([...four, ...last]), weights: Float64Array.from([...whole, ...shares]) } }, third, rope);
+    assert.ok(check(inside([0, 1, 2, 3], [0.1, 0.2, 0.3, 0.4])).success);
+    assert.deepEqual(faults(inside([0, 1, 2, 5], [0.1, 0.2, 0.3, 0.4])), at(1, "from", "points", 23));
+    assert.deepEqual(faults(inside([0, 1, 2, 3], [0.1, 0.2, 0.3, 0.5])), at(1, "from", "weights", 20));
+    assert.deepEqual(faults(inside([0, 1, 2, 3], [0.3, 0.3, 0.4])), at(1, "from", "weights"));
+
     // A block that takes the cells of a cut before it can name only points that it has.
     assert.deepEqual(faults(put(first, second, cut(5, 2, 3, same(5), own(5), null), rope)), at(2, "points"));
   });
