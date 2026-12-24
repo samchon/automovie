@@ -61,7 +61,7 @@ export function modelForms({ shape, physical }: {
         if (physical) told.push(familyFinding("model.form", "unsupported", ["type"], shape.type,
           "Wood growth is a drawing and needs an independent collider",
           "Mark the part as drawn and give the model a part that takes its loads."));
-        return drawn([growthForm(shape)]);
+        return drawn([growthForm(shape, tell)]);
       case "oval": return { success: true, value: [ovalForm(shape)] };
       case "stone": return drawn([stoneForm(shape, tell)]);
       case "net": return { success: true, value: [netForm(shape)] };
