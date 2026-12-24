@@ -1,11 +1,7 @@
-import type {
-  IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieSceneCollision,
-} from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
-import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -31,7 +27,6 @@ export interface IPersistentBodyProxy {
   readonly batch: IPersistentCollisionBatch | undefined;
   group: IAutoMovieSceneCollision.IGroup | undefined;
   groupKey: string;
-  owner: ICollisionPartOwner | undefined;
   excludedIndices: Set<number>;
   geometry: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
@@ -46,13 +41,6 @@ export interface IPersistentBodyProxy {
   part: IAutoMovieSceneCollision.IPart;
   surface: ICollisionPartSurface | undefined;
   reason: string | undefined;
-  shapeCollider: IAutoMoviePreparePhysicalGeometry.ICollider | null;
-  rawMinX: number;
-  rawMinY: number;
-  rawMinZ: number;
-  rawMaxX: number;
-  rawMaxY: number;
-  rawMaxZ: number;
   padMinX: number;
   padMinY: number;
   padMinZ: number;

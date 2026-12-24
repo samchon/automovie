@@ -8,7 +8,6 @@ import * as THREE from "three";
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
-import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
@@ -17,6 +16,7 @@ import { isPosedMesh } from "./isPosedMesh";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 import { readPosedCollisionPart } from "./readPosedCollisionPart";
+import { readRigidGeometry } from "./readRigidGeometry";
 
 /**
  * Read one ordinary drawn mesh: an exact box, a static surface or a posed one.
@@ -59,20 +59,14 @@ export function readCollisionMesh(
           posed.surface,
         );
   }
-  let rigid: IRigidGeometry | undefined =
-    readings.readRigid !== undefined
-      ? readings.readRigid(mesh.geometry)
-      : readings.rigid.get(mesh.geometry);
-  if (rigid === undefined)
-    readings.rigid.set(
-      mesh.geometry,
-      (rigid = readRigidDisplayedGeometry(mesh.geometry)),
-    );
   // A rigid mesh's surface is its fixed topology under its world matrix,
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  const { topology, localBox }: IRigidGeometry = rigid;
+  const { topology, localBox }: IRigidGeometry = readRigidGeometry(
+    readings,
+    mesh.geometry,
+  );
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
     localBox === null ? null : placeDisplayedBox(identity.id, localBox, world);
   if (box !== null)

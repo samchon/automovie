@@ -4,6 +4,7 @@ import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import type { IAssemblyBinding } from "./IAssemblyBinding";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { isPlacedUnder } from "./isPlacedUnder";
 
 /** Read bound members if each still identifies the recorded part under this root. */
 export function readBoundAssemblyParts(
@@ -15,12 +16,12 @@ export function readBoundAssemblyParts(
     return undefined;
   for (let i: number = 0; i < record.length; ++i) {
     const { entry, part }: IBoundAssemblyPart = binding.members[i]!;
-    if (entry !== record[i] || entry.uuid !== part.uuid) return undefined;
-    let ancestor: THREE.Object3D | null = part;
-    while (ancestor !== root) {
-      if (ancestor === null) return undefined;
-      ancestor = ancestor.parent;
-    }
+    if (
+      entry !== record[i] ||
+      entry.uuid !== part.uuid ||
+      !isPlacedUnder(part, root)
+    )
+      return undefined;
   }
   return binding.members;
 }

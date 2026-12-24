@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
@@ -7,7 +8,6 @@ import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMot
 import type { IDynamicAabbNode } from "../collision-inspection/IDynamicAabbNode";
 import type { IDynamicAabbTree } from "../collision-inspection/IDynamicAabbTree";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
-import { compareCodeUnits } from "../collision-inspection/compareCodeUnits";
 import { createDynamicAabbTree } from "../collision-inspection/createDynamicAabbTree";
 import { insertDynamicAabbLeaf } from "../collision-inspection/insertDynamicAabbLeaf";
 import { queryDynamicAabbTree } from "../collision-inspection/queryDynamicAabbTree";
@@ -65,7 +65,7 @@ export function findMotionCandidatePairs(
         const other: Omit<ICandidatesSweptItem, "box"> = moving[index]!;
         if (group !== undefined && group === other.group) return;
         if (excluded?.has(other.id) === true) return;
-        const ordered: boolean = compareCodeUnits(id, other.id) < 0;
+        const ordered: boolean = AutoMovieGeometryText.compareCodeUnits(id, other.id) < 0;
         const left: string = ordered ? id : other.id;
         const right: string = ordered ? other.id : id;
         const groupPartners: string[] | undefined = partners.get(left);
@@ -105,8 +105,8 @@ export function findMotionCandidatePairs(
 
   // Sort each distinct first path once, then only its own partners.
   const pairs: (readonly [string, string])[] = [];
-  for (const left of [...partners.keys()].sort(compareCodeUnits))
-    for (const right of partners.get(left)!.sort(compareCodeUnits))
+  for (const left of [...partners.keys()].sort(AutoMovieGeometryText.compareCodeUnits))
+    for (const right of partners.get(left)!.sort(AutoMovieGeometryText.compareCodeUnits))
       pairs.push([left, right]);
   return pairs;
 }

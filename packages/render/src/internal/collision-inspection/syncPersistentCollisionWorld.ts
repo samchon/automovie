@@ -14,8 +14,11 @@ import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
-import { compareCodeUnits } from "./compareCodeUnits";
+import { areProxyBoxesOverlapping } from "./areProxyBoxesOverlapping";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
+import { isSameRigidMotion } from "./isSameRigidMotion";
+import { listProxyCoverage } from "./listProxyCoverage";
+import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
@@ -28,8 +31,6 @@ import { sameMatrix16 } from "./sameMatrix16";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 
 const STAGE_FIXED: number = 2;
-/** Exact binary64 value of `2^-20`. */
-const ASSEMBLY_TOLERANCE: number = 1 / 1_048_576;
 
 /**
  * Incrementally synchronize a persistent collision world with the currently
@@ -164,7 +165,7 @@ export function syncPersistentCollisionWorld(
     previousBounds[4] = p.padMaxY;
     previousBounds[5] = p.padMaxZ;
     if (read !== undefined) placeCollectedProxy(p, read);
-    else placePersistentProxyGeometry(p, readings, unread);
+    else placePersistentProxyGeometry(p, readings);
     if (wasBounded !== p.bounded) boundedChanged = true;
 
     if (p.bounded) {
@@ -190,23 +191,7 @@ export function syncPersistentCollisionWorld(
     dirtyProxies.push(i);
   }
 
-  if (boundedChanged) {
-    const unbounded: string[] = [];
-    const proxyList: string[] = [];
-    for (let i: number = 0; i < proxies.length; ++i) {
-      const p: IPersistentBodyProxy = proxies[i]!;
-      if (!p.bounded) unbounded.push(p.id);
-      if (
-        p.part.geometry?.kind === "shape" &&
-        p.part.geometry.basis === "proxy"
-      )
-        proxyList.push(p.id);
-    }
-    unbounded.sort(compareCodeUnits);
-    proxyList.sort(compareCodeUnits);
-    world.unboundedParts = unbounded;
-    world.proxyParts = proxyList;
-  }
+  if (boundedChanged) Object.assign(world, listProxyCoverage(proxies));
 
   // 4. Revalidate existing pairs touching any dirty proxy (prune separated,
   // mark surviving overlaps dirty). Static-vs-static pairs are untouched.
@@ -216,16 +201,7 @@ export function syncPersistentCollisionWorld(
     for (const pair of p.pairs.values()) {
       const a: IPersistentBodyProxy = pair.first;
       const b: IPersistentBodyProxy = pair.second;
-      if (
-        !a.bounded ||
-        !b.bounded ||
-        a.padMaxX < b.padMinX ||
-        b.padMaxX < a.padMinX ||
-        a.padMaxY < b.padMinY ||
-        b.padMaxY < a.padMinY ||
-        a.padMaxZ < b.padMinZ ||
-        b.padMaxZ < a.padMinZ
-      ) {
+      if (!a.bounded || !b.bounded || !areProxyBoxesOverlapping(a, b)) {
         pairCache.delete(pair.key);
         a.pairs.delete(b.index);
         b.pairs.delete(a.index);
@@ -248,40 +224,7 @@ export function syncPersistentCollisionWorld(
     if (otherIdx === p.index || p.pairs.has(otherIdx)) return;
     const other: IPersistentBodyProxy = proxies[otherIdx]!;
     if (!other.bounded) return;
-    if (p.groupKey !== "" && p.groupKey === other.groupKey) return;
-    if (p.excludedIndices.has(otherIdx)) return;
-    if (
-      p.padMaxX < other.padMinX ||
-      other.padMaxX < p.padMinX ||
-      p.padMaxY < other.padMinY ||
-      other.padMaxY < p.padMinY ||
-      p.padMaxZ < other.padMinZ ||
-      other.padMaxZ < p.padMinZ
-    )
-      return;
-    const ordered: boolean = compareCodeUnits(p.id, other.id) < 0;
-    const first: IPersistentBodyProxy = ordered ? p : other;
-    const second: IPersistentBodyProxy = ordered ? other : p;
-    const key: string = `${first.id}\u0000${second.id}`;
-    const entry: IPersistentBroadphasePair = {
-      key,
-      first,
-      second,
-      dirty: true,
-      hit: null,
-      unavailable: false,
-      outcome: null,
-      give: 0,
-      topologyA: null,
-      topologyB: null,
-      relElements: null,
-      metricA: new Float64Array(6),
-      certifiedGap: 0,
-    };
-    pairCache.set(key, entry);
-    first.pairs.set(second.index, entry);
-    second.pairs.set(first.index, entry);
-    dirtyPairs.add(entry);
+    pairCollisionProxies(world, p, other);
   }
 
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
@@ -358,7 +301,6 @@ function sameAssemblyMatrices(
   const asmCur: THREE.Matrix4 = scratch.cur;
   const asmFirst: THREE.Matrix4 = scratch.first;
   const asmMotion: THREE.Matrix4 = scratch.motion;
-  const first: readonly number[] = asmFirst.elements;
   for (let i: number = 0; i < entry.bound.length; ++i) {
     const member: IBoundAssemblyPart = entry.bound[i]!;
     asmCur.multiplyMatrices(asmInv, member.part.matrixWorld);
@@ -366,16 +308,7 @@ function sameAssemblyMatrices(
       asmFirst.multiplyMatrices(asmCur, member.inverseBuilt);
     } else {
       asmMotion.multiplyMatrices(asmCur, member.inverseBuilt);
-      const moved: readonly number[] = asmMotion.elements;
-      for (let j: number = 0; j < 16; ++j) {
-        const a: number = first[j]!;
-        const b: number = moved[j]!;
-        if (
-          Math.abs(a - b) >
-          ASSEMBLY_TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b))
-        )
-          return false;
-      }
+      if (!isSameRigidMotion(asmFirst.elements, asmMotion.elements)) return false;
     }
   }
   entry.rootElements.set(entry.root.matrixWorld.elements);

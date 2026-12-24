@@ -4,6 +4,7 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { IAssemblyGroup } from "./IAssemblyGroup";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { isSameRigidMotion } from "./isSameRigidMotion";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { recordedPartsByUuid } from "./recordedPartsByUuid";
 
@@ -43,12 +44,7 @@ export function readCollisionAssemblyGroups(
     );
     const moved: readonly number[] = motion.elements;
     let group: IAssemblyGroup | undefined = groups.find(
-      (g: IAssemblyGroup): boolean =>
-        g.motion.every(
-          (value: number, index: number): boolean =>
-            Math.abs(value - moved[index]!) <=
-            2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[index]!)),
-        ),
+      (g: IAssemblyGroup): boolean => isSameRigidMotion(g.motion, moved),
     );
     if (group === undefined)
       groups.push((group = { motion: [...moved], parts: new Set() }));

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
@@ -62,8 +63,8 @@ export function compareCaptureInspection(
         if (!Object.hasOwn(inputs, key)) unknown.push(key);
       if (unknown.length !== 0 || names.length === 0) partial = true;
       if (changed.length !== 0 || unknown.length !== 0 || names.length === 0) {
-        changed.sort(order);
-        unknown.sort(order);
+        changed.sort(AutoMovieGeometryText.compareCodeUnits);
+        unknown.sort(AutoMovieGeometryText.compareCodeUnits);
         parts.push({ path, missing: null, changed, unknown });
       }
     }
@@ -74,15 +75,12 @@ export function compareCaptureInspection(
         a: IAutoMovieCaptureComparison.IChange,
         b: IAutoMovieCaptureComparison.IChange,
       ): number =>
-        order(a.path, b.path),
+        AutoMovieGeometryText.compareCodeUnits(a.path, b.path),
     );
     if (partial || earlier.size !== 0) return "partial";
     return parts.length === 0 && left.pose === right.pose
       ? "unchanged"
       : "changed";
-  }
-  function order(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
   }
   return {
     pixels: pixels(),

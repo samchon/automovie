@@ -6,21 +6,17 @@ import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
+import { UNBOUNDED_COLLISION_BUDGET } from "./UNBOUNDED_COLLISION_BUDGET";
 import { collisionGroupKey } from "./collisionGroupKey";
 import { explainUnreadInstances } from "./explainUnreadInstances";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
 import { readCollisionCapsules } from "./readCollisionCapsules";
 import { readCollisionInstances } from "./readCollisionInstances";
-
-const UNBOUNDED_BUDGET: ICollectCollisionPartsBudget = {
-  posedVertices: null,
-};
 
 /**
  * Read again the parts of a batch that may have moved.
@@ -109,10 +105,10 @@ export function syncCollisionBatch(
       known = false;
   }
   if (capsules !== undefined)
-    readCollisionCapsules(mesh, batch.path, capsules, UNBOUNDED_BUDGET, add);
+    readCollisionCapsules(mesh, batch.path, capsules, UNBOUNDED_COLLISION_BUDGET, add);
   else
     readCollisionInstances(
-      instanced!, batch.path, UNBOUNDED_BUDGET, add, readings,
+      instanced!, batch.path, UNBOUNDED_COLLISION_BUDGET, add, readings,
       whole ? undefined : (index: number): boolean => moved!.has(index),
       batch.placements,
     );

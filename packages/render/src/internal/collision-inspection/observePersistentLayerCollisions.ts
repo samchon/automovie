@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
@@ -27,7 +28,6 @@ import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import { compareCodeUnits } from "./compareCodeUnits";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { inspectPlacement } from "./inspectPlacement";
@@ -183,7 +183,7 @@ function readPersistentLayerCollisions(
     };
     pair.outcome = resolveCollisionHit({
       hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
-      give: readGive(pair.first, pair.second), budget,
+      give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
   }
   const scratchInv: THREE.Matrix4 = new THREE.Matrix4();
@@ -209,7 +209,7 @@ function readPersistentLayerCollisions(
       first.part.geometry;
     const secondGeom: IAutoMovieSceneCollision.IPart["geometry"] =
       second.part.geometry;
-    const give: number = readGive(first, second);
+    const give: number = readCollisionAllowance(collected, first.id, second.id);
     const allowance: number | null = depths.get(first.id)?.get(second.id) ??
       null;
 
@@ -436,8 +436,8 @@ function readPersistentLayerCollisions(
     b: IPersistentBroadphasePair,
   ): number {
     return (
-      compareCodeUnits(a.first.id, b.first.id) ||
-      compareCodeUnits(a.second.id, b.second.id)
+      AutoMovieGeometryText.compareCodeUnits(a.first.id, b.first.id) ||
+      AutoMovieGeometryText.compareCodeUnits(a.second.id, b.second.id)
     );
   }
   unavailablePairs.sort(sortPairs);
@@ -584,14 +584,6 @@ function countUnposedVertices(
     if (proxy.isPosed && !posed.has(proxy))
       count += proxy.surface?.vertices ?? 0;
   return count;
-}
-
-function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
-  return a.owner !== undefined &&
-    b.owner !== undefined &&
-    a.owner.body === b.owner.body
-    ? Math.min(a.owner.give, b.owner.give)
-    : 0;
 }
 
 /** Write the dot products of a transform's columns: xx, yy, zz, xy, xz, yz. */

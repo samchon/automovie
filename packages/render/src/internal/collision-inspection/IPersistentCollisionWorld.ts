@@ -30,7 +30,6 @@ export interface IPersistentCollisionWorld {
   readonly readings: ICollisionGeometryReadings;
   readonly nodes: readonly IPersistentSceneNode[];
   readonly proxies: readonly IPersistentBodyProxy[];
-  readonly proxyById: ReadonlyMap<string, IPersistentBodyProxy>;
   /** Meshes of many parts, each with the parts it gives. */
   readonly batches: readonly IPersistentCollisionBatch[];
   readonly assemblies: readonly IPersistentAssemblyEntry[];

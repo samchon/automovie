@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -23,8 +24,9 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { collisionGroupKey } from "./collisionGroupKey";
-import { compareCodeUnits } from "./compareCodeUnits";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
+import { listProxyCoverage } from "./listProxyCoverage";
+import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
@@ -207,11 +209,8 @@ export function createPersistentCollisionWorld(
   const dynamicTree: IDynamicAabbTree = createDynamicAabbTree();
   const fixedTree: IDynamicAabbTree = createDynamicAabbTree();
   const proxies: IPersistentBodyProxy[] = [];
-  const proxyById: Map<string, IPersistentBodyProxy> = new Map();
   const proxyByMesh: Map<THREE.Object3D, IPersistentBodyProxy> = new Map();
 
-  const unboundedParts: string[] = [];
-  const proxyParts: string[] = [];
   const internalGroupMap: Map<string, IAutoMovieSceneCollision.IGroup> =
     new Map();
 
@@ -235,7 +234,6 @@ export function createPersistentCollisionWorld(
       batch,
       group,
       groupKey: gKey,
-      owner: undefined,
       excludedIndices: new Set(),
       geometry: mesh.geometry,
       material: mesh.material,
@@ -245,13 +243,6 @@ export function createPersistentCollisionWorld(
       part: { id, geometry: null },
       surface: undefined,
       reason: undefined,
-      shapeCollider: null,
-      rawMinX: 0,
-      rawMinY: 0,
-      rawMinZ: 0,
-      rawMaxX: 0,
-      rawMaxY: 0,
-      rawMaxZ: 0,
       padMinX: 0,
       padMinY: 0,
       padMinZ: 0,
@@ -265,7 +256,6 @@ export function createPersistentCollisionWorld(
       pairs: new Map(),
     };
     proxies.push(proxy);
-    proxyById.set(id, proxy);
     return proxy;
   }
   for (const entry of meshEntries) {
@@ -305,14 +295,6 @@ export function createPersistentCollisionWorld(
     batches.push(batch);
     batchPaths.set(entry.mesh, entry.path);
   }
-  for (const proxy of proxies) {
-    if (!proxy.bounded) unboundedParts.push(proxy.id);
-    if (
-      proxy.part.geometry?.kind === "shape" &&
-      proxy.part.geometry.basis === "proxy"
-    )
-      proxyParts.push(proxy.id);
-  }
 
   const exclusions: Map<string, Set<string>> = new Map();
   const owners: Map<string, ICollisionPartOwner> = new Map();
@@ -336,7 +318,6 @@ export function createPersistentCollisionWorld(
       const id: string | undefined = proxy?.id ?? batchPaths.get(part);
       if (id === undefined) continue;
       const owner: ICollisionPartOwner = { body, give: jointed.give };
-      if (proxy !== undefined) proxy.owner = owner;
       owners.set(id, owner);
       any = true;
     }
@@ -421,47 +402,12 @@ export function createPersistentCollisionWorld(
       p.padMaxZ,
       queryStack,
       (otherIdx: number): void => {
-        const other: IPersistentBodyProxy = proxies[otherIdx]!;
-        if (p.groupKey !== "" && p.groupKey === other.groupKey) return;
-        if (p.excludedIndices.has(otherIdx)) return;
-        if (
-          p.padMaxX < other.padMinX ||
-          other.padMaxX < p.padMinX ||
-          p.padMaxY < other.padMinY ||
-          other.padMaxY < p.padMinY ||
-          p.padMaxZ < other.padMinZ ||
-          other.padMaxZ < p.padMinZ
-        )
-          return;
-        const [first, second]: [IPersistentBodyProxy, IPersistentBodyProxy] =
-          compareCodeUnits(p.id, other.id) < 0 ? [p, other] : [other, p];
-        const key: string = `${first.id}\u0000${second.id}`;
-        const entry: IPersistentBroadphasePair = {
-          key,
-          first,
-          second,
-          dirty: true,
-          hit: null,
-          unavailable: false,
-          outcome: null,
-          give: 0,
-          topologyA: null,
-          topologyB: null,
-          relElements: null,
-          metricA: new Float64Array(6),
-          certifiedGap: 0,
-        };
-        pairCache.set(key, entry);
-        first.pairs.set(second.index, entry);
-        second.pairs.set(first.index, entry);
-        dirtyPairs.add(entry);
+        pairCollisionProxies({ pairCache, dirtyPairs }, p, proxies[otherIdx]!);
       },
     );
     placeMovingProxyLeaf(dynamicTree, p, null);
   }
 
-  unboundedParts.sort(compareCodeUnits);
-  proxyParts.sort(compareCodeUnits);
   const internalGroups: IAutoMovieSceneCollision.IGroup[] = [
     ...internalGroupMap.values(),
   ].sort(
@@ -469,7 +415,8 @@ export function createPersistentCollisionWorld(
       a: IAutoMovieSceneCollision.IGroup,
       b: IAutoMovieSceneCollision.IGroup,
     ): number =>
-      compareCodeUnits(a.id, b.id) || compareCodeUnits(a.kind, b.kind),
+      AutoMovieGeometryText.compareCodeUnits(a.id, b.id) ||
+      AutoMovieGeometryText.compareCodeUnits(a.kind, b.kind),
   );
 
   return {
@@ -478,14 +425,12 @@ export function createPersistentCollisionWorld(
     readings,
     nodes,
     proxies,
-    proxyById,
     batches,
     assemblies,
     bodies,
     owners,
     exclusions,
-    unboundedParts,
-    proxyParts,
+    ...listProxyCoverage(proxies),
     internalGroups,
     dynamicTree,
     fixedTree,
