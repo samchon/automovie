@@ -110,6 +110,16 @@ describe("A pose of any rig", (): void => {
     assert.deepEqual(checkRigPose(poser.rig, pose), []);
   });
 
+  test("a rotation of the root that is not of unit length is told, and one within rounding is not", (): void => {
+    const { rig } = poserOf(rowOf({ door: axes(axis("open", Z, { range: { least: 0, most: 90 } })) }));
+    const turned = (w: number): IAutoMovieRigPose => ({
+      ...ask(["to-door", 30]), root: { position: { x: 0, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w } },
+    });
+    assert.deepEqual(checkRigPose(rig, turned(2)), [{ reason: "root", rotation: { x: 0, y: 0, z: 0, w: 2 }, length: 2 }]);
+    assert.deepEqual(checkRigPose(rig, turned(0)), [{ reason: "root", rotation: { x: 0, y: 0, z: 0, w: 0 }, length: 0 }]);
+    for (const w of [1, -1, 1 + 5e-7]) assert.deepEqual(checkRigPose(rig, turned(w)), []);
+  });
+
   test("a turn follows another one by a table, unless the pose states it", (): void => {
     const poser: IRigPoser = poserOf(
       rowOf(

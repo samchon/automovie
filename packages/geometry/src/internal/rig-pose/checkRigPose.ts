@@ -1,5 +1,7 @@
 import type { IAutoMovieRigPose, IAutoMovieRigRange } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { roomOf } from "../rig-room/roomOf";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigPoseFault } from "./IRigPoseFault";
@@ -7,13 +9,14 @@ import { findRigNumber } from "./findRigNumber";
 import { settleRigValues } from "./settleRigValues";
 
 /**
- * Tell every value of a pose that the rig does not take as it is, with what counts instead.
+ * Tell every value of a pose that the rig does not take as it is, with what counts instead, and
+ * before them a rotation of the root that is not of unit length.
  *
  * The pose is drawn in any case. Of two values for one coordinate the last one is read.
  */
 export function checkRigPose(
   rig: INumberedRig,
-  pose: Pick<IAutoMovieRigPose, "values">,
+  pose: Pick<IAutoMovieRigPose, "values"> & Partial<Pick<IAutoMovieRigPose, "root">>,
 ): readonly IRigPoseFault[] {
   const values: Float64Array = settleRigValues(rig, pose);
   const last: Map<number, number> = new Map();
@@ -22,7 +25,7 @@ export function checkRigPose(
     if (number >= 0) last.set(number, index);
     return number;
   });
-  return pose.values.flatMap(({ coordinate, value }, index): readonly IRigPoseFault[] => {
+  const told = pose.values.flatMap(({ coordinate, value }, index): readonly IRigPoseFault[] => {
     const number: number = numbers[index]!;
     if (number < 0)
       return [
@@ -43,4 +46,10 @@ export function checkRigPose(
       },
     ];
   });
+  if (!pose.root) return told;
+  const { rotation } = pose.root;
+  const length: number = AutoMovieGeometryMath.hypot(rotation.x, rotation.y, rotation.z, rotation.w);
+  return Math.abs(length - 1) <= UNIT_TOLERANCE
+    ? told
+    : [{ reason: "root", rotation, length }, ...told];
 }

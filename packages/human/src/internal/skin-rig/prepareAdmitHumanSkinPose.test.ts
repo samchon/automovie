@@ -57,6 +57,14 @@ test("what the skin does not have and the earlier of two values are told", (): v
   assert.ok(warnings.some(({ reason }) => /leftLowerLeg\.flexion.*more than once/u.test(reason)));
 });
 
+test("a root whose turn is not of unit length is drawn as it is, and told", (): void => {
+  const pose: IAutoMovieRigPose = { root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 2 } }, values: [] };
+  const { drawn, warnings } = admit(pose);
+  assert.deepEqual(drawn, pose);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!.reason, /length 2/u);
+});
+
 test("a root without a turn stands upright", (): void => {
   const position: IAutoMovieRigidTransform["position"] = { x: 1, y: 2, z: 3 };
   const { drawn, warnings } = admit({ root: { position, rotation: { x: 0, y: 0, z: 0, w: 0 } }, values: [] });

@@ -16,8 +16,8 @@ import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
  *
  * Every pose is drawn. A channel that this face lacks plays on its neighbours. A value past what
  * the rig admits stops there, a value for something that the skin does not have is left out, and of
- * two values for one coordinate the last counts. A root without a rotation stands upright. Each of
- * these is named by a warning.
+ * two values for one coordinate the last counts. A root without a rotation stands upright, and one
+ * whose rotation has another length than 1 is drawn as it is. Each of these is named by a warning.
  */
 export function prepareAdmitHumanSkinPose(
   rig: RigPose.INumberedRig,
@@ -59,7 +59,17 @@ export function prepareAdmitHumanSkinPose(
       later.add(name);
     }
     const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
-    for (const { reason, coordinate, value, taken, least, most } of RigPose.checkRigPose(rig, { values })) {
+    for (const fault of RigPose.checkRigPose(rig, { root, values })) {
+      if (fault.reason === "root") {
+        warn(
+          `The rotation of the root has the length ${fault.length}. It is drawn as it is stated.`,
+          "$input.root.rotation",
+          fault.rotation,
+          "a rotation of unit length",
+        );
+        continue;
+      }
+      const { reason, coordinate, value, taken, least, most } = fault;
       const name: string = coordinate.axis ? `${coordinate.of}.${coordinate.axis}` : coordinate.of;
       if (reason === "name")
         warn(

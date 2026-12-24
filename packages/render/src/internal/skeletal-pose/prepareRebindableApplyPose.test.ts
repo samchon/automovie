@@ -110,7 +110,9 @@ describe("prepareRebindableApplyPose", (): void => {
       { coordinate: { of: "neck", axis: "flexion" }, value: 5 },
       { coordinate: { of: "spine", axis: "flexion" }, value: 90 },
     ] });
-    assert.deepEqual(faults.map(({ reason, coordinate: { of }, taken }) => [reason, of, taken]), [["name", "neck", null]]);
+    assert.deepEqual(faults, [
+      { reason: "name", coordinate: { of: "neck", axis: "flexion" }, value: 5, taken: null, least: null, most: null, unit: null },
+    ]);
     near([Math.abs(spine.quaternion.w)], [Math.SQRT1_2]);
   });
 

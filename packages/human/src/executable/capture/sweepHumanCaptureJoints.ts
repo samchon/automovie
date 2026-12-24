@@ -54,8 +54,8 @@ export function sweepHumanCaptureJoints(
 }
 
 function admits(rig: RigPose.INumberedRig, values: readonly IAutoMovieRigPose.IValue[]): boolean {
-  return RigPose.checkRigPose(rig, { values }).every(({ value, taken }) =>
-    taken !== null && Math.abs(value - taken) <= ROUNDING);
+  return RigPose.checkRigPose(rig, { values }).every((fault) =>
+    fault.reason !== "root" && fault.taken !== null && Math.abs(fault.value - fault.taken) <= ROUNDING);
 }
 
 /** What the way from clinical angles to the coordinates of a ball may lose, degrees. */

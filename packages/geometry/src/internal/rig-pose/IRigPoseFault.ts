@@ -1,7 +1,26 @@
-import type { AutoMovieStagingUnit, IAutoMovieRigCoordinate } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieQuaternion,
+  IAutoMovieRigCoordinate,
+} from "@automovie/interface";
+
+/** What a pose states and the rig does not take as it is. */
+export type IRigPoseFault = IRigPoseValueFault | IRigPoseRootFault;
+
+/** A rotation of the root that is not of unit length, so it stretches what it should turn. */
+interface IRigPoseRootFault {
+  /** Why: the rotation of the root has another length than 1. */
+  readonly reason: "root";
+
+  /** The rotation that was stated. The pose is placed by it as it is. */
+  readonly rotation: IAutoMovieQuaternion;
+
+  /** Its length. */
+  readonly length: number;
+}
 
 /** A value of a pose that the rig does not take as it was stated. */
-export interface IRigPoseFault {
+interface IRigPoseValueFault {
   /**
    * Why: the rig has no such coordinate, the value lies outside of its own range, or it lies
    * beyond what it shares with others, which is the border of a ball or a range over a sum.
