@@ -6,13 +6,14 @@ import type { IHumanLashLaw } from "./IHumanLashLaw";
  * Source: `lashes` in HumanGenProc's crates/procedural/src/brows.rs and
  * `Lid::anchor` in its brows/surface.rs at 63a1591e (MIT, Copyright (c) 2026
  * SamG-Coder and contributors). Its lengths are 8.15 mm above and 4.65 mm
- * below, of which the contract's authored length keeps the ratio.
+ * below, of which the contract's authored length keeps the ratio. ESTIMATE: 150
+ * upper lashes instead of its 125, which leave gaps in a woman's row.
  */
 export const HUMAN_LASH_LAW: IHumanLashLaw = {
   upper: {
     ranks: 5,
     candidates: 180,
-    active: 125,
+    active: 150,
     length: 1,
     diameter: 0.000087,
     angle: 0.08,

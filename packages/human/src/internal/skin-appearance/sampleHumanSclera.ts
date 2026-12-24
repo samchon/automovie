@@ -7,7 +7,7 @@ import { hashHumanIris } from "./hashHumanIris";
  * Evaluate the linear albedo of the white of an eye at one point.
  *
  * Port of the sclera and vein branch of UMA's `EyeIrisMaterial.Sample`, with its
- * default colours, vein strength, width and count. See `sampleHumanIris.ts` for
+ * default vein, its strength, width and count. See `sampleHumanIris.ts` for
  * the revision and licence text. The iris of UMA's own layout spans about 0.11
  * of the image, which turns its vein width into iris radii.
  *

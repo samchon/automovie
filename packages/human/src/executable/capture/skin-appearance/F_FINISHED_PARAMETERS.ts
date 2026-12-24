@@ -12,8 +12,9 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
   // Brown hair goes with brown eyes. The skin is the middle of the lightly
-  // pigmented range with enough blood to look alive.
-  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.035, haemoglobin: 0.02, iris: "brown" },
+  // pigmented range, with the blood that leaves the forehead near 59, 12 and 15
+  // in CIELAB.
+  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.033, haemoglobin: 0.0045, iris: "brown" },
   appearance: {
     // A young adult has only the lines that every skin has.
     skin: { oiliness: 0.4, wrinkles: 0 },
