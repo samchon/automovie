@@ -13,8 +13,8 @@ import { sum } from "../authored-measures/sum";
 type Dimension = AutoMovieArchetypeIceSkate.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
-/** Facets round the boot; a multiple of four keeps its length and its width. */
-const FACETS: number = 24;
+/** Edges of a half round; an even number keeps its front as well as its sides. */
+const FACETS: number = 12;
 
 /** The runner's stations along its half length, from the heel to the toe. */
 const STATIONS: readonly number[] = [-1, -0.5, 0, 0.5, 1];
@@ -22,7 +22,9 @@ const STATIONS: readonly number[] = [-1, -0.5, 0, 0.5, 1];
 /**
  * A boot on two holders over one rockered, hollow-ground runner, the toe toward
  * +Z. The boot is a sole, a wall round the foot, a toe cap and an ankle shell
- * that leans forward.
+ * that leans forward. The four are flat outlines laid down, so their own +Y is
+ * the model's +Z and their own +Z points at the ice. All rounds of the heel are
+ * one arc, on which the shell stands flush.
  */
 export function declareIceSkate(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -43,18 +45,31 @@ export function declareIceSkate(
   const along = (station: number): Bind<number> =>
     scaled(station / 2, blade);
   const half = (side: 1 | -1): Bind<number> => scaled(side / 2, thickness);
-  const band = (across: Bind<number>, length: Bind<number>, high: Bind<number>) => {
-    const outside = { x: scaled(0.5, across), z: scaled(0.5, length) };
-    const inside = {
-      x: difference(outside.x, wall),
-      z: difference(outside.z, wall),
-    };
-    return {
-      type: "loft" as const,
-      closed: true,
-      outer: [0, high].map((y) => ({ y, radius: outside, segments: FACETS })),
-      inner: [0, high].map((y) => ({ y, radius: inside, segments: FACETS })),
-    };
+  const ankle = scaled(0.5, quantity<Dimension>("cuffWidth"));
+  const back = scaled(-0.5, foot);
+  const heelArc = {
+    center: { x: 0, y: sum(back, ankle) },
+    radii: { x: ankle, y: ankle },
+    from: 180,
+    to: 360,
+    segments: FACETS,
+  };
+  const toeArc = {
+    center: { x: 0, y: difference(scaled(0.5, foot), toe) },
+    radii: { x: scaled(0.5, width), y: toe },
+    from: 0,
+    to: 180,
+    segments: FACETS,
+  };
+  const shinArc = {
+    center: {
+      x: 0,
+      y: sum(back, difference(quantity<Dimension>("cuffLength"), ankle)),
+    },
+    radii: { x: ankle, y: ankle },
+    from: 0,
+    to: 180,
+    segments: FACETS,
   };
   const holders = [
     { name: "holder-front", side: 1 },
@@ -75,44 +90,35 @@ export function declareIceSkate(
         id: "boot",
         color: "#182432",
         shape: {
-          type: "loft",
-          outer: [0, quantity<Dimension>("sole")].map((y) => ({
-            y,
-            radius: { x: scaled(0.5, width), z: scaled(0.5, foot) },
-            segments: FACETS,
-          })),
+          type: "extrusion",
+          outer: [heelArc, toeArc],
+          depth: quantity<Dimension>("sole"),
         },
       },
       {
         id: "quarter",
         color: "#182432",
-        shape: band(width, foot, quantity<Dimension>("quarter")),
+        shape: {
+          type: "extrusion",
+          outer: [heelArc, toeArc],
+          wall: { thickness: wall },
+          depth: quantity<Dimension>("quarter"),
+        },
       },
       {
         id: "toe-cap",
         color: "#10161d",
-        shape: {
-          type: "extrusion",
-          outer: [
-            {
-              center: { x: 0, y: 0 },
-              radii: { x: scaled(0.5, width), y: toe },
-              from: 0,
-              to: 180,
-              segments: FACETS / 2,
-            },
-          ],
-          depth: wall,
-        },
+        shape: { type: "extrusion", outer: [toeArc], depth: wall },
       },
       {
         id: "ankle-shell",
         color: "#273645",
-        shape: band(
-          quantity<Dimension>("cuffWidth"),
-          quantity<Dimension>("cuffLength"),
-          quantity<Dimension>("collar"),
-        ),
+        shape: {
+          type: "extrusion",
+          outer: [heelArc, shinArc],
+          wall: { thickness: wall },
+          depth: quantity<Dimension>("collar"),
+        },
       },
       {
         id: "runner",
@@ -173,26 +179,18 @@ export function declareIceSkate(
           part: "holder-front",
           align: { y: "max" },
           offset: { z: scaled(-0.5, spacing) },
-        },
-        child: { part: "boot", align: { y: "min" } },
-      },
-      {
-        parent: { part: "boot", align: { y: "max" } },
-        child: { part: "quarter", align: { y: "min" } },
-      },
-      {
-        parent: {
-          part: "quarter",
-          align: { y: "max", z: "max" },
-          offset: { z: scaled(-1, toe) },
           turn: { x: 90 },
         },
-        child: { part: "toe-cap", align: { y: "min", z: "max" } },
+        child: { part: "boot", align: { z: "max" } },
       },
       {
-        parent: { part: "quarter", align: { y: "max", z: "min" } },
-        child: { part: "ankle-shell", align: { y: "min", z: "min" } },
+        parent: { part: "boot", align: { z: "min" } },
+        child: { part: "quarter", align: { z: "max" } },
       },
+      ...["toe-cap", "ankle-shell"].map((part) => ({
+        parent: { part: "quarter", align: { z: "min" as const } },
+        child: { part, align: { z: "max" as const } },
+      })),
     ],
     joints: [
       // @todo A boot's leather bends between the foot and the shin. The engine
@@ -203,7 +201,8 @@ export function declareIceSkate(
         kind: "hinge",
         at: {
           part: "ankle-shell",
-          align: { y: "min", z: "max" },
+          align: { y: "max", z: "max" },
+          axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("flex"),
@@ -215,7 +214,12 @@ export function declareIceSkate(
       {
         id: "boot",
         kind: "socket",
-        at: { part: "boot", align: { y: "max", z: { share: 1 / 4 } } },
+        at: {
+          part: "boot",
+          align: { y: { share: 1 / 4 }, z: "min" },
+          axes: "model",
+          turn: {},
+        },
       },
       { id: "blade", kind: "socket", at: { part: "runner" } },
       ...edges.map(({ name, side }) => ({
@@ -228,6 +232,7 @@ export function declareIceSkate(
       { type: "apart", things: ["toe-cap"], from: ["ankle-shell"] },
       { type: "apart", things: ["holder-front"], from: ["holder-rear"] },
       { type: "on", things: ["holder-front", "holder-rear"], of: "boot" },
+      { type: "on", things: ["ankle-shell"], of: "quarter" },
     ],
     physics: {
       mass: quantity<Dimension>("mass"),

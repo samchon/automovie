@@ -12,16 +12,16 @@ What is missing: the shell leans as one stiff piece and lifts off the heel, wher
 
 Rocker and hollow are radii, and the compiler evaluates how far each arc rises from the law that names them. The lengths of runner and boot are those of one size in a maker's guide unless the author gives others, and every other measure is a dimension of the skate too. Each part stands on the one below it by a connection.
 
-Named relations on the finished shapes keep the toe cap clear of the shell at both ends of its lean, the holders clear of each other and both of them under the boot.
+Sole, wall and ankle shell share the arc round the heel. Named relations on the finished shapes keep the shell on the wall and the toe cap clear of it at both ends of its lean, the holders clear of each other and both of them under the boot.
 
-What is hidden: two rows in `createIceSkateArchetype.ts` still compare sizes, one for the holders along the runner and one for the shell across the boot. The shell's rounded heel reaches some three millimetres past the boot's narrow end, so no relation holds there yet. Relations for a part that straddles a narrower one and for a tube on a tube replace the two rows, as their tags say.
+What is hidden: a row in `createIceSkateArchetype.ts` still compares sizes for the holders along the runner. A relation for a part that straddles a narrower one replaces it, as its tag says.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case holds the listed size to its two lengths, with both edges on the ice and the hollow between them at its depth. Another builds a longer skate of an author's sizes and measures runner, boot, edges and rocker. The leaned shell is followed to the end of its travel, and eight skates whose parts leave no room for each other are refused, each for its own reason.
+One case holds the listed size to its two lengths, with both edges on the ice and the hollow between them at its depth. Another builds a longer skate of an author's sizes and measures runner, boot, edges and rocker. The leaned shell is followed to the end of its travel, and nine skates whose parts leave no room for each other are refused, each for its own reason.
 
-What is unproven: `glidingCases.ts` has not run since the runner was ground and the boot hollowed; a run that passes repairs this section.
+What is unproven: `glidingCases.ts` has not run since the runner was ground, the boot hollowed and its heel rounded; a run that passes repairs this section.
 
 - satisfied: false

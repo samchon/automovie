@@ -61,13 +61,10 @@ export function createIceSkateArchetype(
             minimum: 0.001,
             reason: "Steel is left over the rocker and the hollow.",
           },
-          // @todo A relation of a tube standing on a tube. The shell rounds the
-          // heel wider than the boot's narrow end, so it does not lie wholly on
-          // one flat face, and its width alone is compared.
           {
-            terms: { width: 1, cuffWidth: -1 },
+            terms: { foot: 1, cuffWidth: -0.5, toe: -1 },
             minimum: 0,
-            reason: "The ankle shell stands on the boot.",
+            reason: "The toe cap ends ahead of the heel's round.",
           },
           {
             terms: { cuffWidth: 1, wall: -2 },

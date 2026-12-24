@@ -228,6 +228,17 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.003 ** 2 / (8 * 0.0127),
         within: 1e-9,
       },
+      ...(["ankle-shell", "quarter"] as const).map((part) => ({
+        name: `the ${part} ends flush with the back of the sole`,
+        read: {
+          type: "distance" as const,
+          from: { parts: ["boot"], align: { z: "min" as const } },
+          to: { parts: [part], align: { z: "min" as const } },
+          along: "z" as const,
+        },
+        equals: 0,
+        within: 1e-9,
+      })),
     ],
   },
   "gliding-ice-skate-authored": {
@@ -289,7 +300,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-ice-skate-shell-wider-than-the-boot": [
       { cuffWidth: 0.1 },
-      "The ankle shell stands on the boot.",
+      "over the edge of a face of",
+    ],
+    "gliding-ice-skate-toe-cap-into-the-heel": [
+      { toe: 0.2 },
+      "The toe cap ends ahead of the heel's round.",
     ],
     "gliding-ice-skate-without-room-for-a-leg": [
       { wall: 0.03 },
