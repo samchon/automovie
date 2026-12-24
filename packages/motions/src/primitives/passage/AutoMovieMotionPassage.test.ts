@@ -185,6 +185,36 @@ describe("A body that goes from place to place", (): void => {
     });
   });
 
+  test("a course flies wherever nothing bears the body, and has its poses at the named beats", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
+    const stands = (z: number, from: string, to: string | null, sets: string | null) =>
+      hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`), from, to, sets }));
+    const low = (z: number) => ({ frame: onPart("walker"), in: { type: "world" as const }, place: { x: 0, y: 0.4, z }, facing: 0, spread: { distance: 0.01, angle: 1 } });
+    const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
+    const played = playActs({
+      seconds: 2.4, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.course({
+        id: "hops", location, from: STAGE_START, balanced: [{ bodies: ["walker"], from: "begin", to: "crouched" }],
+        contacts: [...stands(0, "begin", "leaves", null), ...stands(0.15, "lands", "leaves again", "leaves"), ...stands(0.3, "lands again", null, "leaves again")],
+        beats: [
+          { ...beat("crouched", 0.4), root: low(0), sets: "begin" }, beat("leaves", 0.25), beat("lands", 0.3),
+          { ...beat("crouched again", 0.3), root: low(0.15), sets: "lands" }, beat("leaves again", 0.25), beat("lands again", 0.3), beat("stands", 0.4),
+        ],
+      })],
+    });
+    const seconds = { crouched: 0.4, leaves: 0.65, lands: 0.95, "crouched again": 1.25, "leaves again": 1.5, "lands again": 1.8, stands: 2.2, end: 2.2 };
+    for (const [name, second] of Object.entries(seconds)) assertNear(played.second(`hops/${name}`), second, name);
+    for (const second of [0.4, 1.25]) assertNear(played.frame("walker", null, second).position.y, 0.4, `low at ${second}`, 0.011);
+    for (const from of [0.65, 1.5]) {
+      const [leave, middle, land] = [from, from + 0.15, from + 0.3].map((second) => played.frame("walker", null, second).position);
+      assertNear(middle!.y, (leave!.y + land!.y) / 2 + (9.81 * 0.3 ** 2) / 8, `height of the flight from ${from}`);
+    }
+    hips.forEach((hip, leg): void => {
+      for (const [second, z] of [[0.3, 0], [0.95, 0.15], [1.4, 0.15], [1.8, 0.3], [2.4, 0.3]] as const)
+        assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { x: hip.x, y: 0, z: hip.z + z }), 0, `foot ${leg} at ${second}`);
+    });
+  });
+
   test("a body that is to jump stands still until the act begins", (): void => {
     const [first, ...others] = walkerHips(4).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
     assert.ok(first);

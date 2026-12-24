@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingBase,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingInterval,
   IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
   IAutoMovieStagingValue,
@@ -20,6 +21,7 @@ import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
 import { at } from "../../internal/statement/at";
 import { balancing } from "../../internal/statement/balancing";
+import { based } from "../../internal/statement/based";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
@@ -28,6 +30,7 @@ import { joined } from "../../internal/statement/joined";
 import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
+import { measured } from "../../internal/statement/measured";
 import { meets } from "../../internal/statement/meets";
 import { outward } from "../../internal/statement/outward";
 import { posed } from "../../internal/statement/posed";
@@ -48,7 +51,8 @@ import type { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 
 /**
  * A body that goes from place to place, or from one stance to the next: on ends that step, up
- * and down over those that stand, through the air, by turning, or on something that carries it.
+ * and down over those that stand, through the air, over changing contacts, by turning, or on
+ * something that carries it.
  */
 export namespace AutoMovieMotionPassage {
   /** A contact with its own begin and end. */
@@ -362,12 +366,111 @@ export namespace AutoMovieMotionPassage {
         way: [
           ...leaves.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`leaves${index}`, during(at("begin"), at("leave")), a, facing(b), join)),
           ...lands.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), { ...join, begin: approached(join.begin, at("leave")) })),
-          ...(turns === null ? [] : [{
-            type: "goal", id: "turns", when: { type: "moment", at: at("land") }, approach: { from: at("leave") },
-            aim: { type: "frame", in: turns.in, frame: turns.frame, hold: { ...OPEN_PLACE, ...OPEN_TURNS, ...turns.hold }, turns: { axis: turns.axis, count: turns.count } },
-          } satisfies StatementDraft]),
+          ...(turns === null ? [] : [turned("turns", at("leave"), at("land"), turns)]),
           ...stood(during(at("begin"), at("low")), at("low"), low, "Low"),
           ...stood(during(at("leave"), at("air")), at("air"), air, "Air"),
+        ],
+      };
+    });
+  }
+
+  /** A body that goes through stances on contacts that come and go. */
+  export interface ICourse extends IAutoMovieMotionStart {
+    /**
+     * The beats in order. Each names a moment, and beside `begin` the contacts and turns count
+     * from these names.
+     *
+     * @minItems 1
+     */
+    readonly beats: readonly [ICourse.IBeat, ...ICourse.IBeat[]];
+
+    /** What touches between which beats. Where nothing bears the body, it flies. */
+    readonly contacts: readonly ICourse.IContact[];
+
+    /** When whose weight stays over what bears it. Empty where it may fall all the time. */
+    readonly balanced: readonly ICourse.IBalance[];
+  }
+  export namespace ICourse {
+    /** Between which beats something counts. */
+    export interface ISpan {
+      /** Name of the beat with which it begins, or `begin`. */
+      readonly from: string;
+
+      /** Name of the later beat with which it ends. `null`, it lasts to the end of the staging. */
+      readonly to: string | null;
+    }
+
+    /** One moment, and how the body then is. */
+    export interface IBeat extends IAutoMovieMotionPose {
+      /** Its name, without a slash. `begin` and `end` are taken. */
+      readonly name: string;
+
+      /** When it comes, counted from the beat before, the first one from the begin. In a flight the weight gives the height with it. */
+      readonly arrives: AutoMovieMotionWhen;
+
+      /**
+       * Beat, or `begin`, at which root and further frames set out for it. The first beat that
+       * names a frame states it, else the frame may set out before the act. `null`, they pass
+       * on from the beat before that led them, without a stop there.
+       */
+      readonly sets: string | null;
+
+      /** Whole turns that are done at it. `null`, the body takes the shortest turn. */
+      readonly turns: ICourse.ITurns | null;
+    }
+
+    /** Turns between two beats. */
+    export interface ITurns extends IJump.ITurns {
+      /** Earlier beat, or `begin`, from which it turns. */
+      readonly from: string;
+    }
+
+    /** One contact. Both sites face each other. */
+    export interface IContact extends IAutoMovieMotionJoin, ISpan {
+      /**
+       * Beat, or `begin`, at which the free end sets out for it, not before what holds the end
+       * lets go. `null` where it touches from the begin on.
+       */
+      readonly sets: string | null;
+    }
+
+    /** Bodies whose common weight stays over what bears them. */
+    export interface IBalance extends ISpan {
+      /**
+       * The bodies.
+       *
+       * @minItems 1
+       */
+      readonly bodies: readonly [string, ...string[]];
+    }
+  }
+
+  /**
+   * Go once through stances while hands, feet, a seat or a back take turns in bearing the body.
+   *
+   * A cartwheel is hand, hand, foot, foot. A handspring, a vault over a thing, a high jump, a
+   * start out of the blocks, a dive for a ball, a slide on the ground, a swing on a bar with its
+   * release, and a form of a martial art are other contacts and beats. A roll gives each region of the
+   * back its contact, and the next one begins before the last one ends.
+   *
+   * @returns The act with the moments `begin` and `end`, which comes with the last beat, and a
+   *   moment for each beat under its name.
+   */
+  export function course(props: ICourse): IAutoMovieStagingGroup {
+    return act(props, ({ beats, contacts, balanced }) => {
+      const before = (index: number): IAutoMovieInstantReference => at(beats[index - 1]?.name ?? "begin");
+      const spanned = ({ from, to }: ICourse.ISpan): IAutoMovieStagingInterval => during(at(from), to === null ? null : at(to));
+      return {
+        moments: [...beats.map(({ name, arrives }: ICourse.IBeat, index: number): StatementDraft => comes(name, before(index), arrives)), after("end", before(beats.length), 0)],
+        way: [
+          ...contacts.map(({ from, to, sets, a, b, ...join }: ICourse.IContact, index: number): StatementDraft =>
+            joined(`touch${index}`, spanned({ from, to }), a, facing(b), sets === null ? join : { ...join, begin: approached(join.begin, at(sets)) })),
+          ...balanced.map(({ bodies, ...span }: ICourse.IBalance, index: number): StatementDraft => measured(`balance${index}`, spanned(span), { type: "support", bodies }, { least: 0 })),
+          ...beats.flatMap(({ name, sets, turns, joints, root, named, free }: ICourse.IBeat, index: number): readonly StatementDraft[] => [
+            ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
+            ...based(during(before(index), at(name)), at(name), joints, `At${index}`),
+            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets)),
+          ]),
         ],
       };
     });
@@ -457,6 +560,14 @@ export namespace AutoMovieMotionPassage {
         ],
       };
     });
+  }
+
+  /** Whole turns between two moments, as a wish on the attitude at the second one. */
+  function turned(id: string, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference, { frame, in: carrier, hold, axis, count }: IJump.ITurns): StatementDraft {
+    return {
+      type: "goal", id, when: { type: "moment", at: to }, approach: { from },
+      aim: { type: "frame", in: carrier, frame, hold: { ...OPEN_PLACE, ...OPEN_TURNS, ...hold }, turns: { axis, count } },
+    };
   }
 
   /** One part of a pass that repeats. */

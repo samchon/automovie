@@ -58,6 +58,26 @@ Four legs leave the ground and land elsewhere, and the body flies on the parabol
 
 - satisfied: false
 
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.course
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+A moment for each beat, a relation for each contact between two of them, wishes and bases for the pose at each beat, and a wish for balance where the author asks for it. Where no relation bears the body, weight alone leads it.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Beats, seconds, contacts, poses, turns and balance are parameters. No figure has a name or a table here, and nothing chooses which end bears the body next.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+A body crouches, flies, lands, crouches and flies again. Its beats come at their seconds, its feet stand at the places of each contact, and it flies on the parabola of the stated time in both gaps. Turns, a base of joints and ends that take turns in bearing are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false
+
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.turn
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
