@@ -2,10 +2,10 @@ import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry
 import type {
   IAutoMovieSpace,
   IAutoMovieSurface,
-  IAutoMovieTessellation,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import { SPACE_GROUP_NAME } from "./SPACE_GROUP_NAME";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
@@ -17,23 +17,30 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
  * The meshes remain ordinary structural geometry for guide passes, and take
  * no part in shadows wherever they hang.
  *
- * Degenerate footprints contribute no mesh. Heightfield triangles use the
+ * Degenerate footprints contribute no mesh. What a surface misses of its rule or its
+ * footprint is a fault of the group. Heightfield triangles use the
  * grounding height at their vertices; within a twisted bilinear cell they
  * approximate, rather than reproduce, the interior height rule.
  */
 export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
   group.name = SPACE_GROUP_NAME;
-  const tessellations: readonly (IAutoMovieTessellation | null)[] =
-    AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space).map(({ value }) => value);
+  const drawn: ReturnType<typeof AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace> =
+    AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space);
   space.surfaces.forEach((surface: IAutoMovieSurface, i: number): void => {
     // A footprint that encloses no area tessellates to nothing and draws no
     // mesh.
-    const tessellation: IAutoMovieTessellation | null = tessellations[i]!;
-    if (tessellation === null) return;
+    const result: (typeof drawn)[number] = drawn[i]!;
+    if (!result.success)
+      setDrawFault(group, {
+        code: "ground-differs",
+        about: surface.id,
+        message: `The surface "${surface.id}": ${result.errors.map(({ reason }): string => reason).join(" ")}`,
+      });
+    if (result.value === null) return;
     const geometry: THREE.BufferGeometry = writeTessellationGeometry(
       new THREE.BufferGeometry(),
-      tessellation,
+      result.value,
     );
     const mesh: THREE.Mesh<
       THREE.BufferGeometry<

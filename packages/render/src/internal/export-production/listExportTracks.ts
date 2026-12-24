@@ -12,12 +12,13 @@ import { exportFrameError } from "./exportFrameError";
  * bones, helpers and weights.
  *
  * The rigid displacement of the model is folded into each child of its root group. A
+ * part deeper in a hierarchy, as a file has it, is placed by all the nodes above it. A
  * skinned surface follows its joints and a rigid attachment follows its parent, so
  * neither gets a second copy.
  *
  * @param errors Takes what of the hierarchy the drawn model does not have.
- * @param hides Tells whether nothing of the model is there now. Given, every child of
- *   the root group has a scale, which is 0 meanwhile.
+ * @param hides Tells whether nothing of the model is there now. Given, every rigid part
+ *   and the root of the bones have a scale, which is 0 meanwhile.
  * @param slides Bones that slide in their parents. The others keep their rest offset.
  */
 export function listExportTracks(
@@ -38,8 +39,8 @@ export function listExportTracks(
     if (part.attachedBone === null && (part.geometry.type !== "mesh" ||
       (!part.geometry.mesh.skin && !part.geometry.mesh.partSkin))) {
       const object: THREE.Object3D | undefined = target.parts.get(part.id);
-      if (object?.parent !== target.object)
-        errors.push(exportFrameError("parts." + part.id, part.id, "the original rigid part parent"));
+      if (object === undefined || !holds(object))
+        errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
       else root("part", part.id, object);
     }
     if (part.geometry.type !== "mesh") continue;
@@ -138,11 +139,22 @@ export function listExportTracks(
   }
   return tracks;
 
+  /** Whether the model carries a node, at any depth. */
+  function holds(object: THREE.Object3D): boolean {
+    let above: THREE.Object3D | null = object.parent;
+    while (above !== null && above !== target.object) above = above.parent;
+    return above !== null;
+  }
+
   function root(
     kind: "joint" | "part",
     name: string,
     object: THREE.Object3D,
   ): void {
+    if (object.parent !== target.object) {
+      nested(kind, name, object);
+      return;
+    }
     bind(kind, name, "translation", (): number[] =>
       position.copy(object.position).applyQuaternion(target.object.quaternion).add(target.object.position).toArray(),
     );
@@ -150,6 +162,36 @@ export function listExportTracks(
       rotation.multiplyQuaternions(target.object.quaternion, object.quaternion).normalize().toArray(),
     );
     if (hides) bind(kind, name, "scale", (): number[] => hides() ? [0, 0, 0] : object.scale.toArray());
+  }
+
+  /** Place a node in the model through the nodes above it. */
+  function nested(
+    kind: "joint" | "part",
+    name: string,
+    object: THREE.Object3D,
+  ): void {
+    const size: THREE.Vector3 = new THREE.Vector3();
+    const step: THREE.Matrix4 = new THREE.Matrix4();
+    const place: THREE.Matrix4 = new THREE.Matrix4();
+    function read(): void {
+      place.identity();
+      for (let node: THREE.Object3D = object; node !== target.object; node = node.parent!)
+        place.premultiply(step.compose(node.position, node.quaternion, node.scale));
+      place.premultiply(step.compose(target.object.position, target.object.quaternion, UNIT));
+      place.decompose(position, rotation, size);
+    }
+    bind(kind, name, "translation", (): number[] => {
+      read();
+      return position.toArray();
+    });
+    bind(kind, name, "rotation", (): number[] => {
+      read();
+      return rotation.toArray();
+    });
+    bind(kind, name, "scale", (): number[] => {
+      read();
+      return hides?.() ? [0, 0, 0] : size.toArray();
+    });
   }
 
   function bind(
@@ -167,3 +209,5 @@ export function listExportTracks(
     });
   }
 }
+
+const UNIT: THREE.Vector3 = new THREE.Vector3(1, 1, 1);

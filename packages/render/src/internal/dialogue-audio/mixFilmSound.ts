@@ -106,10 +106,17 @@ export async function mixFilmSound(
     assetDigests[asset] =
       AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     try {
-      assets.set(
-        asset,
-        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE }).samples,
-      );
+      const { samples, findings = [] }: AutoMovieIngestAudio.IAsset =
+        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE });
+      assets.set(asset, samples);
+      for (const finding of findings)
+        errors.push(filmSoundFinding(
+          path,
+          finding.path,
+          "A sound file that agrees with itself.",
+          `"${asset}", ${finding.path}: ${finding.reason}`,
+          "Write the sound file again with a tool that keeps to the format.",
+        ));
     } catch (cause: unknown) {
       errors.push(
         filmSoundFinding(

@@ -1,3 +1,5 @@
+import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+
 /** What one pose did to a contact skin's rest surface. */
 export interface IContactPoseResult {
   /** Everything the result was computed from, by `readContactPoseKey`. */
@@ -14,4 +16,7 @@ export interface IContactPoseResult {
 
   /** Rest displacement of each entry of `vertices`, xyz. */
   positions: Float64Array;
+
+  /** What the surface does not meet; undefined where it meets all. */
+  missed: AutoMovieGeometryImplicitSkinning.IDisplacement["missed"];
 }

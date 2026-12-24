@@ -1,7 +1,6 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
-  IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
   IAutoMovieResult,
@@ -67,7 +66,7 @@ export async function admitFilmDialogue(
       errors.push(...receipt.errors);
       continue;
     }
-    let admitted: IAutoMovieAdmitProductionTtsReceipt.IResult;
+    let admitted: AutoMovieIngestAudio.IAdmission;
     try {
       admitted = AutoMovieIngestAudio.admitReceipt({
         line,
@@ -90,6 +89,17 @@ export async function admitFilmDialogue(
       );
       continue;
     }
+    // The line is heard, and what its files state otherwise is told beside it.
+    for (const [field, findings] of [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const)
+      for (const finding of findings ?? [])
+        errors.push(filmSoundFinding(
+          `${path}.${field}`,
+          finding.path,
+          "A receipt and a recording that agree with the dialogue line.",
+          `Film sound line "${line.id}", ${finding.path}: ${finding.reason}`,
+          "Restore the recorded PCM and its original receipt.",
+          line.startFrame / clock.fps,
+        ));
     let samples: Float32Array = admitted.audio.samples;
     let endFrame: number = AutoMovieFilmSound.speechEndFrame(
       clock,

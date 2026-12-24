@@ -76,6 +76,38 @@ describe("prepareExportStaged", (): void => {
     assert.ok(result.value.channels!.every(({ path, times }): boolean => path !== "scale" && String(times) === "0,0.5,2,3"));
   });
 
+  test("exports a model from a file, whose parts hang under one another and which stands in a scene", (): void => {
+    const { model, target, ...props }: AutoMovieRenderExport.IStaged = press();
+    const lift: THREE.Group = new THREE.Group();
+    lift.position.set(0, 0, 2);
+    lift.rotation.y = Math.PI / 2;
+    // The stand hangs under a node of the file that no part names.
+    const stand: THREE.Object3D = target.parts.get("stand")!;
+    stand.position.set(1, 0, 0);
+    target.object.add(lift);
+    lift.add(stand);
+    new THREE.Scene().add(target.object);
+    const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> =
+      AutoMovieRenderExport.prepareStaged({ ...props, model: { ...model, origin: "imported" }, target });
+    assert.ok(result.success, JSON.stringify(result));
+    const { channels, sample }: AutoMovieRenderExport.IStagedClip = result.value;
+    const at: number = channels!.findIndex(({ source, path }): boolean => source.at(-1) === "stand" && path === "translation");
+    const rows: ReturnType<NonNullable<typeof sample>> = sample!(0, "at");
+    assert.ok(!("domain" in rows));
+    // A quarter turn about +Y takes the +X of the node to -Z: 2 - 1.
+    assert.ok([0, 0, 1].every((value, axis): boolean => Math.abs(rows[at]![axis]! - value) < 1e-12), String(rows[at]));
+  });
+
+  test("leaves out and names what the drawn model lacks and a second outside", (): void => {
+    const { target, ...props }: AutoMovieRenderExport.IStaged = press();
+    const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> = AutoMovieRenderExport.prepareStaged({
+      ...props, target: { ...target, parts: new Map([["ram", target.parts.get("ram")!]]) }, times: [9],
+    });
+    assert.ok(!result.success && result.value !== null);
+    assert.equal(result.errors.length, 2);
+    assert.deepEqual([...new Set(result.value.channels!.map(({ source }): string => source.at(-1)!))], ["ram"]);
+  });
+
   test("lists the knots of every pass of a curve that repeats", (): void => {
     const [curve, ...others] = MOTION.curves;
     const motion: IAutoMovieStagedMotion = {

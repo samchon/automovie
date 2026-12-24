@@ -48,6 +48,20 @@ describe("decodeFontSources", (): void => {
     assert.deepEqual([...decoded.value.keys()], ["second", "first"]);
   });
 
+  test("keeps a font that was read around a broken part, and names the part", async (): Promise<void> => {
+    const bytes: Uint8Array = syntheticTrueTypeFont().slice();
+    const view: DataView = new DataView(bytes.buffer);
+    // The last table of the file states 64 bytes more than there are.
+    const records: number[] = Array.from({ length: view.getUint16(4) }, (_, index): number => 12 + 16 * index);
+    const last: number = records.reduce((a, b): number => view.getUint32(a + 8) > view.getUint32(b + 8) ? a : b);
+    view.setUint32(last + 12, bytes.length - view.getUint32(last + 8) + 64);
+    const result = await refused(
+      { sources: [{ kind: "asset", id: "f", asset: "f.ttf" }], readAsset: async (): Promise<Uint8Array> => bytes },
+      /^Font source "f", .{4}: The table takes /u,
+    );
+    assert.deepEqual([...(result.value?.keys() ?? [])], ["f"]);
+  });
+
   test("refuses a source id listed twice without reading the repeat", async (): Promise<void> => {
     const reads: string[] = [];
     const result = await refused(

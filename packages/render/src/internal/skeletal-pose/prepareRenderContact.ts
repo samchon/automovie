@@ -37,6 +37,7 @@ import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createContactGeometry } from "./createContactGeometry";
 import { createTransportedRegionIndex } from "./createTransportedRegionIndex";
 import { hasContactRegionOverlap } from "./hasContactRegionOverlap";
+import { nameSkinMiss } from "./nameSkinMiss";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
 import { readContactPoseKey } from "./readContactPoseKey";
 import { updateContactTargetTable } from "./updateContactTargetTable";
@@ -739,6 +740,7 @@ export function prepareRenderContact(
         add(surface.vertices, "position", surface.shifts, weight);
         add(surface.shaded, "normal", surface.turns, weight);
       }
+      nameSkinMiss(meshes[0]!, from.missed ?? to.missed);
       previous = join(from.vertices, to.vertices);
       shaded = hasStrain ? join(from.shaded, to.shaded) : undefined;
       flush();
@@ -897,6 +899,7 @@ export function prepareRenderContact(
           pose.helpers,
           known?.offsets,
         );
+        nameSkinMiss(meshes[0]!, known?.missed);
         if (known !== undefined) {
           draw(known.vertices, known.positions);
           onContact?.(
@@ -994,6 +997,7 @@ export function prepareRenderContact(
           vertices,
           positions,
           normalVertices,
+          missed,
         }: AutoMovieGeometryImplicitSkinning.IDisplacement = activeProject(
           resolved,
           driven,
@@ -1005,7 +1009,8 @@ export function prepareRenderContact(
           offsets,
         );
         draw(vertices, positions, normalVertices);
-        remember(regions, vertices, positions);
+        nameSkinMiss(meshes[0]!, missed);
+        remember(regions, vertices, positions, missed);
         onContact?.(
           onContact === undefined ? 0 : performance.now() - start,
           regions,
@@ -1016,6 +1021,7 @@ export function prepareRenderContact(
           visited: number,
           moved: Int32Array,
           displacement: Float64Array,
+          left?: IContactPoseResult["missed"],
         ): void {
           if (key === undefined) return;
           keep({
@@ -1024,6 +1030,7 @@ export function prepareRenderContact(
             regions: visited,
             vertices: moved,
             positions: displacement,
+            missed: left,
           });
         }
       }

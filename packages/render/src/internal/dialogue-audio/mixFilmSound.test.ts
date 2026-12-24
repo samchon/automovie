@@ -111,6 +111,16 @@ describe("mixFilmSound", (): void => {
     return admittedKnock ??= mix({}, [], { events: [knock] });
   }
 
+  test("mixes a cue whose file contradicts itself, and names the contradiction", async (): Promise<void> => {
+    const bytes: Uint8Array = tone.pcm.slice();
+    // The bytes per second of the format chunk.
+    new DataView(bytes.buffer).setUint32(28, 1, true);
+    files.set("odd.wav", bytes);
+    const mixed: Awaited<ReturnType<typeof attempt>> = await attempt({ cues: [{ ...effect, asset: "odd.wav" }] });
+    assert.ok(!mixed.success && mixed.value !== null);
+    assert.deepEqual(mixed.errors.map(({ path, value }) => [path, value]), [["$input.sound.cues[0].asset", "average-bytes-per-second"]]);
+  });
+
   test("keeps the admitted mix and the source finding when a scheduled event is refused", async (): Promise<void> => {
     const events: IAutoMovieMixFilmSound.IEvents = { events: [knock] };
     const finding: IAutoMovieConstraintError = {

@@ -137,11 +137,12 @@ export namespace AutoMovieRenderExport {
    *
    * The correctives of a skin and the points of loose parts change the form of a
    * surface, which no channel of a clip carries. The file has the plain skin, and the
-   * clip names the loose parts.
+   * clip names the loose parts. A part or bone that the drawn model lacks and a second
+   * outside the interval are left out of the clip and named beside it.
    */
   export function prepareStaged(
     props: IStaged,
-  ): IAutoMovieResult<IStagedClip, IAutoMovieExportError, null> {
+  ): IAutoMovieResult<IStagedClip, IAutoMovieExportError, IStagedClip | null> {
     return prepareExportStaged(props);
   }
 

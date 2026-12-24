@@ -72,6 +72,13 @@ describe("admitFilmDialogue", (): void => {
     assert.equal(bound.warnings, undefined);
   });
 
+  test("speaks a line whose receipt states another text, and names the difference", async (): Promise<void> => {
+    const other = await admit([{ ...line(6), text: "goodbye" }]);
+    assert.ok(!other.success);
+    assert.deepEqual(other.value.map((admitted) => admitted.samples.length), [speech.length]);
+    assert.deepEqual(other.errors.map(({ path, value }) => [path, value]), [["$input.sound.lines[0].receipt", "text"]]);
+  });
+
   test("speaks the first of two lines with one id and names the other", async (): Promise<void> => {
     const doubled = await admit([line(0), line(12)]);
     assert.ok(!doubled.success);
