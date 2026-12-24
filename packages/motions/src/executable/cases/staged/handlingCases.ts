@@ -110,8 +110,9 @@ function bottle(): IStagedCase {
   const place: IAutoMovieVector3 = { x: -0.18, y: 0, z: 0 };
   return companyCase("handling-grasp", {
     seconds: 5.6, persons: [{ id: "a", moves: true }],
-    boxes: [tableAt({ x: -0.18, y: 0.9, z: 0.4 }, { x: 0.12, z: 0.08 }), tableAt({ x: -0.18, y: 0.95, z: far + 0.7 }, { id: "shelf", x: 0.3, z: 0.1 })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.5 }, 1), at: { x: -0.18, y: 0.9, z: 0.4 } })],
+    // The first table stands beside the way.
+    boxes: [tableAt({ x: -0.42, y: 0.9, z: 0.4 }, { x: 0.12, z: 0.08 }), tableAt({ x: -0.18, y: 0.95, z: far + 0.7 }, { id: "shelf", x: 0.3, z: 0.1 })],
+    things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.5 }, 1), at: { x: -0.42, y: 0.9, z: 0.4 } })],
     does: () => [
       standsUntil("a", at("walks/begin")),
       AutoMovieMotionHandling.pickUp({
