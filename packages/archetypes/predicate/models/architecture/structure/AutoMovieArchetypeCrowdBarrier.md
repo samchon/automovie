@@ -14,6 +14,6 @@ Radii are half of the stated tubes and the span between the posts is the length 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The street fixture cases find the rail's grip half a tube under the barrier's top. A street test counts the pickets as evenly spread between the two posts.
+The street fixture cases find the rail's grip half a tube under the barrier's top. A street test counts the pickets as evenly spread between the two posts. A second barrier, shorter, of a thicker tube and wider gaps, is measured in a case that has not run.
 
 - satisfied: false

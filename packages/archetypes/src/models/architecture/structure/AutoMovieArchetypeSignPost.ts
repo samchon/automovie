@@ -56,8 +56,12 @@ export namespace AutoMovieArchetypeSignPost {
    */
   export type Affordance = "post" | "face";
 
-  /** The dimensions an author may fix, in the same units. */
-  export type Fixed = "height" | "diameter" | "mass";
+  /**
+   * The dimensions an author may state, in the same units. `head` belongs to a
+   * `specimen`, since a road class fixes it. A `height` left out is the least
+   * the MUTCD allows beside a walk, and a `diameter` left out one maker's post.
+   */
+  export type Fixed = "height" | "diameter" | "head" | "mass";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -79,5 +83,10 @@ export namespace AutoMovieArchetypeSignPost {
 
     /** The STOP road class, drawn from the seed when omitted. */
     model?: Model;
+    /**
+     * `published`, when absent, is one of the road classes. `specimen` is a
+     * blank the author measured, who then states its `head`.
+     */
+    source?: "published" | "specimen";
   }
 }

@@ -86,22 +86,32 @@ export namespace AutoMovieArchetypeStreetFixture {
    *   sign post's side.
    * - `head`, `headHeight`: a lamp post's luminaire across and high; `head` also
    *   a sign's side.
+   * - `top`: a lamp post's shaft under its luminaire, `diameter` being its butt.
    * - `nozzleHeight`: a hydrant's nozzles' centreline above the ground;
    *   `pumperReach`, `hoseReach`: its pumper's and hose nozzles' faces from its
-   *   axis.
+   *   axis; `pumperBore`, `hoseBore`: those nozzles across.
+   * - `nut`, `nutHeight`, `nutTurn`: a hydrant's operating nut across and high,
+   *   and its turn from shut to open, degrees.
    * - `base`, `baseHeight`: a lamp or cone base across and high.
    * - `blankThickness`: a sign blank's thickness.
-   * - `foot`, `tip`: lower and upper cone diameters.
+   * - `foot`, `tip`, `wall`: lower and upper cone diameters and the cone's wall.
    * - `mass`: kilograms.
    */
   export type Dimension =
     | "height"
     | "diameter"
+    | "top"
     | "nozzleHeight"
     | "pumperReach"
     | "hoseReach"
+    | "pumperBore"
+    | "hoseBore"
+    | "nut"
+    | "nutHeight"
+    | "nutTurn"
     | "foot"
     | "tip"
+    | "wall"
     | "base"
     | "baseHeight"
     | "head"
@@ -146,8 +156,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     >;
   }> = STREET_FIXTURE_MODELS;
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any dimension the author states in place of
+   * its published figure.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -165,10 +175,19 @@ export namespace AutoMovieArchetypeStreetFixture {
      * absent. A hydrant and a lamp post have one model.
      */
     model?: IKindModels[K];
+    /**
+     * `published`, when absent, is a read model of a cone, a bollard or a sign.
+     * `specimen` is one the author measured, who then states what a model fixes.
+     */
+    source?: [IKindModels[K]] extends [never] ? never : "published" | "specimen";
+    /** A cone's white collars, as `AutoMovieArchetypeTrafficCone` reads them. */
+    collars?: K extends "trafficCone"
+      ? readonly AutoMovieArchetypeTrafficCone.ICollar[]
+      : never;
     /** The model's id, unique in a scene; `streetFixture` when absent. */
     id?: string;
   }
-  /** The band of each free dimension, by kind. */
+  /** The published figure of each dimension the author leaves out, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = STREET_FIXTURE_BANDS;

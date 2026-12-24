@@ -51,8 +51,12 @@ export namespace AutoMovieArchetypeBollard {
    */
   export type Affordance = "post" | "top";
 
-  /** The dimensions an author may fix, in the same units. */
-  export type Fixed = "height";
+  /**
+   * The dimensions an author may state, in the same units. `diameter` and `mass`
+   * belong to a `specimen`, since a catalogued pipe fixes both. A `height` left
+   * out is that of another bollard of the same maker.
+   */
+  export type Fixed = "diameter" | "height" | "mass";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -72,5 +76,10 @@ export namespace AutoMovieArchetypeBollard {
 
     /** The measured pipe model, drawn from the seed when omitted. */
     model?: Model;
+    /**
+     * `published`, when absent, is one of the catalogued pipes. `specimen` is a
+     * bollard the author measured, who then states its `diameter` and `mass`.
+     */
+    source?: "published" | "specimen";
   }
 }

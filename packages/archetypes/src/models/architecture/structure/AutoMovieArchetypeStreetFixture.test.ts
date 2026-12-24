@@ -33,9 +33,13 @@ test("builds each kind as that kind's own family builds it from the same seed", 
     }
 });
 
-test("refuses a bollard taller than its band, naming the height", (): void => {
-  const { maximum } = AutoMovieArchetypeStreetFixture.BANDS.bollard.height!;
-  const built = compiler.model.compile(AutoMovieArchetypeStreetFixture.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeStreetFixture.test.ts", line: 38, column: 40 },  kind: "bollard", height: maximum * 2 }, 1));
-  assert.ok(!built.success);
-  assert.match(JSON.stringify(built), /height/);
+/** A bollard of a stated height. */
+const bollard = (height: number) =>
+  compiler.model.compile(AutoMovieArchetypeStreetFixture.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeStreetFixture.test.ts", line: 38, column: 26 },  kind: "bollard", height }, 1));
+
+test("builds a bollard as tall as its author says and refuses one without height", (): void => {
+  assert.equal(requireArchetypeFixture(bollard(1.8)).model.dimensions.height, 1.8);
+  const flat = bollard(0);
+  assert.ok(!flat.success);
+  assert.deepEqual(flat.errors.map(({ segments }) => segments.at(-1)), ["height"]);
 });

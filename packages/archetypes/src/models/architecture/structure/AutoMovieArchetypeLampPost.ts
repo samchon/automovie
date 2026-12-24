@@ -10,8 +10,9 @@ export namespace AutoMovieArchetypeLampPost {
    * The mounting height and base and luminaire dimensions locate the grip on
    * the shaft. The lowest point of the fixture stands on Y = 0.
    *
-   * @param params The scene identifier and any dimensions to fix inside their
-   *   bands.
+   * The shaft tapers from its butt to its top.
+   *
+   * @param params The scene identifier and the author's measures.
    * @param seed Resolves unspecified values.
    * @returns The model declaration.
 
@@ -35,7 +36,11 @@ export namespace AutoMovieArchetypeLampPost {
    */
   export type Affordance = "post";
 
-  /** The dimensions the author may fix inside the producer's bands. */
+  /**
+   * The dimensions, as `AutoMovieArchetypeStreetFixture.Dimension` explains
+   * them. Those an author leaves out are one maker's pole and another's
+   * luminaire, which nobody states to be sold together.
+   */
   export type Dimension =
     | "base"
     | "baseHeight"
@@ -43,13 +48,13 @@ export namespace AutoMovieArchetypeLampPost {
     | "head"
     | "headHeight"
     | "height"
-    | "mass";
+    | "mass"
+    | "top";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
-    baseHeight: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

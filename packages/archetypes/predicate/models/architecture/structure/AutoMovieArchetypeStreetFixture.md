@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The kind picks one of five declarations: cone, bollard, hydrant, lamp post or sign post. All five hand the compiler one shared draw, where each kind lists only its own bands, limits and models.
+The kind picks one of five declarations: cone, bollard, hydrant, lamp post or sign post. All five hand the compiler one shared draw, where each kind lists only its own bands, limits, models and rows. An author can state every size of each. A hydrant and a lamp post whose sizes are left out join figures of two makers, as each one's own statement says.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-It is a lookup by kind and returns the chosen declaration as it is. It adds no part, value or default.
+It is a lookup by kind and returns the chosen declaration as it is. The shared draw fills in one authored value, the 4 mm wall of a cone without a stated one, and each kind's own declaration names its other arithmetic.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test compiles each kind and gets the same body as the kind's own family. The kind test refuses a dimension that only another fixture has.
+Its unit test compiles each kind and gets the same body as the kind's own family. The kind test refuses a dimension that only another fixture has. Neither has run since the five changed.
 
-- satisfied: true
+- satisfied: false

@@ -9,10 +9,15 @@ import { STREET_FIXTURE_POST } from "./STREET_FIXTURE_POST";
 import { STREET_FIXTURE_SIGN } from "./STREET_FIXTURE_SIGN";
 import { STREET_FIXTURE_STERNBERG } from "./STREET_FIXTURE_STERNBERG";
 import { STREET_FIXTURE_WAVE } from "./STREET_FIXTURE_WAVE";
+import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
+
+/** The hydrant whose nozzle and nut sizes were read, another than the one whose reaches were. */
+const MUELLER: string =
+  "Mueller Centurion A-403 submittal drawing FH-10018 revision C (https://www.muellercompany.com/sites/muellercompany.com/files/uploads/media/fh-10018_rev-c.pdf)";
 
 /**
- * The band of each free dimension of AutoMovieArchetypeStreetFixture, by kind, but
- * those its models fix.
+ * The published figure of each dimension of a street fixture whose author
+ * states none, by kind, but those its models fix.
  */
 export const STREET_FIXTURE_BANDS: Readonly<
   Record<
@@ -56,6 +61,21 @@ export const STREET_FIXTURE_BANDS: Readonly<
       8.48 * AutoMovieArchetypeUnits.INCH,
       STREET_FIXTURE_DARLING,
     ),
+    pumperBore: AutoMovieArchetypeBand.metres(
+      FIRE_HYDRANT_BORES.pumper,
+      FIRE_HYDRANT_BORES.pumper,
+      MUELLER,
+    ),
+    hoseBore: AutoMovieArchetypeBand.metres(
+      FIRE_HYDRANT_BORES.hose,
+      FIRE_HYDRANT_BORES.hose,
+      MUELLER,
+    ),
+    nut: AutoMovieArchetypeBand.metres(
+      FIRE_HYDRANT_BORES.nut,
+      FIRE_HYDRANT_BORES.nut,
+      MUELLER,
+    ),
   },
   lampPost: {
     height: AutoMovieArchetypeBand.metres(
@@ -67,6 +87,16 @@ export const STREET_FIXTURE_BANDS: Readonly<
       3 * AutoMovieArchetypeUnits.INCH,
       3 * AutoMovieArchetypeUnits.INCH,
       `${STREET_FIXTURE_WAVE}: the butt`,
+    ),
+    top: AutoMovieArchetypeBand.metres(
+      2.95 * AutoMovieArchetypeUnits.INCH,
+      2.95 * AutoMovieArchetypeUnits.INCH,
+      `${STREET_FIXTURE_WAVE}: the top`,
+    ),
+    baseHeight: AutoMovieArchetypeBand.metres(
+      (11 + 7 / 8) * AutoMovieArchetypeUnits.INCH,
+      (11 + 7 / 8) * AutoMovieArchetypeUnits.INCH,
+      STREET_FIXTURE_WAVE,
     ),
     base: AutoMovieArchetypeBand.metres(
       (9 + 1 / 4) * AutoMovieArchetypeUnits.INCH,

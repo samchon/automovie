@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One upright steel cylinder on the floor carries a bar to hold round its shaft and a flat top. Its pipe is a named catalogue row or the author's own diameter and mass, and the compiler reads either through the street fixture's draw.
+One upright steel cylinder, filled and not hollow, stands on the floor with a bar to hold round its shaft and a flat top. Its pipe is a named catalogue row, or the author's own diameter and mass as a specimen. The height is the author's, or 36 inches from another bollard of the same maker.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -14,6 +14,6 @@ The radius is half of the diameter. Nothing else is computed from a figure.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A street test weighs each catalogued pipe and measures its post bar. A bollard taller than the band is refused by name.
+A street test weighs each catalogued pipe and measures its post bar. The bollard cases measure a specimen's height and width, and the street fixture's test builds one of a stated height and refuses one of none. They have not run since the bollard took an author's sizes.
 
-- satisfied: true
+- satisfied: false

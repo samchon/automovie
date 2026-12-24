@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A barrel, its operating nut, a pumper nozzle toward the front and a hose nozzle on each side are declared with a socket at every mouth. The figure is a composite: the heights and nozzle reaches are those of one maker's drawing and the nozzle and nut sizes those of another's, while the barrel's diameter and the mass come from the author.
+A barrel carries its operating nut, a pumper nozzle toward the front and a hose nozzle on each side, with a socket at every mouth. The nut turns on its joint, as far as the author states or without a stop. Every size can be the author's. The heights and reaches left out come from one maker's drawing and the bores and the nut's width from another's, so a hydrant with neither stated is a composite. The barrel and the capped nozzles are solid, and no water runs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The barrel ends one nut below the stated height, and each nozzle runs from the barrel's radius to its stated reach. These are the drawings' own dimension lines and not a derived shape.
+The barrel ends one nut below the stated height, and a nut whose height is absent is as high as it is wide. Each nozzle runs from the barrel's axis to its reach. Two rows let the nozzles out of the barrel. That the nut stands on the barrel and the nozzles hang over the ground and clear of the nut are relations which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hydrant case finds the nut at the top of the whole body at the drawing's 30 1/2 inches. The shared sweep builds the kind at three seeds and refuses a height outside its figure.
+The hydrant cases find the nut at the top of the body at the drawing's 30 1/2 inches and each nozzle's face at its reach. They measure a second hydrant of its author's sizes with its nut turned open, and refuse a nozzle inside the barrel or in the ground and a nut wider than the barrel. They have not run since the hydrant changed.
 
-- satisfied: true
+- satisfied: false
