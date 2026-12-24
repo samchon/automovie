@@ -12,7 +12,7 @@ const pad = (relation: number, x: number, more: Partial<IAutoMovieResolvedContac
   relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null, pull: null,
   corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([dx = 0, dz = 0]) => ({ x: x + dx, y: 0, z: dz })), ...more,
 });
-const measure = (contacts: readonly IAutoMovieResolvedContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
+const measure = (contacts: readonly AutoMovieKinematicsMassSupport.IContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
   AutoMovieKinematicsMassSupport.measure({
     mass: 10, gravity: { x: 0, y: -10, z: 0 }, centre: { x: 0, y: 1, z: 0 },
     acceleration: zero, turning: zero, force: zero, moment: zero, contacts, tolerance: 1e-6, loads: true, ...more,
