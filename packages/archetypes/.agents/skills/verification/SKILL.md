@@ -7,7 +7,7 @@ description: Checks declarations and finished geometry.
 
 - Trace each number to a parameter, an authored proportion or a relation that holds across the family, and apply the [bypass and motion rules](../construction/principle.md) to every helper and callback.
 - Recover dimensions independently from finished surfaces across contrasting proportions, and follow a changed dimension through its joints, sites and silhouette on both coarse and detailed forms.
-- Measure signed separation after placement, name both surfaces and record the witness points. Check each join for gaps and for inset deeper than its connection declares. A pair whose bounds straddle the minimum is undecided, and a skipped pair unverified.
-- Exercise each advertised use through the full travel of its joints with the intended counterpart, varying the carrier and the item independently. Check the swept solids of crossing parts, including material beyond the contact sites.
+- Measure separation after placement, and check each join for gaps and for inset deeper than its connection declares. A pair whose bounds straddle the minimum is undecided, and a skipped pair unverified.
+- Exercise each advertised use through the full travel of its joints with the intended counterpart. Check the swept solids of crossing parts, including material beyond the contact sites.
 
-After measuring, inspect and correct the form in the correction rounds of the `visual-debugging` skill. Judge it by the real object, animal or place it declares: its proportions, how its parts are made and joined, and how far they move. Draw each moving part at both ends and the middle of its travel.
+Then inspect and correct the form in the correction rounds of the `visual-debugging` skill. Judge it by the real object, animal or place it declares: its proportions, how its parts are made and joined, and how far they move. Draw each moving part at both ends and the middle of its travel.

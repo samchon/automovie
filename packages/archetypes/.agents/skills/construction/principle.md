@@ -1,6 +1,6 @@
 # Declarations
 
-A declaration holds what the user controls: dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, spaces, authored frames, placement relations and required clearances. The compiler owns draws, constraint resolution, geometry, placement, physical properties, fit, routing and checks.
+A declaration holds what the user controls: dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, spaces, authored frames, placement relations and required clearances. The compiler owns everything calculated from them.
 
 ## Recognize a bypass
 
