@@ -18,6 +18,4 @@ Keep `three`, React and React DOM as peers, so a production holds one copy of ea
 
 ## Verify
 
-Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
-
-Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing under [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) in an inspector page that a production or a workspace package's `inspect` script serves. Report a change you did not inspect there as unverified.
+Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing under [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) in an inspector page that a production or a workspace package's `inspect` script serves. Report a change you did not inspect there as unverified.
