@@ -1,9 +1,7 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import type { GarmentPoint } from "./GarmentPoint";
 import { clearGarmentStart } from "./clearGarmentStart";
-import { measureGarmentEdges } from "./measureGarmentEdges";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -15,14 +13,12 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  *
  * @param topology The cloth, sewn or in pieces.
  * @param points World `XYZ` triples per particle, moved in place.
- * @param obstacles The body, then the garments worn on it, the innermost first.
- * @param surfaces The same, prepared for their nearest places.
+ * @param surfaces The body, then the garments worn on it, the innermost first.
  * @param gap Metres to keep off each.
  */
 export function freeGarmentStart(
   topology: IAutoMovieGarmentTopology,
   points: Float64Array,
-  obstacles: readonly IGarmentObstacle[],
   surfaces: readonly ReturnType<typeof prepareGarmentDistance>[],
   thickness: number,
   gap: number,
@@ -34,9 +30,7 @@ export function freeGarmentStart(
   untangleGarmentStart({
     points,
     faces,
-    rest: measureGarmentEdges(topology),
     thickness,
-    obstacles,
     clear: (moved): void => {
       for (const i of moved) spots[i] = read(i);
       clearGarmentStart(spots, faces, surfaces, gap, moved);

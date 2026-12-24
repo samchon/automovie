@@ -12,7 +12,7 @@ import type {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { simulateLoose } from "../loose-simulation/simulateLoose";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import { raiseSurface } from "./raiseSurface";

@@ -1,10 +1,10 @@
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
-import { differentiateGarmentPair } from "../garment-barrier/differentiateGarmentPair";
-import { garmentPairBasis } from "../garment-barrier/garmentPairBasis";
-import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
-import { readGarmentPair } from "../garment-barrier/readGarmentPair";
+import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+
+import { shareNearest } from "../loose-simulation/shareNearest";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
+
+const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
 /**
  * Take a cloth out of itself before it is solved.
@@ -17,9 +17,7 @@ import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
- * @param rest Flat length of an edge by its two particles.
  * @param thickness Metres that the cloth keeps from itself.
- * @param obstacles The body and the garments below, which the cloth already lies outside of.
  * @param clear Move the particles that a round moved back out of the body.
  * @reference Newton (Apache-2.0), `newton/_src/solvers/style3d/collision/kernels.py`,
  *   `solve_untangling_kernel`. The source adds it as a force to its solver, which
@@ -30,12 +28,10 @@ import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 export function untangleGarmentStart(props: {
   points: Float64Array;
   faces: readonly number[];
-  rest: (a: number, b: number) => number;
   thickness: number;
-  obstacles: readonly IGarmentObstacle[];
   clear: (moved: ReadonlySet<number>) => void;
 }): void {
-  const { points, faces, rest, thickness, obstacles, clear } = props;
+  const { points, faces, thickness, clear } = props;
   const count: number = points.length / 3;
   const triangles: (readonly number[])[] = [];
   /** The edges of each face, by their place in `edges`. */
@@ -54,16 +50,10 @@ export function untangleGarmentStart(props: {
       own.push(key);
     }
   }
-  const contacts = prepareGarmentContacts({
-    count,
-    held: new Set(),
-    indices: faces,
-    rest,
-    obstacles,
-    thickness,
-    activation: GARMENT_ACTIVATION,
-  });
+  /** Distance at which two features no longer ask for more. */
+  const wide: number = thickness + GARMENT_ACTIVATION;
   const refit = prepareIndexedClothSweptTree(triangles, 0)();
+  const refitWide = prepareIndexedClothSweptTree(triangles, wide)();
   const moment = {
     position: points,
     predicted: points,
@@ -173,34 +163,53 @@ export function untangleGarmentStart(props: {
   }
   /** Move the features of a pair apart that come closer than the cloth is thick. */
   function separate(): boolean {
-    contacts.positions.set(points);
-    const y: Float64Array = new Float64Array(9);
-    const gradient: Float64Array = new Float64Array(9);
     let found: boolean = false;
-    for (const { vertices, edges, type, offset } of contacts.collect()) {
-      readGarmentPair(edges, vertices, contacts.positions, y);
-      const squared: number = differentiateGarmentPair(
-        edges,
-        type,
-        y,
-        gradient,
-        null,
-      );
-      const gap: number = Math.sqrt(squared);
-      if (!gap) continue;
-      // Half of the reach is left over, so that the solver starts with a weak contact.
-      if (gap < offset + GARMENT_ACTIVATION / 2) found = true;
-      const basis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
-      // The surfaces below stand still.
-      const ways: number[][] = vertices.map((i, corner) => [0, 1, 2].map((k) => i >= count ? 0
-        : basis.reduce((sum, row, r) => sum + row[corner]! * gradient[3 * r + k]!, 0) / (2 * gap)));
-      const square: number = ways.reduce((sum, way) => sum + dot(way, way), 0);
-      if (!square) continue;
-      for (const [corner, i] of vertices.entries())
-        if (dot(ways[corner]!, ways[corner]!))
-          move(i, edges ? SIDE : CORNER, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
+    const near = refitWide(moment);
+    const weights: Float64Array = new Float64Array(3);
+    for (let i: number = 0; i < count; ++i)
+      near([i], 0, (slot): void => {
+        const face: readonly number[] = triangles[slot]!;
+        if (face.includes(i)) return;
+        const [p, a, b, c] = [i, ...face].map(read) as [number[], number[], number[], number[]];
+        closestPointOnTriangle(
+          p[0]!, p[1]!, p[2]!, a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!, weights,
+        );
+        part([i, ...face], [1, -weights[0]!, -weights[1]!, -weights[2]!], CORNER);
+      });
+    for (const [key, { ends: [a, b] }] of edges) {
+      const met: Set<string> = new Set();
+      near([a, b], 0, (slot): void => {
+        // Of two edges the one with the later key asks.
+        for (const other of sides[slot]!) if (other < key) met.add(other);
+      });
+      for (const other of met) {
+        const [c, d] = edges.get(other)!.ends;
+        if (a === c || a === d || b === c || b === d) continue;
+        const [s, t] = shareNearest(...([a, b, c, d].map(read) as unknown as Parameters<typeof shareNearest>));
+        if (Number.isFinite(s) && Number.isFinite(t)) part([a, b, c, d], [1 - s, s, t - 1, -t], SIDE);
+      }
     }
     return found;
+
+    /** Ask the corners of two features to move their nearest places apart. */
+    function part(
+      corners: readonly number[],
+      shares: readonly number[],
+      stiffness: number,
+    ): void {
+      const apart: number[] = [0, 1, 2].map((k) =>
+        corners.reduce((sum, i, corner) => sum + shares[corner]! * points[3 * i + k]!, 0),
+      );
+      const gap: number = Math.hypot(apart[0]!, apart[1]!, apart[2]!);
+      if (!gap || gap >= wide) return;
+      // Half of the reach is left over, so that the cloth starts with a weak contact.
+      if (gap < thickness + GARMENT_ACTIVATION / 2) found = true;
+      const square: number = shares.reduce((sum, share) => sum + share * share, 0);
+      const out: number[] = apart.map((value) => value / gap);
+      for (const [corner, i] of corners.entries())
+        if (shares[corner])
+          move(i, stiffness, (shares[corner]! * (wide - gap)) / square, out);
+    }
   }
   function read(i: number): number[] {
     return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];

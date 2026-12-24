@@ -1,4 +1,4 @@
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 
 /**

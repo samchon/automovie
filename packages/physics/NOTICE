@@ -38,13 +38,12 @@ SOFTWARE.
 @automovie/physics includes code ported from GarmentCode
 (https://github.com/maria-korosteleva/GarmentCode, revision d449629979).
 
-  Files: internal/garment-wear/closeGarmentSeams, levelGarment, placeGarment,
-  raiseGarmentHood, standGarment and wearGarment, and
-  internal/garment-newton/holdGarmentLevels and minimizeGarment
+  Files: internal/garment-wear/levelGarment, placeGarment,
+  raiseGarmentHood, standGarment and wearGarment
   From: pygarment/meshgen/boxmeshgen.py, garment.py and simulation.py, and
   assets/garment_programs/collars.py
-  Changes: rewritten in TypeScript. An implicit solver without crossings replaces
-  the source's integrator.
+  Changes: rewritten in TypeScript. The solver of all loose parts replaces the
+  source's integrator.
 
 MIT License
 
@@ -73,10 +72,8 @@ SOFTWARE.
 @automovie/physics includes code ported from IPC Toolkit
 (https://github.com/ipc-sim/ipc-toolkit, revision e1b30134a6).
 
-  Files: internal/garment-barrier/advanceGarmentPair and
-  differentiateGarmentPair, and internal/garment-newton/stiffenGarmentBarrier
-  From: src/ipc/ccd/additive_ccd.cpp, src/ipc/distance/signed and
-  src/ipc/barrier/adaptive_stiffness.cpp
+  File: internal/continuous-contact/collisionFreeStepSize
+  From: src/ipc/candidates/candidates.cpp
   Changes: rewritten in TypeScript for cloth with a thickness.
 
 MIT License
@@ -108,44 +105,16 @@ License, Version 2.0, whose text is given below.
 
   Codim-IPC (https://github.com/ipc-sim/Codim-IPC, revision 9c6cbe3a), by its
   authors
-  Files: internal/garment-barrier, internal/garment-newton and
-  internal/garment-wear
-  From: Library/FEM, Library/Math and Python/Drivers
-  Changes: rewritten in TypeScript, without friction in the static solve.
-
-  Euclid (https://github.com/ihmcrobotics/euclid), by IHMC Robotics
-  Files: internal/disturbance/internal/planar-polygon/preparePlanarPolygonInside,
-  preparePlanarPolygonProject, preparePlanarPolygonSignedDistance,
-  preparePlanarPolygonVisible and scalePlanarPolygon, and
-  internal/disturbance/internal/planar-polygon-edges/prepareBoundary,
-  prepareCross, prepareLineOfSight, prepareOuter and prepareSegmentDistance
-  From: src/geometry/java/us/ihmc/euclid/geometry/tools/
-  EuclidGeometryPolygonTools.java and ConvexPolygon2D.scale
-  Changes: rewritten in TypeScript as functions of plain points.
-
-  libuipc (https://github.com/spiriMirror/libuipc, revision 60ff5bae), by its
-  authors
-  Files: internal/garment-barrier/prepareGarmentContacts,
-  prepareGarmentMovingPairs, prepareGarmentNearPairs and
-  prepareStationaryObstacleIndex, internal/garment-newton/pinGarmentParticles,
-  prepareGarmentDescent, prepareGarmentRelaxation and resistGarmentSliding, and
-  internal/garment-motion/prepareGarmentMotion
-  From: src/backends/cuda and src/constitution
-  Changes: rewritten in TypeScript for one processor.
-  Its NOTICE states: "This project builds upon the GPU IPC project, originally
-  developed and continuously optimized by Dr. Kemeng Huang. The work is led by
-  Dr. Kemeng Huang and Professor Taku Komura (The University of Hong Kong), in
-  collaboration with Professor Minchen Li (Carnegie Mellon University)."
+  Files: internal/garment-wear/measureGarmentOpening and openGarmentSeams
+  From: Library/FEM/Shell/STITCH.h and DISCRETE_SHELL.h
+  Changes: rewritten in TypeScript for stitches between two vertices.
 
   Newton (https://github.com/newton-physics/newton, revision f895949),
   Copyright (c) 2025 The Newton Developers
-  Files: internal/garment-wear/untangleGarmentStart and
-  internal/garment-fabric/prepareFabricTangent
-  From: newton/_src/solvers/style3d/collision/kernels.py and collision.py, and
-  newton/_src/solvers/vbd/particle_vbd_kernels.py
+  File: internal/garment-wear/untangleGarmentStart
+  From: newton/_src/solvers/style3d/collision/kernels.py and collision.py
   Changes: rewritten in TypeScript. The untangling moves the cloth by itself
-  before a solver that needs a clear start, and adds no force to one. The bending
-  tangent is taken over the three curvatures of a face.
+  before a solver that needs a clear start, and adds no force to one.
 
                                  Apache License
                            Version 2.0, January 2004

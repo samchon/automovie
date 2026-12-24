@@ -1,5 +1,4 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -148,26 +147,6 @@ test("a tangential sweep stays clear for the entire interval", () => {
   const result: Contact.Result = Contact.check({ ...trial, budget: 1,
     wearer: { ...sheet(0.015), end } });
   assert.ok(result.success && result.value.intervals === 1);
-});
-
-test("relative friction follows a rotating support point and respects the Coulomb cap", () => {
-  // A point at (0.1, 0, 0) rotates a quarter turn about +Y.
-  const input: Contact.IFriction = {
-    start: { x: 0.1, y: 0, z: 0 }, before: { x: 0.1, y: -0.01, z: 0 },
-    projected: { x: 0.1, y: 0, z: 0 }, supportTravel: { x: -0.1, y: 0, z: -0.1 },
-    coefficient: 0.5,
-  };
-  function corrected(coefficient: number): IAutoMovieVector3 {
-    const result: ReturnType<typeof Contact.friction> = Contact.friction({ ...input, coefficient });
-    assert.ok(result.success);
-    return result.value;
-  }
-  const free: IAutoMovieVector3 = corrected(0);
-  const sliding: IAutoMovieVector3 = corrected(0.5);
-  const stuck: IAutoMovieVector3 = corrected(20);
-  assert.ok(nclose(free.x, 0.1, 1e-14) && nclose(free.z, 0, 1e-14));
-  assert.ok(nclose(Math.hypot(sliding.x - free.x, sliding.z), 0.005, 1e-14));
-  assert.ok(nclose(stuck.x, 0, 1e-14) && nclose(stuck.z, -0.1, 1e-14));
 });
 
 test("report independent bad interval inputs before traversing faces", () => {

@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { garmentContact } from "../internal/garment-contact/garmentContact";
-import { garmentFriction } from "../internal/garment-contact/garmentFriction";
 import { prepareStationaryGarmentSkin } from "../internal/garment-contact/prepareStationaryGarmentSkin";
 
 /** Admission of one proposed interval. An unsafe or uncertain trial changes no input. */
@@ -131,21 +130,5 @@ export namespace AutoMoviePhysicsGarmentContact {
     clothParticles: number,
   ): IAutoMovieResult<IStationary, IAutoMovieGeometryError, null> {
     return prepareStationaryGarmentSkin(positions, indices, clothParticles);
-  }
-
-  /** One cloth witness and the travel of its corresponding moving support point. */
-  export interface IFriction {
-    readonly start: IAutoMovieVector3;
-    readonly before: IAutoMovieVector3;
-    readonly projected: IAutoMovieVector3;
-    readonly supportTravel: IAutoMovieVector3;
-    readonly coefficient: number;
-  }
-
-  /** Return a corrected trial point. Recheck the complete interval after correction. */
-  export function friction(
-    input: IFriction,
-  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
-    return garmentFriction(input);
   }
 }

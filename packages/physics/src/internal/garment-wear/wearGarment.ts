@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { GARMENT_TUBE_JOINTS } from "./GARMENT_TUBE_JOINTS";
@@ -105,7 +105,7 @@ export function wearGarment(
   wrapGarment({ topology, cut: { placements, folds: cut.folds }, wearer, under, at, left, placed, thickness: fabric.thickness, clearance });
   // Pieces that are all wrapped already meet at their seams, so they are sewn from the first step.
   const start: Float64Array = closeGarmentSeams(topology, wrapped ? placed : draw(topology));
-  if (!wrapped) freeGarmentStart(topology, start, obstacles, surfaces, fabric.thickness, gap);
+  if (!wrapped) freeGarmentStart(topology, start, surfaces, fabric.thickness, gap);
   const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
     cut,
     topology,
@@ -162,7 +162,7 @@ export function wearGarment(
   /** Draw the seams of the flat pieces together, before the weight acts. */
   function draw(sewn: IAutoMovieGarmentTopology): Float64Array {
     const open: IOpenGarment = openGarmentSeams(sewn, cut.density ?? fabric.density);
-    freeGarmentStart(open.topology, placed, obstacles, surfaces, fabric.thickness, gap);
+    freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap);
     const drawn: Float64Array = settleGarment(
       cut,
       open.topology,

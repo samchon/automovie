@@ -6,14 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentWrap } from "./IGarmentWrap";
 import { clearGarmentStart } from "./clearGarmentStart";
 import { closeGarmentSeams } from "./closeGarmentSeams";
 import { lapGarmentFront } from "./lapGarmentFront";
 import { layGarmentPatch } from "./layGarmentPatch";
-import { measureGarmentEdges } from "./measureGarmentEdges";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import type { prepareGarmentTube } from "./prepareGarmentTube";
 import { raiseGarmentCollar } from "./raiseGarmentCollar";
@@ -137,9 +136,7 @@ export function wrapGarment(props: {
     // Pieces that have no place yet share one particle past the last, so that they move no other.
     const joined: Float64Array = closeGarmentSeams(
       {
-        seams: topology.seams.filter(
-          ({ a, b }) => wrap.points[a[0]!] && wrap.points[b[0]!],
-        ),
+        ...topology,
         particles: particles.map((particle, i) =>
           wrap.points[i] ? particle : topology.masses.length,
         ),
@@ -163,12 +160,7 @@ export function wrapGarment(props: {
       untangleGarmentStart({
         points: pose,
         faces: cloth,
-        rest: measureGarmentEdges(topology),
         thickness,
-        obstacles: meshes.map((mesh, i) => ({
-          ...mesh,
-          clearance: i ? under[i - 1]!.clearance : clearance,
-        })),
         clear: (moved): void => {
           for (const i of moved) points[i] = read(i);
           clearGarmentStart(points, cloth, surfaces, gap, moved);
