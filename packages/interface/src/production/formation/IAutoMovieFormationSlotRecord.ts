@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /**
@@ -63,5 +64,8 @@ export namespace IAutoMovieFormationSlotRecord {
      * additional placement occurs.
      */
     position: IAutoMovieVector3;
+
+    /** World-space unit rotation, the designed heading alone when absent. */
+    rotation?: IAutoMovieQuaternion;
   }
 }

@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IFormationFrame } from "./IFormationFrame";
 
 export function prepareFormationFrame(
@@ -29,7 +31,7 @@ export function prepareFormationFrame(
       ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
     const cosine: number = Math.cos(radians);
     const sine: number = Math.sin(radians);
-    return {
+    const level: IFormationFrame = {
       point: (point): IAutoMovieVector3 => {
         const localX: number = point.x * motion.spacingScale.lateral;
         const localZ: number = point.z * motion.spacingScale.depth;
@@ -44,6 +46,24 @@ export function prepareFormationFrame(
         y: offset.y,
         z: -offset.x * sine + offset.z * cosine,
       }),
+    };
+    const tilt: IAutoMovieFormationMotionState["tilt"] = motion.tilt;
+    if (tilt === undefined) return level;
+    const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      anchor,
+      motion.translation,
+    );
+    return {
+      point: (point): IAutoMovieVector3 =>
+        AutoMovieGeometryVector3.add(
+          pivot,
+          AutoMovieGeometryQuaternion.rotateVector(
+            tilt,
+            AutoMovieGeometryVector3.subtract(level.point(point), pivot),
+          ),
+        ),
+      offset: (offset): IAutoMovieVector3 =>
+        AutoMovieGeometryQuaternion.rotateVector(tilt, level.offset(offset)),
     };
   };
   return { local, at };

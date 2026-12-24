@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /**
@@ -26,4 +27,10 @@ export interface IAutoMovieFormationSlotState {
 
   /** Heading added to the member's placed heading, in degrees. */
   facingOffsetDeg: number;
+
+  /**
+   * Unit rotation about the member's own point in its own axes, applied before
+   * its heading: about +X it falls on its face. None when absent.
+   */
+  tilt?: IAutoMovieQuaternion;
 }

@@ -43,7 +43,7 @@ import { noneVisible } from "./noneVisible";
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { preparePopulationView } from "./preparePopulationView";
-import { prepareSlotMatrix } from "./prepareSlotMatrix";
+import { prepareSlotTurn } from "./prepareSlotTurn";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 import { tellPopulationFaults } from "./tellPopulationFaults";
 
@@ -85,10 +85,10 @@ export function buildInstancedFormation(
           input.formation.id,
         );
       const slotPositions = sampleMotion.prepareSlots(input.formation);
-      const formationFacingDeg: number = input.formation.facingDeg;
       const formationSeed: number = input.formation.seed;
-      const defaultBaseMatrix: THREE.Matrix4 =
-        prepareSlotMatrix(formationFacingDeg);
+      const slotTurn: ReturnType<typeof prepareSlotTurn> = prepareSlotTurn(
+        input.formation,
+      );
       const instanceMatrix: THREE.Matrix4 = new THREE.Matrix4();
       const slotPosition: THREE.Vector3 = new THREE.Vector3();
       const chunkBounds: THREE.Box3 = new THREE.Box3();
@@ -99,6 +99,7 @@ export function buildInstancedFormation(
       const chunkSphere: THREE.Sphere = new THREE.Sphere();
       const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
       const exceptionRotation: THREE.Quaternion = new THREE.Quaternion();
+      const ownTurn: THREE.Quaternion = new THREE.Quaternion();
       const presentScale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
       const absentScale: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
       const heroes: Set<number> = new Set(
@@ -129,13 +130,11 @@ export function buildInstancedFormation(
               slots.push({
                 slot,
                 position,
-                facingDeg: formationFacingDeg,
                 motionPhase: AutoMovieGeometryMath.seededValue(
                   formationSeed,
                   slot,
                   0x70686173,
                 ),
-                baseMatrix: defaultBaseMatrix,
                 positionAt: slotPositions.prepareMember(slot, position),
               });
             }
@@ -198,14 +197,8 @@ export function buildInstancedFormation(
               const members: number[] = li === 0 ? slotIndices : slotIndices.slice();
               // The mask paints each instance as the member that it shows.
               mesh.userData.automovieSlots = members;
-              // Placed collision checks read each drawn instance by its slot, and
-              // leave member spacing inside the formation to its own owner.
-              bindCollisionInstances(mesh, {
-                id: root.name,
-                group: { id: input.formation.id, kind: "managed-formation" },
-                region: String(chunk.index),
-                slots: members,
-              });
+              // Placed collision checks read each member as a body of its own.
+              bindCollisionInstances(mesh, { id: root.name, slots: members });
               if (
                 representation.cycle === null && representation.parts !== undefined
               )
@@ -222,9 +215,11 @@ export function buildInstancedFormation(
                   const slot: IFormationChunkSlot = slots[index]!;
                   mesh.setMatrixAt(
                     index,
-                    instanceMatrix
-                      .copy(slot.baseMatrix)
-                      .setPosition(restOffset(slot.position, slotPosition)),
+                    instanceMatrix.compose(
+                      restOffset(slot.position, slotPosition),
+                      slotTurn(slot.position),
+                      presentScale,
+                    ),
                   );
                 }
                 firstMesh = mesh;
@@ -336,6 +331,7 @@ export function buildInstancedFormation(
       let lastRootY: number = NaN;
       let lastRootZ: number = NaN;
       let lastRootFacing: number = NaN;
+      let lastRootTilt: IAutoMovieFormationMotionState["tilt"];
       const placedHeroes = input.formation.heroes.flatMap((hero) => {
         const object = input.heroObjects?.get(hero.actor);
         return object === undefined ? [] : [{
@@ -440,17 +436,28 @@ export function buildInstancedFormation(
             rootX !== lastRootX ||
             rootY !== lastRootY ||
             rootZ !== lastRootZ ||
-            rootFacing !== lastRootFacing;
+            rootFacing !== lastRootFacing ||
+            sampled.tilt !== lastRootTilt;
           if (rootMoved) {
             root.position.set(rootX, rootY, rootZ);
             root.quaternion.setFromAxisAngle(
               up,
               THREE.MathUtils.degToRad(rootFacing),
             );
+            if (sampled.tilt !== undefined)
+              root.quaternion.premultiply(
+                ownTurn.set(
+                  sampled.tilt.x,
+                  sampled.tilt.y,
+                  sampled.tilt.z,
+                  sampled.tilt.w,
+                ),
+              );
             lastRootX = rootX;
             lastRootY = rootY;
             lastRootZ = rootZ;
             lastRootFacing = rootFacing;
+            lastRootTilt = sampled.tilt;
           }
           // Spacing opens and closes an arrangement; a re-form changes which
           // arrangement it is. Both move a member relative to its neighbours, so
@@ -484,11 +491,12 @@ export function buildInstancedFormation(
               const chunkSlots: readonly IFormationChunkSlot[] = chunk.slots;
               for (let index: number = 0; index < chunkSlots.length; ++index) {
                 const slot: IFormationChunkSlot = chunkSlots[index]!;
+                const designed: IAutoMovieVector3 = slot.positionAt(arrangement);
                 const position: THREE.Vector3 = offsetBySpacing(
-                  slot.positionAt(arrangement),
+                  designed,
                   slotPosition,
                 );
-                instanceMatrix.copy(slot.baseMatrix).setPosition(position);
+                instanceMatrix.compose(position, slotTurn(designed), presentScale);
                 if (reform !== null) chunkBounds.expandByPoint(position);
                 first?.setMatrixAt(index, instanceMatrix);
               }
@@ -545,13 +553,33 @@ export function buildInstancedFormation(
               !Object.is(placement.x, state.offset.x) ||
               !Object.is(placement.y, state.offset.y) ||
               !Object.is(placement.z, state.offset.z) ||
-              !Object.is(placement.facingOffsetDeg, state.facingOffsetDeg)
+              !Object.is(placement.facingOffsetDeg, state.facingOffsetDeg) ||
+              placement.tilt !== state.tilt
             ) {
               const offset: IAutoMovieVector3 = turnOffset(state.offset);
+              const designed: IAutoMovieVector3 =
+                exception.designed.positionAt(arrangement);
               const position: THREE.Vector3 = offsetBySpacing(
-                exception.designed.positionAt(arrangement),
+                designed,
                 slotPosition,
               );
+              exceptionRotation
+                .copy(slotTurn(designed))
+                .multiply(
+                  ownTurn.setFromAxisAngle(
+                    up,
+                    THREE.MathUtils.degToRad(state.facingOffsetDeg),
+                  ),
+                );
+              if (state.tilt !== undefined)
+                exceptionRotation.multiply(
+                  ownTurn.set(
+                    state.tilt.x,
+                    state.tilt.y,
+                    state.tilt.z,
+                    state.tilt.w,
+                  ),
+                );
               position.x += offset.x;
               position.y += offset.y;
               position.z += offset.z;
@@ -561,12 +589,7 @@ export function buildInstancedFormation(
               // left; a degenerate matrix rasterizes nothing and costs one write.
               instanceMatrix.compose(
                 position,
-                exceptionRotation.setFromAxisAngle(
-                  up,
-                  THREE.MathUtils.degToRad(
-                    exception.designed.facingDeg + state.facingOffsetDeg,
-                  ),
-                ),
+                exceptionRotation,
                 state.present ? presentScale : absentScale,
               );
               for (const mesh of exception.chunk.tiers.values()) {
@@ -579,6 +602,7 @@ export function buildInstancedFormation(
                 y: state.offset.y,
                 z: state.offset.z,
                 facingOffsetDeg: state.facingOffsetDeg,
+                tilt: state.tilt,
                 present: state.present,
                 radius: state.present
                   ? position.distanceTo(exception.chunk.center)

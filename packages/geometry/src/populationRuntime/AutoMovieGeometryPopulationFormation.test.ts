@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFormationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
+import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFormationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieQuaternion, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
+import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryPopulationFormation } from "./AutoMovieGeometryPopulationFormation";
 
 describe("AutoMovieGeometryPopulationFormation.formationSlotRecord", (): void => {
@@ -46,6 +47,8 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotRecord", (): void =>
         position: AT,
       },
     ).motionPhase;
+    const turned: IAutoMovieQuaternion =
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
     assert.ok(test12ValuesClose(
         AutoMovieGeometryPopulationFormation.formationSlotRecord(UNIT, 7, {
           actor: null,
@@ -58,6 +61,7 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotRecord", (): void =>
           model: "member",
           position: { x: 1, y: 2.5, z: -3 },
           facingDeg: 30,
+          rotation: turned,
           motionPhase: phase,
         },
       ), "an anonymous slot is named by its formation and slot");
@@ -73,6 +77,7 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotRecord", (): void =>
           model: "member",
           position: { x: 1, y: 2.5, z: -3 },
           facingDeg: 30,
+          rotation: turned,
           motionPhase: phase,
         },
       ), "a hero slot is named by its actor and keeps the slot's phase");

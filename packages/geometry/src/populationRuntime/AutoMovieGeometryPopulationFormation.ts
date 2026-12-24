@@ -22,6 +22,7 @@ import {
   type IAutoMovieFormationStageMarkSet,
   type IAutoMovieGroundQueryPoint,
   type IAutoMoviePlaceFormationSlot,
+  type IAutoMovieQuaternion,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieTransform,
 } from "@automovie/interface";
@@ -53,6 +54,9 @@ import {
 import {
   prepareFormationSlotPosition as prepareFormationSlotPositionImplementation,
 } from "../internal/population-formation/prepareFormationSlotPosition";
+import {
+  prepareFormationSlotRotation as prepareFormationSlotRotationImplementation,
+} from "../internal/population-formation/prepareFormationSlotRotation";
 import {
   preparePlaceFormationSlot as preparePlaceFormationSlotImplementation,
 } from "../internal/population-formation/preparePlaceFormationSlot";
@@ -119,15 +123,14 @@ export namespace AutoMovieGeometryPopulationFormation {
    * placement and motion.
    *
    * Translation keeps authored node/object-motion displacement relative to the
-   * builder-owned hero slot. Rotation applies the current formation facing
-   * before the authored rotation relative to that slot, while scale remains
-   * source-owned.
+   * builder-owned hero slot. Rotation turns the authored one with the unit,
+   * while scale remains source-owned.
    *
    * Exactly: translation is the slot position carried through the sampled
    * formation state by {@link prepareTransformFormationPoint}, plus `source.translation
-   * - base.translation`, and rotation is a yaw of `baseFacingDeg +
-   * motion.facingOffsetDeg` degrees about +Y applied after
-   * `inverse(base.rotation) * source.rotation`. The authored displacement is
+   * - base.translation`, and rotation is a yaw of `motion.facingOffsetDeg`
+   * degrees about +Y and then `motion.tilt` applied after `source.rotation`,
+   * which holds the designed heading and lean of the slot. The authored displacement is
    * added in world axes, so it is neither turned by the formation's facing nor
    * scaled by its spacing. Units are metres and degrees. Geometry measurement
    * and the viewer's instanced formation both place heroes through here.
@@ -304,6 +307,19 @@ export namespace AutoMovieGeometryPopulationFormation {
     reform?: IAutoMovieFormationReform | null,
   ) => IAutoMovieVector3 {
     return prepareFormationSlotPositionImplementation(formation);
+  }
+
+  /**
+   * Prepare the rotation of a member standing at a world point.
+   *
+   * Its up axis lies between the vertical and the ground's normal by the unit's
+   * `lean`, and its front keeps the unit's heading. It stands upright over no
+   * ground and where the ground has no normal.
+   */
+  export function prepareFormationSlotRotation(
+    formation: Pick<IAutoMovieFormationPlacement, "facingDeg" | "lean" | "ground">,
+  ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieQuaternion {
+    return prepareFormationSlotRotationImplementation(formation);
   }
 
   /**

@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /** One deterministic formation member materialized from compact design. */
@@ -19,6 +20,9 @@ export interface IAutoMovieFormationSlot {
 
   /** Compiler-derived world-space heading in degrees. */
   facingDeg: number;
+
+  /** World-space unit rotation of its heading and its lean with the ground. */
+  rotation: IAutoMovieQuaternion;
 
   /** Stable normalized phase used by bounded instance motion. */
   motionPhase: number;

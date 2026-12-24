@@ -9,6 +9,7 @@ import type { AutoMovieGeometryPopulationFormation } from "../../populationRunti
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
+import { prepareFormationTiltBlend } from "./prepareFormationTiltBlend";
 import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
 import { prepareReformSlots } from "./prepareReformSlots";
@@ -38,6 +39,7 @@ export function prepareSampleFormationMotion(
     const ratio = prepareFormationCueRatio(cue);
     const translation = prepareFormationVectorBlend(cue.from.translation, cue.to.translation);
     const facing = prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+    const tilt = prepareFormationTiltBlend(cue.from.tilt, cue.to.tilt);
     const lateral = prepareLerp(cue.from.spacingScale.lateral, cue.to.spacingScale.lateral);
     const depth = prepareLerp(cue.from.spacingScale.depth, cue.to.spacingScale.depth);
     const previous: IAutoMovieFormationReform | null = retained.motion.reform;
@@ -70,6 +72,7 @@ export function prepareSampleFormationMotion(
           motion: {
             translation: translation(progress),
             facingOffsetDeg: facing(progress),
+            ...tilt(progress),
             spacingScale: { lateral: lateral(progress), depth: depth(progress) },
             reform: cue.layout === undefined ? reform : { ...reform!, progress },
           },

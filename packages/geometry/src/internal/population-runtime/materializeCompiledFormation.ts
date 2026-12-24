@@ -8,10 +8,10 @@ import type {
   IAutoMovieModel,
   IAutoMoviePlacementSummary,
   IAutoMovieSummarizeCompiledSlotChunks,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryTransform } from "../../math/algebra/AutoMovieGeometryTransform";
 import { AutoMovieGeometryFormationChunkSize } from "../../populationRuntime/AutoMovieGeometryFormationChunkSize";
 import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
@@ -27,7 +27,7 @@ import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
 const mixSeed = AutoMovieGeometryMath.mixSeed;
 const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition;
 const of = AutoMovieGeometryTransform.of;
-const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const prepareFormationSlotRotation = AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation;
 
 /**
  * Compile one formation as it can be placed. What its design asked beyond that
@@ -75,7 +75,7 @@ export function materializeCompiledFormation(
       },
       tell,
     );
-  const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 })(formation.facingDeg);
+  const rotation = prepareFormationSlotRotation(grounded.formation);
   const core: Omit<IAutoMovieCompiledFormation, "digest"> = {
     version: 1 as const,
     id: formation.id,
@@ -105,6 +105,7 @@ export function materializeCompiledFormation(
     ground:
       grounded.ground.length === 0 ? [] : structuredClone(grounded.ground),
     facingDeg: formation.facingDeg,
+    ...(formation.lean === undefined ? {} : { lean: formation.lean }),
     seed: formation.seed,
     ...summary,
     projectionRadius: representation.projectionRadius,
@@ -119,11 +120,14 @@ export function materializeCompiledFormation(
       .map(
         (
           hero: { slot: number; actor: string },
-        ): IAutoMovieCompiledFormationHero => ({
-          slot: hero.slot,
-          actor: hero.actor,
-          transform: of(position(hero.slot), { ...yaw }),
-        }),
+        ): IAutoMovieCompiledFormationHero => {
+          const at: IAutoMovieVector3 = position(hero.slot);
+          return {
+            slot: hero.slot,
+            actor: hero.actor,
+            transform: of(at, rotation(at)),
+          };
+        },
       ),
     lod: representation.lod,
     // Phase only. A cycle length compiled here would be a number nothing in the

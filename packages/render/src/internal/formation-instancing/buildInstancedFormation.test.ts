@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotState,
+  IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 import * as THREE from "three";
 import { Group, PerspectiveCamera } from "three";
@@ -13,6 +15,8 @@ import { AutoMovieRenderFormation, AutoMovieRenderInspection } from "../../index
 
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
+import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
@@ -577,6 +581,129 @@ function readSlot(
     Math.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
   ];
 }
+
+describe("members as bodies of their own", (): void => {
+  function prepareCrowd(
+    lateral: number,
+    change: (input: IAutoMovieRenderBuildInstancedFormationProps) => void = (): void => {},
+  ): { runtime: IAutoMovieRenderFormationViewerObject; mesh: THREE.InstancedMesh } {
+    const input: IAutoMovieRenderBuildInstancedFormationProps = createFormationShadowInputs(2, false);
+    const { lod } = input.formation;
+    input.formation = {
+      ...AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        formation: {
+          id: "cars",
+          model: "box",
+          count: 2,
+          layout: { kind: "line", files: 2, ranks: 1, spacing: { lateral, depth: 1 } },
+          anchor: { x: 0, y: 0, z: 0 },
+          facingDeg: 0,
+          lean: 1,
+          seed: 7,
+          heroOverrides: [],
+        },
+        surfaces: [
+          {
+            id: "hill",
+            polygon: [{ x: -50, z: -50 }, { x: 50, z: -50 }, { x: 50, z: 50 }, { x: -50, z: 50 }],
+            height: { kind: "plane", originHeight: 0, slopeX: Math.tan((20 * Math.PI) / 180), slopeZ: 0 },
+            walkable: true,
+          },
+        ],
+        projectionRadii: new Map([["box", 1]]),
+      }),
+      lod,
+    };
+    change(input);
+    const built: ReturnType<typeof buildInstancedFormation> = buildInstancedFormation(input);
+    assert.ok(built.success);
+    const mesh: THREE.Object3D | undefined = built.value.object.children[0];
+    assert.ok(mesh instanceof THREE.InstancedMesh);
+    return { runtime: built.value, mesh };
+  }
+
+  /** The world direction of a member's up axis. */
+  function readUp(runtime: IAutoMovieRenderFormationViewerObject, mesh: THREE.InstancedMesh, index: number): THREE.Vector3 {
+    runtime.object.updateMatrixWorld(true);
+    const placed: THREE.Matrix4 = new THREE.Matrix4();
+    mesh.getMatrixAt(index, placed);
+    return new THREE.Vector3(0, 1, 0).transformDirection(placed.premultiply(mesh.matrixWorld));
+  }
+
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.z = 20;
+
+  test("leans with the slope, falls by its own cue and rolls with its unit", (): void => {
+    const slope: number = (20 * Math.PI) / 180;
+    const quarter: { x: number; y: number; z: number; w: number } = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+    const { runtime, mesh } = prepareCrowd(4, (input): void => {
+      const still: IAutoMovieFormationMotion["from"] = {
+        translation: { x: 0, y: 0, z: 0 },
+        facingOffsetDeg: 0,
+        spacingScale: { lateral: 1, depth: 1 },
+      };
+      const upright: IAutoMovieFormationSlotState = { present: true, offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0 };
+      input.slotMotions = [{
+        id: "fall", formation: "cars", slots: [1], start: 1, end: 2, easing: "linear",
+        from: upright, to: { ...upright, tilt: quarter },
+      }];
+      input.motions = [{
+        id: "roll", formation: "cars", start: 3, end: 4, easing: "linear",
+        from: still, to: { ...still, tilt: { x: 0, y: 0, z: Math.sin(-slope / 2), w: Math.cos(slope / 2) } },
+      }];
+    });
+    try {
+      runtime.update(camera, 720, 0);
+      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(-Math.sin(slope), Math.cos(slope), 0)) < 1e-6);
+      // Laid on its face, its head points along its front, +Z.
+      runtime.update(camera, 720, 2.5);
+      assert.ok(readUp(runtime, mesh, 1).distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-6);
+      // The unit's roll takes back the slope.
+      runtime.update(camera, 720, 5);
+      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(0, 1, 0)) < 1e-6);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("names two members that stand in one place and none that stand apart", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    function find(lateral: number): (readonly string[])[] {
+      const { runtime } = prepareCrowd(lateral);
+      const scene: THREE.Scene = new THREE.Scene();
+      scene.add(runtime.object);
+      function place(seconds: number): void {
+        runtime.update(camera, 720, seconds);
+        scene.updateMatrixWorld(true);
+      }
+      place(0);
+      try {
+        const { findings }: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+          name: "crowd",
+          production: { scene, camera, seek: place, dispose: (): void => {} },
+          geometry,
+          collisions: createFilmProductionCollisionCache(),
+          fps: 8,
+          now: (): number => 0,
+          sample: {
+            scene,
+            camera,
+            time: { filmTime: 0, outputFrame: 0 },
+            width: 720,
+            height: 720,
+            mode: "viewer",
+            place,
+          },
+        });
+        return findings.filter(({ check }) => check === "collision").map(({ paths }) => paths);
+      } finally {
+        runtime.dispose();
+      }
+    }
+    assert.deepEqual(find(0.01), [["formation:cars/slot/0", "formation:cars/slot/1"]]);
+    assert.deepEqual(find(8), []);
+  });
+});
 
 describe("formation without a level of detail", (): void => {
   test("still places and shows its hero, draws no member and names the empty list once", (): void => {

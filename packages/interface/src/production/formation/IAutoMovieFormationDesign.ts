@@ -52,6 +52,16 @@ export interface IAutoMovieFormationDesign {
   facingDeg: number;
 
   /**
+   * Share of the ground's normal that a member's up axis takes. Absent and 0
+   * keep it vertical, as a person stands on a slope; 1 sets it square to the
+   * ground, as a car.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  lean?: number;
+
+  /**
    * Integer deterministic seed from zero through `MAX_SAFE_INTEGER`.
    *
    * @minimum 0

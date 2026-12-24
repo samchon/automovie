@@ -54,6 +54,9 @@ export interface IAutoMovieCompiledFormation {
   /** World-space base heading in degrees. */
   facingDeg: number;
 
+  /** Share of the ground's normal that a member's up axis takes, 0 when absent. */
+  lean?: IAutoMovieFormationDesign["lean"];
+
   /** Full safe-integer design seed. */
   seed: number;
 
