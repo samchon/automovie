@@ -11,13 +11,13 @@
 
 ## Code
 
-Return recovered geometry and editable parameters as data for the compiler SDK, which owns admission, physical properties and Human generation. What it lacks is added there in general form or reported to its owner, never made here. Depend at runtime only on `interface` and `geometry`, with no `node:` module or `three`. Use the compiler SDK only in tests.
+Return recovered geometry and editable parameters as data for the compiler SDK, which owns admission, physical properties and Human generation. When the compiler lacks a calculation, add it there in general form or report it to its owner. Never make it here. Depend at runtime only on `interface` and `geometry`, with no `node:` module or `three`. Use the compiler SDK only in tests.
 
 ## Photos
 
 Keep photographs, marks and inference on the end user's device. Saved documents exclude images, marks, cameras, poses, filenames, EXIF and detector data. Identify no person across photographs.
 
-Bundle workers and models through [the asset build](scripts/preparePhotoAssets.ts), and distribute the source and licence notices with the installed models, because the models' licence requires it. Serve both from the page's origin. Keep inference dependencies in `devDependencies`.
+Bundle workers and models through [the asset build](scripts/preparePhotoAssets.ts), and distribute the source and licence notices with the installed models. Serve both from the page's origin. Keep inference dependencies in `devDependencies`.
 
 Test both the package root and the `./photo` entry.
 
