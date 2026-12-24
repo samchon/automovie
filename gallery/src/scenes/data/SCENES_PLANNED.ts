@@ -979,10 +979,17 @@ export const SCENES_PLANNED: readonly IScene[] = [
       view: "side",
     },
     (compiler, about) => {
-      const diveTop: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
-        kind: "startingPlatform",
-        ...DIVE_BLOCK,
-      }, undefined, compiler).affordance("platform").frame.translation;
+      const block: IPlaygroundComposition.IObject = object(
+        "block",
+        "createPoolEdge",
+        "startingPlatform",
+        DIVE_POOL.x,
+        DIVE_POOL.z - DIVE_POOL.length / 2,
+        0,
+        DIVE_POOL.water + DIVE_POOL.freeboard,
+        DIVE_BLOCK,
+      );
+      const diveTop: IAutoMovieVector3 = preparePlacedObject(block, compiler).at()("platform").position;
       return scene(
         about,
         "diving",
@@ -1017,8 +1024,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
             ...person(
               "tia",
               "f1",
-              DIVE_POOL.x + diveTop.x,
-              DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z,
+              diveTop.x,
+              diveTop.z,
               0,
               [
                 act("stand", { hold: 1.2 }),
@@ -1029,9 +1036,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
                     type: "world",
                     transform: {
                       position: {
-                        x: DIVE_POOL.x + diveTop.x,
+                        x: diveTop.x,
                         y: DIVE_POOL.water,
-                        z: DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z + 2.5,
+                        z: diveTop.z + 2.5,
                       },
                       rotation: { x: 0, y: 0, z: 0, w: 1 },
                     },
@@ -1050,7 +1057,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 }),
               ],
             ),
-            y: DIVE_POOL.water + DIVE_POOL.freeboard + diveTop.y,
+            y: diveTop.y,
           },
         ],
         [
@@ -1067,21 +1074,17 @@ export const SCENES_PLANNED: readonly IScene[] = [
           ...([-1, 1] as const).flatMap(
             (end: -1 | 1): ReturnType<typeof object>[] =>
               [-1, 0, 1].map(
-                (lane: number): ReturnType<typeof object> => {
-                  const block: boolean = end < 0 && lane === 0;
-                  return object(
-                    block ? "block" : `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
+                (lane: number): ReturnType<typeof object> =>
+                  end < 0 && lane === 0 ? block : object(
+                    `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
                     "createPoolEdge",
-                    block ? "startingPlatform" : "deckEdge",
+                    "deckEdge",
                     DIVE_POOL.x + lane * DIVE_POOL.lane,
                     DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
                     end < 0 ? 0 : 180,
                     DIVE_POOL.water + DIVE_POOL.freeboard,
-                    block
-                      ? DIVE_BLOCK
-                      : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
-                  );
-                },
+                    { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+                  ),
               ),
           ),
         ],

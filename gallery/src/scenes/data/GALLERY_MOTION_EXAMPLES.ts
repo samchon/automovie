@@ -1,15 +1,16 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { preparePlacedObject } from "./preparePlacedObject";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
-/** A practice basket in the centre of its ring, in world metres. */
-const RING = { x: 0, y: 3.05, z: -0.474 };
-
 /** Short takes that show how separate actions share a performance. */
 export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "collect-and-shoot",
       title: "Collect and shoot",
@@ -20,27 +21,31 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    "collect-and-shoot",
-    [
-      person("nia", "f2", 0, 3.25, 180, [
-        act("walk", { to: to(0, 2.2), face: 180 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("stand", { hold: 0.4 }),
-        act("setShot", { prop: "ball", at: RING, flightDuration: 1.1 }),
-        act("stand", { hold: 0.6 }),
-      ]),
-    ],
-    [
-      object("ball", "createSphericalBall", "basketball", 0, 1.72),
-      {
+    (compiler, about) => {
+      const hoop: IPlaygroundComposition.IObject = {
         ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
           ring: 0.45,
           thickness: 0.013,
           mass: 40,
         }),
         fixed: true,
-      },
+      };
+      const ring: IAutoMovieVector3 = preparePlacedObject(hoop, compiler).at()("rimOpening").position;
+      return scene(about, "collect-and-shoot",
+    [
+      person("nia", "f2", 0, 3.25, 180, [
+        act("walk", { to: to(0, 2.2), face: 180 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+        act("stand", { hold: 0.4 }),
+        act("setShot", { prop: "ball", at: ring, flightDuration: 1.1 }),
+        act("stand", { hold: 0.6 }),
+      ]),
     ],
+    [
+      object("ball", "createSphericalBall", "basketball", 0, 1.72),
+      hoop,
+    ]);
+    },
   ),
   scene(
     {

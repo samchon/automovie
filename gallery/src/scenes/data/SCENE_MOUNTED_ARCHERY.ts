@@ -16,8 +16,11 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   type: "aimed",
   at: { type: "link", link: "rightEye" },
   toward: {
-    type: "world",
-    transform: { position: { x: 24, y: 1.5, z: BUTT }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "offset",
+    // Down the post from its upper end.
+    of: { type: "site", entity: "target", site: "top" },
+    axes: "world",
+    transform: { position: { x: 0, y: -0.33, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
   roll: {

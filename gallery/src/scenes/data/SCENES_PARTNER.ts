@@ -361,13 +361,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act(
           "look",
           {
-            target: {
-              type: "world",
-              transform: {
-                position: { x: 0, y: 1.7, z: 0.45 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
-              },
-            },
+            target: { type: "site", entity: "b", site: "face" },
             rise: 0.25,
             hold: 0.3,
             fall: 0.25,
@@ -591,13 +585,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { anchor: "goodnight-watch" },
         ),
         act("look", {
-          target: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 1.6, z: 0.9 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
+          target: { type: "site", entity: "kid", site: "face" },
           rise: 0.3,
           hold: 0.4,
           fall: 0.3,
@@ -661,13 +649,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act(
           "look",
           {
-            target: {
-              type: "world",
-              transform: {
-                position: { x: 0, y: 1.3, z: 0.35 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
-              },
-            },
+            target: { type: "site", entity: "gst", site: "face" },
             recruit: "trunk",
             cue: "seen",
             rise: 0.35,
@@ -918,13 +900,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act(
           "look",
           {
-            target: {
-              type: "world",
-              transform: {
-                position: { x: 0, y: 1.2, z: 1.6 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
-              },
-            },
+            target: { type: "site", entity: "hur", site: "face" },
             recruit: "trunk",
             cue: "seen",
             rise: 0.35,

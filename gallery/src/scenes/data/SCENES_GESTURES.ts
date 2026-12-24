@@ -1,13 +1,14 @@
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { preparePlacedObject } from "./preparePlacedObject";
 
-const { act, mutual, object, person, scene, seat, to, world }: typeof SceneBuild =
+const { act, counter, mutual, object, person, scene, seat, staged, to, world }: typeof SceneBuild =
   SceneBuild;
 
 /** The portrait's subject at both exposure cues. */
@@ -228,7 +229,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "snapshot",
       title: "Snapshot",
@@ -239,8 +240,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
       needs: [],
     },
     "snapshot",
-    [
-      person("fay", "m2", 0, 0.12, 0, [
+    { fay: "m2", gil: "f1" },
+    ({ fay, gil }, compiler) => ({ performers: [
+      person("fay", fay.body, 0, 0.12, 0, [
         act("pickUp", {
           prop: "camera",
           handle: "grip",
@@ -293,7 +295,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           fall: 0.3,
         }),
       ]),
-      person("gil", "f1", 0, 2.5, 180, [
+      person("gil", gil.body, 0, 2.5, 180, [
         act("stand", { hold: 0.2 }),
         act("crossFingers", SCENE_GESTURES.crossFingers, { sync: { of: "sn-shot1", event: "atCamera", align: "stroke" } }),
         act("stand", { hold: 0.2 }),
@@ -312,23 +314,16 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { sync: { of: "sn-come", event: "strokeEnd" } },
         ),
         act("look", {
-          target: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 1.35, z: 0.35 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
+          target: { type: "site", entity: "camera", site: "screen" },
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,
         }),
       ]),
     ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object("camera", "createCamera", undefined, -0.18, 0.42, 0, 0.914),
-    ],
+    objects: counter("counter", { x: 0, z: 0.12, yaw: 0, measure: fay.measure }, [
+      { subject: "camera", producer: "createCamera" },
+    ], compiler) }),
   ),
   scene(
     {
@@ -566,13 +561,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
       needs: [],
     },
     (compiler, about) => {
-      /** The actual receiving plane shared by both elbows. */
-      const armTable: IAutoMovieVector3 = ArchetypeRegistry.build(
-        "createTable",
-        { kind: "dining", mass: 34 },
-        1,
-        compiler,
-      ).affordance("top").frame.translation;
+      const table: IPlaygroundComposition.IObject = {
+        ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }),
+        fixed: true,
+      };
+      /** The receiving plane shared by both elbows. */
+      const armTable: IAutoMovieVector3 = preparePlacedObject(table, compiler).at()("top").position;
       return scene(
         about,
         "arm-wrestle",
@@ -603,7 +597,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ]),
         ],
         [
-          { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
+          table,
           { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
           { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
         ],

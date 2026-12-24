@@ -16,8 +16,11 @@ const BESIEGERS_GOAL: IAutoMovieMotionFrameTarget = {
   type: "aimed",
   at: { type: "site", site: "shoulderRight" },
   toward: {
-    type: "world",
-    transform: { position: { x: 0, y: 2.2, z: 14 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "offset",
+    // Above the crew on the engine's base.
+    of: { type: "root", entity: "trebuchet" },
+    axes: "world",
+    transform: { position: { x: 0, y: 2.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   roll: { type: "root" },
 };

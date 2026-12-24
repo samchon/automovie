@@ -10,11 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 import { SceneFloor } from "./SceneFloor";
-import { stockBallRadius } from "./stockBallRadius";
+import { preparePlacedObject } from "./preparePlacedObject";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -160,11 +162,15 @@ export const SCENES_FIELD: readonly IScene[] = [
     "five-a-side",
     { ali: "m1", bea: "f1", cyr: "m2", dag: "m1" },
     ({ ali, bea, cyr, dag }, compiler) => {
+      // On the touchline before the thrower's feet; the traps carry it on to
+      // the striker's.
+      const ball: IPlaygroundComposition.IObject = object("ball", "createSphericalBall", "football", -2.7, 0);
       const breast: IAutoMovieVector3 = chestMark(cyr.measure);
       const forehead: IAutoMovieVector3 = throwMark(bea.measure);
       const nodTarget: IAutoMovieVector3 = {
         ...breast,
-        z: breast.z - stockBallRadius("football", compiler),
+        // The ball's centre stands one radius over its lowest point.
+        z: breast.z - SceneArchetype.model(ball, undefined, compiler).affordance("grip").frame.translation.y,
       };
       /** @todo Waits for `header` to take a partner's breast and the seconds of the flight. Then the strike's own launch replaces this solved one. */
       const nodResult = compiler.motion.physics.ballistic({
@@ -293,13 +299,11 @@ export const SCENES_FIELD: readonly IScene[] = [
             act("getUp", STANDING_GET_UP),
           ]),
         ],
-        // The ball on the touchline before the thrower's feet; the traps carry
-        // it on to the striker's.
-        objects: [object("ball", "createSphericalBall", "football", -2.7, 0)],
+        objects: [ball],
       };
     },
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "shoot-around",
       title: "Shoot-around",
@@ -309,7 +313,17 @@ export const SCENES_FIELD: readonly IScene[] = [
       roles: { eli: "guard", fen: "forward" },
       needs: [],
     },
-    "shoot-around",
+    (compiler, about) => {
+      const hoop: IPlaygroundComposition.IObject = {
+        ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
+          ring: 0.45,
+          thickness: 0.013,
+          mass: 40,
+        }),
+        fixed: true,
+      };
+      const ring: IAutoMovieVector3 = preparePlacedObject(hoop, compiler).at()("rimOpening").position;
+      return scene(about, "shoot-around",
     [
       person("eli", "f2", 0, -0.6, 0, [
         act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 3 } }),
@@ -348,7 +362,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: SceneBuild.world(0, 3.05, -0.474),
+          target: { type: "site", entity: "hoop", site: "rimOpening" },
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
@@ -375,13 +389,11 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
         ),
         // The shot leaves the hands as the guard's contest reaches its height.
-        // The ring centre is 0.151 m of clearance and half the 0.45 m opening
-        // from the board.
         act(
           "setShot",
           {
             prop: "ball",
-            at: { x: 0, y: 3.05, z: -0.474 },
+            at: ring,
             flightDuration: 1.12,
           },
           {
@@ -397,14 +409,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     ],
     [
       object("ball", "createSphericalBall", "basketball", 0, 1.69),
-      {
-        ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
-          ring: 0.45,
-          thickness: 0.013,
-          mass: 40,
-        }),
-        fixed: true,
-      },
+      hoop,
       {
         // The pier meets the back of the board, beside the ball's path.
         ...object("hoop-pier", "createWall", "low", 0.8, -0.962, 0, 1.5, {
@@ -416,7 +421,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         fixed: true,
         rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       },
-    ],
+    ]);
+    },
   ),
   scene(
     {

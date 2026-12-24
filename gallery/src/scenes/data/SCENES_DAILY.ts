@@ -1088,11 +1088,12 @@ export const SCENES_DAILY: readonly IScene[] = [
                 "look",
                 {
                   target: {
-                    type: "world",
-                    transform: {
-                      position: { x: 0, y: 1.25, z: 0.65 },
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
+                    // Ahead and lower than the eyes, on a body of any size.
+                    type: "proportional",
+                    of: { type: "root" },
+                    axes: "of",
+                    y: { shares: { eyeHeight: 0.8 } },
+                    z: { shares: { upperArm: 1, forearm: 1.4 } },
                   },
                   recruit: "head",
                   ...OFFER_FOREHEAD,
