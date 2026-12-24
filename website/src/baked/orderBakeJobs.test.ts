@@ -9,11 +9,8 @@ interface IStubJob {
   readonly composition: IPlaygroundComposition;
 }
 
-function stub(
-  id: string,
-  bodies: readonly string[],
-  options?: { readonly garment?: boolean; readonly gaitMount?: boolean },
-): IStubJob {
+/** A job of people with the named bodies who do nothing. */
+function stub(id: string, bodies: readonly string[]): IStubJob {
   return {
     id,
     composition: {
@@ -29,73 +26,50 @@ function stub(
         actions: [],
       })),
       mutuals: [],
-      ...(options?.garment
-        ? { garments: [{ subject: "trousers", kind: "trousers", wearer: "p0" }] }
-        : {}),
-      ...(options?.gaitMount
-        ? {
-            objects: [{
-              subject: "mount",
-              producer: "createHorse",
-              x: 0,
-              z: 0,
-              yaw: 0,
-              gait: { type: "equine", reference: 1.6 },
-            }],
-          }
-        : {}),
     },
   };
 }
 
-describe("orderBakeJobs", (): void => {
-  test("schedules draped-garment and multi-mount compositions early and groups by body set", (): void => {
-    const input: readonly IStubJob[] = [
-      stub("solo-m1-a", ["m1"]),
-      stub("solo-f1-a", ["f1"]),
-      stub("pair-a", ["m1", "f1"]),
-      stub("mounted-ensemble", ["m1", "f1", "m1", "f1"], { gaitMount: true }),
-      stub("solo-m1-b", ["m1", "m1"]),
-      stub("actorless-study", []),
-      stub("draped-f1", ["f1"], { garment: true }),
-      stub("pair-b", ["f1", "m1"]),
-      stub("draped-m2", ["m2"], { garment: true }),
-      stub("solo-f1-b", ["f1"]),
-      stub("single-rider", ["f1"], { gaitMount: true }),
-    ];
+function ids(jobs: readonly IStubJob[]): string[] {
+  return jobs.map(({ id }: IStubJob): string => id);
+}
 
-    const ordered: IStubJob[] = orderBakeJobs(input);
-    assert.deepEqual(
-      ordered.map(({ id }): string => id),
-      [
-        // Tier 0: draped-garment compositions, grouped by body set.
-        "draped-f1",
-        "draped-m2",
-        // Tier 1: large ensembles with gait-driven mounts (>= 4 performers).
-        "mounted-ensemble",
-        // Tier 2: remaining compositions grouped by sorted distinct body set, stable within bucket.
-        "actorless-study",
-        "solo-f1-a",
-        "solo-f1-b",
-        "single-rider",
-        "pair-a",
-        "pair-b",
-        "solo-m1-a",
-        "solo-m1-b",
-      ],
-    );
+describe("orderBakeJobs", (): void => {
+  test("lets jobs of the same bodies follow each other", (): void => {
+    const input: readonly IStubJob[] = [
+      stub("solo-b-1", ["b"]),
+      stub("solo-a-1", ["a"]),
+      stub("pair-1", ["b", "a"]),
+      stub("solo-b-2", ["b", "b"]),
+      stub("nobody", []),
+      stub("pair-2", ["a", "b"]),
+      stub("solo-a-2", ["a"]),
+    ];
+    assert.deepEqual(ids(orderBakeJobs(input)), [
+      "nobody",
+      "solo-a-1",
+      "solo-a-2",
+      "pair-1",
+      "pair-2",
+      "solo-b-1",
+      "solo-b-2",
+    ]);
   });
 
-  test("preserves relative order across identical body-set signatures regardless of job id", (): void => {
+  test("looks at the bodies and at nothing else of a job", (): void => {
+    const plain: IStubJob = stub("z-plain", ["a"]);
+    const dressed: IStubJob = stub("a-dressed", ["a"]);
     const input: readonly IStubJob[] = [
-      stub("z-first", ["m1"]),
-      stub("a-second", ["m1"]),
-      stub("m-third", ["m1"]),
+      plain,
+      {
+        ...dressed,
+        composition: {
+          ...dressed.composition,
+          garments: [{ subject: "worn", kind: "trousers", wearer: "p0" }],
+        },
+      },
+      stub("m-last", ["a"]),
     ];
-    const ordered: IStubJob[] = orderBakeJobs(input);
-    assert.deepEqual(
-      ordered.map(({ id }): string => id),
-      ["z-first", "a-second", "m-third"],
-    );
+    assert.deepEqual(ids(orderBakeJobs(input)), ids(input));
   });
 });
