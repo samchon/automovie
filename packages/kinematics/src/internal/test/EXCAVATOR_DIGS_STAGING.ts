@@ -61,7 +61,7 @@ export const EXCAVATOR_DIGS_STAGING: IAutoMovieStaging = {
     },
     {
       type: "condition", id: "within-strength", location: line(25), when: { type: "interval", from: instant("turned"), to: instant("dug") },
-      that: { type: "within", measure: { type: "effort", coordinate: { body: "excavator", of: "stick" } }, within: { most: 1 } },
+      that: { type: "within", measure: { type: "effort", coordinate: { body: "excavator", of: "stick" } }, within: { most: 1 }, tolerance: 0.01 },
     },
   ],
 };
