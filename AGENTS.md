@@ -65,7 +65,7 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 
 ## Workspace members
 
-Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task.
+Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task. Give a new member its own `AGENTS.md` and a row in this table.
 
 | Member | Use when |
 | --- | --- |
