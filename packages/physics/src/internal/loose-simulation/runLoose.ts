@@ -1,9 +1,11 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { checkBalance } from "./checkBalance";
 import { checkCords } from "./checkCords";
 import { checkReach } from "./checkReach";
 import { endBase } from "./endBase";
@@ -24,7 +26,8 @@ import { watchRest } from "./watchRest";
  * Step everything that is loose from the begin of the request to its end.
  *
  * What rests is not stepped on. It stands exactly until something that leads moves or
- * something that is known changes.
+ * something that is known changes. It rests when it has stayed for a while and its forces
+ * balance there, so what only begins to move is stepped on.
  *
  * @param begins Whether the state comes without a memory.
  * @returns The frames between each two known seconds, and the state at the end.
@@ -60,7 +63,13 @@ export function runLoose(
       readTies(one, to, "left", spots, null);
       const reached = checkReach(one, span, spots, state.rigids, state.lengths, to);
       if (!reached.success) return reached;
-      const rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
+      let rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
+      if (rests && !kept && !isStopped(state)) {
+        const balances = checkBalance(one, state, from, budget);
+        if (!balances.success) return balances;
+        rests = balances.value;
+        if (!rests) state = { ...state, rest: state.places, rigidsRest: state.rigids, since: from };
+      }
       if (rests && kept) {
         const [still] = kept.states;
         frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }] });
@@ -91,4 +100,9 @@ export function runLoose(
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
   return { success: true, value: { spans, state } };
+}
+
+/** Whether a request goes on with what was found at rest before. */
+function isStopped({ step, speeds, rigids }: ILooseState): boolean {
+  return step === 0 && speeds.every((value) => value === 0) && rigids.every((value, k) => k % STATE < 7 || value === 0);
 }

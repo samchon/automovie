@@ -203,8 +203,55 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       return places[count][1] - found[3 * count + 1];
     }
     // Tails of 0.5 and 1.09 metres: 2.2 to one, and with the arc 2.4 at most.
-    assert.ok(slip(0.4) < 0.005, "exp(0.4 pi) = 3.5 holds");
-    assert.ok(slip(0.1) > 0.05, "exp(0.1 pi) = 1.4 does not");
+    const [held, slides]: readonly number[] = [slip(0.4), slip(0.1)];
+    assert.ok(held < 0.005, `exp(0.4 pi) = 3.5 holds, and it slid by ${held}`);
+    assert.ok(slides > 0.05, `exp(0.1 pi) = 1.4 does not, and it slid by ${slides}`);
+  });
+
+  test("a cord that lies evenly over a post rests only where friction holds it", (): void => {
+    const [count, length, radius]: [number, number, number] = [80, 1.6, 0.1];
+    const wide: number = radius + 0.004;
+    const over: readonly [number, number, number][] = Array.from({ length: count + 1 }, (_, k) => {
+      const way: number = (length * k) / count - length / 2;
+      const angle: number = way / wide;
+      if (Math.abs(angle) <= Math.PI / 2) return [wide * Math.sin(angle), wide * Math.cos(angle), 0];
+      return [Math.sign(way) * wide, (Math.PI / 2) * wide - Math.abs(way), 0];
+    });
+    const props = {
+      bodies: [body(over, [])], tolerance: { distance: 0.005, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.1 },
+      led: [{
+        body: 1, link: 0, material: null, move: move([0, 0, 0]),
+        solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+      } satisfies AutoMoviePhysicsLooseSimulation.ILed],
+    };
+    assert.equal(refuse({ ...props, contacts: [rubs(0)] }), "undecided");
+    simulate({ ...props, contacts: [rubs(0.5)] });
+  });
+
+  test("a cord begins with the speed of what holds it and not of its own root", (): void => {
+    const hold: AutoMoviePhysicsLooseSimulation.IHold = {
+      statement: 3, during: always, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+      a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+      b: { type: "link", body: 5, link: 0, at: { position: zero, rotation: still } },
+    };
+    const found = simulate({
+      bodies: [body(row(10, 0.5, [0, 0, 0], [0, -1, 0]), [])], holds: [hold], interval: { start: 0, end: 0.1 },
+      led: [{ body: 5, link: 0, material: null, move: move([0, 0, 0], [2, 0, 0]), solid: { kind: "sphere", id: "far", material: "stone", radius: 0.01, transform: { position: { x: 0, y: 50, z: 0 }, rotation: still } } }],
+    });
+    const [{ speeds, points }] = found.loose[0];
+    for (let point: number = 0; point < points; ++point) near(speeds[3 * point], 2, 1e-6, `speed of point ${point}`);
+    // It hangs under a holder that does not change its speed, so it goes on as it is.
+    const places = last(found);
+    for (let point: number = 0; point < points; ++point) near(places[3 * point], 0.2, 0.001, `way of point ${point}`);
+  });
+
+  test("a cord that creeps slowly is not taken for one at rest", (): void => {
+    const [length, stretch, retardation, second]: [number, number, number, number] = [1, 10, 500, 3];
+    const points = row(20, length, [0, 0, 0], [0, -1, 0]);
+    const whole: number = (0.1 * G * length * length) / 2 / stretch;
+    const found = last(simulate({ bodies: [body(points, [0], { stretch, retardation })], start: lay(points), interval: { start: 0, end: second } }));
+    const grown: number = whole * (1 - Math.exp(-second / retardation));
+    near(-found[found.length - 2] - length, grown, 0.1 * grown, "length");
   });
 
   test("a cord on a slope stands below the angle of friction and slides above it", (): void => {
@@ -317,7 +364,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const found = last(simulate({
       bodies: [body(row(count, length), [], { bend: 0.01, twist: 0.01, fixed: [{ link: "root", points: Uint32Array.of(0, count), at: Float64Array.of(0, 0, 0, chord, 0, 0) }] })], gravity: zero,
     }));
-    near(found[3 * count], chord, 1e-9, "end");
+    // A stored place has 32 bits.
+    near(found[3 * count], Math.fround(chord), 1e-9, "end");
     near(Math.sqrt(found[3 * (count / 2) + 1] ** 2 + found[3 * (count / 2) + 2] ** 2), height, 0.01 * height, "height");
   });
 
