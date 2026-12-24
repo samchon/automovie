@@ -60,7 +60,9 @@ export namespace PropShapes {
    * @param objects The placed objects.
    * @param take The recorded figures and prop track layout.
    * @param compiler Optional compiler session to reuse across props.
-   * @returns One shape per object, in order; an object whose producer is missing has no parts.
+   * @returns One shape per prop of the take, in order; water and draped cloth,
+   *   which the take draws as surfaces, have no parts.
+   * @throws {Error} When a placed object cannot be built, naming the object.
    */
   export function of(
     objects: readonly IPlaygroundComposition.IObject[],
@@ -99,8 +101,11 @@ export namespace PropShapes {
           model = AutoMovieRenderSceneLayout.buildModel(
             withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, objects, session), fracture),
           );
-        } catch {
-          return { subject, parts };
+        } catch (error: unknown) {
+          throw new Error(
+            `The prop ${subject}, made by ${placed.producer}, cannot be drawn`,
+            { cause: error },
+          );
         }
         const hidden = hiddenParts.get(subject);
         if (hidden !== undefined)
