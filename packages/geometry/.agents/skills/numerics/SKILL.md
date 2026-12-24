@@ -9,7 +9,7 @@ description: Decides and certifies binary64 signs, enclosures and roots, solves 
 
 Calculate what enters a declaration, a stored record or a pose with `internal/binary64/binary64Operations`, or `AutoMovieGeometryMath` outside this package. `Math.sin`, `Math.atan2`, `Math.hypot` and the like differ between hosts. `Math.sqrt` is exact and allowed.
 
-Rescale by a power of two before multiplying lengths whose product can leave the binary64 range.
+Rescale by a power of two before multiplying lengths whose product can leave the binary64 range. Report a ratio that the scaled values cannot represent, never a rounded zero.
 
 ## Certify a sign
 
