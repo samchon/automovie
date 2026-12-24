@@ -17,11 +17,6 @@ import { AutoMovieGeometryPhysics } from "../dynamics/AutoMovieGeometryPhysics";
 import { AutoMovieGeometryPhysicalHull } from "./AutoMovieGeometryPhysicalHull";
 import { AutoMovieGeometryPhysicalHullFaces } from "./AutoMovieGeometryPhysicalHullFaces";
 
-/**
- * How far a native shape-pair distance may stand from its closed form, metres:
- * the native query's own convergence, which stops at about 1e-7 of a unit.
- */
-const NATIVE_DISTANCE: number = 1e-7;
 
 describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
   /**
@@ -261,8 +256,8 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       const a: IAutoMovieVector3 = { x, y: 1.5, z: 2.9 };
       const b: IAutoMovieVector3 = { x, y: 2.1, z: 2.9 };
       return (
-        Math.abs(hullDistance(a, b) - expected) < NATIVE_DISTANCE &&
-        Math.abs(boxDistance(a, b) - expected) < NATIVE_DISTANCE
+        Math.abs(hullDistance(a, b) - expected) < PhysicalTolerance.ACCUMULATED &&
+        Math.abs(boxDistance(a, b) - expected) < PhysicalTolerance.ACCUMULATED
       );
     }
     assert.ok(faceParallel(1.6, 0.2) && faceParallel(1.4, 0) && faceParallel(1.35, -0.05), "signed segment distances under the composed frame");
@@ -350,8 +345,8 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       const reverse: typeof forward =
         AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(b, a);
       return (poseA, poseB, expected): boolean =>
-        Math.abs(forward(poseA, poseB) - expected) < NATIVE_DISTANCE &&
-        Math.abs(reverse(poseB, poseA) - expected) < NATIVE_DISTANCE;
+        Math.abs(forward(poseA, poseB) - expected) < PhysicalTolerance.ACCUMULATED &&
+        Math.abs(reverse(poseB, poseA) - expected) < PhysicalTolerance.ACCUMULATED;
     }
     function ball(radius: number): IAutoMoviePhysicalShape {
       return {
@@ -397,8 +392,8 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
     raw.points = corners({ ...cube, x: 0.25 });
     const narrower: typeof original =
       AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(raw, box);
-    assert.ok(Math.abs(original(still, apart) - 1) < NATIVE_DISTANCE &&
-        Math.abs(narrower(still, apart) - 1.25) < NATIVE_DISTANCE &&
+    assert.ok(Math.abs(original(still, apart) - 1) < PhysicalTolerance.ACCUMULATED &&
+        Math.abs(narrower(still, apart) - 1.25) < PhysicalTolerance.ACCUMULATED &&
         raw.hull === undefined, "pair preparation retains the hull geometry");
   });
 });

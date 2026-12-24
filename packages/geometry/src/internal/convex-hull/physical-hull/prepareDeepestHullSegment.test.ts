@@ -87,7 +87,16 @@ describe("prepareDeepestHullSegment", () => {
       { x: -2, y: 0, z: 0 },
       { x: 2, y: 0, z: 0 },
     );
-    assert.ok(largeThrough !== null && Math.abs(largeThrough - 0.5) < 0.05);
+    // The greatest plane height along the segment is least at an end or where two planes are level.
+    const lines: readonly (readonly [number, number])[] = largeHull.faces.map(({ normal, offset }) => [-2 * normal.x - offset, 4 * normal.x]);
+    const height = (t: number): number => lines.reduce((most, [start, slope]) => Math.max(most, start + slope * t), -Infinity);
+    let least: number = Math.min(height(0), height(1));
+    for (const [start, slope] of lines)
+      for (const [other, rate] of lines) {
+        const t: number = (other - start) / (slope - rate);
+        if (t > 0 && t < 1) least = Math.min(least, height(t));
+      }
+    assert.ok(largeThrough !== null && height(largeThrough) - least <= 64 * Number.EPSILON);
 
     // Feed extreme and NaN segments into both readers.
     largeDeepest({ x: Number.NaN, y: 1e100, z: 0 }, { x: 0, y: -1e100, z: Number.NaN });
