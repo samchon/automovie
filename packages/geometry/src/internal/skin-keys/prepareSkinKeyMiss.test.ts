@@ -43,6 +43,18 @@ describe("prepareSkinKeyMiss", (): void => {
     assert.equal(miss(from, to, 0.25, on), 0);
   });
 
+  test("measures each vertex by its own limit", (): void => {
+    // Vertex 0 misses by 2 m and vertex 3 by 5 m.
+    const off: ISkinSurface = surface([2, 0, 0, 3, 1, 0], 0.5, [3], [3, 0, 4]);
+    assert.equal(miss(from, to, 0.25, off), 5);
+    for (const [limits, share] of [
+      [[1, 1, 1, 1], 5], [[0.5, 1, 1, 2], 4], [[4, 1, 1, 2], 2.5], [[4, 0.125, 0.125, 10], 0.5],
+    ] as const) {
+      const limited = prepareSkinKeyMiss(Int32Array.of(1, 3), 4, Float64Array.from(limits));
+      assert.equal(limited(from, to, 0.25, off), share);
+    }
+  });
+
   test("measures a skin without correctives by its contact alone", (): void => {
     const bare = prepareSkinKeyMiss(new Int32Array(0), 4);
     const rest: ISkinSurface = surface([], 0, [], []);

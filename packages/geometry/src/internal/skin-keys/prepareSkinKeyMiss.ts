@@ -2,18 +2,21 @@ import type { ISkinSurface } from "./ISkinSurface";
 
 /**
  * Prepare the largest distance of a solved surface from the line between two
- * others, in metres.
+ * others, in metres, or in shares of what each vertex may miss.
  *
- * A store names a choice of keys by this function's text, so nothing outside the
- * function decides a measure.
+ * A store names a choice of keys by this function's text and its limits, so nothing
+ * else decides a measure.
  *
  * @param reach Vertices whose position the correctives can change, increasing.
  * @param vertexCount The mesh's vertices.
+ * @param limits Metres that each vertex may miss, one per vertex and all above zero.
+ *   With them the measure is the largest quotient of a distance and its limit.
  * @returns The measure. `share` runs from 0 at `from` to 1 at `to`.
  */
 export function prepareSkinKeyMiss(
   reach: Int32Array,
   vertexCount: number,
+  limits?: Float64Array,
 ): (
   from: ISkinSurface,
   to: ISkinSurface,
@@ -55,11 +58,13 @@ export function prepareSkinKeyMiss(
 
   function farthest(vertices: Int32Array, square: number): number {
     for (let i: number = 0; i < vertices.length; ++i) {
-      const at: number = 3 * vertices[i]!;
+      const vertex: number = vertices[i]!;
+      const at: number = 3 * vertex;
       const x: number = off[at]!;
       const y: number = off[at + 1]!;
       const z: number = off[at + 2]!;
-      const one: number = x * x + y * y + z * z;
+      let one: number = x * x + y * y + z * z;
+      if (limits) one /= limits[vertex]! * limits[vertex]!;
       if (one > square) square = one;
     }
     return square;
