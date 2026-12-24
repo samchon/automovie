@@ -191,7 +191,7 @@ test("keeps what the correctives add to a surface that the joints only carry", (
   };
   // Binary fractions, so that every edge is the same number on both sides.
   const offsets: Float64Array = new Float64Array([0, 0, 0.25, 0.5, 0, 0, 0, -0.25, 0.5]);
-  const lifted: number[] = mesh.positions.map((value: number, at: number): number => value + offsets[at]!);
+  const lifted: number[] = Array.from(mesh.positions, (value: number, at: number): number => value + offsets[at]!);
   const rigid = (vertices: Int32Array, out: Float64Array, slots: Int32Array): void => {
     out.fill(0);
     for (const vertex of vertices)

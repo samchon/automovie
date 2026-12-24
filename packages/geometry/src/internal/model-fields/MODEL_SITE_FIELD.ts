@@ -51,6 +51,7 @@ export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
         stiffness: MODEL_PLACE.pascals,
         density: MODEL_PLACE.density,
         leaves: { number: "m2" },
+        drag: MODEL_PLACE.ratio,
         damping: MODEL_PLACE.ratio,
       },
     },

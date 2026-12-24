@@ -21,8 +21,8 @@ describe("articulationChain", (): void => {
     assert.deepEqual(articulationChain(byId, "latch"), [latch]);
   });
 
-  test("rejects a missing link, a non-articulation and a cycle", (): void => {
-    const seat = affordance("seat", "seat");
+  test("rejects a missing link, a place that is no joint and a cycle", (): void => {
+    const seat = affordance("seat", undefined);
     const a = affordance("a", "hinge", "b");
     const b = affordance("b", "hinge", "a");
     const orphan = affordance("orphan", "hinge", "ghost");

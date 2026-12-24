@@ -18,7 +18,6 @@ import { invertFrame } from "./invertFrame";
 const MEASURES = [
   "aperture",
   "depth",
-  "back",
   "length",
   "width",
   "height",
