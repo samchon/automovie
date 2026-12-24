@@ -3,6 +3,7 @@ import { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMov
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
@@ -220,6 +221,10 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...refusalCases(brimHat, {
     "hat-brimHat-crown-all-top": [{ thickness: 0.06 }, "The crown wall lies between brim and top."],
+    "hat-brimHat-with-a-cap's-visor": [
+      { visorLength: 0.07 } as object,
+      OTHER_KIND_REASON,
+    ],
   }),
   ...refusalCases(cap, {
     "hat-baseballCap-without-head-room": [{ depth: 0.011 }, "The crown wall leaves room for a head."],

@@ -11,6 +11,7 @@ import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS"
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
+import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -42,18 +43,19 @@ export function createBrimHat(
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed: {
-        width: params.width,
-        depth: params.depth,
-        height: params.height,
-        thickness: params.thickness,
-        mass: params.mass,
-      },
+      fixed: params,
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
         thickness: "The felt has a thickness.",
         mass: "A hat has a weight.",
       }),
       choices: {
+        style: hatStyleChoice(params.style, [
+          "width",
+          "depth",
+          "height",
+          "thickness",
+          "mass",
+        ]),
         sizes: specimenChoice<Dimension>(
           params.sizes,
           WORN_PROP_DRAW_BANDS.hat,

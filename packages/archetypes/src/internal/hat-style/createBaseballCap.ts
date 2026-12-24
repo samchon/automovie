@@ -10,6 +10,7 @@ import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS"
 import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
+import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 
@@ -58,12 +59,15 @@ export function createBaseballCap(
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed: {
-        depth: params.depth,
-        height: params.height,
-        thickness: params.thickness,
-        visorLength: params.visorLength,
-        mass: params.mass,
+      fixed: params,
+      choices: {
+        style: hatStyleChoice(params.style, [
+          "depth",
+          "height",
+          "thickness",
+          "visorLength",
+          "mass",
+        ]),
       },
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
         depth: "A crown goes round a head.",

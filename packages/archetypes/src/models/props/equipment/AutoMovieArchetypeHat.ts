@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
+import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
 
@@ -176,6 +177,12 @@ export namespace AutoMovieArchetypeHat {
 
   /** The cut that a hat takes where its author states none. Authored. */
   export const BUILD: IBuild = HAT_BUILD;
+
+  /** How a hat is made up. */
+  export type Style = IParams["style"];
+
+  /** Every style. Any other is refused with this list. */
+  export const STYLES: readonly Style[] = HAT_STYLES;
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */
   export type IParams = IBrimHat | ICap | IBeanie;
