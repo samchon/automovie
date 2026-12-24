@@ -1,10 +1,13 @@
+import { AutoMovieArchetypeDart, AutoMovieArchetypeTarget } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { shifted } from "../../../internal/statement/shifted";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
@@ -23,8 +26,7 @@ import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 
 /**
- * A dart is thrown at a board that hangs as high and as far away as the rules say. It is a slender
- * even stick, and the board an even plate, because both have no model.
+ * A dart is thrown at a board that hangs as high and as far away as the rules say.
  */
 export function dartCases(): readonly IStagedCase[] {
   return [thrown("right"), thrown("left"), authored()];
@@ -54,12 +56,15 @@ function authored(): IStagedCase {
 function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { readonly windup: AutoMovieMotionStrike.ILaunch["windup"]; readonly shows: readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = digitBends("a", side, "eased");
   const out: number = outOf(side);
-  const { start: _, ...stick } = placeBox({ id: "dart", half: { x: 0.003, y: 0.003, z: LONG }, mass: 0.024, at: ORIGIN });
   return companyCase(`darts-throw-${name}`, {
-    seconds: 2.6, boxes: [stick, placeBox({ id: "board", half: { x: 0.225, y: 0.225, z: 0.02 }, mass: null, at: { ...BULL, z: BULL.z + 0.02 } })],
+    seconds: 2.6, things: () => [
+      inHand.loose(AutoMovieArchetypeDart.create({ location: here(), id: "dart" })),
+      // The back of the board is at its origin, and its face looks at the thrower.
+      placeModel({ declaration: AutoMovieArchetypeTarget.create({ location: here(), id: "board", kind: "dartboard", middle: BULL.y }), at: { x: BULL.x, y: 0, z: BULL.z + depth! + layer! }, facing: 180, fixed: true }),
+    ],
     does: () => [
       // The thumb lies on one side of the dart, which looks ahead out of the hand.
-      inHand.pinched("dart", { side, site: "middle", out: { x: out, y: 0, z: 0 }, fingers: { x: 0, y: 1, z: 0 } }, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.pinched, 0.2, at("throw/release")),
+      inHand.pinched("dart", { side, site: "grip", out: { x: 0, y: 0, z: -out }, fingers: { x: 0, y: 1, z: 0 } }, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.pinched, 0.2, at("throw/release")),
       AutoMovieMotionThrowing.throwObject({
         id: "throw", location: here(), from: at(STAGE_START.id, 0.3), thrown: DART, grips: [], windup, leaves: { type: "place", target: worldAt({ ...BULL, z: BULL.z - LONG }), arrives: FLIGHT }, preparation: 0.6, delivery: DELIVERY, finish: 0.2,
         bearings: [], balanced: [], root: null, named: [], free: [], goes: null, guides: [], opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0)],
@@ -71,14 +76,17 @@ function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { reado
   });
 }
 
-const DART = onPart("dart", "middle");
+/** The middle of the barrel. The point lies along its `+Z`. */
+const DART = shifted(onPart("dart", "grip"), undefined, turnedBy("y", 90));
 
-/** The middle of the board, and that of the dart as it leaves the right hand. */
+const { depth, layer } = AutoMovieArchetypeTarget.REFERENCE.dartboard;
+
+/** The middle of the board, and that of the barrel as it leaves the right hand. */
 const BULL: IAutoMovieVector3 = { x: 0, y: 1.73, z: 2.37 };
 const RELEASE: IAutoMovieVector3 = { x: 0.16, y: 1.6, z: 0.42 };
 
-/** Half the metres of the dart, and seconds of its flight and of the throw. */
-const LONG: number = 0.07;
+/** Metres from the middle of the barrel to the point, and seconds of the flight and of the throw. */
+const LONG: number = AutoMovieArchetypeDart.REFERENCE.pointLength + AutoMovieArchetypeDart.REFERENCE.barrelLength / 2;
 const FLIGHT: number = 0.4;
 const DELIVERY: number = 0.15;
 

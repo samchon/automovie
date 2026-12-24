@@ -1,9 +1,7 @@
-import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -18,6 +16,7 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
+import { stageJacket } from "./stageJacket";
 
 /**
  * A jacket that is laid on, held up for somebody else, zipped and taken out of a sleeve, and small
@@ -25,8 +24,8 @@ import { propAct } from "./propAct";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The jacket goes as one piece, since somebody holds it open by its collar or it hangs on the shoulders, and its sleeves are the
- * openings that an arm goes through.
+ * The back and the collar of the jacket keep their form, since somebody holds it open by them or it hangs on the shoulders. Its fronts and
+ * sleeves are limp cloth, and an arm goes through the sleeves.
  */
 export function jacketCases(): readonly IStagedCase[] {
   return [
@@ -38,12 +37,7 @@ export function jacketCases(): readonly IStagedCase[] {
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const TURNED: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.45 } };
 
-/** Metres from the open zip to its upper stop. */
-const ZIP: number = 0.15;
-
-function jacket(more: { readonly width?: number; readonly depth?: number; readonly sleeveWidth?: number; readonly length?: number } = {}): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeStageJacket.create({ location: here(), id: "jacket", mass: 0.46, width: 0.39, depth: 0.3, sleeveWidth: 0.19, sleeveLength: 0.04, length: 0.48, zipTravel: ZIP, ...more });
-}
+const { ZIP } = stageJacket;
 
 /** Where the middle of its upper back lies on somebody, over the joint of the chest. */
 function collar(person: string, more: Partial<IAutoMovieVector3> = {}): IAutoMovieFrameOffset {
@@ -58,7 +52,7 @@ function worn(): IAutoMovieStagingGroup {
 /** By its back collar over the shoulders of somebody who stands before the person. */
 function partnerCoat(): IStagedCase {
   return companyCase("dressing-partner-coat", {
-    seconds: 3.4, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(jacket())],
+    seconds: 3.4, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(stageJacket())],
     does: () => [
       inHand.round("right", "jacket", "backCollar", 0.018, {}, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, at("puts/leaves")),
       propAct.puts({
@@ -80,7 +74,7 @@ function drapes(): IStagedCase {
     return propAct.presses(`${side} pats`, at("puts/end"), `${side}Palm`, [[top, 0.4, 0.1], [top, 0.25, 0.1]], { clear: 0.05 });
   };
   return companyCase("wardrobe-drape-coat", {
-    seconds: 5.8, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(jacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 }))],
+    seconds: 5.8, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 }))],
     does: () => [
       inHand.pinched("jacket", { ...right, site: "shoulderSeamRight" }, at("puts/leaves")), propAct.shapes("right pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       propAct.steadies("left joins", "left", BEGIN, propAct.worked(gripOf(seam("left"))), joins, at("puts/leaves"))[0]!, propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, joins, at("puts/leaves")),
@@ -98,7 +92,7 @@ function drapes(): IStagedCase {
 function zips(way: "close" | "open"): IStagedCase {
   const [from, to] = way === "close" ? [0, ZIP] : [ZIP, 0];
   return companyCase(`dressing-${way}-zip`, {
-    seconds: 3.2, things: () => [inHand.loose(jacket(), [{ of: "zip", value: from }])],
+    seconds: 3.2, things: () => [inHand.loose(stageJacket(), [{ of: "zip", value: from }])],
     does: () => [
       worn(), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.8, at("draws/end")), propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, 0.8, at("draws/end")),
       // The length of both places runs up, and their last axis to the left.
@@ -112,7 +106,7 @@ function zips(way: "close" | "open"): IStagedCase {
 /** The right hand pinches the edge of the collar and draws the jacket some metres to the left of the wearer, where it keeps it. */
 function pinched(name: string, left: number): IStagedCase {
   return companyCase(name, {
-    seconds: 2.4, things: () => [inHand.loose(jacket())],
+    seconds: 2.4, things: () => [inHand.loose(stageJacket())],
     does: () => [
       propAct.joins("jacket worn", STAGE_START, { a: onPart("jacket"), b: collar("a") }, at("takes/lifts")),
       // The place at the collar looks ahead, so the fingers point to the left across it.
@@ -137,7 +131,7 @@ const SLEEVED: IAutoMovieDirections = { turnX: TILT, turnY: TILT, turnZ: { type:
 /** The left hand lays the jacket on the shoulders, and then each arm goes through its sleeve. */
 function sleevesIn(): IStagedCase {
   return companyCase("handling-jacket-sleeves-in", {
-    seconds: 6.2, things: () => [inHand.loose(jacket())],
+    seconds: 6.2, things: () => [inHand.loose(stageJacket())],
     does: () => [
       inHand.round("left", "jacket", "hold", 0.018, {}, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "left", FINGERS.gripped, 0.2, at("puts/leaves")),
       propAct.puts({
@@ -154,7 +148,7 @@ function sleevesIn(): IStagedCase {
 /** The right arm goes into its sleeve and out of it again. */
 function sleeveOut(): IStagedCase {
   return companyCase("dressing-sleeve-out", {
-    seconds: 3.8, things: () => [inHand.loose(jacket())],
+    seconds: 3.8, things: () => [inHand.loose(stageJacket())],
     does: () => [
       worn(), threads("goes in", BEGIN, "right", "in"), threads("comes out", at("goes in/arrival1", 0.4), "right", "out"), propAct.home(at("comes out/arrival1"), "right", 0.6),
       seen.moved("rightPalm", "comes out/arrival0", "comes out/arrival1", { least: limbs.arm(0.518) }, seen.UP),

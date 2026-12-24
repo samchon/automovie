@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeMicrophone, AutoMovieArchetypeWindInstrument } from "@automovie/archetypes";
+import { AutoMovieArchetypeCraftTool, AutoMovieArchetypeMicrophone, AutoMovieArchetypeWindInstrument } from "@automovie/archetypes";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -26,7 +26,6 @@ import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
-import { stick } from "./stick";
 import { upright } from "./upright";
 import { voiceOf } from "./voiceOf";
 import { says } from "./says";
@@ -62,13 +61,14 @@ const LIFT: IBeat = [-0.2, 0.7];
 /** The tip of the baton is at the place of each beat when the beat comes, for one bar at so many beats a minute. */
 function conducted(meter: string, tempo: number, beats: readonly IBeat[]): IStagedCase {
   const [size, seconds, centre] = [0.14, 60 / tempo, { x: -0.2, y: 1.25, z: 0.4 }];
-  const tip = onPart("baton", "top");
+  // The baton runs along the `+Y` of this frame.
+  const tip = shifted(onPart("baton", "tip"), undefined, turnedBy("x", 90));
   const [first, ...others] = [LIFT, ...beats].map(([inward, up], index) =>
     propAct.comes(tip, shifted(worldAt({ x: centre.x + size * inward, y: centre.y + size * up, z: centre.z }), undefined, turnedBy("x", 80)), index === 0 ? 0.45 : seconds, propAct.nearly(20)));
   return companyCase(`music-conduct-${meter}-at-${tempo}`, {
-    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, boxes: [stick.loose(stick({ id: "baton", radius: 0.004, length: 0.35, mass: 0.015 }))],
+    seconds: 0.3 + 0.45 + (beats.length + 0.6) * seconds, things: () => [inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "baton", kind: "baton", radius: 0.004, length: 0.35, mass: 0.015 }))],
     does: () => [
-      inHand.holds("baton", barGrip.join("right", { on: upright(shifted(onPart("baton", "middle"), { y: -0.14 })), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
+      inHand.holds("baton", barGrip.join("right", { on: onPart("baton", "grip"), radius: 0.004, hold: "firm" })), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.passes("beats", at(STAGE_START.id, 0.3), [first!, ...others]),
     ],
   });
@@ -148,25 +148,37 @@ function sung(): IStagedCase {
   });
 }
 
+/** The clip of a straight stand on a round base is so high, and how long a microphone is that stands in it. The sizes of the tubes and of the clip are chosen. */
+const STAND = {
+  height: 1.3,
+  sizes: { minHeight: 0.87, maxHeight: 1.575, baseDiameter: 0.25, baseHeight: 0.03, lower: 0.025, upper: 0.019, overlap: 0.08, clip: 0.04, clipWidth: 0.03 },
+} as const;
+const MIC: number = 0.1805;
+
 /** Both hands are on the stand, which tips over its foot toward the singer at full voice. */
 function onStand(name: string, belted: 0 | 1): IStagedCase {
-  const [height, z, change] = [1.45, 0.45, 0.8];
-  const ground = worldAt({ x: 0, y: 0, z });
-  const top = onPart("stand", "top");
+  const [height, z, change] = [STAND.height, 0.45, 0.8];
+  const foot: number = STAND.sizes.baseDiameter / 2;
+  const top = onPart("stand", "mount");
+  // It tips over the edge of its base that is nearer to the singer.
   const stands = (degrees: number, arrives: number) => {
     const angle: number = (degrees * Math.PI) / 180;
-    return propAct.comes(top, worldAt({ x: 0, y: height * Math.cos(angle), z: z - height * Math.sin(angle) }), arrives);
+    return propAct.comes(top, worldAt({ x: 0, y: height * Math.cos(angle) + foot * Math.sin(angle), z: z - foot + foot * Math.cos(angle) - height * Math.sin(angle) }), arrives);
   };
   const holds = (side: "left" | "right", y: number): AutoMovieMotionClosing.IGrip => {
-    const { a, b, hold } = barGrip.join(side, { on: upright(shifted(onPart("stand", "middle"), { y: y - height / 2 }), side), radius: 0.012 });
+    const { a, b, hold } = barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius: STAND.sizes.upper / 2 });
     return { grip: { a: b, b: a, hold }, closes: graspOf({ side, on: "stand" }) };
   };
   const lasts: number = 2.5 + change + 2.5;
   return companyCase(`ensemble-sing-stand-${name}`, {
-    seconds: 0.3 + 0.8 + 0.1 + lasts + 1.2, boxes: [stick({ id: "stand", radius: 0.012, length: height, mass: 5, at: { x: 0, y: height / 2, z } })],
+    seconds: 0.3 + 0.8 + 0.1 + lasts + 1.2, things: () => [
+      inHand.lying(AutoMovieArchetypeMicrophone.create({ location: here(), id: "stand", kind: "straightStand", ...STAND.sizes }, 1), { at: { x: 0, y: 0, z }, values: [{ of: "height", value: height - STAND.sizes.minHeight }, { of: "heightClutch", value: 0 }] }),
+      inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1)),
+    ],
     does: () => [
-      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: ground, b: onPart("stand", "bottom"), hold: { turnX: { type: "open" }, turnZ: { type: "bounded", least: -1, most: 1 } }, stance: UNSTATED }),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", 1.32), holds("left", 1.1)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: { type: "open" }, turnZ: { type: "bounded", least: -1, most: 1 } }, stance: UNSTATED }),
+      inHand.holds("mic", { a: onPart("mic", "head"), b: shifted(top, { y: STAND.sizes.clip + MIC }) }),
+      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),

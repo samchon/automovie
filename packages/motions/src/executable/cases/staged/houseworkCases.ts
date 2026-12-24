@@ -1,6 +1,6 @@
 import {
   AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
-  AutoMovieArchetypeStageJacket, AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
+  AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -33,6 +33,7 @@ import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
+import { stageJacket } from "./stageJacket";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { takesMatter } from "./takesMatter";
@@ -46,8 +47,8 @@ import { workBench } from "./workBench";
  * All metres, degrees and seconds are chosen. What a hand holds free is before the chest of
  * whoever plays the case, and what stands in the room is where it is.
  *
- * A towel, a cover, a sheet and linen are cloth that the hands take and lead. The jacket goes as one piece, since the hanger
- * bears it by its shoulders, whose seams keep their shape. The mattress goes as one piece too, for only cloth and a pillow lie
+ * A towel, a cover, a sheet and linen are cloth that the hands take and lead. The back of the jacket keeps its form, since the hanger
+ * bears it by its shoulders, and its fronts and sleeves are limp. The mattress goes as one piece too, for only cloth and a pillow lie
  * on it. Water is none of the bodies: the tilt and the place of the can say where it falls.
  */
 export function houseworkCases(): readonly IStagedCase[] {
@@ -218,7 +219,7 @@ function hangsGarment(): IStagedCase {
     things: () => [
       lying(AutoMovieArchetypeGarmentStorage.create({ location: here(), id: "rack", kind: "garmentRack", ...garmentRack }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true }),
       loose(AutoMovieArchetypeGarmentStorage.create({ location: here(), id: "hanger", kind: "clothesHanger", ...clothesHanger })),
-      loose(AutoMovieArchetypeStageJacket.create({ location: here(), id: "jacket", mass: 0.46, width: 0.42, depth: 0.32, sleeveWidth: 0.2, sleeveLength: 0.04, length: 0.55, zipTravel: 0.15 })),
+      loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 })),
     ],
     does: () => [
       inHand.round("right", "hanger", "trouserBar", 0.006, { turn: 180 }, at("hangs/leaves")), inHand.round("left", "jacket", "hold", 0.012, { turn: 180 }, at("threads/arrival2")), grips("right", STAGE_START, "hangs/leaves"), grips("left", STAGE_START, "threads/arrival2"),

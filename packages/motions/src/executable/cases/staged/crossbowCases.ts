@@ -22,6 +22,7 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -64,8 +65,7 @@ function aimed(): IStagedCase {
 function shot(): IStagedCase {
   const left: IAutoMovieInstantReference = at("looses/launch");
   return companyCase("crossbow-shoot", {
-    seconds: 3.4, things: () => [crossbow("stirrup", [SPANNED]), bolt()],
-    boxes: [placeBox({ id: "target", half: { x: 0.6, y: 0.6, z: 0.1 }, mass: null, at: { x: SHOULDER.x, y: SHOULDER.y, z: FAR + 0.1 } })],
+    seconds: 3.4, things: () => [crossbow("stirrup", [SPANNED]), bolt(), archeryTarget({ x: SHOULDER.x, face: FAR })],
     does: () => [
       ...bears(), jointKept("crossbow", "string", DRAWN, { until: at("looses/break") }), jointKept("crossbow", "string", 0, { from: left }),
       jointKept("crossbow", "trigger", 0, { until: at("looses/way/pulls/contact") }), lies(left), aims(left), ...onMark("looses/break"),

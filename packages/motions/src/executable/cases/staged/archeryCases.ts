@@ -11,7 +11,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -20,6 +19,7 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -91,7 +91,7 @@ function drawn(name: string, anchor: "rightJaw" | "rightEar", metres: number): I
 function loosed(): IStagedCase {
   const left: IAutoMovieInstantReference = at("looses/launch");
   return companyCase("archery-loose", {
-    seconds: 4, persons: ARCHER, things: equipment, boxes: [placeBox({ id: "target", half: { x: 0.6, y: 0.6, z: 0.1 }, mass: null, at: { x: -LINE.z, y: 1.4, z: FAR + 0.1 } })],
+    seconds: 4, persons: ARCHER, things: () => [...equipment(), archeryTarget({ x: -LINE.z, face: FAR })],
     does: () => [
       ...keepsBow(at("nocks/leaves")), jointKept("bow", "string", 0, { until: at("draws/contact") }), ...nocks(left), ...watches(), draws("rightJaw", at("looses/break"), at("looses/break")),
       AutoMovieMotionShooting.shoot({

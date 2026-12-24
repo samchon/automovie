@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePhone, AutoMovieArchetypeSelfieStick, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
+import { AutoMovieArchetypePhone, AutoMovieArchetypeSelfieStick } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -35,6 +35,7 @@ import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
+import { stageJacket } from "./stageJacket";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { turnCase } from "./turnCase";
@@ -138,9 +139,7 @@ function lapel(name: string): IStagedCase {
 }
 
 function jacket(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeStageJacket.create({ location: here(), id: "jacket", mass: 0.46, width: 0.39, depth: 0.3, sleeveWidth: 0.19, sleeveLength: 0.04, length: 0.48, zipTravel: 0.15 }), at: { x: 0, y: 0, z: 0 },
-  }));
+  return inHand.loose(stageJacket());
 }
 
 /** Two steps for each turn, with both arms a little out of the way. */

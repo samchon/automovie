@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife } from "@automovie/archetypes";
+import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -9,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -22,7 +24,6 @@ import { inHand } from "./inHand";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
-import { stick } from "./stick";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { workBench } from "./workBench";
@@ -110,18 +111,20 @@ function chops(): IStagedCase {
 
 /** The mouthpiece is at the lips while the index presses the canister down and a breath is drawn. */
 function inhales(): IStagedCase {
-  const [radius, length] = [0.015, 0.09];
-  // It stands out of the foot of the canister toward the person.
-  const piece = shifted(onPart("inhaler", "middle"), { y: -length / 2 + radius, z: -radius - 0.03 });
+  const [width, travel, piece] = [0.025, 0.003, onPart("inhaler", "mouthpiece")];
+  // It looks into the mouth, and the canister is up.
+  const lips = shifted(onPart("a", "mouth"), { y: 0.003 }, turnedBy("x", 180));
+  const pushed = (when: number, value: number) => ({ when, values: [{ of: "canister", value }] as const });
   const [presses, breathes] = [{ "rightIndexProximal.flexion": 40 }, { "chest.flexion": -4, mouthPucker: 0.3 }];
   return companyCase("household-use-inhaler", {
-    seconds: 5, boxes: [shelf(), stick({ id: "inhaler", radius, length, mass: 0.03, at: { ...SHELF, y: SHELF.y + length / 2 } })],
+    seconds: 5, boxes: [shelf()], things: () => [lying(AutoMovieArchetypeInhaler.create({ location: here(), id: "inhaler", width, travel, mass: 0.03 }), { at: SHELF, facing: 180 })],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "middle"), out: AXES.right, fingers: AXES.ahead, at: { x: -radius, y: 0, z: 0 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "bottom", arrives: 0.7, clear: 0.06,
+        id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "grip"), out: { x: 0, y: 0, z: -1 }, fingers: AXES.up, at: { x: 0, y: 0, z: -width / 2 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "foot", arrives: 0.7, clear: 0.06,
         closes: { digits: ["Thumb", "Middle", "Ring"], open: "cupped" },
       }),
-      propAct.brings("inhales", at("takes/end"), [propAct.comes(piece, atLips(0.003, 0), 0.8, nearly(12))], 1.6), propAct.leads("lowers", at("inhales/end"), onPart("inhaler"), [[worldAt({ x: -0.2, y: 1.05, z: 0.32 }), 0.7]], nearly(20)),
+      propAct.brings("inhales", at("takes/end"), [propAct.comes(piece, lips, 0.8, propAct.within(12))], 1.6), propAct.leads("lowers", at("inhales/end"), onPart("inhaler"), [[worldAt({ x: -0.2, y: 1.05, z: 0.32 }), 0.7]], nearly(20)),
+      AutoMovieMotionPosture.play({ id: "canister goes down", location: here(), from: STAGE_START, body: "inhaler", pace: { type: "keyed" }, keys: [pushed(0, 0), pushed(2.2, 0), pushed(0.25, travel), pushed(0.3, 0)] }),
       playRows("presses", 2.2, [[0, { "rightIndexProximal.flexion": 20 }], [0.25, presses], [0.3, { "rightIndexProximal.flexion": 20 }]]), playRows("breathes", 2.4, [[0, still(breathes)], [0.7, breathes], [0.5, breathes], [0.6, still(breathes)]]),
       seen.apart(piece, onPart("a", "mouth"), ["inhales/brought", "inhales/end"], { most: 0.01 }),
     ],

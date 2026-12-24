@@ -1,12 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 
-/** Declares an open-front short-sleeve jacket of rigid panels for staging. */
+/** Declares an open-front short-sleeve jacket of panels for staging, stiff or with limp fronts and sleeves. */
 export namespace AutoMovieArchetypeStageJacket {
   /**
    * An open-front short-sleeve stage jacket with two hollow sleeve passages.
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeStageJacket {
    *
    * @param params Measured dimensions in metres and complete mass in kilograms.
    * @param seed Optional draw identity.
-   * @returns A rigid staging model with sleeve and zipper contacts.
+   * @returns A staging model with sleeve and zipper contacts. Without `sheet` it is stiff.
    */
   export function create(
     params: AutoMovieArchetypeStageJacket.IParams,
@@ -59,6 +60,10 @@ export namespace AutoMovieArchetypeStageJacket {
    *   `shoulderSeam` from its middle, on `+X` and `-X`, pinched
    *   from behind with `+Y` out along `-Z`, so two hands hold the jacket up for
    *   its wearer.
+   * - `frontSeamLeft`, `frontSeamRight`: the top edge of each front panel, along
+   *   which it is sewn to the shoulder.
+   *
+   * The lapels, the front edges and the pockets follow a limp front.
    */
   export type Affordance =
     | "leftSleeveOpening"
@@ -76,7 +81,9 @@ export namespace AutoMovieArchetypeStageJacket {
     | "pocketLeft"
     | "pocketRight"
     | "shoulderSeamLeft"
-    | "shoulderSeamRight";
+    | "shoulderSeamRight"
+    | "frontSeamLeft"
+    | "frontSeamRight";
 
   /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
   export type Measure =
@@ -140,5 +147,8 @@ export namespace AutoMovieArchetypeStageJacket {
     location?: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;
+
+    /** What was measured of the cloth of the fronts and the sleeves; absent, they are stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 }

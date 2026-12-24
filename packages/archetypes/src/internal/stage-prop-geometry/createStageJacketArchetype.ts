@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
@@ -22,6 +23,9 @@ import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
  * middle open, hung below two square sleeves. A zipper stands in the opening and
  * a round handle at each collar edge. Each front is cut for a pocket whose bag
  * hangs behind it.
+ *
+ * Where the cloth was measured, the fronts hang limp from the shoulder with their
+ * pockets, and the panels of each sleeve from its opening.
  */
 export function createStageJacketArchetype(
   params: AutoMovieArchetypeStageJacket.IParams,
@@ -236,6 +240,9 @@ export function createStageJacketArchetype(
               ),
             ],
           },
+          ...sheetOf(params.sheet, "y", [frontSeam(side)], {
+            carries: bags.filter(({ on }) => on === `${side}-front`).map(({ id }) => id),
+          }),
         },
         {
           id: `${side}-side`,
@@ -257,6 +264,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: sleeveDepth,
             },
+            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
           }),
         ),
         ...["back", "front"].map(
@@ -269,6 +277,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: wall,
             },
+            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
           }),
         ),
       ]),
@@ -520,6 +529,12 @@ export function createStageJacketArchetype(
               },
               aperture: wall,
             },
+            {
+              id: frontSeam(side),
+              at: { part: `${side}-front`, align: { y: "max" } },
+              width: quantity<Dimension>("frontWidth"),
+              depth: wall,
+            },
           ];
         },
       ),
@@ -527,6 +542,11 @@ export function createStageJacketArchetype(
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
+}
+
+/** The site of the seam from which a front hangs. */
+function frontSeam(side: "left" | "right"): AutoMovieArchetypeStageJacket.Affordance {
+  return side === "left" ? "frontSeamLeft" : "frontSeamRight";
 }
 type Dimension = AutoMovieArchetypeStageJacket.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
