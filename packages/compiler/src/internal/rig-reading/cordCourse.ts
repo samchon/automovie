@@ -61,6 +61,7 @@ export function cordCourse(
     ],
     closed,
     radius,
+    thinnest: Math.min(...whole.map((bar) => bar.radius)),
     flat: sides.length === whole.length ? sides : null,
   };
 }

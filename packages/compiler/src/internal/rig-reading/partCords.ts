@@ -145,6 +145,8 @@ export function partCords(
       id,
       `${give.deviation === undefined ? "It states no deviation." : `Its deviation of ${give.deviation} m is kept at rest and for a limp part that hangs there.`} Its pieces are up to ${widest} m long and miss its own curve, and that in which a limp part would hang there, by up to ${cordError(curvature, widest)} m.`,
     ]);
+    if (course.radius - course.thinnest > ROUNDING * course.radius)
+      losses.push([id, `Its radius goes from ${course.thinnest} m to ${course.radius} m. It touches with the greater one everywhere, and its weight and its resistance to bending are the same along the whole length.`]);
     if (carried.length > 0)
       losses.push([id, "What lies on it follows its nearest place, touches nothing by itself, and its weight is spread over the whole."]);
     if (course.flat !== null)

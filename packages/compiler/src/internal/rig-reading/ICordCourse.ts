@@ -8,8 +8,11 @@ export interface ICordCourse {
   /** Whether the last corner joins the first. */
   readonly closed: boolean;
 
-  /** Radius of a round cord of the same cross section, metres. */
+  /** Radius of a round cord of the same cross section, metres, where it is thickest. */
   readonly radius: number;
+
+  /** The same where it is thinnest. */
+  readonly thinnest: number;
 
   /**
    * The flat side of each straight piece from a corner to the next, or `null` where one of
