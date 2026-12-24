@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeCameraStand {
   /**
    * - `mount`: the seat of the camera or phone on the clamp's lower jaw.
    * - `lensTarget`: the gaze point in the middle of the clamp, which is the
-   *   ring's middle too, facing `+Z`.
+   *   ring's middle too, facing `+Z`, where a production lights a ring light.
    * - `heightCollar`: the grip at the top of the column's sleeve.
    * - `powerSwitch`: the button below that grip.
    * - `height`: the column's draw.

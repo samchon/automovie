@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeBlanket {
    *   to pull up, tuck in or throw off.
    * - `bottomEdge`, `bottomLeftCorner`, `bottomRightCorner`: pinches on the
    *   bottom edge.
-   * - `centerDrape`: the middle of the top face, to lay over a body.
+   * - `centerDrape`: the flat of the top face, to lay over a body.
    * - `foldCenter`: the middle of the line the blanket is folded on, `fold` from
    *   the top edge; present only with `fold`.
    */

@@ -39,6 +39,9 @@ export function createBlanketArchetype(
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
+  /** What lies flat of the top face, between its rounded rims. */
+  const flat = (side: typeof width | typeof length) =>
+    sub<Dimension>(side, mul(2 * build.flat, thickness));
   const up = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
@@ -118,8 +121,8 @@ export function createBlanketArchetype(
           axes: "model",
           facing: up,
         },
-        width: mul(0.5, width),
-        depth: mul(0.5, length),
+        width: flat(width),
+        depth: flat(length),
       },
       // The band a hand lays flat, half of it on either side of the fold's line.
       ...(params.fold === undefined
@@ -139,7 +142,7 @@ export function createBlanketArchetype(
                 },
                 facing: up,
               },
-              width: mul(0.5, width),
+              width: flat(width),
               depth: mul(build.foldBand, length),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
