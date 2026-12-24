@@ -11,17 +11,13 @@ Use this workflow when the user authorizes the action, directly or through a bri
 
 Work in the one main checkout on the branch the user or brief names, or on the branch you [open a pull request](#opening-a-pull-request) from. Never create a git worktree, a per-agent branch or another copy of the checkout.
 
-Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Write the subject as an imperative sentence. Name a method in the message only if the committed code follows it.
+Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Name a method in the message only if the committed code follows it.
 
 Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. Record a wrong commit message as an open item in the pull request body instead of rewriting it.
 
-Read git state without taking locks, as in `git --no-optional-locks status`. Never stop a git command that may write the index; let it finish. If `index.lock` blocks a commit, retry after it clears instead of deleting it.
+Read git state without taking locks, as in `git --no-optional-locks status`. Never stop a git command that may write the index. If `index.lock` blocks a commit, retry after it clears instead of deleting it.
 
-Before each commit, check that it resolves at HEAD:
-
-- run `git status --short` on every path the committed files import, so none is untracked;
-- before deleting a module, run `git grep -l <name> HEAD`, so no committed file imports it;
-- name another owner's uncommitted dependency in the commit body and mark the commit unverified until that owner's commit lands.
+Before each commit, check that it resolves at HEAD: every file it imports is committed, and no committed file imports a module it deletes. When it needs another owner's uncommitted change, name that change in the commit body and mark the commit unverified until it lands.
 
 ## Published text
 
@@ -34,9 +30,7 @@ Commits, issues, pull requests and comments never name:
 
 ## Opening a pull request
 
-1. Create a `<type>/<scope>` branch in the main checkout from the target branch, `master` unless the user names another.
-2. [Commit](#commits) only paths you own and push the branch.
-3. Open the pull request against the target branch. Title it `<type>(<scope>): <imperative lowercase subject>`, which becomes the squash subject.
+Create a `<type>/<scope>` branch in the main checkout from the target branch, `master` unless the user names another, and open the pull request against it. Title it `<type>(<scope>): <imperative lowercase subject>`, which becomes the squash subject.
 
 State in the opening body the intent, scope, deferred work, local verification, reproduction steps and skipped checks, workflows and steps.
 
@@ -54,7 +48,7 @@ Push a range that changes only Markdown files at once, without the first two con
 
 Check the remote head's SHA and its runs in the same command as `git push <remote> <sha>:refs/heads/<branch>`, so no newer head can arrive between the check and the push. For a Markdown-only range, check in that command that `git diff --name-only <remote head> <sha>` lists only Markdown files.
 
-Report a defect or optimization outside the pull request's [review scope](../review/SKILL.md#review-rules) in a follow-up issue with its verified cause and measurements, and reference that issue in the pull request.
+Report a defect or optimization outside the pull request's scope in a follow-up issue with its verified cause and measurements, and reference that issue in the pull request.
 
 ### Closing issues
 
@@ -62,11 +56,11 @@ Close a resolved issue as soon as its fix is committed and verified by passing t
 
 Keep an issue open while its checks fail, its verification is incomplete, its acceptance requires unpassed visual still or bake inspection, or it is an umbrella tracker with open child issues.
 
-When an issue's acceptance needs the merged result, end its resolving commit with `Close #n: <title>` instead. Remove the line when reverting, and confirm in `git log <remote>/<target branch>..HEAD` before merging that its fix remains.
+When an issue's acceptance needs the merged result, end its resolving commit with `Close #n: <title>` instead, and confirm before merging that its fix remains.
 
 ## Merging
 
 1. Verify the required checks on the pull request's head.
 2. Unless the pull request changes only Markdown files, dispatch [format.yml](../../../.github/workflows/format.yml) on its branch with `gh workflow run format.yml --ref <branch>` and wait for it to succeed. The formatting commit it may push starts no pull request CI, so the checks of step 1 stand for the merge.
-3. Squash-merge the pull request with `gh pr merge <number> --squash` or the pull request merge tool so the target branch's push workflows run normally. Honor branch protection and report any block.
+3. Squash-merge the pull request with `gh pr merge <number> --squash` or the pull request merge tool. Honor branch protection and report any block.
 4. Check out the target branch and run `git pull --ff-only`.
