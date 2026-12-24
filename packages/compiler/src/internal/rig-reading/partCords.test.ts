@@ -153,9 +153,31 @@ describe("The centreline of a long part", (): void => {
     assert.ok(nclose(cordWay(whole).bend, 1 / Math.cos(Math.PI / count), 1e-9));
   });
 
+  test("has the flat side of each bar of a band that is mitred at its turns", (): void => {
+    const [width, thickness] = [0.04, 0.002];
+    // The band runs 1 m along x and 1 m down. Its width lies along z.
+    const middles: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: -1, z: 0 }];
+    const leans: readonly IAutoMovieVector3[] = [{ x: 0, y: 1, z: 0 }, { x: 1, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }];
+    const face = (index: number): readonly IAutoMovieVector3[] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, off]) =>
+      AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.addScaled(middles[index]!, leans[index]!, (off! * thickness) / 2),
+        { x: 0, y: 0, z: (side! * width) / 2 },
+      ));
+    const course = cordCourse([0, 1].map((index): IAutoMoviePhysicalShape => ({
+      kind: "hull", id: `${index}`, material: "hemp", transform: still, points: [...face(index), ...face(index + 1)],
+    })))!;
+    course.corners.forEach((corner, index) => assert.ok(AutoMovieGeometryVector3.distance(corner, middles[index]!) < 1e-9));
+    const [first, second] = course.flat!;
+    assert.ok(Math.abs(first!.out.y) > 1 - 1e-9 && Math.abs(second!.out.x) > 1 - 1e-9);
+    // The second moment of a rectangle grows with the cube of the side that lies in the bend.
+    for (const { stiffer } of course.flat!) assert.ok(nclose(stiffer, (width / thickness) ** 2, 1e-3));
+    assert.ok(nclose(Math.PI * course.radius ** 2, width * thickness, 1e-9));
+  });
+
   test("is read by the way along it, there and back", (): void => {
     const way = cordWay({ closed: false, corners: [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 2, y: 1, z: 0 }] });
     assert.equal(way.length, 3);
+    assert.deepEqual([0, 1.9, 2.1].map(way.side), [0, 0, 1]);
     for (const at of [0, 0.5, 2, 2.4, 3]) assert.ok(nclose(way.nearest(way.at(at)), at, 1e-9));
   });
 });

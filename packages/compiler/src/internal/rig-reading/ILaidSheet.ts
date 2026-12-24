@@ -16,13 +16,13 @@ export interface ILaidSheet {
   /** What the declaration states of it. */
   readonly give: IAutoMovieModelYieldSheet;
 
-  /** Its plane. */
-  readonly form: ISheetForm;
-
-  /** Its points in that plane, `x` along the first thread and `z` across it. */
+  /** Its points. */
   readonly points: readonly IAutoMovieVector3[];
 
-  /** Three point numbers for each triangle. */
+  /** The flat pieces that it is joined of, one or more. */
+  readonly pieces: readonly ILaidSheet.IPiece[];
+
+  /** Three point numbers for each triangle, piece after piece. */
   readonly triangles: Uint32Array;
 
   /** Kilograms. */
@@ -30,4 +30,14 @@ export interface ILaidSheet {
 
   /** Id of its material. */
   readonly material: string;
+}
+export namespace ILaidSheet {
+  /** One flat piece of a sheet. */
+  export interface IPiece {
+    /** Its plane. */
+    readonly form: ISheetForm;
+
+    /** Three point numbers for each of its triangles. */
+    readonly triangles: Uint32Array;
+  }
 }

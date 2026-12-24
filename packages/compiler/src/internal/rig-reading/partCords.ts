@@ -177,7 +177,11 @@ export function partCords(
         parts,
         ...(carried.length === 0 ? {} : { carries: carried.flatMap((part): readonly IAutoMovieRigLooseMatter.ICarried[] => {
           const place: IAutoMovieVector3 | null = partPlace(source, part);
-          return place === null ? [] : [{ part, points: at(pointToRoot(place)) }];
+          return place === null ? [] : [{
+            part,
+            points: at(pointToRoot(place)),
+            ...((source.solids[part] ?? []).length > 0 ? {} : { bends: true }),
+          }];
         }) }),
         radius: course.radius,
         density: mass / whole,
@@ -186,11 +190,22 @@ export function partCords(
         twist: give.matter.twist,
         damping: give.matter.damping,
         ...(flat === null ? {} : { flat: {
-          out: Float64Array.from(lengths.flatMap(() => AutoMovieGeometryVector3.toTuple(flat.out))),
-          bend: give.matter.bend * flat.ratio ** 2,
+          out: Float64Array.from(lengths.flatMap((_, index) => AutoMovieGeometryVector3.toTuple(outAt(flat, index)))),
+          bend: give.matter.bend * Math.max(...flat.map((side) => side.stiffer)),
         } }),
       },
     };
+
+    /** The way out of the flat side in the middle of a piece, square to the piece. */
+    function outAt(flat: readonly ICordCourse.ISide[], index: number): IAutoMovieVector3 {
+      const { out } = flat[way.side((ways[index]! + (ways[index + 1] ?? way.length)) / 2)]!;
+      const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+        AutoMovieGeometryVector3.subtract(points[(index + 1) % points.length]!, points[index]!),
+      );
+      return AutoMovieGeometryVector3.normalize(
+        AutoMovieGeometryVector3.addScaled(out, along, -AutoMovieGeometryVector3.dot(out, along)),
+      );
+    }
 
     /** Bound the bend of a limp cord between each hold and the next one. A free end hangs straight. */
     function hanging(held: readonly number[]): readonly number[] {

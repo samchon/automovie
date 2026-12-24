@@ -11,16 +11,19 @@ export interface ICordCourse {
   /** Radius of a round cord of the same cross section, metres. */
   readonly radius: number;
 
-  /** The flat side, or `null` where its section is as thick as it is wide. */
-  readonly flat: ICordCourse.IFlat | null;
+  /**
+   * The flat side of each straight piece from a corner to the next, or `null` where one of
+   * them bends alike to all sides.
+   */
+  readonly flat: readonly ICordCourse.ISide[] | null;
 }
 export namespace ICordCourse {
-  /** A section that is wider than it is thick. */
-  export interface IFlat {
+  /** The flat side of a section that bends more easily out of it than within it. */
+  export interface ISide {
     /** Unit direction out of the flat side. */
     readonly out: IAutoMovieVector3;
 
-    /** Width over thickness. */
-    readonly ratio: number;
+    /** Resistance to bending within the flat side over that out of it. */
+    readonly stiffer: number;
   }
 }

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -10,37 +11,57 @@ import type {
 } from "@automovie/interface";
 
 import type { ICordCourse } from "./ICordCourse";
+import { cordSection } from "./cordSection";
 
 /**
  * Read the centreline of a long part from its convex solids, in the axes in which they are placed.
  *
- * A bar runs along the `+Y` of its solid from the one end to the other. Solids that share
- * a face, as the sectors of a ring do, run from the middle of one shared face to the middle of
- * the next. Where one bar ends beside the begin of the next, as between two turns of a coil, the line
- * goes through the middle of both. It is closed where its last end is its first.
+ * A bar runs from the middle of one end face to the middle of the other. A capsule and a box run
+ * along the `+Y` of their solid. The end of a hull is the face that it shares with its neighbour,
+ * as the sectors of a ring and the bars of a mitred band do. A hull that shares none runs along its
+ * `+Y` where its section there is round, and else between the two faces that lie farthest apart.
+ *
+ * Where one bar ends beside the begin of the next, as between two turns of a coil, the line goes
+ * through the middle of both. It is closed where its last end is its first.
  *
  * @param solids The solids in the order in which they follow each other.
- * @returns `null` where a solid is no bar and shares no face with its neighbour.
+ * @returns `null` where a solid is no bar.
  */
 export function cordCourse(
   solids: readonly IAutoMoviePhysicalShape[],
 ): ICordCourse | null {
-  const bars: readonly (IBar | null)[] = solids.map(barOf);
+  const last: number = solids.length - 1;
+  const ends: readonly IShell[] = solids.map(shellOf);
+  const shared: readonly (readonly IAutoMovieVector3[])[] = ends.map((shell, index) =>
+    index < last || last > 1 ? sharedOf(shell, ends[(index + 1) % ends.length]!) : []);
+  const bars: readonly (IBar | null)[] = solids.map((solid, index) =>
+    barOf(solid, shared[(index + last) % ends.length]!, shared[index]!));
   const whole: readonly IBar[] = bars.filter((bar) => bar !== null);
-  if (whole.length === 0 || whole.length < solids.length) return sectors(solids);
-  const [first] = whole;
-  const last: IBar = whole[whole.length - 1]!;
+  if (whole.length === 0 || whole.length < solids.length) return null;
+  const { from } = whole[0]!;
+  const { to } = whole[last]!;
   const radius: number = Math.max(...whole.map((bar) => bar.radius));
-  const closed: boolean = whole.length > 2 &&
-    AutoMovieGeometryVector3.distance(first!.from, last.to) <= ROUNDING * radius;
+  const closed: boolean = last > 1 &&
+    AutoMovieGeometryVector3.distance(from, to) <= ROUNDING * radius;
+  const sides: ICordCourse.ISide[] = [];
+  for (const { flat } of whole) {
+    if (flat === null) break;
+    // The two sides of a band are alike. All bars take the one that goes on from the bar before.
+    const before: IAutoMovieVector3 = sides[sides.length - 1]?.out ?? flat.out;
+    sides.push(AutoMovieGeometryVector3.dot(before, flat.out) < 0
+      ? { ...flat, out: AutoMovieGeometryVector3.scale(flat.out, -1) }
+      : flat);
+  }
   return {
     corners: [
-      ...whole.map((bar, index) => index === 0 ? bar.from : middle([whole[index - 1]!.to, bar.from])),
-      ...(closed ? [] : [last.to]),
+      ...whole.map((bar, index) => index === 0
+        ? bar.from
+        : AutoMovieGeometryVector3.mean([whole[index - 1]!.to, bar.from])),
+      ...(closed ? [] : [to]),
     ],
     closed,
     radius,
-    flat: whole.length === 1 ? first!.flat : null,
+    flat: sides.length === whole.length ? sides : null,
   };
 }
 
@@ -49,28 +70,61 @@ interface IBar {
   readonly from: IAutoMovieVector3;
   readonly to: IAutoMovieVector3;
   readonly radius: number;
-  readonly flat: ICordCourse.IFlat | null;
+  readonly flat: ICordCourse.ISide | null;
 }
 
-/** Read a solid that runs along its own `+Y`, or `null` for another one. */
-function barOf(solid: IAutoMoviePhysicalShape): IBar | null {
+/** The corners of a hull where it is placed, and none for another solid. */
+interface IShell {
+  readonly corners: readonly IAutoMovieVector3[];
+
+  /** A length of the size of the solid, metres. */
+  readonly size: number;
+}
+
+function shellOf(solid: IAutoMoviePhysicalShape): IShell {
+  const corners: readonly IAutoMovieVector3[] = solid.kind === "hull"
+    ? solid.points.map(AutoMovieGeometryRigidTransform.preparePoint(solid.transform))
+    : [];
+  return {
+    corners,
+    size: Math.max(0, ...corners.map((corner) => AutoMovieGeometryVector3.distance(corner, corners[0]!))),
+  };
+}
+
+/** The corners of the face that two hulls share, or none. */
+function sharedOf(one: IShell, other: IShell): readonly IAutoMovieVector3[] {
+  const slack: number = ROUNDING * Math.max(one.size, other.size);
+  const face: readonly IAutoMovieVector3[] = one.corners.filter((corner) =>
+    other.corners.some((near) => AutoMovieGeometryVector3.distance(corner, near) <= slack));
+  return face.length < 3 ? [] : face;
+}
+
+/**
+ * Read a solid that runs from one end to the other, or `null` for another one.
+ *
+ * @param before The face that it shares with the bar before it, or none.
+ * @param after The face that it shares with the bar after it, or none.
+ */
+function barOf(
+  solid: IAutoMoviePhysicalShape,
+  before: readonly IAutoMovieVector3[],
+  after: readonly IAutoMovieVector3[],
+): IBar | null {
   const place = AutoMovieGeometryRigidTransform.preparePoint(solid.transform);
   const bar = (
-    low: number,
-    high: number,
+    half: number,
     radius: number,
-    flat: ICordCourse.IFlat | null = null,
-  ): IBar => ({ from: place({ x: 0, y: low, z: 0 }), to: place({ x: 0, y: high, z: 0 }), radius, flat });
+    flat: ICordCourse.ISide | null = null,
+  ): IBar => ({ from: place({ x: 0, y: -half, z: 0 }), to: place({ x: 0, y: half, z: 0 }), radius, flat });
   switch (solid.kind) {
     case "sphere":
       return null;
     case "capsule":
-      return bar(-solid.halfLength, solid.halfLength, solid.radius);
+      return bar(solid.halfLength, solid.radius);
     case "box": {
       const { x, y, z } = solid.halfExtents;
       const ratio: number = Math.max(x, z) / Math.min(x, z);
       return bar(
-        -y,
         y,
         Math.sqrt((4 * x * z) / Math.PI),
         ratio <= 1 + ROUNDING
@@ -80,67 +134,67 @@ function barOf(solid: IAutoMoviePhysicalShape): IBar | null {
                 solid.transform.rotation,
                 x > z ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 },
               ),
-              ratio,
+              stiffer: ratio ** 2,
             },
       );
     }
     case "hull": {
+      const { corners, size }: IShell = shellOf(solid);
+      const rest = (face: readonly IAutoMovieVector3[]): readonly IAutoMovieVector3[] =>
+        corners.filter((corner) =>
+          face.every((other) => AutoMovieGeometryVector3.distance(corner, other) > ROUNDING * size));
+      if (before.length > 0) return between(before, after.length > 0 ? after : rest(before));
+      if (after.length > 0) return between(rest(after), after);
       const heights: readonly number[] = solid.points.map(({ y }) => y);
-      const [low, high] = [Math.min(...heights), Math.max(...heights)];
-      const slack: number = ROUNDING * (high - low);
-      const ends: readonly IAutoMovieVector3[] = [low, high].map((end) =>
-        middle(solid.points.filter(({ y }) => Math.abs(y - end) <= slack)));
-      const radius: number = Math.max(...solid.points.map(({ x, z }) => Math.hypot(x, z)));
-      return ends.every(({ x, z }) => Math.hypot(x, z) <= ROUNDING * radius)
-        ? bar(low, high, radius)
-        : null;
+      const at = (end: number): readonly IAutoMovieVector3[] =>
+        corners.filter((_, index) => Math.abs(heights[index]! - end) <= ROUNDING * size);
+      const upright: IBar | null = between(at(Math.min(...heights)), at(Math.max(...heights)));
+      return upright?.flat === null ? upright : between(...farthest(solid, corners, size));
     }
   }
 }
 
-/** Read solids that stand face on face, or `null` where two neighbours share none. */
-function sectors(
-  solids: readonly IAutoMoviePhysicalShape[],
-): ICordCourse | null {
-  const hulls: readonly IAutoMoviePhysicalShapeHull[] = solids.filter((solid) => solid.kind === "hull");
-  if (hulls.length < 2 || hulls.length < solids.length) return null;
-  const shells: readonly (readonly IAutoMovieVector3[])[] = hulls.map((hull) =>
-    hull.points.map(AutoMovieGeometryRigidTransform.preparePoint(hull.transform)));
-  const size: number = Math.max(...shells.map((points) =>
-    AutoMovieGeometryVector3.distance(points[0]!, points[points.length - 1]!)));
-  const near = (point: IAutoMovieVector3, others: readonly IAutoMovieVector3[]): boolean =>
-    others.some((other) => AutoMovieGeometryVector3.distance(point, other) <= ROUNDING * size);
-  const shared = (one: number, other: number): readonly IAutoMovieVector3[] =>
-    shells[one]!.filter((point) => near(point, shells[other]!));
-  const inner: readonly (readonly IAutoMovieVector3[])[] = shells.slice(1).map((_, index) =>
-    shared(index, index + 1));
-  const last: number = shells.length - 1;
-  const seam: readonly IAutoMovieVector3[] = last > 1 ? shared(last, 0) : [];
-  const closed: boolean = seam.length > 2;
-  const faces: readonly (readonly IAutoMovieVector3[])[] = closed
-    ? [seam, ...inner]
-    : [
-        shells[0]!.filter((point) => !near(point, inner[0]!)),
-        ...inner,
-        shells[last]!.filter((point) => !near(point, inner[last - 1]!)),
-      ];
-  if (faces.some((face) => face.length < 3)) return null;
-  const corners: readonly IAutoMovieVector3[] = faces.map(middle);
-  return {
-    corners,
-    closed,
-    radius: Math.max(...faces[0]!.map((point) => AutoMovieGeometryVector3.distance(point, corners[0]!))),
-    flat: null,
-  };
+/** The bar between two end faces, or `null` where one of them is no face. */
+function between(
+  first: readonly IAutoMovieVector3[],
+  second: readonly IAutoMovieVector3[],
+): IBar | null {
+  if (first.length < 3 || second.length < 3) return null;
+  const from: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(first);
+  const to: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(second);
+  const section = cordSection(
+    first,
+    AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(to, from)),
+  );
+  return section === null ? null : { from, to, ...section };
 }
 
-/** The mean of some points. */
-function middle(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieGeometryVector3.scale(
-    points.reduce(AutoMovieGeometryVector3.add, { x: 0, y: 0, z: 0 }),
-    1 / points.length,
-  );
+/** The corners in the two parallel planes that lie farthest apart and each hold a face. */
+function farthest(
+  solid: IAutoMoviePhysicalShapeHull,
+  corners: readonly IAutoMovieVector3[],
+  size: number,
+): IEnds {
+  const { faces } = Separation.prepareSeparationCore(solid);
+  let ends: IEnds = [[], []];
+  let most: number = 0;
+  for (let face: number = 0; face < faces.length; face += 4) {
+    const out: IAutoMovieVector3 = { x: faces[face]!, y: faces[face + 1]!, z: faces[face + 2]! };
+    const heights: readonly number[] = corners.map((corner) => AutoMovieGeometryVector3.dot(out, corner));
+    const [low, high] = [Math.min(...heights), Math.max(...heights)];
+    if (high - low <= most) continue;
+    const at = (end: number): readonly IAutoMovieVector3[] =>
+      corners.filter((_, index) => Math.abs(heights[index]! - end) <= ROUNDING * size);
+    const own: IEnds = [at(low), at(high)];
+    if (own.some((one) => one.length < 3)) continue;
+    most = high - low;
+    ends = own;
+  }
+  return ends;
 }
+
+/** The corners of both end faces of a bar. */
+type IEnds = [readonly IAutoMovieVector3[], readonly IAutoMovieVector3[]];
 
 /** The share of a length that counts as rounding. */
 const ROUNDING: number = 1e-6;

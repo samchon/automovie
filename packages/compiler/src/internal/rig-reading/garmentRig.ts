@@ -9,7 +9,6 @@ import type { IGarmentCloth } from "./IGarmentCloth";
 import type { ILaidPieces } from "./ILaidPieces";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
-import { OTHER_CLOTH } from "./OTHER_CLOTH";
 import { assumedCloth } from "./assumedCloth";
 import { clothMaterials } from "./clothMaterials";
 import { garmentSheet } from "./garmentSheet";
@@ -70,8 +69,6 @@ export function garmentRig(
     losses.push([id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
   if (sites.length < (topology.sites ?? []).length)
     losses.push([id, "A site whose cloth is folded to nothing has no frame and is left out."]);
-  if (sheet.panels?.some((run) => run.material !== undefined))
-    losses.push([id, OTHER_CLOTH]);
   const warnings: IRigFinding[] = [
     ...(fabric !== undefined ? [] : [rigFinding({
       kind: "missing",

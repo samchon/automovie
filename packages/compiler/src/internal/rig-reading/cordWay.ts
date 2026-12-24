@@ -16,7 +16,7 @@ export function cordWay(
     const [from, to] = closed
       ? [corner, corners[(index + 1) % corners.length]!]
       : [corners[index]!, corner];
-    return { from, to, length: AutoMovieGeometryVector3.distance(from, to) };
+    return { index, from, to, length: AutoMovieGeometryVector3.distance(from, to) };
   }).filter(({ length }) => length > 0);
   const starts: number[] = [0];
   for (const { length } of sides) starts.push(starts[starts.length - 1]! + length);
@@ -32,12 +32,17 @@ export function cordWay(
       AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.add(other!, one!));
     bend = Math.max(bend, (4 * half) / (side.length + next.length));
   }
+  /** The number of the side on which a way lies. */
+  const on = (way: number): number => {
+    const next: number = starts.findIndex((start) => start > way);
+    return next === -1 ? sides.length - 1 : Math.max(0, next - 1);
+  };
   return {
     length: whole,
     bend,
+    side: (way): number => sides[on(way)]!.index,
     at: (way): IAutoMovieVector3 => {
-      const next: number = starts.findIndex((start) => start > way);
-      const index: number = next === -1 ? sides.length - 1 : Math.max(0, next - 1);
+      const index: number = on(way);
       const { from, to, length }: ISide = sides[index]!;
       return AutoMovieGeometryVector3.addScaled(
         from,
@@ -75,6 +80,9 @@ interface ICordWay {
   /** Greatest curvature for each metre. */
   readonly bend: number;
 
+  /** Number of the corner after which the straight piece at a way begins. */
+  readonly side: (way: number) => number;
+
   /** The place at a way. */
   readonly at: (way: number) => IAutoMovieVector3;
 
@@ -84,6 +92,7 @@ interface ICordWay {
 
 /** A straight piece of the course. */
 interface ISide {
+  readonly index: number;
   readonly from: IAutoMovieVector3;
   readonly to: IAutoMovieVector3;
   readonly length: number;

@@ -4,9 +4,11 @@ import type { IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { ISheetForm } from "./ISheetForm";
+import { heldPoints } from "./heldPoints";
+import { joinSheets } from "./joinSheets";
 import { sheetForm } from "./sheetForm";
 import { sheetMesh } from "./sheetMesh";
-import { touchedPoints } from "./touchedPoints";
 
 const turned = AutoMovieGeometryQuaternion.normalize({ x: 0.3, y: -0.2, z: 0.5, w: 0.7 });
 const place = { position: { x: 1, y: 2, z: 3 }, rotation: turned };
@@ -63,12 +65,71 @@ describe("The mesh of a sheet", (): void => {
   });
 });
 
+describe("The pieces of a wall", (): void => {
+  const count: number = 8;
+  const thickness: number = 0.002;
+  const at = (index: number, radius: number, y: number): IAutoMovieVector3 => {
+    const angle: number = (2 * Math.PI * (index % count)) / count;
+    return { x: radius * Math.cos(angle), y, z: radius * Math.sin(angle) };
+  };
+  /** The sides of a tube of eight sides that narrows downward, in two rows. */
+  const forms: readonly ISheetForm[] = [[0.3, 0.2, 0.1], [0.1, 0.1, 0]].flatMap(([wide, top, low], row) =>
+    Array.from({ length: count }, (_, index): ISheetForm => {
+      const [upper, lower] = row === 0 ? [wide!, 0.2] : [0.2, wide!];
+      const form = sheetForm({
+        kind: "hull", id: `${row}/${index}`, material: "pulp", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        points: [[index, 0], [index + 1, 0], [index, thickness], [index + 1, thickness]].flatMap(([side, off]) =>
+          [at(side!, upper + off!, top!), at(side!, lower + off!, low!)]),
+      }, { x: 0, y: 1, z: 0 });
+      assert.ok(form !== null);
+      return form;
+    }));
+  const mesh = joinSheets(forms, 0.05);
+  assert.ok(mesh !== null);
+
+  test("become one mesh without a gap, whose only borders are its two mouths", (): void => {
+    const edges: Map<string, number> = new Map();
+    for (const { triangles } of mesh.pieces)
+      for (let first: number = 0; first < triangles.length; first += 3)
+        for (const [from, to] of [[0, 1], [1, 2], [2, 0]] as const) {
+          const [a, b] = [triangles[first + from]!, triangles[first + to]!];
+          assert.ok(AutoMovieGeometryVector3.distance(mesh.points[a]!, mesh.points[b]!) <= 0.05);
+          // Two triangles pass their edge in opposite ways.
+          edges.set(`${a},${b}`, (edges.get(`${a},${b}`) ?? 0) + 1);
+        }
+    assert.ok([...edges.values()].every((times) => times === 1));
+    for (const key of edges.keys()) {
+      const [a, b] = key.split(",").map(Number) as [number, number];
+      if (edges.has(`${b},${a}`)) continue;
+      const heights: readonly number[] = [a, b].map((point) => mesh.points[point]!.y);
+      assert.ok([0, 0.2].some((mouth) => heights.every((height) => Math.abs(height - mouth) <= thickness)));
+    }
+  });
+
+  test("are held all around by a ring at the mouth and by nothing on the other side", (): void => {
+    const rim: readonly number[] = heldPoints(mesh, Array.from({ length: count }, (_, index) => at(index, 0.3, 0.2)));
+    mesh.points.forEach((point, index) => {
+      if (Math.abs(point.y - 0.2) <= thickness) assert.ok(rim.includes(index));
+      if (point.y < 0.1) assert.ok(!rim.includes(index));
+    });
+    const pin: readonly number[] = heldPoints(mesh, [at(0, 0.3, 0.2)]);
+    assert.ok(pin.length > 0 && pin.every((index) => mesh.points[index]!.x > 0.2));
+  });
+
+  test("are no sheet where they stand apart", (): void => {
+    assert.equal(joinSheets([forms[0]!, forms[4]!], 0.05), null);
+  });
+});
+
 describe("The points by which a sheet is held", (): void => {
-  const { points, triangles } = sheetMesh({ outline: [
-    { x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 0, z: 2 }, { x: 0, y: 0, z: 2 },
-  ] }, 1);
+  const form: ISheetForm = {
+    origin: { x: 0, y: 0, z: 0 }, along: { x: 1, y: 0, z: 0 }, across: { x: 0, y: 0, z: 1 }, thickness: 0.01, area: 8,
+    outline: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 0, z: 2 }, { x: 0, y: 0, z: 2 }],
+  };
+  const { points, triangles } = sheetMesh(form, 1);
   const held = (...shape: readonly (readonly [number, number])[]): readonly (readonly [number, number])[] =>
-    [...touchedPoints(points, triangles, shape.map(([x, z]) => ({ x, y: 0, z })))].map((index) => [points[index]!.x, points[index]!.z]);
+    heldPoints({ points, pieces: [{ form, triangles }] }, shape.map(([x, z]) => ({ x, y: 0, z })))
+      .map((index) => [points[index]!.x, points[index]!.z]);
 
   test("are the corners of each triangle that is touched", (): void => {
     assert.equal(held([0.7, 0.2]).length, 3);
