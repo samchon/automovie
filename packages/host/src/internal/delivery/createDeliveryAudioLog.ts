@@ -124,8 +124,9 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
         continuous,
         ...(padding === 0 ? {} : { trailingPadding: padding }),
         ...(pcm.loudness === undefined ? {} : { loudness: pcm.loudness }),
-        // @todo Waits for a member of the stream in `interface` that says why its
-        // loudness is missing: `...(pcm.unmeasured === undefined ? {} : { unmeasured })`.
+        ...(pcm.unmeasured === undefined
+          ? {}
+          : { loudnessUnmeasured: pcm.unmeasured }),
         observations:
           continuous && overrun < lastSamples
             ? pcm.silent.map(

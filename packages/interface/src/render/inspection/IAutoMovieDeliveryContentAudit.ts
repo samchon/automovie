@@ -211,6 +211,9 @@ export namespace IAutoMovieDeliveryContentAudit {
      */
     loudness?: IDecodedLoudness;
 
+    /** Why the loudness of an audio stream was not measured, where that is known. */
+    loudnessUnmeasured?: string;
+
     /** Every interval the detectors reported, in time order. */
     observations: readonly IObservation[];
   }
