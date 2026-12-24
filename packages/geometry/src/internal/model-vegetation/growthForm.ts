@@ -1,5 +1,6 @@
 import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IModelForm } from "../model-form/IModelForm";
 import { radialDirections } from "../model-form/radialDirections";
@@ -49,7 +50,7 @@ export function growthForm(
         const { x, y, z } = translation;
         if (y > 0) vertical = Math.min(vertical, (shape.height - offset.y) / y);
         if (limit !== undefined) {
-          const distance = Math.hypot(x, z);
+          const distance = hypotBinary64(x, z);
           if (distance > 0) {
             // Solve |s * centre + offset| <= width/2 on the positive scaling ray.
             const along = (x * offset.x + z * offset.z) / distance;
@@ -88,7 +89,7 @@ export function growthForm(
     positions[k] = x;
     positions[k + 1] = y;
     positions[k + 2] = z;
-    widest = Math.max(widest, Math.hypot(x, z));
+    widest = Math.max(widest, hypotBinary64(x, z));
     if (y - shape.height > 8 * Number.EPSILON * Math.max(Math.abs(p.y), shape.height))
       throw new RangeError("The specified height cannot contain a branch section");
   }
