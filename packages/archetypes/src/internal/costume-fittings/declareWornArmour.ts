@@ -59,6 +59,7 @@ export function declareWornArmour(
   const names = fitted ? armourMeasures(form) : [];
   const laws = armourLaws(form, fitted, build);
   const recorded = RECORDED.filter((key) => laws[key] === undefined);
+  const { sites = [], ...made } = shell(form, fitted, build, colors, side === "right", Object.keys(models ?? {}));
   const headed: boolean = form.shell === "dome" || form.shell === "brimmed";
   /** What a record leaves to the author. */
   const missing = (
@@ -124,8 +125,8 @@ export function declareWornArmour(
         },
       },
     }),
-    ...shell(form, fitted, build, colors, side === "right", Object.keys(models ?? {})),
-    sites: touching([{ id: "wear", at: { part: null } }]),
+    ...made,
+    sites: touching([{ id: "wear", at: { part: null } }, ...sites]),
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
       ...(glance === undefined ? {} : { outcome: { glance } }),

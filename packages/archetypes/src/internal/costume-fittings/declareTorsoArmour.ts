@@ -1,12 +1,16 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import type { IArmourShell } from "./IArmourShell";
 
 /**
- * Front, back and sides leave the neck and arms open. A cuirass's breast swings
- * from the edge of the left side, and a mail shirt has no opening.
+ * Front, back and sides leave the neck and arms open. A cuirass is of stiff plates,
+ * and its breast swings from the edge of the left side. No strap is drawn at the right
+ * side. A strap over each shoulder stands on the back and meets the breast when it is
+ * shut.
  *
- * A strap over each shoulder stands on the back and meets the breast when it is
- * shut. Mail is drawn as stiff panels, and no strap is drawn at the right side.
+ * A mail shirt has no opening. What rests on the shoulders, down to the arm openings,
+ * keeps its form there. All below is one limp sheet that goes round the trunk and hangs
+ * from the front and the back of it.
  */
 export function declareTorsoArmour(
   mail: boolean,
@@ -24,7 +28,8 @@ export function declareTorsoArmour(
   const width = share({ dimension: "width" }, mail && !fitted ? spread : 1);
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "thickness" } as const;
-  const panel = share(height, 1 - shoulder);
+  // A front and a back reach from the neck opening down to the hem, or to the arm openings of mail.
+  const panel = share(height, (mail ? arm : 1) - shoulder);
   const strap = {
     width: share(width, (1 - neck) / 2),
     height: share(height, shoulder),
@@ -40,16 +45,27 @@ export function declareTorsoArmour(
   const reach = {
     x: share(width, 0.5),
     y: share(height, -0.5),
+    panel: share(height, mail ? 0.5 - arm : -0.5),
     z: share(depth, 0.5),
   };
   const faces = [
-    { id: "front", z: reach.z, face: "max" },
-    { id: "back", z: share(depth, -0.5), face: "min" },
+    { id: "front", yoke: "frontYoke", z: reach.z, face: "max" },
+    { id: "back", yoke: "backYoke", z: share(depth, -0.5), face: "min" },
   ] as const;
   const sides = [
     { id: "left", x: reach.x, face: "max" },
     { id: "right", x: share(width, -0.5), face: "min" },
   ] as const;
+  const ring = (y: IArmourShell.Length, inset: IArmourShell.Length) => {
+    const x: IArmourShell.Length = { operator: "-", left: reach.x, right: inset };
+    const z: IArmourShell.Length = { operator: "-", left: reach.z, right: inset };
+    return [
+      { x: share(x, -1), y, z: share(z, -1) },
+      { x, y, z: share(z, -1) },
+      { x, y, z },
+      { x: share(x, -1), y, z },
+    ];
+  };
   return {
     parts: [
       ...faces.flatMap((face): IArmourShell.Part[] => [
@@ -83,23 +99,37 @@ export function declareTorsoArmour(
           },
         }),
       ),
-      ...sides.map(
-        (side): IArmourShell.Part => ({
-          id: side.id,
-          ...look,
-          shape: {
-            type: "box",
-            width: wall,
-            height: flank.height,
-            depth: flank.depth,
-          },
-        }),
-      ),
+      ...(mail
+        ? [
+            {
+              id: "skirt",
+              ...look,
+              shape: {
+                type: "loft",
+                closed: true,
+                outer: [ring(0, 0), ring(flank.height, 0)],
+                inner: [ring(0, wall), ring(flank.height, wall)],
+              },
+              ...sheetOf(build.mail, "y", faces.map(({ yoke }) => yoke)),
+            } as const,
+          ]
+        : sides.map(
+            (side): IArmourShell.Part => ({
+              id: side.id,
+              ...look,
+              shape: {
+                type: "box",
+                width: wall,
+                height: flank.height,
+                depth: flank.depth,
+              },
+            }),
+          )),
     ],
     connections: [
       ...faces.flatMap((face): IArmourShell.Connection[] => [
         {
-          parent: { part: null, offset: { y: reach.y, z: face.z } },
+          parent: { part: null, offset: { y: reach.panel, z: face.z } },
           child: { part: face.id, align: { y: "min", z: face.face } },
         },
         ...sides.map(
@@ -124,13 +154,30 @@ export function declareTorsoArmour(
           },
         }),
       ),
-      ...sides.map(
-        (side): IArmourShell.Connection => ({
-          parent: { part: null, offset: { x: side.x, y: reach.y } },
-          child: { part: side.id, align: { x: side.face, y: "min" } },
-        }),
-      ),
+      ...(mail
+        ? [
+            {
+              parent: { part: null, offset: { y: reach.y } },
+              child: { part: "skirt", align: { y: "min" } },
+            } as const,
+          ]
+        : sides.map(
+            (side): IArmourShell.Connection => ({
+              parent: { part: null, offset: { x: side.x, y: reach.y } },
+              child: { part: side.id, align: { x: side.face, y: "min" } },
+            }),
+          )),
     ],
+    sites: mail
+      ? faces.map(
+          (face): IArmourShell.Site => ({
+            id: face.yoke,
+            at: { part: face.id, align: { y: "min" } },
+            width,
+            depth: wall,
+          }),
+        )
+      : undefined,
     joints: mail
       ? undefined
       : [

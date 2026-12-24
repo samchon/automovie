@@ -8,9 +8,8 @@ export namespace AutoMovieArchetypeCostumeMail {
   /**
    * Worn mail costume.
    *
-   * A torso-mounted costume shirt with a cavity, arm openings and existing wear
-   * frame; it covers the torso only, since one rigid shell on the chest cannot
-   * move sleeves with the arms.
+   * A costume shirt round the torso with openings for the neck and the arms, without
+   * sleeves. It rests on the shoulders and hangs limp below the arm openings.
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
@@ -41,11 +40,12 @@ export namespace AutoMovieArchetypeCostumeMail {
   export type Dimension = AutoMovieArchetypeArmour.Dimension;
 
   /**
-   * The affordance id `wear`: the centre of the torso the mail shirt covers, an
-   * unrotated socket at the model's origin with `+Y` up the torso, where the
-   * piece rides the torso's bone.
+   * The affordance ids. A mail shirt has none of the family's others.
    *
-   * A mail shirt has none of the family's other ids.
+   * - `wear`: the centre of the torso the mail shirt covers, an unrotated socket at
+   *   the model's origin with `+Y` up the torso, where the piece rides the torso's bone.
+   * - `frontYoke`, `backYoke`: the lower edges of what rests on the shoulders, from
+   *   which the rest hangs.
    */
   export type Affordance = AutoMovieArchetypeArmour.Affordance;
 

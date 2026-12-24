@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
@@ -14,6 +15,9 @@ export interface IArmourShell {
   connections: readonly IArmourShell.Connection[];
   joints?: readonly IArmourShell.Joint[];
   relations?: readonly IArmourShell.Relation[];
+
+  /** What a piece has beside the site where it is worn. */
+  sites?: readonly IArmourShell.Site[];
 }
 
 export namespace IArmourShell {
@@ -26,6 +30,10 @@ export namespace IArmourShell {
   >;
   export type Relation = IAutoMovieModelDeclaration.INode<
     IAutoMovieModelRelation<AutoMovieArchetypeArmour.Affordance>,
+    Dimension
+  >;
+  export type Site = IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<AutoMovieArchetypeArmour.Affordance>,
     Dimension
   >;
   export type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

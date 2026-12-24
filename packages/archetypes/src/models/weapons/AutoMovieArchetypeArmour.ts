@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeTube,
+  IAutoMovieModelYieldSheet,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -62,8 +63,8 @@ export namespace AutoMovieArchetypeArmour {
 
     /**
      * What the wall is of. `plate` has a stated thickness and opens at one side.
-     * `mail` has the thickness of its mass as one sheet, does not open, and is
-     * measured across its sleeves.
+     * `mail` has the thickness of its mass as one sheet, hangs limp below the arm
+     * openings, does not open, and is measured across its sleeves.
      */
     wall: "plate" | "mail";
   }
@@ -89,8 +90,17 @@ export namespace AutoMovieArchetypeArmour {
    *   limb piece from the limb's outer side.
    * - `fingers`, `thumb`: bend a gauntlet's mitten at the knuckles and its thumb
    *   at the root toward the palm.
+   * - `frontYoke`, `backYoke`: the lower edges of what rests on the shoulders of a
+   *   mail shirt, from which the rest hangs.
    */
-  export type Affordance = "wear" | "visor" | "open" | "fingers" | "thumb";
+  export type Affordance =
+    | "wear"
+    | "visor"
+    | "open"
+    | "fingers"
+    | "thumb"
+    | "frontYoke"
+    | "backYoke";
 
   /** What the museum records do not give of a piece's build. */
   export interface IBuild {
@@ -117,6 +127,9 @@ export namespace AutoMovieArchetypeArmour {
 
     /** The openings of a cuirass or a mail shirt. */
     torso: ITorso;
+
+    /** How mail gives; a shirt weighs what its record or its author states. */
+    mail: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The lengths and bends of a gauntlet. */
     hand: IHand;
@@ -163,7 +176,7 @@ export namespace AutoMovieArchetypeArmour {
     /** Height of the neck opening. */
     shoulder: number;
 
-    /** Height of the arm openings. */
+    /** Height of the arm openings; on a mail shirt more than that of the neck. */
     arm: number;
 
     /** A mail shirt's trunk, of its recorded width with the sleeves. */
@@ -385,9 +398,10 @@ export namespace AutoMovieArchetypeArmour {
    * least gauge, which claims no uniform historical plate. The share of each
    * opening tells the kinds apart and is calibrated to no artifact.
    *
-   * - A mail shirt covers the torso only, since one rigid shell on the chest
-   *   cannot move sleeves with the arms. Its wall is the solid steel sheet of
-   *   its recorded mass, not a measure of wire, weave or historical alloy.
+   * - A mail shirt covers the torso only and has no sleeves. It rests on the
+   *   shoulders and hangs limp below the arm openings, by the estimated cloth of
+   *   `build.mail`. Its wall is the solid steel sheet of its recorded mass, not a
+   *   measure of wire, weave or historical alloy.
    * - The back, mitten fingers and thumb of a gauntlet are coarse envelopes, not
    *   a measured hand. The fingers part from the back at ANSUR II's palm share
    *   of the hand's length, and the thumb is on the `+Z` side, as a hand lies

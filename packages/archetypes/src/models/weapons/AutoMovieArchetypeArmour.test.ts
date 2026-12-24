@@ -11,6 +11,7 @@ import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGrea
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
+import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeArmour.bone", (): void => {
@@ -30,6 +31,32 @@ describe("AutoMovieArchetypeArmour.bone", (): void => {
     ];
     for (const [piece, expected] of cases)
       assert.equal(AutoMovieArchetypeArmour.bone(...piece), expected, piece.join(" "));
+  });
+});
+
+describe("a trunk piece's wall", (): void => {
+  const yields = (wall: "plate" | "mail") => {
+    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeArmour.create({
+      form: { shell: "trunk", wall }, height: 0.9, width: wall === "mail" ? 1.4 : 0.45, depth: 0.28, mass: 8,
+      ...(wall === "mail" ? {} : { thickness: 0.002 }),
+    })));
+    return {
+      skirt: publishedParts({ compiler, publication }, "skirt"),
+      given: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    };
+  };
+
+  test("hangs as one limp sheet round the body below the arms when it is of mail", (): void => {
+    const { skirt, given } = yields("mail");
+    assert.equal(skirt.length, 4);
+    const sheet = {
+      type: "sheet", ...AutoMovieArchetypeArmour.BUILD.mail, along: "y", held: ["frontYoke", "backYoke"],
+    };
+    assert.deepEqual(given, Object.fromEntries(skirt.map((id) => [id, sheet])));
+  });
+
+  test("stays stiff all over when it is of plate", (): void => {
+    assert.deepEqual(yields("plate").given, {});
   });
 });
 
