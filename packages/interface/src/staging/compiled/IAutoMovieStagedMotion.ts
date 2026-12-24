@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieM
 import type { IAutoMovieStagedBody } from "./IAutoMovieStagedBody";
 import type { IAutoMovieStagedCurve } from "./IAutoMovieStagedCurve";
 import type { IAutoMovieStagedEvent } from "./IAutoMovieStagedEvent";
+import type { IAutoMovieStagedGroup } from "./IAutoMovieStagedGroup";
 import type { IAutoMovieStagedInstant } from "./IAutoMovieStagedInstant";
 import type { IAutoMovieStagedOrder } from "./IAutoMovieStagedOrder";
 import type { IAutoMovieStagedRelation } from "./IAutoMovieStagedRelation";
@@ -53,4 +54,10 @@ export interface IAutoMovieStagedMotion {
 
   /** The seconds that were found for the declared instants. */
   readonly instants: readonly IAutoMovieStagedInstant[];
+
+  /**
+   * When each group, cycle and choice lasted, one for each pass around it. One in which
+   * nothing happened is not listed. Absent, the motion does not tell.
+   */
+  readonly groups?: readonly IAutoMovieStagedGroup[];
 }

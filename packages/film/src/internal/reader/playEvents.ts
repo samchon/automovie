@@ -33,14 +33,10 @@ import { stagedFacts } from "./stagedFacts";
  * List what happens in the visible part of a play: the events that its shot declares,
  * then those of its motion in their order.
  *
- * An event of a staging has the address of its statement, `@` and its kind for an id.
+ * An event of a staging has the address of its statement, `@` and its kind for an id. Each
+ * act, which is a group, a cycle or a choice of the staging, begins and ends in the same way.
  * An event is listed whether or not the facts hold that its shot declares at it, and
  * each fact that does not hold, or cannot be measured, is a finding.
- *
- * @todo The begin and the end of each act of a staging are not listed, and no finding says
- *   so. `AutoMovieKinematicsGroupTiming.read` gives the span of one group. It waits for the
- *   prepared scene to carry the groups of its staging and the statements that hold until
- *   something else stops them, because the compiled motion lists neither.
  */
 export function playEvents(
   request: IAutoMovieCompilerRequest, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
@@ -103,7 +99,7 @@ export function playEvents(
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   function add(id: string, local: IRatio, origin: Partial<Pick<IAutoMovieCompilerFilm.IEvent,
-    "action" | "cue" | "interaction" | "footfall" | "staged">> = {}): void {
+    "action" | "cue" | "interaction" | "footfall" | "staged" | "act">> = {}): void {
     const time: IRatio = outputTime(span, local);
     if (
       subtractTime(time, span.activeStart).n < 0n ||
@@ -168,6 +164,11 @@ export function playEvents(
   }
   for (const event of staged?.motion.events ?? [])
     add(`${addressText(event.statement)}@${event.kind}`, localTo(event.second), { staged: event });
+  for (const act of staged?.motion.groups ?? []) {
+    const id: string = addressText(act.statement);
+    add(`${id}@begin`, localTo(act.interval.start), { act });
+    add(`${id}@end`, localTo(act.interval.end), { act });
+  }
   if (!reader) return conclude(events, found);
   for (const event of reader.events)
     add(event.name, localTo(event.filmSecond), { action: event });

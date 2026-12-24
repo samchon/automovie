@@ -111,4 +111,11 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
       `Nothing, or a second from ${start} to ${end}`,
     );
   });
+  motion.groups?.forEach(({ interval }, index) => {
+    if (
+      interval.start >= start && interval.start <= interval.end && interval.end <= end
+    )
+      return;
+    report(["groups", index, "interval"], interval.start, `An interval inside ${start} to ${end} s`);
+  });
 }

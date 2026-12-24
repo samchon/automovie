@@ -48,6 +48,7 @@ import type {
   IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
   IAutoMovieStagedEvent,
+  IAutoMovieStagedGroup,
   IAutoMovieStagedMotion,
   IAutoMovieTransition,
   IAutoMovieVector3,
@@ -522,6 +523,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
     /** The event of a compiled staging behind it. Null or absent for any other. */
     readonly staged?: IAutoMovieStagedEvent | null;
+    /** The group of a compiled staging that begins or ends. Null or absent for any other. */
+    readonly act?: IAutoMovieStagedGroup | null;
   }
 
   export interface ICheck {

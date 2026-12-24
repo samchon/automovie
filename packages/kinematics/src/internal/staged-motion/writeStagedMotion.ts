@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import { listStagedGroups } from "../group-timing/listStagedGroups";
 import { answerWith } from "../staged-answers/answerWith";
 import type { ReportFinding } from "./ReportFinding";
 import { checkSeams } from "./checkSeams";
@@ -51,8 +52,12 @@ export function writeStagedMotion(
   );
 
   const close = (
-    whole: IAutoMovieStagedMotion,
+    played: IAutoMovieStagedMotion,
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
+    const whole: IAutoMovieStagedMotion = {
+      ...played,
+      groups: listStagedGroups(staging, played),
+    };
     const value: IAutoMovieStagedMotion = {
       ...whole,
       digest: digestStagedMotion(whole),

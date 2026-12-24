@@ -2,6 +2,7 @@ export type * from "./IAutoMovieStagedBody";
 export type * from "./IAutoMovieStagedBound";
 export type * from "./IAutoMovieStagedCurve";
 export type * from "./IAutoMovieStagedEvent";
+export type * from "./IAutoMovieStagedGroup";
 export type * from "./IAutoMovieStagedInstant";
 export type * from "./IAutoMovieStagedLoose";
 export type * from "./IAutoMovieStagedMotion";
