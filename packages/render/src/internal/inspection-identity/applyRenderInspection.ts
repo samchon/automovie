@@ -119,9 +119,9 @@ import { underlayLegend } from "./underlayLegend";
  *    `AutoMovieRenderInspectionMaterial.colorObjects` draws it. Selected
  *    marks are drawn in their kind's colour, or the `color` a pattern gives
  *    the kind, or the flag colour when flagged, as lines `stroke` pixels wide
- *    and points three strokes across. Two kinds in one picture never share a
- *    colour, and no kind takes the flag colour or the active pass's surface
- *    colours; a clash throws naming both. With `xray` marks ignore depth.
+ *    and points three strokes across. A kind in the colour of another one, of
+ *    the flag or of a surface of the active pass keeps it, and its legend entry
+ *    names whose colour it shares. With `xray` marks ignore depth.
  *    With `underlay`, the named image of `references` is laid on the floor as
  *    an unlit plane drawn over coplanar floor geometry. Two pins fix its
  *    metres per pixel and its turn in closed form from the texture's pixel

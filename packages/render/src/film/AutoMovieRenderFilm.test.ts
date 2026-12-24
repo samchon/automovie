@@ -24,10 +24,11 @@ import {
   type IAutoMovieRenderFilmProduction,
   type IAutoMovieRenderInspectionHandle,
 } from "../index";
+import { listDrawFaults } from "../internal/draw-faults/listDrawFaults";
 import { InspectionScene } from "../internal/test/render/InspectionScene";
 
 describe("film inspection", (): void => {
-  test("disposes a mounted human performance without a verdict reader", async (): Promise<void> => {
+  test("draws a human performance without a verdict reader and says that nothing judges it", async (): Promise<void> => {
     let disposals: number = 0;
     const subject: IAutoMovieRenderDrawSubject = AutoMovieRenderFilm.subject("cast", {
       durationSeconds: 1,
@@ -40,7 +41,12 @@ describe("film inspection", (): void => {
         humanPerformance: (): unknown => ({}),
       }),
     });
-    await assert.rejects(async (): Promise<IAutoMovieRenderDrawScene> => subject.create(), /AutoMovieMotionHumanVerdictInspection\.read/);
+    const mounted: IAutoMovieRenderDrawScene = await subject.create();
+    const told: readonly IAutoMovieInspectionDiagnostics.IFinding[] = listDrawFaults(mounted.scene).findings;
+    assert.deepEqual(told.map(({ code }): string => code), ["performance-unread"]);
+    assert.match(told[0]!.message, /AutoMovieMotionHumanVerdictInspection\.read/u);
+    assert.equal(disposals, 0);
+    mounted.dispose();
     assert.equal(disposals, 1);
   });
 

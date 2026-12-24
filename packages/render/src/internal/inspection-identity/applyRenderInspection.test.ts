@@ -476,18 +476,20 @@ describe("colour", (): void => {
     assert.deepEqual(hex(left), 0x996633);
     later.restore();
 
-    // 4. Refusals.
-    assert.throws((): void => {
-        AutoMovieRenderInspection.apply({
-          scene: stage,
-          request: InspectionScene.ask({
-            marks: ["joint", "contact"],
-            color: [{ pattern: "joint", color: 0x222222 }],
-          }),
-          marks,
-        });
-      },
-    );
+    // 4. What cannot be told apart or coloured is named.
+    const shared: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        marks: ["joint", "contact"],
+        color: [{ pattern: "joint", color: 0x222222 }],
+      }),
+      marks,
+    });
+    assert.deepEqual(shared.legend, [
+      { label: "joint", color: 0x222222, count: 1 },
+      { label: 'contact (same colour as "joint")', color: 0x222222, count: 1 },
+    ]);
+    shared.restore();
     const depth: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
       scene: stage,
       request: InspectionScene.ask({
@@ -506,29 +508,26 @@ describe("colour", (): void => {
 
 describe("mark colour law", (): void => {
   /**
-   * Two kinds in one picture never share a colour and no kind takes a colour the
-   * picture reserves: a clash is refused naming both, before the scene changes,
-   * and a clash between kinds that are not drawn together is no clash.
+   * Where two kinds in one picture share a colour, or a kind takes a colour the
+   * picture reserves, the legend names whose colour it is, and a clash between
+   * kinds that are not drawn together is no clash.
    *
    * Scenarios:
    *
-   * 1. Kinds `joint` and `contact` in one colour are refused, and the message names
-   *    both kinds and the colour.
-   * 2. The same two kinds with only `joint` asked are accepted, because only one is
-   *    drawn.
-   * 3. A kind in the flag colour is refused naming the flag; a kind in the clay grey
-   *    is refused under the clay shade naming it and accepted under the beauty
-   *    shade; a kind in the faces shade's back colour is refused under that
-   *    shade.
-   * 4. Two marks of one kind that disagree on colour or label are refused naming the
-   *    kind.
-   * 5. A supplied kind in a measured kind's colour, the open edge red, is refused
-   *    when both are drawn.
-   * 6. Every refusal leaves the scene's children and the quad's material as they
-   *    were.
+   * 1. Of the kinds `joint` and `contact` in one colour the legend's second names
+   *    the first.
+   * 2. The same two kinds with only `joint` asked have a plain legend, because only
+   *    one is drawn.
+   * 3. A kind in the flag colour names the flag; a kind in the clay grey names the
+   *    clay under the clay shade and nothing under the beauty shade; a kind in the
+   *    faces shade's back colour names the back under that shade.
+   * 4. Two marks of one kind that disagree on colour or label keep the first, and
+   *    the legend lists what the other asks for.
+   * 5. A measured kind, the open edge, names the supplied kind that took its red.
+   * 6. Restoring leaves the scene's children and the quad's material as they were.
    *
    */
-  test("refuses two drawn kinds sharing a colour or a reserved colour before the scene changes", (): void => {
+  test("names whose colour a drawn kind shares, of another kind or a reserved one", (): void => {
     const panel: THREE.Mesh = InspectionScene.quad("panel");
     const material: THREE.Material | THREE.Material[] = panel.material;
     const stage: THREE.Scene = InspectionScene.scene(panel);
@@ -546,36 +545,24 @@ describe("mark colour law", (): void => {
         { label },
       );
     }
-    function refused(
+    /** The legend has exactly one entry that says whose colour is shared, or none. */
+    function names(
       title: string,
       marks: IAutoMovieMark[],
       changes: Parameters<typeof InspectionScene.ask>[0],
-      named: string[],
+      wanted: RegExp | null,
     ): void {
-      try {
-        AutoMovieRenderInspection.apply({
-          scene: stage,
-          request: InspectionScene.ask(changes),
-          marks,
-        });
-        assert.ok(false);
-      } catch (error) {
-        const message: string = error instanceof Error ? error.message : "";
-        assert.ok(named.every((name: string): boolean => message.includes(name)), `${title}: ${message}`,
-        );
-      }
-      assert.ok(stage.children.length === 1 && panel.material === material,
-      );
-    }
-    function accepted(
-      marks: IAutoMovieMark[],
-      changes: Parameters<typeof InspectionScene.ask>[0],
-    ): void {
-      AutoMovieRenderInspection.apply({
+      const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
         scene: stage,
         request: InspectionScene.ask(changes),
         marks,
-      }).restore();
+      });
+      const labels: string[] = handle.legend.map(({ label }): string => label);
+      handle.restore();
+      const told: string[] = labels.filter((label: string): boolean => /same colour as|also asked as/u.test(label));
+      assert.equal(told.length, wanted === null ? 0 : 1, `${title}: ${labels.join("; ")}`);
+      if (wanted !== null) assert.match(told[0]!, wanted, title);
+      assert.ok(stage.children.length === 1 && panel.material === material);
     }
 
     // 1. Two kinds, one colour.
@@ -583,59 +570,55 @@ describe("mark colour law", (): void => {
       dot("panel/knee", "joint", 0x123456),
       dot("panel/push", "contact", 0x123456),
     ];
-    refused("two kinds in one colour", pair, { marks: ["joint", "contact"] }, [
-      "joint",
-      "contact",
-      "123456",
-    ]);
+    names("two kinds in one colour", pair, { marks: ["joint", "contact"] }, /^contact \(same colour as "joint"\)$/u);
 
     // 2. Only one of them drawn.
-    accepted(pair, { marks: ["joint"] });
+    names("one of them drawn", pair, { marks: ["joint"] }, null);
 
     // 3. Reserved colours.
-    refused(
+    names(
       "the flag colour",
       [dot("panel/knee", "joint", 0xff00ff)],
       { marks: ["joint"] },
-      ["joint", "flag"],
+      /^joint \(same colour as the flag\)$/u,
     );
-    refused(
+    names(
       "the clay grey under clay",
       [dot("panel/knee", "joint", 0xbdbdbd)],
       { marks: ["joint"], shade: "clay" },
-      ["joint", "clay"],
+      /^joint \(same colour as .*clay.*\)$/u,
     );
-    accepted([dot("panel/knee", "joint", 0xbdbdbd)], { marks: ["joint"] });
-    refused(
+    names("the clay grey under beauty", [dot("panel/knee", "joint", 0xbdbdbd)], { marks: ["joint"] }, null);
+    names(
       "the back colour under faces",
       [dot("panel/knee", "joint", 0x8b1a1a)],
       { marks: ["joint"], shade: "faces" },
-      ["joint", "back"],
+      /^joint \(same colour as .*back.*\)$/u,
     );
 
     // 4. One kind, two entries.
-    refused(
+    names(
       "one kind in two colours",
       [dot("panel/a", "joint", 0x111111), dot("panel/b", "joint", 0x222222)],
       { marks: ["joint"] },
-      ["joint"],
+      /^joint \(also asked as "joint" #222222\)$/u,
     );
-    refused(
+    names(
       "one kind under two labels",
       [
         dot("panel/a", "joint", 0x111111, "knee"),
         dot("panel/b", "joint", 0x111111, "elbow"),
       ],
       { marks: ["joint"] },
-      ["joint"],
+      /^knee \(also asked as "elbow" #111111\)$/u,
     );
 
     // 5. A supplied kind against a measured one.
-    refused(
+    names(
       "a supplied kind in the open edge red",
       [dot("panel/knee", "joint", 0xff3b30)],
       { marks: ["joint", "defect/open"] },
-      ["joint", "defect/open"],
+      /\(same colour as "joint"\)$/u,
     );
   });
 });
