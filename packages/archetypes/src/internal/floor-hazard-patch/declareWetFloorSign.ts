@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
@@ -19,11 +20,16 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const PANELS = [
-  { name: "front", side: 1, face: "max", turn: 0 },
-  { name: "back", side: -1, face: "min", turn: 180 },
+  { name: "front", hinge: "frontFold", side: 1, face: "max", turn: 0 },
+  { name: "back", hinge: "backFold", side: -1, face: "min", turn: 180 },
 ] as const;
 
-/** Two plastic panels leaning together under a cap with a carrying bar. */
+/**
+ * Two plastic panels leaning together under a cap with a carrying bar.
+ *
+ * Each panel swings in about the upper edge of its inner face until both lie face to
+ * face, and the back one follows the front one.
+ */
 export function declareWetFloorSign(
   params: AutoMovieArchetypeFloorHazardPatch.ISignParams,
   seed?: number,
@@ -88,6 +94,8 @@ export function declareWetFloorSign(
         type: "apart",
         things: [{ part: "panel-front", end: "y-min" }],
         from: [{ part: "panel-back", end: "y-min" }],
+        // Folded, they lie on each other.
+        poses: [[{ joint: "frontFold", at: [0] }]],
       },
     ],
     stands: true,
@@ -194,6 +202,27 @@ export function declareWetFloorSign(
         }),
       ),
     ],
+    joints: PANELS.map(({ name, hinge, side }): Node<IAutoMovieModelJoint<AutoMovieArchetypeFloorHazardPatch.Affordance>> => ({
+      id: hinge,
+      kind: "hinge",
+      at: {
+        part: null,
+        offset: { y: upperEdge },
+        facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+      },
+      // Until the inner edge of its foot is below the hinge.
+      travel: {
+        function: "atan",
+        of: {
+          operator: "/",
+          left: scaled(0.5, difference(spread, panel)),
+          right: upperEdge,
+        },
+      },
+      ...(hinge === "frontFold" ? {} : { follows: { type: "ratio", id: "frontFold", ratio: 1 } }),
+      carries: [`panel-${name}`, `warning-${name}`],
+      rides: null,
+    })),
     sites: touching([
       {
         id: "signGrip",

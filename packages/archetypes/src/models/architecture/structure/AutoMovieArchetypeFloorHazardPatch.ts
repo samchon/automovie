@@ -21,7 +21,8 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    *
    * The water weighs what its outline and thickness hold. The sign is a model of
    * its own, so a hand can carry it to the water: two panels lean together
-   * under a cap with a carrying bar, one facing `+Z` and one `-Z`.
+   * under a cap with a carrying bar, one facing `+Z` and one `-Z`, and fold
+   * flat to be carried.
    *
    * @param params The kind, source location, an optional scene ID and that
    *   kind's sizes. A size of another kind is reported.
@@ -55,8 +56,10 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    * - `perimeter`: the water's surface inside the stated outline, `+Y` up.
    * - `center`: the water's surface over the centroid of its volume, `+Y` up.
    * - `signGrip`: the sign's carrying bar along `+X`, `+Y` up.
+   * - `frontFold`: the front panel's hinge under the cap, from standing to
+   *   folded. `backFold`, the other panel's, follows it.
    */
-  export type Affordance = "perimeter" | "center" | "signGrip";
+  export type Affordance = "perimeter" | "center" | "signGrip" | "frontFold" | "backFold";
 
   /**
    * The water's `thickness`, or the sign's `width`, `height` up to the middle of

@@ -105,6 +105,14 @@ export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "floorHazardPatch-sign-folded": {
+    create: () => sign(),
+    // The inner edges of the feet stand 154 mm out, 552 mm below the hinges.
+    state: { frontFold: (Math.atan2(0.154, 0.552) * 180) / Math.PI },
+    promises: [
+      { name: "the folded panels lie on each other", read: { type: "extent", parts: ["panel-front", "panel-back"], along: "z" }, equals: 0.024, within: 2e-3 },
+    ],
+  },
   "floorHazardPatch-no-thickness": {
     create: () => water("puddle", { thickness: 0 }),
     faults: true,

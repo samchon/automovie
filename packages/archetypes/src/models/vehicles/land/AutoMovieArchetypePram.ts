@@ -53,8 +53,8 @@ export namespace AutoMovieArchetypePram {
    *   it forward to the end of the bed. `hoodFold` is the gore between, which
    *   follows it at half the turn.
    * - `brake`, with `brake` figures only: the pedal's hinge on the rear axle,
-   *   whose travel presses the pedal down. It moves the pedal alone and holds
-   *   no wheel.
+   *   whose travel presses the pedal down. Past half of it both rear wheels
+   *   stay where they stand.
    * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
    */
   export type Affordance =

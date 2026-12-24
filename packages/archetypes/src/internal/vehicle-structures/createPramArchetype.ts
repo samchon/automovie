@@ -37,6 +37,9 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   source: "Authored pram bassinet or push-bar measurement in metres.",
 };
 
+/** Authored share of the pedal's travel past which the brake holds the rear wheels. */
+const HOLDS: number = 0.5;
+
 /** Authored thickness of the brake's pedal, metres. */
 const PEDAL: number = 0.012;
 
@@ -68,7 +71,7 @@ const TUBE = {
  * wheels trail behind upright pins and turn to follow it, unless they are fixed.
  *
  * Along the way of the pram each wheel rolls on its radius and each swivel turns
- * its wheel behind the pin. A staging that sets the brake holds the rear wheels.
+ * its wheel behind the pin. The pressed pedal holds both rear wheels where they stand.
  */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,
@@ -136,7 +139,6 @@ export function createPramArchetype(
         at,
         radius,
         rides: end === "front" && free ? swivel : null,
-        braked: end === "back" && brake !== undefined,
         wheel: declareSpokedWheel<Dim>({
           id: `${end}${side}Wheel`,
           at,
@@ -359,13 +361,13 @@ export function createPramArchetype(
       ...hood.connections,
     ],
     joints: [
-      ...wheels.map(({ id, at, radius, rides, braked, wheel }) => ({
+      ...wheels.map(({ id, at, radius, rides, wheel }) => ({
         id: `${id}Spin` as const,
         kind: "knob" as const,
         at,
         travel: 360,
         rollingRadius: radius,
-        ...(braked ? {} : { strength: FREE_AXLE }),
+        strength: FREE_AXLE,
         carries: wheel.moving,
         rides,
       })),
@@ -459,6 +461,19 @@ export function createPramArchetype(
           { type: "apart", things: ["frontLeftWheel"], from: ["frontRightWheel"] },
         ]
       : [],
+    ...(brake === undefined
+      ? {}
+      : {
+          rig: {
+            couplings: ["backLeftSpin", "backRightSpin"].map((spin) => ({
+              type: "latch" as const,
+              id: `${spin}Brake`,
+              locked: { of: spin },
+              by: { of: "brake" },
+              free: { least: 0, most: HOLDS * brake.travel },
+            })),
+          },
+        }),
     physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
   };
 }
