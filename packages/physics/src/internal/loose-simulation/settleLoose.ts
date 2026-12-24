@@ -59,7 +59,7 @@ export function settleLoose(moving: ILooseCase, budget: { left: number }): IAuto
     const watched = watchRest(one, read.value.state, stop);
     ({ state } = watched);
     if (!watched.rests) continue;
-    const met = checkCords(one, state, start);
+    const met = checkCords(one, state.places, state, start, start);
     if (!met.success) return met;
 
     const { speeds, rigids } = carryAll(moving, state, start);

@@ -131,6 +131,50 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(-found[found.length - 2], deep, 0.03 * deep, "depth of the end");
   });
 
+  test("thin cords that pass each other between two frames are seen", (): void => {
+    const thin: Partial<IAutoMovieRigLooseCord> = { radius: 0.0005, stretch: 1_000 };
+    /** One cord hangs between its ends. Another one crosses it from above, a tenth of a metre in each frame. */
+    function fall(beside: number, response: "passes" | null): ReturnType<typeof ask> {
+      const lines: readonly (readonly [number, number, number][])[] = [row(10, 1), row(10, 1, [0.52 + beside, 0.05, -0.5], [0, 0, 1])];
+      return ask({
+        bodies: lines.map((points, index) => {
+          const own = body(points, index === 0 ? [0, 10] : [], thin);
+          return { ...own, body: index, pieces: { ...own.pieces!, body: index } };
+        }),
+        start: lines.map((points, index) => ({
+          part: { body: index, link: null, loose: 0 }, places: Float64Array.from(points.flat()), rest: null, memory: new Float64Array(0),
+          speeds: Float64Array.from(points.flatMap(() => [0, -6 * index, 0])),
+        })),
+        contacts: response === null ? [] : [{ statement: 1, during: always, resists: null, breaks: null, response, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 1, link: null, loose: 0 }] }],
+        interval: { start: 0, end: 1 / 60 },
+      });
+    }
+    const met = fall(0, null);
+    assert.ok(!met.success);
+    assert.equal(met.errors[0].kind, "unsupported");
+    assert.match(met.errors[0].reason, /meets/);
+    assert.ok(fall(0, "passes").success, "stated to pass");
+    assert.ok(fall(0.6, null).success, "beside the end of the other");
+  });
+
+  test("a cord that is drawn too far between two frames parts", (): void => {
+    // A mass on a spring: it is farthest after a quarter of its period, and back at the end of the frame.
+    const [length, stretch, speed]: [number, number, number] = [0.5, 1_000, 2];
+    const turning: number = Math.sqrt(stretch / length / (0.1 * length / 2));
+    const strain: number = speed / turning / length;
+    assert.ok(Math.PI / 2 / turning < 1 / 60 && Math.sin(turning / 60) < 0);
+    function pull(breaks: number): ReturnType<typeof ask> {
+      return ask({
+        bodies: [body(row(1, length), [0], { stretch, breaks })], gravity: zero, interval: { start: 0, end: 1 / 60 },
+        start: [{ part: { body: 0, link: null, loose: 0 }, places: Float64Array.of(0, 0, 0, length, 0, 0), speeds: Float64Array.of(0, 0, 0, speed, 0, 0), rest: null, memory: new Float64Array(0) }],
+      });
+    }
+    const parts = pull(0.9 * strain);
+    assert.ok(!parts.success);
+    assert.match(parts.errors[0].reason, /parts/);
+    assert.ok(pull(1.1 * strain).success);
+  });
+
   test("a cord that gives grows by its weight", (): void => {
     const [length, stretch]: [number, number] = [2, 50];
     const found = last(simulate({ bodies: [body(row(20, length), [0], { stretch })] }));

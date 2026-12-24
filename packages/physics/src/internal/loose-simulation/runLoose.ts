@@ -66,6 +66,7 @@ export function runLoose(
         frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }] });
         continue;
       }
+      let { places } = state;
       const read = stepFrame(one, span, state, from, to, false, budget);
       if (!read.success) return read;
       if (rests) {
@@ -80,8 +81,11 @@ export function runLoose(
       frames.push(read.value);
       ({ span } = read.value);
       ({ state } = watchRest(one, read.value.state, to));
-      const met = checkCords(one, state, to);
-      if (!met.success) return met;
+      for (const step of read.value.steps) {
+        const met = checkCords(one, places, step.state, step.second - step.length, step.second);
+        if (!met.success) return met;
+        ({ places } = step.state);
+      }
     }
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
