@@ -1,12 +1,10 @@
 # Entity work
 
-Use the [subject record](../story/document-layout.md#canon-records). Build from that record, [project context](../production/project-context.md) and the [installed SDK](sdk.md). A standalone asset defines its views and controls without a screenplay.
+Build from the [subject record](../story/document-layout.md#canon-records), [project context](../production/project-context.md) and the [installed SDK](sdk.md). A standalone asset defines its views and controls without a screenplay.
 
 ## Coarse first
 
-Use coarse forms to check movement, timing and framing. Distinguish subjects with solid colors.
-
-Stage every subject a direct render must show. For a generated film, describe unstaged subjects in the diffusion prompt.
+Check movement, timing and framing on coarse forms, distinguishing subjects by solid colors. Stage every subject a direct render must show. For a generated film, describe unstaged subjects in the diffusion prompt.
 
 ### Performers
 
@@ -26,15 +24,13 @@ Choose an [archetype](../3d-modeling/archetypes.md) for each staged prop.
 
 <!-- @reference Installed stage, effect, water and wind declarations in @automovie/interface and motion and model package guides. -->
 
-Set fog or haze on the stage.
+Use the installed declarations for fog, haze, waves, pinned cloth, flags, sails and fracture. Identify the surface, attachment or break the audience must see.
 
-Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Give a recipe ballistic motion for falling or thrown particles such as rain, snow, sparks or debris. Let the compiler resolve and sample the effects. Never update an effect mesh in production playback.
+Stage smoke, dust, mist and spray as effect recipes placed in effect zones and switched on per shot by effect cues. Give a recipe ballistic motion for falling or thrown particles such as rain, snow, sparks or debris. Never update an effect mesh in production playback.
 
-For a pool, basin or channel, declare the fluid domain and the feature that binds it to the space it fills. Include the shot's material library when a feature names a material. Check the compiler's admission result.
+For a pool, basin or channel, declare the fluid domain and the feature that binds it to the space it fills. Include the shot's material library when a feature names a material.
 
-Use the installed declarations for waves, pinned cloth, flags, sails and fracture. Identify the surface, attachment or break the audience must see.
-
-Give branches, stalks, grass and falling leaves the same shot wind. Preserve the gust seed across adjoining shots and check continuity at the cut.
+Give branches, stalks, grass and falling leaves the same shot wind, and keep its gust seed across adjoining shots.
 
 Compose a compound event, such as an explosion, from these parts and a flame cue with its practical light.
 
@@ -44,20 +40,14 @@ Compose a compound event, such as an explosion, from these parts and a flame cue
 
 Author a flame cue on the shot at the flame frame of each lit candle, lantern, torch, lighter or fire ring. Bind it to the practical light that flame motivates.
 
-Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track. Show another staged camera's view with a feed layer. `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic` and the surface's `IAutoMovieAffordance` set each field, its units and its refusals.
-
-Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills).
+Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track, `IAutoMovieSurfaceGraphicTrack`. Show another staged camera's view with a feed layer. Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills).
 
 ## Detail
 
-For generation, keep appearance beyond the coarse form in canon references and the [shared prompt](../video/diffusion/prompts.md#shared-description). A direct finish may use installed material textures and surface graphics.
+Choose the source and level of commissioned detail for each part from the required views, contacts and controls. Build it as an option of the entity that leaves identity, dimensions, pivots, attachments, contacts and controls unchanged. For generation, keep appearance beyond the coarse form in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
 
-Choose the source and level of commissioned detail for each part from the required views, contacts and controls. Build it as an option of the entity. Keep identity, dimensions, pivots, attachments, contacts and controls independent of it.
-
-Author motion, accept catalog cases and review passages on coarse forms. For direct delivery, enable detail to the extent the adopted look requires it. Record the chosen representation in [project context](../production/project-context.md).
-
-Compare both settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
+Author motion, accept catalog cases and review passages on coarse forms. For direct delivery, enable detail to the extent the adopted look requires it. Compare both settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 
-Inspect the entity against its cited facts. For a scene, check its required states with the actual cameras, neighboring subjects and motion. For a standalone asset, test the commissioned views and controls. For an entity checked in a separate catalog case, use the case's declared views, motion and conditions.
+Inspect the entity against its cited facts, in its required states with the scene's cameras, neighbors and motion, or in the views and controls commissioned for an asset or declared for a catalog case.

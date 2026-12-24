@@ -13,20 +13,14 @@ Read the motion guide at `node_modules/@automovie/motions/AGENTS.md` in the prod
 <!-- @reference Published @automovie/motions package guide, action design and verification skills. -->
 
 1. Describe the beat's outcome in terms an observer can check, from the screenplay and the studied performance.
-2. Search the [installed declarations](../development/sdk.md) for a primitive that states each goal, contact and effect of that outcome.
-3. Check each primitive's meaning, units, frames and contact ownership against the beat. Declare only the missing outcomes.
-4. Check the template's ordering, overlaps and handoffs. Compile the composition through the installed SDK outside the declaration.
-5. Place the files under the [source layout](../development/source-layout.md#laws-interactions-and-consequences).
-6. Vary the performer's body, the target and the starting pose, and verify the resulting contacts and timing against the intended performance.
-7. [Test](../development/testing.md#motion-checks) the action. Then play it in the beat as an installed action under [passage review](playback.md#passage-review).
+2. Search the [installed declarations](../development/sdk.md) for a primitive that states each goal, contact and effect. Check its meaning, units, frames and contact ownership against the beat, and declare only the missing outcomes.
+3. Check the template's ordering, overlaps and handoffs. Compile the composition outside the declaration.
+4. Place the files under the [source layout](../development/source-layout.md#laws-interactions-and-consequences).
+5. Vary the performer's body, the target and the starting pose, and compare contacts and timing with the intended performance.
+6. [Test](../development/testing.md#motion-checks) the action. Then play it in the beat under [passage review](playback.md#passage-review).
 
 ## Missing capability
 
 <!-- @reference Published @automovie/motions package guide, When a capability is missing. -->
 
-Leave the installed package unchanged. The owner needs this case:
-
-| Failure | Case to send |
-| --- | --- |
-| A supported action fails on valid inputs | The smallest passage that fails |
-| No declaration the compiler accepts can state the outcome | The general capability and the declarations the motion guide asks for |
+Leave the installed package unchanged. When a supported action fails on valid inputs, send its owner the smallest passage that fails. When no declaration the compiler accepts can state the outcome, send the general capability and the declarations the motion guide asks for.

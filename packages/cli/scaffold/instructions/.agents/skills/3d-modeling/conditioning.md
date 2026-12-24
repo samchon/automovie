@@ -53,7 +53,7 @@ Correct a texture's baked light or shadow where it conflicts with the adopted li
 
 If mesh density limits the consumer, reduce it for the closest required view. Keep the [form tiers](crafting/construction.md#form-tiers) that view resolves. Preserve seams when merging vertices. Reduce before binding a new skin so weights bind to the final vertices.
 
-Reduce any other cost only when [measurement](../visual-debugging/rendering-cost.md) shows it limits the render:
+Reduce any other cost only when [measurement](../visual-debugging/SKILL.md#rendering-cost) shows it limits the render:
 
 | Measured cost | Remedy |
 | --- | --- |

@@ -37,7 +37,6 @@ Stage commissioned performance in code with simple forms. Add [detail](.agents/s
 - Compose models, environments, primitives and templates through the [installed SDK](.agents/skills/development/sdk.md) under the [module rules](.agents/skills/development/modules.md#how-the-parts-work-together).
 - [Keep motion out of every model](.agents/skills/3d-modeling/custom-models.md#what-the-source-may-hold).
 - [Read compiled motion](.agents/skills/motion/playback.md#sample-the-shot) at the displayed instant.
-- [Request](.agents/skills/optimization/SKILL.md#request) a result only when an output, effect or check uses it.
 
 Hold the work to a zero-defect standard.
 
@@ -64,7 +63,6 @@ Start a full commission with the [production workflow](.agents/skills/production
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
-| [optimization](.agents/skills/optimization/SKILL.md) | Choose which SDK results to request and measure their cost |
 | [production](.agents/skills/production/SKILL.md) | Set scope, plan checks, manage media, assemble or hand off |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write documents, doc comments or instructions |
 | [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |
