@@ -14,8 +14,6 @@ export type * from "./IAutoMovieAssetUse";
 export type * from "./IAutoMovieCompiledInstancePrototype";
 export type * from "./IAutoMovieCompiledInstanceSet";
 export type * from "./IAutoMovieExplicitInstanceTransform";
-export type * from "./IAutoMovieExternalMotionBasisNode";
-export type * from "./IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1";
 export type * from "./IAutoMovieHumanoidSurfaceExtents";
 export type * from "./IAutoMovieInstanceChunk";
 export type * from "./IAutoMovieInstancePrototypeDesign";

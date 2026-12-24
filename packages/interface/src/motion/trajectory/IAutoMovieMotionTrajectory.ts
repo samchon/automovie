@@ -467,9 +467,8 @@ export namespace IAutoMovieMotionTrajectory {
     knots: readonly number[];
 
     /**
-     * The progress along the path in time of a trajectory of legs, which a cycle
-     * reads (`IAutoMovieMotionCycle.IDistance`); null for a timed trajectory and
-     * for a jerk-capped one, whose acceleration is no longer constant between
+     * The progress along the path in time of a trajectory of legs; null for a
+     * timed trajectory and for a jerk-capped one, whose acceleration is no longer constant between
      * the profile's phases.
      */
     profile: IAutoMovieSpeedProfile.IProfile | null;

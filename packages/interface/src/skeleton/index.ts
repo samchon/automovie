@@ -28,6 +28,5 @@ export type * from "./IAutoMovieJointConstraint";
 export type * from "./IAutoMovieJointFollow";
 export type * from "./IAutoMovieJointSumLimit";
 export type * from "./IAutoMovieJointTurn";
-export type * from "./IAutoMovieRigLocalTransform";
 export type * from "./IAutoMovieSkeleton";
 export type * from "./IAutoMovieSwingTwistLimit";

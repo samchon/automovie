@@ -10,12 +10,8 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  * A vehicle's kinematic sheet over its entity's rig: which links steer, spin,
  * spring, pedal and row, and the dimensions the closed forms read.
  *
- * The sheet names links and figures; it carries no motion. A vehicle law
- * (`AutoMovieMotionVehicle`) reads it with the entity and a trajectory and plans
- * the entity's pose, and the engine's vehicle kernels
- * (`AutoMovieMotionVehicle`, `AutoMovieCoreMotionSuspension`) take the
- * numbers. The trajectory point is the entity's root origin, and every position is
- * in the root's rest frame, `+Z` forward, `+Y` up, `+X` to the left. Lengths
+ * The sheet names links and figures; it carries no motion. Every position is in
+ * the root's rest frame, `+Z` forward, `+Y` up, `+X` to the left. Lengths
  * are metres, angles degrees, frequencies hertz.
  *
  * - `ackermann`: a four-wheeled road vehicle whose front wheels steer about a
@@ -46,8 +42,8 @@ export type IAutoMovieVehicle<Link extends string = string> =
 export namespace IAutoMovieVehicle {
   /**
    * A towed vehicle: a cart, a wagon, a trailer or a gun's limber, drawn by its
-   * coupling instead of driven along a trajectory. `AutoMovieMotionVehicle.tow`
-   * keeps the coupling on a leader's site and rolls the wheels without sideways
+   * coupling instead of driven along a trajectory. The coupling stays on a
+   * leader's site and it rolls the wheels without sideways
    * slip, so the vehicle trails the leader's path.
    *
    * - With one axle the body pitches about it, so the coupling follows a hitch
@@ -143,8 +139,8 @@ export namespace IAutoMovieVehicle {
   }
 
   /**
-   * A sprung body's modes on its springs, each the engine's damped oscillator
-   * about its quasi-static value (`AutoMovieCoreMotionSuspension`).
+   * A sprung body's modes on its springs, each a damped oscillator
+   * about its quasi-static value.
    */
   export interface ISuspension {
     /** Pitch about the root's `+X`, positive nose down under braking. */

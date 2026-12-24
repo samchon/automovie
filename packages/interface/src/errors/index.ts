@@ -31,8 +31,6 @@ export type * from "./IAutoMovieInspectionViewError";
 export type * from "./IAutoMovieMotionError";
 export type * from "./IAutoMovieNearClipError";
 export type * from "./IAutoMovieNearSurfaceError";
-export type * from "./IAutoMoviePhysicalCoupledTargetError";
-export type * from "./IAutoMoviePhysicalSimulationError";
 export type * from "./IAutoMoviePlacedPixelsError";
 export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieResult";

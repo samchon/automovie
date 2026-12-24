@@ -9,8 +9,6 @@ import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieHumanError } from "./IAutoMovieHumanError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
-import type { IAutoMoviePhysicalCoupledTargetError } from "./IAutoMoviePhysicalCoupledTargetError";
-import type { IAutoMoviePhysicalSimulationError } from "./IAutoMoviePhysicalSimulationError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieSemanticMaskError } from "./IAutoMovieSemanticMaskError";
@@ -34,8 +32,6 @@ export type IAutoMovieError =
   | IAutoMovieHumanError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
-  | IAutoMoviePhysicalCoupledTargetError
-  | IAutoMoviePhysicalSimulationError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
   | IAutoMovieSemanticMaskError

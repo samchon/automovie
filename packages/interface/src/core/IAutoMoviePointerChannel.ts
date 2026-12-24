@@ -5,10 +5,7 @@ import type { AutoMovieChannelValueType } from "./AutoMovieChannelValueType";
  * ptr:<pointer> so it never aliases a node channel.
  *
  * Shot lightMotions applies /lights/<id>/<property> through
- * resolveShotLighting, decoding the light id's ~1 and ~0 escapes. Value drivers
- * and limits also read pointer-keyed values inside resolveFrame, but its output
- * contains no pointer-value map; those values can affect later drivers or
- * reported limit crossings. bindProfile preserves pointer addresses unchanged.
+ * resolveShotLighting, decoding the light id's ~1 and ~0 escapes.
  *
  * Stock cameraMotion and objectMotions gates refuse pointer tracks because
  * their appliers write node channels; supported light pointers use the separate

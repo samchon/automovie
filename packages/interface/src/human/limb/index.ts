@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieHumanAnatomicalChainToe";
 export type * from "./IAutoMovieHumanArmIdentity";
 export type * from "./IAutoMovieHumanArmPrior";
 export type * from "./IAutoMovieHumanExtremityDimensions";

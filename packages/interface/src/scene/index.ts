@@ -2,7 +2,6 @@ export type * from "./AutoMovieLightProperty";
 export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieCamera";
 export type * from "./IAutoMovieCameraDepthPrecisionConstraint";
-export type * from "./IAutoMovieClampViolation";
 export type * from "./IAutoMovieDirectionalLight";
 export type * from "./IAutoMovieFog";
 export type * from "./IAutoMovieLight";
