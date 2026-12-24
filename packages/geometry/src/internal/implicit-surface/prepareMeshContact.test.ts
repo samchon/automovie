@@ -115,28 +115,25 @@ const posed: IAutoMovieResolvedBone[] = [
 ];
 
 describe("prepareMeshContact", () => {
-  test("inverts a bake refinement in the blended vertex frame", () => {
+  test("inverts the shifts of a bake in the blended vertex frame", () => {
     const source = mesh("linear");
     const base = prepareSkinMeshInto(source, rest)(posed, new Float64Array(6 * count));
-    const project = prepareMeshContact(source, rest).instantiate();
-    const shift = Float64Array.of(0.002, -0.001, 0.003);
-    const refined = project(
-      posed, undefined, undefined, undefined, undefined, undefined,
-      (positions, contact) => {
-        assert.ok(contact.vertices.length > 0);
-        for (let d = 0; d < 3; ++d)
-          assert.equal(positions[3 * count + d], base[3 * count + d]);
-        return { vertices: Int32Array.of(count), shifts: shift };
-      },
-    );
+    const baked = prepareMeshContact(source, rest).instantiate()(posed);
+    assert.ok(baked.vertices.length > 0);
+    const expected = Float64Array.from(base);
+    for (const [i, vertex] of baked.vertices.entries())
+      for (let d = 0; d < 3; ++d) {
+        const k = 3 * vertex + d;
+        expected[k] = expected[k]! + baked.shifts[3 * i + d]!;
+      }
     const result = prepareSkinMeshInto({
       ...source,
       targets: [{
-        name: "fold", indices: [...refined.vertices], positions: [...refined.positions], normals: null,
+        name: "fold", indices: [...baked.vertices], positions: [...baked.positions], normals: null,
       }],
     }, rest)(posed, new Float64Array(base.length), [1]);
     for (let i = 0; i < base.length; ++i)
-      assert.ok(Math.abs(result[i]! - base[i]! - (shift[i - 3 * count] ?? 0)) < 1e-12);
+      assert.ok(Math.abs(result[i]! - expected[i]!) < 1e-12);
   });
 
   test("rejects an unbound contact mesh during preparation", (): void => {

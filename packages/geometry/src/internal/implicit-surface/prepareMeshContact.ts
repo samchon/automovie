@@ -141,12 +141,9 @@ export function prepareMeshContact(
   function applyProjection(
     projector: IImplicitProjector,
     positions: Float64Array,
-    refine?: AutoMovieGeometryImplicitSkinning.RefineProjection,
   ): void {
-    const projection: AutoMovieGeometryImplicitSkinning.IProjection =
-      projector.project(positions);
     const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
-      refine ? refine(positions, projection) : projection;
+      projector.project(positions);
     for (let i: number = 0; i < vertices.length; ++i)
       for (let k: number = 0; k < 3; ++k) {
         const offset: number = 3 * vertices[i]! + k;
@@ -307,7 +304,6 @@ export function prepareMeshContact(
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
-      refine?: AutoMovieGeometryImplicitSkinning.RefineProjection,
     ): AutoMovieGeometryImplicitSkinning.IDisplacement => {
       const touching: boolean = projector?.place(posed) ?? false;
       const regions: number = touching ? projector!.needed.length : 0;
@@ -366,7 +362,7 @@ export function prepareMeshContact(
               positions[k] = positions[k]! + delta;
               local[k] = local[k]! + delta;
             }
-        if (touching) applyProjection(projector!, positions, refine);
+        if (touching) applyProjection(projector!, positions);
         // A vertex may have moved in both projections. Invert its total once.
         const displaced: number[] = [];
         for (let i: number = 0; i < positions.length; i += 3)
@@ -418,10 +414,8 @@ export function prepareMeshContact(
           positions[at + 2] = local[3 * i + 2]!;
         }
       }
-      const projection = projector.project(positions);
-      const { vertices, shifts } = refine
-        ? refine(positions, projection)
-        : projection;
+      const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
+        projector.project(positions);
       return invert(vertices, shifts);
 
       // Additional boundary points follow the same posed transforms.
