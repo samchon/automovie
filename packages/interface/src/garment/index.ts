@@ -5,7 +5,6 @@ export type * from "./IAutoMovieGarmentControl";
 export type * from "./IAutoMovieGarmentCut";
 export type * from "./IAutoMovieGarmentDart";
 export type * from "./IAutoMovieGarmentDeclaration";
-export type * from "./IAutoMovieGarmentDetail";
 export type * from "./IAutoMovieGarmentEdge";
 export type * from "./IAutoMovieGarmentFabric";
 export type * from "./IAutoMovieGarmentFinish";

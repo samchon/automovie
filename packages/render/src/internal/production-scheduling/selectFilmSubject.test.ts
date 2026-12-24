@@ -22,6 +22,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
@@ -166,45 +167,36 @@ describe("selectFilmSubject", (): void => {
     assert.deepEqual(full.markKinds, ["prop", "joint", "bone", "contact", "force"]);
   });
 
-  test("draws the garment level of each placed frame beside the film's soft props", async (): Promise<void> => {
+  test("draws the level of a surface at each placed frame beside the film's soft props", async (): Promise<void> => {
     const surface = (domain: string, step: number): IAutoMovieSoftBodySurface => ({
       domain, step,
       bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } },
       mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null },
     });
-    const garments: IAutoMovieRenderFilmProduction.IGarments = {
+    const surfaces: IAutoMovieRenderSurfaces = {
       detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
       interval: 0.5,
-      wearers: () => [{
-        actor: "hero",
-        positions: () => [[0, 0, 0, 1, 0, 0, 0, 1, 0]],
-        levels: [{
-          id: "full", drift: 0,
-          layers: () => [{
-            finish: { id: "wool", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 0, roughness: 1 },
-            history: {
-              subject: "coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
-              sample: (time: number) => ({ support: "hero", time, surface: surface("coat", 0) }),
-            },
-          }],
-        }],
+      sources: () => [{
+        id: "sail",
+        bounds: () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } }),
+        levels: [{ id: "full", drift: 0, open: () => () => [{ subject: "sail", surface: surface("sail", 0), status: "derived" }] }],
       }],
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({
       playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
       softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
-      garments,
+      surfaces,
     }).film).create();
     const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
     await mounted.seek(1);
-    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    assert.deepEqual(names(), ["soft:flag", "soft:sail"]);
     await mounted.seekShot?.("a", 2, 2);
-    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    assert.deepEqual(names(), ["soft:flag", "soft:sail"]);
     mounted.dispose();
 
-    const bare: ReturnType<typeof film> = film({ garments });
+    const bare: ReturnType<typeof film> = film({ surfaces });
     const undressed: IAutoMovieRenderDrawScene = await selectFilmSubject("f", bare.film).create();
-    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["garment-undrawn"]);
+    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["surface-undrawn"]);
     undressed.dispose();
   });
 

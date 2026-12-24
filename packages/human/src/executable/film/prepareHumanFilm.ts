@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
   IAutoMovieMotionPerformance,
@@ -49,7 +48,7 @@ export function prepareHumanFilm(
     HUMAN_FILM_GARMENT,
   );
   const declaration: IHumanFilmDeclaration = declareHumanFilm(human, trousers);
-  // The session solves the motion and its cloth once for the reader, the edit and the levels.
+  // The session solves the motion and its cloth once for the reader and the edit.
   takeHumanProduct("the film's declarations", compiler.edit({ add: [declaration.performance, declaration.sequence] }));
   const source = { target: "performance", id: declaration.performance.id, scope: [] } as const;
   phase("motion");
@@ -61,18 +60,11 @@ export function prepareHumanFilm(
   const production: IAutoMovieProductionReader = takeHumanProduct("the film", compiler.film.prepare({
     type: "sequence-key", sequenceId: declaration.sequence.id,
   }));
-  phase("levels");
-  const levels: readonly IAutoMovieGarmentLevel[] = takeHumanProduct("the coarser cloths", compiler.motion.physics.prepareGarmentLevels({
-    performance: source, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
-  }));
   phase("bind");
   const humanoid: IAutoMovieSkeleton = takeHumanProduct("the skeleton", compiler.model.product(human, { type: "humanoid" })).skeleton;
   const bones: readonly IAutoMovieHumanBindBone[] = takeHumanProduct("the polygon figure", compiler.model.product(human, { type: "polygonBind" }));
   const contacts: AutoMovieHumanModel.IPolygonContactProfile =
     takeHumanProduct("the segments", compiler.model.product(human, { type: "humanSegments" }));
-  return { human, declaration, performance, production, levels, humanoid, bones, contacts };
+  return { human, declaration, performance, production, humanoid, bones, contacts };
 }
 
-
-/** Mesh sizes of the coarser cloths, metres, against 0.03 of the full one. Name only what `prepareGarmentLevels` certifies. */
-const SPACINGS: readonly number[] = [];

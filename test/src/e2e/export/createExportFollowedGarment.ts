@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
 } from "@automovie/motions";
-import { AutoMovieRenderGarment } from "@automovie/render";
+import { AutoMovieRenderSurface } from "@automovie/render";
 import assert from "node:assert/strict";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
@@ -22,7 +22,7 @@ import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
  * bind the same recorded surface for export.
  *
  * @todo Waits for a garment history of a loose sheet of a staged motion, which
- *   `AutoMovieExport.garmentSource` and `AutoMovieRenderGarment` read. Then the
+ *   `AutoMovieExport.garmentSource` and `AutoMovieRenderSurface` read. Then the
  *   cape is a loose sheet that a staging fixes to the neck of a standing person,
  *   and the performance and its solver go.
  * @returns The displayed neck and the recorded cape at {@link SECOND}, which
@@ -89,7 +89,7 @@ export function createExportFollowedGarment(
     },
   };
   // The draw page reads the same recorded history, with no second solve.
-  const drawn = AutoMovieRenderGarment.prepare([layer])(SECOND)[0];
+  const drawn = AutoMovieRenderSurface.prepare([layer])(SECOND)[0];
   assert.ok(drawn !== undefined);
   assert.deepEqual(
     Array.from(drawn.surface.mesh.positions),

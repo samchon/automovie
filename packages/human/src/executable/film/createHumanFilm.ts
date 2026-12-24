@@ -7,13 +7,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderGarment,
+  AutoMovieRenderSurface,
   type IAutoMovieRenderDrawView,
   type IAutoMovieRenderFilm,
   type IAutoMovieRenderFilmProduction,
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanFilmFigure } from "./IHumanFilmFigure";
 import type { IHumanFilmPreparation } from "./IHumanFilmPreparation";
 import { declareHumanFilm } from "./declareHumanFilm";
@@ -24,8 +25,8 @@ import { HUMAN_FILM_GARMENT, HUMAN_FILM_PERSON, HUMAN_FILM_WEARER, prepareHumanF
 /**
  * The film of one clothed person, drawn as the polygon man or in the prepared skin.
  *
- * It takes the garment levels and the voice through the same film path
- * as a production, so a capture or the inspector shows what a production would.
+ * It takes the garment and the voice through the same film path as a
+ * production, so a capture or the inspector shows what a production would.
  */
 export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFilm {
   return {
@@ -39,7 +40,6 @@ export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFil
       }
       try {
         const film: IHumanFilmPreparation = prepareHumanFilm(compiler, phase);
-        console.info("human.film.levels " + JSON.stringify(film.levels.map(({ id, drift }) => ({ id, drift }))));
         phase("figure");
         const drawn: IHumanFilmFigure = figure === "polygon"
           ? drawHumanFilmPolygon(compiler, film.bones, film.contacts)
@@ -59,7 +59,7 @@ function mount(
   film: IHumanFilmPreparation,
   figure: IHumanFilmFigure,
 ): IAutoMovieRenderFilmProduction {
-  const { production, performance: played, levels } = film;
+  const { production, performance: played } = film;
   const entry: string = film.declaration.sequence.entries[0]!.id;
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xdfe5ea);
@@ -75,6 +75,12 @@ function mount(
   figure.object.name = HUMAN_FILM_WEARER;
   scene.add(floor, figure.object);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+  const worn: AutoMovieRenderSurface.IReader = AutoMovieRenderSurface.prepare([{
+    history: takeHumanProduct("the garment", played.garment({
+      subject: HUMAN_FILM_GARMENT, item: HUMAN_FILM_GARMENT, cut: `${HUMAN_FILM_GARMENT}.cut`, material: INDIGO.id,
+    })),
+    finish: INDIGO,
+  }]);
   let stand: IAutoMovieRigidTransform["position"] = { x: 0, y: 0, z: 0 };
 
   function filmSecondOf(seconds: number): number {
@@ -109,17 +115,7 @@ function mount(
     scene,
     camera,
     playback: { production },
-    garments: {
-      detail: { pixels: 4, lookahead: 0.5, promotions: 1, demotion: { seconds: 0.5, share: 0.75 } },
-      interval: 0.25,
-      wearers: (): readonly IAutoMovieRenderFilmProduction.IWearer[] => [AutoMovieRenderGarment.wearer({
-        actor: HUMAN_FILM_WEARER,
-        garments: [{
-          subject: HUMAN_FILM_GARMENT, item: HUMAN_FILM_GARMENT, cut: `${HUMAN_FILM_GARMENT}.cut`, finish: INDIGO,
-        }],
-        levels,
-      })],
-    },
+    softPropsAt: (seconds: number): ReturnType<typeof worn> => worn(filmSecondOf(seconds)),
     views: {
       face: follow(1.5, { x: 0.12, y: 0.02, z: 0.75 }),
       waist: follow(0.9, { x: 0.35, y: 0.1, z: 1.1 }),

@@ -1,21 +1,22 @@
 import type {
-  IAutoMovieGarmentLayer,
   IAutoMovieProductionReader,
+  IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 import { createTestProduction } from "../test/engine/createTestProduction";
-import type { IClothFrames } from "../soft-surface/IClothFrames";
-import { prepareFilmCloth } from "./prepareFilmCloth";
+import type { ISurfaceFrames } from "./ISurfaceFrames";
+import { boxOfPositions } from "./boxOfPositions";
+import { prepareFilmSurfaces } from "./prepareFilmSurfaces";
 
-/** What a mount has read of its film and its garments. */
+/** What a mount has read of its film and its surfaces. */
 interface IReads {
   /** Whole shots, each of which reads the performance. */
   shots: number;
   cameras: number;
-  positions: number;
+  bounds: number;
   surfaces: number;
 }
 
@@ -26,24 +27,24 @@ function panel(t: number): number[] {
 }
 
 /** The panel's surface, whose step names its level. */
-function layer(level: number, reads: IReads): IAutoMovieGarmentLayer {
+function level(index: number, drift: number, reads: IReads, opened: () => void = () => {}): IAutoMovieRenderSurfaces.ILevel {
   return {
-    finish: { id: "wool", baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null }, metallic: 0, roughness: 1 },
-    history: {
-      subject: "hero:coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
-      sample: (t: number) => {
+    id: `level-${index}`, drift,
+    open: () => {
+      opened();
+      return (t): IAutoMovieRenderSoftPropFrame[] => {
         ++reads.surfaces;
         const positions: number[] = panel(t);
         const z: number = positions[2]!;
-        return {
-          support: "hero", time: t,
+        return [{
+          subject: "flag", status: "derived",
           surface: {
-            domain: "hero:coat", step: level,
+            domain: "flag", step: index,
             bounds: { min: { x: -0.1, y: -0.1, z }, max: { x: 0.1, y: 0.1, z } },
             mesh: { positions, normals: null, uvs: null, indices: [0, 1, 2], skin: null },
           },
-        };
-      },
+        }];
+      };
     },
   };
 }
@@ -59,7 +60,7 @@ function mount(source: IAutoMovieProductionReader): {
   reads: IReads;
 } {
   const opened: string[] = [];
-  const reads: IReads = { shots: 0, cameras: 0, positions: 0, surfaces: 0 };
+  const reads: IReads = { shots: 0, cameras: 0, bounds: 0, surfaces: 0 };
   const production: IAutoMovieProductionReader = new Proxy(source, {
     get(target, key) {
       if (key === "layerCamera") ++reads.cameras;
@@ -67,30 +68,25 @@ function mount(source: IAutoMovieProductionReader): {
       return Reflect.get(target, key);
     },
   });
-  const garments: IAutoMovieRenderFilmProduction.IGarments = {
+  const surfaces: IAutoMovieRenderSurfaces = {
     detail: { pixels: 1, lookahead: 0.125, promotions: 1, demotion: { seconds: 0.5, share: 0.5 } },
     interval: 0.125,
-    wearers: (entryId: string) => [{
-      actor: "hero",
-      positions: (filmSecond: number): number[][] => {
-        ++reads.positions;
-        return [panel(filmSecond)];
+    sources: (entryId: string) => [{
+      id: "flag",
+      bounds: (filmSecond) => {
+        ++reads.bounds;
+        return boxOfPositions([panel(filmSecond)]);
       },
-      levels: [0, 0.01].map((drift: number, level: number) => ({
-        id: `level-${level}`, drift,
-        layers: (): IAutoMovieGarmentLayer[] => {
-          opened.push(`${entryId}/${level}`);
-          return [layer(level, reads)];
-        },
-      })),
+      levels: [0, 0.01].map((drift: number, index: number) =>
+        level(index, drift, reads, (): void => void opened.push(`${entryId}/${index}`))),
     }],
   };
-  const read: ReturnType<typeof prepareFilmCloth> = prepareFilmCloth({ production, garments, crop: undefined, height: 720 });
+  const read: ReturnType<typeof prepareFilmSurfaces> = prepareFilmSurfaces({ production, surfaces, crop: undefined, height: 720 });
   return {
     opened,
     reads,
     read: (seconds, placed) => {
-      const { frames, faults }: IClothFrames = read(seconds, placed);
+      const { frames, faults }: ISurfaceFrames = read(seconds, placed);
       assert.equal(frames.length, 1);
       assert.deepEqual(faults, []);
       const { step, bounds } = frames[0]!.surface;
@@ -99,13 +95,13 @@ function mount(source: IAutoMovieProductionReader): {
   };
 }
 
-describe("prepareFilmCloth", (): void => {
+describe("prepareFilmSurfaces", (): void => {
   test("shows one level per second whatever was drawn before it", (): void => {
     const production: IAutoMovieProductionReader = createTestProduction([{ shot: "a", duration: 4 }]);
     const seconds: number[] = Array.from({ length: 96 }, (_, i: number): number => i / 24);
     const played: ReturnType<typeof mount> = mount(production);
     const forward: number[] = seconds.map((second: number): number => played.read(second).level);
-    // The coat stays full while the delay runs, although coarse cloth suffices from 0.75 s on.
+    // The flag stays at its finest while the delay runs, although the coarse one suffices from 0.75 s on.
     assert.equal(forward[0], 0);
     assert.equal(played.read(2.2).level, 0);
     assert.equal(played.read(3.5).level, 1);
@@ -131,16 +127,16 @@ describe("prepareFilmCloth", (): void => {
     const { read, reads } = mount(createTestProduction([{ shot: "a", duration: 4 }]));
     // One choice every eighth of a second from 0 s to the shown one, both included.
     read(0.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 5, positions: 5, surfaces: 1 });
+    assert.deepEqual(reads, { shots: 0, cameras: 5, bounds: 5, surfaces: 1 });
     read(3.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 2 });
+    assert.deepEqual(reads, { shots: 0, cameras: 29, bounds: 29, surfaces: 2 });
     // A check of the motion goes one frame back and returns, which reads nothing again.
     read(0.5);
     read(3.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 2 });
+    assert.deepEqual(reads, { shots: 0, cameras: 29, bounds: 29, surfaces: 2 });
     read(1);
     read(0.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 4 });
+    assert.deepEqual(reads, { shots: 0, cameras: 29, bounds: 29, surfaces: 4 });
   });
 
   test("reads the surface at the exact second within its choice's level, and at the film's end", (): void => {
@@ -161,27 +157,27 @@ describe("prepareFilmCloth", (): void => {
     assert.throws(() => read(2.25, { shot: "a", time: 7 }), /No play of shot "a"/u);
   });
 
-  test("draws the wearers that have a level and names the others and an interval it cannot keep", (): void => {
-    const reads: IReads = { shots: 0, cameras: 0, positions: 0, surfaces: 0 };
-    const wearer = (actor: string, levels: number): IAutoMovieRenderFilmProduction.IWearer => ({
-      actor,
-      positions: () => [panel(0)],
-      levels: Array.from({ length: levels }, () => ({ id: "full", drift: 0, layers: () => [layer(0, reads)] })),
+  test("draws the sources that have a level and names the others and an interval it cannot keep", (): void => {
+    const reads: IReads = { shots: 0, cameras: 0, bounds: 0, surfaces: 0 };
+    const source = (id: string, levels: number): IAutoMovieRenderSurfaces.ISource => ({
+      id,
+      bounds: () => boxOfPositions([panel(0)]),
+      levels: Array.from({ length: levels }, () => level(0, 0, reads)),
     });
-    const drawn = (interval: number, wearers: IAutoMovieRenderFilmProduction.IWearer[]): [number, (string | undefined)[][]] => {
-      const { frames, faults } = prepareFilmCloth({
+    const drawn = (interval: number, sources: IAutoMovieRenderSurfaces.ISource[]): [number, (string | undefined)[][]] => {
+      const { frames, faults } = prepareFilmSurfaces({
         production: createTestProduction([{ shot: "a", duration: 1 }]), crop: undefined, height: 720,
-        garments: {
+        surfaces: {
           detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 1 } },
-          interval, wearers: () => wearers,
+          interval, sources: () => sources,
         },
       })(0.75);
       return [frames.length, faults.map(({ code, about }) => [code, about])];
     };
-    assert.deepEqual(drawn(0.5, [wearer("bare", 0), wearer("hero", 1), wearer("hero", 1)]),
-      [1, [["garment-undrawn", "bare"], ["garment-undrawn", "hero"]]]);
-    assert.deepEqual(drawn(0.5, [wearer("bare", 0)]), [0, [["garment-undrawn", "bare"]]]);
+    assert.deepEqual(drawn(0.5, [source("bare", 0), source("flag", 1), source("flag", 1)]),
+      [1, [["surface-undrawn", "bare"], ["surface-undrawn", "flag"]]]);
+    assert.deepEqual(drawn(0.5, [source("bare", 0)]), [0, [["surface-undrawn", "bare"]]]);
     for (const interval of [0, 0.625])
-      assert.deepEqual(drawn(interval, [wearer("hero", 1)]), [1, [["garment-interval", undefined]]]);
+      assert.deepEqual(drawn(interval, [source("flag", 1)]), [1, [["surface-interval", undefined]]]);
   });
 });

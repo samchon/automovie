@@ -1,9 +1,9 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentDetail, IAutoMovieResolvedCamera } from "@automovie/interface";
+import type { IAutoMovieResolvedCamera, IAutoMovieSurfaceDetail } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { readClothCamera } from "./readClothCamera";
+import { readDetailCamera } from "./readDetailCamera";
 
 const camera: IAutoMovieResolvedCamera = {
   position: { x: 1, y: 2, z: 3 },
@@ -12,7 +12,7 @@ const camera: IAutoMovieResolvedCamera = {
 const projection = { left: -1, right: 3, bottom: -1, top: 2, near: 1, far: 50 };
 
 test("states a shifted aperture and its delivery window in the smallest centred gate", (): void => {
-  const whole: IAutoMovieGarmentDetail.ICamera = readClothCamera({ camera, projection }, undefined, 720);
+  const whole: IAutoMovieSurfaceDetail.ICamera = readDetailCamera({ camera, projection }, undefined, 720);
   assert.ok(nclose(Math.tan((whole.fovY * Math.PI) / 360), 2, 1e-12));
   assert.deepEqual(
     [whole.camera, whole.aspect, whole.near, whole.far, whole.height],
@@ -20,7 +20,7 @@ test("states a shifted aperture and its delivery window in the smallest centred 
   );
   assert.deepEqual(whole.crop, { left: 1 / 3, top: 0, right: 1, bottom: 0.75 });
 
-  const cut: IAutoMovieGarmentDetail.ICamera = readClothCamera(
+  const cut: IAutoMovieSurfaceDetail.ICamera = readDetailCamera(
     { camera, projection }, { left: 0.25, top: 0, right: 0.75, bottom: 0.5 }, 360,
   );
   assert.equal(cut.aspect, 1);

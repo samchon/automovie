@@ -79,3 +79,4 @@ export type * from "./IAutoMovieSemanticMaskEntry";
 export type * from "./IAutoMovieSemanticMaskGap";
 export type * from "./IAutoMovieSemanticMaskResolution";
 export type * from "./IAutoMovieSemanticMaskSlot";
+export type * from "./IAutoMovieSurfaceDetail";

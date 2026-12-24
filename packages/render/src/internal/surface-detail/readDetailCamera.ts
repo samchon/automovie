@@ -1,20 +1,20 @@
 import type {
   IAutoMovieDeliveryCrop,
   IAutoMovieFilmView,
-  IAutoMovieGarmentDetail,
+  IAutoMovieSurfaceDetail,
 } from "@automovie/interface";
 
 /**
- * Read a shot's resolved camera as the facts a cloth detail plan projects with.
+ * Read a shot's resolved camera as the facts a surface detail plan projects with.
  *
  * A shifted lens has an asymmetric aperture. It is stated as a window of the
  * smallest centred gate that holds it, which is the form the plan takes.
  */
-export function readClothCamera(
+export function readDetailCamera(
   { camera, projection }: Pick<IAutoMovieFilmView, "camera" | "projection">,
   crop: IAutoMovieDeliveryCrop | undefined,
   height: number,
-): IAutoMovieGarmentDetail.ICamera {
+): IAutoMovieSurfaceDetail.ICamera {
   const { near, far } = projection;
   const width: number = projection.right - projection.left;
   const rise: number = projection.top - projection.bottom;

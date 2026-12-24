@@ -1,13 +1,13 @@
 import type { IAutoMoviePerformanceReader } from "../motion/IAutoMoviePerformanceReader";
+import type { IAutoMovieSurfaceDetail } from "../render/scene/IAutoMovieSurfaceDetail";
 import type { IAutoMovieGarmentControl } from "./IAutoMovieGarmentControl";
-import type { IAutoMovieGarmentDetail } from "./IAutoMovieGarmentDetail";
 
 /**
  * Everything that one performer wears, moved by one mesh size.
  *
  * `drift` is the largest `drift.maximum` of the certificates, and zero for the full cloth.
  */
-export interface IAutoMovieGarmentLevel extends IAutoMovieGarmentDetail.ILevel {
+export interface IAutoMovieGarmentLevel extends IAutoMovieSurfaceDetail.ILevel {
   /** What the level shows of each worn garment, by its prop. Empty for the full cloth. */
   readonly certificates: Readonly<Record<string, IAutoMovieGarmentControl.ICertificate>>;
 

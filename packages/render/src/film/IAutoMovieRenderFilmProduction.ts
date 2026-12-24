@@ -7,8 +7,6 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
   IAutoMovieFluidDomain,
-  IAutoMovieGarmentDetail,
-  IAutoMovieGarmentLayer,
   IAutoMovieMark,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieWaterFeature,
@@ -27,6 +25,7 @@ import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMov
 import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
+import type { IAutoMovieRenderSurfaces } from "./IAutoMovieRenderSurfaces";
 
 /**
  * A mounted film's scene, camera and exact-time performance.
@@ -58,15 +57,15 @@ export interface IAutoMovieRenderFilmProduction {
   softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
 
   /**
-   * Supply worn garments at several levels, drawn beside `softPropsAt`.
+   * Supply surfaces at several levels, drawn beside `softPropsAt`.
    *
-   * `detail` limits how far a level may depart from the full cloth on the
+   * `detail` limits how far a level may depart from the finest one on the
    * delivered picture and how soon it may change. The level depends on the
    * second alone, so playback, a seek, a part of a delivery and another frame
-   * rate show the same cloth. The delivery window that `create` leaves on the
+   * rate show the same surface. The delivery window that `create` leaves on the
    * camera is part of the picture. Requires `playback`.
    */
-  garments?: IAutoMovieRenderFilmProduction.IGarments;
+  surfaces?: IAutoMovieRenderSurfaces;
 
   /**
    * Declare each shot's particle effects and water features by shot id.
@@ -290,65 +289,6 @@ export namespace IAutoMovieRenderFilmProduction {
     extends
       Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
-
-  /** The film's worn garments and the rule that chooses their levels. */
-  export interface IGarments {
-    /** Limits of the choice. The levels come from the wearers. */
-    readonly detail: Omit<IAutoMovieGarmentDetail, "levels">;
-
-    /**
-     * Production seconds from one choice of the levels to the next, counted from
-     * the start of each play. A level holds between two choices, so for an interval
-     * longer than `lookahead`, or none, the lookahead is taken and named.
-     */
-    readonly interval: number;
-
-    /**
-     * The wearers of one play by its entry id, read when it is first shown.
-     * `AutoMovieRenderGarment.wearer` makes one from certified levels.
-     */
-    readonly wearers: (
-      entryId: string,
-    ) => readonly IAutoMovieRenderFilmProduction.IWearer[];
-  }
-
-  /** One wearer in one play. */
-  export interface IWearer extends Pick<
-    IAutoMovieGarmentDetail.IActor,
-    "actor" | "priority"
-  > {
-    /** From the finest to the coarsest. The first one is the full cloth. */
-    readonly levels: readonly IAutoMovieRenderFilmProduction.IGarmentLevel[];
-
-    /**
-     * World xyz of the full cloth's particles, one packed list per garment, at a
-     * second of the play's performance clock. They bound the cloth for a choice
-     * without a surface being drawn.
-     */
-    readonly positions: (
-      filmSecond: number,
-      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
-    ) => readonly (readonly number[])[];
-  }
-
-  /**
-   * One level of everything that a wearer has on. Its `drift` is the largest
-   * certified drift among the garments.
-   */
-  export interface IGarmentLevel extends IAutoMovieGarmentDetail.ILevel {
-    /**
-     * Supply the garments solved at this level on the play's performance clock.
-     * Called once, when the level is first shown.
-     */
-    readonly layers: (
-      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
-    ) => readonly IAutoMovieGarmentLayer[];
-  }
-
-  /** Name a garment that is left out, and why. The film shows it with the picture. */
-  export interface ITellGarment {
-    (garment: string, reason: string): void;
-  }
 
   /**
    * One shot's compiled effects and water features, with the field names of

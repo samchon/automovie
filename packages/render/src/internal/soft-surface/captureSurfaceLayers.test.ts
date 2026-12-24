@@ -1,19 +1,18 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentLayer } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { it } from "vitest";
 
-import { AutoMovieRenderGarment } from "../../film";
+import { AutoMovieRenderSurface } from "../../film";
 import { buildSceneSoftProps } from "./buildSceneSoftProps";
 
-function layer(subject: string): IAutoMovieGarmentLayer {
+function layer(subject: string): AutoMovieRenderSurface.ILayer {
   return {
     finish:{id:"cloth",baseColor:{r:0.2,g:0.3,b:0.4,a:1,hex:null},metallic:0,roughness:0.7},
-    history:{subject,item:"coat",cut:"m",material:"cloth",start:0,end:1,
+    history:{subject,material:"cloth",
       sample(t: number) {
         if (!(t >= 0 && t <= 1)) return null;
-        return {time:t,support:t<1?"hand":"wearer",surface:{domain:subject,step:0,
+        return {time:t,surface:{domain:subject,step:0,
           bounds:{min:{x:0,y:0,z:t},max:{x:1,y:1,z:t}},
           mesh:{positions:[0,0,t,1,0,t,0,1,t,0,1,t,1,0,t,1,1,t],
             normals:[0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],
@@ -23,7 +22,7 @@ function layer(subject: string): IAutoMovieGarmentLayer {
 }
 
 it("uploads two subjects on one clock and disposes their projections", () => {
-  const read = AutoMovieRenderGarment.prepare([layer("a"),layer("b")]);
+  const read = AutoMovieRenderSurface.prepare([layer("a"),layer("b")]);
   const scene: THREE.Scene = new THREE.Scene();
   const mounted = buildSceneSoftProps(scene);
   mounted.update(read(1));
@@ -38,21 +37,21 @@ it("uploads two subjects on one clock and disposes their projections", () => {
   assert.deepEqual(read.faults, []);
   assert.deepEqual(read(2), []);
   assert.equal(read.faults.length, 2);
-  assert.match(read.faults[0]!, /"a" is not drawn, because it has no cloth at 2 s/u);
+  assert.match(read.faults[0]!, /"a" is not drawn, because nothing is recorded of it at 2 s/u);
   mounted.dispose();
   assert.equal(scene.children.length,0);
 });
 
-it("draws a garment in the whole material its finish states", () => {
-  const sheer: IAutoMovieGarmentLayer = layer("sheer");
+it("draws a surface in the whole material its finish states", () => {
+  const sheer: AutoMovieRenderSurface.ILayer = layer("sheer");
   sheer.finish.baseColor.a = 0.5;
-  const lined: IAutoMovieGarmentLayer = {
+  const lined: AutoMovieRenderSurface.ILayer = {
     ...layer("lined"),
     finish: { ...layer("lined").finish, doubleSided: false, opacity: 0.8,
       sheen: { color: { r: 1, g: 0.5, b: 0, a: null, hex: null }, roughness: 0.4 },
       normalTexture: "weave" },
   };
-  const [first, second] = AutoMovieRenderGarment.prepare([sheer, lined])(0);
+  const [first, second] = AutoMovieRenderSurface.prepare([sheer, lined])(0);
   assert.equal(first!.material!.opacity, 0.5);
   assert.equal(first!.material!.doubleSided, true);
   assert.deepEqual(second!.material, {
@@ -60,11 +59,11 @@ it("draws a garment in the whole material its finish states", () => {
   });
 });
 
-it("draws the first of two garments of one name and a finish within its range, and names both", () => {
+it("draws the first of two surfaces of one name and a finish within its range, and names both", () => {
   const a = layer("same");
   a.finish.baseColor.a = 1.5;
   a.finish.metallic = -1;
-  const read = AutoMovieRenderGarment.prepare([a, layer("same"), { ...layer("other"), finish: { ...layer("other").finish, id: "silk" } }]);
+  const read = AutoMovieRenderSurface.prepare([a, layer("same"), { ...layer("other"), finish: { ...layer("other").finish, id: "silk" } }]);
   const frames = read(0);
   assert.deepEqual(frames.map(({ subject }) => subject), ["same", "other"]);
   assert.deepEqual([frames[0]!.material!.opacity, frames[0]!.material!.metallic], [1, 0]);

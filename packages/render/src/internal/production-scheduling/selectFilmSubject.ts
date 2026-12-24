@@ -18,7 +18,6 @@ import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDra
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
-import { prepareFilmCloth } from "../cloth-detail/prepareFilmCloth";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -35,7 +34,8 @@ import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFi
 import { prepareStagingReports } from "../production-admission/prepareStagingReports";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
-import type { IClothFrames } from "../soft-surface/IClothFrames";
+import type { ISurfaceFrames } from "../surface-detail/ISurfaceFrames";
+import { prepareFilmSurfaces } from "../surface-detail/prepareFilmSurfaces";
 import type { IFilmBodies } from "./IFilmBodies";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
@@ -84,11 +84,11 @@ export function selectFilmSubject(
           code: "event-sound-missing",
           message: "The film has no sound of its events, because it supplies no playback, which says when they happen.",
         });
-      const { garments } = production;
-      if (garments !== undefined && reader === undefined)
+      const { surfaces } = production;
+      if (surfaces !== undefined && reader === undefined)
         setDrawFault(production.scene, {
-          code: "garment-undrawn",
-          message: "The garments of the film are not drawn, because it supplies no playback, whose camera chooses their levels.",
+          code: "surface-undrawn",
+          message: "The surfaces of the film that have levels are not drawn, because it supplies no playback, whose camera chooses their levels.",
         });
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
@@ -296,36 +296,36 @@ export function selectFilmSubject(
       };
       const softPropsAt: IAutoMovieRenderFilmProduction["softPropsAt"] =
         production.softPropsAt?.bind(production);
-      const cloth: ReturnType<typeof prepareFilmCloth> | undefined =
-        garments === undefined || reader === undefined
+      const leveled: ReturnType<typeof prepareFilmSurfaces> | undefined =
+        surfaces === undefined || reader === undefined
           ? undefined
-          : prepareFilmCloth({
+          : prepareFilmSurfaces({
               production: reader,
-              garments,
+              surfaces,
               crop: readSceneDeliveryCrop(production.camera),
               height: subject.height,
             });
-      let clothFaults: readonly IDrawFault[] = [];
-      function readCloth(
+      let surfaceFaults: readonly IDrawFault[] = [];
+      function readSurfaces(
         seconds: number,
         placed: IShotEffectPlacement | undefined,
       ): readonly IAutoMovieRenderSoftPropFrame[] {
-        if (cloth === undefined) return [];
-        const { frames, faults }: IClothFrames = cloth(seconds, placed);
-        for (const { code } of clothFaults)
+        if (leveled === undefined) return [];
+        const { frames, faults }: ISurfaceFrames = leveled(seconds, placed);
+        for (const { code } of surfaceFaults)
           clearDrawFaults(production.scene, code);
         for (const fault of faults) setDrawFault(production.scene, fault);
-        clothFaults = faults;
+        surfaceFaults = faults;
         return frames;
       }
       const soft: IAutoMovieRenderDrawScene =
-        softPropsAt === undefined && cloth === undefined
+        softPropsAt === undefined && leveled === undefined
           ? subject
           : bindDrawSceneSoftProps(
               subject,
               (seconds, placed): readonly IAutoMovieRenderSoftPropFrame[] => [
                 ...(softPropsAt?.(clamp(seconds)) ?? []),
-                ...readCloth(clamp(seconds), placed),
+                ...readSurfaces(clamp(seconds), placed),
               ],
             );
       const mounted: IAutoMovieRenderDrawScene =

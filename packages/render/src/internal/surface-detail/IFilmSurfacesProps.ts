@@ -3,15 +3,15 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 
-/** What the garments of a mounted film are planned from. */
-export interface IFilmClothProps {
+/** What the levels of a mounted film's surfaces are planned from. */
+export interface IFilmSurfacesProps {
   /** The retained edit, which supplies every frame's camera. */
   readonly production: IAutoMovieProductionReader;
 
-  /** The film's garments and the rule of their levels. */
-  readonly garments: IAutoMovieRenderFilmProduction.IGarments;
+  /** The film's surfaces and the rule of their levels. */
+  readonly surfaces: IAutoMovieRenderSurfaces;
 
   /** The delivered window of the gate. Absent: the whole gate. */
   readonly crop: IAutoMovieDeliveryCrop | undefined;
