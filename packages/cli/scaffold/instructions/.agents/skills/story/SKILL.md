@@ -5,7 +5,6 @@ description: Researches, plans, writes and repairs a film's narrative.
 
 # Story
 
-Settle [who writes the screenplay](routes.md#who-writes-the-screenplay) at intake, then follow its route. Resume from the choices in `PROJECT.md`.
 
 | Read | To |
 | --- | --- |
