@@ -1,0 +1,88 @@
+import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { FRAME } from "../influence/FRAME";
+import { writeAttitude } from "../influence/writeAttitude";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseContact } from "./ILooseContact";
+import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseNear } from "./ILooseNear";
+import { CORNER } from "./CORNER";
+import { listContacts } from "./listContacts";
+import { placeLooseLinks } from "./placeLooseLinks";
+
+/**
+ * Read how solids of rigid bodies lie on other solids.
+ *
+ * Two convex solids are cut against each other. Against a surface of triangles or a ground
+ * each corner of the convex one is read by itself, because such a surface has no one face
+ * and may end below the solid.
+ *
+ * @param places Places of the points of cords.
+ * @param states Thirteen numbers for each rigid body.
+ * @param near Metres beyond which a pair is left out. Absent, all are read.
+ */
+export function readMeets(
+  one: ILooseCase,
+  meets: readonly ILooseMeet[],
+  places: Float64Array,
+  states: Float64Array,
+  second: number,
+  near?: number,
+): IAutoMovieStagingResult<readonly ILooseNear[]> {
+  const { links, solids, masses, lengths } = one;
+  if (!links || meets.length === 0) return { success: true, value: [] };
+  const poses: Float64Array = placeLooseLinks(one, places, states, second);
+  const read = AutoMoviePhysicsClearanceReading.read({
+    bodies: links, places: poses, ...(near === undefined ? {} : { near }),
+    pairs: meets.map(({ a, b }) => ({ type: "apart", a, b, gap: 0 })),
+  });
+  if (!read.success) return read;
+  const pool: number = solids.length + masses.length + lengths.length;
+  const found: ILooseNear[] = [];
+  for (const [index, meet] of meets.entries()) {
+    const reading = read.value[index];
+    if (near !== undefined && reading.distance >= near) continue;
+    const { a, b } = meet;
+    const [head, tail]: readonly (Separation.ISeparationCore | null)[] = [links.cores[a][0], links.cores[b][0]];
+    const contacts: ILooseContact[] = [...listContacts(head, frameOf(poses, a), tail, frameOf(poses, b), reading)];
+    const core: Separation.ISeparationCore | null = head ?? tail;
+    if ((!head || !tail) && core && core.count > 1) {
+      const [carrier, other]: [number, number] = head ? [a, b] : [b, a];
+      const frame: Float64Array = frameOf(poses, carrier);
+      for (let corner: number = 0; corner < core.count; ++corner) {
+        const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => core.vertices[3 * corner + axis]);
+        for (let axis: number = 0; axis < 3; ++axis)
+          poses[7 * (pool + corner) + axis] = frame[axis] + frame[3 + 3 * axis] * x + frame[4 + 3 * axis] * y + frame[5 + 3 * axis] * z;
+      }
+      const corners = AutoMoviePhysicsClearanceReading.read({
+        bodies: links, places: poses, pairs: Array.from({ length: core.count }, (_, corner) => ({ type: "apart", a: other, b: pool + corner, gap: 0 })),
+      });
+      if (!corners.success) return corners;
+      const sign: 1 | -1 = head ? -1 : 1;
+      const listed: readonly ILooseContact[] = corners.value.map(({ distance, normal, pointA }, corner): ILooseContact => {
+        const depth: number = core.radius - distance - CORNER;
+        return {
+          id: 2 * corner, depth, normal: [sign * normal.x, sign * normal.y, sign * normal.z],
+          place: [pointA.x - (depth / 2) * normal.x, pointA.y - (depth / 2) * normal.y, pointA.z - (depth / 2) * normal.z],
+        };
+      });
+      // The nearest point counts by itself only where no corner is as deep.
+      const [single] = contacts;
+      if (listed.some(({ depth }) => depth >= single.depth - 2 * CORNER)) contacts.pop();
+      contacts.push(...listed);
+    }
+    found.push({ meet, gap: reading.distance, contacts });
+  }
+  return { success: true, value: found };
+}
+
+/** Place and attitude of one link as a frame that stands. */
+function frameOf(poses: Float64Array, link: number): Float64Array {
+  const out: Float64Array = new Float64Array(FRAME);
+  const at: number = 7 * link;
+  out.set(poses.subarray(at, at + 3), 0);
+  writeAttitude(poses[at + 3], poses[at + 4], poses[at + 5], poses[at + 6], out, 3);
+  return out;
+}

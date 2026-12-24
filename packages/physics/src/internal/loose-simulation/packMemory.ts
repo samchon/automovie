@@ -1,0 +1,85 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { STATE } from "../free-flight/STATE";
+import { writeRoot } from "../free-flight/writeRoot";
+import { HELD } from "./HELD";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseSpot } from "./ILooseSpot";
+import type { ILooseState } from "./ILooseState";
+import { MOMENTA } from "./MOMENTA";
+import { SPOTS } from "./SPOTS";
+
+/**
+ * Write the state of each cord, free root and part of loose joints as the contract hands it on.
+ *
+ * Every memory begins with ten numbers, the statements of the holds that let go, and what the
+ * holds keep and pull. The same head stands in each of them, so that each part tells of what
+ * request it is.
+ *
+ * Then a cord holds the last place, speed and rate of each point, the place of its rest, the
+ * length and the pull of each piece, and for each solid the mark and the anchor of each point
+ * and piece.
+ *
+ * Rigid bodies hold their states about their centres of mass now and one step before, both
+ * momenta, the last gains, the place of their rest, what their joints pull, and the
+ * coordinates of these now, before and where friction holds them. Behind them stand the pairs
+ * of solids that were let go, and the points at which their solids touch.
+ */
+export function packMemory(
+  { cords, masses, solids, holds, gives, rigids: bodies, groups }: ILooseCase,
+  state: ILooseState,
+  second: number,
+): readonly AutoMoviePhysicsLooseSimulation.IState[] {
+  const count: number = solids.length;
+  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : []));
+  const joined: number = gives.length + HELD * holds.length;
+  const head: readonly number[] = [
+    state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
+    ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined),
+  ];
+  const lines = cords.map(({ part, first, count: own, start, pieces }): AutoMoviePhysicsLooseSimulation.IState => {
+    function points(all: Float64Array): Float64Array {
+      return all.slice(3 * first, 3 * (first + own));
+    }
+    const items: readonly number[] = [
+      ...Array.from({ length: own }, (_, point) => first + point), ...Array.from({ length: pieces }, (_, piece) => masses.length + start + piece),
+    ];
+    const slots: readonly number[] = items.flatMap((item) => solids.map((_, solid) => item * count + solid));
+    return {
+      part, places: points(state.places), speeds: points(state.speeds), rest: null,
+      memory: Float64Array.from([
+        ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest),
+        ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
+        ...slots.map((slot) => state.marks[slot]), ...slots.flatMap((slot) => [...state.anchors.subarray(3 * slot, 3 * slot + 3)]),
+      ]),
+    };
+  });
+  const degrees: number = Math3.degrees(1);
+  return [...lines, ...groups.map(({ part, first, count: own, joint, joints, coordinate, coordinates }): AutoMoviePhysicsLooseSimulation.IState => {
+    const roots: readonly Float64Array[] = Array.from({ length: own }, (_, k) =>
+      writeRoot(bodies[first + k].shape, second, state.rigids.subarray(STATE * (first + k), STATE * (first + k + 1)), 1));
+    function take(all: Float64Array, size: number): Float64Array {
+      return all.subarray(size * first, size * (first + own));
+    }
+    function turns(all: Float64Array): Float64Array {
+      return all.subarray(coordinate, coordinate + coordinates);
+    }
+    function owns(solid: number): boolean {
+      return solids[solid].rigid >= first && solids[solid].rigid < first + own;
+    }
+    const loosed: readonly number[] = [...state.loosed].filter((pair) => owns(Math.floor(pair / count))).sort((a, b) => a - b);
+    const spots: readonly ILooseSpot[] = state.spots.filter(({ a }) => owns(a));
+    return {
+      part, rest: null,
+      places: Float64Array.from(roots.flatMap((root) => [...root.subarray(0, 7)])),
+      speeds: Float64Array.from(roots.flatMap((root) => [...root.subarray(7)].map((value, k) => (k < 3 ? value : degrees * value)))),
+      memory: Float64Array.from([
+        ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
+        ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
+        ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips),
+        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot]),
+      ]),
+    };
+  })];
+}

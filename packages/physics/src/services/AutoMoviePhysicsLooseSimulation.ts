@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { simulateLoose } from "../internal/loose-simulation/simulateLoose";
 import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
 import type { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
@@ -359,15 +359,17 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * the same request gives the same bytes, and a request that goes on from the end
    * of another one gives what one long request would have given.
    *
+   * Cords, free bodies and loose joints are moved so far. A sheet, a volume, a cut, and
+   * cords that meet each other or part are refused as `unsupported`. A cord does not
+   * rebound, so the restitution of its pairs is taken as 0. A free body needs its state at
+   * the begin, also when everything else settles first.
+   *
    * It refuses parts that overlap at the begin without an order, a missing mass or
    * material that it needs, and as `undecided` work that is not done after `most`
    * operations. The cost grows with the points and touches of what moves, and with
    * the seconds.
    */
   export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated> {
-    // @todo Step points, sheets, volumes, loose joints and free bodies together
-    // with their touches, and store places and speeds. Everything needs it whose
-    // motion no formula gives and no statement tells.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsLooseSimulation.simulate", props);
+    return simulateLoose(props);
   }
 }

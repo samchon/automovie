@@ -1,0 +1,24 @@
+import type { IAutoMovieRigMaterial, IAutoMovieRigSolid } from "@automovie/interface";
+
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+
+/** A solid that something may meet: one that is led, or one of a rigid body that is moved here. */
+export interface ILooseSolid {
+  /** The link as the contract names it. */
+  readonly part: AutoMoviePhysicsLooseSimulation.IPart;
+
+  /** The solid in the frame of its link. */
+  readonly solid: IAutoMovieRigSolid;
+
+  /** Its material, or `null` when it is unknown. */
+  readonly material: IAutoMovieRigMaterial | null;
+
+  /** Number of the rigid body that carries it, or -1 for a led one. */
+  readonly rigid: number;
+
+  /**
+   * Metres from its middle to the nearest side. So deep the nearest side is still the one by
+   * which something came in. 0 for a surface of triangles and a ground.
+   */
+  readonly inner: number;
+}

@@ -1,0 +1,57 @@
+import type { ILooseHit } from "./ILooseHit";
+import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseStrike } from "./ILooseStrike";
+import type { ILooseTouch } from "./ILooseTouch";
+
+/** One step that settled. */
+export interface ILooseStep {
+  /** Second of its end. */
+  readonly second: number;
+
+  /** Its seconds. */
+  readonly length: number;
+
+  /** The state at its end, after the impacts there. */
+  readonly state: ILooseState;
+
+  /** What cords touch at its end. */
+  readonly touches: readonly ILooseTouch[];
+
+  /** What solids of rigid bodies touch at its end. */
+  readonly hits: readonly ILooseHit[];
+
+  /** Impacts at its end. */
+  readonly strikes: readonly ILooseStrike[];
+
+  /** What led things receive, those of the touches included. */
+  readonly loads: readonly ILooseLoad[];
+
+  /** What the impacts give them, newton seconds in place of newtons. */
+  readonly pushes: readonly ILooseLoad[];
+
+  /** Whether a touch began or ended or a hold let go. */
+  readonly changed: boolean;
+
+  /** Metres by which the step may miss the laws. */
+  readonly error: number;
+
+  /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
+  readonly way: number;
+
+  /** Greatest depth of a touch whose give nobody stated, metres. */
+  readonly depth: number;
+
+  /** Numbers of the holds whose pull exceeded their bound. */
+  readonly parted: readonly number[];
+
+  /** Pairs of a cord and a solid that stuck and let go, with their statement. */
+  readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number }[];
+
+  /** Pairs of solids that stuck and let go. */
+  readonly freed: readonly ILooseMeet[];
+
+  /** Counted operations. */
+  readonly work: number;
+}
