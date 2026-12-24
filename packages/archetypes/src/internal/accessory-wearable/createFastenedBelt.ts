@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
+import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_KEEPER } from "./BELT_KEEPER";
 import { beltBuckle } from "./beltBuckle";
 
@@ -29,8 +30,8 @@ export function createFastenedBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { keeper = BELT_KEEPER, ...authored } =
-    params;
+  const { keeper = BELT_KEEPER, colors, ...authored } = params;
+  const { leather, metal } = { ...BELT_COLORS, ...colors };
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
   const width = quantity("width");
@@ -58,7 +59,7 @@ export function createFastenedBelt(
         holes: [[oval(0, 0, 360, 72)]],
         depth: width,
       },
-      color: "#3a2a1e",
+      color: leather,
       surface: "leather",
     },
     {
@@ -68,7 +69,7 @@ export function createFastenedBelt(
         outer: [oval(2, 45, 90, 9), oval(1, 90, 45, 9)],
         depth: width,
       },
-      color: "#3a2a1e",
+      color: leather,
       surface: "leather",
     },
   ];
@@ -108,10 +109,10 @@ export function createFastenedBelt(
           height: scaled(keeper.height, thickness),
           depth: sum(width, scaled(2, thickness)),
         },
-        color: "#3a2a1e",
+        color: leather,
         surface: "leather",
       },
-      beltBuckle(),
+      beltBuckle(metal),
       {
         id: "pin",
         shape: {
@@ -127,7 +128,7 @@ export function createFastenedBelt(
             offset: { x: scaled(0.45, buckleWidth), z: scaled(0.5, thickness) },
           },
         },
-        color: "#c9ccd0",
+        color: metal,
         surface: "steel",
       },
     ],

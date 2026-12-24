@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { ARROW_BANDS } from "../../internal/archery-arrow/ARROW_BANDS";
+import { ARROW_COLORS } from "../../internal/archery-arrow/ARROW_COLORS";
 import { ARROW_MODELS } from "../../internal/archery-arrow/ARROW_MODELS";
 import { ARROW_UNITS } from "../../internal/archery-arrow/ARROW_UNITS";
 import { createArrowArchetype } from "../../internal/archery-arrow/createArrowArchetype";
@@ -69,8 +70,8 @@ export namespace AutoMovieArchetypeArrow {
    * - `dragCoefficient`: optional dimensionless drag coefficient on the
    *   circular shaft cross-section.
    * - `headLength`, `headWidth`, `headMass`: the head's, given by `head`.
-   * - `featherLength`, `featherHeight`, `featherPlace`, `featherMass`: the
-   *   fletching's, given by `fletching`.
+   * - `featherLength`, `featherHeight`, `featherThickness`, `featherPlace`,
+   *   `featherMass`: the fletching's, given by `fletching`.
    */
   export type Dimension =
     | "length"
@@ -83,6 +84,7 @@ export namespace AutoMovieArchetypeArrow {
     | "headMass"
     | "featherLength"
     | "featherHeight"
+    | "featherThickness"
     | "featherPlace"
     | "featherMass";
 
@@ -99,6 +101,12 @@ export namespace AutoMovieArchetypeArrow {
   /** The band of each free dimension left open by a specimen. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     ARROW_BANDS;
+
+  /** The parts that have a color of their own. */
+  export type Colored = "shaft" | "head" | "feathers";
+
+  /** An arrow's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = ARROW_COLORS;
 
   /** The authored parameters for constructing an arrow. */
   export interface IParams extends Partial<
@@ -124,6 +132,9 @@ export namespace AutoMovieArchetypeArrow {
 
     /** The feathers; the read specimens are recorded without theirs. */
     fletching?: IFletching;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A four-sided head on the shaft's end, inside the arrow's length. */
@@ -145,6 +156,9 @@ export namespace AutoMovieArchetypeArrow {
 
     /** Off the shaft's surface, metres. */
     height: number;
+
+    /** Of each feather, metres; an authored 0.0005 when absent. */
+    thickness?: number;
 
     /** From the nock to the feathers' rear end, metres. */
     place: number;

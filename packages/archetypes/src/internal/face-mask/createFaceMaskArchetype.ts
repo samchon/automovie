@@ -15,6 +15,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
+import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
@@ -23,11 +24,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const BLUE: string = "#8fc4d8";
-const CLOTH: string = "#4b5563";
-const CUP: string = "#eef0ee";
-const LOOP: string = "#f4f4f2";
 
 /** Places along a cup's nose wire, shares of its spread to each side. */
 const WIRE_PLACES = [1, 0.5, 0, -0.5, -1] as const;
@@ -43,8 +39,19 @@ export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, sheet, build, ...fixed } = params;
-  const { cord, cordDensity, loops, pleats, bridge, wire } = { ...FACE_MASK_BUILD, ...build };
+  const {
+    kind,
+    location,
+    id,
+    sheet,
+    color = FACE_MASK_COLORS[kind],
+    build,
+    ...fixed
+  } = params;
+  const { cord, cordDensity, loops, pleats, bridge, wire, ...paint } = {
+    ...FACE_MASK_BUILD,
+    ...build,
+  };
   const limp = sheetOf(sheet, "x", ["earLoopLeft", "earLoopRight", "noseBridge"]);
   const width = quantity("width");
   const height = quantity("height");
@@ -93,7 +100,7 @@ export function createFaceMaskArchetype(
     return bars(
       id,
       cord,
-      LOOP,
+      paint.loopColor,
       [root(upper), back(upper), back(lower), root(lower)],
       cordDensity,
     );
@@ -127,7 +134,7 @@ export function createFaceMaskArchetype(
     bars(
       id,
       scaled(0.5, thickness),
-      "#6ea9c2",
+      paint.pleatColor,
       [-0.49, -0.25, 0.25, 0.49].map((share) => onFront(scaled(share, width), y)),
     );
   const shell: Node<IAutoMovieModelElement>[] = cup
@@ -142,7 +149,7 @@ export function createFaceMaskArchetype(
             latitudes: 6,
             longitudes: 24,
           },
-          color: CUP,
+          color,
           surface: "fabric",
           ...limp,
         },
@@ -155,7 +162,7 @@ export function createFaceMaskArchetype(
             outer: levels.map(([y, z]) => front(y, z, thickness)),
             inner: levels.map(([y, z]) => front(y, difference(z, thickness), 0)),
           },
-          color: kind === "cloth" ? CLOTH : BLUE,
+          color,
           surface: "fabric",
           ...limp,
         },
@@ -189,7 +196,7 @@ export function createFaceMaskArchetype(
   ).map((place): Anchor => ({ ...place, reach: { y: scaled(0.5, thickness) } }));
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
-    ...bars("noseWire", scaled(0.5, thickness), "#cfd3d6", wirePlaces),
+    ...bars("noseWire", scaled(0.5, thickness), paint.wireColor, wirePlaces),
     ...loop("loopLeft", 1),
     ...loop("loopRight", -1),
   ];

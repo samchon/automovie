@@ -11,13 +11,12 @@ import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
+import { BELT_COLORS } from "./BELT_COLORS";
 import { beltBuckle } from "./beltBuckle";
 
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const LEATHER = { color: "#3a2a1e", surface: "leather" } as const;
 
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
@@ -30,6 +29,9 @@ export function createBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
+  const { colors, ...authored } = params;
+  const { leather, metal } = { ...BELT_COLORS, ...colors };
+  const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
@@ -57,7 +59,7 @@ export function createBelt(
       family: "accessoryWearable",
       units: ACCESSORY_UNITS,
       seed,
-      fixed: params,
+      fixed: authored,
       choices: { kind: { value: "belt", options: ACCESSORY_LIMITS } },
       // @todo The strap is sewn round the buckle's bar, so it meets the frame it
       // passes. A relation that names the frame's hole replaces the middle row.
@@ -90,10 +92,10 @@ export function createBelt(
             across(east, half),
           ],
         },
-        ...LEATHER,
+        ...hide,
         ...sheetOf(params.sheet, "x", ["buckle"]),
       },
-      beltBuckle(),
+      beltBuckle(metal),
       {
         id: "pin",
         shape: {
@@ -106,7 +108,7 @@ export function createBelt(
             offset: { x: difference(frame, scaled(0.5, thickness)), y: lying },
           },
         },
-        color: "#c9ccd0",
+        color: metal,
         surface: "steel",
       },
       {
@@ -129,7 +131,7 @@ export function createBelt(
           ],
           depth: scaled(2, thickness),
         },
-        ...LEATHER,
+        ...hide,
       },
     ],
     connections: [

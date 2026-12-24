@@ -20,8 +20,8 @@ const CORNERS = [
   { x: 1, y: -1, from: 270 },
 ] as const;
 
-/** A square frame with rounded corners in local XY, one thickness deep. */
-export function beltBuckle(): Node<IAutoMovieModelElement> {
+/** A square steel frame with rounded corners in local XY, one thickness deep. */
+export function beltBuckle(color: string): Node<IAutoMovieModelElement> {
   const thickness = quantity("thickness");
   const half = scaled(0.5, quantity("buckleWidth"));
   const outer = scaled(1.5, thickness);
@@ -45,7 +45,7 @@ export function beltBuckle(): Node<IAutoMovieModelElement> {
       holes: [ring(inner)],
       depth: thickness,
     },
-    color: "#c9ccd0",
+    color,
     surface: "steel",
   };
 }

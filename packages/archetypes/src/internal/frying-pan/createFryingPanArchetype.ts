@@ -25,10 +25,6 @@ type Anchor = IAutoMovieModelDeclaration.IBind<
 >;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const ALUMINIUM: string = "#8a9096";
-const HANDLE: string = "#3a2a1e";
-const HELPER: string = "#5b5f63";
-
 /**
  * A sloped skillet. Its long handle stands on a tang behind a bracket on the
  * wall; both ends of the optional helper loop run into the wall opposite.
@@ -38,7 +34,10 @@ export function createFryingPanArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, helperHandle, build, ...dimensions } = params;
-  const { tang, root, bracket, helper, hold } = { ...FRYING_PAN_BUILD, ...build };
+  const { tang, root, bracket, helper, hold, ...paint } = {
+    ...FRYING_PAN_BUILD,
+    ...build,
+  };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const floorDiameter = quantity<Dimension>("floorDiameter");
@@ -95,7 +94,7 @@ export function createFryingPanArchetype(
     {
       id: "floor",
       shape: { type: "cylinder", radius: floorOuter, height: wall },
-      color: ALUMINIUM,
+      color: paint.panColor,
       surface: "aluminium",
     },
     {
@@ -108,7 +107,7 @@ export function createFryingPanArchetype(
           { y: difference(depth, wall), outer: rimRadius, inner: rootPlace },
         ],
       },
-      color: ALUMINIUM,
+      color: paint.panColor,
       surface: "aluminium",
     },
     {
@@ -122,7 +121,7 @@ export function createFryingPanArchetype(
         from: onWall(0, scaled(bracket.from, depth), 1, 0),
         to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
-      color: HELPER,
+      color: paint.fittingColor,
       surface: "steel",
     },
     {
@@ -136,7 +135,7 @@ export function createFryingPanArchetype(
         from: onWall(0, rootHeight, 1, 0.3),
         to: alongHandle(tang),
       },
-      color: HELPER,
+      color: paint.fittingColor,
       surface: "steel",
     },
     {
@@ -152,7 +151,7 @@ export function createFryingPanArchetype(
         from: alongHandle(tang),
         to: alongHandle(1),
       },
-      color: HANDLE,
+      color: paint.handleColor,
       surface: "wood",
     },
     ...(helperHandle !== undefined
@@ -175,7 +174,7 @@ export function createFryingPanArchetype(
                 { x: helperHalf, y: scaled(-1, helperLength), z: 0 },
               ],
             },
-            color: HELPER,
+            color: paint.fittingColor,
             surface: "steel",
           } satisfies Node<IAutoMovieModelElement>,
           ...helperEnds.map(
@@ -194,7 +193,7 @@ export function createFryingPanArchetype(
                 },
                 to: onWall(x, helperHeight, -1, 0.5),
               },
-              color: HELPER,
+              color: paint.fittingColor,
               surface: "steel",
             }),
           ),

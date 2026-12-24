@@ -16,6 +16,7 @@ export const ARROW_UNITS: Readonly<
   headMass: "kg",
   featherLength: "m",
   featherHeight: "m",
+  featherThickness: "m",
   featherPlace: "m",
   featherMass: "kg",
 };

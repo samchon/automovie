@@ -8,6 +8,7 @@ import type {
 
 import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
+import { FLOOR_WATER_LOOKS } from "../../../internal/floor-hazard-patch/FLOOR_WATER_LOOKS";
 import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
 
@@ -121,7 +122,26 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   export interface IWaterParams extends IBase, IWater {
     /** Which water. */
     kind: Water;
+
+    /** What differs from the water's {@link LOOKS}. */
+    look?: Partial<IWaterLook>;
   }
+
+  /** How the water's surface shows. */
+  export interface IWaterLook {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+
+    /** From 0, clear, to 1, opaque. */
+    opacity: number;
+
+    /** From 0, a mirror, to 1, dull. */
+    roughness: number;
+  }
+
+  /** The authored look of each water. */
+  export const LOOKS: Readonly<Record<Water, Readonly<IWaterLook>>> =
+    FLOOR_WATER_LOOKS;
 
   /** The location and sizes of a sign. */
   export type ISignParams = IBase &
@@ -129,11 +149,11 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
       /** The sign. */
       kind: "wetFloorSign";
 
-      /** Sizes in place of those of `SIGN_BUILD`. */
+      /** What differs from {@link SIGN_BUILD}. */
       build?: Partial<ISignBuild>;
     };
 
-  /** A sign's cap and carrying bar, metres. */
+  /** A sign's cap and carrying bar, in metres unless stated, and its warning. */
   export interface ISignBuild {
     /** Length of the bar between its posts' middles. */
     bar: number;
@@ -146,9 +166,27 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
     /** Height of the cap over the panels' upper edges. */
     cap: number;
+
+    /** Depth of the cap, in thicknesses of a panel. */
+    capDepth: number;
+
+    /** The outline of the warning on each panel and the hole in it. */
+    warning: { outline: readonly IMark[]; hole: readonly IMark[] };
+
+    /** Color of the panels, the cap and the bar, as `#rrggbb`. */
+    signColor: string;
+
+    /** Color of the warning. */
+    warningColor: string;
   }
 
-  /** The stock cap and bar: all of it is authored. */
+  /** A point of the warning from the panel's middle, in widths of the panel. */
+  export interface IMark {
+    x: number;
+    y: number;
+  }
+
+  /** The stock cap, bar, warning and colors: all of it is authored. */
   export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
 
   /** Water or a sign. */

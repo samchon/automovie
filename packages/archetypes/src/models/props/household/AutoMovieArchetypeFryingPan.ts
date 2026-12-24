@@ -130,11 +130,11 @@ export namespace AutoMovieArchetypeFryingPan {
     /** Adds the short helper loop opposite the long handle. Absent, none. */
     helperHandle?: IHelperHandle;
 
-    /** Places in place of those of `BUILD`. */
+    /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
   }
 
-  /** Where the pan's handles are fixed. */
+  /** Where the pan's handles are fixed, and its colors. */
   export interface IBuild {
     /** The share of the long handle that its metal tang takes. */
     tang: number;
@@ -150,8 +150,17 @@ export namespace AutoMovieArchetypeFryingPan {
 
     /** The least length beyond the tang, metres: the hand that is to hold it. */
     hold: number;
+
+    /** Color of the floor and the wall, as `#rrggbb`. */
+    panColor: string;
+
+    /** Color of the long handle. */
+    handleColor: string;
+
+    /** Color of the bracket, the tang and the helper loop. */
+    fittingColor: string;
   }
 
-  /** The stock places: all of it is authored. */
+  /** The stock places and colors: all of it is authored. */
   export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
 }

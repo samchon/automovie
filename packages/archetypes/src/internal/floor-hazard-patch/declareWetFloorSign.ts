@@ -17,8 +17,6 @@ type Dimension = AutoMovieArchetypeFloorHazardPatch.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const YELLOW: string = "#f2c230";
-
 const PANELS = [
   { name: "front", side: 1, face: "max", turn: 0 },
   { name: "back", side: -1, face: "min", turn: 180 },
@@ -33,7 +31,10 @@ export function declareWetFloorSign(
   Dimension
 > {
   const { build, location: _location, id: _id, kind: _kind, ...fixed } = params;
-  const { bar, rod, rise, cap } = { ...WET_FLOOR_SIGN_BUILD, ...build };
+  const { bar, rod, rise, cap, capDepth, warning, ...paint } = {
+    ...WET_FLOOR_SIGN_BUILD,
+    ...build,
+  };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const panel = quantity<Dimension>("panel");
@@ -41,6 +42,10 @@ export function declareWetFloorSign(
   const capTop: Value = difference(height, rise + rod);
   const upperEdge: Value = difference(capTop, cap);
   const end = (side: number): number => side * (0.5 * bar);
+  /** Points of the warning, stated in widths of the panel. */
+  const drawn = (
+    points: readonly AutoMovieArchetypeFloorHazardPatch.IMark[],
+  ) => points.map(({ x, y }) => ({ x: scaled(x, width), y: scaled(y, width) }));
   return {
     type: "model",
     location: params.location,
@@ -96,7 +101,7 @@ export function declareWetFloorSign(
         const out = { x: 0, y: 0, z: side };
         return [{
           id: `panel-${name}`,
-          color: YELLOW,
+          color: paint.signColor,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -115,39 +120,29 @@ export function declareWetFloorSign(
         },
         {
           id: `warning-${name}`,
-          color: "#1d1d1d",
+          color: paint.warningColor,
           shape: {
             type: "sheet",
-            outline: [
-              { x: scaled(-0.35, width), y: scaled(-0.25, width) },
-              { x: scaled(0.35, width), y: scaled(-0.25, width) },
-              { x: 0, y: scaled(0.35, width) },
-            ],
-            holes: [
-              [
-                { x: scaled(-0.24, width), y: scaled(-0.19, width) },
-                { x: scaled(0.24, width), y: scaled(-0.19, width) },
-                { x: 0, y: scaled(0.23, width) },
-              ],
-            ],
+            outline: drawn(warning.outline),
+            holes: [drawn(warning.hole)],
           },
         }];
       }),
       {
         id: "cap",
-        color: YELLOW,
+        color: paint.signColor,
         surface: "plastic",
         shape: {
           type: "box",
           width,
           height: cap,
-          depth: scaled(4, panel),
+          depth: scaled(capDepth, panel),
         },
       },
       ...([-1, 1] as const).map(
         (side): Node<IAutoMovieModelElement> => ({
           id: side < 0 ? "handle-post-right" : "handle-post-left",
-          color: YELLOW,
+          color: paint.signColor,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -163,7 +158,7 @@ export function declareWetFloorSign(
       ),
       {
         id: "handle",
-        color: YELLOW,
+        color: paint.signColor,
         surface: "plastic",
         shape: {
           type: "strut",

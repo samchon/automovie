@@ -5,6 +5,7 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
@@ -35,7 +36,8 @@ export function createBeanBagArchetype(
   const slump = params.slump ?? BEAN_BAG_SLUMP;
   const top = mul<Dimension>(slump.at(-1)!.out, radius);
   const halfDepth = mul<Dimension>(0.5, bolsterDepth);
-  const handle = carryHandle("#2c5068");
+  const colors = { ...FLOOR_CUSHION_COLORS.beanBag, ...params.colors };
+  const handle = carryHandle(colors.handle);
   return {
     type: "model",
     location: params.location,
@@ -53,7 +55,7 @@ export function createBeanBagArchetype(
             outer: mul<Dimension>(out, radius),
           })),
         },
-        color: "#3f6f8f",
+        color: colors.cover,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
@@ -64,7 +66,7 @@ export function createBeanBagArchetype(
           latitudes: 16,
           longitudes: 32,
         },
-        color: "#3f6f8f",
+        color: colors.cover,
       },
       handle.part,
     ],

@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/Auto
 import { scaled as mul } from "../authored-measures/scaled";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
+import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { drawFloorCushion } from "./drawFloorCushion";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
@@ -40,7 +41,7 @@ export function createZabutonArchetype(
             { dimension: "seam" },
           ),
         },
-        color: "#5b4a7d",
+        color: { ...FLOOR_CUSHION_COLORS.zabuton, ...params.colors }.cover,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
