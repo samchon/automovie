@@ -12,7 +12,7 @@ description: Preserves the intended action, optics, sound, take admission and de
 - At a cut, identify which side owns each event and which sound or movement continues across it. Preserve intentional delays between a visible cause and its audible effect.
 - Let all sounds of a room reverberate together through one bus and one tail, each at its own send level. Trace one reflection unless the room states more, because the tail holds the later ones.
 - Bring the master to its loudness by one gain, limit it and measure it. Correct the gain only while the loudness misses the tolerance of the plan.
-- Leave an event without a stated sound silent and name it in a finding. Never choose a sound for it.
+- Let a contact without a stated sound sound from its materials. Leave any other such event silent, name it in a finding, and never choose a sound for it.
 - Replay a saved take as saved only when its bytes, anchor and replay inputs match the original. Otherwise compile it from today's inputs and name each change.
 
 ## Verify
