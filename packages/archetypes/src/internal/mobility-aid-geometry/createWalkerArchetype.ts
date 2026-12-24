@@ -6,13 +6,14 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { WALKER_FRAME_BUILD } from "./WALKER_FRAME_BUILD";
+import { WALKER_FRAME_COLORS } from "./WALKER_FRAME_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 type Dimension = AutoMovieArchetypeWalker.Dimension;
 
@@ -45,6 +46,7 @@ export function createWalkerArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWalker.Affordance, Dimension> {
   const { fold } = { ...WALKER_FRAME_BUILD, ...params.build };
+  const colors = { ...WALKER_FRAME_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const wheelWidth = quantity<Dimension>("wheelWidth");
@@ -65,7 +67,7 @@ export function createWalkerArchetype(
       radius,
       { x: scaled(sign, x), y: foot, z },
       { x: scaled(sign, x), y: top, z },
-      mobilityAidConstructionMetal,
+      colors.frame,
       false,
     );
   return {
@@ -101,11 +103,11 @@ export function createWalkerArchetype(
             from: { part: back, align: { y: "max" as const } },
             to: { part: front, align: { y: "max" as const } },
           },
-          color: "#2c2f33",
+          color: colors.grips,
         },
         {
           id: `${front}Wheel`,
-          color: "#27272a",
+          color: colors.wheels,
           shape: {
             type: "strut" as const,
             radius: wheel,
@@ -132,7 +134,7 @@ export function createWalkerArchetype(
           from: { part: "legFrontRight", align: { y: "max" } },
           to: { part: "legFrontLeft", align: { y: "max" } },
         },
-        color: mobilityAidConstructionMetal,
+        color: colors.frame,
       },
     ],
     joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [
@@ -186,6 +188,11 @@ export function createWalkerArchetype(
       couplings: SIDES.map(({ side }) =>
         shutUntilAny<Dimension>(`${side}Fold`, [{ by: `${side}Release` }]),
       ),
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["leftFold", "rightFold"],
+        ["leftWheelSpin", "rightWheelSpin"],
+      ]),
     },
     physics: {
       mass: quantity<Dimension>("mass"),

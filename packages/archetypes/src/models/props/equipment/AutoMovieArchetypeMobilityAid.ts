@@ -250,6 +250,9 @@ export namespace AutoMovieArchetypeMobilityAid {
     /** Room between the wheel and the leg over it, where the fork passes. */
     gap: number;
 
+    /** The diameter of the fork's rods and of the axle, which pass through that room. */
+    fork: number;
+
     /** How far the axle trails behind the fork's pin. */
     trail: number;
   }

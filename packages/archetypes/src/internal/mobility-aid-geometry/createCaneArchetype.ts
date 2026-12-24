@@ -2,8 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
 import { touching } from "../contact-surfaces/touching";
+import { CANE_COLORS } from "./CANE_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 /**
  * An offset walking cane with a handle over its shaft and a downward floor tip,
@@ -16,6 +16,7 @@ export function createCaneArchetype(
   AutoMovieArchetypeCane.Affordance,
   AutoMovieArchetypeCane.Dimension
 > {
+  const colors = { ...CANE_COLORS, ...params.colors };
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -43,7 +44,7 @@ export function createCaneArchetype(
           from: { part: null },
           to: { part: null, offset: { y: shaft } },
         },
-        color: mobilityAidConstructionMetal,
+        color: colors.shaft,
       },
       {
         id: "handle",
@@ -61,7 +62,7 @@ export function createCaneArchetype(
             offset: { z: { operator: "-", left: handleLength, right: radius } },
           },
         },
-        color: "#2c2f33",
+        color: colors.handle,
       },
     ],
     sites: touching([

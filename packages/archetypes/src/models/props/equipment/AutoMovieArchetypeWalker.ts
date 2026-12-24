@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
+import { ROLLATOR_COLORS as ROLLATOR_PAINT } from "../../../internal/mobility-aid-geometry/ROLLATOR_COLORS";
 import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
+import { WALKER_FRAME_COLORS } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_COLORS";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
@@ -136,7 +138,9 @@ export namespace AutoMovieArchetypeWalker {
   export interface IFrameParams {
     location?: IAutoMovieCompilerLocation;
     id?: string;
-    variant: "standard";
+
+    /** The frame, which is also what an absent one means. */
+    variant?: "standard";
     depth: number;
 
     /** The tubes' diameter. */
@@ -145,6 +149,9 @@ export namespace AutoMovieArchetypeWalker {
 
     /** How it is made; what is absent is as in {@link FRAME_BUILD}. */
     build?: Partial<IFrameBuild>;
+
+    /** What differs from {@link FRAME_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<FrameColored, string>>>;
   }
 
   /** A published model at one handle height. */
@@ -182,6 +189,31 @@ export namespace AutoMovieArchetypeWalker {
   /** The frame's authored build. */
   export const FRAME_BUILD: Readonly<IFrameBuild> = WALKER_FRAME_BUILD;
 
+  /** What has a color of its own on the frame: its tubes, its grips and its wheels. */
+  export type FrameColored = "frame" | "grips" | "wheels";
+
+  /** The authored colors of a frame whose author states none. */
+  export const FRAME_COLORS: Readonly<Record<FrameColored, string>> =
+    WALKER_FRAME_COLORS;
+
+  /**
+   * What has a color of its own on the rollator: the `frame` with its forks and
+   * axles, the `crowns` of the front forks, the `grips`, the brake `levers`, the
+   * `seat`, and the `tyres` and `rims` of the wheels.
+   */
+  export type RollatorColored =
+    | "frame"
+    | "crowns"
+    | "grips"
+    | "levers"
+    | "seat"
+    | "tyres"
+    | "rims";
+
+  /** The authored colors of a rollator whose author states none. */
+  export const ROLLATOR_COLORS: Readonly<Record<RollatorColored, string>> =
+    ROLLATOR_PAINT;
+
   /** The rollator's settings; every dimension is authored. */
   export interface IRollatorParams extends Record<RollatorDimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -190,6 +222,9 @@ export namespace AutoMovieArchetypeWalker {
 
     /** How it is made; what is absent is as in {@link ROLLATOR_BUILD}. */
     build?: Partial<IRollatorBuild>;
+
+    /** What differs from {@link ROLLATOR_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<RollatorColored, string>>>;
   }
 
   /** How a rollator is made. */
@@ -200,11 +235,26 @@ export namespace AutoMovieArchetypeWalker {
     /** Diameter of the thin rods, of the tubes': levers, axles and forks. */
     rod: number;
 
+    /** Diameter of the crown on a front fork's pin, of the tubes'. */
+    crown: number;
+
+    /** From a wheel's inner face in to the middle of the frame's tubes, in tube diameters. */
+    inset: number;
+
     /** The brake levers. */
     lever: ILever;
 
     /** Diameter of a wheel's rim, of the wheel's; its tyre stands round it. */
     rim: number;
+
+    /** Width of that rim, of the wheel's. */
+    rimWidth: number;
+
+    /** How far an axle reaches into its wheel, of the wheel's width. */
+    axle: number;
+
+    /** Bevel of the seat, in tube diameters. */
+    seatBevel: number;
 
     /** How far a front axle trails behind its fork's pin, of the wheel's diameter. */
     trail: number;

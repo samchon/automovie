@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SEAT_COLORS } from "../../internal/seat-geometry/SEAT_COLORS";
 import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
@@ -275,6 +276,19 @@ export namespace AutoMovieArchetypeSeat {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SEAT_UNITS;
 
+  /**
+   * What has a color of its own:
+   *
+   * - `wood`: the legs and feet, and a pan and a back without cloth.
+   * - `cloth`: a covered pan and back, the side panels and a plinth.
+   * - `metal`: a column with its base and casters, posts with their armrests, a
+   *   reclining back's pin and a footrest.
+   */
+  export type Colored = "wood" | "cloth" | "metal";
+
+  /** The authored colors of a seat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SEAT_COLORS;
+
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = (ISingleParams | ISharedSeatParams | IFormedParams) & { readonly location?: IAutoMovieCompilerLocation };
 
@@ -343,6 +357,9 @@ export namespace AutoMovieArchetypeSeat {
 
     /** The model's id, unique in a scene; `seat` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * A breakaway seat's scene-specific fracture calibration, in joules: a hit

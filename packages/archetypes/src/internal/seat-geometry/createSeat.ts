@@ -1,11 +1,21 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { addSeatArticulations } from "./addSeatArticulations";
 import { addSeatLifts } from "./addSeatLifts";
 import { declareSeat } from "./declareSeat";
 import { drawSeat } from "./drawSeat";
 import { SEAT_FORMS } from "./SEAT_FORMS";
+
+/** The sites that a seat may have on both of its sides. */
+const PAIRS = [
+  ["leftArm", "rightArm"],
+  ["leftFootrest", "rightFootrest"],
+  ["leftCornerSeat", "rightCornerSeat"],
+  ["frontLeftLift", "frontRightLift"],
+  ["rearLeftLift", "rearRightLift"],
+] as const;
 
 /** A chair, stool, bench or sofa with its measured contacts. */
 export function createSeat(
@@ -17,7 +27,7 @@ export function createSeat(
 > {
   const form = params.form ?? SEAT_FORMS[params.kind];
   const places: number = form.shared ? (params.places ?? 1) : 1;
-  return addSeatLifts(
+  const seat = addSeatLifts(
     addSeatArticulations(
       declareSeat(drawSeat(params, form, places, seed), params, form, places),
       form,
@@ -25,4 +35,10 @@ export function createSeat(
     form,
     params.footHeight !== undefined,
   );
+  const pairs = PAIRS.filter(([left]) =>
+    seat.sites?.some(({ id }) => id === left),
+  );
+  return pairs.length === 0
+    ? seat
+    : { ...seat, rig: { symmetries: sidesAlike(pairs) } };
 }

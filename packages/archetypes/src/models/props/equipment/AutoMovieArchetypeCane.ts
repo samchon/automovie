@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CANE_COLORS } from "../../../internal/mobility-aid-geometry/CANE_COLORS";
 import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
@@ -45,6 +46,12 @@ export namespace AutoMovieArchetypeCane {
    */
   export type Affordance = "grip" | "tip";
 
+  /** What has a color of its own: the `shaft` and the `handle`. */
+  export type Colored = "shaft" | "handle";
+
+  /** The authored colors of a cane whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CANE_COLORS;
+
   /** One maker's cane, or an author's own by `sizes`. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
@@ -55,6 +62,9 @@ export namespace AutoMovieArchetypeCane {
     handleLength: number;
     handleDiameter: number;
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The published cane, of its maker's shaft, at one height. */

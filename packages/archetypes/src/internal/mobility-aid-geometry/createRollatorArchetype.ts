@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -12,13 +13,10 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { ROLLATOR_BUILD } from "./ROLLATOR_BUILD";
+import { ROLLATOR_COLORS } from "./ROLLATOR_COLORS";
 import { ROLLATOR_UNITS } from "./ROLLATOR_UNITS";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 type Dimension = AutoMovieArchetypeWalker.RollatorDimension;
-
-const RUBBER = "#27272a";
-const GRIP = "#2c2f33";
 
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
@@ -56,11 +54,10 @@ export function createRollatorArchetype(
   AutoMovieArchetypeWalker.RollatorAffordance,
   Dimension
 > {
-  const { grip: gripWidth, rod, lever, rim, trail } = {
-    ...ROLLATOR_BUILD,
-    ...params.build,
-  };
-  const { build: _build, ...sizes } = params;
+  const { build, colors: stated, ...sizes } = params;
+  const made = { ...ROLLATOR_BUILD, ...build };
+  const { grip: gripWidth, rod, lever, rim, trail } = made;
+  const colors = { ...ROLLATOR_COLORS, ...stated };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const diameter = quantity<Dimension>("diameter");
@@ -74,7 +71,7 @@ export function createRollatorArchetype(
   const wheelRadius = scaled(0.5, wheelDiameter);
   // The wheels' inner faces, and the frame tubes a little inside them.
   const wheelX = difference(scaled(0.5, width), wheelWidth);
-  const x = difference(wheelX, scaled(0.6, diameter));
+  const x = difference(wheelX, scaled(made.inset, diameter));
   const frontZ = difference(scaled(0.5, depth), wheelRadius);
   const backZ = scaled(-1, frontZ);
   // A front fork's pin, upright over the middle of its wheel's width.
@@ -132,7 +129,7 @@ export function createRollatorArchetype(
         reason: "The seat fits between the axles.",
       },
       {
-        terms: { width: 1, wheelWidth: -2, diameter: -2.2 },
+        terms: { width: 1, wheelWidth: -2, diameter: -(2 * made.inset + 1) },
         minimum: 0,
         reason: "The two side frames do not meet.",
       },
@@ -141,7 +138,7 @@ export function createRollatorArchetype(
     parts: [
       ...SIDES.flatMap(({ side, grip, sign }) => {
         const at = scaled(sign, x);
-        const metal = mobilityAidConstructionMetal;
+        const metal = colors.frame;
         return [
           rodPart<Dimension>(
             `post${side}`,
@@ -159,7 +156,7 @@ export function createRollatorArchetype(
             metal,
             false,
           ),
-          roundPart<Dimension>(`crown${side}`, scaled(0.6, diameter), diameter, "#8a8f96"),
+          roundPart<Dimension>(`crown${side}`, scaled(made.crown / 2, diameter), diameter, colors.crowns),
           rodPart<Dimension>(
             `yoke${side}`,
             thin,
@@ -192,7 +189,7 @@ export function createRollatorArchetype(
             metal,
             false,
           ),
-          roundPart<Dimension>(grip, gripRadius, gripLength, GRIP, radius),
+          roundPart<Dimension>(grip, gripRadius, gripLength, colors.grips, radius),
           rodPart<Dimension>(
             `bracket${side}`,
             thin,
@@ -213,7 +210,7 @@ export function createRollatorArchetype(
                 scaled(lever.reach, gripLength),
               ),
             },
-            "#c4432f",
+            colors.levers,
             false,
           ),
         ];
@@ -229,31 +226,31 @@ export function createRollatorArchetype(
           radius,
           { x: scaled(-1, x), y: seatHeight, z },
           { x, y: seatHeight, z },
-          mobilityAidConstructionMetal,
+          colors.frame,
           false,
         ),
       ),
       bevelledBlock<Dimension>(
         "seat",
         { x: seatWidth, y: radius, z: seatDepth },
-        scaled(0.1, diameter),
-        "#26282c",
+        scaled(made.seatBevel, diameter),
+        colors.seat,
       ),
       ...wheels.flatMap(({ id, sign, z }) => [
-        roundPart<Dimension>(id, wheelRadius, wheelWidth, RUBBER, scaled(rim, wheelRadius)),
+        roundPart<Dimension>(id, wheelRadius, wheelWidth, colors.tyres, scaled(rim, wheelRadius)),
         roundPart<Dimension>(
           `${id}Rim`,
           scaled(rim, wheelRadius),
-          scaled(0.5, wheelWidth),
-          "#b9bcc2",
+          scaled(made.rimWidth, wheelWidth),
+          colors.rims,
           thin,
         ),
         rodPart<Dimension>(
           `${id}Axle`,
           thin,
           { x: scaled(sign, x), y: wheelRadius, z },
-          { x: scaled(sign, sum(wheelX, scaled(0.8, wheelWidth))), y: wheelRadius, z },
-          mobilityAidConstructionMetal,
+          { x: scaled(sign, sum(wheelX, scaled(made.axle, wheelWidth))), y: wheelRadius, z },
+          colors.frame,
           false,
         ),
       ]),
@@ -289,7 +286,7 @@ export function createRollatorArchetype(
         placeAt<Dimension>(
           `${id}Rim`,
           {
-            x: scaled(sign, sum(wheelX, scaled(0.25, wheelWidth))),
+            x: scaled(sign, sum(wheelX, scaled((1 - made.rimWidth) / 2, wheelWidth))),
             y: wheelRadius,
             z,
           },
@@ -403,6 +400,18 @@ export function createRollatorArchetype(
         ],
         at: "engaged" as const,
       })),
+      // Both forks turn about an upright pin, so one goes left as the other goes right.
+      symmetries: sidesAlike(
+        [
+          ["leftGrip", "rightGrip"],
+          ["leftBrakeLever", "rightBrakeLever"],
+          ["frontLeftSwivel", "frontRightSwivel"],
+          ["frontLeftWheelSpin", "frontRightWheelSpin"],
+          ["rearLeftWheelSpin", "rearRightWheelSpin"],
+        ],
+        "x",
+        [{ of: "frontLeftSwivel" }, { of: "frontRightSwivel" }],
+      ),
     },
     physics: {
       mass: quantity<Dimension>("mass"),

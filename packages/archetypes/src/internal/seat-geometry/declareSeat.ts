@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SEAT_COLORS } from "./SEAT_COLORS";
 import { declareOfficeBase } from "./declareOfficeBase";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -21,10 +22,6 @@ type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Site = Node<IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>>;
-
-const WOOD: string = "#a9825a";
-const CLOTH: string = "#6f7f93";
-const METAL: string = "#5b5f66";
 
 /**
  * Each leg, the signs of its corner across and along the seat, and its bearing
@@ -60,6 +57,7 @@ export function declareSeat(
   const slab = quantity<Dimension>("slab");
   const panel = quantity<Dimension>("panel");
   const arm = quantity<Dimension>("armHeight");
+  const colors = { ...SEAT_COLORS, ...params.colors };
   const { base, footrest, upholstered: soft } = form;
   const round: boolean = form.pan === "round";
   const backed: boolean = form.back !== "none";
@@ -92,11 +90,11 @@ export function declareSeat(
     round
       ? { turn: { y: bearing }, reach: { z: x } }
       : { offset: corner(sx, sz) };
-  const cloth = { color: CLOTH } as const;
-  const wood = { color: WOOD, surface: "wood" } as const;
+  const cloth = { color: colors.cloth } as const;
+  const wood = { color: colors.wood, surface: "wood" } as const;
   const steel = {
     hollow: quantity<Dimension>("tube"),
-    color: METAL,
+    color: colors.metal,
     surface: "steel",
     density: MATERIAL_DENSITIES.steel,
   } as const;
@@ -123,7 +121,7 @@ export function declareSeat(
           : { type: "box", width, height: slab, depth },
         ...board,
       },
-      ...(base === "column" ? declareOfficeBase(METAL) : []),
+      ...(base === "column" ? declareOfficeBase(colors.metal) : []),
       ...(base === "plinth"
         ? [
             {
@@ -235,7 +233,7 @@ export function declareSeat(
           },
           ...(posts
             ? {
-                color: METAL,
+                color: colors.metal,
                 surface: "plastic",
                 density: MATERIAL_DENSITIES.polypropylene,
               }

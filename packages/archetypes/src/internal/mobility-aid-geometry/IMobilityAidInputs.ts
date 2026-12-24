@@ -14,4 +14,5 @@ export interface IMobilityAidInputs
   readonly sizes?: "published" | "specimen";
   readonly model?: AutoMovieArchetypeMobilityAid.Model;
   readonly build?: object;
+  readonly colors?: object;
 }

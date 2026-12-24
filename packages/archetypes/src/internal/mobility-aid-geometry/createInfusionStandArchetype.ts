@@ -8,12 +8,10 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { INFUSION_STAND } from "./INFUSION_STAND";
+import { INFUSION_STAND_COLORS } from "./INFUSION_STAND_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 type Dimension = AutoMovieArchetypeInfusionStand.Dimension;
-
-const RUBBER = "#2c2f33";
 
 /** What turns with a castor's fork, one of each under every leg. */
 const FORK = ["castorYoke", "castorArm", "castorPin"] as const;
@@ -34,12 +32,13 @@ export function createInfusionStandArchetype(
   Dimension
 > {
   const stand = { ...INFUSION_STAND, ...params.build };
+  const colors = { ...INFUSION_STAND_COLORS, ...params.colors };
   const { castor, leg, outer, inner, wheel, hook, hooks, legs } = stand;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
   // The legs run over the castors.
   const hub = castor + wheel.gap + leg / 2;
-  const wire = 0.4 * wheel.gap;
+  const wire = wheel.fork / 2;
   const arm = wheel.width / 2 + wheel.gap / 2;
   // Out to the castors' axles, whose outer sides span the base's width.
   const axle = scaled<Dimension>(0.5, difference(quantity("width"), castor));
@@ -49,7 +48,7 @@ export function createInfusionStandArchetype(
     Array.from({ length: count }, (_, index) =>
       ids.map((id) => `${id}-${index}`),
     ).flat();
-  const metal = { color: mobilityAidConstructionMetal } as const;
+  const metal = { color: colors.metal } as const;
   return {
     type: "model",
     id: params.id ?? "mobilityAid",
@@ -88,7 +87,7 @@ export function createInfusionStandArchetype(
         },
         ...metal,
       },
-      roundPart<Dimension>("castor", castor / 2, wheel.width, RUBBER, wire),
+      roundPart<Dimension>("castor", castor / 2, wheel.width, colors.castors, wire),
       {
         id: "castorYoke",
         shape: {
@@ -128,14 +127,14 @@ export function createInfusionStandArchetype(
         "outerTube",
         scaled(0.5, diameter),
         outer,
-        mobilityAidConstructionMetal,
+        colors.metal,
         inner / 2,
       ),
       roundPart<Dimension>(
         "innerTube",
         inner / 2,
         stand.lowest - hub,
-        mobilityAidConstructionMetal,
+        colors.metal,
       ),
       {
         id: "hookArm",

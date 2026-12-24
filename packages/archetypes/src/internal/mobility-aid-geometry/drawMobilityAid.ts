@@ -32,6 +32,7 @@ export function drawMobilityAid(
     kind: _kind,
     variant: _variant,
     build: _build,
+    colors: _colors,
     sizes,
     model,
     ...fixed

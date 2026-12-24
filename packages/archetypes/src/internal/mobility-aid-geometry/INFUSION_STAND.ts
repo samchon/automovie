@@ -19,6 +19,6 @@ export const INFUSION_STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
   highest: 2.26,
   base: 8.9,
   hooks: 4,
-  wheel: { width: 0.024, gap: 0.01, trail: 0.02 },
+  wheel: { width: 0.024, gap: 0.01, fork: 0.008, trail: 0.02 },
   hook: { reach: 0.07, drop: 0.03, wire: 0.006 },
 };

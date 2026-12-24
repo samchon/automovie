@@ -12,13 +12,11 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { HIGH_CHAIR_COLORS } from "./HIGH_CHAIR_COLORS";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const WOOD: string = "#d9c7a7";
-const SHELL: string = "#f2f2f2";
 
 const LEGS = [
   ["leg-1", 1, "max", 1, "max"],
@@ -41,6 +39,7 @@ export function declareHighChair(
   params: AutoMovieArchetypeHighChair.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHighChair.Affordance, Dimension> {
+  const colors = { ...HIGH_CHAIR_COLORS, ...params.colors };
   const seatHeight = quantity<Dimension>("seatHeight");
   const seatWidth = quantity<Dimension>("seatWidth");
   const seatDepth = quantity<Dimension>("seatDepth");
@@ -53,10 +52,11 @@ export function declareHighChair(
     width: Value,
     height: Value,
     depth: Value,
+    color: string = colors.shell,
   ): Node<IAutoMovieModelElement> => ({
     id,
     shape: { type: "box", width, height, depth },
-    color: SHELL,
+    color,
   });
   const tray: boolean = params.tray === true;
   return {
@@ -87,7 +87,7 @@ export function declareHighChair(
             },
             round: true,
           },
-          color: WOOD,
+          color: colors.legs,
         }),
       ),
       board("seat", seatWidth, shell, seatDepth),
@@ -112,6 +112,7 @@ export function declareHighChair(
               quantity<Dimension>("trayWidth"),
               quantity<Dimension>("trayThickness"),
               quantity<Dimension>("trayDepth"),
+              colors.tray,
             ),
           ]
         : []),

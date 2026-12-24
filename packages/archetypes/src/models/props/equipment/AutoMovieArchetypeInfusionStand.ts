@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { INFUSION_STAND_COLORS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_COLORS";
 import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
@@ -64,6 +65,15 @@ export namespace AutoMovieArchetypeInfusionStand {
     | `castorRoll${number}`
     | "tip";
 
+  /**
+   * What has a color of its own: the `metal` of legs, forks, tubes and hooks, and
+   * the `castors`.
+   */
+  export type Colored = "metal" | "castors";
+
+  /** The authored colors of a stand whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = INFUSION_STAND_COLORS;
+
   /** One maker's stand, or an author's own by `sizes`. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
@@ -74,6 +84,9 @@ export namespace AutoMovieArchetypeInfusionStand {
     sizes?: "published";
     height?: number;
     build?: never;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A stand of the author's sizes. */
@@ -94,5 +107,8 @@ export namespace AutoMovieArchetypeInfusionStand {
 
     /** How it is made; what is absent is as in the published stand. */
     build?: Partial<AutoMovieArchetypeMobilityAid.IStand>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }
