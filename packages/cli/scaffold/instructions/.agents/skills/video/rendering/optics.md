@@ -4,7 +4,7 @@
 
 <!-- @reference `IAutoMovieFilmOptics` and `AutoMovieToneMapping` in `@automovie/interface` own the response inputs and limits. -->
 
-Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading and a scene medium require optics. Add glare and ASC CDL grade when the look requires them. Fit the glare's kernels to the lens's measured point-spread function, or adopt `AutoMovieGeometryFilmGlareKernels` from `@automovie/geometry` as a starting look. Inspect beauty for effects the metering leaves out, such as sky images or occlusion.
+Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading and a scene medium require optics. Add glare and ASC CDL grade when the look requires them. Fit the glare's kernels to the lens's measured point-spread function, or adopt `AutoMovieGeometryFilmGlareKernels` from `@automovie/geometry` as a starting look. The metering leaves out effects such as sky images and occlusion, so judge exposure in beauty.
 
 ## Focus and motion blur
 
@@ -14,6 +14,4 @@ For depth of field, set `fNumber` and `focus` on the frame action, and grade `fo
 
 Set `shutter` for motion blur and `samples` for shutter or lens blur. Check consecutive beauty frames for focus and blur around fast moves and cuts.
 
-### Pan speed
-
-Measure a fast pan in frame widths per second. Adjust [RED's starting point](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps and 180° to the shot's cadence and shutter. If judder obscures the shot in continuous playback, adjust the path, edit or shutter.
+Judge a fast pan by [RED's starting point](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps and 180°, adjusted to the shot's cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.

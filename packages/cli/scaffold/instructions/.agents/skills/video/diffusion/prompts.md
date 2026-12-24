@@ -6,24 +6,21 @@ Use the endpoint's field names, reference IDs and numbering. If it reads roles f
 
 ## Shared description
 
-Describe recurring appearance and the film's look from adopted records, and save the description with the [generation requests](../../production/media-records.md#files). Reuse its details until the story changes a costume, prop or place.
+Describe recurring appearance and the film's look once from adopted records, and save the description with the [generation requests](../../production/media-records.md#files). Reuse its words until the story changes a costume, prop or place.
 
 ## Request paragraph
 
-Open with the view and recognizable subject. Give action, reaction and result in order. Specify decisive contacts, handoffs, gaze changes and occlusions, how the camera moves relative to subjects and where it ends.
+Give the action, reaction and result in order, with the decisive contacts, handoffs, gaze changes and occlusions, where the camera ends, and the light where a cue depends on it. Name similar subjects by their [scene identities](../../story/screenplay.md#scene-elements) and visible distinctions when they cross or exchange objects. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
 
-Use [scene identities](../../story/screenplay.md#scene-elements) and visible distinctions when similar subjects cross or exchange objects. Specify missing light and appearance, including source and direction for revealing shadows. Show atmosphere through effects such as reflections on a wet sill. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
+- For an edit, name the change and what must persist: a glazed blue cup, while the hand keeps its contact with the handle until the cup rests on the sill.
+- Between still frames, describe the motion, the camera and the end state: the cup settles on the sill before the fingers open, and the camera holds both in frame.
 
-For edits, name the change and the details that must persist. For example, request a glazed blue cup and preserve the hand's contact with the handle until the cup rests on the sill.
-
-For still frames, describe the motion between poses, the camera throughout and the required end state. For example, the cup settles on the sill before the fingers open. The camera holds both in frame.
-
-Use supported fields for exclusions, duration, raster and seed. If the endpoint rewrites prompts, inspect the effective text when available and protect fixed dialogue and reference bindings.
+If the endpoint rewrites prompts, inspect the effective text where it is available, and protect fixed dialogue and reference bindings.
 
 ## Sound
 
-For commissioned native sound, use the endpoint's audio mode and dialogue notation. Name the speaker, exact line and accompanying action. Time effects to their causes and specify background sound that carries a reveal or transition. Leave a score that the edit adds out of the request, but keep music the scene presents as an event.
+For commissioned native sound, use the endpoint's audio mode and dialogue notation, with the speaker, the exact line and the accompanying action. Time effects to their causes. Leave a score that the edit adds out of the request, but keep music the scene presents as an event.
 
 ## Pre-submission check
 
-Inspect submitted frames around every required change and transition. Match subjects, action, camera, reference roles, prompt and timing to the recorded cues.
+Look at the submitted frames around every required change and transition. Match subjects, action, camera, reference roles, prompt and timing to the recorded cues.
