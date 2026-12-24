@@ -25,6 +25,7 @@ export function withoutParts(source: IModelSource, tree: IModelTree, parts: Read
     ...source,
     masses: rest(source.masses),
     moments: rest(source.moments),
+    unweighed: source.unweighed.filter(stays),
     solids: rest(source.solids),
     fixedParts: source.fixedParts.filter(stays),
     joints: source.joints.map((joint) => ({ ...joint, parts: joint.parts.filter(stays) })),

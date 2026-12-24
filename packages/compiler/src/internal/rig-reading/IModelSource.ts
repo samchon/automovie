@@ -17,6 +17,7 @@ export interface IModelSource extends Pick<
   | "statedRig"
   | "masses"
   | "moments"
+  | "unweighed"
   | "fixedParts"
   | "features"
   | "lines"
