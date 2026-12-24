@@ -49,6 +49,31 @@ const sofa = (change: Change & { places?: number } = {}) =>
     ...change,
   });
 
+/** A chair no kind names: a dining chair whose sides are panels, on wood. */
+const wing = (change: Change = {}) =>
+  AutoMovieArchetypeSeat.create({
+    location,
+    form: {
+      ...AutoMovieArchetypeSeat.FORMS.dining,
+      name: "wing chair",
+      arms: "panels",
+    },
+    seatHeight: 0.44,
+    seatDepth: 0.45,
+    seatWidth: 0.5,
+    backHeight: 0.6,
+    armHeight: 0.24,
+    slab: 0.04,
+    leg: 0.04,
+    panel: 0.03,
+    arm: 0.04,
+    cornerGap: 0.005,
+    gripInset: 0.03,
+    gripOffset: 0.1,
+    mass: 9,
+    ...change,
+  });
+
 const highChair = (
   change: Partial<Omit<AutoMovieArchetypeHighChair.IParams, "location">> = {},
 ) => AutoMovieArchetypeHighChair.create({ location, mass: 3.25, ...change });
@@ -357,6 +382,47 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "seat-by-its-parts": {
+    create: () => wing(),
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("arm-"),
+      partReaches("arm-left", "y", "max", 0.68),
+      partReaches("arm-left", "x", "max", 0.29),
+      partReaches("back", "y", "max", 1.04),
+      ...placedAt("leftArm", { x: 0.27, y: 0.68, z: -0.0675 }),
+      MASS_PROMISE,
+    ],
+  },
+  "seat-by-its-parts-on-a-column": {
+    create: () =>
+      AutoMovieArchetypeSeat.create({
+        location,
+        form: {
+          ...AutoMovieArchetypeSeat.FORMS.office,
+          name: "drafting stool",
+          pan: "round",
+          back: "none",
+          arms: "none",
+        },
+        ...FURNITURE_INPUTS.seat.stool,
+        slab: 0.05,
+        base: 0.28,
+        hub: 0.08,
+        column: 0.06,
+        spoke: 0.04,
+        caster: 0.05,
+        casterWidth: 0.024,
+        tube: 0.002,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("caster-"),
+      partReaches("seat", "y", "max", 0.45),
+      partReaches("seat", "x", "max", 0.16),
+      MASS_PROMISE,
+    ],
+  },
   "seat-sofa-high-feet": {
     create: () => sofa({ places: 3, seatHeight: 0.46, footHeight: 0.15 }),
     promises: [
@@ -417,6 +483,12 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
     "seat-armchair-arms-past-the-front": [
       { armLength: 0.6 },
       "The arms end before the seat's front edge.",
+    ],
+  }),
+  ...faultyCases(wing, {
+    "seat-by-its-parts-with-a-footrest": [
+      { footrestDrop: 0.3 },
+      OTHER_KIND_REASON,
     ],
   }),
   ...faultyCases(bench, {

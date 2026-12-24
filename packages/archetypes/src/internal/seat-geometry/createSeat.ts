@@ -5,6 +5,7 @@ import { addSeatArticulations } from "./addSeatArticulations";
 import { addSeatLifts } from "./addSeatLifts";
 import { declareSeat } from "./declareSeat";
 import { drawSeat } from "./drawSeat";
+import { SEAT_FORMS } from "./SEAT_FORMS";
 
 /** A chair, stool, bench or sofa with its measured contacts. */
 export function createSeat(
@@ -14,18 +15,14 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   AutoMovieArchetypeSeat.Dimension
 > {
-  // Every other kind seats one.
-  const places: number =
-    params.kind === "bench" ||
-    params.kind === "backlessBench" ||
-    params.kind === "sofa"
-      ? params.places
-      : 1;
+  const form = params.form ?? SEAT_FORMS[params.kind];
+  const places: number = form.shared ? (params.places ?? 1) : 1;
   return addSeatLifts(
     addSeatArticulations(
-      declareSeat(drawSeat(params, places, seed), params, places),
-      params,
+      declareSeat(drawSeat(params, form, places, seed), params, form, places),
+      form,
     ),
-    params,
+    form,
+    params.footHeight !== undefined,
   );
 }

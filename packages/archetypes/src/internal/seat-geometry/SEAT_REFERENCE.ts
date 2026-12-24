@@ -100,7 +100,7 @@ export const SEAT_REFERENCE: Readonly<
   backlessBench: BENCH,
   sofa: {
     ...LEGGED,
-    ...LIFTED,
+    gripOffset: LIFTED.gripOffset,
     ...SOFT,
     seatHeight: 0.42,
     seatDepth: 0.55,

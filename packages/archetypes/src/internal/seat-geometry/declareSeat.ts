@@ -17,23 +17,10 @@ import { touching } from "../contact-surfaces/touching";
 import { declareOfficeBase } from "./declareOfficeBase";
 import { sitting } from "../contact-surfaces/sitting";
 
-type Kind = AutoMovieArchetypeSeat.Kind;
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Site = Node<IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>>;
-
-/** The readable name of each kind. */
-const NAMES: Readonly<Record<Kind, string>> = {
-  dining: "dining chair",
-  office: "office chair",
-  armchair: "armchair",
-  stool: "stool",
-  barStool: "bar stool",
-  bench: "bench",
-  backlessBench: "backless bench",
-  sofa: "sofa",
-};
 
 const WOOD: string = "#a9825a";
 const CLOTH: string = "#6f7f93";
@@ -50,7 +37,7 @@ const LEGS = [
   ["leg-back-right", -1, -1, -135],
 ] as const;
 
-/** The boards under a raised sofa's front and rear and their end of the plinth. */
+/** The boards under a raised plinth's front and rear and their end of the plinth. */
 const BOARDS = [
   ["board-front", "max"],
   ["board-rear", "min"],
@@ -62,34 +49,35 @@ const ARMS = [
   ["right", -1, "min", "max"],
 ] as const;
 
-/** The parts of one kind of seat, how they meet and where a body touches them. */
+/** The parts of one seat, how they meet and where a body touches them. */
 export function declareSeat(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSeat.IParams,
+  form: AutoMovieArchetypeSeat.IForm,
   places: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
-  const { kind } = params;
   const height = quantity<Dimension>("seatHeight");
   const slab = quantity<Dimension>("slab");
   const panel = quantity<Dimension>("panel");
   const arm = quantity<Dimension>("armHeight");
-  const round: boolean = kind === "stool" || kind === "barStool";
-  const soft: boolean = kind === "sofa" || kind === "armchair";
-  const office: boolean = kind === "office";
-  const backed: boolean = !round && kind !== "backlessBench";
+  const { base, footrest, upholstered: soft } = form;
+  const round: boolean = form.pan === "round";
+  const backed: boolean = form.back !== "none";
+  const reclining: boolean = form.back === "reclining";
+  const posts: boolean = form.arms === "posts";
   const width: Value = scaled(places, quantity<Dimension>("seatWidth"));
   const depth: Value = round ? width : quantity<Dimension>("seatDepth");
-  const arms = office || soft ? ARMS : [];
-  const legs = office || kind === "sofa" ? [] : LEGS;
-  // A sofa on feet: arms and edge boards hang a lip below the plinth.
-  const raised: boolean = kind === "sofa" && params.footHeight !== undefined;
+  const arms = form.arms === "none" ? [] : ARMS;
+  const legs = base === "legs" ? LEGS : [];
+  // A plinth on feet: arms and edge boards hang a lip below the plinth.
+  const raised: boolean = base === "plinth" && params.footHeight !== undefined;
   const foot: Value = raised ? quantity<Dimension>("footHeight") : 0;
   const underside: Value = raised ? sum(foot, quantity<Dimension>("lip")) : 0;
   const plinth: Value = difference(difference(height, slab), underside);
   /** How far the back reaches below the seat's top to what holds it. */
-  const held: Value = office
+  const held: Value = reclining
     ? scaled(0.5, slab)
-    : kind === "sofa"
+    : base === "plinth"
       ? sum(slab, plinth)
       : slab;
   const radius: Value = scaled(0.5, quantity<Dimension>("leg"));
@@ -112,18 +100,20 @@ export function declareSeat(
     surface: "steel",
     density: MATERIAL_DENSITIES.steel,
   } as const;
-  // Beside steel tubes the slab and the back are wooden boards.
+  // Beside steel tubes the slab, the back and the legs are wooden boards.
+  const wooden =
+    base === "column" || footrest
+      ? { density: MATERIAL_DENSITIES.birch }
+      : {};
   const board = {
     ...(soft ? cloth : wood),
-    ...(office || kind === "barStool"
-      ? { density: MATERIAL_DENSITIES.birch }
-      : {}),
+    ...wooden,
   };
   return {
     type: "model",
     id: params.id ?? "seat",
     location: params.location,
-    name: NAMES[kind],
+    name: form.name,
     draw,
     parts: [
       {
@@ -133,8 +123,8 @@ export function declareSeat(
           : { type: "box", width, height: slab, depth },
         ...board,
       },
-      ...(office ? declareOfficeBase(METAL) : []),
-      ...(kind === "sofa"
+      ...(base === "column" ? declareOfficeBase(METAL) : []),
+      ...(base === "plinth"
         ? [
             {
               id: "plinth",
@@ -178,10 +168,10 @@ export function declareSeat(
             to: { part: "seat", align: { y: "min" }, ...under(leg) },
           },
           ...wood,
-          ...(kind === "barStool" ? { density: MATERIAL_DENSITIES.birch } : {}),
+          ...wooden,
         }),
       ),
-      ...(kind === "barStool"
+      ...(footrest
         ? [
             {
               id: "footrest",
@@ -219,7 +209,7 @@ export function declareSeat(
             } as const,
           ]
         : []),
-      ...(office
+      ...(reclining
         ? [
             {
               // The pin the back turns on, along the middle of the slab's rear.
@@ -240,10 +230,10 @@ export function declareSeat(
           shape: {
             type: "box",
             width: quantity<Dimension>("arm"),
-            height: office ? panel : difference(sum(height, arm), foot),
+            height: posts ? panel : difference(sum(height, arm), foot),
             depth: quantity<Dimension>("armLength"),
           },
-          ...(office
+          ...(posts
             ? {
                 color: METAL,
                 surface: "plastic",
@@ -251,7 +241,7 @@ export function declareSeat(
               }
             : cloth),
         },
-        ...(office
+        ...(posts
           ? [
               {
                 id: `arm-post-${side}`,
@@ -279,7 +269,7 @@ export function declareSeat(
         parent: { part: null, offset: { y: height } },
         child: { part: "seat", align: { y: "max" } },
       },
-      ...(kind === "sofa"
+      ...(base === "plinth"
         ? [
             {
               parent: { part: "seat", align: { y: "min" } },
@@ -324,12 +314,12 @@ export function declareSeat(
         depth,
         width,
         ...(backed ? { back: quantity<Dimension>("backHeight") } : {}),
-        // A bar stool's sitter rests each foot on its own half of the footrest.
-        ...(kind === "barStool"
+        // The sitter rests each foot on its own half of the footrest.
+        ...(footrest
           ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
           : {}),
       }),
-      ...(kind === "barStool" ? FOOTRESTS : []),
+      ...(footrest ? FOOTRESTS : []),
       ...(backed ? declareBack(width) : []),
       ...arms.map(
         ([side]): Site => ({
@@ -339,7 +329,7 @@ export function declareSeat(
           depth: quantity<Dimension>("armLength"),
         }),
       ),
-      ...(kind === "bench" || kind === "backlessBench" || kind === "sofa"
+      ...(form.shared
         ? [
             {
               id: "lie",
@@ -367,7 +357,7 @@ export function declareSeat(
                 sites: [`${side}Arm`],
               }),
             ),
-            ...(kind === "barStool"
+            ...(footrest
               ? [
                   {
                     id: "footrest",
@@ -381,7 +371,7 @@ export function declareSeat(
     physics: {
       mass: scaled(places, quantity<Dimension>("mass")),
       material: "composite",
-      acoustic: soft ? "soft" : office ? "plastic" : "wood",
+      acoustic: soft ? "soft" : base === "column" ? "plastic" : "wood",
       ...(params.fractureEnergy === undefined
         ? {}
         : { outcome: { fracture: params.fractureEnergy } }),
@@ -389,7 +379,7 @@ export function declareSeat(
   };
 }
 
-/** The bar a bar stool's feet rest on and each foot's half of it. */
+/** The bar a sitter's feet rest on and each foot's half of it. */
 const FOOTRESTS = (
   [
     ["footrest", "min", "max"],

@@ -1,23 +1,18 @@
-import type {
-  IAutoMovieModelDraw,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";
-import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SEAT_REFERENCE } from "./SEAT_REFERENCE";
 import { SEAT_UNITS } from "./SEAT_UNITS";
 import { seatFits } from "./seatFits";
+import { seatSizes } from "./seatSizes";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
-type Kind = AutoMovieArchetypeSeat.Kind;
 
 /** The largest square turned to face out of the corner of arm and back. */
 const CORNER = {
@@ -29,21 +24,25 @@ const CORNER = {
   cornerSide: { type: "inscribed-side", diameter: "cornerSpan", ratio: 1 },
 } as const;
 
-/** The dimensions of the seat family and the kinds they belong to. */
+/** The dimensions of the seat family and the parts they belong to. */
 export function drawSeat(
   params: AutoMovieArchetypeSeat.IParams,
+  form: AutoMovieArchetypeSeat.IForm,
   places: number,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { kind } = params;
-  const option = (of: Kind): IAutoMovieModelOption<Dimension> => ({
-    limits: foreignLimits<Dimension>(
-      SEAT_UNITS,
-      sizesOf(kind),
-      sizesOf(of),
-      `A ${of} has it.`,
-    ),
-  });
+  const own = seatSizes(form);
+  const armed = form.arms !== "none";
+  const cornered = form.arms === "panels" && form.back !== "none";
+  /** The sizes that a law, a count or the author's own choice settles. */
+  const settled: readonly Dimension[] = [
+    "armLength",
+    "footHeight",
+    "places",
+    "recline",
+    "cornerSpan",
+    "cornerSide",
+  ];
   return withReference<Dimension>(
     {
       family: "seat",
@@ -52,27 +51,47 @@ export function drawSeat(
       fixed: params,
       laws: {
         // The arms leave the front of the seat free for the hands and thighs.
-        ...(isArmed(kind)
-          ? openLaws<Dimension>(params, {
-              armLength: scaled(0.7, { dimension: "seatDepth" }),
-            })
+        ...(armed && params.armLength === undefined
+          ? {
+              armLength: scaled<Dimension>(0.7, {
+                dimension: form.pan === "round" ? "seatWidth" : "seatDepth",
+              }),
+            }
           : {}),
-        ...(kind === "sofa" || kind === "armchair" ? CORNER : {}),
+        ...(cornered
+          ? {
+              ...CORNER,
+              ...(form.pan === "round"
+                ? {
+                    cornerSpan: {
+                      operator: "*",
+                      left: 1,
+                      right: { dimension: "seatWidth" },
+                    } as const,
+                  }
+                : {}),
+            }
+          : {}),
       },
       limits: {
         ...authoredLimits<Dimension>(SEAT_UNITS, {
+          ...Object.fromEntries(
+            own
+              .filter((size) => !settled.includes(size))
+              .map((size) => [size, `The seat has a ${size}.`]),
+          ),
           mass: "Weigh the empty seat and divide it by its places.",
-        }),
-        ...(isShared(kind)
-          ? { places: countLimit<Dimension>(1, "Each sitter has a place.") }
-          : {}),
-        ...statedLimits<Dimension>(params, SEAT_UNITS, {
-          ...(isArmed(kind) ? { armLength: "The arms have a length." } : {}),
-          ...(kind === "sofa"
-            ? { footHeight: "The sofa stands on its feet." }
+          ...(armed && params.armLength !== undefined
+            ? { armLength: "The arms have a length." }
+            : {}),
+          ...(form.base === "plinth" && params.footHeight !== undefined
+            ? { footHeight: "The plinth stands on its feet." }
             : {}),
         }),
-        ...(kind === "office"
+        ...(form.shared
+          ? { places: countLimit<Dimension>(1, "Each sitter has a place.") }
+          : {}),
+        ...(form.back === "reclining"
           ? {
               recline: angleLimit<Dimension>(
                 0,
@@ -82,37 +101,9 @@ export function drawSeat(
             }
           : {}),
       },
-      constraints: seatFits(kind, places, params.footHeight !== undefined),
-      choices: {
-        kind: {
-          value: kind,
-          options: {
-            dining: option("dining"),
-            office: option("office"),
-            armchair: option("armchair"),
-            stool: option("stool"),
-            barStool: option("barStool"),
-            bench: option("bench"),
-            backlessBench: option("backlessBench"),
-            sofa: option("sofa"),
-          },
-        },
-      },
+      constraints: seatFits(form, places, params.footHeight !== undefined),
+      choices: { parts: foreignSizes<Dimension>(SEAT_UNITS, own) },
     },
-    SEAT_REFERENCE[kind],
+    params.form === undefined ? SEAT_REFERENCE[params.kind] : {},
   );
 }
-
-const isShared = (kind: Kind): boolean =>
-  kind === "bench" || kind === "backlessBench" || kind === "sofa";
-
-const isArmed = (kind: Kind): boolean =>
-  kind === "office" || kind === "armchair" || kind === "sofa";
-
-const sizesOf = (kind: Kind): Dimension[] => [
-  "mass",
-  ...(Object.keys(SEAT_REFERENCE[kind]) as Dimension[]),
-  ...(isArmed(kind) ? (["armLength"] as const) : []),
-  ...(isShared(kind) ? (["places"] as const) : []),
-  ...(kind === "sofa" ? (["footHeight"] as const) : []),
-];

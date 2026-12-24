@@ -91,7 +91,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the top handle is 11.5 cm long",
-        read: { type: "extent", parts: ["handle"], along: "x" },
+        read: {
+          type: "distance",
+          from: { site: "handle-left" },
+          to: { site: "handle-right" },
+        },
         equals: 0.115,
         within: 1e-9,
       },

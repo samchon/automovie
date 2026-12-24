@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
@@ -28,8 +29,17 @@ export namespace AutoMovieArchetypeSeat {
    *   );
    *   const built = compiler.model.compile(chair);
    *
-   * @param params The kind and the mass of a place, the places of a bench or a
-   *   sofa and any other size.
+   * @example
+   *   // A dining chair with side panels has no name here, so its parts are stated.
+   *   const wing = AutoMovieArchetypeSeat.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeSeat.FORMS.dining, name: "wing chair", arms: "panels" },
+   *     ...AutoMovieArchetypeSeat.REFERENCE.armchair,
+   *     mass: 14,
+   *   });
+   *
+   * @param params The kind or the parts, the mass of a place, the places of a
+   *   shared seat and any other size.
    * @param seed Decides nothing here, since no size is drawn. An environment may
    *   supply it.
    * @returns The model declaration for compiler.model.
@@ -78,8 +88,60 @@ export namespace AutoMovieArchetypeSeat {
     sofa: true,
   });
 
+  /** The parts of each named kind, to state another seat from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = SEAT_FORMS;
+
   /**
-   * The affordance ids:
+   * The parts a seat has. Its sizes, limits, contacts and joints follow from
+   * them, whether or not the seat has a name among the kinds.
+   */
+  export type IForm = IPartsOnLegs | IPartsOnBase;
+
+  /** A seat on four legs. */
+  export interface IPartsOnLegs extends IParts {
+    /** Four legs, in the corners of a square pan or inside the rim of a round one. */
+    base: "legs";
+
+    /** Whether a bar for the feet joins the two front legs. */
+    footrest: boolean;
+  }
+
+  /** A seat on one body under the middle of its pan. */
+  export interface IPartsOnBase extends IParts {
+    /**
+     * `column`: a swivelling column on a five-star base with casters. `plinth`: a
+     * hollow box under the whole pan, flat on the floor or, with a
+     * `footHeight`, on four feet.
+     */
+    base: "column" | "plinth";
+
+    /** Never: the bar joins two legs. */
+    footrest: false;
+  }
+
+  interface IParts {
+    /** What the seat is called. */
+    name: string;
+
+    /** The pan's outline; a round one is as deep as it is wide. */
+    pan: "square" | "round";
+
+    /** Whether it has a back, and whether that leans on a pin. */
+    back: "none" | "fixed" | "reclining";
+
+    /** Armrests on posts over the pan, or side panels down to the lower edge. */
+    arms: "none" | "posts" | "panels";
+
+    /** Whether cloth covers the pan, the back and the panels. */
+    upholstered: boolean;
+
+    /** Whether several sit on it side by side, which also gives room to lie. */
+    shared: boolean;
+  }
+
+  /**
+   * The affordance ids. Which a seat has follows from its parts; the kinds named
+   * here are those that have the part:
    *
    * - `seat`: where a person sits; every kind.
    * - `back`: the backrest's front face, leaned on; kinds with a back (every
@@ -214,12 +276,15 @@ export namespace AutoMovieArchetypeSeat {
     SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
-  export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location?: IAutoMovieCompilerLocation };
+  export type IParams = (ISingleParams | ISharedSeatParams | IFormedParams) & { readonly location?: IAutoMovieCompilerLocation };
 
   /** A seat for one. */
   export interface ISingleParams extends ISharedParams {
     /** Any one-place furniture kind: every kind but a bench or sofa. */
     kind: Exclude<Kind, "bench" | "backlessBench" | "sofa">;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /** Never present: only a bench or a sofa seats several. */
     places?: never;
@@ -230,6 +295,9 @@ export namespace AutoMovieArchetypeSeat {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /**
      * How many sit side by side.
      *
@@ -239,20 +307,37 @@ export namespace AutoMovieArchetypeSeat {
     places: number;
   }
 
+  /**
+   * A seat by its own parts. It has no reference sizes, so each size its parts
+   * need is stated, or taken from {@link REFERENCE} by its author.
+   */
+  export interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the seat has. */
+    form: IForm;
+
+    /**
+     * How many sit side by side on a shared seat.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    places?: number;
+  }
+
   /** The sizes each kind has until its author states others. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = SEAT_REFERENCE;
 
   /**
-   * The parameters every seat shares: its kind and id, and an
-   * override for any of its dimensions, in that dimension's unit. A size only
-   * another kind has is reported, and each one left out is its reference.
+   * The parameters every seat shares: its id, and an override for any of its
+   * dimensions, in that dimension's unit. A size of a part the seat does not
+   * have is reported, and each one a named kind leaves out is its reference.
    */
   interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
-    /** Which seat, which sets its contacts and sizes. */
-    kind: Kind;
-
     /** The empty seat's mass for each of its places, kilograms. */
     mass: number;
 
