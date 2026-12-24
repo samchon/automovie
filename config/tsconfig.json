@@ -18,9 +18,7 @@
   },
   "include": ["src"],
   "exclude": [
-    "../packages/archetypes/src/executable/**",
-    "../packages/human/src/executable/**",
-    "../packages/motions/src/executable/**",
+    "../packages/*/src/executable/**",
     "../packages/*/src/**/*.test.ts",
     "../packages/*/src/**/*.test.tsx",
     "../packages/*/src/**/*.test.mts",

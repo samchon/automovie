@@ -9,7 +9,7 @@ import { setImmediate as scheduleImmediate } from "node:timers";
 import { setImmediate } from "node:timers/promises";
 import { test } from "vitest";
 
-import { run } from "../../executable/run";
+import { run } from "../../commandLine/run";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
 import { runExportCommand } from "./runExportCommand";
 

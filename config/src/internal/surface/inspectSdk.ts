@@ -66,6 +66,12 @@ export function inspectSdk(
       for (const member of checker.getExportsOfModule(target)) visit(member);
   }
 
+  /** Whether a declaration stands in a published entry that is no index. */
+  function isProgram(relative: string): boolean {
+    return entries.includes(relative) &&
+      !/^index\.(?:d\.)?[cm]?tsx?$/u.test(path.posix.basename(relative));
+  }
+
   for (const entry of new Set([root, ...entries])) {
     if (declarations && !shipped("lib/" + entry))
       result.errors.push(`Excluded declaration entry ${entry}`);
@@ -142,6 +148,15 @@ export function inspectSdk(
       }
       if (exported.has(target.id)) continue;
       exported.add(target.id);
+      // A program is published by its own path, so what it declares itself needs
+      // no way through the root. What it passes on from another file does.
+      const module: string | undefined = symbol.declarations[0]?.path;
+      if (
+        module !== undefined &&
+        isProgram(sdkRelativePath(directory, module)) &&
+        target.declarations.every(({ path: file }): boolean => file === module)
+      )
+        continue;
       if (!reachable.has(target.id)) {
         const source: string = target.declarations[0]?.resolve()?.getSourceFile().fileName
           ?? symbol.declarations[0]!.path;

@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { run } from "../../executable/run";
+import { run } from "../../commandLine/run";
 import { exportRequest, exportSource } from "../test/export";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
 import { runExportCommand } from "./runExportCommand";
@@ -195,11 +195,59 @@ describe("export through the production executable", (): void => {
       assert.equal((await runExportCommand(root, [...args, "--out", "fit", "--maximum-bytes", String(exact)])).exitCode, 0);
       for (const refused of [
         [...args, "--out", "short", "--maximum-bytes", String(exact - 1)],
-        [...args, "--out", "short", "--format", "glb"],
         ["--module", "both.mjs", "--preview"],
       ])
         assert.equal((await runExportCommand(root, refused)).exitCode, 1);
+      const foreign: IExportCommandOutput = await runExportCommand(root, [...args, "--out", "short", "--format", "glb"]);
+      assert.equal(foreign.exitCode, 1);
+      assert.match(JSON.parse(foreign.line).errors[0].reason, /"glb".*: otio \(\.otio\)\./u);
       assert.deepEqual((await fs.readdir(root)).sort(), ["both.mjs", "cut", "cut.mjs", "fit", "lost.mjs"]);
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
+  test("writes a format of the production's own beside the common ones", async (): Promise<void> => {
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-writer-"));
+    try {
+      await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
+      await fs.writeFile(path.join(root, "own.mjs"), [
+        'export { exportSource } from "./exportSource";',
+        'export { exportRequest } from "./exportRequest";',
+        'export const exportWriter = { format: "points", suffixes: [".json"], admit(module, options) {',
+        '  const generation = module.exportSource.acquire(module.exportRequest);',
+        '  const bytes = new TextEncoder().encode(JSON.stringify(generation.models.map((model) => model.id)));',
+        '  const plan = {',
+        '    report: { strict: options.strict }, bytes: bytes.length, dispose() {},',
+        '    write: () => ({ success: true, value: { files: [{ name: "points.json", mimeType: "application/json", bytes }] } }),',
+        '  };',
+        '  return { success: true, value: { prepare: async () => ({ success: true, value: plan }), dispose: generation.release } };',
+        '} };',
+      ].join("\n"));
+      const args: string[] = ["--module", "own.mjs", "--out"];
+      for (const [out, format] of [["chosen", []], ["named", ["--format", "points"]]] as const) {
+        const output: IExportCommandOutput = await runExportCommand(root, [...args, out, "--strict", "--report", "audit.json", ...format]);
+        assert.equal(output.exitCode, 0, output.line);
+        assert.deepEqual(JSON.parse(output.line), { strict: true });
+        assert.deepEqual((await fs.readdir(path.join(root, out))).sort(), ["audit.json", "points.json"]);
+        assert.equal(await fs.readFile(path.join(root, out, "points.json"), "utf8"), '["box"]');
+      }
+      assert.equal((await runExportCommand(root, [...args, "common", "--format", "glb"])).exitCode, 0);
+      assert.deepEqual(await fs.readdir(path.join(root, "common")), ["scene.glb"]);
+      // The seven bytes of ["box"] exceed a limit of six without any report beside them.
+      for (const [options, reason] of [
+        [["--report", "Points.JSON"], /named "Points\.JSON"/u],
+        [["--maximum-bytes", "6"], /exceed the delivery limit/u],
+        [["--format", "other"], /points.*glb.*gltf/u],
+      ] as const) {
+        const refused: IExportCommandOutput = await runExportCommand(root, [...args, "refused", ...options]);
+        assert.equal(refused.exitCode, 1);
+        assert.match(JSON.parse(refused.line).errors[0].reason, reason);
+        await assert.rejects(fs.stat(path.join(root, "refused")), { code: "ENOENT" });
+      }
+      const empty: IExportCommandOutput = await runExportCommand(root, ["--module", "exportRequest.ts", "--preview"]);
+      assert.equal(empty.exitCode, 1);
+      assert.match(JSON.parse(empty.line).errors[0].reason, /exportSource/u);
     } finally {
       await fs.rm(root, { recursive: true });
     }
