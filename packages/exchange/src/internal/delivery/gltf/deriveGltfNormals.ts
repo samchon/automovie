@@ -9,13 +9,14 @@ import { UNIT_NORMAL_MISS } from "./UNIT_NORMAL_MISS";
  * unsplit and split shading without coupling exchange to `three`.
  *
  * Isolated vertices have no shading consumer and receive a legal unit axis.
- * A referenced vertex whose weighted sum vanishes has no determined direction
- * and is refused.
+ * A referenced vertex whose weighted sum vanishes has no determined direction.
+ * It receives the same axis and is told once per mesh.
  */
 export function deriveGltfNormals(
   mesh: IAutoMovieMesh,
   points: Float32Array,
-): Float32Array | null {
+  tell: (reason: string) => void,
+): Float32Array {
   const referenced: Uint8Array | null = mesh.indices
     ? new Uint8Array(points.length / 3)
     : null;
@@ -27,6 +28,7 @@ export function deriveGltfNormals(
       points,
       mesh.indices,
     );
+  let told: boolean = false;
   for (let i: number = 0; i < normals.length; i += 3) {
     if (referenced && referenced[i / 3] === 0) {
       normals[i + 2] = 1;
@@ -38,7 +40,11 @@ export function deriveGltfNormals(
     // The sum of a corner without area vanishes, and one that overflows is not finite.
     const validUnit: boolean =
       Math.abs(Math.sqrt(x * x + y * y + z * z) - 1) <= UNIT_NORMAL_MISS;
-    if (!validUnit) return null;
+    if (validUnit) continue;
+    normals.set([0, 0, 1], i);
+    if (told) continue;
+    told = true;
+    tell("The faces around a vertex give it no normal. It is written along +Z.");
   }
   return normals;
 }

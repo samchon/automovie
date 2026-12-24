@@ -5,6 +5,11 @@ import { describe, test } from "vitest";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import { planGltfMorphs } from "./planGltfMorphs";
 
+/** These targets have no fault to tell. */
+function silent(): never {
+  throw new Error("A sound target was reported.");
+}
+
 function buffer(): IGltfBuffer {
   return { length: 0, limit: 1024, accessors: [], views: [], streams: [] };
 }
@@ -15,7 +20,7 @@ describe("relative morph streams", (): void => {
       const data: IGltfBuffer = buffer();
       const result: ReturnType<typeof planGltfMorphs> = planGltfMorphs(data, [{
         name: "delta", positions: [0.5, 0, -0.25], normals: [0, 0.25, 0], indices: [vertex],
-      }], vertex + 1, "mesh");
+      }], vertex + 1, "mesh", silent);
       assert.ok("attributes" in result);
       assert.equal(data.views.length, 3);
       const [position, normal]: IGltfBuffer["accessors"] = data.accessors;
@@ -34,7 +39,7 @@ describe("relative morph streams", (): void => {
     const data: IGltfBuffer = buffer();
     const result: ReturnType<typeof planGltfMorphs> = planGltfMorphs(data, [{
       name: "dense", positions: [0.5, 0.5, -1, 0.1, 0.1, -1], normals: null,
-    }], 2, "mesh");
+    }], 2, "mesh", silent);
     assert.ok("attributes" in result);
     const rounded: number = 13421773 / 134217728;
     assert.deepEqual(data.accessors[0]!.min, [rounded, rounded, -1]);
@@ -44,14 +49,23 @@ describe("relative morph streams", (): void => {
     assert.equal(result.evidence[0]![0]!.witness.at(-1), "1");
   });
 
-  test("refuses malformed sparse supports and unencodable channels", (): void => {
+  test("keeps the slot of a target with a malformed support or an unencodable channel, and tells it", (): void => {
+    /** Slots written without a change, and the names of the reported targets. */
+    function plan(...targets: IAutoMovieMeshMorphTarget[]): [number[], unknown[]] {
+      const told: unknown[] = [];
+      const result: ReturnType<typeof planGltfMorphs> =
+        planGltfMorphs(buffer(), targets, 3, "mesh", ({ value }): void => void told.push(value));
+      assert.ok("attributes" in result);
+      assert.equal(result.attributes.length, targets.length);
+      return [[...result.lost], told];
+    }
     const target: IAutoMovieMeshMorphTarget = {
       name: "delta", indices: [0, 1], positions: [1, 0, 0, 0, 0, 1], normals: null,
     };
     for (const indices of [[0, 0], [1, 0], [-1, 1], [0, 1.5], [0, 3], [0]])
-      assert.ok("domain" in planGltfMorphs(buffer(), [{ ...target, indices }], 3, "mesh"));
-    assert.ok("domain" in planGltfMorphs(buffer(), [target, target], 3, "mesh"));
+      assert.deepEqual(plan({ ...target, name: "sound" }, { ...target, indices }), [[1], ["delta"]]);
+    assert.deepEqual(plan(target, target), [[], ["delta"]]);
     target.positions[0] = Number.MAX_VALUE;
-    assert.ok("domain" in planGltfMorphs(buffer(), [target], 3, "mesh"));
+    assert.deepEqual(plan(target), [[0], ["delta"]]);
   });
 });

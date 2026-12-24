@@ -15,51 +15,43 @@ import type { IGltfStream } from "./IGltfStream";
  * Sparse indices address that same order. Reuse one index view for position
  * and normal replacements. A missing semantic needs an explicit zero stream
  * when a sibling supplies it, since some readers substitute base attributes.
+ *
+ * A target that does not address the delivered vertices keeps its slot, which the
+ * weights count, and changes nothing.
+ *
+ * @param tell Receives each such target.
  */
 export function planGltfMorphs(
   buffer: IGltfBuffer,
   targets: readonly IAutoMovieMeshMorphTarget[],
   count: number,
   path: string,
+  tell: (error: IAutoMovieExportError) => void,
 ): IGltfMorphPlan | IAutoMovieExportError {
-  const result: IGltfMorphPlan = { attributes: [], evidence: [] };
+  const lost: Set<number> = new Set();
+  const result: IGltfMorphPlan = { attributes: [], evidence: [], lost };
   const names: Set<string> = new Set();
   const normals: boolean = targets.some(
     (target: IAutoMovieMeshMorphTarget): boolean => target.normals !== null,
   );
   let zero: number | undefined;
-  for (const target of targets) {
+  for (const [slot, target] of targets.entries()) {
     const indices: IAutoMovieMeshMorphTarget["indices"] = target.indices;
-    const size: number = indices?.length ?? count;
-    if (!target.name || names.has(target.name) || target.positions.length !== 3 * size ||
-      (target.normals && target.normals.length !== 3 * size))
-      return invalid(target.name);
+    if (!target.name || names.has(target.name))
+      tell(invalid(target.name, "The target shares its name with another one, or has none."));
     names.add(target.name);
+    const usable: boolean = fits(target);
+    if (!usable) {
+      lost.add(slot);
+      tell(invalid(target.name, "A target cannot address the delivered vertices. It is written without any change."));
+    }
+    const size: number = usable ? indices?.length ?? count : 0;
     let sparse: IGltfSparseIndices | undefined;
     if (indices && size > 0) {
-      let previous: number = -1;
-      if (
-        indices instanceof Uint32Array ||
-        indices instanceof Uint16Array ||
-        indices instanceof Uint8Array
-      ) {
-        for (let k: number = 0; k < size; ++k) {
-          const vertex: number = indices[k]!;
-          if (vertex <= previous || vertex >= count)
-            return invalid(target.name);
-          previous = vertex;
-        }
-      } else {
-        for (let k: number = 0; k < size; ++k) {
-          const vertex: number = indices[k]!;
-          if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count)
-            return invalid(target.name);
-          previous = vertex;
-        }
-      }
-      const componentType: 5121 | 5123 | 5125 = previous <= 255
+      const last: number = indices[size - 1]!;
+      const componentType: 5121 | 5123 | 5125 = last <= 255
         ? 5121
-        : previous <= 65535
+        : last <= 65535
           ? 5123
           : 5125;
       const bufferView: number = append(indices, componentType, false);
@@ -116,13 +108,6 @@ export function planGltfMorphs(
               const ex: number = values[o]!;
               const ey: number = values[o + 1]!;
               const ez: number = values[o + 2]!;
-              // Detect binary32 overflow of the morph delta component.
-              if (
-                Math.abs(ex) === Infinity ||
-                Math.abs(ey) === Infinity ||
-                Math.abs(ez) === Infinity
-              )
-                return invalid(target.name);
               if (ex < minX) minX = ex;
               if (ex > maxX) maxX = ex;
               if (ey < minY) minY = ey;
@@ -139,13 +124,6 @@ export function planGltfMorphs(
               const ex: number = Math.fround(vx);
               const ey: number = Math.fround(vy);
               const ez: number = Math.fround(vz);
-              // Detect binary32 conversion overflow of the morph delta component.
-              if (
-                Math.abs(ex) === Infinity ||
-                Math.abs(ey) === Infinity ||
-                Math.abs(ez) === Infinity
-              )
-                return invalid(target.name);
               if (ex < minX) minX = ex;
               if (ex > maxX) maxX = ex;
               if (ey < minY) minY = ey;
@@ -168,12 +146,7 @@ export function planGltfMorphs(
           max[0] = maxX;
           max[1] = maxY;
           max[2] = maxZ;
-        } else if (values instanceof Float32Array) {
-          for (let i: number = 0; i < size * 3; ++i) {
-            if (Math.abs(values[i]!) === Infinity)
-              return invalid(target.name);
-          }
-        } else {
+        } else if (!(values instanceof Float32Array)) {
           for (let i: number = 0; i < size; ++i) {
             const o: number = 3 * i;
             const vx: number = values[o]!;
@@ -182,13 +155,6 @@ export function planGltfMorphs(
             const ex: number = Math.fround(vx);
             const ey: number = Math.fround(vy);
             const ez: number = Math.fround(vz);
-            // Detect binary32 conversion overflow of the morph delta component.
-            if (
-              Math.abs(ex) === Infinity ||
-              Math.abs(ey) === Infinity ||
-              Math.abs(ez) === Infinity
-            )
-              return invalid(target.name);
             const rx: number = vx - ex;
             const ry: number = vy - ey;
             const rz: number = vz - ez;
@@ -244,13 +210,31 @@ export function planGltfMorphs(
     return buffer.views.length - 1;
   }
 
-  function invalid(name: string): IAutoMovieExportError {
+  /** Whether a target has one finite triple for each vertex it names, in order. */
+  function fits({ indices, positions, normals: directions }: IAutoMovieMeshMorphTarget): boolean {
+    const size: number = indices?.length ?? count;
+    if (positions.length !== 3 * size || (directions && directions.length !== 3 * size)) return false;
+    let previous: number = -1;
+    if (indices)
+      for (let k: number = 0; k < size; ++k) {
+        const vertex: number = indices[k]!;
+        if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count) return false;
+        previous = vertex;
+      }
+    for (const values of [positions, directions ?? []])
+      for (let i: number = 0; i < values.length; ++i)
+        // Detect binary32 conversion overflow of a morph delta component.
+        if (Math.abs(Math.fround(values[i]!)) === Infinity) return false;
+    return true;
+  }
+
+  function invalid(name: string, reason: string): IAutoMovieExportError {
     return exportError(
       "binding",
       path,
       name,
       "Unique targets with ordered support and finite deltas",
-      "A target cannot address the delivered vertices.",
+      reason,
       "Capture the target with its matching topology.",
     );
   }

@@ -20,8 +20,9 @@ export function placeGltfGeometry(
   slots: number,
   address: string,
   cache: Map<IAutoMovieGeometry, IGltfGeometryBlock> | undefined,
+  tell: (error: IAutoMovieExportError) => void,
 ): IGltfGeometry | IAutoMovieExportError {
-  if (!cache) return prepareGltfGeometry(buffer, source, slots, address);
+  if (!cache) return prepareGltfGeometry(buffer, source, slots, address, tell);
   const offset: number = 4 * Math.ceil(buffer.length / 4);
   const view: number = buffer.views.length;
   const accessor: number = buffer.accessors.length;
@@ -33,6 +34,7 @@ export function placeGltfGeometry(
       source,
       slots,
       address,
+      tell,
     );
     if ("domain" in geometry) return geometry;
     cache.set(source, {
@@ -47,9 +49,9 @@ export function placeGltfGeometry(
     });
     return geometry;
   }
-  // Keep the original stream-specific refusal and partial reservation order.
+  // The limit names the stream that passes it.
   if (block.length > buffer.limit - offset)
-    return prepareGltfGeometry(buffer, source, slots, address);
+    return prepareGltfGeometry(buffer, source, slots, address, tell);
   const bytes: number = offset - block.offset;
   const views: number = view - block.view;
   const indices: number = accessor - block.accessor;

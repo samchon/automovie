@@ -32,12 +32,14 @@ export function deliveryContent(
   const channels: Channel[] = [];
   let index: number = 0;
   for (const clip of document.clips) {
+    const tracks: typeof clip.tracks = clip.tracks.filter(({ written }): boolean => written);
+    if (!tracks.length) continue;
     const animation = clip.snapshot ? undefined : object(animations[index++], "animation");
     if (animation && animation.name !== clip.name) throw new Error("Unexpected animation name.");
     const encoded: unknown[] = optionalArray(animation?.channels, "channels");
     const samplers: unknown[] = optionalArray(animation?.samplers, "samplers");
     let slot: number = 0;
-    for (const { binding, outputs } of clip.tracks)
+    for (const { binding, outputs } of tracks)
       for (const output of outputs) read(binding, output);
     if (slot !== encoded.length) throw new Error("Unexpected animation channel.");
 

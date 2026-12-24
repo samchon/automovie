@@ -59,12 +59,16 @@ it.each(["glb","gltf"] as const)("decodes the midpoint and both seam charts in %
 
 it("takes the recorded seconds of a layer unless the caller gives others", () => {
   const coat: IAutoMovieGarmentLayer = layer("coat");
-  assert.throws(() => AutoMovieExport.garmentSurfaces([coat]), /"coat" states no recorded seconds/u);
+  // Without recorded seconds the first and the last stand in, and each sample says so.
+  const [silent] = AutoMovieExport.garmentSurfaces([coat]);
+  assert.deepEqual(silent!.times, [0, 1]);
+  assert.ok(silent!.sample(0)!.lost!.some(({ feature }) => feature === "timing"));
   const recorded: IAutoMovieGarmentLayer = {
     ...coat, history: { ...coat.history, times: [0, 0.5, 1] },
   };
   assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded])[0]!.times, [0, 0.5, 1]);
   assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded], [1])[0]!.times, [1]);
+  assert.ok(!AutoMovieExport.garmentSurfaces([recorded])[0]!.sample(0)!.lost!.some(({ feature }) => feature === "timing"));
 });
 
 it("states the whole material of a finish, and the alpha of its color without an opacity", () => {
@@ -80,15 +84,23 @@ it("states the whole material of a finish, and the alpha of its color without an
   assert.equal(veil.roughness, coat.finish.roughness);
 });
 
-it("refuses an incomplete layer set or an unacknowledged loss", () => {
-  assert.ok(!AutoMovieExport.garment(request,[layer("a")],2).success);
-  assert.ok(!AutoMovieExport.garment(request,[layer("a"),layer("a")],0).success);
-  const result = AutoMovieExport.garment({...request,allow:[]},[layer("a")],0);
-  assert.ok(!result.success);
-  assert.ok(result.errors.some(e=>e.kind==="loss" && e.value==="physics"));
+/** Findings of an outfit that is delivered all the same. */
+function told(input: IAutoMovieExportModel, layers: IAutoMovieGarmentLayer[], t: number): [string, unknown][] {
+  const result = AutoMovieExport.garment(input, layers, t);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  result.value.dispose();
+  return (result.warnings ?? []).map(({ kind, value }) => [kind, value]);
+}
+
+it("tells a second past the record, a repeated layer, a foreign finish and an unacknowledged loss", () => {
+  const a: IAutoMovieGarmentLayer = layer("a");
+  assert.deepEqual(told(request, [a], 2), [["interval", "a"]]);
+  assert.deepEqual(told(request, [a, a], 0), [["identity", "a"]]);
+  assert.deepEqual(told(request, [{ ...a, finish: { ...a.finish, id: "linen" } }], 0), [["binding", "a"]]);
+  assert.ok(told({ ...request, allow: [] }, [a], 0).some(([kind, value]) => kind === "loss" && value === "physics"));
 });
 
-it("reports independent request and layer errors before reading any surface", () => {
+it("reads no surface for a request whose limits bound nothing", () => {
   const coat: IAutoMovieGarmentLayer = layer("coat");
   let reads: number = 0;
   const observed: IAutoMovieGarmentLayer = {
@@ -106,14 +118,11 @@ it("reports independent request and layer errors before reading any surface", ()
     limits: { ...request.limits, samples: 0 },
     required: ["physics"],
   };
-  for (const layers of [[observed], [observed, observed]]) {
-    const result = AutoMovieExport.garment(invalid, layers, 0);
-    assert.ok(!result.success);
-    assert.equal(reads, 0);
-    assert.ok(result.errors.some((error) => error.kind === "capacity"));
-    assert.ok(result.errors.some((error) => error.kind === "policy"));
-    assert.equal(result.errors.some((error) => error.kind === "binding"), layers.length > 1);
-  }
+  const result = AutoMovieExport.garment(invalid, [observed], 0);
+  assert.ok(!result.success);
+  assert.equal(reads, 0);
+  assert.ok(result.errors.some((error) => error.kind === "capacity"));
+  assert.ok(result.errors.some((error) => error.kind === "policy"));
 });
 
 it("counts color and relief arrays before advancing to another garment", () => {
@@ -137,18 +146,16 @@ it("counts color and relief arrays before advancing to another garment", () => {
   assert.ok(result.errors.some((error) => error.kind === "capacity" && error.value === bytes));
 });
 
-it("requires world-space positions after all garment deformation", () => {
+it("writes a layer that still has a deformation as it lies, and tells it", () => {
   const coat: IAutoMovieGarmentLayer = layer("coat");
   const frame: IAutoMovieGarmentHistory.IFrame | null = coat.history.sample(0);
   assert.ok(frame);
   frame.surface.mesh.targets = [{
     name: "fold", indices: [2], positions: [0, 0, 0.01], normals: null,
   }];
-  const result = AutoMovieExport.garment(request, [{
+  assert.deepEqual(told(request, [{
     ...coat, history: { ...coat.history, sample: () => frame },
-  }], 0);
-  assert.ok(!result.success);
-  assert.ok(result.errors.some((error) => error.kind === "binding" && error.value === "coat"));
+  }], 0), [["binding", "coat"]]);
 });
 
 it("pins the outfit identity and samples each layer only for matching requests", () => {
@@ -190,14 +197,12 @@ it("pins the outfit identity and samples each layer only for matching requests",
   assert.equal(reads, 2);
 });
 
-it("rejects conflicting finishes and reports each layer's exact losses", async () => {
+it("tells conflicting finishes and reports each layer's exact losses", async () => {
   const coat: IAutoMovieGarmentLayer = layer("outer");
   const shirt: IAutoMovieGarmentLayer = layer("inner");
-  const bad = AutoMovieExport.garment(request, [coat, {
+  assert.deepEqual(told(request, [coat, {
     ...shirt, finish: { ...shirt.finish, roughness: 0.5 },
-  }], 1);
-  assert.ok(!bad.success);
-  assert.ok(bad.errors.some((error) => error.kind === "identity" && error.value === "cloth"));
+  }], 1), [["identity", "cloth"]]);
   const result = AutoMovieExport.garment(request, [coat, shirt], 1);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const prepared = await result.value.prepare();
@@ -224,7 +229,7 @@ it("rejects conflicting finishes and reports each layer's exact losses", async (
     }
 });
 
-it("requires material loss permission for relief on a sampled layer", async () => {
+it("tells relief on a sampled layer unless its loss is permitted", async () => {
   const coat: IAutoMovieGarmentLayer = layer("outer");
   const frame: IAutoMovieGarmentHistory.IFrame | null = coat.history.sample(0);
   assert.ok(frame);
@@ -238,11 +243,10 @@ it("requires material loss permission for relief on a sampled layer", async () =
     } : request });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const prepared = await result.value.prepare();
-    assert.equal(prepared.success, permit);
-    if (!prepared.success) {
-      assert.ok(prepared.errors.some((error) => error.kind === "loss" && error.value === "material"));
-      continue;
-    }
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    assert.equal(
+      (prepared.warnings ?? []).some((error) => error.kind === "loss" && error.value === "material"), !permit,
+    );
     const delivery = prepared.value.write();
     if (!delivery.success) assert.fail(JSON.stringify(delivery.errors));
     assert.ok(delivery.value.report.outcomes.some((entry) =>

@@ -10,7 +10,7 @@ import { frameAt } from "./frameAt";
 import { roundoff } from "../../roundoff";
 
 /**
- * Lay the cut's rows on whole frames and report every loss of doing so.
+ * Lay the settled rows of a cut on whole frames and report every loss of doing so.
  *
  * Over the delivered film a clip reads the output frames its entry is live in.
  * Over per-shot takes a clip starts at the nearest media frame of its central
@@ -55,7 +55,7 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
           durationRate: frameRate,
         },
         scalar: 1,
-        path: media.path,
+        path: media.path.length === 0 ? null : media.path,
         available: {
           start: 0,
           startRate: frameRate,
@@ -213,7 +213,7 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
         scalar: row.play.playbackRate / baked,
         path: take?.path ?? null,
         available:
-          take === null
+          take === null || take.duration <= 0
             ? null
             : {
                 start: 0,

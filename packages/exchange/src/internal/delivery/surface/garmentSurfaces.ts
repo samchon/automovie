@@ -9,8 +9,10 @@ import type { AutoMovieExport } from "../../../export";
 /**
  * State the recorded layers of an outfit as surfaces.
  *
+ * A layer that states no recorded seconds is read at its first and its last one, and its
+ * samples report the motion between them as lost.
+ *
  * @param times Seconds that stand in for the recorded ones of every layer.
- * @throws When a layer states no recorded seconds and the caller gives none.
  */
 export function garmentSurfaces(
   layers: readonly IAutoMovieGarmentLayer[],
@@ -19,10 +21,6 @@ export function garmentSurfaces(
   return layers.map(({ history, finish }: IAutoMovieGarmentLayer): AutoMovieExport.ISurface => {
     const { subject, item, cut, start, end } = history;
     const recorded: readonly number[] | undefined = times ?? history.times;
-    if (recorded === undefined)
-      throw new Error(
-        `The garment "${subject}" states no recorded seconds. Give them as the second argument.`,
-      );
     return {
       id: subject,
       name: item,
@@ -34,7 +32,7 @@ export function garmentSurfaces(
         ...finish,
       },
       interval: { start, end },
-      times: recorded,
+      times: recorded ?? [...new Set([start, end])],
       sample(t: number): AutoMovieExport.ISurfaceSample | null {
         const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
         if (!frame || frame.time !== t || frame.surface.domain !== subject) return null;
@@ -46,6 +44,9 @@ export function garmentSurfaces(
           lost: [
             lose(path, "animation", "A single snapshot omits the recorded trajectory and support changes."),
             lose(path, "physics", "The surface cannot recover panel edits, seam constraints or material response."),
+            ...(recorded === undefined
+              ? [lose(path.slice(0, 6), "timing", "The garment states no recorded seconds, so its motion is read at its first and last second alone.")]
+              : []),
           ],
         };
       },
@@ -55,7 +56,7 @@ export function garmentSurfaces(
 
 function lose(
   path: readonly string[],
-  feature: "animation" | "physics",
+  feature: "animation" | "physics" | "timing",
   reason: string,
 ): IAutoMovieExportOutcome {
   return {

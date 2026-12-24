@@ -2,7 +2,6 @@ import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry"
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
-  IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSource,
   IAutoMovieModel,
@@ -14,6 +13,7 @@ import type {
 
 import type { IExportCatalog } from "./IExportCatalog";
 import type { IExportSelection } from "./IExportSelection";
+import type { ISettledExport } from "./ISettledExport";
 import { SCENE_FIELDS } from "./SCENE_FIELDS";
 import { collectExportResources } from "./collectExportResources";
 import { exportError } from "./exportError";
@@ -21,14 +21,17 @@ import { indexExportRecords } from "./indexExportRecords";
 import { listPlacementJoints } from "./listPlacementJoints";
 import { reportExportFields } from "./reportExportFields";
 
-/** Keep scoped IDs for delivery and check the separate flat playback namespace. */
+/**
+ * Keep scoped IDs for delivery and check the separate flat playback namespace.
+ * Nothing is writable when none of the named subjects is there.
+ */
 export function inspectExportSubjects(
-  request: IAutoMovieExportRequest,
+  { request, segments }: ISettledExport,
   generation: IAutoMovieExportSource.IGeneration,
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
-): IAutoMovieExportResource[] {
+): { resources: IAutoMovieExportResource[]; writable: boolean } {
   const props: Map<string, IAutoMoviePropSpec> = indexExportRecords(
     generation.props ?? [],
     (prop: IAutoMoviePropSpec): string => prop.model.id,
@@ -56,11 +59,12 @@ export function inspectExportSubjects(
   );
   const selected: Map<IAutoMovieModel, IExportSelection> = new Map();
   const external: Set<string> = new Set();
+  let staged: boolean = false;
   if (request.type === "model") select(request.model, null);
   else {
     const ids: Set<string> = request.type === "production"
       ? new Set(
-          generation.production?.segments.map(
+          segments.map(
             (segment: IAutoMovieExportSource.ISegment): string => segment.scene,
           ),
         )
@@ -71,6 +75,7 @@ export function inspectExportSubjects(
         missing("scenes", id);
         continue;
       }
+      staged = true;
       const path: string = JSON.stringify(["scene", id]);
       const owners: Map<string, string> = new Map();
       const nodes: Map<string, IAutoMovieSceneNode> = new Map();
@@ -114,20 +119,27 @@ export function inspectExportSubjects(
       ): void {
         if (node.pose !== null && node.motion !== null)
           errors.push(exportError("binding", path + ".nodes", node.id, "Either a pose or motion",
-            "Choosing motion would silently discard a held pose.", "Clear one of the bindings."));
+            "The motion is delivered and the held pose is not.", "Clear one of the bindings."));
         select(node.model, parts);
       }
     }
   }
-  return collectExportResources(
-    selected,
-    props,
-    external,
-    generation.resources,
-    errors,
-    catalog,
-    request.detail,
+  const chosen: boolean = Array.from(selected.values()).some(
+    ({ parts, selection }: IExportSelection): boolean =>
+      selection === null || selection.size > 0 || parts.size === 0,
   );
+  return {
+    resources: collectExportResources(
+      selected,
+      props,
+      external,
+      generation.resources,
+      errors,
+      catalog,
+      request.detail,
+    ),
+    writable: request.type === "scene" || request.type === "production" ? staged : chosen,
+  };
 
   function missing(path: string, id: string): void {
     errors.push(
@@ -136,7 +148,7 @@ export function inspectExportSubjects(
         path,
         id,
         "An existing nonempty selection",
-        "The requested record is absent or ambiguous.",
+        "The requested record is absent. The delivery goes without it.",
         "Bind the requested ID in this generation.",
       ),
     );

@@ -3,7 +3,10 @@ import type { IAutoMovieExportError } from "@automovie/interface";
 
 import { exportError } from "./exportError";
 
-/** Preserve record order but diagnose ambiguous IDs in canonical order. */
+/**
+ * Preserve record order and tell ambiguous IDs in canonical order. The first
+ * record of an ID stands for all of them.
+ */
 export function indexExportRecords<T>(
   records: readonly T[],
   identify: (record: T) => string,
@@ -15,22 +18,20 @@ export function indexExportRecords<T>(
   for (const record of records) {
     const id: string = identify(record);
     if (id.length === 0 || index.has(id)) invalid.add(id);
-    index.set(id, record);
+    if (!index.has(id)) index.set(id, record);
   }
   for (const id of Array.from(invalid).sort(
     AutoMovieGeometryText.compareCodeUnits,
-  )) {
-    index.delete(id);
+  ))
     errors.push(
       exportError(
         "identity",
         path,
         id,
         "A unique nonempty ID",
-        "The ID has no unambiguous owner.",
+        "The ID has no unambiguous owner. Its first record is delivered.",
         "Supply one record per ID.",
       ),
     );
-  }
   return index;
 }

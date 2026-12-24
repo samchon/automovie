@@ -7,4 +7,7 @@ export interface IGltfMorphPlan {
 
   /** Residuals for each target in the same order. */
   readonly evidence: IAutoMovieExportObservation[][];
+
+  /** Slots whose target the mesh cannot take. They are written without any change. */
+  readonly lost: ReadonlySet<number>;
 }

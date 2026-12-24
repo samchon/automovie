@@ -53,8 +53,8 @@ export interface IGltfAsset {
   /** Image payloads indexed by texture. */
   readonly images: IGltfImage[];
 
-  /** Image and sampler pairs independent of UV mapping. */
-  readonly textures: Record<"source" | "sampler", number>[];
+  /** Image and sampler pairs independent of UV mapping. One without an image is unread. */
+  readonly textures: { source?: number; sampler: number }[];
 
   /** Unique wrap and filtering combinations. */
   readonly samplers: IGltfSampler[];

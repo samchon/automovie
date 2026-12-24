@@ -125,10 +125,11 @@ test("includes an off-key nonuniform scale and a moving child without extra read
   }
 });
 
-test("still refuses local rotation rounding when the angular budget is zero", async (): Promise<void> => {
+test("still reports local rotation rounding when the angular budget is zero", async (): Promise<void> => {
   const plan: Awaited<ReturnType<typeof prepare>> = await prepare(8, 4, 0.01, 0, "constant");
-  assert.ok(!plan.success);
-  assert.equal(plan.errors.length, 1);
-  assert.equal(plan.errors[0]!.kind, "loss");
-  assert.match(plan.errors[0]!.expected, /angle-rad/);
+  assert.ok(plan.success, JSON.stringify(plan));
+  plan.value.dispose();
+  assert.equal(plan.warnings?.length, 1);
+  assert.equal(plan.warnings![0]!.kind, "loss");
+  assert.match(plan.warnings![0]!.expected, /angle-rad/);
 });

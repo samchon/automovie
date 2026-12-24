@@ -21,7 +21,12 @@ import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfTracks } from "./resolveGltfTracks";
 import { setGltfPath } from "./setGltfPath";
 
-/** Bind a held pose or named local animations to the same prepared hierarchy. */
+/**
+ * Bind a held pose or named local animations to the same prepared hierarchy.
+ *
+ * A track that the film compiler left out of its plan, which it tells, is not written.
+ * A clip without any track then has no animation, which glTF does not allow empty.
+ */
 export function prepareGltfAnimation(
   asset: IGltfAsset,
   request: IAutoMovieExportRequest,
@@ -59,33 +64,24 @@ export function prepareGltfAnimation(
     const snapshot: boolean = evaluation.type === "snapshot";
     const name: string = span.name ?? span.id;
     const entryId: string = pending.origin ?? name;
-    const targets: IGltfClipTargets["tracks"] = [];
     const tracks: IGltfTrack[] = resolveGltfTracks(
-      asset, binding, frames, surfaces, request.target, snapshot, span.start, span.end, errors,
-      (track: IGltfTrack): void => {
-        const property = track.channel.path;
-        if (!snapshot && track.channel.interpolation === "sampled" &&
-          !request.budgets.some((budget) => budget.feature === "animation" &&
-            budget.metric === track.metric && budget.coverage === "sampled")) {
-          errors.push(exportError("loss", "animation", track.metric, "A sampled animation budget",
-            "The sampled channel has no matching budget.", "Provide the channel's sampled error budget."));
-          return;
-        }
-        const path: string[] = [entryId, ...track.channel.source, property];
-        if (snapshot || track.channel.interpolation === "sampled")
-          pending.bakes.push(["clip", name, ...track.channel.source, property]);
-        const { outputs } = track;
-        targets.push({
+      asset, binding, frames, surfaces, request.target, snapshot, errors,
+    );
+    const targets: IGltfClipTargets["tracks"] = tracks.map(
+      ({ channel, node, outputs }: IGltfTrack): IGltfClipTargets["tracks"][number] => {
+        const property = channel.path;
+        const path: string[] = [entryId, ...channel.source, property];
+        return {
           outputs,
+          written: false,
           // The film compiler plans the other outputs of a coupled value itself.
           binding: isGltfNodePath(property)
-            ? { type: "node", entryId, path, node: track.node, property }
+            ? { type: "node", entryId, path, node, property }
             : { type: "pointer", entryId, path, pointer: outputs[0]!.address },
-        });
+        };
       },
     );
     pending.targets.push({ name, snapshot, tracks: targets });
-    if (errors.length) continue;
     // A node that the first clip opens hidden is hidden in the file at rest as well.
     const switches: IGltfTrack[] = snapshot || span !== clips[0]
       ? []
@@ -107,7 +103,12 @@ export function prepareGltfAnimation(
         new Map();
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
-      for (const track of tracks) {
+      for (const [place, track] of tracks.entries()) {
+        const target: IGltfClipTargets["tracks"][number] = targets[place]!;
+        const { path } = target.binding;
+        const own: boolean = channels[index]?.path.length === path.length &&
+          path.every((part: string, i: number): boolean => part === channels[index]!.path[i]);
+        if (!own) continue;
         const planned = channels.slice(index, index + track.outputs.length);
         index += track.outputs.length;
         const width: number = track.width / track.outputs.length;
@@ -121,7 +122,11 @@ export function prepareGltfAnimation(
             ),
           )
         )
-          return invalid("The planned channel width does not match its destination.");
+          return exportError("binding", "clips", null, "A measured channel in destination order",
+            "The planned channel width does not match its destination.",
+            "Prepare the same retained generation and bindings again.");
+        target.written = true;
+        if (!snapshot && !isGltfNodePath(track.channel.path)) asset.required.add("KHR_animation_pointer");
         const pointer: string = snapshot
           ? track.outputs[0]!.address
           : `/animations/${asset.animations.length}/channels/${animation.channels.length}`;
@@ -152,7 +157,7 @@ export function prepareGltfAnimation(
             if (bucket !== undefined) bucket.push({ times, accessor: input });
             else inputs.set(hash, [{ times, accessor: input }]);
           }
-          const target: IGltfChannelTarget = channel.type === "node"
+          const destination: IGltfChannelTarget = channel.type === "node"
             ? { node: channel.node, path: channel.property }
             : { path: "pointer", extensions: { KHR_animation_pointer: { pointer: channel.pointer } } };
           const shape: IGltfOutput["type"] = track.outputs[row]!.type;
@@ -174,25 +179,21 @@ export function prepareGltfAnimation(
           if (input < 0 || output < 0)
             return exportError("capacity", "output", name, "Enough room for the planned animation",
               "Animation exceeds the byte budget.", "Narrow the selection.");
-          animation.channels.push({ sampler: animation.samplers.length, target });
+          animation.channels.push({ sampler: animation.samplers.length, target: destination });
           animation.samplers.push({ input, output, interpolation: channel.interpolation });
         }
         const source: string[] = ["clip", name, ...track.channel.source, track.channel.path];
         const qualified: string[] = pending.editorial ? ["shot", entryId, ...source] : source;
-        const projected = getGltfPath(plan.outcomes, qualified);
-        if (!projected?.some((item) => item.feature === "animation"))
-          return invalid("The compiler supplied no measurement for " + JSON.stringify(qualified));
+        const projected = getGltfPath(plan.outcomes, qualified) ?? [];
         for (const item of projected)
           outcomes.push({ ...item, source, destination: { file, pointer } });
+        if (!projected.some((item) => item.feature === "animation"))
+          outcomes.push({ source, feature: "animation", status: "approximated", destination: { file, pointer },
+            evidence: [{ type: "unknown", metric: track.metric, reason: "The written keys could not be measured." }] });
       }
-      if (!snapshot) asset.animations.push(animation);
+      if (animation.channels.length) asset.animations.push(animation);
       return null;
     });
-  }
-
-  function invalid(reason: string): IAutoMovieExportError {
-    return exportError("binding", "clips", null, "A measured channel in destination order",
-      reason, "Prepare the same retained generation and bindings again.");
   }
 }
 

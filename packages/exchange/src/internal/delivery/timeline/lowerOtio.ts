@@ -4,7 +4,7 @@ import { OTIO_SCHEMAS } from "./OTIO_SCHEMAS";
 /**
  * Restate a document in the older schema versions that a recipient reads.
  *
- * @param schemas Version of each schema that differs from the newest, checked before.
+ * @param schemas Version of each schema that differs from the newest, settled before.
  */
 export function lowerOtio(
   value: unknown,

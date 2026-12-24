@@ -7,14 +7,15 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieBone,
   IAutoMovieGeometry,
+  IAutoMovieHelperBone,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
-  IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
+  IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -26,7 +27,7 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
-import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
+
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
@@ -47,18 +48,26 @@ import { prepareGltfAnimation } from "./prepareGltfAnimation";
 import { prepareGltfMaterial } from "./prepareGltfMaterial";
 import { prepareGltfRig } from "./prepareGltfRig";
 import { prepareGltfScene } from "./prepareGltfScene";
+import { settleGltfSkeleton } from "./settleGltfSkeleton";
 
-/** Prepare rest meshes in local space and instance them under placement nodes. */
+/**
+ * Prepare rest meshes in local space and instance them under placement nodes.
+ *
+ * What the file cannot hold as stated is told and written in the nearest form, and a
+ * part or placement without any such form is left out. Only the byte limit of the
+ * request ends the preparation early.
+ */
 export function prepareGltfAsset(
   request: Exclude<IAutoMovieExportRequest, { type: "production" }>,
   source: IAutoMovieExportSource.IGeneration,
-  pending: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void>,
+  pending: Map<string, (bytes: Uint8Array<ArrayBuffer> | null) => void>,
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
   evaluation: IGltfEvaluation,
 ): IGltfAsset {
-  const initial: number = errors.length;
+  /** Whether a stream has passed the byte limit. */
+  let full: boolean = false;
   const { compose, multiply } = AutoMovieGeometryMatrix4;
   const { modelPartMatrices } = AutoMovieGeometryProductionModelOperations;
   const asset: IGltfAsset = {
@@ -95,6 +104,7 @@ export function prepareGltfAsset(
   const bindMaterial: ReturnType<typeof prepareGltfMaterial> = prepareGltfMaterial(
     asset,
     pending,
+    outcomes,
     catalog.resources,
     errors,
     request.target.extensions,
@@ -104,21 +114,29 @@ export function prepareGltfAsset(
     request.target.samplerColorSpaces,
   );
   const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
+  const levels: Map<IAutoMovieTransform, IAutoMovieTransform> = new Map();
+  const skeletons: Map<IAutoMovieModel, IAutoMovieSkeleton | null> = new Map();
   const notes: Map<IAutoMovieTransform, IAutoMovieExportObservation[]> =
     new Map();
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
   const linear: number[] = new Array<number>(9);
   const models: Map<string, IAutoMovieModel> = catalog.models;
-  if (request.type === "model")
-    place(models.get(request.model)!, null, null, ["model", request.model], request.model, "");
-  else {
+  // The admission has told each record that the generation lacks.
+  if (request.type === "model") {
+    const model: IAutoMovieModel | undefined = models.get(request.model);
+    if (model) place(model, null, null, ["model", request.model], request.model, "");
+  } else {
     const scene: IAutoMovieSceneDisplay = catalog.scenes.get(request.scene)!;
     if (request.type === "selection") {
       const nodes: Map<string, IAutoMovieSceneNode> = new Map();
       for (const node of scene.nodes) nodes.set(node.id, node);
       for (const item of request.placements) {
-        const node: IAutoMovieSceneNode = nodes.get(item.id)!;
-        place(models.get(node.model)!, node.transform, item.parts, [
+        const node: IAutoMovieSceneNode | undefined = nodes.get(item.id);
+        const model: IAutoMovieModel | undefined = node && models.get(node.model);
+        if (!node || !model) continue;
+        // The request check has told a placement that is named twice.
+        nodes.delete(item.id);
+        place(model, node.transform, item.parts, [
           "scene",
           scene.id,
           "placement",
@@ -127,22 +145,18 @@ export function prepareGltfAsset(
       }
     } else {
       prepareGltfScene(asset, request, scene, outcomes, errors, catalog.compiler().film);
-      for (const node of scene.nodes)
-        place(models.get(node.model)!, node.transform, null, ["scene", scene.id, "placement", node.id],
+      for (const node of scene.nodes) {
+        const model: IAutoMovieModel | undefined = models.get(node.model);
+        if (model) place(model, node.transform, null, ["scene", scene.id, "placement", node.id],
           node.id, scene.nodes.length > 1 ? `${node.id}/` : "");
+      }
     }
   }
-  if (asset.roots.length === 0 && errors.length === initial)
-    refuse("scene", "The selection has no deliverable nodes.");
-  if (request.evaluation.type !== "rest") {
+  if (!full && request.evaluation.type !== "rest") {
     const first: number = evaluation.targets.length;
     prepareGltfAnimation(asset, request, catalog.clips, outcomes, errors, evaluation);
-    if (studies.length && errors.length === initial) {
-      const document: string | undefined = evaluation.targets[first]?.tracks[0]?.binding.entryId;
-      if (document === undefined) {
-        refuse("influences", "A posed skin requires a bound destination clip.");
-        return asset;
-      }
+    const document: string | undefined = evaluation.origin ?? evaluation.targets[first]?.name;
+    if (document !== undefined) {
       for (const { node, joints, inverse, source, geometry, evidence } of studies) {
         const { indices, weights } = geometry.influences!;
         evaluation.influences.push({
@@ -157,7 +171,7 @@ export function prepareGltfAsset(
   }
   return asset;
 
-  function refuse(path: string, reason: string): void {
+  function tell(path: string, reason: string): void {
     errors.push(
       exportError(
         "binding",
@@ -165,9 +179,15 @@ export function prepareGltfAsset(
         null,
         "A supported rest model",
         reason,
-        "Choose a delivery that represents the selected features.",
+        "Correct the record at this address.",
       ),
     );
+  }
+
+  /** Keep a finding of a stream, and end the preparation at the byte limit. */
+  function record(error: IAutoMovieExportError): void {
+    errors.push(error);
+    full ||= error.kind === "capacity";
   }
 
   function place(
@@ -178,18 +198,19 @@ export function prepareGltfAsset(
     name: string,
     scope: string,
   ): void {
-    const transform: IAutoMovieTransform | null = level(staged);
+    if (full) return;
+    const placed: string = JSON.stringify(path);
     const appearance: IExportAppearance = catalog.appearances.get(model)!;
     if (appearance.externalAsset !== undefined) {
       errors.push(
         exportError(
           "binding",
-          JSON.stringify(path),
+          placed,
           appearance.externalAsset,
           "A resolved visible surface",
           appearance.externalAsset === null
-            ? "The imported model names no file and no detail level."
-            : "An imported appearance cannot be replaced by its proxy.",
+            ? "The imported model names no file and no detail level. The placement is left out."
+            : "An imported appearance cannot be replaced by its proxy. The placement is left out.",
           appearance.externalAsset === null
             ? "Bind the model to the file of its appearance or omit this placement."
             : "Supply the authorized visible geometry at the selected detail level or omit this placement.",
@@ -197,13 +218,18 @@ export function prepareGltfAsset(
       );
       return;
     }
-    if ((!model.skeleton && model.parts.length === 0) || parts?.length === 0)
-      return refuse(JSON.stringify(path), "The selection contains no geometry.");
+    // The request check has told a placement without a named part.
+    if (parts?.length === 0) return;
+    if (!model.skeleton && model.parts.length === 0)
+      return tell(placed, "The model contains no geometry. The placement is left out.");
+    const transform: IAutoMovieTransform | null = level(staged, placed);
     const placement: number[] | undefined = transform === null
       ? undefined
       : compose(transform.translation, transform.rotation, transform.scale);
-    if (!valid(transform, placement))
-      return refuse(JSON.stringify(path), "Invalid placement transform.");
+    if (!fits(placement))
+      return tell(placed, "The placement leaves the range of a binary32 number. It is left out.");
+    if (flattened(placement))
+      tell(placed, "The placement flattens the model, whose shading has no direction there. It is written so.");
     const children: number[] = [];
     const root: number = asset.nodes.length;
     asset.roots.push(root);
@@ -214,10 +240,18 @@ export function prepareGltfAsset(
     });
     preserve(path, "hierarchy", `/nodes/${root}`, noted(transform));
     const file: string = `scene.${request.target.format}`;
-    const before: number = errors.length;
+    let skeleton: IAutoMovieSkeleton | null | undefined = skeletons.get(model);
+    if (skeleton === undefined) {
+      skeleton = model.skeleton && settleGltfSkeleton(
+        model.skeleton,
+        (joint: string, reason: string): void =>
+          tell(JSON.stringify(["model", model.id, "joint", joint]), reason),
+      );
+      skeletons.set(model, skeleton);
+    }
     const rig: IGltfRig = prepareGltfRig(
       asset,
-      model,
+      skeleton,
       root,
       path,
       file,
@@ -225,13 +259,12 @@ export function prepareGltfAsset(
       errors,
       scope,
     );
-    if (errors.length !== before) return;
     const selected: Set<string> | null = parts && new Set(parts);
     let visible: IAutoMovieModelPart[] | undefined = levelled.get(model);
     if (visible === undefined) {
       visible = (appearance.selectedParts ?? model.parts).map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          const own: IAutoMovieTransform | null = level(part.transform);
+          const own: IAutoMovieTransform | null = level(part.transform, partAddress(part));
           return own === part.transform ? part : { ...part, transform: own };
         },
       );
@@ -247,18 +280,16 @@ export function prepareGltfAsset(
     // A hidden joint still contributes its transform, never its material or mesh.
     for (const part of partJoints.size ? model.parts : []) {
       if (!partJoints.has(part.id)) continue;
-      const parent: number | undefined = part.attachedBone === null
-        ? root
-        : rig.bones.get(part.attachedBone)?.index;
-      if (parent === undefined)
-        return refuse(JSON.stringify(path), "Missing rigid joint parent.");
+      const parent: number = carrier(part);
       const index: number = asset.nodes.length;
-      const t: IAutoMovieTransform | null = level(part.transform);
-      const matrix: number[] | undefined = t
+      const t: IAutoMovieTransform | null = level(part.transform, partAddress(part));
+      let matrix: number[] | undefined = t
         ? compose(t.translation, t.rotation, t.scale)
         : undefined;
-      if (!valid(t, matrix))
-        return refuse(JSON.stringify(path), "Invalid joint transform.");
+      if (!fits(matrix)) {
+        tell(partAddress(part), "The joint leaves the range of a binary32 number. It is written at its parent.");
+        matrix = undefined;
+      }
       (asset.nodes[parent]!.children ??= []).push(index);
       asset.nodes.push({
         name: asset.name("node", scope + part.id),
@@ -268,22 +299,15 @@ export function prepareGltfAsset(
       preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`, noted(t));
     }
     if (!matrices.has(model))
-      matrices.set(model, modelPartMatrices({ ...model, parts: visible }));
+      matrices.set(model, modelPartMatrices({ ...model, skeleton: skeleton && chain(skeleton), parts: visible }));
     for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
       const location: string[] = [...path, "part", part.id];
       const address: string = JSON.stringify(location);
-      const matrix: number[] | undefined = matrices.get(model)!.get(part) ??
-        undefined;
-      if (!valid(part.transform, matrix))
-        return refuse(address, "Invalid part transform.");
-      const world: number[] | undefined = placement && matrix
-        ? multiply(placement, matrix)
-        : (placement ?? matrix);
-      if (placement && matrix && !valid(null, world))
-        return refuse(address, "The world transform overflows, collapses or reverses orientation at recipient precision.");
       let streams: IGltfGeometry | undefined = geometry.get(part.geometry);
       if (streams === undefined) {
+        const { length, views, streams: written, accessors } = asset.buffer;
+        const filled: readonly number[] = [views.length, written.length, accessors.length];
         const prepared: IGltfGeometry | IAutoMovieExportError =
           placeGltfGeometry(
             asset.buffer,
@@ -291,20 +315,78 @@ export function prepareGltfAsset(
             request.target.influences,
             address,
             evaluation.geometry,
+            record,
           );
         if ("domain" in prepared) {
-          errors.push(prepared);
-          return;
+          record(prepared);
+          if (full) return;
+          // Take back the streams that were written before the fault.
+          asset.buffer.length = length;
+          views.length = filled[0]!;
+          written.length = filled[1]!;
+          accessors.length = filled[2]!;
+          continue;
         }
         streams = prepared;
         geometry.set(part.geometry, streams);
       }
-      const surface: IGltfSurface | null = bindMaterial(
+      const form: IGltfGeometry = streams;
+      const { skin } = form;
+      const own: number[] | undefined = part.transform
+        ? compose(part.transform.translation, part.transform.rotation, part.transform.scale)
+        : undefined;
+      const attached: number[] | undefined = matrices.get(model)!.get(part) ?? undefined;
+      const loose: number[] | undefined = placement && own
+        ? multiply(placement, own)
+        : (placement ?? own);
+      const binding: number | IAutoMovieExportError | null = !skin || !fits(own) || !fits(loose)
+        ? null
+        : bindGltfSkin(
+            asset,
+            rig,
+            root,
+            skin,
+            own,
+            location,
+            file,
+            form,
+            outcomes,
+            studies,
+            requireSpatial,
+            request.evaluation.type !== "rest",
+          );
+      const bound: number | null = typeof binding === "number" ? binding : null;
+      if (binding !== null && typeof binding !== "number") {
+        record(binding);
+        if (full) return;
+      }
+      // A skin places its surface by its joints alone.
+      const matrix: number[] | undefined = bound === null ? attached : own;
+      const world: number[] | undefined = bound !== null
+        ? loose
+        : placement && matrix
+          ? multiply(placement, matrix)
+          : (placement ?? matrix);
+      if (!fits(matrix) || !fits(world)) {
+        tell(address, "The part leaves the range of a binary32 number. It is left out.");
+        continue;
+      }
+      const flat: boolean = flattened(world);
+      if (flat && !flattened(placement))
+        tell(address, "The transform flattens the part, whose shading has no direction there. It is written so.");
+      const surface: IGltfSurface = bindMaterial(
         model,
         part.material,
-        streams.uvs,
+        form.uvs,
+        (): boolean => {
+          if (form.closed === undefined) {
+            form.closed = isClosedGltfVolume(form.source, form.positions);
+            if (!form.closed)
+              tell(address, "A volume requires a closed, consistently wound manifold after narrowing. The material is written without its volume.");
+          }
+          return form.closed;
+        },
       );
-      if (surface === null) continue;
       const material: number = surface.index;
       const rounding: IAutoMovieExportObservation[] = [...streams.evidence];
       const sets: number[] = [];
@@ -320,8 +402,10 @@ export function prepareGltfAsset(
           address,
         );
         if ("domain" in set) {
-          errors.push(set);
-          return;
+          record({ ...set, reason: `${set.reason} The coordinates are written unmapped.` });
+          if (full) return;
+          sets.push(streams.uvs.get(binding.set)!.accessor);
+          continue;
         }
         sets.push(set.accessor);
         rounding.push(...set.evidence);
@@ -336,21 +420,24 @@ export function prepareGltfAsset(
           surface.frame,
           address,
         );
-        if ("domain" in result) {
-          errors.push(result);
-          return;
-        }
+        if ("domain" in result) return record(result);
         frame = result;
       }
-      let mesh: number | undefined = streams.meshes.get(material);
+      // Without its skin a surface keeps the rest shape, and glTF then allows no influences.
+      const rigid: boolean = bound === null && !!streams.influences;
+      const key: number = rigid ? -1 - material : material;
+      let mesh: number | undefined = streams.meshes.get(key);
       if (mesh === undefined) {
         const attributes: Record<string, number> = { ...streams.attributes };
+        if (rigid)
+          for (const name of Object.keys(attributes))
+            if (name.startsWith("JOINTS_") || name.startsWith("WEIGHTS_")) delete attributes[name];
         for (const [set, accessor] of sets.entries())
           attributes[`TEXCOORD_${set}`] = accessor;
         if (frame && frame.accessor !== null)
           attributes.TANGENT = frame.accessor;
         mesh = asset.meshes.length;
-        streams.meshes.set(material, mesh);
+        streams.meshes.set(key, mesh);
         asset.meshNames.push(asset.name("mesh", part.id));
         asset.meshes.push([
           {
@@ -372,6 +459,14 @@ export function prepareGltfAsset(
                   reason: `No frame is written, and a reader makes its own. ${frame.reason}`,
                 },
               ]
+            : flat
+              ? [
+                  {
+                    type: "unknown",
+                    metric: "angle-rad",
+                    reason: "A flattened surface has no tangent frame to compare.",
+                  },
+                ]
             : world && !(uniform(transform) && uniform(part.transform))
               ? measureGltfFrameStretch(world, streams.normals, frame.values)
               : [];
@@ -398,14 +493,7 @@ export function prepareGltfAsset(
           evidence: [{ type: "unknown", metric: null,
             reason: "A glTF normal map has no per-vertex slope multiplier." }],
         });
-      const volume: IGltfMaterialExtensions["KHR_materials_volume"] =
-        asset.materials[material]!.extensions?.KHR_materials_volume;
-      if (
-        volume &&
-        !(streams.closed ??=
-        isClosedGltfVolume(streams.source, streams.positions))
-      )
-        return refuse(address, "A volume requires a closed, consistently wound manifold after narrowing.");
+
       let index: number;
       if (streams.morphs) {
         const targets: NonNullable<IAutoMovieMesh["targets"]> = streams.source.targets!;
@@ -415,16 +503,18 @@ export function prepareGltfAsset(
           if (stopped) return;
           if (!defaults) return;
           if (defaults.length !== targets.length)
-            return refuse(address, "Incomplete morph defaults.");
-          const weights: number[] = Array.from(defaults);
-          // Detect binary32 conversion overflow of morph weights.
-          if (
-            weights.some((value: number): boolean => Math.abs(Math.fround(value)) === Infinity)
-          )
-            return refuse(address, "A morph weight is outside the recipient's numeric domain.");
-          asset.nodes[index]!.weights = weights;
+            tell(address, "The morph defaults have another length than the targets. A target without one rests at zero.");
+          asset.nodes[index]!.weights = targets.map((_: unknown, slot: number): number => {
+            const value: number = defaults[slot] ?? 0;
+            // Detect binary32 conversion overflow of a morph weight.
+            const fitting: boolean = Math.abs(Math.fround(value)) < Infinity;
+            if (!fitting) tell(address, `The default of morph target ${slot} is no binary32 number. The target rests at zero.`);
+            return fitting ? value : 0;
+          });
         });
         for (const [slot, target] of targets.entries()) {
+          // The mesh has told a target that it cannot take.
+          if (streams.morphs.lost.has(slot)) continue;
           const sourcePath: string[] = [...location, "target", target.name];
           const evidence: IAutoMovieExportObservation[] = streams.morphs.evidence[slot]!;
           outcomes.push({
@@ -448,31 +538,9 @@ export function prepareGltfAsset(
             });
         }
       }
-      const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = streams.source.skin ??
-        streams.source.partSkin;
-      if (skin) {
+      if (bound !== null) {
         // A part that is a joint as well has a node already. Its surface gets another
         // one, because glTF ignores the transform of a node with a skin.
-        if (part.attachedBone !== null)
-          return refuse(address, "A skin and an attachment would both place this part.");
-        const binding: number | IAutoMovieExportError = bindGltfSkin(
-          asset,
-          rig,
-          root,
-          skin,
-          matrix,
-          location,
-          file,
-          streams,
-          outcomes,
-          studies,
-          requireSpatial,
-          request.evaluation.type !== "rest",
-        );
-        if (typeof binding !== "number") {
-          errors.push(binding);
-          return;
-        }
         index = asset.nodes.length;
         asset.roots.push(index);
         asset.nodes.push({
@@ -481,20 +549,12 @@ export function prepareGltfAsset(
             scope + part.id + (partJoints.has(part.id) ? ".surface" : ""),
           ),
           mesh,
-          skin: binding,
+          skin: bound,
         });
       } else {
         const joint: number | undefined = rig.parts.get(part.id);
-        const parent: number | undefined = joint ??
-          (part.attachedBone === null ? root : rig.bones.get(part.attachedBone)?.index);
-        if (parent === undefined)
-          return refuse(address, "Missing attachment bone.");
-        const t: IAutoMovieTransform | null = part.transform;
-        const local: number[] | undefined = joint !== undefined || !t
-          ? undefined
-          : part.attachedBone === null
-            ? matrix
-            : compose(t.translation, t.rotation, t.scale);
+        const parent: number = joint ?? carrier(part);
+        const local: number[] | undefined = joint === undefined ? own : undefined;
         index = asset.nodes.length;
         (asset.nodes[parent]!.children ??= []).push(index);
         asset.nodes.push({
@@ -532,9 +592,6 @@ export function prepareGltfAsset(
             const wy: number = w1 * x + w5 * y + w9 * z;
             const wz: number = w2 * x + w6 * y + w10 * z;
             const distance: number = measureLength3(wx, wy, wz);
-            // Detect overflow of the world-space vertex error norm.
-            if (distance === Infinity)
-              return refuse(address, "Unrepresentable world-space error.");
             if (distance > maximum) {
               maximum = distance;
               witness = i / 3;
@@ -547,9 +604,6 @@ export function prepareGltfAsset(
             const z: number = points[i + 2]! - narrowed[i + 2]!;
             if (x === 0 && y === 0 && z === 0) continue;
             const distance: number = measureLength3(x, y, z);
-            // Detect overflow of the world-space vertex error norm.
-            if (distance === Infinity)
-              return refuse(address, "Unrepresentable world-space error.");
             if (distance > maximum) {
               maximum = distance;
               witness = i / 3;
@@ -584,6 +638,36 @@ export function prepareGltfAsset(
         ],
       });
     }
+
+    function partAddress(part: IAutoMovieModelPart): string {
+      return JSON.stringify(["model", model.id, "part", part.id]);
+    }
+
+    /** The node that a part hangs from, the placement if its bone is missing. */
+    function carrier(part: IAutoMovieModelPart): number {
+      if (part.attachedBone === null) return root;
+      const joint: number | undefined = rig.bones.get(part.attachedBone)?.index;
+      if (joint === undefined)
+        tell(JSON.stringify([...path, "part", part.id]),
+          `The part is attached to the missing bone "${part.attachedBone}". It hangs from the placement.`);
+      return joint ?? root;
+    }
+  }
+
+  /** The skeleton with its helpers as bones, which a part may hang from. */
+  function chain(skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton {
+    return {
+      ...skeleton,
+      bones: [
+        ...skeleton.bones,
+        ...(skeleton.helpers ?? []).map((helper: IAutoMovieHelperBone): IAutoMovieBone => ({
+          bone: helper.bone as string as IAutoMovieBone["bone"],
+          parent: helper.parent as string as IAutoMovieBone["bone"],
+          rest: helper.rest,
+          constraint: null,
+        })),
+      ],
+    };
   }
 
   /** The mapped coordinates of a mesh, written once for all materials. */
@@ -649,8 +733,9 @@ export function prepareGltfAsset(
         vertices,
         address,
       );
-      if (typeof accessor !== "number") return accessor;
-      frame = { accessor, values: result.value };
+      if (typeof accessor === "number") frame = { accessor, values: result.value };
+      else if (accessor.kind === "capacity") return accessor;
+      else frame = { accessor: null, reason: accessor.reason };
     } else
       frame = {
         accessor: null,
@@ -682,15 +767,22 @@ export function prepareGltfAsset(
     });
   }
 
-  /** Keeps a rotation without a direction, which `valid` then refuses. */
+  /** Brings a rotation to unit length once. One without a direction turns nothing. */
   function level(
     transform: IAutoMovieTransform | null,
+    address: string,
   ): IAutoMovieTransform | null {
-    const result: ReturnType<typeof levelGltfTransform> =
-      transform && levelGltfTransform(transform);
-    if (!result) return transform;
-    if (result.notes.length) notes.set(result.transform, result.notes);
-    return result.transform;
+    if (transform === null) return null;
+    let settled: IAutoMovieTransform | undefined = levels.get(transform);
+    if (settled === undefined) {
+      const result: ReturnType<typeof levelGltfTransform> = levelGltfTransform(transform);
+      if (result === null)
+        tell(address, "The rotation has no direction. The record is written unturned.");
+      settled = result?.transform ?? { ...transform, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+      if (result?.notes.length) notes.set(settled, result.notes);
+      levels.set(transform, settled);
+    }
+    return settled;
   }
 
   function noted(
@@ -705,28 +797,18 @@ export function prepareGltfAsset(
       transform.scale.y === transform.scale.z);
   }
 
-  function valid(
-    transform: IAutoMovieTransform | null,
-    matrix: number[] | undefined,
-  ): boolean {
-    if (transform !== null) {
-      const { x, y, z } = transform.scale;
-      if (Math.fround(x) <= 0 || Math.fround(y) <= 0 || Math.fround(z) <= 0)
-        return false;
-      if (levelGltfTransform(transform) === null) return false;
-    }
-    if (!matrix) return true;
-    // Positive source scales preserve orientation. A narrowed basis must
-    // retain that sign for winding and have an inverse for shading normals.
-    for (let row: number = 0; row < 3; ++row) {
-      // Detect binary32 conversion overflow in the transform matrix.
-      if (Math.abs(Math.fround(matrix[12 + row]!)) === Infinity) return false;
-      for (let column: number = 0; column < 3; ++column) {
-        const value: number = Math.fround(matrix[4 * column + row]!);
-        if (Math.abs(value) === Infinity) return false;
-        linear[3 * row + column] = value;
-      }
-    }
-    return AutoMovieGeometryMath.determinantMatrix3(linear) > 0;
+  /** Whether every element of a matrix is a binary32 number. */
+  function fits(matrix: number[] | undefined): boolean {
+    return matrix === undefined ||
+      matrix.every((value: number): boolean => Math.abs(Math.fround(value)) < Infinity);
+  }
+
+  /** Whether a narrowed matrix keeps no volume, so a normal has no image. */
+  function flattened(matrix: number[] | undefined): boolean {
+    if (matrix === undefined) return false;
+    for (let row: number = 0; row < 3; ++row)
+      for (let column: number = 0; column < 3; ++column)
+        linear[3 * row + column] = Math.fround(matrix[4 * column + row]!);
+    return AutoMovieGeometryMath.determinantMatrix3(linear) === 0;
   }
 }

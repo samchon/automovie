@@ -1,6 +1,8 @@
 import type {
   IAutoMovieExportObservation,
   IAutoMovieMesh,
+  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import type { IGltfCoordinates } from "./IGltfCoordinates";
@@ -35,6 +37,8 @@ export interface IGltfGeometry {
 
   /** Local attribute narrowing errors shared by every instance. */
   readonly evidence: IAutoMovieExportObservation[];
+  /** The skin of the source, absent when its influences could not be packed. */
+  readonly skin?: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin;
   /** Maximum coefficient error after narrowing across all influence banks. */
   readonly influences?: IGltfInfluencePlan;
   /** One stable target order shared by every instance of this mesh. */
@@ -49,6 +53,9 @@ export interface IGltfGeometry {
   /** Index accessor for indexed geometry. */
   readonly indices?: number;
 
-  /** Mesh indices keyed by the resolved destination material. */
+  /**
+   * Mesh indices keyed by the resolved destination material. The mesh of a skin that
+   * could not be bound has no influences and stands at `-1 - material`.
+   */
   readonly meshes: Map<number, number>;
 }

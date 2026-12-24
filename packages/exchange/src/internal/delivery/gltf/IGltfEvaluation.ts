@@ -32,11 +32,6 @@ export interface IGltfEvaluation {
   /** Refuse any further access when a provider invalidates its lease. */
   readonly interruption: () => IAutoMovieExportError | null;
 
-  /**
-   * Delivered sources of every snapshot or sampled channel. Their animation
-   * is baked whatever the provider returns, so its grant is checked first.
-   */
-  readonly bakes: string[][];
 
   /**
    * Morph weights and hidden nodes of the file at rest. They are read before the static

@@ -239,7 +239,7 @@ describe("glTF camera and photometric channels", (): void => {
       row.feature === "crop" && row.status === "unsupported"));
   });
 
-  test("rejects absent pointer capability, misbound lights and invalid crops before sampling", async (): Promise<void> => {
+  test("goes on without a pointer capability, a misbound light and an invalid crop", async (): Promise<void> => {
     let calls: number = 0;
     function read(t: number): number[][] {
       ++calls;
@@ -248,8 +248,9 @@ describe("glTF camera and photometric channels", (): void => {
     const missing: Awaited<ReturnType<typeof prepare>> = await prepare({
       target: { ...request.target, extensions: ["KHR_lights_punctual"] },
     }, read);
-    assert.ok(!missing.success);
-    assert.deepEqual(missing.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+    assert.ok(missing.success, JSON.stringify(missing));
+    missing.value.dispose();
+    assert.deepEqual(missing.warnings?.map((error: IAutoMovieExportError): readonly unknown[] =>
       [error.kind, error.path, error.value]), [
       ["loss", JSON.stringify(camera), "yfov"],
       ["loss", JSON.stringify(spot), "intensity"],
@@ -262,54 +263,74 @@ describe("glTF camera and photometric channels", (): void => {
       ["loss", "required", "animation"],
     ]);
     const wrong: Awaited<ReturnType<typeof prepare>> = await prepare({}, read, [{ ...channels[3]!, source: sun }]);
-    assert.ok(!wrong.success && wrong.errors[0]!.kind === "binding");
+    assert.ok(wrong.success, JSON.stringify(wrong));
+    wrong.value.dispose();
+    assert.equal(wrong.warnings?.[0]!.kind, "binding");
+    assert.equal(calls, 0);
     const crop: Awaited<ReturnType<typeof prepare>> = await prepare({
       crop: { left: 1, right: 0, top: 0, bottom: 1 },
     }, read);
-    assert.ok(!crop.success && crop.errors[0]!.path === "crop");
-    assert.equal(calls, 0);
+    assert.ok(crop.success, JSON.stringify(crop));
+    crop.value.dispose();
+    assert.ok(crop.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "crop"));
   });
 
-  test("rejects an ungranted display crop and a strict optical error budget", async (): Promise<void> => {
+  test("reports an ungranted display crop and a strict optical error budget", async (): Promise<void> => {
     const crop: Awaited<ReturnType<typeof prepare>> = await prepare({
       crop: { left: 0.25, right: 1, top: 0, bottom: 1 },
     }, sample);
-    assert.ok(!crop.success && crop.errors.some((error: IAutoMovieExportError): boolean =>
+    assert.ok(crop.success, JSON.stringify(crop));
+    crop.value.dispose();
+    assert.ok(crop.warnings?.some((error: IAutoMovieExportError): boolean =>
       error.kind === "loss" && error.value === "crop"));
     const exact: Awaited<ReturnType<typeof prepare>> = await prepare({
       budgets: [{ feature: "animation", metric: "angle-rad", maximum: 0, coverage: "sampled" }],
     }, sample);
-    assert.ok(!exact.success);
-    assert.deepEqual(exact.errors.map((error: IAutoMovieExportError): string => error.path), [
+    assert.ok(exact.success, JSON.stringify(exact));
+    exact.value.dispose();
+    assert.deepEqual(new Set(exact.warnings?.map((error: IAutoMovieExportError): string => error.path)), new Set([
       JSON.stringify(["clip", "take", ...camera, "yfov"]), JSON.stringify(["clip", "take", ...spot, "coneAngle"]),
-    ]);
+    ]));
   });
 
-  test("refuses a real STEP at frame 13 of 24 without reading or rounding it", async (): Promise<void> => {
-    let calls: number = 0;
+  test("writes a real STEP at the binary32 second nearest to frame 13 of 24 and reports the shift", async (): Promise<void> => {
     const cut: number = 13 / 24;
-    const result: Awaited<ReturnType<typeof prepare>> = await prepare({}, (time: number): number[][] => {
-      ++calls;
-      return [[time < cut ? 4 : 8]];
-    }, [{ ...channels[1]!, interpolation: "STEP", times: [0, cut, 1] }]);
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+    const result: Awaited<ReturnType<typeof prepare>> = await prepare({}, (time: number, side: string): number[][] =>
+      [[time < cut || (time === cut && side === "before") ? 4 : 8]],
+      [{ ...channels[1]!, interpolation: "STEP", times: [0, cut, 1] }]);
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.warnings?.map((error: IAutoMovieExportError): readonly unknown[] =>
       [error.kind, error.path, error.value]), [
-      ["interval", "clips", cut], ["loss", "required", "animation"],
+      ["interval", JSON.stringify(["take", ...spot, "intensity"]), cut],
     ]);
-    assert.equal(calls, 0);
+    const written: ReturnType<typeof result.value.write> = result.value.write();
+    assert.ok(written.success);
+    const { files }: typeof written.value = written.value;
+    const json: GLTF.IGLTF = JSON.parse(new TextDecoder().decode(files[0]!.bytes));
+    const [sampler]: GLTF.IAnimationSampler[] = json.animations![0]!.samplers;
+    assert.equal(sampler!.interpolation, "STEP");
+    assert.deepEqual([sampler!.input, sampler!.output].map((index: number): Float32Array => {
+      const accessor: GLTF.IAccessor = json.accessors![index]!;
+      const start: number = (json.bufferViews![accessor.bufferView!]!.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+      return new Float32Array(files[1]!.bytes.slice(start, start + 4 * accessor.count).buffer);
+    }), [Float32Array.of(0, cut, 1), Float32Array.of(4, 8, 8)]);
   });
 
   test.each([[0, 1e-40], [1, -1], [2, 2], [3, 1e-5], [4, 0], [5, Infinity]])(
-    "refuses a nonportable row in channel %i at its first sample", async (slot: number, value: number): Promise<void> => {
-      let calls: number = 0;
+    "reports a nonportable row in channel %i and writes the others", async (slot: number, value: number): Promise<void> => {
       const plan: Awaited<ReturnType<typeof prepare>> = await prepare({}, (t: number): number[][] => {
-        ++calls;
         const frame: number[][] = sample(t);
         frame[slot]![0] = value;
         return frame;
       });
-      assert.ok(!plan.success && plan.errors[0]!.path === "sample" && plan.errors[0]!.value === 0);
-      assert.equal(calls, 1);
+      assert.ok(plan.success, JSON.stringify(plan));
+      const { source, path }: IAutoMovieExportSource.IChannel = channels[slot]!;
+      assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean =>
+        error.path === JSON.stringify(["take", ...source, path])));
+      const written: ReturnType<typeof plan.value.write> = plan.value.write();
+      assert.ok(written.success);
+      const json: GLTF.IGLTF = JSON.parse(new TextDecoder().decode(written.value.files[0]!.bytes));
+      // Nine streams, of which a cone has two. A color above one is written as one.
+      assert.equal(json.animations![0]!.channels.length, slot === 2 ? 9 : slot === 3 ? 7 : 8);
     });
 });

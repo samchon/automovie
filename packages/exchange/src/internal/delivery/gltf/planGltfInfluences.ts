@@ -18,9 +18,12 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
  * order. Report the largest change of any joint's coefficient, including
  * dropped joints. This bound concerns coefficients, never spatial error.
  *
- * A sum that misses one by more than storage explains is refused, because the skin
- * then states no complete binding. `WEIGHT_STEPS` gives the allowance of each weight.
+ * A sum that misses one by more than storage explains is told and brought to one.
+ * `WEIGHT_STEPS` gives the allowance of each weight. An influence that names no joint
+ * or has a negative weight counts for nothing, and a vertex without any other one
+ * follows the first joint of the palette.
  *
+ * @param tell Receives the first vertex whose influences are not complete.
  * @see https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skinned-mesh-attributes
  */
 export function planGltfInfluences(
@@ -30,6 +33,7 @@ export function planGltfInfluences(
   vertices: number,
   limit: number,
   path: string,
+  tell: (error: IAutoMovieExportError) => void,
 ): IGltfInfluencePlan | IAutoMovieExportError {
   const width: number = skin.boneIndices.length / vertices;
   const declared: number | undefined =
@@ -39,7 +43,8 @@ export function planGltfInfluences(
     !Number.isInteger(width) || width < 1 || !Number.isInteger(limit) || limit < 1 ||
     (declared !== undefined && declared !== width) || palette < 1 || palette > 65536 ||
     skin.weights.length !== width * vertices)
-    return invalid(0);
+    return invalid(0, "The source skin has no complete palette and one row per vertex. The surface is written without it.");
+  let told: boolean = false;
   const banks: number = Math.ceil(Math.min(width, limit) / 4);
   const bytes: number = palette <= 256 ? 1 : 2;
   const offset: number = 4 * Math.ceil(buffer.length / 4);
@@ -78,13 +83,15 @@ export function planGltfInfluences(
       const index: number = base + slot;
       const id: number = boneIndices[index]!;
       const value: number = skinWeights[index]!;
-      // A weight above one fails at the sum.
+      // A weight above one shows in the sum.
       const validWeight: boolean = value >= 0;
       if (
         (unsignedIndices ? id >= palette : !Number.isInteger(id) || id < 0 || id >= palette) ||
         !validWeight
-      )
-        return invalid(vertex);
+      ) {
+        incomplete(vertex);
+        continue;
+      }
       if (value === 0) continue;
       total += value;
       ++stored;
@@ -97,8 +104,17 @@ export function planGltfInfluences(
     }
     // The admission of a skin gives each nonzero weight the same allowance.
     const complete: boolean = Math.abs(total - 1) <= stored * step;
-    if (!complete) return invalid(vertex);
+    if (!complete) incomplete(vertex);
     const outBase: number = vertex * 4;
+    if (used === 0) {
+      weights0[outBase] = 1;
+      if (maximum < 1) {
+        maximum = 1;
+        witness = vertex;
+        joint = 0;
+      }
+      continue;
+    }
     if (used === 1) {
       const id: number = joints[0]!;
       indices0[outBase] = id;
@@ -208,13 +224,19 @@ export function planGltfInfluences(
       "The skin exceeds the available space.", "Reduce the selection or increase the byte budget.");
   }
 
-  function invalid(vertex: number): IAutoMovieExportError {
+  function incomplete(vertex: number): void {
+    if (told) return;
+    told = true;
+    tell(invalid(vertex, "The influences of a vertex are not complete. Those that name a joint are brought to a sum of one."));
+  }
+
+  function invalid(vertex: number, reason: string): IAutoMovieExportError {
     return exportError(
       "binding",
       path,
       vertex,
       "Complete normalized, palette-indexed influences",
-      "The source skin cannot address this vertex consistently.",
+      reason,
       "Repair its palette and weights.",
     );
   }

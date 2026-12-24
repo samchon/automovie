@@ -26,7 +26,7 @@ export interface IOtioClip {
   /** The file, or null when the shot has none or the entry is a gap. */
   path: string | null;
 
-  /** Frames the file holds, or null without a file. */
+  /** Frames the file holds, or null without a file or when its length is unknown. */
   available: IOtioRange | null;
 
   /** Blend into this clip from the previous one. */

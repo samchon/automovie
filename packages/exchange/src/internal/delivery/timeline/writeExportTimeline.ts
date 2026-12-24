@@ -8,13 +8,14 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import type { IOtioClip } from "./IOtioClip";
-import { checkExportTimeline } from "./checkExportTimeline";
-import { checkOtioSchemas } from "./checkOtioSchemas";
+
 import { lowerOtio } from "./lowerOtio";
 import { otioRange } from "./otioRange";
 import { otioSchema } from "./otioSchema";
 import { otioTime } from "./otioTime";
 import { planOtioClips } from "./planOtioClips";
+import { settleExportTimeline } from "./settleExportTimeline";
+import { settleOtioSchemas } from "./settleOtioSchemas";
 
 /**
  * Write a finished cut as OpenTimelineIO JSON.
@@ -25,6 +26,9 @@ import { planOtioClips } from "./planOtioClips";
  * AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0).
  * `options.schemas` states older versions; the release that `props.schema` names
  * decides nothing.
+ *
+ * What does not agree is told in the warnings and written as `settleExportTimeline` and
+ * `settleOtioSchemas` settle it. It fails when the cut has no row or no frame rate.
  */
 export function writeExportTimeline(
   props: IAutoMovieExportTimeline,
@@ -34,14 +38,13 @@ export function writeExportTimeline(
   IAutoMovieExportError,
   null
 > {
-  const errors: IAutoMovieExportError[] = [
-    ...checkOtioSchemas(options.schemas ?? {}),
-    ...checkExportTimeline(props),
-  ];
-  if (errors.length !== 0) return { success: false, value: null, errors };
-  const { frameRate, media }: IAutoMovieExportTimeline = props;
+  const errors: IAutoMovieExportError[] = [];
+  const schemas: Readonly<Record<string, number>> = settleOtioSchemas(options.schemas ?? {}, errors);
+  const settled: IAutoMovieExportTimeline | null = settleExportTimeline(props, errors);
+  if (settled === null) return { success: false, value: null, errors };
+  const { frameRate, media }: IAutoMovieExportTimeline = settled;
   const { clips, losses }: ReturnType<typeof planOtioClips> =
-    planOtioClips(props);
+    planOtioClips(settled);
 
   const marked: Map<number, object[]> = new Map(
     clips
@@ -57,7 +60,7 @@ export function writeExportTimeline(
       frameOf(marker.outputStartSeconds, frameRate),
       frameOf(marker.outputEndSeconds, frameRate),
     ];
-    if (clip === undefined || first < clip.first || first >= clip.end) {
+    if (clip === undefined || !(first >= clip.first && first < clip.end)) {
       losses.push({
         kind: "marker",
         path: `markers[${index}]`,
@@ -65,6 +68,12 @@ export function writeExportTimeline(
       });
       continue;
     }
+    if (!(end >= first && end < Infinity))
+      losses.push({
+        kind: "marker",
+        path: `markers[${index}]`,
+        reason: `Marker "${marker.id}" has no end after its start, so it marks one moment.`,
+      });
     const rate: IAutoMovieProductionFrameRate = clip.range.startRate;
     marked.get(clip.entry)!.push(markerOf(marker, { ...marker, ...options.marker?.(marker) }, {
       start:
@@ -74,7 +83,7 @@ export function writeExportTimeline(
             (rate.denominator * frameRate.numerator),
         ),
       startRate: rate,
-      duration: end - first,
+      duration: end >= first && end < Infinity ? end - first : 0,
       durationRate: frameRate,
     }));
   }
@@ -132,11 +141,12 @@ export function writeExportTimeline(
         name: "timeline.otio",
         mimeType: "application/json",
         bytes: new TextEncoder().encode(
-          JSON.stringify(lowerOtio(document, options.schemas ?? {}), null, 2),
+          JSON.stringify(lowerOtio(document, schemas), null, 2),
         ),
       },
       losses,
     },
+    ...(errors.length === 0 ? {} : { warnings: errors }),
   };
 }
 
@@ -231,7 +241,7 @@ function clipOf(clip: IOtioClip, markers: object[]): object {
               OTIO_SCHEMA: otioSchema("ExternalReference"),
               metadata: {},
               name: "",
-              available_range: otioRange(clip.available!),
+              available_range: clip.available === null ? null : otioRange(clip.available),
               available_image_bounds: null,
               target_url: encodeURI(clip.path),
             },

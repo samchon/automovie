@@ -116,7 +116,7 @@ async function deliver(
 }
 
 describe("production frame coverage", (): void => {
-  test("examines every independent channel before sampling an earlier occurrence", async (): Promise<void> => {
+  test("names each channel without a place and writes the other occurrence", async (): Promise<void> => {
     let calls: number = 0;
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare(request, {}, (clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
       ...clip,
@@ -125,11 +125,14 @@ describe("production frame coverage", (): void => {
       ),
       sample(): number[][] { ++calls; return [[0, 0, 0]]; },
     }));
-    assert.ok(!plan.success);
-    assert.equal(plan.value.activeCamera, undefined);
-    assert.deepEqual([calls, ...plan.errors.filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.equal(plan.value.report.activeCamera, undefined);
+    plan.value.dispose();
+    // The one read is the still pose of the opening frame.
+    assert.deepEqual([calls, ...(plan.warnings ?? []).filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
       .map((error: IAutoMovieExportError): string | number | null => error.value)],
-      [0, '["scene","stage","placement","missing-a"]', '["scene","stage","placement","missing-b"]']);
+      [1, '["release","scene","stage","placement","missing-a","translation"]',
+        '["release","scene","stage","placement","missing-b","translation"]']);
   });
 
   test.each(["hold", "jump", "cubic"] as const)("separates a fractional-frame terminal %s from its actual clock", async (kind: "hold" | "jump" | "cubic"): Promise<void> => {
@@ -138,6 +141,8 @@ describe("production frame coverage", (): void => {
     const end: number = 3 / (24000 / 1001);
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
       ...request, evaluation: { type: "range", start: 3, end: 5 },
+      // The reads at both frames, and for a cubic its two rates.
+      limits: { ...request.limits, samples: 6 },
       allow: request.allow.filter((item: IAutoMovieExportOptions.IGrant): boolean => item.feature !== "timing"),
     }, {}, (clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
       ...clip, channels: [{ ...clip.channels![0]!, interpolation: kind === "cubic" ? "CUBICSPLINE" : "STEP",
@@ -147,27 +152,32 @@ describe("production frame coverage", (): void => {
         return [[kind === "cubic" ? t : kind === "jump" && t === end && side === "at" ? 5 : 4, 0, 0]];
       },
     }));
-    assert.deepEqual(seen, kind === "cubic" ? [] :
-      [[begin, "at"], [begin, "after"], [end, "at"], [end, "before"]]);
-    if (kind !== "hold") {
-      assert.ok(!plan.success && plan.errors[0]!.kind === "interval");
-      assert.equal(plan.errors[0]!.value, end);
-      assert.equal(plan.errors[0]!.path, kind === "cubic" ? "clips" :
-        '["clip","take","scene","stage","placement","prop","translation"]');
-      return;
-    }
+    assert.deepEqual(seen, [[begin, "at"], [begin, "after"], [end, "at"], [end, "before"]]);
     assert.ok(plan.success, JSON.stringify(plan));
+    if (kind !== "hold")
+      assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean =>
+        error.kind === "interval" && error.value === end &&
+        error.path === '["1","scene","stage","placement","prop","translation"]'));
     const output: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(output.success);
     const file: IAutoMovieExportFile = output.value.files[0]!;
     await checkGltfFiles([{ ...file, name: "scene.glb" }]);
     const doc: Document = await new WebIO().readBinary(file.bytes);
     const sampler: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[0]!;
-    assert.deepEqual(sampler.getInput()!.getArray(), Float32Array.of(0));
-    assert.deepEqual(sampler.getOutput()!.getArray(), Float32Array.of(4, 0, 0));
+    const written: TypedArray = sampler.getOutput()!.getArray()!;
+    if (kind === "cubic") {
+      // Each key holds an incoming rate, a value and an outgoing rate.
+      assert.equal(sampler.getInterpolation(), "CUBICSPLINE");
+      assert.equal(written.length, 18);
+      assert.deepEqual([written[3], written[12]], [Math.fround(begin), Math.fround(end)]);
+      return;
+    }
+    assert.equal(sampler.getInterpolation(), "STEP");
+    assert.deepEqual(sampler.getInput()!.getArray(), kind === "hold" ? Float32Array.of(0) : Float32Array.of(0, end - begin));
+    assert.deepEqual(written, kind === "hold" ? Float32Array.of(4, 0, 0) : Float32Array.of(4, 0, 0, 5, 0, 0));
   });
 
-  test("derives shot timing from the owning frame clock across glTF and GLB trimming and refuses invalid openings", async (): Promise<void> => {
+  test("derives shot timing from the owning frame clock across glTF and GLB trimming and opens on the frame when the second disagrees", async (): Promise<void> => {
     const rate = { numerator: 24000, denominator: 1001 };
     const clock: AutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
     const fps: number = rate.numerator / rate.denominator;
@@ -208,8 +218,8 @@ describe("production frame coverage", (): void => {
     );
     assert.deepEqual(trimmedByFormat[0]!.input, trimmedByFormat[1]!.input);
     assert.deepEqual(trimmedByFormat[0]!.output, trimmedByFormat[1]!.output);
-    // Refuse openings outside the opening frame's window on both trimmed and untrimmed shots,
-    // and refuse nonzero opening seconds on frame 0.
+    // An opening outside the window of its frame, and one other than zero on frame 0,
+    // gives way to the opening frame.
     for (const [start, end, bad] of [
       [3, 5, 0],
       [3, 5, 2 / fps],
@@ -221,12 +231,19 @@ describe("production frame coverage", (): void => {
       [0, 1, Number.EPSILON],
       [0, 1, 0.01],
     ] as const) {
-      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(
+      const label: string = `[${start},${end}) opening=${bad}`;
+      const plan: Awaited<ReturnType<typeof prepare>> = await prepare(
         { ...request, evaluation: { type: "range", start, end } },
         { outputStartSeconds: bad },
       );
-      assert.ok(!refused.success && refused.errors[0]!.path === "production.outputStartSeconds",
-        `expected production.outputStartSeconds refusal for [${start},${end}) opening=${bad}`);
+      assert.ok(plan.success, label);
+      assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean =>
+        error.kind === "interval" && error.path === "production.segments" && error.value === start), label);
+      const output: ReturnType<typeof plan.value.write> = plan.value.write();
+      assert.ok(output.success, label);
+      const timeline: IPlaybackTimeline = JSON.parse(new TextDecoder().decode(output.value.files.at(-1)!.bytes));
+      assert.equal(timeline.shots[0]!.outputStartSeconds, undefined, label);
+      assert.equal(timeline.shots[0]!.begin, clock.seconds(start, rate, start === 0 ? 0 : 1).value, label);
     }
   });
 
@@ -331,11 +348,12 @@ describe("production frame coverage", (): void => {
     }
   });
 
-  test("refuses topology changes before requesting any continuous animation", async (): Promise<void> => {
+  test("reports each shot of changing topology and writes the surface of its opening", async (): Promise<void> => {
     const result: Awaited<ReturnType<typeof prepare>> = await prepare(request, { topology: "changing" });
-    assert.ok(!result.success);
-    const topology: readonly IAutoMovieExportError[] = result.errors.filter(
-      (error: IAutoMovieExportError): boolean => error.path === "topology");
+    assert.ok(result.success, JSON.stringify(result));
+    result.value.dispose();
+    const topology: readonly IAutoMovieExportError[] = (result.warnings ?? []).filter(
+      (error: IAutoMovieExportError): boolean => error.path === "production.segments");
     assert.deepEqual(topology.map((error: IAutoMovieExportError): string | number | null => error.value), [0, 1]);
   });
 });
@@ -488,12 +506,13 @@ describe("production prop handoff and sampled deformation", (): void => {
     assert.deepEqual(channel.getSampler()!.getOutput()!.getArray(), Float32Array.from(keys.flatMap(slide)));
   });
 
-  test("refuses a teleporting handoff inside a shot but accepts it on the opening cut", async (): Promise<void> => {
+  test("reports a teleporting handoff inside a shot but not on the opening cut", async (): Promise<void> => {
     const inside: Awaited<ReturnType<typeof stage>> = await stage(carry("glb", 0, 8), handoff([], 0.5),
       [{ clip: "grip" }, { clip: "slide" }]);
-    assert.ok(!inside.success);
-    assert.deepEqual(inside.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
-      [["interval", "clips", release]]);
+    assert.ok(inside.success, JSON.stringify(inside));
+    inside.value.dispose();
+    assert.deepEqual(inside.warnings?.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
+      [["interval", JSON.stringify(["1", ...placement, "translation"]), release]]);
     const files: readonly IAutoMovieExportFile[] = written(await stage(carry("glb", 3, 4), handoff([], 0.5),
       [{ clip: "grip" }, { clip: "slide" }]));
     const [, [slid]] = await readProductionShots(files);
@@ -556,52 +575,41 @@ describe("production prop handoff and sampled deformation", (): void => {
     }
   });
 
-  test("refuses sampled deformation missing a budget, bake permission, topology, samples or bytes", async (): Promise<void> => {
+  test("reports sampled deformation without a budget or bake permission and ends at the sample and byte limits", async (): Promise<void> => {
     const accepted: Awaited<ReturnType<typeof stage>> = await stage(sculpt("glb"), deformation([]), [{}, { clip: "swell" }], skin());
     const total: number = written(accepted).reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.length, 0);
     const base: IAutoMovieExportProduction = sculpt("glb");
-    const cases: [IAutoMovieExportProduction, Partial<IAutoMovieExportSource.IShot>, string, string, boolean][] = [
-      [{ ...base, budgets: [] }, {}, "loss", "animation", false],
-      [{ ...base, allow: base.allow.filter((item: IAutoMovieExportOptions.IGrant): boolean => item.loss !== "baked") }, {},
-        "loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"]), false],
-      [base, { topology: "changing" }, "binding", "topology", false],
-      [{ ...base, limits: { ...base.limits, samples: 4 } }, {}, "capacity", "limits.samples", true],
-      [{ ...base, limits: { ...base.limits, outputBytes: total - 1 } }, {}, "capacity", "limits.outputBytes", true],
+    const cases: [IAutoMovieExportProduction, string, string, string | number | null, boolean][] = [
+      // Without a budget the writer keeps a finer error of its own, which takes more reads.
+      [{ ...base, budgets: [], limits: { ...base.limits, samples: 256 } },
+        "loss", JSON.stringify(["1", ...surface, "weights"]), "weight", true],
+      [{ ...base, allow: base.allow.filter((item: IAutoMovieExportOptions.IGrant): boolean => item.loss !== "baked") },
+        "loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"]), "animation", true],
+      [{ ...base, limits: { ...base.limits, samples: 4 } }, "capacity", "limits.samples", 5, false],
+      [{ ...base, limits: { ...base.limits, outputBytes: total - 1 } }, "capacity", "limits.outputBytes", null, false],
     ];
-    const findings: unknown[][] = [];
-    for (const [options, change] of cases) {
-      const calls: number[] = [];
-      const plan: Awaited<ReturnType<typeof stage>> = await stage(options, deformation(calls), [{}, { clip: "swell", ...change }], skin());
-      assert.ok(!plan.success);
-      findings.push([plan.errors[0]!.kind, plan.errors[0]!.path, plan.errors.length, calls.length > 0]);
+    for (const [options, kind, path, value, success] of cases) {
+      const plan: Awaited<ReturnType<typeof stage>> = await stage(options, deformation([]), [{}, { clip: "swell" }], skin());
+      assert.equal(plan.success, success, path);
+      if (plan.success) plan.value.dispose();
+      const told: readonly IAutoMovieExportError[] = plan.success ? plan.warnings ?? [] : plan.errors;
+      assert.deepEqual(told.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path]), [[kind, path]]);
+      if (value !== null) assert.equal(told[0]!.value, value);
     }
-    assert.deepEqual(findings, cases.map((item: (typeof cases)[number]): unknown[] => [item[2], item[3], 1, item[4]]));
   });
-
-  function counted(clips: readonly IAutoMovieExportSource.IClip[], calls: string[]): IAutoMovieExportSource.IClip[] {
-    return clips.map((clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
-      ...clip,
-      sample(t: number, side: "before" | "at" | "after"): ReturnType<NonNullable<IAutoMovieExportSource.IClip["sample"]>> {
-        calls.push(clip.id);
-        return clip.sample!(t, side);
-      },
-    }));
-  }
 
   const unbaked: IAutoMovieExportOptions.IGrant[] = request.allow.filter(
     (item: IAutoMovieExportOptions.IGrant): boolean => item.loss !== "baked");
 
-  test("refuses every unpermitted snapshot and sampled bake in source order before any read", async (): Promise<void> => {
-    const calls: string[] = [];
+  test("reports every unpermitted snapshot and sampled bake in source order", async (): Promise<void> => {
     const held: Awaited<ReturnType<typeof stage>> = await stage({ ...carry("glb", 0, 8), allow: unbaked },
-      counted(handoff([]), calls), [{ clip: "grip" }, { clip: "slide" }]);
+      handoff([]), [{ clip: "grip" }, { clip: "slide" }]);
     const swollen: Awaited<ReturnType<typeof stage>> = await stage({ ...sculpt("glb"), allow: unbaked },
-      counted(deformation([]), calls), [{ clip: "swell" }, { clip: "swell" }], skin());
-    assert.deepEqual(calls, []);
+      deformation([]), [{ clip: "swell" }, { clip: "swell" }], skin());
     assert.deepEqual([held, swollen].map((plan: Awaited<ReturnType<typeof stage>>): unknown[][] => {
-      assert.ok(!plan.success);
-      assert.equal(plan.value.outcomes.some((item: IAutoMovieExportOutcome): boolean => item.feature === "animation"), false);
-      return plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]);
+      assert.ok(plan.success, JSON.stringify(plan));
+      plan.value.dispose();
+      return (plan.warnings ?? []).map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]);
     }), [
       [["loss", JSON.stringify(["shot", "0", "clip", "grip", ...placement, "translation"]), "animation"]],
       [["loss", JSON.stringify(["shot", "0", "clip", "swell", ...surface, "weights"]), "animation"],
@@ -610,19 +618,12 @@ describe("production prop handoff and sampled deformation", (): void => {
   });
 
   test.each(["1", "0"])("matches a bake grant scoped to shot %s against the delivered source", async (shot: string): Promise<void> => {
-    const calls: string[] = [];
     const source: string[] = ["shot", shot, "clip", "take", ...surface, "weights"];
     const plan: Awaited<ReturnType<typeof stage>> = await stage({
       ...sculpt("glb"), allow: [...unbaked, { feature: "animation", loss: "baked", source }],
-    }, counted(deformation([]), calls), [{}, { clip: "swell" }], skin());
-    if (shot === "1") {
-      written(plan);
-      assert.ok(calls.length > 0);
-      return;
-    }
-    assert.ok(!plan.success);
-    assert.deepEqual(calls, []);
-    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path]),
-      [["loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"])]]);
+    }, deformation([]), [{}, { clip: "swell" }], skin());
+    written(plan);
+    assert.deepEqual((plan.warnings ?? []).map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path]),
+      shot === "1" ? [] : [["loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"])]]);
   });
 });

@@ -51,8 +51,7 @@ export namespace AutoMovieExport {
    * State the layers of an outfit as surfaces, to export them in motion or beside others.
    *
    * @param times Seconds in order, inside the interval of every layer. Omit them for the
-   *   recorded seconds of each layer.
-   * @throws When a layer states no recorded seconds and none are given.
+   *   recorded seconds of each layer, or its first and last second where it states none.
    */
   export function garmentSurfaces(
     layers: readonly IAutoMovieGarmentLayer[],
@@ -76,7 +75,10 @@ export namespace AutoMovieExport {
      */
     readonly surfaces: readonly ISurface[];
 
-    /** Recorded second that rest evaluation writes. Every surface must cover it. */
+    /**
+     * Recorded second that rest evaluation writes. A surface that does not cover it keeps
+     * its nearest recorded shape, with a finding.
+     */
     readonly second: number;
 
     /**
@@ -146,8 +148,8 @@ export namespace AutoMovieExport {
 
   /**
    * Export the visible layers at one production second as a world-space model.
-   * Use rest evaluation and explicitly permit unsupported physics and animation.
-   * The request revision must identify the complete recorded outfit and time.
+   * Use rest evaluation. The physics and the animation that the snapshot omits are
+   * findings unless the request permits them as unsupported. The request revision must identify the complete recorded outfit and time.
    */
   export function garment(
     request: IAutoMovieExportModel,
@@ -179,8 +181,10 @@ export namespace AutoMovieExport {
    * Acquire an immutable generation and check delivery prerequisites.
    *
    * Capture happens synchronously before resource loading. On success dispose
-   * the returned admission when finished. Failure releases the generation and
-   * returns the partial report with ordered errors. Neither result writes files.
+   * the returned admission when finished. Its `warnings` name in order what the
+   * delivery goes on without. It fails only where no file can come of the request:
+   * a limit of the request, another revision or nothing left to write. Failure
+   * releases the generation and returns the partial report. Neither result writes files.
    */
   export function admit(
     props: IProps,
@@ -193,8 +197,8 @@ export namespace AutoMovieExport {
    *
    * Reference the rendered film to mark its cuts, or each shot's own take to
    * let the editor replace one shot and keep its trim, blends and retimes. The
-   * result lists every loss. A cut whose rows do not belong to its sequence or
-   * do not cover the film is refused before anything is written.
+   * result lists every loss. Rows that contradict their sequence or do not cover
+   * the film are named in the `warnings`, and the delivered rows decide the file.
    *
    * @param options Older schema versions for the recipient, and what the markers say.
    */
@@ -244,8 +248,9 @@ export namespace AutoMovieExport {
     readonly suffixes: readonly string[];
 
     /**
-     * Capture what the module exports and check it. A refusal gives the errors and the
-     * partial report, and leaves nothing to dispose.
+     * Capture what the module exports and check it. State in the `warnings` what the
+     * delivery goes on without. A failure gives the errors and the partial report, and
+     * leaves nothing to dispose.
      */
     readonly admit: (
       module: IModule,
@@ -255,7 +260,7 @@ export namespace AutoMovieExport {
 
   /** What the caller of a writer decides. */
   export interface IWriterOptions {
-    /** Refuse any loss, also those that the module grants. */
+    /** Refuse any finding and any loss, also those that the module grants. */
     readonly strict: boolean;
 
     /** Limit of all files together. It never widens a limit of the module. */
@@ -299,7 +304,7 @@ export namespace AutoMovieExport {
     /**
      * OpenTimelineIO schema versions for a recipient that does not read the newest, by
      * the name of the schema, such as `{ Clip: 1 }`. A schema that is left out has its
-     * newest version. A version that the writer cannot state is refused.
+     * newest version, as has one whose version the writer cannot state, with a finding.
      */
     readonly schemas?: Readonly<Record<string, number>>;
 
@@ -331,7 +336,7 @@ export namespace AutoMovieExport {
 
     /**
      * Packed rest normals in master order. Delivery normalizes the selected
-     * directions, reports conversion residuals and refuses zero directions.
+     * directions, reports conversion residuals and derives a zero direction from the faces.
      */
     readonly normals: Float64Array;
 
@@ -462,7 +467,9 @@ export namespace AutoMovieExport {
    * Detach an edited rest shape synchronously, before the producer evaluates
    * another frame. Capture inside the same lease as the immutable template.
    * Keep ordinary template inputs pinned. Delivery rebuilds inverse binds
-   * from the edited skeleton and reports any unrepresentable live drivers.
+   * from the edited skeleton and reports any unrepresentable live drivers. What the
+   * frame cannot supply keeps the template's state and is named in the `warnings`.
+   * Capture fails only when `captureBytes` does not hold the copies.
    */
   export function captureShape(
     props: IShape,

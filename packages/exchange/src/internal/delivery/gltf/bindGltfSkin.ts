@@ -25,6 +25,9 @@ import type { IGltfRig } from "./IGltfRig";
  * and M maps the mesh into that same frame. At rest the joint's world
  * transform P B cancels the inverse bind, leaving exactly P M before encoding.
  * The skinned node itself must stay at identity outside the placement.
+ *
+ * glTF names a joint once in a skin. A palette that names one twice binds the second
+ * entry to a child node that stands still in it.
  */
 export function bindGltfSkin(
   asset: IGltfAsset,
@@ -49,13 +52,14 @@ export function bindGltfSkin(
   const helpers: Map<string, IGltfJoint> = new Map();
   if ("rollHelpers" in skin)
     for (const helper of skin.rollHelpers ?? []) {
-      if (helpers.has(helper.name)) return missing(helper.name);
+      if (helpers.has(helper.name)) continue;
       const joint: IGltfJoint | undefined = rig.roll(helper, source);
       if (!joint) return missing(helper.parent);
       helpers.set(helper.name, joint);
     }
   const values: Float32Array = new Float32Array(16 * count);
   const joints: number[] = new Array<number>(count);
+  const taken: Set<number> = new Set();
   const product: Float64Array | null = matrix ? new Float64Array(16) : null;
   let changed: boolean = false;
   for (let i: number = 0; i < count; ++i) {
@@ -114,6 +118,13 @@ export function bindGltfSkin(
       joints[i] = joint.deform ?? joint.index;
       inverse = joint.inverse;
     }
+    const own: number = joints[i]!;
+    if (taken.has(own)) {
+      joints[i] = asset.nodes.length;
+      (asset.nodes[own]!.children ??= []).push(joints[i]!);
+      asset.nodes.push({ name: asset.name("node", `${rig.scope}${name}.repeat`) });
+    }
+    taken.add(joints[i]!);
     let transform: ArrayLike<number>;
     if (matrix && product) {
       for (let col: number = 0; col < 4; ++col) {
@@ -143,7 +154,7 @@ export function bindGltfSkin(
       if (value !== exact) changed = true;
     }
   }
-  if (new Set(joints).size !== count) return missing("duplicate");
+
   const accessor: number = buffer.accessors.length;
   buffer.accessors.push({
     bufferView: buffer.views.length,
@@ -243,7 +254,7 @@ export function bindGltfSkin(
       JSON.stringify(source),
       id,
       "A unique joint with a representable bind",
-      "A palette entry cannot be bound.",
+      "A palette entry cannot be bound. The surface is written in its rest shape.",
       "Supply all joint frames and binds in palette order.",
     );
   }
