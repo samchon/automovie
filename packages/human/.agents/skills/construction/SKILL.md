@@ -5,7 +5,7 @@ description: Parameterizes anatomical inputs and formulas, and builds body geome
 
 # Construction
 
-Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the resolved person inside the compiler's Human services. Expose the requested products through the SDK. Keep anatomical inference, fitting, contact checks and reuse out of presets, declarations and consumers.
+Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the resolved person inside the compiler's Human services. Keep anatomical inference, fitting, contact checks and reuse out of presets, declarations and consumers.
 
 | Read | To |
 | --- | --- |
@@ -13,10 +13,10 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 | [Body sections](sections.md) | Fit tapes, calipers and tissue contours |
 | [Head](head.md) | Construct facial openings or check expressions |
 | [Hands and feet](extremities.md) | Fit digits, grips and support surfaces |
-| [Rig](rig.md) | Place joints, bind skin or correct deformation |
-| [Garment fitting](fitting.md) | Check the clearance, support, pressure and coverage of a fitted garment |
+| [Connections](connections.md) | Join or cut parts, or change a connection |
+| [Rig](rig.md) | Place joints, bind skin, correct deformation or check a fitted garment |
 | [Appearance](appearance.md) | Apply pigmentation, marks or hair |
-| [One person across representations](identity.md) | Preserve anatomy across sketches, meshes and rigs |
+
 | [Preparation](preparation.md) | Select outputs, share rig work, or round, store or restore skin |
 
 ## Parameterization and formulas
@@ -43,13 +43,13 @@ Split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeli
 
 Share one realized atlas across binding, appearance and export. Keep modelled skin free of genitals and nipples.
 
+A resolved value keeps the distinction between an observation, a prediction from an admitted population and an artistic choice, even when the numbers coincide.
+
+A coarse figure and a detailed surface can have different outlines. Judge their agreement at the shared joints and contact sites. If a representation lacks the material region a contact needs, name that limitation before claiming contact.
+
 ## Reconstruct an individual
 
 1. Read existing sketch profiles directly. Where a mesh is the source, recover the [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles) from it and reserve intermediate sections for verification.
 2. Join a protrusion as its own part. Cut an opening with its own cutter and continue the cut into the lining.
 3. Express each profile through the individual's body parameters and the anatomical relations they enter. Keep the recovered points only for comparison. A residual copied from another person cannot supply missing measurements.
 4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and fold depths at the measured and reserved stations to find gross misses. Judge the surface by its flow in the captures. [Verify the edit](measurements.md#verify-an-edit).
-
-## Connections
-
-Choose the [connection, its boundary checks and the procedure to change it](connections.md) from the anatomical relationship.

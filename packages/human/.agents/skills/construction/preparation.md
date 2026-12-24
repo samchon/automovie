@@ -4,9 +4,7 @@
 
 Share one accepted neutral definition across editing and delivery for skeleton, sections, contacts, polygon display and realistic skin. Keep pose and world placement separate.
 
-Prepare joint frames, section curves and contact sites separately. Account for cuts and joins at the requested boundary.
-
-Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
+Prepare joint frames, section curves and contact sites separately, and mesh, binding and [appearance](appearance.md) only for their consumers.
 
 For a calibrated body, derive the mesh, eye pieces, lid margins and mouth from one resolved body and the shared skeleton's frames. Use those same inputs for the compiler's identity and preparation. If preparation fails, report the failure to the compiler without a local retry or substitute skin.
 
@@ -38,7 +36,7 @@ Hold a prepared skin as a [store](../../../../../.agents/skills/optimization/reu
 
 A key taken before construction must cover every table that construction reads. A key over the realized mesh and frames needs only the tables that preparation reads afterwards.
 
-Test reuse under [store tests](../../../../../.agents/skills/optimization/reuse.md#test). A colour edit must leave geometry and binding intact. A skeleton edit must invalidate all bindings that read the changed frames.
+A colour edit must leave geometry and binding intact. A skeleton edit must invalidate all bindings that read the changed frames.
 
 ## Restore an archive
 

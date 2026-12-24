@@ -4,7 +4,7 @@ Place the skull and mandible in separate frames. Derive soft tissue over their l
 
 ## Eyes
 
-Fit each lid to its globe, cornea and eye corners. Measure the gap along the lid margins and inner surfaces through gaze changes, partial blinks and closure. Reject penetration, unintended gaps and crossed margins.
+Fit each lid to its globe, cornea and eye corners. Measure the gap along the lid margins and inner surfaces through gaze changes, partial blinks and closure. Report penetration, unintended gaps and crossed margins.
 
 At a closed pocket, one pole represents every phase. Verify that the rim makes one complete turn before interpolating along the rim and then toward the pole. Locate a point inside every sector after registration, including the phase wrap and reflected winding.
 

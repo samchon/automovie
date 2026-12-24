@@ -5,13 +5,7 @@ description: Grounds anatomical formulas in evidence, classifies provenance and 
 
 # Research
 
-Establish the anatomical cause, owning builder and mathematical or geometric method before changing human geometry or adding a formula.
-
-## Establishing the case
-
-For a defect, establish the cause under [repair](../../../../../.agents/skills/development/repair.md#before-editing) and record the affected neighbouring regions.
-
-For new anatomy, identify measurable controls and the surface or connection that can carry them.
+Establish the anatomical cause, owning builder and mathematical or geometric method before changing human geometry or adding a formula. For new anatomy, identify measurable controls and the surface or connection that can carry them.
 
 ## Basis and sources
 

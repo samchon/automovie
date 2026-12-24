@@ -21,7 +21,7 @@ Preserve left and right observations separately. A single scalar cannot determin
 
 Compare coincident sites under matching protocols. Before meshing, test whether all observations can hold within their uncertainties.
 
-Report conflicting input paths and residuals. Distinguish impossible dimensions from profiles that cannot fit them.
+Report conflicting input paths and residuals beside the nearest person. Distinguish impossible dimensions from profiles that cannot fit them.
 
 ## Verify an edit
 
