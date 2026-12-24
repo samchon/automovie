@@ -265,7 +265,8 @@ describe("The rig of a declaration", (): void => {
 
   test("a rope between two parts moves by itself, and the link that draws it is measured without it", (): void => {
     const rig = rigOf({
-      ...crate,
+      // The common wood states no density, so the whole is weighed and the rope takes the rest.
+      ...crate, physics: { material: "wood", mass: 2.1 },
       lines: [{
         id: "rope", radius: 0.004, length: 1.5,
         from: { part: "block", align: { x: "max" } }, to: { part: null, offset: { x: 1.1, y: 1 } },
@@ -308,12 +309,13 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(skin, { ...rig, id: "suit" });
   });
 
-  test("a figure that its own family refuses has no rig", (): void => {
+  test("a figure whose weight cannot be is moved without one, and that is told", (): void => {
     const reading = open({ ...createAdult("sketch", location), massKg: -1 });
     const result = reading.read("human", "sketch");
     reading.close();
-    assert.ok(!result.success && result.value === null);
-    assert.match(result.errors[0]!.producer, /^human\./u);
+    assert.ok(result.success);
+    assert.ok(result.value.links.length > 0 && result.value.links.every(({ mass }) => mass === null));
+    assert.ok(result.warnings?.some(({ producer }) => producer === "human.humanSegments"));
   });
 
   test("an environment is one link that never moves", (): void => {
