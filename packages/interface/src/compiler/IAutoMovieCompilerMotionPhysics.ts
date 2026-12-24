@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerGarmentInspection,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
   IAutoMovieLowerFluidFeature,
@@ -11,9 +10,8 @@ import type {
 } from "..";
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Fluids and effects at a time of their own clock, and measurements of worn cloth. */
-export interface IAutoMovieCompilerMotionPhysics
-  extends IAutoMovieCompilerGarmentInspection {
+/** Fluids and effects at a time of their own clock. */
+export interface IAutoMovieCompilerMotionPhysics {
   /**
    * Bind a fluid feature to its domain. A sample holds the same surface and drops
    * from anywhere, so views share it.
