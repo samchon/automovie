@@ -139,6 +139,21 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** The two spurs of the bass drum. */
     spurs: ISpurs;
+
+    /** Every stand, in its column's diameters. */
+    stand: IStand;
+
+    /** Height of each column's lower end, in seat or drum diameters, and a cymbal's of its feet's reach. */
+    feet: IFeet;
+
+    /** Which way the three legs of each stand point. */
+    headings: IHeadings;
+
+    /** The throne's seat, in its diameters. */
+    seat: ISeat;
+
+    /** Colours. */
+    paint: IPaint;
   }
 
   /** The beater and its axle. */
@@ -154,6 +169,12 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** Degrees the beater swings for each degree of the pedal. */
     gearing: number;
+
+    /** Thickness of the axle, of its posts'. */
+    bar: number;
+
+    /** Thickness of the rod, of the posts'. */
+    wire: number;
   }
 
   /** A cymbal, in its diameters. */
@@ -166,6 +187,9 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** How far a hung cymbal tips either way, degrees. */
     tilt: number;
+
+    /** Width and depth of the place a stick strikes on the bow. */
+    struck: number;
   }
 
   /** One row of a bell. */
@@ -217,6 +241,18 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** Length of the heel block. */
     heel: number;
+
+    /** The cut of the plate's edges. */
+    bevel: number;
+
+    /** How far the rails reach behind the hinge. */
+    behind: number;
+
+    /** Where the bar across the rails lies ahead of the hinge, under the beater's axle. */
+    toe: number;
+
+    /** Where the hi-hat's rod meets its plate, ahead of the hinge. */
+    under: number;
   }
 
   /** How far each piece's feet stand from its column. */
@@ -229,6 +265,103 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** Of the floor tom's legs, in its diameters. */
     floorTom: number;
+  }
+
+  /** A stand, in its column's diameters unless a line says otherwise. */
+  export interface IStand {
+    /** Thickness of a leg. */
+    leg: number;
+
+    /** Bore of a cymbal and its felt. */
+    bore: number;
+
+    /** Thickness of the rod through a cymbal. */
+    spike: number;
+
+    /** Thickness of the felt under a hung cymbal. */
+    felt: number;
+
+    /** Width of that felt. */
+    feltWide: number;
+
+    /** How far the rod stands over a hung cymbal's lower face. */
+    overHung: number;
+
+    /** How far the rod stands over the upper hi-hat's lower face. */
+    overHiHat: number;
+
+    /** How far the hi-hat's column begins over its pedal, in pedal lengths. */
+    overPedal: number;
+  }
+
+  /** Where the columns end over the floor. */
+  export interface IFeet {
+    /** Of the throne, in seat diameters. */
+    throne: number;
+
+    /** Of the snare drum's stand, in its diameters. */
+    snare: number;
+
+    /** Of a cymbal's stand, of its feet's reach. */
+    cymbal: number;
+  }
+
+  /** Three headings about a column, degrees from `+Z` toward `+X`. */
+  export type Legs = readonly [number, number, number];
+
+  /** The headings of every stand's legs. */
+  export interface IHeadings {
+    throne: Legs;
+    snare: Legs;
+    floorTom: Legs;
+    hiHat: Legs;
+    rideCymbal: Legs;
+    crashCymbal: Legs;
+  }
+
+  /** The throne's seat, in its diameters. */
+  export interface ISeat {
+    /** Its thickness. */
+    height: number;
+
+    /** Its width at its upper and lower face. */
+    edge: number;
+
+    /** Height of the slope at either face. */
+    bevel: number;
+  }
+
+  /** Colours of a kit. */
+  export interface IPaint {
+    /** Stands, legs, hoops and the beater's rod. */
+    chrome: string;
+
+    /** Rails, posts and the axle of a pedal. */
+    steel: string;
+
+    /** Felts of the cymbals. */
+    felt: string;
+
+    /** The seat. */
+    seat: string;
+
+    /** The beater's head. */
+    beater: string;
+
+    /** A pedal's plate. */
+    plate: string;
+
+    /** Its heel block. */
+    heel: string;
+
+    /** The drums' shells. */
+    shell: string;
+
+    /** Their skins. */
+    skin: string;
+
+    /** The cymbals. */
+    cymbal: string;
   }
 
   /** The bass drum's spurs. */

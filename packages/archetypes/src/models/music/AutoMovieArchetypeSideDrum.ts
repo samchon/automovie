@@ -72,6 +72,24 @@ export namespace AutoMovieArchetypeSideDrum {
 
     /** The strands across the lower skin; none for a tenor drum. */
     snares: ISnares | null;
+
+    /** The colours. */
+    paint: IPaint;
+  }
+
+  /** The colours of a drum. */
+  export interface IPaint {
+    /** Of its hoops, its rods and their lugs. */
+    chrome: string;
+
+    /** Of its shell. */
+    shell: string;
+
+    /** Of its skins. */
+    skin: string;
+
+    /** Of the strands under it. */
+    snares: string;
   }
 
   /** The rods from hoop to hoop, evenly round the drum. */

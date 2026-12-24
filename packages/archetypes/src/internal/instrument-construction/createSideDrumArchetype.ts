@@ -19,8 +19,6 @@ import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
 type Dimension = AutoMovieArchetypeInstrument.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const METAL: string = "#b9bcc2";
-
 /**
  * A side drum standing on its lower hoop: a hollow shell, a skin and a hoop at
  * either end, the rods that draw both hoops together with a lug on the shell for
@@ -31,7 +29,7 @@ export function createSideDrumArchetype(
   params: AutoMovieArchetypeSideDrum.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSideDrum.Affordance, Dimension> {
-  const { shell, skin, hoop, rods, snares } = {
+  const { shell, skin, hoop, rods, snares, paint } = {
     ...SIDE_DRUM_BUILD,
     ...params.build,
   };
@@ -44,6 +42,7 @@ export function createSideDrumArchetype(
     { x: 0, y: foot, z: 0 },
     false,
     { shell, skin, hoop },
+    paint,
   );
   // A rod goes through the rims of both hoops, half way between two of them
   // beside the sling, and through its lug, which stands in the shell's wall.
@@ -64,7 +63,7 @@ export function createSideDrumArchetype(
             parts: [
               {
                 id: `rod${index + 1}`,
-                color: METAL,
+                color: paint.chrome,
                 shape: {
                   type: "strut" as const,
                   radius: scaled<Dimension>(rods.thick / 2, diameter),
@@ -80,7 +79,7 @@ export function createSideDrumArchetype(
                 difference(rim, wall),
                 scaled(rods.lug.high, depth),
                 scaled(rods.lug.wide, diameter),
-                METAL,
+                paint.chrome,
               ),
             ],
             connection: {
@@ -104,7 +103,7 @@ export function createSideDrumArchetype(
           radius,
           { x: scaled(-snares.long / 2, diameter), y, z },
           { x: scaled(snares.long / 2, diameter), y, z },
-          "#d8dbe0",
+          paint.snares,
           false,
         );
       });

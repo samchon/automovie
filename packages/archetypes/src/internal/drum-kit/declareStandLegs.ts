@@ -15,6 +15,7 @@ type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  *   column at the same height.
  * @param radius Radius of a leg.
  * @param turns Heading of each leg about the column, degrees from `+Z`.
+ * @param color The legs' colour.
  * @returns The legs.
  */
 export function declareStandLegs<D extends string>(
@@ -23,6 +24,7 @@ export function declareStandLegs<D extends string>(
   reach: Bind<D>,
   radius: Bind<D>,
   turns: readonly [number, number, number],
+  color: string,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
   return turns.map((turn, index) => ({
     id: `${id}Leg${index}`,
@@ -38,6 +40,6 @@ export function declareStandLegs<D extends string>(
       },
       round: true,
     },
-    color: "#b9bcc2",
+    color,
   }));
 }

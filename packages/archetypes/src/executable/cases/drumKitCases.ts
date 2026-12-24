@@ -147,7 +147,9 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
         pedalHeight: 0.065,
         pedalTravel: 10,
         mass: 22,
-        build: { beater: { axle: 0.175, rod: 0.34, head: 0.2, gearing: 4 } },
+        build: {
+          beater: { axle: 0.175, rod: 0.34, head: 0.2, gearing: 4, bar: 0.6, wire: 0.5 },
+        },
       }),
     state: travelEndState("kickPedal"),
     promises: [
@@ -185,10 +187,10 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "drumKit-low-pedal": fault(
     { pedalHeight: 0.06 },
-    "A pressed pedal's toe stays above the floor.",
+    "kickPedalPlate",
   ),
   "drumKit-steep-pedal": fault(
     { pedalTravel: 15 },
-    "A pedal goes down at most 12 degrees.",
+    "kickPedalPlate",
   ),
 };
