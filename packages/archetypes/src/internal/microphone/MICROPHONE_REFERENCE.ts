@@ -11,6 +11,7 @@ export const MICROPHONE_REFERENCE: Readonly<
 > = {
   handheld: {},
   boomStand: {},
+  straightStand: {},
   lavalier: LAVALIER_REFERENCE,
   deskStand: DESK_STAND_REFERENCE,
 };

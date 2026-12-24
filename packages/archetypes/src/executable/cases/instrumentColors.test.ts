@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
 import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
+import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
 
 const OWN = "#010203";
 const { COLORS, REFERENCE } = AutoMovieArchetypeInstrumentAccessory;
@@ -41,6 +43,18 @@ describe("colors of instruments and what goes with them", () => {
     harp: AutoMovieArchetypeHarp.create({
       ...AutoMovieArchetypeHarp.REFERENCE,
       colors: all(AutoMovieArchetypeHarp.COLORS),
+    }),
+    microphoneBoomStand: AutoMovieArchetypeMicrophone.create({
+      ...MICROPHONE_INPUTS.boomStand,
+      colors: all(AutoMovieArchetypeMicrophone.COLORS),
+    }),
+    microphoneHandheld: AutoMovieArchetypeMicrophone.create({
+      ...MICROPHONE_INPUTS.handheld,
+      colors: all(AutoMovieArchetypeMicrophone.COLORS),
+    }),
+    microphoneStraightStand: AutoMovieArchetypeMicrophone.create({
+      ...MICROPHONE_INPUTS.straightStand,
+      colors: all(AutoMovieArchetypeMicrophone.COLORS),
     }),
     plectrum: AutoMovieArchetypeInstrumentAccessory.create({
       kind: "plectrum",

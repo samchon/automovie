@@ -27,10 +27,10 @@ export const BOOM_STAND_LIMITS: Readonly<
     "m",
     "Tube engagement at maximum height and exposed length at minimum height.",
   ),
-  clip: authoredLimit("m", "Height of the clip on the boom's end."),
+  clip: authoredLimit("m", "Height of the clip that holds the microphone."),
   clipWidth: authoredLimit(
     "m",
-    "Width of the clip that holds the microphone on the boom.",
+    "Width of the clip that holds the microphone.",
   ),
   tilt: {
     required: true,

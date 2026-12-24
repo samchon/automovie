@@ -14,11 +14,10 @@ import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFER
 import { MICROPHONE_BUILDS } from "../../internal/microphone/MICROPHONE_BUILDS";
 import { MICROPHONE_COLORS } from "../../internal/microphone/MICROPHONE_COLORS";
 
-/** Declares a microphone in the hand or on a boom stand. */
+/** Declares a microphone, or a stand that holds one. */
 export namespace AutoMovieArchetypeMicrophone {
   /**
-   * A microphone: a handheld vocal microphone, or a tripod boom stand that
-   * holds one.
+   * A microphone, or a stand that holds one.
    *
    * A handheld microphone lies along `+X`, its tail at the origin and its
    * grille's tip toward `+X`: `grip` is its handle, held round, and `head` the
@@ -31,7 +30,11 @@ export namespace AutoMovieArchetypeMicrophone {
    * stand's lowest height to its highest; `tilt` the clamp there, which raises
    * the boom and by the same angle lowers it; `shaftGrip` the lower tube a hand
    * carries the stand by; `mount` the socket at the boom's tip where a
-   * microphone's adapter seats. One leg stands under the boom.
+   * microphone's adapter seats. One leg stands under the boom. `heightClutch`
+   * and `tiltKnob` hold the height and the tilt until they are turned.
+   *
+   * A straight stand is the same without a boom, on a round base: its `mount`
+   * stands on the upright and rises with `height`.
    *
    * A lavalier's `jaw` turns the back jaw on its spring until its lever meets the
    * front jaw. A desk stand's `muteButton` sinks into its base.
@@ -55,16 +58,23 @@ export namespace AutoMovieArchetypeMicrophone {
    *
    * - `handheld`: a handheld microphone.
    * - `boomStand`: a tripod boom stand whose boom clip a microphone seats in.
+   * - `straightStand`: an upright on a round weighted base with the clip on top.
    * - `lavalier`: a clip-on miniature microphone with a foam windscreen.
    * - `deskStand`: a weighted tabletop pedestal with a gooseneck and mute
    *   button.
    */
-  export type Kind = "handheld" | "boomStand" | "lavalier" | "deskStand";
+  export type Kind =
+    | "handheld"
+    | "boomStand"
+    | "straightStand"
+    | "lavalier"
+    | "deskStand";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     handheld: true,
     boomStand: true,
+    straightStand: true,
     lavalier: true,
     deskStand: true,
   });
@@ -76,7 +86,10 @@ export namespace AutoMovieArchetypeMicrophone {
    *   microphone);
    * - BoomStand: `height` (slider), `tilt` (hinge riding `height`), `mount`
    *   (socket riding `tilt`), `shaftGrip` (round power grip on the fixed lower
-   *   tube);
+   *   tube), `heightClutch` and `tiltKnob` (knobs that free `height` and `tilt`
+   *   when turned to their end);
+   * - StraightStand: `height`, `heightClutch`, `shaftGrip` and `mount` (socket
+   *   riding `height`);
    * - Lavalier: `jaw` (hinge of the clip's back jaw), `mount` (precision pinch on
    *   the clip's back), `wear` (socket between the jaws toward the lapel),
    *   `cableRoot` (where the cable leaves the capsule);
@@ -88,6 +101,8 @@ export namespace AutoMovieArchetypeMicrophone {
     | "head"
     | "height"
     | "tilt"
+    | "heightClutch"
+    | "tiltKnob"
     | "jaw"
     | "mount"
     | "shaftGrip"
@@ -112,6 +127,7 @@ export namespace AutoMovieArchetypeMicrophone {
    *   `clipHeight`, `clipThickness`, `jawGap`, `cableLength`, `cableDiameter`:
    *   `mountLength`: a lavalier's capsule, windscreen, mount, clip and cable;
    *   the mount length runs from the clip's front jaw to the capsule's axis.
+   * - `baseDiameter`, `baseHeight`: also a straight stand's round base.
    * - `baseDiameter`, `topDiameter`, `baseHeight`, `baseMass`,
    *   `rubberThickness`, `neckReach`, `neckRise`, `neckDiameter`,
    *   `grilleDiameter`, `grilleLength`, `muteDiameter`, `muteHeight`,
@@ -164,7 +180,7 @@ export namespace AutoMovieArchetypeMicrophone {
     MICROPHONE_UNITS;
 
   /**
-   * Where a handheld microphone's or a boom stand's sizes come from: the
+   * Where a handheld microphone's or a floor stand's sizes come from: the
    * `published` figures of one maker's product, or the author's own `specimen`,
    * which states every one of them.
    */
@@ -180,10 +196,11 @@ export namespace AutoMovieArchetypeMicrophone {
     /** `published` when absent. */
     size?: Size;
   } & (
-      | { kind: "handheld" }
+      | IHandheld
       | ILavalier
       | IDeskStand
       | IStand
+      | IStraightStand
     );
 
   /** The band of each free dimension, by kind. */
@@ -196,7 +213,12 @@ export namespace AutoMovieArchetypeMicrophone {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MICROPHONE_REFERENCE;
 
-  /** What of a lavalier and a desk stand has a colour of its own. */
+  /**
+   * What has a colour of its own: a handheld microphone's `handle` and `grille`; a
+   * floor stand's `stand`, which is its foot, lower tube and clip, its sliding
+   * `tubes` and its `locks`; the other names are parts of a lavalier and a desk
+   * stand.
+   */
   export type Colored = keyof typeof MICROPHONE_COLORS;
 
   /** The authored colours, as `#rrggbb`. */
@@ -246,8 +268,26 @@ export namespace AutoMovieArchetypeMicrophone {
     radius: number;
   }
 
-  /** The builds of a lavalier and a desk stand. */
+  /** How the clutch and the knob of a floor stand are made. */
+  export interface IStandBuild {
+    /**
+     * The clutch round the top of the lower tube: its diameter and its length, of
+     * the lower tube's diameter, and the degrees that free the height.
+     */
+    clutch: { thick: number; long: number; turn: number };
+
+    /**
+     * The knob at a boom's clamp: its diameter and its reach from the middle of the
+     * upright, of the upper tube's diameter, and the degrees that free the tilt.
+     */
+    knob: { thick: number; reach: number; turn: number };
+  }
+
+  /** The builds of what is made of parts whose sizes no maker gives. */
   export interface IBuilds {
+    /** A boom stand or a straight stand. */
+    stand: IStandBuild;
+
     /** A lavalier. */
     lavalier: ILavalierBuild;
 
@@ -257,6 +297,14 @@ export namespace AutoMovieArchetypeMicrophone {
 
   /** The builds of microphones whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = MICROPHONE_BUILDS;
+
+  /** A microphone in the hand. */
+  export interface IHandheld {
+    kind: "handheld";
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
 
   /** A tabletop microphone. */
   export interface IDeskStand {
@@ -298,5 +346,30 @@ export namespace AutoMovieArchetypeMicrophone {
     clip: number;
     clipWidth: number;
     tilt: number;
+
+    /** What the stand is made to, over {@link BUILDS}. */
+    build?: Partial<IStandBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Authored tube, base and clip sizes of a straight stand in metres. */
+  export interface IStraightStand {
+    kind: "straightStand";
+    lower: number;
+    upper: number;
+
+    /** Tube engagement at maximum height and exposed length at minimum height. */
+    overlap: number;
+    baseHeight: number;
+    clip: number;
+    clipWidth: number;
+
+    /** What the stand is made to, over {@link BUILDS}. */
+    build?: Partial<Pick<IStandBuild, "clutch">>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

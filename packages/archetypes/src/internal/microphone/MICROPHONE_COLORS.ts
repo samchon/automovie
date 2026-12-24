@@ -1,5 +1,9 @@
-/** Authored colours of a lavalier and a desk stand, which its author may replace. */
+/** Authored colours of microphones and their stands, which an author may replace. */
 export const MICROPHONE_COLORS = {
+  handle: "#3a3d42",
+  stand: "#2b2b2e",
+  tubes: "#55595f",
+  locks: "#1c1c1f",
   capsule: "#2b2b2e",
   foam: "#1c1c1f",
   clip: "#55595f",

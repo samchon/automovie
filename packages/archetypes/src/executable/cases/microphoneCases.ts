@@ -63,6 +63,29 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "microphone-straight-stand-raised": {
+    create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.straightStand }, 1),
+    state: { heightClutch: 90, height: 0.705 },
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the raised clip stands at the stand's highest",
+        read: { type: "distance", from: { at: {} }, to: { site: "mount" }, along: "y" },
+        equals: { read: { type: "dimension", id: "maxHeight" } },
+        within: 1e-9,
+      },
+      {
+        name: "the clip stands over the middle of the base",
+        read: { type: "distance", from: { at: {} }, to: { site: "mount" }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "microphone-straight-stand-without-overlap-faulty": {
+    create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.straightStand, overlap: 0.2 }, 1),
+    faults: "The retracted tube must clear the floor and retain overlap at full extension.",
+  },
   "microphone-lavalier": {
     create: () => AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
     promises: [
