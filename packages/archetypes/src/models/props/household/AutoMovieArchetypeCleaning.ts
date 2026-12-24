@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -9,10 +10,11 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_BANDS";
+import { CLEANING_FORMS } from "../../../internal/handheld-accessories/CLEANING_FORMS";
 import { CLEANING_UNITS } from "../../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../../internal/handheld-accessories/createCleaningArchetype";
 
-/** Constructs the cleaning archetype from its recipe. */
+/** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
 export namespace AutoMovieArchetypeCleaning {
   /**
    * A thing a hand wipes or scrubs with: a cloth folded flat or a sponge.
@@ -50,6 +52,21 @@ export namespace AutoMovieArchetypeCleaning {
     sponge: true,
   });
 
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = CLEANING_FORMS;
+
+  /** What the thing is made of and how the hand holds it. */
+  export interface IForm {
+    /** Pinched between thumb and fingers, or closed round by the hand. */
+    grip: "precision" | "power";
+
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+  }
+
   /**
    * The affordance ids:
    *
@@ -82,7 +99,10 @@ export namespace AutoMovieArchetypeCleaning {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 
-    /** The model's id, unique in a scene; `cleaning` when absent. */
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 

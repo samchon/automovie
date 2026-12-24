@@ -13,6 +13,7 @@ export const NECKLACE_UNITS: Readonly<
   thread: "m",
   hold: "degrees",
   claspLength: "m",
+  discThickness: "m",
   semiBreadth: "m",
   semiDepth: "m",
 };

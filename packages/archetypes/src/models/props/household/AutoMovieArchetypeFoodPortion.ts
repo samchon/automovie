@@ -7,7 +7,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 
-/** Public operations for Auto Movie Archetype Food Portion. */
+/** A plated portion of food: a steak, a piece cut from it or a morsel. */
 export namespace AutoMovieArchetypeFoodPortion {
   /**
    * A plated portion of food: a steak cut at the table, a bite-sized piece of
@@ -72,6 +72,9 @@ export namespace AutoMovieArchetypeFoodPortion {
 
     /** Sizes that differ from the kind's authored ones. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** The food's colour, as `#rrggbb`; the kind's when absent. */
+    color?: string;
 
     /** How deep the food gives under measured loads; absent, it is firm. */
     squeeze?: IAutoMovieModelYieldSqueeze;

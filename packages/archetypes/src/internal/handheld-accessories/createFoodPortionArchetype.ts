@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FOOD_PORTION_COLORS } from "./FOOD_PORTION_COLORS";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 
 /** A slab of food standing on its underside at the origin. */
@@ -16,7 +17,8 @@ export function createFoodPortionArchetype(
   AutoMovieArchetypeFoodPortion.Affordance,
   Dimension
 > {
-  const { kind, location, id, squeeze } = params;
+  const { kind, location, id, squeeze, color = FOOD_PORTION_COLORS[kind] } =
+    params;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -45,7 +47,7 @@ export function createFoodPortionArchetype(
       {
         id: "portion",
         shape: { type: "box", width, height, depth },
-        color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a",
+        color,
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],

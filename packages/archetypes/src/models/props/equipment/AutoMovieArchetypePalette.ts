@@ -1,13 +1,15 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { PALETTE_FORMS } from "../../../internal/handheld-accessories/PALETTE_FORMS";
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
 
-/** Public operations for Auto Movie Archetype Palette. */
+/** A flat board held by one edge, on the thumb through a hole or pinched. */
 export namespace AutoMovieArchetypePalette {
   /**
    * A flat board held by one edge: a painter's palette on the thumb, a piece of
@@ -41,8 +43,26 @@ export namespace AutoMovieArchetypePalette {
    */
   export type Kind = "palette" | "cloth" | "ribbon";
 
-  /** Both kinds. */
+  /** Every kind. */
   export const KINDS: readonly Kind[] = PALETTE_KINDS;
+
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = PALETTE_FORMS;
+
+  /** What a board is built of and how the hand holds it. */
+  export interface IForm {
+    /**
+     * Whether the thumb goes through a hole of `thumbHole` in it. A board without
+     * one is pinched at its edge.
+     */
+    hole: boolean;
+
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+  }
 
   /**
    * The affordance ids. The board lies flat in `XZ`, centred on the origin with
@@ -61,7 +81,7 @@ export namespace AutoMovieArchetypePalette {
    */
   export type Affordance = "grip" | "face";
 
-  /** The board's sizes and mass; a cloth and a ribbon have no `thumbHole`. */
+  /** The board's sizes and mass; only one with a hole has a `thumbHole`. */
   export type Dimension = keyof ISize;
 
   /** Source location, kind and scene id. */
@@ -72,10 +92,13 @@ export namespace AutoMovieArchetypePalette {
     /** Which board. */
     kind: Kind;
 
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
+
     /** Sizes that differ from the kind's authored ones. */
     fixed?: Readonly<Partial<ISize>>;
 
-    /** What was measured of a cloth or ribbon; absent, it lies stiff. */
+    /** What was measured of the cloth of a board without a hole; absent, it lies stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The model's id, unique in a scene; the kind when absent. */
@@ -102,7 +125,7 @@ export namespace AutoMovieArchetypePalette {
     /** The hold's length along `Z`, metres. */
     holdLength: number;
 
-    /** Diameter of a palette's thumb hole, metres. */
+    /** Diameter of the thumb hole, metres. */
     thumbHole?: number;
 
     /** The board's mass, kilograms. */

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -9,6 +10,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
+import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_FORMS";
 import { NECKLACE_SIDE } from "../../../internal/handheld-accessories/NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
@@ -54,9 +56,27 @@ export namespace AutoMovieArchetypeNecklace {
     ribbon: true,
   });
 
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = NECKLACE_FORMS;
+
+  /** What a loop is made of and whether it opens. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /** Whether it opens at the back by a clasp of `claspLength`. */
+    clasp: boolean;
+
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** The colour of the loop and its clasp, as `#rrggbb`. */
+    color: string;
+  }
+
   /**
    * Rear `wear` and pendant `face` sockets, inner `mouth`, and opposed
-   * `holdLeft` and `holdRight` along the loop. `clasp` is a chain's gate at the
+   * `holdLeft` and `holdRight` along the loop. `clasp` is the gate of one, at the
    * back, a hinge about `+Z` that swings its free end up to open.
    */
   export type Affordance =
@@ -75,14 +95,15 @@ export namespace AutoMovieArchetypeNecklace {
 
   /**
    * The measured dimensions, the radius of the `thread`, the degrees from the
-   * back centre to each `hold`, and a chain's `claspLength`. The compiler finds
-   * the loop's half-axes `semiBreadth` and `semiDepth`.
+   * back centre to each `hold`, the pendant's `discThickness` and the
+   * `claspLength` of a loop with a clasp. The compiler finds the loop's half-axes `semiBreadth` and `semiDepth`.
    */
   export type Dimension =
     | MeasuredDimension
     | "thread"
     | "hold"
     | "claspLength"
+    | "discThickness"
     | "semiBreadth"
     | "semiDepth";
 
@@ -116,6 +137,9 @@ export namespace AutoMovieArchetypeNecklace {
      * ribbon.
      */
     id?: string;
+
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
 
     /** What was measured of the chain's or ribbon's cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;

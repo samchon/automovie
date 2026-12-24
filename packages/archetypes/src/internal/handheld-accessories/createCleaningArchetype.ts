@@ -5,10 +5,10 @@ import type {
 
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
+import { CLEANING_FORMS } from "./CLEANING_FORMS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
 
 /** A cloth folded flat, or a sponge, lying over the origin. */
@@ -19,7 +19,6 @@ export function createCleaningArchetype(
   AutoMovieArchetypeCleaning.Affordance,
   AutoMovieArchetypeCleaning.Dimension
 > {
-
   const draw: IAutoMovieModelDraw<
     AutoMovieArchetypeCleaning.Dimension,
     { kind: AutoMovieArchetypeCleaning.Kind }
@@ -44,7 +43,10 @@ export function createCleaningArchetype(
     },
   };
   const { kind } = params;
-  const folded: boolean = kind === "cloth";
+  const form: AutoMovieArchetypeCleaning.IForm = {
+    ...CLEANING_FORMS[kind],
+    ...params.form,
+  };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -58,7 +60,7 @@ export function createCleaningArchetype(
       {
         id: kind,
         shape: { type: "box", width, height: thickness, depth: length },
-        color: folded ? "#4f86c6" : "#f2d24b",
+        color: form.color,
         ...(params.kind === "cloth"
           ? sheetOf(params.sheet, "z", ["grip"])
           : params.squeeze === undefined
@@ -74,7 +76,7 @@ export function createCleaningArchetype(
         id: "grip",
         symmetry: "none",
         at: { part: kind },
-        grip: folded ? "precision" : "power",
+        grip: form.grip,
         aperture: thickness,
       },
       {
@@ -91,7 +93,7 @@ export function createCleaningArchetype(
     ]),
     physics: {
       mass: { dimension: "mass" },
-      material: folded ? "fabric" : "foam",
+      material: form.material,
     },
   };
 }

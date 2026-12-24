@@ -7,36 +7,24 @@ import type {
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
-import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
+import { NECKLACE_FORMS } from "./NECKLACE_FORMS";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
-import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
+import { NECKLACE_SIZES } from "./NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
 
 type NecklaceDimension = AutoMovieArchetypeNecklace.Dimension;
 
-/**
- * The look of each kind and its authored sizes where the author states none: the
- * thread's radius and the clasp in metres, and the hold's angle.
- */
-const LOOKS = {
-  chain: {
-    name: "necklace",
-    color: "#d4af37",
-    material: "steel",
-    sizes: { thread: 0.0015, hold: NECKLACE_CLASP, claspLength: 0.012 },
-  },
-  ribbon: {
-    name: "neck medal",
-    color: "#1f4fa3",
-    material: "composite",
-    sizes: { thread: 0.004, hold: NECKLACE_SIDE },
-  },
-} as const;
+/** The name under which each kind is drawn. */
+const FAMILIES: Readonly<Record<AutoMovieArchetypeNecklace.Kind, string>> = {
+  chain: "necklace",
+  ribbon: "neckMedal",
+};
 
 /**
  * An elliptical necklace lying in model XZ with its back at the origin and its
@@ -55,16 +43,18 @@ export function createNecklaceArchetype(
   AutoMovieArchetypeNecklace.Affordance,
   NecklaceDimension
 > {
-  const { matter, ...stated } = params;
+  const { matter, form: own, ...stated } = params;
   const kind: AutoMovieArchetypeNecklace.Kind = params.kind;
-  const draw: IAutoMovieModelDraw<
-    NecklaceDimension,
-    { kind: AutoMovieArchetypeNecklace.Kind }
-  > = {
-    family: kind === "ribbon" ? "neckMedal" : "necklace",
+  const form: AutoMovieArchetypeNecklace.IForm = {
+    ...NECKLACE_FORMS[kind],
+    ...own,
+  };
+  const { name, color, material } = form;
+  const draw: IAutoMovieModelDraw<NecklaceDimension> = {
+    family: FAMILIES[kind],
     units: NECKLACE_UNITS,
     seed,
-    fixed: { ...LOOKS[kind].sizes, ...stated },
+    fixed: { ...NECKLACE_SIZES[kind], ...stated },
     limits: {
       thread: {
         ...authoredLimit("m", "The thread is thinner than the loop is wide."),
@@ -76,17 +66,25 @@ export function createNecklaceArchetype(
         maximum: 180,
         open: "both",
       },
+      discThickness: authoredLimit("m", "The pendant has a thickness."),
+      ...(form.clasp
+        ? { claspLength: authoredLimit("m", "A chain has a clasp.") }
+        : {}),
     },
     choices: {
       kind: {
         value: kind,
         options: {
-          chain: measured("chain", {
-            claspLength: authoredLimit("m", "A chain has a clasp."),
-          }),
-          ribbon: measured("ribbon"),
+          chain: { bands: NECKLACE_BANDS.chain },
+          ribbon: { bands: NECKLACE_BANDS.ribbon },
         },
       },
+      parts: foreignSizes<NecklaceDimension>(
+        NECKLACE_UNITS,
+        (Object.keys(NECKLACE_UNITS) as NecklaceDimension[]).filter(
+          (size) => size !== "claspLength" || form.clasp,
+        ),
+      ),
     },
     laws: {
       semiBreadth: {
@@ -101,14 +99,6 @@ export function createNecklaceArchetype(
       },
     },
   };
-  /** The measured sizes of one kind, each the author's or drawn from its range. */
-  function measured(
-    of: AutoMovieArchetypeNecklace.Kind,
-    limits: IAutoMovieModelDraw<NecklaceDimension>["limits"] = {},
-  ) {
-    return { bands: NECKLACE_BANDS[of], limits };
-  }
-  const { name, color, material } = LOOKS[kind];
   const thread = quantity<NecklaceDimension>("thread");
   const hold = quantity<NecklaceDimension>("hold");
   const clasp = quantity<NecklaceDimension>("claspLength");
@@ -173,11 +163,11 @@ export function createNecklaceArchetype(
         shape: {
           type: "cylinder",
           radius,
-          height: 0.004,
+          height: quantity<NecklaceDimension>("discThickness"),
         },
         color: "#c9a227",
       },
-      ...(kind === "chain"
+      ...(form.clasp
         ? ([
             {
               id: "claspBody",
@@ -215,7 +205,7 @@ export function createNecklaceArchetype(
         : []),
     ],
     joints:
-      kind === "chain"
+      form.clasp
         ? [
             {
               id: "clasp",

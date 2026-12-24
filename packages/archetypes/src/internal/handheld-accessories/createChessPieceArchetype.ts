@@ -61,12 +61,11 @@ export function createChessPieceArchetype(
     Object.fromEntries(
       Object.entries(of).map(([name, share]) => [name, scaled(share, whole)]),
     ) as Partial<Record<Dimension, ReturnType<typeof scaled<Dimension>>>>;
-  const above: readonly Dimension[] =
-    kind === "pawn"
-      ? ["head"]
-      : RISE[kind].finial === undefined
-        ? ["headHeight"]
-        : ["headHeight", "finial"];
+  // A head no height is stated for is a ball, as high as it is across.
+  const risen = (["headHeight", "finial"] as const).filter((name) =>
+    CHESS_PIECE_DIMENSIONS[kind].includes(name),
+  );
+  const above: readonly Dimension[] = risen.length === 0 ? ["head"] : risen;
   const body = above.reduce(
     (left, name) => difference<Dimension>(left, quantity(name)),
     difference<Dimension>(height, foot),

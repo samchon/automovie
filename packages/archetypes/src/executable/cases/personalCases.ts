@@ -517,6 +517,20 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "personal-neck-medal-that-opens": {
+    create: () =>
+      ownNecklace({ kind: "ribbon", disc: 0.05, form: { clasp: true }, discThickness: 0.003 }),
+    state: travelEndState("clasp"),
+    promises: [
+      travelPromise("clasp"),
+      {
+        name: "the medal is as thick as stated",
+        read: { type: "extent", parts: ["pendant"], along: "y" },
+        equals: { read: { type: "dimension", id: "discThickness" } },
+        within: 1e-9,
+      },
+    ],
+  },
   ...faultyCases(ownNecklace, {
     "personal-necklace-with-a-thread-as-thick-as-its-loop": [
       { thread: 0.06 },
@@ -594,6 +608,10 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     "personal-palette-held-on-its-face-faulty": [
       { fixed: { inset: 0.12 } },
       "Value outside The hold lies in the band left to the hand.",
+    ],
+    "personal-palette-without-its-thumb-hole-faulty": [
+      { form: { hole: false } },
+      OTHER_KIND_REASON,
     ],
     "personal-cloth-with-a-thumb-hole-faulty": [
       { kind: "cloth", fixed: { thumbHole: 0.02 } },
