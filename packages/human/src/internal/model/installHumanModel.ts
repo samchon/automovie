@@ -211,15 +211,17 @@ export function installHumanModel(
       const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
       if (!geometry.success) return geometry;
       const masses = weights && segments(context, { type: "content", input: { rig, bones, ...weights } });
-      if (masses?.success === false) return masses;
+      // A weight that cannot be divided leaves the masses unknown, and the figure moves without them.
+      const unweighed = masses?.success === false
+        ? masses.errors.map((error) => ({ ...error, severity: "warning" as const })) : [];
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, segments: masses?.value.segments ?? null,
+          joints, solids: geometry.value, segments: masses?.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
-          person: masses && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
+          person: masses?.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
         });
-        return { success: true, value: made, warnings: figureWarnings(made) };
+        return { success: true, value: made, warnings: [...unweighed, ...figureWarnings(made)] };
       } catch (error) {
         return {
           success: false, value: null,
