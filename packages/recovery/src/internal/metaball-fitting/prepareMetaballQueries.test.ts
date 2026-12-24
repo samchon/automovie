@@ -70,5 +70,12 @@ describe("prepareMetaballQueries", (): void => {
       assert.equal(original.inside([x, 0.125, 0.125]), x === 0.125);
       assert.equal(moved.inside([x, 0.125, 0.125]), x === 2.125);
     }
+    // The nearest point lies on a face, an edge and a corner of the moved shell.
+    for (const [point, expected] of [
+      [[2.25, 0.25, -1], [2.25, 0.25, 0]],
+      [[2.5, -1, -1], [2.5, 0, 0]],
+      [[1, -1, -1], [2, 0, 0]],
+    ] as [Point, Point][])
+      assert.ok(V.distance(moved.nearest(point), expected) <= 1e-12, `${moved.nearest(point)}`);
   });
 });

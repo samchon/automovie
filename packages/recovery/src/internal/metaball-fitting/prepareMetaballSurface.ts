@@ -71,9 +71,6 @@ export function prepareMetaballSurface(
   const neighbours: number[][] = new Array<number[]>(triCount);
   let area: number = 0;
   let volume6: number = 0;
-  let mx: number = 0;
-  let my: number = 0;
-  let mz: number = 0;
   const directed: Set<number> = new Set();
   let miswound: number = 0;
   const inv3: number = 1 / 3;
@@ -129,10 +126,6 @@ export function prepareMetaballSurface(
       x1 * (y2 * z0 - y0 * z2) +
       x2 * (y0 * z1 - y1 * z0);
     volume6 += mass;
-    const m4: number = mass / 4;
-    mx += (x0 + y0 + z0) * m4;
-    my += (x1 + y1 + z1) * m4;
-    mz += (x2 + y2 + z2) * m4;
     const adjacent: number[] = [];
     for (let j: number = 0; j < 3; ++j) {
       const u: number = j === 0 ? id0 : j === 1 ? id1 : id2;
@@ -219,14 +212,12 @@ export function prepareMetaballSurface(
     AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
   )
     diagnostics.push("Self-crossing surface.");
-  const invVol: number = 1 / (volume6 || 1);
   return {
     faces,
     area,
     shells,
     diagnostics,
     euler: vertexFaces.size - faceEdges.size + triCount,
-    center: [ox + mx * invVol, oy + my * invVol, oz + mz * invVol],
     ...prepareMetaballQueries(faces),
   };
 }

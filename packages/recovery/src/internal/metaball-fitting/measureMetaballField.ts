@@ -1,0 +1,45 @@
+import { AutoMovieGeometryMetaball } from "@automovie/geometry";
+import type { IAutoMovieMetaball } from "@automovie/interface";
+
+import type { IMetaballDistance } from "./IMetaballDistance";
+import type { IMetaballEvaluation } from "./IMetaballEvaluation";
+import type { IMetaballObjective } from "./IMetaballObjective";
+import type { IMetaballProbe } from "./IMetaballProbe";
+import { readMetaballDistance } from "./readMetaballDistance";
+import { shiftMetaballHardness } from "./shiftMetaballHardness";
+
+/**
+ * Measure a field against the samples of a surface.
+ *
+ * Every sample counts by its area, and all of them together as often as there
+ * are samples. A fitted hardness adds the weight of a single observation, half
+ * the square of its {@link shiftMetaballHardness}. It decides only where the
+ * samples say nothing, as for a lone ball.
+ *
+ * @returns `null` where the field leaves the range of the numbers.
+ */
+export function measureMetaballField(
+  balls: readonly IAutoMovieMetaball.IBall[],
+  objective: IMetaballObjective,
+): IMetaballEvaluation | null {
+  const { probes, tolerance, bound, hardness }: IMetaballObjective = objective;
+  let field: AutoMovieGeometryMetaball.IPrepared;
+  try {
+    field = AutoMovieGeometryMetaball.prepare({ version: 1, balls: [...balls] });
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+  let sum: number = 0;
+  const distances: IMetaballDistance[] = probes.map(
+    ({ centroid, weight }: IMetaballProbe): IMetaballDistance => {
+      const distance: IMetaballDistance = readMetaballDistance(balls, field, centroid, bound);
+      sum += weight * (distance.value / tolerance) ** 2;
+      return distance;
+    },
+  );
+  let cost: number = (probes.length * sum) / 2;
+  if (hardness === null)
+    for (const { strength } of balls) cost += shiftMetaballHardness(strength) ** 2 / 2;
+  return cost < Infinity ? { cost, distances } : null;
+}

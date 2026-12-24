@@ -1,82 +1,107 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMetaball, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple as Point,
+  IAutoMovieMesh,
+  IAutoMovieMetaball,
   IAutoMovieRecoveryMetaball as Artifact,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createMetaballSource } from "../test/createMetaballSource";
 import type { IMetaballSurface } from "./IMetaballSurface";
+import { createMetaball } from "./createMetaball";
 import { fitMetaballComponent } from "./fitMetaballComponent";
+import { metaballSizeRatio } from "./metaballSizeRatio";
+import { metaballTriples } from "./metaballTriples";
+import { prepareMetaballSurface } from "./prepareMetaballSurface";
 
 describe("fitMetaballComponent", (): void => {
-  test("tries the same four unreachable seeds once while still polling every iteration", (): void => {
-    for (const limit of [1, 3, 8]) {
-      let seeds: number = 0;
-      let polls: number = 0;
-      let distances: number = 0;
-      let centroids: number = 0;
-      let normals: number = 0;
-      // An isolated sample lies outside the initial support. Its Jacobian
-      // vanishes and none of the four inward seeds passes admission.
-      const surface: IMetaballSurface = {
-        faces: [{
-          a: [10, -1, -1], b: [10, 1, -1], c: [10, 0, 2],
-          area: 3,
-          get centroid(): Point { ++centroids; return [10, 0, 0]; },
-          get normal(): Point { ++normals; return [1, 0, 0]; },
-        }],
-        shells: 1, euler: 2, area: 3, diameter: 12, center: [0, 0, 0],
-        low: [-1, -1, -1], high: [10, 1, 2], diagnostics: [],
-        distance(): number {
-          ++distances;
-          return 1;
-        },
-        ray: (): number => 1,
-        inside(point: Point): boolean {
-          if (point[0] > 5) ++seeds;
-          return point[0] < 5;
-        },
-      };
-      const result: Artifact.IPart = fitMetaballComponent("component", surface, {
-        exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
-        maxElements: 2, maxIterations: 8, maxSamples: 1,
-      }, (): boolean => ++polls > limit);
-      assert.equal(seeds, 4);
-      assert.equal(distances, 1);
-      // The injected ray reader ignores the face, isolating fitting reads.
-      assert.equal(centroids, 1);
-      assert.equal(normals, 1);
-      assert.equal(result.coverage, 0);
-      assert.equal(result.residual, 1);
-      assert.equal(result.field!.balls.length, 1);
-      assert.equal(result.termination, limit < 5 ? "cancelled" : "stagnation");
-      assert.equal(polls, Math.min(5, limit + 1));
-      assert.equal(result.iterations, Math.min(5, limit));
+  const policy: Artifact.IPolicy = {
+    exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
+    maxElements: 4, maxIterations: 200, maxSamples: 128,
+  };
+  function prepare(pair: boolean, scale: number): IMetaballSurface {
+    const { verticesMm, triangles }: Artifact.IComponent = createMetaballSource(50, 0, pair).components[0]!;
+    return prepareMetaballSurface(verticesMm, triangles, false, 1, scale);
+  }
+  function never(): boolean { return false; }
 
-      if (limit !== 8) continue;
-      // A near-surface sample allows a downhill step. The distant sample
-      // remains uncovered, so a new field must retry the four seeds.
-      seeds = 0;
-      surface.area = 6;
-      surface.faces.push({
-        a: [1.001, -1, -1], b: [1.001, 1, -1], c: [1.001, 0, 2],
-        area: 3, centroid: [1.001, 0, 0], normal: [1, 0, 0],
-      });
-      const moved: Artifact.IPart = fitMetaballComponent("component", surface, {
-        exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
-        maxElements: 2, maxIterations: 2, maxSamples: 2,
-      }, (): boolean => false);
-      assert.equal(moved.termination, "iteration-limit");
-      assert.equal(seeds, 8);
-      assert.equal(centroids, 2);
-      assert.equal(normals, 2);
-      assert.equal(moved.coverage, 0.5);
-      // The initial sphere has density (2 - x²)³ at the near sample.
-      const q: number = 2 - 1.001 * 1.001;
-      const error: number = 1 - q * q * q;
-      assert.ok(moved.residual !== null &&
-        moved.residual < Math.sqrt((1 + error * error) / 2));
-      assert.ok(moved.field!.balls[0]!.center[0] > 0);
+  test("recovers the size and the hardness of three blended balls", (): void => {
+    const truth: IAutoMovieMetaball.IBall[] = [
+      createMetaball("soft", [0, 0, 0], 0.04, 2),
+      createMetaball("medium", [0.062, 0, 0], 0.03, 8),
+      createMetaball("hard", [0.08, 0.055, 0], 0.035, 30),
+    ];
+    const mesh: IAutoMovieMesh | null = AutoMovieGeometryMetaball
+      .prepare({ version: 1, balls: truth }).extract({ spacing: 0.0025 }).value;
+    assert.ok(mesh?.indices);
+    const surface: IMetaballSurface = prepareMetaballSurface(
+      metaballTriples(mesh.positions, 1), metaballTriples(mesh.indices, 1), false, 1, 1,
+    );
+    const part: Artifact.IPart = fitMetaballComponent("body", surface, {
+      ...policy, toleranceMm: 0.2, maxElements: 3, maxIterations: 1000, maxSamples: 1024,
+    }, null, never);
+    assert.equal(part.termination, "tolerance");
+    assert.equal(part.field!.balls.length, 3);
+    for (const { id, center, radius, strength } of truth) {
+      const found: IAutoMovieMetaball.IBall = part.field!.balls.reduce((a, b) =>
+        V.distance(a.center, center) <= V.distance(b.center, center) ? a : b);
+      const size: number = radius * metaballSizeRatio(strength);
+      assert.ok(V.distance(found.center, center) <= 0.01 * size, `${id}: ${found.center}`);
+      assert.ok(
+        nclose(found.radius * metaballSizeRatio(found.strength) / size, 1, 0.01) &&
+          nclose(found.strength / strength, 1, 0.05),
+        `${id}: ${JSON.stringify(found)}`,
+      );
+    }
+  });
+
+  test("scales with the surface", (): void => {
+    // A power of two keeps every rounding of the smaller fit.
+    const factor: number = 1024;
+    const small: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001), policy, null, never);
+    const large: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001 * factor), {
+      ...policy, toleranceMm: policy.toleranceMm * factor,
+    }, null, never);
+    assert.equal(large.termination, small.termination);
+    assert.equal(large.field!.balls.length, small.field!.balls.length);
+    assert.ok(small.field!.balls.length > 1);
+    for (const [index, ball] of small.field!.balls.entries()) {
+      const other: IAutoMovieMetaball.IBall = large.field!.balls[index]!;
+      assert.ok(V.distance(V.scale(ball.center, factor), other.center) <= 1e-6 * other.radius);
+      assert.ok(nclose(other.radius / ball.radius / factor, 1, 1e-6));
+      assert.ok(nclose(other.strength / ball.strength, 1, 1e-6));
+    }
+  });
+
+  test("starts from the largest inscribed ball and keeps it on a cancellation", (): void => {
+    const part: Artifact.IPart = fitMetaballComponent("body", prepare(false, 0.001), policy, null, (): boolean => true);
+    assert.deepEqual([part.termination, part.iterations, part.field!.balls.length], ["cancelled", 0, 1]);
+    const { center, radius, strength }: IAutoMovieMetaball.IBall = part.field!.balls[0]!;
+    // The refined octahedron contains the ball of 94.28 % of its radius, and
+    // the surface may reach into the ball by the tolerance of 4 mm.
+    const size: number = radius * metaballSizeRatio(strength);
+    assert.ok(size >= 0.047 && size <= 0.054, `${size}`);
+    const origin: Point = [0, 0, 0];
+    assert.ok(V.distance(center, origin) <= 0.007, `${center}`);
+  });
+
+  test("keeps a stated hardness and names the limit that ended the fit", (): void => {
+    const surface: IMetaballSurface = prepare(true, 0.001);
+    const stated: Artifact.IPart = fitMetaballComponent("body", surface, policy, 8, never);
+    assert.ok(stated.field!.balls.length > 1);
+    assert.ok(stated.field!.balls.every(({ strength }): boolean => strength === 8));
+    for (const [limits, termination] of [
+      [{ maxElements: 1 }, "element-limit"],
+      [{ maxIterations: 1 }, "iteration-limit"],
+    ] as const) {
+      const part: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, ...limits }, null, never);
+      assert.equal(part.termination, termination);
+      assert.deepEqual(part.diagnostics, [termination]);
+      assert.ok(part.coverage < 1 && part.field!.balls.length === 1);
+      assert.ok(part.iterations <= { ...policy, ...limits }.maxIterations);
     }
   });
 });

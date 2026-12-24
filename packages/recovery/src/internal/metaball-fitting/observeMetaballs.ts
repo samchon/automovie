@@ -64,8 +64,9 @@ export function observeMetaballs(
             policy.sourceOrientationSign,
             0.001,
           );
+          // @todo Missing in `IPolicy`: `hardness?: number`, which an author states to fix it.
           const fitted: Artifact.IPart =
-            fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
+            fitMetaballComponent(id, surface, policy, null, () => pollRecoveryCancellation(stop));
           part = {
             ...fitted,
             diagnostics: [...surface.diagnostics, ...fitted.diagnostics],

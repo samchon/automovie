@@ -236,6 +236,9 @@ describe("reconstructMetaballs", () => {
     const first: Artifact.IReplay = read(JSON.stringify(artifact), 0.016);
     const balls = artifact.parts[0]!.field!.balls;
     const prototype = balls[0]!;
+    // A hardness of eight and a visible radius of 48 mm keep the waist concave.
+    prototype.strength = 8;
+    prototype.radius = 0.048 * Math.SQRT2;
     prototype.center[0] = -0.038;
     balls.push({ ...prototype, id: "lobe", center: [0.038, 0, 0] });
     const edited: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);

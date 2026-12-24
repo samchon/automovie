@@ -45,7 +45,6 @@ export function sampleMetaballSurface(
       normal,
       weight,
       thickness,
-      alignment: Math.min(1, tolerance / thickness),
       inside: V.add(
         centroid,
         V.scale(inward, Math.min(tolerance, thickness / 2)),

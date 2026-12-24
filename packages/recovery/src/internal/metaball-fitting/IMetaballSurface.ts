@@ -11,9 +11,9 @@ export interface IMetaballSurface {
   low: number[];
   high: number[];
   area: number;
-  center: Point;
   diagnostics: string[];
   distance(point: Point): number;
+  nearest(point: Point): Point;
   ray(face: IMetaballFace, direction: Point): number;
   inside(point: Point): boolean;
 }
