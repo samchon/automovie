@@ -19,24 +19,14 @@ import { insetHull } from "./insetHull";
  * What a hollow form is made of: the solid less the solid that lies a wall's
  * thickness within it.
  *
- * With `true` the wall is too thin to count, which has a closed form for a sphere
- * alone, and the volume stays the enclosed one.
- *
  * @reference newton/_src/geometry/inertia.py:169-205 of Newton at f895949fd4a4
- *   takes a thin spherical shell's moment about any diameter as 2/3 of its mass
- *   times its radius squared, and a thick one as the outer solid less the inner.
+ *   takes a thick spherical shell as the outer solid less the inner.
  */
 export function shellMatter(
   form: IModelForm,
-  wall: true | number,
+  wall: number,
   part: string,
 ): Matter {
-  if (wall === true) {
-    if (form.solid?.kind !== "sphere")
-      throw new RangeError(`State the wall of the hollow part ${part} in metres`);
-    const moment: number = 2 * form.solid.radius * form.solid.radius / 3;
-    return { ...form, unit: { x: moment, y: moment, z: moment } };
-  }
   if (wall <= 0)
     throw new RangeError(`The hollow part ${part} needs a positive wall`);
   const inner: Matter | null = cavity(form, wall, part);

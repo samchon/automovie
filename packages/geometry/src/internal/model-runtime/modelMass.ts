@@ -19,6 +19,7 @@ import type { ModelIssues } from "./ModelIssues";
 import { measuredMass } from "./measuredMass";
 import type { placeModel } from "./placeModel";
 import { shellMatter } from "./shellMatter";
+import { thinShells } from "./thinShells";
 
 /**
  * Weigh every part and the whole. A premise that cannot hold is told at its own place,
@@ -62,15 +63,25 @@ export function modelMass(
   const masses: Map<string, number> = new Map();
   const centers: Map<string, IAutoMovieVector3> = new Map();
   const matters: Map<IModelPiece, ReturnType<typeof shellMatter>> = new Map();
+  const shells: Map<IModelPiece, ReturnType<typeof shellMatter>> = new Map();
   /** Parts that nothing weighs, which is told. */
   const open: Set<string> = new Set();
   for (const piece of pieces) {
-    if (piece.member !== undefined || piece.element.drawn || !piece.form.volume)
+    const { hollow } = piece.element;
+    if (piece.member !== undefined || piece.element.drawn || !(piece.form.volume || hollow === true))
       continue;
     const name: string = piece.element.id;
-    const { hollow } = piece.element;
+    if (hollow === true && !shells.has(piece)) {
+      const own: readonly IModelPiece[] = pieces.filter(
+        ({ element, member }) => element.id === name && member === undefined,
+      );
+      const laid = issues.attempt("model.mass", [...layout.partPath(name), "hollow"], () =>
+        thinShells(own.map(({ form }) => form), name));
+      for (const [i, each] of own.entries()) shells.set(each, laid?.[i] ?? each.form);
+    }
     // A part whose wall cannot be made is weighed as the solid it encloses.
     const matter: ReturnType<typeof shellMatter> = (hollow === undefined ? piece.form
+      : hollow === true ? shells.get(piece)
       : issues.attempt("model.mass", [...layout.partPath(name), "hollow"], () => {
         if (volumes.has(name))
           throw new RangeError(`The hollow part ${name} is no single convex solid`);

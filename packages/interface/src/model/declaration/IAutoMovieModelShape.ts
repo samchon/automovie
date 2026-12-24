@@ -36,7 +36,8 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * `pattern` are laid by what they name, so no connection places them.
  * `revolution`, `net`, `sheet`, `growth`, `foliage`, `skin` and a
  * `pattern` that is scattered or copies one of these are drawn surfaces without
- * mass or collider. `assembly` places a whole declared model as one part. Every
+ * mass or collider, unless a part states that it is `hollow` and gives its surface a
+ * mass. `assembly` places a whole declared model as one part. Every
  * other shape is a solid unless its element explicitly requests drawing only.
  * Never infer volume or collision geometry from an open drawing.
  */

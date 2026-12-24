@@ -126,9 +126,12 @@ export interface IAutoMovieModelElement {
    * mass, its density and its center of mass are those of the wall. The part is one
    * convex solid. Absent, the mass fills the shape.
    *
-   * `true` is a wall too thin to count, for a `sphere` whose wall nobody measured,
-   * such as an inflated ball's. Beside other parts it states its own `mass` or
-   * `share`, since such a wall has no volume.
+   * `true` is a wall too thin to count, on a part of any shape: its mass lies evenly on
+   * its surface, as a bell's, a drum's or an inflated ball's. It gives a drawn surface a
+   * mass too, open or closed, though no collider: a `revolution` for a bucket without a
+   * lid. A wall under a tenth of the part's least size is thin, and its moment is then
+   * off by about that share. Beside other parts it states its own `mass` or `share`,
+   * since such a wall has no volume.
    */
   hollow?: true | number;
 
