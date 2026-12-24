@@ -90,6 +90,7 @@ export function createStageBladePropArchetype(
   Dimension
 > {
   const { kind } = params;
+  const { colors: _colors, ...fixed } = params;
   const profile: AutoMovieArchetypeStageBladeProp.IForm = {
     ...STAGE_BLADE_PROFILES[kind],
     ...params.form,
@@ -107,7 +108,7 @@ export function createStageBladePropArchetype(
       family: "stageBladeProp",
       units: STAGE_BLADE_UNITS,
       seed,
-      fixed: params,
+      fixed,
       laws,
       limits: authoredLimits<Dimension>(STAGE_BLADE_UNITS, {
         length: "Authored length from the handle's end to the tip.",

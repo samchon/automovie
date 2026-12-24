@@ -11,6 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import { STAGE_FITTED_CARRIER_LAWS } from "./STAGE_FITTED_CARRIER_LAWS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "./STAGE_FITTED_CARRIER_REFERENCE";
 import { STAGE_FITTED_CARRIER_UNITS } from "./STAGE_FITTED_CARRIER_UNITS";
+import { STAGE_FITTED_CARRIER_COLORS } from "./STAGE_FITTED_CARRIER_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFittedCarrier.Dimension;
 
@@ -27,6 +28,8 @@ export function createStageFittedCarrierArchetype(
   AutoMovieArchetypeStageFittedCarrier.Affordance,
   AutoMovieArchetypeStageFittedCarrier.Dimension
 > {
+  const { colors: stated, ...fixed } = params;
+  const colors = { ...STAGE_FITTED_CARRIER_COLORS, ...stated };
   const wall = dim("wall");
   const display = dim("display");
   const across = dim("openingDepth");
@@ -43,7 +46,7 @@ export function createStageFittedCarrierArchetype(
       {
         family: "stageFittedCarrier",
         units: STAGE_FITTED_CARRIER_UNITS,
-        fixed: params,
+        fixed,
         limits: {
           ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, {
             display: "Authored length of the padded sword it holds.",
@@ -87,14 +90,14 @@ export function createStageFittedCarrierArchetype(
     parts: [
       {
         id: "base",
-        color: "#49415c",
+        color: colors.base,
         shape: { type: "box", width: outer.x, height: wall, depth: outer.z },
       },
       ...(["left-wall", "right-wall"] as const).map(
         (id) =>
           ({
             id,
-            color: "#756688",
+            color: colors.sides,
             shape: { type: "box", width: wall, height: channel, depth: outer.z },
           }) as const,
       ),
@@ -102,7 +105,7 @@ export function createStageFittedCarrierArchetype(
         (id) =>
           ({
             id,
-            color: "#8a789c",
+            color: colors.ends,
             shape: {
               type: "box",
               width: across,

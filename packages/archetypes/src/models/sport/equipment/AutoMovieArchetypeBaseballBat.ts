@@ -8,6 +8,7 @@ import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUI
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
 
 /** Declares a wooden baseball bat. */
 export namespace AutoMovieArchetypeBaseballBat {
@@ -125,5 +126,14 @@ export namespace AutoMovieArchetypeBaseballBat {
 
     /** The model's id, unique in a scene; `club` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "wood";
+
+  /** The authored colours of a baseball bat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BASEBALL_BAT_COLORS;
 }

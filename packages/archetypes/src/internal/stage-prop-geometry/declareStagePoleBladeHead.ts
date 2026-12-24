@@ -18,6 +18,7 @@ import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 export function declareStagePoleBladeHead(
   { sections, edge }: IStagePoleBladePropBlade,
   sided: boolean,
+  color: string,
 ): IStageWeaponHead {
   const dim = quantity<Dimension>;
   const behind = {
@@ -32,7 +33,7 @@ export function declareStagePoleBladeHead(
     width: Bind,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
-    color: "#53575b",
+    color,
     shape: {
       type: "extrusion",
       depth: dim("headDepth"),

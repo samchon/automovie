@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { BASEBALL_BAT_COLORS } from "./BASEBALL_BAT_COLORS";
 
 /**
  * A wooden bat standing on its knob: the slender handle, a taper that widens
@@ -20,13 +21,14 @@ import { touching } from "../contact-surfaces/touching";
  * never reach the taper.
  */
 export function declareBaseballBat(
-  params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBaseballBat.Affordance,
   Dimension
 > {
   type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const { wood } = { ...BASEBALL_BAT_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const thick = scaled(0.5, quantity<Dimension>("diameter"));
@@ -51,7 +53,7 @@ export function declareBaseballBat(
       from: { part: null, offset: { y: from } },
       to: { part: null, offset: { y: to } },
     },
-    color: WOOD,
+    color: wood,
   });
   const held = (
     id: "grip" | "primaryGrip" | "supportGrip",
@@ -87,7 +89,7 @@ export function declareBaseballBat(
             { y: barrel, outer: thick },
           ],
         },
-        color: WOOD,
+        color: wood,
       },
       {
         id: "barrel",
@@ -105,7 +107,7 @@ export function declareBaseballBat(
             },
           ],
         },
-        color: WOOD,
+        color: wood,
       },
     ],
     sites: touching([
@@ -127,6 +129,3 @@ export function declareBaseballBat(
 }
 
 type Dimension = AutoMovieArchetypeClub.Dimension;
-
-/** The bat's colour. */
-const WOOD: string = "#c9a36b";

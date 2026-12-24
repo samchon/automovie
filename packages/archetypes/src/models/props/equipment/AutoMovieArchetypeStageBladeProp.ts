@@ -11,6 +11,7 @@ import { createStageBladePropArchetype } from "../../../internal/stage-prop-geom
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
+import { STAGE_BLADE_COLORS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_COLORS";
 
 /** Declares a padded sword, for sport or the stage. */
 export namespace AutoMovieArchetypeStageBladeProp {
@@ -176,7 +177,16 @@ export namespace AutoMovieArchetypeStageBladeProp {
     /** Scene-unique model id. */
     id?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Overall length in metres. */
     length: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "grip" | "guard" | "cap" | "binding";
+
+  /** The authored colours of what stands beside a padded blade whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_BLADE_COLORS;
 }

@@ -5,12 +5,12 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
 const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
 
 /** A block on the shaft's end, set off toward `+X`, where it strikes. */
-export function declareStageHammerHead(): IStageWeaponHead {
+export function declareStageHammerHead(color: string): IStageWeaponHead {
   return {
     parts: [
       {
         id: "ornament",
-        color: "#53575b",
+        color,
         shape: {
           type: "box",
           width: dim("headWidth"),

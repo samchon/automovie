@@ -15,6 +15,7 @@ import { declareStageLinkedHead } from "./declareStageLinkedHead";
 import { declareStageMaceHead } from "./declareStageMaceHead";
 import { declareStagePoleBladeHead } from "./declareStagePoleBladeHead";
 import { declareStageShaftHead } from "./declareStageShaftHead";
+import { STAGE_WEAPON_COLORS } from "./STAGE_WEAPON_COLORS";
 
 /** One round padded shaft on its foot and the head of its form. */
 export function declareStageWeaponProp(
@@ -27,7 +28,10 @@ export function declareStageWeaponProp(
 > {
   const { kind } = params;
   const dim = quantity<Dimension>;
-  const head = headOf(kind, form);
+  const head = headOf(kind, form, {
+    ...STAGE_WEAPON_COLORS,
+    ...params.colors,
+  });
   return {
     type: "model",
     location: params.location,
@@ -75,18 +79,23 @@ type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 const headOf = (
   kind: AutoMovieArchetypeStageWeaponProp.Kind,
   { head, axe, sideBlade }: AutoMovieArchetypeStageWeaponProp.IForm,
+  colors: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Colored, string>>,
 ): IStageWeaponHead => {
   switch (head) {
     case "ball":
-      return declareStageMaceHead();
+      return declareStageMaceHead(colors.head);
     case "links":
-      return declareStageLinkedHead();
+      return declareStageLinkedHead(colors);
     case "block":
-      return declareStageHammerHead();
+      return declareStageHammerHead(colors.head);
     case "upright":
-      return declareStageShaftHead(axe);
+      return declareStageShaftHead(axe, colors.head);
     case "blade":
-      return declareStagePoleBladeHead(OUTLINES[kind]!, sideBlade);
+      return declareStagePoleBladeHead(
+        OUTLINES[kind]!,
+        sideBlade,
+        colors.head,
+      );
   }
 };
 

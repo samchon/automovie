@@ -8,10 +8,11 @@ import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoM
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { PRACTICE_BATON_COLORS } from "./PRACTICE_BATON_COLORS";
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
 export function declarePracticeBaton(
-  params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePracticeBaton.Affordance,
@@ -27,7 +28,7 @@ export function declarePracticeBaton(
     parts: [
       {
         id: "shaft",
-        color: "#2c2f33",
+        color: params.colors?.shaft ?? PRACTICE_BATON_COLORS.shaft,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, diameter),

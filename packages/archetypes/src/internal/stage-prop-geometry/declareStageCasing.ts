@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { STAGE_CASING_COLORS } from "./STAGE_CASING_COLORS";
 
 /**
  * An empty casing upright on its rim: a solid head with a groove, and a hollow
@@ -22,6 +23,7 @@ export function declareStageCasing(
   AutoMovieArchetypeStageCasing.Affordance,
   Dimension
 > {
+  const colors = { ...STAGE_CASING_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const lip = quantity<Dimension>("lip");
   const step = quantity<Dimension>("grooveLength");
@@ -52,7 +54,7 @@ export function declareStageCasing(
     parts: [
       {
         id: "rim",
-        color: "#b8913a",
+        color: colors.rim,
         shape: {
           type: "tube",
           stations: [
@@ -63,7 +65,7 @@ export function declareStageCasing(
       },
       {
         id: "head",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [
@@ -76,7 +78,7 @@ export function declareStageCasing(
       },
       {
         id: "body",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [ring(head, base), ring(top, shoulder)],
@@ -84,7 +86,7 @@ export function declareStageCasing(
       },
       {
         id: "neck",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [ring(top, shoulder), ring(open, neck), ring(length, neck)],

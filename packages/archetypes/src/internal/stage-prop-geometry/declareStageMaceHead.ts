@@ -6,12 +6,12 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
 const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
 
 /** A padded ball whose top stands at the display height. */
-export function declareStageMaceHead(): IStageWeaponHead {
+export function declareStageMaceHead(color: string): IStageWeaponHead {
   return {
     parts: [
       {
         id: "ornament",
-        color: "#53575b",
+        color,
         shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
     ],

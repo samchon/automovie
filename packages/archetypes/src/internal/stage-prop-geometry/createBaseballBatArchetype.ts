@@ -63,6 +63,7 @@ export function createBaseballBatArchetype(
   AutoMovieArchetypeBaseballBat.Affordance,
   Dimension
 > {
+  const { colors: _colors, ...fixed } = params;
   return declareBaseballBat(
     params,
     withReference<Dimension>(
@@ -70,7 +71,7 @@ export function createBaseballBatArchetype(
         family: "club",
         units: CLUB_BUILD_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: {
           diameter: {
             minimum: 0,

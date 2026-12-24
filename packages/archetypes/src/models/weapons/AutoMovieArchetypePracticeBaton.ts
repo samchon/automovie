@@ -8,6 +8,7 @@ import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import type { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
+import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
 
 /** A straight practice baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -90,5 +91,14 @@ export namespace AutoMovieArchetypePracticeBaton {
 
     /** The model's id, unique in a scene; `club` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "shaft";
+
+  /** The authored colours of a practice baton whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRACTICE_BATON_COLORS;
 }

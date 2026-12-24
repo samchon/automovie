@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
+import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
 
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
@@ -24,6 +25,7 @@ export function declareProjectileShaft(
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
 > {
+  const colors = { ...PROJECTILE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const head = quantity<Dimension>("head");
@@ -49,8 +51,9 @@ export function declareProjectileShaft(
     parts: [
       {
         id: "shaft",
-        // Another material brings its own look.
-        ...(params.material === undefined ? { color: "#b98d5b" } : {}),
+        // Another material brings its own look where the author states no color.
+        color:
+          params.material === undefined ? colors.shaft : params.colors?.shaft,
         surface: material,
         shape: { type: "cylinder", radius, height: wood },
       },
@@ -58,7 +61,7 @@ export function declareProjectileShaft(
         ? ([
             {
               id: "head",
-              color: "#55595f",
+              color: colors.head,
               surface: "steel",
               ...(params.headMass === undefined
                 ? { density: PROJECTILE_STEEL_OVER_ASH }
@@ -80,7 +83,7 @@ export function declareProjectileShaft(
         (vane) =>
           ({
             id: `vane-${vane}`,
-            color: "#d8d5cc",
+            color: colors.vanes,
             mass: scaled(1 / count, quantity<Dimension>("featherMass")),
             shape: {
               type: "box",

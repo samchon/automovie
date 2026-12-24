@@ -75,6 +75,7 @@ export function createStageWeaponPropArchetype(
   Dimension
 > {
   const { kind } = params;
+  const { colors: _colors, ...fixed } = params;
   const form: AutoMovieArchetypeStageWeaponProp.IForm = {
     ...STAGE_WEAPON_FORMS[kind],
     ...params.form,
@@ -91,7 +92,7 @@ export function createStageWeaponPropArchetype(
       family: "stageWeaponProp",
       units: STAGE_SHAFT_UNITS,
       seed,
-      fixed: params,
+      fixed,
       laws,
       limits: authoredLimits<Dimension>(STAGE_SHAFT_UNITS, {
         height: "Authored height of the standing prop.",

@@ -5,6 +5,7 @@ import type {
 
 import { STAGE_FITTED_CARRIER_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
+import { STAGE_FITTED_CARRIER_COLORS } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
 
 /** A carrier fitted to the padded two-handed sword. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
@@ -90,5 +91,14 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
 
     /** The carrier model's own id, distinct from the display's id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "base" | "sides" | "ends";
+
+  /** The authored colours of a fitted display carrier whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_FITTED_CARRIER_COLORS;
 }

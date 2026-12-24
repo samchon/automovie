@@ -14,7 +14,10 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
  * An upright head with round ends, up to the display height. An axe stands from its
  * middle toward `+X` and a hook opposite, where it has them.
  */
-export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
+export function declareStageShaftHead(
+  axe: boolean,
+  color: string,
+): IStageWeaponHead {
   const dim = quantity<Dimension>;
   const height = dim("height");
   const radius = scaled(0.5, dim("headWidth"));
@@ -27,7 +30,7 @@ export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
     outline: readonly (readonly [x: number, y: number])[],
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
-    color: PADDING,
+    color,
     shape: {
       type: "extrusion",
       depth: dim("headDepth"),
@@ -39,7 +42,7 @@ export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
   });
   const ornament = {
     id: "ornament",
-    color: PADDING,
+    color,
     shape: {
       type: "strut",
       radius,
@@ -108,5 +111,3 @@ export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
 type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const PADDING = "#53575b";

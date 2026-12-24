@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SHIELD_COLORS } from "./SHIELD_COLORS";
 
 type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
@@ -20,7 +21,6 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 const { foamRubber, leather, steel, ash } = MATERIAL_DENSITIES;
-const LEATHER = "#645579";
 
 /**
  * A round board facing `+Z` under a hollow boss. One held at its centre has a hole
@@ -34,6 +34,7 @@ export function declareShield(
   form: AutoMovieArchetypeShield.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { color, density } = form;
+  const colors = { ...SHIELD_COLORS, ...params.colors };
   const strapped: boolean = form.hold === "strapped";
   const bound: boolean = form.edge === "bound";
   const padded: boolean = form.material === "foam";
@@ -81,7 +82,7 @@ export function declareShield(
     },
     {
       id: "boss",
-      color: "#6c7076",
+      color: colors.boss,
       density: padded ? foamRubber : steel,
       shape: {
         type: "dome",
@@ -96,7 +97,7 @@ export function declareShield(
     },
     {
       id: "grip",
-      color: "#4a3324",
+      color: colors.grip,
       density: ash,
       shape: { type: "cylinder", radius: bar, height: gripLength },
     },
@@ -122,7 +123,7 @@ export function declareShield(
     // The binding stands proud of both faces by its own thickness.
     parts.push({
       id: "binding",
-      color: "#5b4230",
+      color: colors.binding,
       density: padded ? foamRubber : leather,
       shape: ring(sum(scaled(0.5, thickness), binding), radius, outer),
     });
@@ -138,7 +139,7 @@ export function declareShield(
     ] as const) {
       parts.push({
         id,
-        color: "#4a3324",
+        color: colors.grip,
         density: ash,
         shape: {
           type: "box",
@@ -166,7 +167,7 @@ export function declareShield(
     ] as const) {
       parts.push({
         id,
-        color: LEATHER,
+        color: colors.straps,
         density: leather,
         shape: {
           type: "box",
@@ -192,7 +193,7 @@ export function declareShield(
     }
     parts.push({
       id: "forearm-strap",
-      color: LEATHER,
+      color: colors.straps,
       density: leather,
       shape: {
         type: "box",

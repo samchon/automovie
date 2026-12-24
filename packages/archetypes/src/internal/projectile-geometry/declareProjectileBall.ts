@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { touching } from "../contact-surfaces/touching";
+import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
 
 /**
  * A sphere on the floor, with a fuze on its top where it has one.
@@ -47,7 +48,7 @@ export function declareProjectileBall(
         ? ([
             {
               id: "fuze",
-              color: "#3f4a3a",
+              color: params.colors?.fuze ?? PROJECTILE_COLORS.fuze,
               shape: {
                 type: "cylinder",
                 radius: fuzeRadius,

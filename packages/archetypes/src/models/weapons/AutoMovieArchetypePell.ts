@@ -7,6 +7,7 @@ import type {
 import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENCE";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
+import { PELL_COLORS } from "../../internal/stage-prop-geometry/PELL_COLORS";
 
 /** Declares the upright post that a swordsman strikes in drill. */
 export namespace AutoMovieArchetypePell {
@@ -90,5 +91,14 @@ export namespace AutoMovieArchetypePell {
 
     /** The model's id, unique in a scene; `pell` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "wood";
+
+  /** The authored colours of a pell whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = PELL_COLORS;
 }

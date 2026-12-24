@@ -88,6 +88,7 @@ export function createPolearmArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePolearm.Affordance, Dimension> {
   const { kind } = params;
+  const { colors: _colors, ...fixed } = params;
   const form: AutoMovieArchetypePolearm.IForm = {
     ...POLEARM_FORMS[kind],
     ...params.form,
@@ -122,7 +123,7 @@ export function createPolearmArchetype(
         family: "polearm",
         units: POLEARM_UNITS,
         seed,
-        fixed: params,
+        fixed,
         laws,
         limits: {
           ...authoredLimits<Dimension>(

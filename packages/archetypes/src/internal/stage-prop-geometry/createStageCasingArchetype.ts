@@ -22,12 +22,13 @@ export function createStageCasingArchetype(
   Dimension
 > {
   const { model = "springfield" } = params;
+  const { colors: _colors, ...fixed } = params;
   return declareStageCasing(
     withReference<Dimension>(
       {
         family: "stageCasing",
         units: STAGE_CASING_UNITS,
-        fixed: params,
+        fixed,
         constraints: [
           {
             terms: { diameter: 1, groove: -1 },

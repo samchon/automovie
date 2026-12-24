@@ -18,6 +18,7 @@ export function createPracticeBatonArchetype(
   AutoMovieArchetypePracticeBaton.Affordance,
   Dimension
 > {
+  const { colors: _colors, ...fixed } = params;
   return declarePracticeBaton(
     params,
     withReference<Dimension>(
@@ -25,7 +26,7 @@ export function createPracticeBatonArchetype(
         family: "club",
         units: CLUB_BUILD_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
           mass: "Weigh the actual practice baton.",
         }),

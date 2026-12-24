@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { PELL_COLORS } from "./PELL_COLORS";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -38,7 +39,7 @@ export function declarePell(
   const footHeight = quantity<Dimension>("footHeight");
   const brace = quantity<Dimension>("braceWidth");
   const buried = quantity<Dimension>("buried");
-  const wood = "#a9825a";
+  const { wood } = { ...PELL_COLORS, ...params.colors };
   const parts: Node<IAutoMovieModelElement>[] = [];
   const connections: Node<IAutoMovieModelConnection>[] = [];
   if (params.footing === "ground") {

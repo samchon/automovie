@@ -12,6 +12,7 @@ import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLink
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
+import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
 
 /** Declares a padded weapon on a shaft for the stage, with a head of any form. */
 export namespace AutoMovieArchetypeStageWeaponProp {
@@ -297,7 +298,16 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     /** Scene-unique model id. */
     id?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Overall display height in metres. */
     height: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "head" | "links";
+
+  /** The authored colours of what a padded shaft carries whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_WEAPON_COLORS;
 }

@@ -13,14 +13,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { STAGE_BLADE_COLORS } from "./STAGE_BLADE_COLORS";
 
 type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 type Dimension = AutoMovieArchetypeStageBladeProp.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const GUARD = "#6f6687";
-const PALE = "#fff0b2";
 
 /** The corner cut that turns a square into a regular octagon, of its side. */
 const OCTAGON: number = 1 - Math.SQRT1_2;
@@ -37,6 +35,7 @@ export function declareStageBladeProp(
   { guard, color, cuts, bow, binding }: AutoMovieArchetypeStageBladeProp.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
+  const colors = { ...STAGE_BLADE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const gripLength = quantity<Dimension>("gripLength");
   const gripDiameter = quantity<Dimension>("gripDiameter");
@@ -64,7 +63,7 @@ export function declareStageBladeProp(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "grip",
-      color: "#45465e",
+      color: colors.grip,
       shape: { type: "cylinder", radius: grip, height: gripLength },
     },
     {
@@ -82,10 +81,10 @@ export function declareStageBladeProp(
         ],
       },
     },
-    { id: "endCap", color: PALE, shape: { type: "sphere", radius: cap } },
+    { id: "endCap", color: colors.cap, shape: { type: "sphere", radius: cap } },
     {
       id: "guard",
-      color: GUARD,
+      color: colors.guard,
       shape:
         guard === "bell"
           ? {
@@ -137,7 +136,7 @@ export function declareStageBladeProp(
     parts.push(
       {
         id: "guardBow",
-        color: GUARD,
+        color: colors.guard,
         shape: {
           type: "strut",
           radius: bar,
@@ -151,7 +150,7 @@ export function declareStageBladeProp(
       },
       {
         id: "guardBowEnd",
-        color: GUARD,
+        color: colors.guard,
         shape: {
           type: "strut",
           radius: bar,
@@ -166,7 +165,7 @@ export function declareStageBladeProp(
     const band = quantity<Dimension>("bindingWidth");
     parts.push({
       id: "binding",
-      color: PALE,
+      color: colors.binding,
       shape: {
         type: "tube",
         stations: [

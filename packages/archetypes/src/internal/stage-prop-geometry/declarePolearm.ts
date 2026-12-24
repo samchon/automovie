@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { POLEARM_COLORS } from "./POLEARM_COLORS";
 
 /**
  * A round shaft on its butt, and where it has one a steel head: a socket
@@ -24,6 +25,7 @@ export function declarePolearm(
   params: AutoMovieArchetypePolearm.IParams,
   { name, headed, gripped }: AutoMovieArchetypePolearm.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...POLEARM_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const mass = quantity<Dimension>("mass");
@@ -63,7 +65,7 @@ export function declarePolearm(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "shaft",
-      color: "#b98d5b",
+      color: colors.shaft,
       ...(headed ? { share: difference(1, headShare) } : {}),
       shape: {
         type: "cylinder",
@@ -79,7 +81,7 @@ export function declarePolearm(
     parts.push(
       {
         id: "socket",
-        color: STEEL,
+        color: colors.head,
         share: { operator: "*", left: headShare, right: socketShare },
         shape: {
           type: "tube",
@@ -91,7 +93,7 @@ export function declarePolearm(
       },
       {
         id: "head",
-        color: STEEL,
+        color: colors.head,
         share: {
           operator: "*",
           left: headShare,
@@ -183,4 +185,3 @@ type Dimension = AutoMovieArchetypePolearm.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-const STEEL = "#c9ccd1";

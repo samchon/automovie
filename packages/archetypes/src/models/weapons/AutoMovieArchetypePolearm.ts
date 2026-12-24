@@ -15,6 +15,7 @@ import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODEL
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
+import { POLEARM_COLORS } from "../../internal/stage-prop-geometry/POLEARM_COLORS";
 
 /** Declares a weapon on a long shaft: a staff, a spear or a lance. */
 export namespace AutoMovieArchetypePolearm {
@@ -247,10 +248,19 @@ export namespace AutoMovieArchetypePolearm {
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The band of each free dimension a head leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = POLEARM_BANDS;
+
+  /** What has a colour of its own. */
+  export type Colored = "shaft" | "head";
+
+  /** The authored colours of a polearm whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = POLEARM_COLORS;
 }

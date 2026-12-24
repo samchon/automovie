@@ -23,6 +23,7 @@ import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGre
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
+import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
 
 /** Constructs the projectile archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeProjectile {
@@ -420,6 +421,9 @@ export namespace AutoMovieArchetypeProjectile {
     /** The model's id, unique in a scene; `projectile` when absent. */
     id?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Support material for ground friction; omitted leaves ground friction unknown. */
     ground?: AutoMovieModelMaterial;
   }
@@ -443,4 +447,10 @@ export namespace AutoMovieArchetypeProjectile {
      */
     ground: number;
   }
+
+  /** What has a colour of its own: a shaft's parts, a ball's fuze and a cartridge's paper. */
+  export type Colored = "shaft" | "head" | "vanes" | "fuze" | "paper";
+
+  /** The authored colours of a projectile whose author states none; a ball has its own in `BALLS`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PROJECTILE_COLORS;
 }

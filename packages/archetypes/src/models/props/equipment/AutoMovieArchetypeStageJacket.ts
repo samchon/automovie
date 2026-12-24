@@ -6,6 +6,7 @@ import type {
 
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
+import { STAGE_JACKET_COLORS } from "../../../internal/stage-prop-geometry/STAGE_JACKET_COLORS";
 
 /** Declares an open-front short-sleeve jacket of panels for staging, stiff or with limp fronts and sleeves. */
 export namespace AutoMovieArchetypeStageJacket {
@@ -148,7 +149,16 @@ export namespace AutoMovieArchetypeStageJacket {
     /** The garment's stable scene identity. */
     id?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** What was measured of the cloth of the fronts and the sleeves; absent, they are stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "cloth" | "seam" | "zipper" | "pull" | "collar";
+
+  /** The authored colours of a stage jacket whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_JACKET_COLORS;
 }

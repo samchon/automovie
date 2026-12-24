@@ -7,6 +7,7 @@ import type {
 import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE_CASING_REFERENCE";
 import { STAGE_CASING_UNITS } from "../../internal/stage-prop-geometry/STAGE_CASING_UNITS";
 import { createStageCasingArchetype } from "../../internal/stage-prop-geometry/createStageCasingArchetype";
+import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 
 /** Declares a spent rifle casing. */
 export namespace AutoMovieArchetypeStageCasing {
@@ -94,5 +95,14 @@ export namespace AutoMovieArchetypeStageCasing {
 
     /** The model's id, unique in a scene; `stageCasing` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "rim" | "body";
+
+  /** The authored colours of a spent casing whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_CASING_COLORS;
 }

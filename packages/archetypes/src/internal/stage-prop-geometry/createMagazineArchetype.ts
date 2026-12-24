@@ -40,6 +40,7 @@ export function createMagazineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
   const { kind, loaded = false } = params;
+  const { colors: _colors, ...fixed } = params;
   const choice = (
     name: AutoMovieArchetypeMagazine.Kind,
   ): ReturnType<typeof specimenChoice<Dimension>> =>
@@ -54,7 +55,7 @@ export function createMagazineArchetype(
         family: "magazine",
         units: MAGAZINE_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: {
           curve: {
             required: true,

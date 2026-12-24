@@ -17,6 +17,7 @@ import { sheetOf } from "../yielding-parts/sheetOf";
 import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
+import { STAGE_JACKET_COLORS } from "./STAGE_JACKET_COLORS";
 
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
@@ -34,6 +35,11 @@ export function createStageJacketArchetype(
   AutoMovieArchetypeStageJacket.Affordance,
   AutoMovieArchetypeStageJacket.Dimension
 > {
+  const { colors, ...fixed } = params;
+  const { cloth, seam, zipper, pull, collar } = {
+    ...STAGE_JACKET_COLORS,
+    ...colors,
+  };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const length = quantity<Dimension>("length");
@@ -62,8 +68,6 @@ export function createStageJacketArchetype(
     source: "Measure the rigid stage jacket in metres.",
   } as const;
   const track: Amount = sum(zipTravel, scaled(2, zipStop));
-  const cloth: string = "#437b89";
-  const seam: string = "#30616e";
   const panel: Amount = difference(length, sleeveLength);
   const front: Amount = sum(scaled(0.5, depth), wall);
   const sideDepth: Amount = sum(
@@ -179,7 +183,7 @@ export function createStageJacketArchetype(
     type: "model", location: params.location, id: params.id ?? "stageJacket",
     name: "short-sleeve stage jacket",
     draw: withReference<Dimension>({
-      family: "stageJacket", seed, fixed: params,
+      family: "stageJacket", seed, fixed,
       units: STAGE_JACKET_UNITS,
       laws: STAGE_JACKET_LAWS,
       limits: {
@@ -288,7 +292,7 @@ export function createStageJacketArchetype(
       },
       {
         id: "closurePath",
-        color: "#b6c2b7",
+        color: zipper,
         shape: {
           type: "box",
           width: opening,
@@ -298,7 +302,7 @@ export function createStageJacketArchetype(
       },
       {
         id: "zipPull",
-        color: "#f2b644",
+        color: pull,
         shape: {
           type: "box",
           width: quantity<Dimension>("pullWidth"),
@@ -309,7 +313,7 @@ export function createStageJacketArchetype(
       ...collars.map(
         ({ stripe, from, to }): Node<IAutoMovieModelElement> => ({
           id: stripe,
-          color: "#e4a344",
+          color: collar,
           shape: {
             type: "strut",
             radius: collarRadius,

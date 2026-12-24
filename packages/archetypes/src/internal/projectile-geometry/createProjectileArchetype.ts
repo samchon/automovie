@@ -70,6 +70,7 @@ export function createProjectileArchetype(
   const {
     kind, model, sizes, fletching, form,
     id: _id, location: _location, ground: _ground, material: _material,
+    colors: _colors,
     ...stated
   } = params;
   const { arrow, bolt, roundShot } = PROJECTILE_MODELS;

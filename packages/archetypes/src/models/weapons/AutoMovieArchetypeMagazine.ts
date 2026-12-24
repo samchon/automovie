@@ -12,6 +12,7 @@ import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUN
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
+import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
 
 /** Declares a box magazine that comes off its gun. */
 export namespace AutoMovieArchetypeMagazine {
@@ -152,10 +153,19 @@ export namespace AutoMovieArchetypeMagazine {
 
     /** The model's id, unique in a scene; `magazine` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The band of each dimension a maker publishes, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MAGAZINE_BANDS;
+
+  /** What has a colour of its own. */
+  export type Colored = "shell" | "follower" | "round";
+
+  /** The authored colours of a magazine whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MAGAZINE_COLORS;
 }

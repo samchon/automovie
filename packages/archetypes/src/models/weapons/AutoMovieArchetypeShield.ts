@@ -18,6 +18,7 @@ import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS"
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
+import { SHIELD_COLORS } from "../../internal/stage-prop-geometry/SHIELD_COLORS";
 
 /** Declares a round shield, held in the fist or strapped to the forearm. */
 export namespace AutoMovieArchetypeShield {
@@ -282,10 +283,19 @@ export namespace AutoMovieArchetypeShield {
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SHIELD_BANDS;
+
+  /** What has a colour of its own. */
+  export type Colored = "boss" | "grip" | "binding" | "straps";
+
+  /** The authored colours of what stands on a shield's board whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHIELD_COLORS;
 }

@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { MAGAZINE_COLORS } from "./MAGAZINE_COLORS";
 
 /**
  * A hollow box upright on its base plate, two lips over its open top and a
@@ -36,6 +37,7 @@ export function declareMagazine(
   const nose = quantity<Dimension>("noseLength");
   const roundLength = quantity<Dimension>("roundLength");
   const { loaded = false } = params;
+  const colors = { ...MAGAZINE_COLORS, ...params.colors };
   /** Front to back, the same at every height. */
   const deep = difference(quantity<Dimension>("depth"), curve);
   const half = {
@@ -79,7 +81,7 @@ export function declareMagazine(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "body",
-      color: SHELL,
+      color: colors.shell,
       shape: {
         type: "loft",
         closed: true,
@@ -89,12 +91,12 @@ export function declareMagazine(
     },
     {
       id: "basePlate",
-      color: SHELL,
+      color: colors.shell,
       shape: { type: "box", width, height: plate, depth: deep },
     },
     {
       id: "follower",
-      color: "#5b6470",
+      color: colors.follower,
       // A full magazine presses it down by its topmost round.
       shape: { type: "loft", outer: [slice(sum(over, follower)), slice(over)] },
     },
@@ -113,7 +115,7 @@ export function declareMagazine(
   ] as const) {
     parts.push({
       id,
-      color: SHELL,
+      color: colors.shell,
       shape: {
         type: "box",
         width: sum(wall, lip),
@@ -136,7 +138,7 @@ export function declareMagazine(
   if (loaded) {
     parts.push({
       id: "round",
-      color: "#c9a24a",
+      color: colors.round,
       shape: {
         type: "tube",
         stations: [
@@ -222,5 +224,3 @@ type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const SHELL = "#2c2f33";
