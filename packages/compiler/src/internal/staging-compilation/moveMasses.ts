@@ -19,6 +19,7 @@ import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
 import { joinHold } from "./joinHold";
 import { ledInStep } from "./ledInStep";
+import { overlapInTime } from "./overlapInTime";
 import { overwriteCurve } from "./overwriteCurve";
 import { playMovement } from "./playMovement";
 import { rootUnderMass } from "./rootUnderMass";
@@ -70,7 +71,7 @@ export function moveMasses(
 
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   const led: IMovement.ILed[] = [...movement.led];
-  const masses: IAutoMovieResolvedMass[] = [...movement.masses];
+  let masses: IAutoMovieResolvedMass[] = [...movement.masses];
   const held: IAutoMovieStagingHeld[] = [];
   for (const members of joinGroups(groups.length, holds)) {
     if (groups[members[0]!]!.phases.length === 0) continue;
@@ -97,9 +98,14 @@ export function moveMasses(
 
     for (const [at, index] of members.entries()) {
       const group: IMassGroup = groups[index]!;
+      // The step that moves it writes its record.
+      if (group.isAhead) continue;
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
       const own: readonly IAutoMovieResolvedMass[] = records.map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
+      // A thing that an earlier step shared too is told as this step has it, where all its bearers count.
+      if (!group.isLed)
+        masses = masses.filter(({ bodies, interval }) => !bodies.includes(group.body) || !own.some((one) => overlapInTime(one.interval, interval)));
       masses.push(...own);
       for (const [number, { statement, second }] of inputs[at]!.wishes.entries())
         if (statement !== -1 && missed[number]! > tolerance.distance)

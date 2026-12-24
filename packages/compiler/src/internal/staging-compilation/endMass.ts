@@ -32,7 +32,7 @@ const OPEN: IEnd = { state: null, wishes: [] };
 export function endMass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { body, isLed, phases }: IMassGroup,
+  { body, isLed, isAhead, phases }: IMassGroup,
   isHeld: boolean,
 ): IAutoMovieStagingResult<IEnd> {
   const { staging, schedule } = timed;
@@ -44,6 +44,7 @@ export function endMass(
     const { centre, velocity, turning } = state.value;
     return { success: true, value: { centre, velocity, turning, acceleration: null } };
   };
+  if (isAhead) return { success: true, value: OPEN };
   if (!isLed) {
     const state: ReturnType<typeof stateAt> = stateAt("left");
     return state.success ? { success: true, value: { state: state.value, wishes: [] } } : state;

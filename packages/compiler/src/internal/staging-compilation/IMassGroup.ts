@@ -12,6 +12,12 @@ export interface IMassGroup {
    */
   readonly isLed: boolean;
 
+  /**
+   * Whether a later step moves the mass. Its way is then the one before its solve, which tells
+   * this step only what lies on the bodies that it moves.
+   */
+  readonly isAhead: boolean;
+
   /** What acts in each phase, in order of time and without a gap. */
   readonly phases: readonly IMassGroup.IPhase[];
 }

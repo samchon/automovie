@@ -32,11 +32,26 @@ interface IOpenGroup extends Omit<IMassGroup, "phases"> {
   readonly phases: IMassGroup.IPhase[];
 }
 
-/** A thing on a known way as one group feels it. */
-interface ILean {
+/** A mass in one phase, before it is known whether it is a group or lies on one. */
+interface INode {
+  readonly body: number;
+
+  /** Its number among those that are asked, or `null` for one whose way is given. */
+  readonly asked: number | null;
+
+  /** Whether a later step moves it, so that its way is only the one before its solve. */
+  readonly isAhead: boolean;
+
+  readonly bodies: readonly number[];
+  readonly bearing: IBond[];
+  readonly burdens: IMassGroup.IBurden[];
+}
+
+/** A relation by which two nodes hold each other. */
+interface ILink {
   readonly relation: number;
-  readonly group: number;
-  readonly contact: IContact | undefined;
+  readonly a: INode;
+  readonly b: INode;
 }
 
 /**
@@ -44,10 +59,13 @@ interface ILean {
  *
  * A body on the other side of a relation counts by what the author states of it. One that is
  * fixed is held from outside, also on a way, and bears like the ground does. One that is moved
- * in the same step shares a force that nobody knows yet. One that an earlier step has finished
- * bears too. Any other one on a way of its own is borne, because nothing but its bearers takes
- * its weight. When it leans on more than one, it becomes a group whose way is given, so that
- * all share its weight.
+ * in the same step shares a force that nobody knows yet. One whose mass an earlier step has
+ * moved bears too, and that step has counted this one as described next.
+ *
+ * Any other one has weight on a way that is given, its own or the one that it has before a
+ * later step moves it. So has all that lies on it in turn. When it hangs on one group alone it
+ * is a force on that group. Otherwise it becomes a group whose way is given, so that all share
+ * its weight.
  *
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
  * @param pieces The movement with the first ways of this step. Contacts are read from it.
@@ -60,7 +78,7 @@ export function findMassGroups(
 ): IAutoMovieStagingResult<{ readonly groups: readonly IMassGroup[]; readonly holds: readonly IMassGroup.IHold[] }> {
   const { passes, staging, reads, schedule, steps } = timed;
   const all: readonly IMovement.ILed[] = findLed(timed);
-  const groups: IOpenGroup[] = asked.map(({ body, isLed }) => ({ body, isLed, phases: [] }));
+  const groups: IOpenGroup[] = asked.map(({ body, isLed }) => ({ body, isLed, isAhead: false, phases: [] }));
   const holds: IMassGroup.IHold[] = [];
 
   for (const { phase, relations, interval } of cutPhases(schedule, asked)) {
@@ -94,72 +112,69 @@ export function findMassGroups(
       return passes.readContacts({ staging, schedule: narrowed, pieces, bodies: Int32Array.from(bodies), phase });
     };
 
-    const own: ReadonlyMap<number, readonly number[]> = new Map(
-      now.map((index) => {
-        const { body, isLed: moves } = asked[index]!;
-        return [index, moves ? bodiesOf(body) : withLoad(timed, [body], phase)];
-      }),
-    );
-    const groupOf = (body: number): number | undefined => now.find((index) => own.get(index)!.includes(body));
-    const leaning: Map<number, ILean[]> = new Map();
-    for (const index of now) {
-      const bodies: readonly number[] = own.get(index)!;
-      const bearing: IBond[] = [];
-      const borne: IBond[] = [];
-      for (const bond of bondsOf(bodies)) {
+    const nodes: INode[] = now.map((index) => {
+      const { body, isLed: moves } = asked[index]!;
+      return { body, asked: index, isAhead: false, bodies: moves ? bodiesOf(body) : withLoad(timed, [body], phase), bearing: [], burdens: [] };
+    });
+    let links: readonly ILink[] = [];
+    // The list grows by what lies on its members, so each of them is looked at once.
+    for (const node of nodes)
+      for (const bond of bondsOf(node.bodies)) {
         const other: number | undefined = bond.others[0];
-        const beside: number | undefined = other === undefined ? undefined : groupOf(other);
-        if (other === undefined) bearing.push(bond);
-        else if (beside !== undefined) {
-          if (index < beside) hold(bond.relation, index, beside, interval);
-        } else if (!isLed(other)) borne.push(bond);
-        // One that a later step moves reads this group, and its weight is not known here.
-        else if (stepOf(other, middle) < step) bearing.push(bond);
+        const beside: INode | undefined = other === undefined ? undefined : nodes.find(({ bodies }) => bodies.includes(other));
+        if (other === undefined || (beside === undefined && isLed(other) && stepOf(other, middle) < step)) node.bearing.push(bond);
+        else if (beside === undefined) {
+          if (staging.bodies[other]!.rig.mass === null) return refuseWeight(other);
+          const next: INode = {
+            body: other, asked: null, isAhead: isLed(other), bodies: withLoad(timed, bodiesOf(other), phase), bearing: [], burdens: [],
+          };
+          nodes.push(next);
+          links = [...links, { relation: bond.relation, a: node, b: next }];
+        } else if (!links.some(({ relation }) => relation === bond.relation)) links = [...links, { relation: bond.relation, a: node, b: beside }];
       }
-      const read: IAutoMovieStagingResult<readonly IContact[]> = readContacts(bodies, [...bearing, ...borne]);
-      if (!read.success) return read;
-      groups[index]!.phases.push({
-        phase,
-        interval,
-        bodies,
-        contacts: read.value.filter(({ at }) => !borne.some(({ relation }) => relation === at.relation)),
-        burdens: [],
-      });
-      for (const { relation, others } of borne)
-        leaning.set(others[0]!, [
-          ...(leaning.get(others[0]!) ?? []),
-          { relation, group: index, contact: read.value.find(({ at }) => at.relation === relation) },
-        ]);
+
+    // From the outermost inward, so what lies on a burden is a part of it.
+    for (const node of [...nodes].reverse()) {
+      if (node.asked !== null || node.bearing.length > 0) continue;
+      const bodies: readonly number[] = [...node.bodies, ...node.burdens.flatMap((burden) => burden.bodies)].sort((a, b) => a - b);
+      const own: readonly ILink[] = links.filter(({ a, b }) => a === node || b === node);
+      const bearers: readonly INode[] = [...new Set(own.map(({ a, b }) => (a === node ? b : a)))];
+      if (!node.isAhead) {
+        const known: IContact[] = [];
+        for (const { relation, a, b } of own) {
+          const contact: IAutoMovieStagingResult<readonly IContact[]> = readContacts((a === node ? b : a).bodies, [{ relation, others: [] }]);
+          if (!contact.success) return contact;
+          known.push(...contact.value);
+        }
+        const isBorne: IAutoMovieStagingResult<boolean> =
+          known.length < own.length ? { success: true, value: true } : canBear(timed, pieces, bodies, known, interval);
+        if (!isBorne.success) return isBorne;
+        if (!isBorne.value) return refuseBurden(node.body, bearers.map(({ body }) => body), interval);
+      }
+      if (bearers.length > 1) continue;
+      bearers[0]!.burdens.push({ relation: own[0]!.relation, bodies });
+      nodes.splice(nodes.indexOf(node), 1);
+      links = links.filter((link) => !own.includes(link));
     }
 
-    for (const [body, bearers] of leaning) {
-      if (staging.bodies[body]!.rig.mass === null) return refuseWeight(body);
-      const bodies: readonly number[] = withLoad(timed, bodiesOf(body), phase);
-      const taken: ReadonlySet<number> = new Set(bearers.map(({ relation }) => relation));
-      const beside: readonly IBond[] = bondsOf(bodies).filter(
-        ({ relation, others }) => !taken.has(relation) && !(others[0] !== undefined && isLed(others[0])),
-      );
-      const contacts: IAutoMovieStagingResult<readonly IContact[]> = readContacts(bodies, beside);
+    const numbers: Map<INode, number> = new Map();
+    for (const node of nodes) {
+      const { body, bodies, isAhead, bearing, burdens } = node;
+      const contacts: IAutoMovieStagingResult<readonly IContact[]> = readContacts(bodies, bearing);
       if (!contacts.success) return contacts;
-      if (beside.length === 0) {
-        const known: readonly IContact[] = bearers.flatMap(({ contact }) => (contact === undefined ? [] : [contact]));
-        const isBorne: IAutoMovieStagingResult<boolean> =
-          known.length < bearers.length ? { success: true, value: true } : canBear(timed, pieces, bodies, known, interval);
-        if (!isBorne.success) return isBorne;
-        if (!isBorne.value) return refuseBurden(body, bearers.map(({ group }) => groups[group]!.body), interval);
-        if (new Set(bearers.map(({ group }) => group)).size === 1) {
-          const { phases } = groups[bearers[0]!.group]!;
-          const last: IMassGroup.IPhase = phases.pop()!;
-          phases.push({ ...last, burdens: [...last.burdens, { relation: bearers[0]!.relation, bodies }] });
-          continue;
-        }
-      }
-      let index: number = groups.findIndex(
-        (one, number) => number >= asked.length && one.body === body && one.phases.at(-1)?.interval.end === interval.start,
-      );
-      if (index === -1) index = groups.push({ body, isLed: false, phases: [] }) - 1;
-      groups[index]!.phases.push({ phase, interval, bodies, contacts: contacts.value, burdens: [] });
-      for (const { relation, group } of bearers) hold(relation, group, index, interval);
+      let index: number =
+        node.asked ??
+        groups.findIndex(
+          (one, number) =>
+            number >= asked.length && one.body === body && one.isAhead === isAhead && one.phases.at(-1)?.interval.end === interval.start,
+        );
+      if (index === -1) index = groups.push({ body, isLed: false, isAhead, phases: [] }) - 1;
+      numbers.set(node, index);
+      groups[index]!.phases.push({ phase, interval, bodies, contacts: contacts.value, burdens });
+    }
+    for (const { relation, a, b } of links) {
+      const both: readonly [number, number] = [numbers.get(a)!, numbers.get(b)!];
+      hold(relation, Math.min(...both), Math.max(...both), interval);
     }
   }
   return { success: true, value: { groups, holds } };
