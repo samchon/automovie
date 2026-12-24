@@ -30,7 +30,7 @@ export function minimizeMeshClearance(
     },
   );
   // The measurement admitted the index buffer; null means vertex triples.
-  const indices: number[] =
+  const indices: number[] | Uint16Array | Uint32Array =
     front.indices ??
     Array.from(
       { length: front.positions.length / 3 },
@@ -54,7 +54,7 @@ export function minimizeMeshClearance(
     ]),
   );
   const mass: number[] = vertices.map((): number => 0);
-  const p: number[] = front.positions;
+  const p: ArrayLike<number> = front.positions;
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;

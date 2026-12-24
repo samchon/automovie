@@ -390,7 +390,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     const volume = (outer: typeof square, depth: number): number => {
       const result = extrude({ outer, depth });
       assert.ok(result.success);
-      const z: number[] = result.value.positions.filter((_: number, i: number): boolean => i % 3 === 2);
+      const z: number[] = Array.from(result.value.positions).filter((_: number, i: number): boolean => i % 3 === 2);
       assert.deepEqual([Math.min(...z), Math.max(...z)], [-depth / 2, depth / 2]);
       const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(result.value);
       assert.ok(topology.watertight);
@@ -440,7 +440,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       [turned, 6 * Math.PI],
     ] as const) {
       assert.equal(mesh.uvs!.length, (mesh.positions.length / 3) * 2);
-      const u: number[] = mesh.uvs!.filter((_: number, i: number): boolean => i % 2 === 0);
+      const u: number[] = Array.from(mesh.uvs!).filter((_: number, i: number): boolean => i % 2 === 0);
       assert.ok(Math.abs(Math.max(...u) - span) <= 1e-9);
     }
     assert.equal(AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs, null);
@@ -562,8 +562,8 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
     assert.ok(actual.complete &&
         actual.approximationQualified &&
         actual.mesh.positions.length > 0, "complete");
-    const p: number[] = actual.mesh.positions;
-    const n: number[] = actual.mesh.normals ?? [];
+    const p: ArrayLike<number> = actual.mesh.positions;
+    const n: ArrayLike<number> = actual.mesh.normals ?? [];
     assert.deepEqual(n.length, p.length, "normals");
     for (let i: number = 0; i < p.length; i += 3) {
       assert.ok(Math.abs(Math.hypot(p[i]! / 0.02, p[i + 2]! / 0.01) - 1) <=
@@ -582,7 +582,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
     );
     assert.ok(joinedOutcome.success);
     const joined = joinedOutcome.value;
-    const jp: number[] = joined.mesh.positions;
+    const jp: ArrayLike<number> = joined.mesh.positions;
     const limits: number[] = [];
     for (let i: number = 0; i < jp.length; i += 3)
       if (

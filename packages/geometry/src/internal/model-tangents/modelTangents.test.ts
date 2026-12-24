@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { modelTangents } from "./modelTangents";
 
-function chart(): IAutoMovieMesh {
+function chart(): IAutoMovieMesh & Record<"positions" | "normals" | "uvs" | "indices", number[]> {
   return {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -91,11 +91,11 @@ describe("portable tangent frames", (): void => {
   });
 
   test("a triangle without texture area takes its neighbour's frame", (): void => {
-    const mesh: IAutoMovieMesh = chart();
+    const mesh: ReturnType<typeof chart> = chart();
     mesh.positions.push(-1, 0, 0);
-    mesh.normals!.push(0, 0, 1);
-    mesh.uvs!.push(0, 0.5);
-    mesh.indices!.push(0, 2, 3);
+    mesh.normals.push(0, 0, 1);
+    mesh.uvs.push(0, 0.5);
+    mesh.indices.push(0, 2, 3);
     const tangent: Float32Array | null = derive(mesh);
     assert.ok(tangent);
     assert.deepEqual([...tangent.subarray(0, 4)], [1, 0, 0, 1]);
@@ -105,16 +105,16 @@ describe("portable tangent frames", (): void => {
   });
 
   test("requires a split when two incident charts disagree at a shared vertex", (): void => {
-    const mesh: IAutoMovieMesh = chart();
+    const mesh: ReturnType<typeof chart> = chart();
     mesh.positions.push(-1, 0, 0, 0, -1, 0);
-    mesh.normals!.push(0, 0, 1, 0, 0, 1);
-    mesh.uvs!.push(1, 0, 0, 1);
-    mesh.indices!.push(0, 3, 4);
+    mesh.normals.push(0, 0, 1, 0, 0, 1);
+    mesh.uvs.push(1, 0, 0, 1);
+    mesh.indices.push(0, 3, 4);
     assert.equal(derive(mesh), null);
     mesh.positions.push(0, 0, 0);
-    mesh.normals!.push(0, 0, 1);
-    mesh.uvs!.push(0, 0);
-    mesh.indices![3] = 5;
+    mesh.normals.push(0, 0, 1);
+    mesh.uvs.push(0, 0);
+    mesh.indices[3] = 5;
     const tangent: Float32Array | null = derive(mesh);
     assert.ok(tangent);
     assert.equal(tangent[0], 1);

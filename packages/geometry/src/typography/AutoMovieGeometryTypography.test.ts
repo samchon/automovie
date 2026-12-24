@@ -187,8 +187,8 @@ describe("AutoMovieGeometryTypography", (): void => {
 
     // 1. Volume by the divergence theorem.
     let volume: number = 0;
-    const p: number[] = mesh.positions;
-    const indices: number[] = mesh.indices!;
+    const p: number[] = Array.from(mesh.positions);
+    const indices: ArrayLike<number> = mesh.indices!;
     for (let at: number = 0; at < indices.length; at += 3) {
       const [a, b, c]: [number, number, number] = [
         indices[at]! * 3,

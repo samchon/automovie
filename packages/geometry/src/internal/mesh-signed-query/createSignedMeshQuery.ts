@@ -39,11 +39,14 @@ export function createSignedMeshQuery(
     options?.boundary;
   if (boundary !== undefined && boundary !== "open" && boundary !== "closed")
     throw new Error("Signed mesh boundary must be open or closed.");
-  const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
+  const indices: number[] | Uint16Array | Uint32Array = triangleIndicesOf(
+    mesh,
+    "Signed mesh queries",
+  );
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
   // Read each input coordinate once, whatever is measured from it below.
-  const positions: number[] = mesh.positions.slice();
+  const positions: ArrayLike<number> = mesh.positions.slice();
   const vertCount: number = positions.length / 3;
   const near: number = meshWeldDistance(positions);
   const vertices: Int32Array = new Int32Array(vertCount);

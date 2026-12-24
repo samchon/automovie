@@ -84,7 +84,7 @@ test("a moving bit changes the grip, span, extent and drawn caps together", (): 
   assert.ok(vclose(motion.value.placement.translation, root.position, 1e-12));
   for (const parts of [motion.value.parts, pose.value.parts])
     cylinder(parts, "rein", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
-  const vertices: number[] = mesh.value.mesh.positions;
+  const vertices: ArrayLike<number> = mesh.value.mesh.positions;
   let low: number = Infinity;
   let high: number = -Infinity;
   for (let i: number = 0; i < vertices.length; i += 3) {

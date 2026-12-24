@@ -27,7 +27,7 @@ export function createMeshDepthSampler(
   }[
     axis
   ];
-  const indices: number[] = triangleIndicesOf(mesh, "Depth sampling");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Depth sampling");
   const triangles: IProjectedTriangle[] = [];
   let minU: number = Infinity;
   let minV: number = Infinity;

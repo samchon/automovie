@@ -1529,10 +1529,10 @@ describe("AutoMovieGeometryService network geometry", (): void => {
 describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
   /** Extremes of a lowered run's baked triangle mesh, in world metres. */
   function extents(
-    mesh: number[],
+    mesh: ArrayLike<number>,
   ): Record<"x" | "y" | "z", { min: number; max: number }> {
     function axis(offset: number): { min: number; max: number } {
-      const values: number[] = mesh.filter(
+      const values: number[] = Array.from(mesh).filter(
         (_unused: number, index: number): boolean => index % 3 === offset,
       );
       return { min: Math.min(...values), max: Math.max(...values) };

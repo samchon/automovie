@@ -16,14 +16,18 @@ import { triangleIndicesFailure } from "./triangleIndicesFailure";
 export function admitTriangleIndicesOf(
   mesh: IAutoMovieMesh,
   label: string,
-): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
+): IAutoMovieResult<
+  number[] | Uint16Array | Uint32Array,
+  IAutoMovieGeometryError,
+  null
+> {
   if (mesh.positions.length % 3 !== 0)
     return refuseGeometry("mesh", `${label} needs positions in whole xyz triples`, {
       path: "$input.positions",
       value: mesh.positions.length,
     });
   const vertices: number = mesh.positions.length / 3;
-  const indices: number[] =
+  const indices: number[] | Uint16Array | Uint32Array =
     mesh.indices ??
     Array.from(
       { length: vertices },

@@ -33,7 +33,7 @@ test("contact parity requires every drawn source of every skinned part on each p
   function sample(corners: number[], draw: number | null): string {
     return compare(
       "pose",
-      (part: string): number[] =>
+      (part: string): ArrayLike<number> =>
         part === "body" ? bodyMesh.positions : tongue.positions,
       (visit: HumanContactPieceVisitor): void => {
         for (const indices of [[0, 1, 2], corners])
@@ -42,7 +42,7 @@ test("contact parity requires every drawn source of every skinned part on each p
             Int32Array.from(indices),
             Float32Array.from(
               indices.flatMap((v: number): number[] =>
-                bodyMesh.positions.slice(3 * v, 3 * v + 3),
+                Array.from(bodyMesh.positions.slice(3 * v, 3 * v + 3)),
               ),
             ),
           );

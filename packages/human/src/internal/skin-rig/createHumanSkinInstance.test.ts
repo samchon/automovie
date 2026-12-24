@@ -291,7 +291,8 @@ test("one expression table serves reconstruction and the final posed body", (): 
     },
   );
   const source: IAutoMovieMesh = base.bodyMesh;
-  const delta: number[] = source.positions.map(
+  const delta: number[] = Array.from(
+    source.positions,
     (_: number, i: number): number => i % 3 === 2 ? 0.02 : 0,
   );
   let reads: number = 0;

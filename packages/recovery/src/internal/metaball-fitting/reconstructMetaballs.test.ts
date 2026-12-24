@@ -39,7 +39,7 @@ function read(json: string, spacing: number): Artifact.IReplay {
 }
 
 function bounds(mesh: IAutoMovieMesh): [number, number] {
-  const xs: number[] = mesh.positions.filter((_, i) => i % 3 === 0);
+  const xs: number[] = Array.from(mesh.positions).filter((_, i) => i % 3 === 0);
   return [Math.min(...xs), Math.max(...xs)];
 }
 
@@ -134,8 +134,8 @@ describe("reconstructMetaballs", () => {
     const extra: IAutoMovieMesh = replay.parts.pop()!.mesh!;
     const body: IAutoMovieMesh = replay.parts[0]!.mesh!;
     const offset: number = body.positions.length / 3;
-    body.positions.push(...extra.positions);
-    body.indices!.push(...extra.indices!.map(i => i + offset));
+    body.positions = [...body.positions, ...extra.positions];
+    body.indices = [...body.indices!, ...Array.from(extra.indices!, (i) => i + offset)];
     const result = Reconstruction.compareMetaballs(source, replay, 4);
     assert.ok(result.success && result.type === "partial");
     assert.ok(result.value[0]!.topology.some(s => s.includes("shell")));

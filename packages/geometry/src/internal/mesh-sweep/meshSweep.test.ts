@@ -29,8 +29,8 @@ function sweep(
 
 /** Enclosed volume by the divergence theorem: the sum of each triangle's origin tetrahedron. */
 function volume(mesh: IAutoMovieMesh): number {
-  const p: number[] = mesh.positions;
-  const indices: number[] = mesh.indices!;
+  const p: ArrayLike<number> = mesh.positions;
+  const indices: ArrayLike<number> = mesh.indices!;
   let sum: number = 0;
   for (let k: number = 0; k < indices.length; k += 3) {
     const [a, b, c] = [indices[k]!, indices[k + 1]!, indices[k + 2]!].map(
@@ -82,7 +82,7 @@ describe("meshSweep", () => {
     const loft = result.value;
     assert.equal(loft.uvs!.length, (loft.positions.length / 3) * 2);
     // v is metres along a 3 m spine, not a normalized 1.
-    const v: number[] = loft.uvs!.filter((_: number, i: number): boolean => i % 2 === 1);
+    const v: number[] = Array.from(loft.uvs!).filter((_: number, i: number): boolean => i % 2 === 1);
     assert.ok(Math.abs(Math.max(...v) - 3) <= 1e-9);
   });
 

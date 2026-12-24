@@ -1,15 +1,18 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieMeshTarget,
   IAutoMovieRegionRing,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { meshOf } from "../mesh-building/meshOf";
+import { normalsOf } from "../mesh-building/normalsOf";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
 import { ringGap } from "./ringGap";
 
 /** Build walls sharing each ring point, repeating a seam point per loop. */
-export function smoothWalls(rings: ISweepMeshRing[]): IAutoMovieMesh {
+export function smoothWalls(
+  rings: ISweepMeshRing[],
+): IAutoMovieMesh & IAutoMovieMeshTarget {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -48,5 +51,11 @@ export function smoothWalls(rings: ISweepMeshRing[]): IAutoMovieMesh {
         );
       }
   }
-  return meshOf(positions, indices, uvs, groups);
+  return {
+    positions,
+    normals: normalsOf(positions, indices, groups),
+    uvs,
+    indices,
+    skin: null,
+  };
 }

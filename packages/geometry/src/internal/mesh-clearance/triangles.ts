@@ -10,11 +10,11 @@ export function triangles(
   mesh: IAutoMovieMesh,
   axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
 ): IProjectedClearanceTriangle[] {
-  const indices: number[] = triangleIndicesOf(
+  const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Mesh clearance (complete triangle buffers)",
   );
-  const positions: number[] = mesh.positions;
+  const positions: ArrayLike<number> = mesh.positions;
   const [u, v, depth] = axes;
   function along(axis: IAutoMovieVector3, offset: number): number {
     return (

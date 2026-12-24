@@ -539,7 +539,7 @@ describe("skinned morph regions", (): void => {
     skinInto(readRenderRig(rig, { pose: pose }).bones, expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
-      sourceOf.set(mesh.positions.slice(3 * v, 3 * v + 3).map((x: number): string => Math.fround(x).toFixed(5)).join(), v);
+      sourceOf.set(Array.from(mesh.positions.slice(3 * v, 3 * v + 3), (x: number): string => Math.fround(x).toFixed(5)).join(), v);
     const posed: THREE.Vector3 = new THREE.Vector3();
     const seen: number[] = Array(mesh.positions.length / 3).fill(0);
     for (const piece of pieces) {

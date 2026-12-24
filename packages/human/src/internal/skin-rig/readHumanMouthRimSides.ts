@@ -20,7 +20,7 @@ import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
  * @returns +1 above, -1 below and 0 elsewhere, per vertex.
  */
 export function readHumanMouthRimSides(
-  indices: readonly number[],
+  indices: ArrayLike<number>,
   coordinates: ArrayLike<number>,
   owners: readonly string[],
   crease?: Map<number, number>,

@@ -28,7 +28,7 @@ export function prepareHumanContactParity(
   let required: number = 0;
   function include(name: string, mesh: IAutoMovieMesh): void {
     const referenced: Uint8Array = new Uint8Array(mesh.positions.length / 3);
-    const indices: readonly number[] | null = mesh.indices;
+    const indices: Iterable<number> | null = mesh.indices;
     if (indices === null) {
       referenced.fill(1);
       required += referenced.length;

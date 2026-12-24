@@ -8,10 +8,10 @@ export function prepareFluidSurfaceAttribute(
   geometry: THREE.BufferGeometry,
   name: string,
   itemSize: number,
-): (source: number[] | null) => void {
+): (source: ArrayLike<number> | null) => void {
   let attribute: THREE.Float32BufferAttribute | undefined;
   let storage: THREE.TypedArray | undefined;
-  return (source: number[] | null): void => {
+  return (source: ArrayLike<number> | null): void => {
     const length: number = source?.length ?? 0;
     if (
       attribute !== undefined &&

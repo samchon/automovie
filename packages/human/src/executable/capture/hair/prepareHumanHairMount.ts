@@ -62,7 +62,7 @@ export function prepareHumanHairMount(
     geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals!, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs!, 2));
     if (colors !== undefined) geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors!, 3));
-    geometry.setIndex(indices!);
+    geometry.setIndex(Array.from(indices!));
     return geometry;
   }
 

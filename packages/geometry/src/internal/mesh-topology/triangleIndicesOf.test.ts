@@ -12,6 +12,8 @@ describe("triangleIndicesOf", () => {
   test("keeps an indexed mesh's own array and numbers an unindexed mesh's vertices", () => {
     const indices: number[] = [2, 1, 0];
     assert.equal(triangleIndicesOf(mesh(new Array<number>(9).fill(0), indices), "Mesh"), indices);
+    const typed: Uint16Array = Uint16Array.of(2, 1, 0);
+    assert.equal(triangleIndicesOf({ ...mesh([], null), positions: new Float32Array(9), indices: typed }, "Mesh"), typed);
     assert.deepEqual(triangleIndicesOf(mesh(new Array<number>(18).fill(0), null), "Mesh"), [0, 1, 2, 3, 4, 5]);
   });
 

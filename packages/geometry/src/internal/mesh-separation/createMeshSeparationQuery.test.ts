@@ -72,14 +72,15 @@ describe("createMeshSeparationQuery", () => {
   });
 
   test("names the lower original ordinal among tied sheets in a deep hierarchy", () => {
-    const sheets: IAutoMovieMesh = { positions: [], indices: [], normals: [], uvs: [], skin: null };
+    const positions: number[] = [];
+    const indices: number[] = [];
     for (let at: number = 0; at < 14; at++) {
       // Sheets 0 and 13 both lie in z = 0; the rest are 10 m apart.
       const z: number = at === 0 || at === 13 ? 0 : (at - 7) * 10;
-      sheets.positions.push(0, 0, z, 2, 0, z, 0, 2, z);
-      sheets.indices!.push(3 * at, 3 * at + 1, 3 * at + 2);
+      positions.push(0, 0, z, 2, 0, z, 0, 2, z);
+      indices.push(3 * at, 3 * at + 1, 3 * at + 2);
     }
-    const result = successful(successful(createMeshSeparationQuery(sheets))([p(0.25, 0.25, 0.5)], { clearance: 1, budget: { remaining: 100 } }));
+    const result = successful(successful(createMeshSeparationQuery({ positions, indices, normals: [], uvs: [], skin: null }))([p(0.25, 0.25, 0.5)], { clearance: 1, budget: { remaining: 100 } }));
     assert.equal(result.triangle, 0);
     assert.ok(result.lowerBound > 0.5 - 1e-12 && result.lowerBound <= 0.5);
   });

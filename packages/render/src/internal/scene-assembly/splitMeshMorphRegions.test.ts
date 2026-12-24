@@ -326,7 +326,7 @@ describe("splitMeshMorphRegions", (): void => {
     assert.deepEqual(
       pieces.slice(1).map((piece: IAutoMovieMesh): number[] => {
         const source: number[] = sourcesOf(piece);
-        return piece.indices!.map((i: number): number => source[i]!);
+        return Array.from(piece.indices!, (i: number): number => source[i]!);
       }),
       [
         [0, 6, 1],

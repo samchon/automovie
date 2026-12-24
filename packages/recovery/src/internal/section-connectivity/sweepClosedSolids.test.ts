@@ -44,7 +44,7 @@ describe("sweeping closed solids", (): void => {
     const geometry = parts[0]!.geometry;
     if (geometry.type !== "mesh") throw new Error("A mesh was expected");
     const { positions, indices } = geometry.mesh;
-    const rows = (list: readonly number[], scale: number): Point[] =>
+    const rows = (list: ArrayLike<number>, scale: number): Point[] =>
       Array.from({ length: list.length / 3 }, (_: unknown, i: number): Point =>
         [list[3 * i]! * scale, list[3 * i + 1]! * scale, list[3 * i + 2]! * scale]);
     const triangles: Point[] = rows(indices!, 1);

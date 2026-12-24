@@ -50,7 +50,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
       [1, 0, 0],
       [2, -12.5, 12.5],
     ] as const) {
-      const values: number[] = positions.filter((_, i: number): boolean => i % 3 === axis);
+      const values: number[] = Array.from(positions).filter((_, i: number): boolean => i % 3 === axis);
       const [from, to] = [Math.min(...values), Math.max(...values)];
       assert.ok(Math.abs(from - low) <= 1e-12 && Math.abs(to - high) <= 1e-12, `axis ${axis}: ${from} to ${to}`);
     }

@@ -128,7 +128,7 @@ function reach(
   const rim: IAutoMovieMesh = rimOf(other);
   const border = rim.indices!.length ? surfaceOf(rim) : null;
   for (const vertex of seen) {
-    const point: number[] = positions.slice(3 * vertex, 3 * vertex + 3);
+    const point: number[] = Array.from(positions.slice(3 * vertex, 3 * vertex + 3));
     const spot = surfaceOf({ positions: [...point, ...point, ...point], indices: [0, 1, 2], normals: null, uvs: null, skin: null });
     const { distance, second } = locateMeshGap(spot, surface);
     if (border && locateMeshGap(spot, border).distance <= distance * (1 + ROUNDING)) continue;
@@ -150,7 +150,7 @@ function rimOf(mesh: IAutoMovieMesh): IAutoMovieMesh {
 }
 
 function pointOf({ positions }: IAutoMovieMesh, vertex: number): number[] {
-  return positions.slice(3 * vertex, 3 * vertex + 3);
+  return Array.from(positions.slice(3 * vertex, 3 * vertex + 3));
 }
 
 /** Six times the volume of a tetrahedron, positive where `d` lies on the outer side of `a b c`. */

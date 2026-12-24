@@ -19,7 +19,7 @@ test("a width of one gives every ribbon its own width again about its hair", ():
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(mesh.positions, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(mesh.uvs!, 2));
-  geometry.setIndex(mesh.indices!);
+  geometry.setIndex(Array.from(mesh.indices!));
   const index: number[] = Array.from(geometry.index!.array);
   detailHumanHair(geometry);
   assert.equal(geometry.morphTargetsRelative, true);

@@ -117,7 +117,7 @@ export function buildGeometry(
             : new THREE.Float32BufferAttribute(uvs, 2),
         );
       // A map's `channel` picks `uv`, `uv1`, `uv2` or `uv3`.
-      mesh.moreUvs?.forEach((set: number[], index: number): void => {
+      mesh.moreUvs?.forEach((set: ArrayLike<number>, index: number): void => {
         geo.setAttribute(`uv${index + 1}`, new THREE.Float32BufferAttribute(set, 2));
       });
       if (colors !== undefined)

@@ -106,7 +106,7 @@ describe("pools of half-metre cells at origin (2, 1, -3)", () => {
       solid: solid ?? new Array<boolean>(columns * rows).fill(false),
     });
   const surfaceAt = (domain: IAutoMovieFluidDomain, step: number): IAutoMovieFluidSurface => fluidSurfaceGeometry({ domain, state: simulateFluidDomain(domain, step) });
-  const triple = (values: readonly number[], vertex: number): number[] => values.slice(vertex * 3, vertex * 3 + 3);
+  const triple = (values: ArrayLike<number>, vertex: number): number[] => [0, 1, 2].map((k: number): number => values[vertex * 3 + k]!);
   const near = (actual: readonly number[], expected: readonly number[], tolerance: number): void =>
     assert.ok(actual.every((value: number, i: number): boolean => Math.abs(value - expected[i]!) <= tolerance), `${actual} vs ${expected}`);
 
@@ -133,7 +133,7 @@ describe("pools of half-metre cells at origin (2, 1, -3)", () => {
     const bed: number[] = new Array<number>(16).fill(0);
     bed[5] = 100;
     const around: IAutoMovieFluidSurface = surfaceAt(pool(4, 4, bed, depth, solid), 0);
-    const indices: number[] = around.mesh.indices!;
+    const indices: number[] = Array.from(around.mesh.indices!);
     assert.equal(indices.length, 6 * 15);
     for (let triangle: number = 0; triangle < indices.length; triangle += 3) {
       const corners: number[][] = indices.slice(triangle, triangle + 3).map((vertex: number): number[] => triple(around.mesh.positions, vertex));

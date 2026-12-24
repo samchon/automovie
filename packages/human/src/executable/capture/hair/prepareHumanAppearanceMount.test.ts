@@ -200,7 +200,7 @@ function countHairs(geometry: THREE.BufferGeometry): number {
  * of the whole cut.
  */
 function misregistration(figure: IFigure, hair: THREE.Mesh): number {
-  const positions: number[] = figure.skin.bodyMesh.positions;
+  const positions: number[] | Float32Array = figure.skin.bodyMesh.positions;
   const corners: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     hair.geometry.getAttribute("position");
   let worst: number = 0;
@@ -488,7 +488,8 @@ test("contact projected onto the drawn body keeps the appearance mount until a r
       mount.apply({ hair: crop });
       assert.equal(drawn(head), shown);
       assert.deepEqual(Array.from(shown.geometry.getAttribute("position").array), corners);
-      const raised: number[] = skin.bodyMesh.positions.map(
+      const raised: number[] = Array.from(
+        skin.bodyMesh.positions,
         (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
       );
       instance.applyShape({ positions: new Map([["body", raised]]) });

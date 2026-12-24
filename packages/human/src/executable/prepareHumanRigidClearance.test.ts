@@ -31,7 +31,7 @@ test("the clearance follows the piece wherever it turns and slides", (): void =>
     prepareHumanRigidClearance(BOX, rest, Uint8Array.of(1, 1, 1, 0));
   const close = (posed: readonly number[], end: number, want: number): void => {
     for (const to of [(points: readonly number[]): readonly number[] => points, place]) {
-      const least: number = read(to(posed), to(BOX.positions), end);
+      const least: number = read(to(posed), to(Array.from(BOX.positions)), end);
       assert.ok(Math.abs(least - want) < 1e-9, `${least} instead of ${want}`);
     }
   };

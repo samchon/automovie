@@ -364,9 +364,8 @@ function drawSkin(
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
     mesh,
   );
-  const positions: number[] = buffers?.positions === undefined
-    ? mesh.positions
-    : Array.from(buffers.positions);
+  const drawn: number[] | Float32Array = buffers?.positions ?? mesh.positions;
+  const positions: number[] = Array.isArray(drawn) ? drawn : Array.from(drawn);
   const normals: ArrayLike<number> | null = buffers?.normals ?? mesh.normals;
   const corners: ArrayLike<number> | null = buffers?.indices ?? mesh.indices;
   if (corners === null || normals === null)

@@ -135,7 +135,7 @@ test("a generated forehead and one-chart lids carry the same brows as the native
 test("tint, density and thickness invalidate only their own side and dependencies", (): void => {
   const profile: IHumanBrowProfile = { margins: 0, lines: 0, hairs: 0 };
   const skin: IHumanBrowSkin = fixture();
-  const rest: number[] = skin.bodyMesh.positions;
+  const rest: number[] = Array.from(skin.bodyMesh.positions);
   const grow: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(skin, profile);
   const input: ReturnType<typeof pair> = pair();
   assert.equal(grow().length, 0);
@@ -261,7 +261,7 @@ test("every hair lies on the round skin and faces out of it", (): void => {
 
 test("brows follow a unilateral raise, a head turn and the pose's return", (): void => {
   const skin: IHumanBrowSkin = fixture();
-  const rest: number[] = skin.bodyMesh.positions;
+  const rest: number[] = Array.from(skin.bodyMesh.positions);
   const [left, right]: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(pair());
   const still: IHumanBrowDraw[] = [left!.sample(rest), right!.sample(rest)];
   // Turn the head a quarter about +Y, then translate it a metre along +Z.
@@ -352,7 +352,7 @@ test("absent landmarks refuse only a demanded side in left to right order", (): 
 test("a brow does not depend on the order of the skin's faces", (): void => {
   const skin: IHumanBrowSkin = fixture();
   const before: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(pair());
-  const indices: number[] = skin.bodyMesh.indices!;
+  const indices: ArrayLike<number> = skin.bodyMesh.indices!;
   const reversed: number[] = [];
   for (let i: number = indices.length - 3; i >= 0; i -= 3)
     reversed.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
@@ -367,7 +367,7 @@ test("a brow does not depend on the order of the skin's faces", (): void => {
 
 test("cards lie on the skin's own faces and hold as much hair as the ribbons", (): void => {
   const skin: IHumanBrowSkin = fixture();
-  const rest: number[] = skin.bodyMesh.positions;
+  const rest: number[] = Array.from(skin.bodyMesh.positions);
   for (const set of prepareHumanBrowAppearance(skin)(pair())) {
     const { cards }: { readonly cards: IHumanBrowCards } = set;
     const { positions, normals }: IHumanBrowDraw = cards.sample(rest);

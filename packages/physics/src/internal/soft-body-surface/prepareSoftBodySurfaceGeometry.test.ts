@@ -90,8 +90,8 @@ describe("authored panels at rest", () => {
     contacts: 0,
   });
   /** Whether every value matches the expected one at its index within 1e-12. */
-  const closeAll = (values: readonly number[] | null | undefined, expected: (index: number) => number): boolean =>
-    values !== null && values !== undefined && values.every((value, i): boolean => nclose(value, expected(i), 1e-12));
+  const closeAll = (values: ArrayLike<number> | null | undefined, expected: (index: number) => number): boolean =>
+    values !== null && values !== undefined && Array.from(values).every((value, i): boolean => nclose(value, expected(i), 1e-12));
   const rug = (): IAutoMovieSoftBodyDomain => softPanel({ columns: 3, rows: 3, axisV: { x: 0, y: 0, z: 1 }, overrides: { id: "rug" } });
 
   test("emits a rug's row-major quads, particle-order positions, +Y normals and normalized UVs", () => {
@@ -104,7 +104,7 @@ describe("authored panels at rest", () => {
     assert.ok(closeAll(surface.mesh.positions, (i) => snapshot.positions[i]!));
     assert.equal(surface.mesh.normals?.length, 27);
     assert.ok(closeAll(surface.mesh.normals, (i) => (i % 3 === 1 ? 1 : 0)));
-    const uvs: number[] = surface.mesh.uvs!;
+    const uvs: ArrayLike<number> = surface.mesh.uvs!;
     assert.equal(uvs.length, 18);
     // Corner (0, 0), centre (1/2, 1/2), far corner (1, 1).
     assert.ok(closeAll([uvs[0]!, uvs[1]!, uvs[8]!, uvs[9]!, uvs[16]!, uvs[17]!], (i) => [0, 0, 0.5, 0.5, 1, 1][i]!));
@@ -161,12 +161,12 @@ test("hands out fresh arrays at every read", () => {
   // A lattice surface is always indexed and carries its UVs.
   assert.ok(first.mesh.indices !== null);
   assert.ok(first.mesh.uvs !== null);
-  first.mesh.indices.push(9);
-  first.mesh.uvs.push(9);
+  first.mesh.indices[0] = 9;
+  first.mesh.uvs[0] = 9;
   first.mesh.positions[0] = 9;
   const second = read(state(1, positions));
   assert.deepEqual(second.mesh.indices, [0, 2, 1, 1, 2, 3]);
   assert.ok(second.mesh.uvs !== null);
-  assert.equal(second.mesh.uvs.length, 8);
+  assert.deepEqual([second.mesh.uvs.length, second.mesh.uvs[0]], [8, 0]);
   assert.equal(positions[0], 0);
 });

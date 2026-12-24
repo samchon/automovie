@@ -33,8 +33,8 @@ import { projectionSeparationGap } from "./projectionSeparationGap";
  * read stops when the first triangle refutes the required separation.
  */
 export function buildMeshSeparationQuery(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   representation: "source" | "float32",
 ): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
   if (indices.length === 0)

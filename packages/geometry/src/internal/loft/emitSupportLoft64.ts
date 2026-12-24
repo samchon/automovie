@@ -47,10 +47,13 @@ export function emitSupportLoft64(
   IAutoMovieGeometryError,
   IAutoMovieRealizeConvexSupportLoft.IResult | null
 > {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
   const mesh: IAutoMovieMesh = {
-    positions: [],
-    normals: [],
-    indices: [],
+    positions,
+    normals,
+    indices,
     uvs: null,
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
@@ -306,8 +309,8 @@ export function emitSupportLoft64(
                 "unresolved-support-normal: a corner stands still while its section turns",
                 { path: `$input.loft.spans[${spanIndex}]`, value: phase },
               ));
-            mesh.positions.push(...vertex.point);
-            mesh.normals!.push(
+            positions.push(...vertex.point);
+            normals.push(
               outward[0] / length,
               outward[1] / length,
               outward[2] / length,
@@ -327,7 +330,7 @@ export function emitSupportLoft64(
               omittedCollapsedTriangles++;
               continue;
             }
-            mesh.indices!.push(...triangle);
+            indices.push(...triangle);
           }
       }
       for (let edge: number = 0; edge < interval.pairs.length; edge++)

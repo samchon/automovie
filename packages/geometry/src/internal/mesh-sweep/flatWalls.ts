@@ -10,7 +10,9 @@ import type { ISweepMeshRing } from "./ISweepMeshRing";
 import { ringGap } from "./ringGap";
 
 /** Build walls whose triangles own their corners and plane normals. */
-export function flatWalls(rings: ISweepMeshRing[]): IAutoMovieMesh {
+export function flatWalls(
+  rings: ISweepMeshRing[],
+): IAutoMovieMesh & IAutoMovieMeshTarget {
   const target: IAutoMovieMeshTarget =
     emptyMeshTarget();
   for (const span of rings[0]!.plan.rings)

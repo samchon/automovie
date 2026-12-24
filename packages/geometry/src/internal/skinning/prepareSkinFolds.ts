@@ -49,7 +49,7 @@ export function prepareSkinFolds(
     ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): IAutoMovieVector3[] =>
       swings.map((swing) => directionOf(rest, swing)),
   );
-  const positions: readonly number[] = mesh.positions;
+  const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
 
   // The place of largest share at each vertex the network can move.
@@ -74,7 +74,7 @@ export function prepareSkinFolds(
 
   // One node per position of a fold or next to one, the folds' first and by
   // place. Every vertex at a node's position is one of its copies.
-  const indices: readonly number[] = mesh.indices ?? [];
+  const indices: ArrayLike<number> = mesh.indices ?? [];
   const near: Uint8Array = new Uint8Array(share.length);
   for (let t: number = 0; t < indices.length; t += 3) {
     const [a, b, c]: readonly [number, number, number] = [

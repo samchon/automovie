@@ -56,10 +56,10 @@ function seam(whole: IAutoMovieMesh): { mesh: IAutoMovieMesh; sources: number[] 
     ...Array.from({ length: COUNT }, (_, v): number => v),
     ...Array.from({ length: RINGS }, (_, ring): number => ring * SIDES),
   ];
-  const gather = (values: readonly number[], stride: number): number[] =>
-    sources.flatMap((v): number[] => values.slice(stride * v, stride * (v + 1)));
+  const gather = (values: ArrayLike<number>, stride: number): number[] =>
+    sources.flatMap((v): number[] => Array.from({ length: stride }, (_, k): number => values[stride * v + k]!));
   // The faces of the last side reach the first side through the copies.
-  const indices: number[] = whole.indices!.map((v, i): number =>
+  const indices: number[] = Array.from(whole.indices!, (v, i): number =>
     Math.floor(i / 6) % SIDES === SIDES - 1 && v % SIDES === 0 ? COUNT + v / SIDES : v);
   return { sources, mesh: {
     ...whole, indices, positions: gather(whole.positions, 3), normals: gather(whole.normals!, 3),
@@ -78,7 +78,7 @@ function folding(): Float64Array {
 }
 
 /** Unit normals of a whole surface by the cross products of its faces. */
-function shade(positions: ArrayLike<number>, indices: readonly number[]): number[][] {
+function shade(positions: ArrayLike<number>, indices: ArrayLike<number>): number[][] {
   const sums: number[][] = Array.from({ length: COUNT }, (): number[] => [0, 0, 0]);
   const at = (v: number): number[] => [0, 1, 2].map((k): number => positions[3 * v + k]!);
   for (let t: number = 0; t < indices.length; t += 3) {
@@ -157,10 +157,10 @@ describe("rest normals of a corrected skin", (): void => {
       assert.ok(single.subarray(3 * COUNT).every((x): boolean => x === 0));
 
       // Copies whose rest normals differ are an edge, and each keeps its own faces.
-      const hard: IAutoMovieMesh = { ...mesh, normals: [...mesh.normals!] };
-      for (let v: number = COUNT; v < sources.length; ++v) hard.normals!.splice(3 * v, 3, 0, 1, 0);
+      const split: number[] = Array.from(mesh.normals!);
+      for (let v: number = COUNT; v < sources.length; ++v) split.splice(3 * v, 3, 0, 1, 0);
       const parted: Float64Array = new Float64Array(3 * sources.length);
-      prepareSkinNormals(hard, all(sources.length), bones(0))(posed, spread, parted);
+      prepareSkinNormals({ ...mesh, normals: split }, all(sources.length), bones(0))(posed, spread, parted);
       assert.ok(!near(parted, COUNT + 4) && !near(parted, sources[COUNT + 4]!));
     },
   );

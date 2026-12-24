@@ -189,9 +189,9 @@ async function reopen(files: readonly IAutoMovieExportFile[], format: "glb" | "g
 }
 
 /** Largest absolute deviation, asserted against the declared bound. */
-function near(actual: Float64Array, expected: readonly number[], label: string): void {
+function near(actual: Float64Array, expected: ArrayLike<number>, label: string): void {
   assert.equal(actual.length, expected.length, label);
-  const error: number = Math.max(...expected.map((value: number, index: number): number =>
+  const error: number = Math.max(...Array.from(expected, (value: number, index: number): number =>
     Math.abs(actual[index]! - value)));
   assert.ok(error <= BOUND, `${label}: ${error} m exceeds ${BOUND} m`);
 }
@@ -449,15 +449,14 @@ describe("committed rest shape", (): void => {
           get(): never { throw new Error("materialized template " + field); },
         });
     }
-    // Detached binary64 arrays. The two edited attributes replace the
-    // original position and normal slots instead of materializing both.
-    const bytes: number = 484 + 8 * (2 * (6 + 8) + 2 * 12);
+    // Only the edited positions and normals are copied, as without prepared arrays.
+    const bytes: number = 484;
     const shape: AutoMovieExport.ICapturedShape = capture({ ...props, captureBytes: bytes });
     assert.equal(shape.captureBytes, bytes);
     assert.equal(mesh(shape.model).positions[3], 2);
     assert.equal(mesh(shape.model, 1).positions[3], 1);
-    assert.deepEqual(mesh(shape.model).indices, [0, 1, 2, 0, 2, 3]);
-    assert.deepEqual(mesh(shape.model, 1).uvs, [0, 0, 1, 0, 1, 1, 0, 1]);
+    assert.equal(mesh(shape.model).indices, indices);
+    assert.equal(mesh(shape.model, 1).uvs, uvs);
     assert.deepEqual(Reflect.get(source, key), { positions, normals, indices, uvs });
     assert.ok(Object.getOwnPropertyDescriptor(sibling, "positions")!.get);
   });

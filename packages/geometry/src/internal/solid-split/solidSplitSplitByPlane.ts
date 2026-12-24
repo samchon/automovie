@@ -208,7 +208,7 @@ export function solidSplitSplitByPlane(
 
 function sourceIndices(
   mesh: IAutoMovieMesh,
-): IAutoMovieResult<readonly number[], IAutoMovieGeometryError, null> {
+): IAutoMovieResult<ArrayLike<number>, IAutoMovieGeometryError, null> {
   try {
     return {
       success: true,

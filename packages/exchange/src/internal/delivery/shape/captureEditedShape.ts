@@ -14,7 +14,6 @@ import { exportError } from "../admission/exportError";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
 import { copyShapePiece } from "./copyShapePiece";
-import { countMeshStreamBytes } from "./countMeshStreamBytes";
 import { detachShapeMesh } from "./detachShapeMesh";
 import { indexShapeSupport } from "./indexShapeSupport";
 import { inspectShapeRig } from "./inspectShapeRig";
@@ -143,13 +142,6 @@ export function captureEditedShape(
     );
     pieces.set(id, { mesh, vertices, rows });
   }
-  // The frame replaces these two arrays of a captured piece, which are counted above.
-  for (const [id, buffers] of prepared)
-    captureBytes += countMeshStreamBytes(
-      buffers,
-      pieces.has(id) ? ["positions", "normals"] : [],
-    );
-
   // Use one inverse index for large regional edits. For a tiny slice the
   // binary search is cheaper and needs no master-sized working storage.
   const workspace: number = 4 * (size + 1 + 2 * entries);

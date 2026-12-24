@@ -7,7 +7,7 @@ type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 export function prepareRayRefitTopology(
   tree: IRayHierarchy,
   vertices: number,
-  corners: readonly number[],
+  corners: ArrayLike<number>,
 ): IRayRefitTopology {
   const { leftChild, rightChild, first, span, order } = tree;
   const indices: Uint32Array = new Uint32Array(corners.length);

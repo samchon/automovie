@@ -14,7 +14,7 @@ import { pointLabel } from "./pointLabel";
  * @returns Owned identity labels and one identity index per source vertex.
  */
 export function weldMeshVertices(
-  positions: readonly number[],
+  positions: ArrayLike<number>,
   skipLabels: boolean = false,
 ): IAutoMovieWeldMeshVertices.IResult {
   if (positions.length % 3 !== 0)

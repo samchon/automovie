@@ -252,9 +252,9 @@ function mesh(model: IAutoMovieModel | undefined) {
   return geometry.mesh;
 }
 
-function assertBounds(positions: number[], bounds: readonly (readonly [number, number])[]): void {
+function assertBounds(positions: ArrayLike<number>, bounds: readonly (readonly [number, number])[]): void {
   for (const [axis, [min, max]] of bounds.entries()) {
-    const values = positions.filter((_, index) => index % 3 === axis);
+    const values = Array.from(positions).filter((_, index) => index % 3 === axis);
     assert.ok(Math.abs(Math.min(...values) - min) < 1e-12);
     assert.ok(Math.abs(Math.max(...values) - max) < 1e-12);
   }

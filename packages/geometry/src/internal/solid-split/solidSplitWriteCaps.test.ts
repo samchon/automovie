@@ -22,8 +22,8 @@ function rim(...rings: [number, number][][]): Map<string, ISolidSplitBoundaryEdg
 }
 
 function signedArea(mesh: IAutoMovieMesh): number {
-  const p: number[] = mesh.positions;
-  const t: number[] = mesh.indices!;
+  const p: ArrayLike<number> = mesh.positions;
+  const t: ArrayLike<number> = mesh.indices!;
   let doubled: number = 0;
   for (let k: number = 0; k < t.length; k += 3) {
     const [a, b, c] = [t[k]! * 3, t[k + 1]! * 3, t[k + 2]! * 3];

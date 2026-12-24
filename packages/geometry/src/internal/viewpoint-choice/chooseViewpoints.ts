@@ -58,7 +58,7 @@ export function chooseViewpoints(
   const mesh: IAutoMovieMesh = {
     positions, indices: input.mesh.indices, normals: null, uvs: null, skin: null,
   };
-  const indices: number[] = triangleIndicesOf(mesh, "Viewpoint choice");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Viewpoint choice");
   const count: number = indices.length / 3;
   const missing: number | undefined = input.triangles?.find(
     (triangle: number): boolean => !(Number.isInteger(triangle) && triangle >= 0 && triangle < count),

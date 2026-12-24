@@ -32,7 +32,7 @@ test("any element stands round an axis at the divergence, distance and pitch of 
   assert.equal(positions.length, 4 * 9);
   // A flat petal points away from the axis with its tip half a metre out of the circle of its bases.
   for (let i: number = 0; i < 4; ++i) {
-    const tip: number[] = positions.slice(9 * i, 9 * i + 9);
+    const tip: ArrayLike<number> = positions.slice(9 * i, 9 * i + 9);
     const reach: number = Math.max(...[0, 3, 6].map((k) => Math.hypot(tip[k]!, tip[k + 2]!)));
     assert.ok(Math.abs(reach - 1.5) < 1e-14);
     assert.ok([1, 4, 7].every((k) => Math.abs(tip[k]!) < 1e-14));
@@ -60,7 +60,7 @@ test("a tone darkens whole copies, and a variation belongs to the part", (): voi
       radius: { inner: 0, outer: 1 }, pitch: { inner: 0, outer: 80 } } };
   const mesh = scatter(petal, rule);
   for (let i: number = 0; i < 5; ++i) {
-    const own: number[] = mesh.colors!.slice(9 * i, 9 * i + 9);
+    const own: number[] = Array.from(mesh.colors!.slice(9 * i, 9 * i + 9));
     assert.ok(own[0]! > 0.5 && own[0]! <= 1 && own.every((c) => c === own[0]));
   }
   assert.deepEqual(scatter(petal, rule), mesh);

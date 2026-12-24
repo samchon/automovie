@@ -117,11 +117,15 @@ export function tessellateParametricAtlas64(
       ]);
     }
   }
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
   const mesh: IAutoMovieMesh = {
-    positions: [],
-    normals: [],
-    uvs: [],
-    indices: [],
+    positions,
+    normals,
+    uvs,
+    indices,
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
   };
@@ -360,7 +364,7 @@ export function tessellateParametricAtlas64(
         const ids: number[] = triangles.slice(index, index + 3);
         const p: AutoMovieVector3Tuple[] = ids.map(
           (id: number): AutoMovieVector3Tuple =>
-            mesh.positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
+            positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
         );
         const a: AutoMovieVector3Tuple = sub64(p[1]!, p[0]!),
           b: AutoMovieVector3Tuple = sub64(p[2]!, p[0]!);
@@ -385,7 +389,7 @@ export function tessellateParametricAtlas64(
         );
         if (area === 0) ++counts.zeroAreaTriangles;
         else {
-          mesh.indices!.push(...ids);
+          indices.push(...ids);
           ++counts.triangles;
         }
       }
@@ -478,21 +482,21 @@ export function tessellateParametricAtlas64(
           }
         }
         const id: number = counts.vertices++;
-        mesh.positions.push(...scale64(source.point, 0.001));
-        mesh.normals!.push(
+        positions.push(...scale64(source.point, 0.001));
+        normals.push(
           ...(length > 0 ? scale64(normal, 1 / length) : [0, 0, 0]),
         );
-        mesh.uvs!.push(u, v);
+        uvs.push(u, v);
         mesh.physicalVertices!.vertices.push(source.id);
         local.set(localKey, id);
         return id;
       }
     } catch (error) {
       for (const key of addedPhysical) physical.delete(key);
-      mesh.positions.length = checkpoint.vertices * 3;
-      mesh.normals!.length = checkpoint.vertices * 3;
-      mesh.uvs!.length = checkpoint.vertices * 2;
-      mesh.indices!.length = checkpoint.triangles * 3;
+      positions.length = checkpoint.vertices * 3;
+      normals.length = checkpoint.vertices * 3;
+      uvs.length = checkpoint.vertices * 2;
+      indices.length = checkpoint.triangles * 3;
       mesh.physicalVertices!.vertices.length = checkpoint.vertices;
       mesh.physicalVertices!.sources.length = physicalStart;
       Object.assign(counts, checkpoint);

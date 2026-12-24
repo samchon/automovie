@@ -5,8 +5,8 @@ import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 import { buildConvexHull } from "./buildConvexHull";
 
 // Signed volume; positive when every triangle winds counter-clockwise from outside.
-function signedVolume(positions: readonly number[], indices: readonly number[]): number {
-  const p = (i: number): number[] => positions.slice(3 * i, 3 * i + 3);
+function signedVolume(positions: ArrayLike<number>, indices: ArrayLike<number>): number {
+  const p = (i: number): number[] => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
   let six: number = 0;
   for (let t: number = 0; t < indices.length; t += 3) {
     const [a, b, c] = [p(indices[t]!), p(indices[t + 1]!), p(indices[t + 2]!)];

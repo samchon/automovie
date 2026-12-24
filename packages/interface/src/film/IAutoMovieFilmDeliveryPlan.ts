@@ -71,7 +71,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
     readonly type: "node" | "geometry" | "skin" | "morph" | "camera" | "light" | "material" | "texture" | "image";
     readonly path: readonly string[];
     readonly property: string;
-    readonly value: string | boolean | readonly number[] | Uint8Array;
+    readonly value: string | boolean | readonly number[] | Float32Array | Uint8Array | Uint16Array | Uint32Array;
   }
 
   export interface ISegment {

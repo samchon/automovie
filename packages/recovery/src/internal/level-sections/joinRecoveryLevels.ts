@@ -28,15 +28,15 @@ import { traceRecoveryLevelRegions } from "./traceRecoveryLevelRegions";
 export function joinRecoveryLevels(input: {
   loft: Pick<IAutoMovieContourLoft64, "sections" | "intervals">;
   levels: readonly IAutoMovieRecoveryLevel[];
-  positions: readonly number[];
-  indices: readonly number[];
+  positions: ArrayLike<number>;
+  indices: ArrayLike<number>;
   ranges: readonly { firstTriangle: number; triangleCount: number }[];
   borders: readonly (readonly Readonly<AutoMovieVector3Tuple>[])[];
   frame: IAutoMoviePlaneFrame;
   /** Largest distance of a border line from its curve, in the unit of the positions. */
   chordTolerance: number;
 }): IRecoveryLevelJoin {
-  const positions: number[] = [...input.positions];
+  const positions: number[] = Array.from(input.positions);
   const triangles: ITriangle[] = Array.from({ length: input.indices.length / 3 }, (_: unknown, i: number): ITriangle => ({
     corners: [input.indices[3 * i]!, input.indices[3 * i + 1]!, input.indices[3 * i + 2]!],
     pieces: [],

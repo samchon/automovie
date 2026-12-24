@@ -5,7 +5,7 @@ import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 export function countMeshComponents(mesh: IAutoMovieMesh): number {
-  const indices: number[] = triangleIndicesOf(mesh, "mesh components");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "mesh components");
   const parent: number[] = createDisjointSet(mesh.positions.length / 3);
   for (let t: number = 0; t + 2 < indices.length; t += 3)
     for (let e: number = 0; e < 3; ++e)

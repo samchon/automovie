@@ -38,7 +38,7 @@ export function prepareMeshSelfContact(
   positions: ArrayLike<number>,
   options?: IAutoMovieMeshSelfCrossingOptions,
 ) => IAutoMovieMeshSelfContact {
-  const indices: number[] = triangleIndicesOf(
+  const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Mesh self contact (complete triangle buffers)",
   );

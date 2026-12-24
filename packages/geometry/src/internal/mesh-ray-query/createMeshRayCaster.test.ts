@@ -102,7 +102,7 @@ describe("createMeshRayCaster", (): void => {
     // The root splits on X. Its right child splits on Y between the two faces
     // spanning the ray origin. Their equal Y centroids retain X order, so the
     // right-first walk tests reverse winding first and forward winding last.
-    const stacked: IAutoMovieMesh = { ...mesh, indices: null, positions: [] };
+    const positions: number[] = [];
     const placements: readonly (readonly [number, number])[] = [
       [2, 0],
       [1, 0],
@@ -121,8 +121,9 @@ describe("createMeshRayCaster", (): void => {
       const a: readonly number[] = [x - 5, y, 0];
       const b: readonly number[] = [x + 5, y, 0];
       const c: readonly number[] = [x - 5, y + 2, 0];
-      stacked.positions.push(...a, ...(i === 0 ? c : b), ...(i === 0 ? b : c));
+      positions.push(...a, ...(i === 0 ? c : b), ...(i === 0 ? b : c));
     }
+    const stacked: IAutoMovieMesh = { ...mesh, indices: null, positions };
     const split: IAutoMovieMeshRayCaster = create(stacked);
     const peer: IAutoMovieMeshRayCaster = create(stacked);
     const edge = [0, 0, 0] as const;

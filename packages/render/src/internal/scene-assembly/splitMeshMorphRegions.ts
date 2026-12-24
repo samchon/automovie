@@ -395,7 +395,7 @@ function gatherPiece(
     pieceBuffers.uvs = gatherFloat32(rawUvs, kept, 2);
   else draft.uvs = gather(rawUvs, kept, 2);
   if (mesh.moreUvs !== undefined)
-    draft.moreUvs = mesh.moreUvs.map((set: number[]): number[] => gather(set, kept, 2));
+    draft.moreUvs = mesh.moreUvs.map((set: ArrayLike<number>): number[] => gather(set, kept, 2));
   if (rawColors !== undefined) {
     if (rawColors instanceof Float32Array)
       pieceBuffers.colors = gatherFloat32(rawColors, kept, 3);

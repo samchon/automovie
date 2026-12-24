@@ -6,7 +6,7 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
  * vertices overflows binary64.
  */
 export function writeAreaVector(
-  positions: readonly number[],
+  positions: ArrayLike<number>,
   a: number,
   b: number,
   c: number,

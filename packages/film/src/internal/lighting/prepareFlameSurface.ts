@@ -118,7 +118,7 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
   };
 }
 
-type IMesh = IAutoMovieMesh & { normals: number[]; indices: number[] };
+type IMesh = IAutoMovieMesh & { positions: number[]; normals: number[]; indices: number[] };
 
 interface ITongue {
   /** Seat on the bed, metres. */

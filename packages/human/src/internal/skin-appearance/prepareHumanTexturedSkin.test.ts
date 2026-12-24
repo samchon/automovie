@@ -351,7 +351,7 @@ test("the lips take texels as fine as the face around them", (): void => {
   }));
   let lips: number = 0;
   for (let i: number = 0; i < indices!.length; i += 3) {
-    const corners: number[] = indices!.slice(i, i + 3);
+    const corners: number[] = Array.from(indices!.slice(i, i + 3));
     if (!corners.every((v: number): boolean => inside(drawn.sources[v]!))) continue;
     ++lips;
     // The face takes 0.16 mm at 4096 pixels. A slant within a chart shortens an edge.

@@ -32,7 +32,7 @@ export function softPropCordSurface(
   previous: ISoftPropCordTopology | undefined,
   view?: IAutoMovieRenderSoftPropView,
 ): ISoftPropCordSurface | null {
-  const positions: readonly number[] = surface.mesh.positions;
+  const positions: ArrayLike<number> = surface.mesh.positions;
   const given: readonly number[] =
     typeof radius === "number"
       ? new Array<number>(positions.length / 3 | 0).fill(radius)

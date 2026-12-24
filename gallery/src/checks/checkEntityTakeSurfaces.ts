@@ -30,7 +30,7 @@ export function checkEntityTakeSurfaces(
     baked.track.frames,
     "every frame samples the cloth panel",
   );
-  const initial: readonly number[] = frames[0]!.mesh.positions;
+  const initial: ArrayLike<number> = frames[0]!.mesh.positions;
   assert.ok(initial.length > 0, "the first cloth frame has a mesh");
   assert.ok(
     !isDeepStrictEqual(initial, frames.at(-1)!.mesh.positions),
@@ -41,7 +41,7 @@ export function checkEntityTakeSurfaces(
 /** A wave or wake changes the surface. A fountain changes the spray. */
 function assertWaterMotion(law: IPlaygroundWaterLaw, water: ITake.IWater, frames: number): void {
   const { surfaces, spray } = water;
-  const first: readonly number[] | undefined = surfaces[0]?.mesh.positions;
+  const first: ArrayLike<number> | undefined = surfaces[0]?.mesh.positions;
   assert.ok(first?.length, `${law.subject} has a water mesh`);
   if (law.name === "AutoMovieMotionWave.spray") {
     assert.ok(spray, `${law.subject} has spray samples`);

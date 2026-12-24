@@ -7,8 +7,8 @@ import type { ISurfaceSample } from "./ISurfaceSample";
  * are at most `spacing` long. A triangle without area has none.
  */
 export function sampleSurface(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   triangles: Iterable<number>,
   spacing: number,
 ): ISurfaceSample[] {

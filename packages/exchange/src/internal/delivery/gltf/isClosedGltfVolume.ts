@@ -11,7 +11,7 @@ export function isClosedGltfVolume(
   mesh: IAutoMovieMesh,
   positions: Float32Array,
 ): boolean {
-  const indices: number[] = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf(
+  const indices: ArrayLike<number> = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf(
     mesh,
     "volume",
   );
@@ -43,7 +43,7 @@ export function isClosedGltfVolume(
   // Detect overflow of the signed tetrahedral volume sum.
   if (sixVolume <= 0 || sixVolume === Infinity) return false;
   const pieces: IAutoMovieMeshPiece[] = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(
-    { ...mesh, indices, positions: Array.from(positions) },
+    { ...mesh, positions },
     false,
     "exact-position",
   );

@@ -26,7 +26,7 @@ export function facingArea(
   const z: number = local.z * scale.x * scale.y;
   let front: number = 0;
   let back: number = 0;
-  const indices: readonly number[] = triangleIndicesOf(mesh, part.id);
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, part.id);
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;

@@ -65,8 +65,8 @@ export function checkRecoverySkin(
 
 /** Whether the triangle that starts at an index entry has a finite area above zero. */
 function hasArea(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   start: number,
 ): boolean {
   const [a, b, c]: number[] = [0, 1, 2].map((corner): number => 3 * indices[start + corner]!);

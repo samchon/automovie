@@ -63,6 +63,40 @@ describe("mergeMeshes", (): void => {
     assert.deepEqual(mergeMeshes([]).positions, []);
   });
 
+  test("returns typed streams for typed members and plain ones where a member is plain", (): void => {
+    const typed = (z: number): IAutoMovieMesh => ({
+      positions: Float32Array.from(triangle(z).positions),
+      normals: Float32Array.from(triangle(z).normals!),
+      uvs: Float32Array.from(triangle(z).uvs!),
+      moreUvs: [Float32Array.of(0.25, 0, 0.5, 0, 0, 1)],
+      reliefWeights: Float32Array.of(0, 0.5, 1),
+      indices: Uint32Array.of(0, 1, 2),
+      skin: null,
+    });
+    const colors: Float32Array = Float32Array.of(0, 0, 0, 0.5, 0.5, 0.5, 1, 0, 0);
+    const merged: IAutoMovieMesh = mergeMeshes([{ ...typed(0), colors }, { ...typed(1), indices: null }]);
+    assert.deepStrictEqual(merged.positions, Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1));
+    assert.deepStrictEqual(merged.normals, Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1));
+    assert.deepStrictEqual(merged.uvs, Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1));
+    assert.deepStrictEqual(merged.moreUvs, [Float32Array.of(0.25, 0, 0.5, 0, 0, 1, 0.25, 0, 0.5, 0, 0, 1)]);
+    assert.deepStrictEqual(merged.colors, Float32Array.of(0, 0, 0, 0.5, 0.5, 0.5, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+    assert.deepStrictEqual(merged.reliefWeights, Float32Array.of(0, 0.5, 1, 0, 0.5, 1));
+    assert.deepStrictEqual(merged.indices, Uint16Array.of(0, 1, 2, 3, 4, 5));
+    // One tenth has no exact binary32 value, so a plain member keeps the whole stream plain.
+    const mixed: IAutoMovieMesh = mergeMeshes([typed(0), triangle(0.1)]);
+    assert.deepStrictEqual(mixed.positions, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.1, 1, 0, 0.1, 0, 1, 0.1]);
+    assert.deepStrictEqual(mixed.indices, [0, 1, 2, 3, 4, 5]);
+  });
+
+  test("widens typed indices once a vertex has the number 65,535", (): void => {
+    const cloud = (vertices: number): IAutoMovieMesh => ({
+      positions: new Float32Array(3 * vertices), normals: null, uvs: null,
+      indices: Uint16Array.of(0, 1, 2), skin: null,
+    });
+    assert.deepStrictEqual(mergeMeshes([cloud(65_532), cloud(3)]).indices, Uint16Array.of(0, 1, 2, 65_532, 65_533, 65_534));
+    assert.deepStrictEqual(mergeMeshes([cloud(65_533), cloud(3)]).indices, Uint32Array.of(0, 1, 2, 65_533, 65_534, 65_535));
+  });
+
   test("refuses a member index past its own vertices", (): void => {
     assert.throws(() => mergeMeshes([{ ...triangle(0), indices: [0, 1, 3] }]), /indexes a vertex/);
   });

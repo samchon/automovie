@@ -36,7 +36,7 @@ export function appendMeshTopology(
   }
   const vertexCount: number = mesh.positions.length / 3;
   if (vertexCount === 0) return;
-  const rawIndices: number[] | null = mesh.indices;
+  const rawIndices: ArrayLike<number> | null = mesh.indices;
   const indexCount: number =
     rawIndices === null ? vertexCount : rawIndices.length;
   if (indexCount % 3 !== 0) return;

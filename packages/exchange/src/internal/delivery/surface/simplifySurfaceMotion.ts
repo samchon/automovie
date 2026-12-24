@@ -63,9 +63,9 @@ export function simplifySurfaceMotion(
     at: number,
     stream: "positions" | "normals",
   ): IWorst {
-    const a: number[] | null = moments[from]!.mesh[stream];
-    const b: number[] | null = moments[to]!.mesh[stream];
-    const x: number[] | null = moments[at]!.mesh[stream];
+    const a: ArrayLike<number> | null = moments[from]!.mesh[stream];
+    const b: ArrayLike<number> | null = moments[to]!.mesh[stream];
+    const x: ArrayLike<number> | null = moments[at]!.mesh[stream];
     const result: IWorst = { value: 0, moment: at, entry: 0 };
     if (!a || !b || !x) return result;
     const start: number = moments[from]!.time;

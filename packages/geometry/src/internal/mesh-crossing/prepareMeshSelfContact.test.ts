@@ -37,13 +37,13 @@ function strip(n: number, m: number, cell: number): IAutoMovieMesh {
  * ends above the first part bends down through it, as a collapsing skin does.
  */
 function fold(
-  positions: readonly number[],
+  positions: ArrayLike<number>,
   hinge: number,
   degrees: number,
   sink: number = 0,
 ): number[] {
   const angle: number = (degrees * Math.PI) / 180;
-  const out: number[] = positions.slice();
+  const out: number[] = Array.from(positions);
   for (let v: number = 0; v < positions.length; v += 3) {
     const x: number = positions[v]! - hinge;
     if (x <= 0) continue;
@@ -53,7 +53,7 @@ function fold(
   return out;
 }
 
-function area(positions: readonly number[], indices: readonly number[], triangle: number): number {
+function area(positions: ArrayLike<number>, indices: ArrayLike<number>, triangle: number): number {
   const p = (k: number): number[] => {
     const v: number = 3 * indices[3 * triangle + k]!;
     return [positions[v]!, positions[v + 1]!, positions[v + 2]!];
@@ -119,7 +119,7 @@ describe("prepareMeshSelfContact", () => {
         (vertices as number[])[3] = 5;
       },
     );
-    const posed: number[] = mesh.positions.slice();
+    const posed: number[] = Array.from(mesh.positions);
     posed[9] = 0.5;
     posed[10] = 0.5;
     posed[11] = -1;
@@ -309,11 +309,11 @@ describe("prepareMeshSelfContact", () => {
     const facingDown: IAutoMovieMesh = {
       positions: [
         ...sheet.positions,
-        ...sheet.positions.map((value, k) => (k % 3 === 1 ? 0.0005 : value)),
+        ...Array.from(sheet.positions).map((value, k) => (k % 3 === 1 ? 0.0005 : value)),
       ],
       indices: [
         ...sheet.indices!,
-        ...sheet.indices!.map((_, k, all) => count + all[k - (k % 3) + [0, 2, 1][k % 3]!]!),
+        ...Array.from(sheet.indices!).map((_, k, all) => count + all[k - (k % 3) + [0, 2, 1][k % 3]!]!),
       ],
       normals: null,
       uvs: null,
@@ -329,7 +329,7 @@ describe("prepareMeshSelfContact", () => {
     );
     const alike: IAutoMovieMesh = {
       ...facingDown,
-      indices: [...sheet.indices!, ...sheet.indices!.map((v) => count + v)],
+      indices: [...sheet.indices!, ...Array.from(sheet.indices!).map((v) => count + v)],
     };
     assert.deepStrictEqual(
       prepareMeshSelfContact(alike)(alike.positions, { margin: 0.001 }).facing,
@@ -356,7 +356,7 @@ describe("prepareMeshSelfContact", () => {
     for (let t: number = 0; t < indices.length; t += 3) {
       const face: number[][] = [0, 1, 2].map((k) => {
         const v: number = 3 * indices[t + k]!;
-        return positions.slice(v, v + 3);
+        return Array.from(positions.slice(v, v + 3));
       });
       corners.push(face);
       boxes.push([0, 1, 2].flatMap((a) => {

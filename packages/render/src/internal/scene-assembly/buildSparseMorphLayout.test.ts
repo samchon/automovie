@@ -357,7 +357,7 @@ describe("buildSparseMorphLayout", (): void => {
       assert.equal(disposedTextures, 0);
 
       // applyShape on instance A preserves sparse morph evaluation on the reshaped rest positions.
-      const shifted: number[] = mesh.positions.map((v: number, idx: number): number =>
+      const shifted: number[] = Array.from(mesh.positions, (v: number, idx: number): number =>
         idx % 3 === 0 ? v + 0.1 : v,
       );
       a.applyShape({ positions: new Map([["skin", shifted]]) });

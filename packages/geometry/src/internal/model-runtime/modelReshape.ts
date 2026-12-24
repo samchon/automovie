@@ -90,7 +90,7 @@ export function modelReshape(shapes: readonly IAutoMovieCompiledModel[]): {
 }
 
 /** The way from each vertex of the first shape to the same vertex of a later one, in the first one's frame. */
-function deltas(to: readonly number[], from: readonly number[], frame: IAutoMovieTransform, move: boolean): number[] {
+function deltas(to: ArrayLike<number>, from: ArrayLike<number>, frame: IAutoMovieTransform, move: boolean): number[] {
   const result: number[] = [];
   for (let i: number = 0; i < to.length; i += 3) {
     let p: IAutoMovieVector3 = rotateVector(frame.rotation, { x: to[i]!, y: to[i + 1]!, z: to[i + 2]! });

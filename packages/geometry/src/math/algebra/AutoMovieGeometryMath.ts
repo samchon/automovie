@@ -1721,7 +1721,7 @@ export namespace AutoMovieGeometryMath {
    * @returns Owned identity labels and one identity index per source vertex.
    */
   export function weldMeshVertices(
-    positions: readonly number[],
+    positions: ArrayLike<number>,
   ): IAutoMovieWeldMeshVertices.IResult {
     return weldMeshVerticesImplementation(positions);
   }

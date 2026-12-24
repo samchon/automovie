@@ -26,7 +26,7 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
       const rib = breath?.expansion ? skin?.joints.indexOf(breath.ribcage) ?? -1 : -1;
       const widen = breath?.nostrils.includes(name) ? breath.widening : 0;
       if (!widen && rib < 0 && !(skin && twitches.length)) return mesh;
-      const positions = mesh.positions.slice();
+      const positions = Array.from(mesh.positions);
       const bar = bars?.[rib];
       const touches = skin ? twitches.map(({ centre, slide, offset }) => {
         const length = V.length(offset);
@@ -58,7 +58,7 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
         positions[j + 2] = placed.z;
       }
       const normals = mesh.normals && !widen ? Mesh.meshOf(positions,
-        mesh.indices ?? Array.from({ length: positions.length / 3 }, (_, row) => row)).normals : mesh.normals;
+        Array.from(mesh.indices ?? { length: positions.length / 3 }, (index, row) => index ?? row)).normals : mesh.normals;
       return { ...mesh, positions, normals };
     };
   });

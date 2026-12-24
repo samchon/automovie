@@ -62,7 +62,7 @@ test("a flame of any size is a closed surface with outward unit normals on its e
       assert.deepEqual(p.slice(0, 3), [0, 0, 0]);
       const edges: Set<string> = new Set();
       for (let i: number = 0; i < indices.length; i += 3) {
-        const [a, b, c] = indices.slice(i, i + 3).map((v): number[] => p.slice(3 * v, 3 * v + 3));
+        const [a, b, c] = Array.from(indices.slice(i, i + 3), (v): number[] => Array.from(p.slice(3 * v, 3 * v + 3)));
         const [u, w] = [b!, c!].map((q): number[] => q.map((value, k): number => value - a![k]!));
         const cross: number[] = [0, 1, 2].map((k): number =>
           u![(k + 1) % 3]! * w![(k + 2) % 3]! - u![(k + 2) % 3]! * w![(k + 1) % 3]!);
@@ -156,7 +156,7 @@ test("a held flame stays on its wick and rises straight up, and a glowing end ke
 test("wind bends a flame by the time that its gas has risen, and gravity turns and quickens it", (): void => {
   const tip = (mesh: IAutoMovieMesh, tongue: number = 0): number[] => {
     const at: number = 3 * (tongue * (2 + 23 * 32) + 1 + 23 * 32);
-    return mesh.positions.slice(at, at + 3);
+    return Array.from(mesh.positions.slice(at, at + 3));
   };
   const wind = { x: 0.5, y: 3, z: 0 };
   // The gas gains 0.6 · 9.80665 · 4 m/s² and rises 0.03 m. The part of the wind along the rise is left out.

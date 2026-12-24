@@ -42,7 +42,7 @@ export function createMeshDeformer(
     influence?: readonly IAutoMovieMeshDeformationInfluence[],
   ): IAutoMovieMesh => {
     if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
-    const indices: number[] = triangleIndicesOf(mesh, "Mesh deformation");
+    const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Mesh deformation");
     if (
       mesh.normals !== null &&
       mesh.normals.length !== mesh.positions.length
@@ -70,8 +70,8 @@ export function createMeshDeformer(
       vertex < mesh.positions.length;
       vertex += 3
     ) {
-      const point: number[] = mesh.positions.slice(vertex, vertex + 3);
-      const target: number[] = [...point];
+      const point: ArrayLike<number> = mesh.positions.slice(vertex, vertex + 3);
+      const target: number[] = Array.from(point);
       const jacobian: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
       for (const field of packed) {
         const dx: number = point[0]! - field.center[0]!;

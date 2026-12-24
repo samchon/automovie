@@ -137,7 +137,7 @@ export declare namespace IAutoMovieCompilerModel {
     /** One UV pair per vertex. */
     readonly uvs: Float32Array;
     /** Triangle indices or null for successive triples of vertices. */
-    readonly indices: readonly number[] | null;
+    readonly indices: readonly number[] | Uint16Array | Uint32Array | null;
   }
 
   /** A string selects the shared model id space. Other roots keep their tag. */

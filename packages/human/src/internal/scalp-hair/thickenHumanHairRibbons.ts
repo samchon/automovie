@@ -27,11 +27,11 @@ export function thickenHumanHairRibbons(mesh: IAutoMovieMesh): IAutoMovieMesh {
   }
   return {
     ...mesh,
-    positions: positions.concat(backs),
-    normals: normals!.concat(normals!),
-    uvs: uvs!.concat(uvs!),
-    colors: colors!.concat(colors!),
+    positions: [...positions, ...backs],
+    normals: [...normals!, ...normals!],
+    uvs: [...uvs!, ...uvs!],
+    colors: [...colors!, ...colors!],
     // Of the twelve corners of a piece the last six are its back.
-    indices: mesh.indices!.map((value: number, entry: number): number => entry % 12 < 6 ? value : value + corners),
+    indices: Array.from(mesh.indices!, (value: number, entry: number): number => entry % 12 < 6 ? value : value + corners),
   };
 }

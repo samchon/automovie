@@ -12,7 +12,7 @@ export function inspectMeshTopology(
   mesh: IAutoMovieMesh,
   welded?: IWeldMeshCornersResult,
 ): IAutoMovieMeshTopology {
-  const p: number[] = mesh.positions;
+  const p: ArrayLike<number> = mesh.positions;
   let largest: number = 0;
   for (let i: number = 0; i < p.length; ++i) {
     const absCoord: number = Math.abs(p[i]!);

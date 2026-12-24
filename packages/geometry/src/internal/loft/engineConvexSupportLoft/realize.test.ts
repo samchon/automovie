@@ -46,7 +46,7 @@ describe("realize", () => {
     assert.equal(result.intervals, 1);
     assert.equal(result.events, 0);
     for (const [axis, min, max] of [[0, -1, 2], [1, 1, 4], [2, -1, 1]] as const) {
-      const values: number[] = result.mesh.positions.filter(
+      const values: number[] = Array.from(result.mesh.positions).filter(
         (_: number, index: number): boolean => index % 3 === axis,
       );
       assert.ok(Math.abs(Math.min(...values) - min) <= 1e-12);
@@ -67,7 +67,7 @@ describe("realize", () => {
     assert.ok(lying.success);
     assert.equal(lying.value.mesh.indices!.length / 3, 8);
     for (const [axis, min, max] of [[0, 0, 3], [1, -2, 1], [2, -1, 1]] as const) {
-      const values: number[] = lying.value.mesh.positions.filter((_, index) => index % 3 === axis);
+      const values: number[] = Array.from(lying.value.mesh.positions).filter((_, index) => index % 3 === axis);
       assert.ok(Math.abs(Math.min(...values) - min) <= 1e-12);
       assert.ok(Math.abs(Math.max(...values) - max) <= 1e-12);
     }

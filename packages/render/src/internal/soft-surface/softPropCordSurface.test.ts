@@ -43,9 +43,9 @@ describe("softPropCordSurface", (): void => {
     const { positions, normals, indices } = result.surface.mesh;
     const bounds: IAutoMovieSoftBounds | null = result.surface.bounds;
     assert.ok(bounds !== null && indices !== null && normals !== null);
-    const xs: number[] = positions.filter((_: number, i: number): boolean => i % 3 === 0);
+    const xs: number[] = Array.from(positions).filter((_: number, i: number): boolean => i % 3 === 0);
     assert.deepEqual([bounds.min.x, bounds.max.x], [Math.min(...xs), Math.max(...xs)]);
-    const at = (list: readonly number[], i: number): THREE.Vector3 => new THREE.Vector3().fromArray(list as number[], i * 3);
+    const at = (list: ArrayLike<number>, i: number): THREE.Vector3 => new THREE.Vector3(list[i * 3], list[i * 3 + 1], list[i * 3 + 2]);
     for (let i: number = 0; i < indices.length; i += 3) {
       const [a, b, c] = indices.slice(i, i + 3) as [number, number, number];
       const face: THREE.Vector3 = at(positions, b).sub(at(positions, a)).cross(at(positions, c).sub(at(positions, a)));

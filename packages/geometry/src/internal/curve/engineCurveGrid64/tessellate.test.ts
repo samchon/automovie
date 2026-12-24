@@ -33,10 +33,10 @@ const input: IAutoMovieCurveGrid64.IInput = {
   guides: [0, 1],
   maxVertices: 128,
 };
-const area = (positions: number[], indices: number[]): number => {
+const area = (positions: ArrayLike<number>, indices: ArrayLike<number>): number => {
   let sum: number = 0;
   for (let t: number = 0; t < indices.length; t += 3) {
-    const [a, b, c] = [0, 1, 2].map((k: number): number[] => positions.slice(3 * indices[t + k]!, 3 * indices[t + k]! + 3));
+    const [a, b, c] = [0, 1, 2].map((k: number): number[] => [0, 1, 2].map((a: number): number => positions[3 * indices[t + k]! + a]!));
     const u: number[] = [0, 1, 2].map((k: number): number => b![k]! - a![k]!);
     const v: number[] = [0, 1, 2].map((k: number): number => c![k]! - a![k]!);
     sum += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;

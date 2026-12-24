@@ -21,7 +21,7 @@ import type { ISurfaceSpan } from "./ISurfaceSpan";
  */
 export function surfaceSpan(part: IAutoMovieModelPart): ISurfaceSpan | null {
   if (part.geometry.type !== "mesh") return null;
-  const uvs: number[] | null = part.geometry.mesh.uvs;
+  const uvs: ArrayLike<number> | null = part.geometry.mesh.uvs;
   if (uvs === null || uvs.length < 2) return null;
   let minU: number = Infinity;
   let maxU: number = -Infinity;

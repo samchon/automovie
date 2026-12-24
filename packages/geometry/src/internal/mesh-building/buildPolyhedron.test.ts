@@ -17,8 +17,8 @@ const CUBE: IAutoMovieVector3[][] = [
 ];
 
 // Signed volume; positive when every triangle winds counter-clockwise from outside.
-function signedVolume(positions: readonly number[], indices: readonly number[]): number {
-  const p = (i: number): number[] => positions.slice(3 * i, 3 * i + 3);
+function signedVolume(positions: ArrayLike<number>, indices: ArrayLike<number>): number {
+  const p = (i: number): number[] => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
   let six: number = 0;
   for (let t: number = 0; t < indices.length; t += 3) {
     const [a, b, c] = [p(indices[t]!), p(indices[t + 1]!), p(indices[t + 2]!)];
@@ -48,7 +48,7 @@ describe("buildPolyhedron", (): void => {
       for (let corner: number = 0; corner < 4; ++corner)
         assert.deepEqual(mesh.normals!.slice(12 * face + 3 * corner, 12 * face + 3 * corner + 3), normal, `face ${face}`);
       // Adjacent corners one metre apart are one unit apart in the chart.
-      const uv = (corner: number): number[] => mesh.uvs!.slice(8 * face + 2 * corner, 8 * face + 2 * corner + 2);
+      const uv = (corner: number): number[] => Array.from(mesh.uvs!.slice(8 * face + 2 * corner, 8 * face + 2 * corner + 2));
       for (let corner: number = 0; corner < 4; ++corner) {
         const [a, b] = [uv(corner), uv((corner + 1) % 4)];
         assert.ok(Math.abs(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) - 1) < 1e-12, `face ${face} edge ${corner}`);

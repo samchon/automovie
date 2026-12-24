@@ -59,7 +59,7 @@ export function validateMesh(
     );
   }
 
-  mesh.moreUvs?.forEach((uvs: number[], index: number): void => {
+  mesh.moreUvs?.forEach((uvs: ArrayLike<number>, index: number): void => {
     const at: string = `${path}.moreUvs[${index}]`;
     if (index >= 3)
       collector.push("range", at, "a mesh carries at most three coordinate sets beside uvs", index);

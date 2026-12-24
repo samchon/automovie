@@ -44,7 +44,7 @@ test("AutoMovieGeometryConvexFracture partitions authored convex bodies into clo
   const axis: number = 0;
   assert(
     halves.every((shard: AutoMovieGeometryConvexFracture.IShard): boolean => {
-      const xs: number[] = shard.mesh.positions.filter(
+      const xs: number[] = Array.from(shard.mesh.positions).filter(
         (_: number, index: number): boolean => index % 3 === axis,
       );
       return (

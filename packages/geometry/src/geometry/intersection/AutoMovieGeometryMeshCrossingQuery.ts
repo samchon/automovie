@@ -165,7 +165,7 @@ export class AutoMovieGeometryMeshCrossingQuery {
    *   the original.
    */
   public withPositions(
-    positions: readonly number[],
+    positions: ArrayLike<number>,
   ): AutoMovieGeometryMeshCrossingQuery {
     return new AutoMovieGeometryMeshCrossingQuery(
       replaceMeshCrossingPositions(this.snapshot, positions),

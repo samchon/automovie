@@ -8,7 +8,7 @@ export function prepareGltfNormals(
   mesh: IAutoMovieMesh,
   positions: Float32Array,
 ): Float32Array | null {
-  const input: number[] | null = mesh.normals;
+  const input: ArrayLike<number> | null = mesh.normals;
   if (input === null) return deriveGltfNormals(mesh, positions);
   if (input.length !== mesh.positions.length) return null;
   const result: Float32Array = new Float32Array(input.length);

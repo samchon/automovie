@@ -137,7 +137,7 @@ export function prepareHumanImplicitContact(input: {
     if (r >= 0) memberCounts[r] = memberCounts[r]! + 1;
   }
 
-  const p: number[] = mesh.positions;
+  const p: ArrayLike<number> = mesh.positions;
   // Each region's field task is pure and independent of all other regions.
   input.onProgress?.("fields");
   const members: Int32Array[] = new Array<Int32Array>(names.length);

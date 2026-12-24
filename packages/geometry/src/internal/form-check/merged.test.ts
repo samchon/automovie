@@ -32,7 +32,7 @@ describe("merged", (): void => {
     assert.equal(form.positions.length, 48 * 3);
     assert.equal(form.indices!.length, 72);
     assert.equal(Math.min(...form.indices!.slice(36)), 24);
-    const xs: number[] = form.positions.filter((_: number, at: number): boolean => at % 3 === 0);
+    const xs: number[] = Array.from(form.positions).filter((_: number, at: number): boolean => at % 3 === 0);
     assert.deepEqual([Math.min(...xs), Math.max(...xs)], [-2.5, 2.5]);
     assert.deepEqual([form.normals, form.uvs, form.skin], [null, null, null]);
   });

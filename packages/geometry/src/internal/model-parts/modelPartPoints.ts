@@ -22,7 +22,7 @@ export function modelPartPoints(
   const all: IAutoMovieVector3[] = [];
   const identity: number[] = identityMatrix4();
   for (const part of model.parts) {
-    const positions: readonly number[] = realizeGeometry(part.geometry)
+    const positions: ArrayLike<number> = realizeGeometry(part.geometry)
       .mesh.positions;
     const matrix: number[] = matrices.get(part) ?? identity;
     const points: IAutoMovieVector3[] = [];

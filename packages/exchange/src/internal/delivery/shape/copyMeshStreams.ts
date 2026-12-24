@@ -10,9 +10,14 @@ export function copyMeshStreams(mesh: IAutoMovieMesh): IAutoMovieMesh {
     indices: null,
     skin: null,
   };
-  for (const name of AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES) {
-    const values: number[] | null | undefined = mesh[name];
-    if (values) result[name] = values.slice();
-  }
+  for (const name of AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES)
+    own(name);
+  if (mesh.moreUvs)
+    result.moreUvs = mesh.moreUvs.map((set: number[] | Float32Array): number[] | Float32Array => set.slice());
   return result;
+
+  function own<K extends AutoMovieGeometryRenderInventoryOperations.MeshStreamName>(name: K): void {
+    const values: number[] | Float32Array | Uint16Array | Uint32Array | null | undefined = mesh[name];
+    if (values) result[name] = values.slice() as IAutoMovieMesh[K];
+  }
 }

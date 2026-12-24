@@ -51,9 +51,11 @@ export function checkSkinReadback(): number[] {
               0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1, 0.35,
               0, 0, 0.15, 0.4, 0, 0,
             ];
+        const positions: number[] = [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25];
+        const indices: number[] = [0, 1, 2];
         const mesh: IAutoMovieMesh = {
-          positions: [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25],
-          indices: [0, 1, 2],
+          positions,
+          indices,
           normals: null,
           uvs: null,
           targets: [
@@ -76,8 +78,8 @@ export function checkSkinReadback(): number[] {
         for (let section: number = 0; section <= 100; ++section) {
           const weight: number = section / 100;
           for (let corner: number = 0; corner < 3; ++corner) {
-            mesh.indices!.push(mesh.positions.length / 3);
-            mesh.positions.push(
+            indices.push(positions.length / 3);
+            positions.push(
               0.125 + weight / 4,
               1.75 + (corner === 0 ? 0.125 : 0),
               corner / 16,

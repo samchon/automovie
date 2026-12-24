@@ -14,7 +14,7 @@ export function createMeshRayCaster(
   mesh: IAutoMovieMesh,
   strategy: "indexed" | "linear" = "indexed",
 ): IAutoMovieDetailedMeshRayCaster {
-  const indices: number[] = triangleIndicesOf(
+  const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Ray casting (complete triangle buffers)",
   );

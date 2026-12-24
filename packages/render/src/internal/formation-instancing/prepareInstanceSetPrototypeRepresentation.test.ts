@@ -75,7 +75,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
         if (edit === "label")
           Object.defineProperty(next, "name", { get: () => { ++reads; return "twin"; } });
         if (edit === "getter") {
-          const positions: number[] = mesh.positions;
+          const positions: number[] | Float32Array = mesh.positions;
           Object.defineProperty(mesh, "positions", { get: () => positions });
         }
         const changed: ReturnType<typeof prepare> = prepare(next);

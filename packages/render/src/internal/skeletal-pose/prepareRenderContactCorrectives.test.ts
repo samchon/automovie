@@ -246,7 +246,7 @@ describe("prepareCorrectedRestSurface", (): void => {
     // A face with a moved corner turns, so its other corners are listed too.
     const listed: Set<number> = new Set(surface.vertices);
     for (let t: number = 0; t < mesh.indices!.length; t += 3) {
-      const face: number[] = mesh.indices!.slice(t, t + 3);
+      const face: number[] = Array.from(mesh.indices!.slice(t, t + 3));
       if (face.some((v: number): boolean => moved.includes(v)))
         assert.ok(face.every((v: number): boolean => listed.has(v)));
     }
@@ -275,7 +275,8 @@ describe("prepareCorrectedRestSurface", (): void => {
       AutoMovieGeometrySkinning.resolveSmoothVertices(mesh),
     )(mesh.positions, mesh.normals!);
     surface.move(offsetsOf(0.05), keep);
-    const wide: number[] = mesh.positions.map(
+    const wide: number[] = Array.from(
+      mesh.positions,
       (x: number, i: number): number => (i % 3 === 1 ? x : 1.5 * x),
     );
     surface.reset(wide, mesh.normals!);

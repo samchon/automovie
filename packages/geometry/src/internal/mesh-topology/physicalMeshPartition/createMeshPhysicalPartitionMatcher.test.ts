@@ -30,7 +30,7 @@ test("rejects changed connectivity and newly collapsed faces independently", ():
 
   const collapsed: IAutoMovieMesh = panel();
   // The corners keep different explicit sources while vertex two moves onto zero.
-  collapsed.positions.splice(6, 3, 0, 0, 0);
+  for (const at of [6, 7, 8]) collapsed.positions[at] = 0;
   assert.equal(matches(collapsed), false);
   const reopens: (candidate: IAutoMovieMesh) => boolean =
     createMeshPhysicalPartitionMatcher(collapsed);
@@ -39,7 +39,7 @@ test("rejects changed connectivity and newly collapsed faces independently", ():
 
 test("rejects separated source aliases and malformed candidate indices", (): void => {
   const source: IAutoMovieMesh = panel();
-  source.positions.push(0, 0, 0);
+  source.positions = [...source.positions, 0, 0, 0];
   source.physicalVertices!.vertices.push(0);
   const matches: (candidate: IAutoMovieMesh) => boolean =
     createMeshPhysicalPartitionMatcher(source);

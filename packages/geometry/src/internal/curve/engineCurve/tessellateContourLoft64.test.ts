@@ -28,8 +28,8 @@ describe("tessellateContourLoft64", () => {
     const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(prism);
     assert.deepEqual(out.unresolved, []);
     assert.equal(out.primitiveRanges!.length, 1);
-    const p: number[] = out.mesh.positions;
-    const ids: number[] = out.mesh.indices!;
+    const p: number[] = Array.from(out.mesh.positions);
+    const ids: number[] = Array.from(out.mesh.indices!);
     assert.equal(ids.length % 3, 0);
     assert.ok(ids.every((i: number): boolean => i >= 0 && i < p.length / 3));
     let area: number = 0;

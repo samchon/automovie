@@ -15,16 +15,9 @@ export function emitSweepMesh(
   shading: "flat" | "smooth",
   caps: readonly ISweepMeshCap[],
 ): IAutoMovieMesh {
-  const walls: IAutoMovieMesh = shading === "flat"
+  const target: IAutoMovieMesh & IAutoMovieMeshTarget = shading === "flat"
     ? flatWalls(rings)
     : smoothWalls(rings);
-  if (caps.length === 0) return walls;
-  const target: IAutoMovieMeshTarget = {
-    positions: walls.positions,
-    normals: walls.normals!,
-    uvs: walls.uvs!,
-    indices: walls.indices!,
-  };
   for (const { outward, ring, triangles } of caps) {
     const base: number = target.positions.length / 3;
     ring.points.forEach((p: IAutoMovieVector3, k: number): void => {
@@ -43,5 +36,5 @@ export function emitSweepMesh(
         base + triangles[k + (outward === 1 ? 2 : 1)]!,
       );
   }
-  return { ...target, skin: null };
+  return target;
 }

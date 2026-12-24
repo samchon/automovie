@@ -11,7 +11,9 @@ export namespace AutoMovieGeometryCanonicalJson {
    * also become null. Numbers follow JSON spelling, including null for
    * nonfinite values.
    *
-   * Accepted containers are arrays and plain records with data properties.
+   * Accepted containers are arrays and plain records with data properties, and
+   * the typed arrays of a mesh's streams, `Float32Array`, `Uint16Array` and
+   * `Uint32Array`. A typed array has the text of a plain one of equal numbers.
    * Unsupported roots, bigint, cycles, accessor slots and lone surrogates
    * throw AutoMovieGeometryCanonicalJsonError. Repeated references outside the
    * active ancestry are encoded wherever they occur.

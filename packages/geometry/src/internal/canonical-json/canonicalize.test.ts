@@ -16,6 +16,11 @@ describe("canonicalize", (): void => {
         s: "x",
         o: { k: [0.5] },
       }), '{"n":null,"o":{"k":[0.5]},"s":"x","t":true}', "scalars and nesting encode as JSON");
+    assert.deepEqual(
+      canonicalize([Float32Array.of(0.5, -0, NaN), Uint16Array.of(7), Uint32Array.of()]),
+      "[[0.5,0,null],[7],[]]",
+      "a mesh stream has the text of a plain array of equal numbers",
+    );
     function refusal(value: unknown): string | null {
       try {
         canonicalize(value);

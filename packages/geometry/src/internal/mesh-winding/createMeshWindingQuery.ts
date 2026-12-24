@@ -13,12 +13,12 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
 ): (point: readonly number[]) => IAutoMovieMeshWinding {
-  const indices: number[] = triangleIndicesOf(mesh, "Mesh winding queries");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Mesh winding queries");
   if (indices.length === 0)
     throw new Error("Mesh winding queries need at least one triangle.");
 
   // Each kept triangle stores its corners, normal and plane slack in one row.
-  const p: number[] = mesh.positions;
+  const p: ArrayLike<number> = mesh.positions;
   const rounding: number = meshSurfaceRounding(p);
   const maxEntries: number = (indices.length / 3) * STRIDE;
   const buffer: Float64Array = new Float64Array(maxEntries);

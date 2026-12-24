@@ -68,10 +68,13 @@ export function tessellateContourPath64(
       );
     pairIds.add(pair.id);
   }
+  const positions: number[] = [],
+    indices: number[] = [],
+    normals: number[] = [];
   const mesh: IAutoMovieMesh = {
-    positions: [],
-    indices: [],
-    normals: [],
+    positions,
+    indices,
+    normals,
     uvs: null,
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
@@ -79,7 +82,7 @@ export function tessellateContourPath64(
   const offsets: Map<string, number> = new Map(),
     construction: IAutoMovieTessellateContourPath64.IConstructionPolygon[] = [];
   for (const polygon of input.polygons) {
-    offsets.set(polygon.id, mesh.positions.length / 3);
+    offsets.set(polygon.id, positions.length / 3);
     const points: [number, number, number][] = polygon.pointsMm.map(
       (point: Readonly<AutoMovieVector3Tuple>): [number, number, number] => [
         point[0] * 0.001,
@@ -88,9 +91,9 @@ export function tessellateContourPath64(
       ],
     );
     for (const point of points) {
-      const id: number = mesh.positions.length / 3;
-      mesh.positions.push(...point);
-      mesh.normals!.push(0, 0, 0);
+      const id: number = positions.length / 3;
+      positions.push(...point);
+      normals.push(0, 0, 0);
       mesh.physicalVertices!.sources.push({
         domain: input.topologyDomain,
         id,
@@ -110,7 +113,7 @@ export function tessellateContourPath64(
       qo: number = offsets.get(pair.qId)!;
     const report: IAutoMovieTessellateContourPath64.IPairResult = {
       id: pair.id,
-      firstTriangle: mesh.indices!.length / 3,
+      firstTriangle: indices.length / 3,
       triangles: 0,
       omittedTriangles: 0,
       areaMm2: 0,
@@ -126,9 +129,9 @@ export function tessellateContourPath64(
           : [qo + ((j + 1) % q.pointsMm.length), po + i, qo + j];
       if (step === "P") i = (i + 1) % p.pointsMm.length;
       else j = (j + 1) % q.pointsMm.length;
-      const a: number[] = mesh.positions.slice(3 * ids[0], 3 * ids[0] + 3),
-        b: number[] = mesh.positions.slice(3 * ids[1], 3 * ids[1] + 3),
-        c: number[] = mesh.positions.slice(3 * ids[2], 3 * ids[2] + 3);
+      const a: number[] = positions.slice(3 * ids[0], 3 * ids[0] + 3),
+        b: number[] = positions.slice(3 * ids[1], 3 * ids[1] + 3),
+        c: number[] = positions.slice(3 * ids[2], 3 * ids[2] + 3);
       const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
         v: number[] = c.map((x: number, k: number): number => x - a[k]!);
       const products: number[] = [
@@ -163,11 +166,11 @@ export function tessellateContourPath64(
       if (pairAreaMm2 === Infinity)
         throw new Error(`Contour pair "${pair.id}" area must remain finite`);
       report.areaMm2 = pairAreaMm2;
-      mesh.indices!.push(...ids);
+      indices.push(...ids);
       report.triangles++;
       for (const id of ids)
         for (let k: number = 0; k < 3; k++)
-          mesh.normals![3 * id + k] += normal[k]!;
+          normals[3 * id + k] += normal[k]!;
       const face: string = [...ids]
         .sort((a: number, b: number): number => a - b)
         .join(":");
@@ -195,20 +198,20 @@ export function tessellateContourPath64(
       );
     reports.push(report);
   }
-  for (let i: number = 0; i < mesh.normals!.length; i += 3) {
+  for (let i: number = 0; i < normals.length; i += 3) {
     const length: number = Math.hypot(
-      mesh.normals![i]!,
-      mesh.normals![i + 1]!,
-      mesh.normals![i + 2]!,
+      normals[i]!,
+      normals[i + 1]!,
+      normals[i + 2]!,
     );
     // The upper bound detects overflow of this code's own normal sum, not an
     // invalid input.
     if (length > 0 && length !== Infinity)
-      for (let k: number = 0; k < 3; k++) mesh.normals![i + k] /= length;
+      for (let k: number = 0; k < 3; k++) normals[i + k] /= length;
     else {
-      mesh.normals![i] = 0;
-      mesh.normals![i + 1] = 0;
-      mesh.normals![i + 2] = 0;
+      normals[i] = 0;
+      normals[i + 1] = 0;
+      normals[i + 2] = 0;
       diagnostics.push(`Unresolved generated normal at vertex ${i / 3}`);
     }
   }

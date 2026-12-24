@@ -295,11 +295,10 @@ export function assertContourLoftBoundaryCore(): {
     const triangles: O.Triangle[] = [];
     for (let i: number = 0; i < prism.mesh.indices!.length; i += 3)
       triangles.push(
-        prism.mesh
-          .indices!.slice(i, i + 3)
+        Array.from(prism.mesh.indices!.slice(i, i + 3))
           .map(
             (id: number): O.V =>
-              prism.mesh.positions.slice(id * 3, id * 3 + 3) as O.V,
+              Array.from(prism.mesh.positions.slice(id * 3, id * 3 + 3)) as O.V,
           ) as O.Triangle,
       );
     assert.ok(nclose(

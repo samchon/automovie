@@ -33,10 +33,9 @@ export function createMeshPhysicalPartitionMatcher(
       throw new Error(
         "A mesh physical partition needs positions in whole xyz triples.",
       );
-    const indices: number[] = triangleIndicesOf(
-      input,
-      "mesh physical partition",
-    ).slice();
+    const indices: number[] = Array.from(
+      triangleIndicesOf(input, "mesh physical partition"),
+    );
     const resolved: IAutoMovieResolvedPhysicalVertices =
       resolveMeshPhysicalVertices(input);
     const degenerate: number[] =

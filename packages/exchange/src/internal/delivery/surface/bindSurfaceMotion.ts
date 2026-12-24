@@ -73,15 +73,15 @@ export function bindSurfaceMotion(
   }
 }
 
-function subtract(a: readonly number[], b: readonly number[]): number[] {
-  return a.map((value: number, i: number): number => value - b[i]!);
+function subtract(a: ArrayLike<number>, b: ArrayLike<number>): number[] {
+  return Array.from(a, (value: number, i: number): number => value - b[i]!);
 }
 
 function equal(
-  a: readonly number[] | null,
-  b: readonly number[] | null,
+  a: ArrayLike<number> | null,
+  b: ArrayLike<number> | null,
 ): boolean {
-  return a === null || b === null
-    ? a === b
-    : a.every((value: number, i: number): boolean => value === b[i]);
+  if (a === null || b === null) return a === b;
+  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
+  return true;
 }

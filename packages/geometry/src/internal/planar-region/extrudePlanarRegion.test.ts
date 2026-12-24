@@ -47,7 +47,7 @@ describe("extrudePlanarRegion", () => {
     const completed = extrudePlanarRegion({ outer: [p(0, 0), p(3, 0), p(3, 1), p(0, 1)], depth: 0.2 });
     assert.ok(completed.success);
     const prism = completed.value;
-    const uvs: number[] = prism.uvs!;
+    const uvs: number[] = Array.from(prism.uvs!);
     assert.equal(uvs.length, (prism.positions.length / 3) * 2);
     // The perimeter is 3 + 1 + 3 + 1 m; the side ring opens at vertex 8 and closes at vertex 23.
     assert.ok(Math.abs(Math.max(...uvs.filter((_: number, i: number): boolean => i % 2 === 0)) - 8) <= 1e-9);
