@@ -33,6 +33,10 @@ import { stagedFacts } from "./stagedFacts";
  *
  * An undeclared touch takes the same way with the bodies that it joins.
  *
+ * @todo Only the moment of a touch sounds. A body that slides or rolls on another one is
+ *   silent, and no finding says so. It waits for a reader of the speed along the surface
+ *   during a relation, and for rigs that state `scraping` of their materials.
+ *
  * @returns The sample with the film second at which it sounds. Null for an
  *   undeclared touch that is silent: one without a speed, one of a body that comes
  *   into being with it, and one whose speed is unknown, which a warning names.

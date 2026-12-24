@@ -17,6 +17,9 @@ import { exportError } from "../admission/exportError";
  * A joint that the template lacks is left out, and one with an unusable rest keeps the
  * template's. Rest TRS has ten doubles. Each angle a frame gives has a sign and a neutral
  * value, whatever angles the rig's frame type names.
+ *
+ * @todo Waits for `IAutoMovieBone` to hold joints of any name with a rest frame by axes.
+ *   Until then only a rig with the names of human bones can state an edited joint.
  */
 export function inspectShapeRig(
   skeleton: IAutoMovieSkeleton | null,

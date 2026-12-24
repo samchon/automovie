@@ -13,6 +13,12 @@ import type { IStillMeasure } from "./IStillMeasure";
  * between the readings. What is still open at an eighth of the shortest span
  * counts as moving.
  *
+ * @todo What the bound of a piece adds to that of its middle is an estimate and no
+ *   bound: a short leap between two readings can be missed. The bounds of a staged
+ *   motion state `acceleration`, `spin` and `leap` now. The measures have to give them,
+ *   and a piece is still when the speed at its middle, half its length times the
+ *   acceleration and the leap together stay within the limit.
+ *
  * @param shortest Seconds of the shortest span that is given.
  */
 export function stillSpans(

@@ -17,6 +17,9 @@ const NOTHING: ILink = {
  * A second link of one name is left out. A link that names no link of the recording stands
  * in its world, as every other root does, and keeps its recorded way. A ring is opened
  * at its last link.
+ *
+ * @todo A mirrored link, whose scale is negative, is read as if it were not mirrored, which
+ *   the finding tells. It waits for a sweep of the recording that carries a reflection.
  */
 export function settleClipLinks(links: readonly ILink[], tell: ClipFindingReport): readonly ILink[] {
   if (links.length === 0) {

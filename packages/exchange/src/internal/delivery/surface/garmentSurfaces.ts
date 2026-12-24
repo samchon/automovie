@@ -12,6 +12,9 @@ import type { AutoMovieExport } from "../../../export";
  * A layer that states no recorded seconds is read at its first and its last one, and its
  * samples report the motion between them as lost.
  *
+ * @todo Waits for a film to give a staged scene to delivery. Then the loose parts of any
+ *   body are surfaces too, each below the node of its `link`, and this becomes one case.
+ *
  * @param times Seconds that stand in for the recorded ones of every layer.
  */
 export function garmentSurfaces(
