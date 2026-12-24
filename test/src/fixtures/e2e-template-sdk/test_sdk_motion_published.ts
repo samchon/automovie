@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieAffordance, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStaging, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 import { AutoMovieMotionAnimal, AutoMovieMotionLegs, AutoMovieMotionPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
@@ -26,13 +26,13 @@ export function test_sdk_motion_published(): void {
   const animals: readonly sdkPublished.IModel[] = models.filter(({ family }) => family === "animals");
   const acts: readonly (readonly [string, IActs])[] = [
     ...Object.entries(AutoMovieMotionAnimal.ACTS).map(([name, what]) => [name, ({ trunk, size }: IStood): IPlay => ({
-      seconds: AutoMovieMotionAnimal.lasts(what),
+      ends: sdkFrames.moment("acts/end"),
       statements: [AutoMovieMotionAnimal.does({ id: "acts", from: START, body: BODY, trunk, ground: sdkFrames.on("floor", "top"), size, what })],
     })] as const),
     ...Object.entries(AutoMovieMotionAnimal.GAITS).map(([name, row]) => [name, ({ trunk, size }: IStood): IPlay => {
       const gait = { ...AutoMovieMotionAnimal.gait(row, size), passes: 2 };
       return {
-        seconds: AutoMovieMotionLegs.lasts(gait),
+        ends: sdkFrames.moment("goes/end"),
         statements: [AutoMovieMotionLegs.go({ ...gait, id: "goes", from: START, body: BODY, trunk })],
       };
     }] as const),
@@ -62,9 +62,9 @@ interface IStood {
   readonly size: number;
 }
 
-/** What happens, and for how long. */
+/** What happens, and when it is over. */
 interface IPlay {
-  readonly seconds: number;
+  readonly ends: IAutoMovieInstantReference;
   readonly statements: readonly IAutoMovieStagingStatement[];
 
   /** Whether it stays where it stands. */
@@ -81,7 +81,7 @@ function opens({ affordances }: IStood): IPlay {
       : [{ of: joint.id, value: joint.travel === 0 ? -(joint.reverse ?? 0) : joint.travel }]);
   const [first, ...others] = values;
   return {
-    seconds: 1, fixed: true,
+    ends: sdkFrames.moment("start", 1), fixed: true,
     statements: first === undefined ? [] : [AutoMovieMotionPosture.play({
       id: "opens", from: START, body: BODY, pace: { type: "eased" }, keys: [{ when: 1, values: [first, ...others] }],
     })],
@@ -99,12 +99,12 @@ function plays(label: string, model: IAutoMovieModelDeclaration, acts: IActs): s
       things: [{ model, at: { x: 0, y: 0, z: 0 } }],
     });
     const { position: { y: size }, rotation: { x, y, z, w } } = stands.bodies.find(({ id }) => id === BODY)!.start!.place;
-    const { seconds, statements, fixed = false } = acts({
+    const { ends, statements, fixed = false } = acts({
       affordances: affordances.value, size,
       trunk: { type: "offset", from: sdkFrames.on(BODY), by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -x, y: -y, z: -z, w } } },
     });
     sdkPlay(label, compiler, {
-      ...stands, end: sdkFrames.moment("start", seconds),
+      ...stands, end: ends,
       bodies: stands.bodies.map((body) => (body.id === BODY && fixed ? { ...body, fixed } : body)),
       statements: [...stands.statements, ...statements],
     });

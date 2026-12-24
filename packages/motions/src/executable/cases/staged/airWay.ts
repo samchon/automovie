@@ -3,6 +3,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
@@ -72,7 +73,7 @@ export namespace airWay {
 
   /** Seconds up and down again. */
   export function times({ apex, up = 0 }: Pick<IFlight, "apex" | "up">): readonly [rises: number, falls: number] {
-    return [Math.sqrt((2 * apex) / GRAVITY), Math.sqrt((2 * (apex - up)) / GRAVITY)];
+    return [Math.sqrt((2 * apex) / STAGE_GRAVITY), Math.sqrt((2 * (apex - up)) / STAGE_GRAVITY)];
   }
 
   /** Seconds from the begin to a quiet stand. */
@@ -146,7 +147,6 @@ export namespace airWay {
 }
 
 const MASS = { type: "mass", bodies: ["a"] } as const;
-const GRAVITY: number = 9.81;
 
 /** Seconds of standing, of the dip, of the push and from the landing to a stand. */
 const STILL: number = 0.3;

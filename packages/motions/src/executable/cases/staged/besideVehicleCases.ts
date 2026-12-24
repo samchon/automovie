@@ -12,6 +12,7 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -87,7 +88,7 @@ function glided(): IStagedCase {
   const hips = (z: number) => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, y: 0, z }, facing: 0, spread: { distance: 0.08, angle: 20 } });
   // Nothing has weight here, so what pulls down everywhere is taken from the body again.
   const weightless: IAutoMovieStagingInfluence = {
-    type: "influence", id: "no weight", location: here(), when: during(STAGE_START, null), law: { type: "field", on: { bodies: ["a"] }, in: { type: "world" }, even: { x: 0, y: 9.81, z: 0 } },
+    type: "influence", id: "no weight", location: here(), when: during(STAGE_START, null), law: { type: "field", on: { bodies: ["a"] }, in: { type: "world" }, even: { x: 0, y: STAGE_GRAVITY, z: 0 } },
   };
   return companyCase("beside-spacecraft-glide", {
     seconds: 1.8 + coast + 1.8, persons: [{ id: "a", at: { x: 0, y: 0.5, z: 0 }, moves: true }], boxes: [rail("first", 0.35), rail("second", 0.35 + apart)],

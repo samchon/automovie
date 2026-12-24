@@ -131,7 +131,7 @@ export namespace AutoMovieMotionAnimal {
    */
   export function gait(gait: IGaitName | IGait, size: number): Pick<AutoMovieMotionLegs.IGo, "feet" | "period" | "duty" | "lift"> & { readonly stride: { readonly x: number; readonly z: number }; readonly sinks: number } {
     const { feet, stride: { x = 0, z = 0 }, period, swings, duty, lift, sinks = 0 }: IAnimalGait = typeof gait === "string" ? ANIMAL_GAITS[gait] : gait;
-    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : period * Math.sqrt(size / GRAVITY), duty, lift: lift * size, sinks: sinks * size };
+    return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : { type: "pendulum", as: "time", length: size, share: period }, duty, lift: lift * size, sinks: sinks * size };
   }
 
   /** The row of every named act, to go through them all or to begin a row of one's own from. */
@@ -159,8 +159,6 @@ function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingVa
   });
   return [first!, ...others];
 }
-
-const GRAVITY: number = 9.81;
 
 /** On what bears it, wherever it comes to lie. */
 const LYING: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

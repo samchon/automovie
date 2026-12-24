@@ -7,6 +7,7 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -43,7 +44,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
       const ground: number = box ? BOX : 0;
       // Over the place of the push. The leap onto the box has a quarter of a metre to come down.
       const apex: number = box ? BOX + 0.25 : 0.35;
-      const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / 9.81)) as [number, number];
+      const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / STAGE_GRAVITY)) as [number, number];
       const free: "left" | "right" = otherOf(foot);
       const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "top"), { x }) : worldAt({ ...MARK, x }));
       const hips = (y: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: { type: "world" }, place: { x: 0, y, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });

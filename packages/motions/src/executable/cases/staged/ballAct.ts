@@ -11,6 +11,7 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -56,7 +57,7 @@ export namespace ballAct {
 
   /** A ball in the air from the first second on, whose middle is at a place of the world with a speed after so many seconds. */
   export function coming(kind: IKind, { x, y, z }: IAutoMovieVector3, speed: IAutoMovieVector3, seconds: number): IPlacedModel {
-    const falls: number = 9.81 * seconds;
+    const falls: number = STAGE_GRAVITY * seconds;
     return flying(kind, { x: x - speed.x * seconds, y: y - speed.y * seconds - (falls * seconds) / 2, z: z - speed.z * seconds }, { ...speed, y: speed.y + falls });
   }
 

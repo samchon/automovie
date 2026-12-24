@@ -4,6 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -32,7 +33,7 @@ export namespace hopping {
 
   /** Seconds in the air, up to this height and down again. */
   export function airtime(apex: number): number {
-    return 2 * Math.sqrt((2 * apex) / 9.81);
+    return 2 * Math.sqrt((2 * apex) / STAGE_GRAVITY);
   }
 }
 

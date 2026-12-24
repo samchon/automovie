@@ -1,4 +1,4 @@
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { act } from "../../../internal/statement/act";
@@ -40,8 +40,8 @@ export namespace AutoMovieMotionLegs {
     /** How far it comes on in a pass, to the left and ahead: lengths of its rig, or metres where they are plain numbers. */
     readonly stride: Pick<sized.IShift, "x" | "z">;
 
-    /** Seconds of a pass. */
-    readonly period: number;
+    /** Seconds of a pass, stated outright or by what they depend on, such as the time in which a leg of a length swings under the weight. */
+    readonly period: IAutoMovieStagingNumber;
 
     /** Share of a pass for which a foot stands. */
     readonly duty: number;
@@ -63,6 +63,8 @@ export namespace AutoMovieMotionLegs {
     return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, lift, sinks = 0 }) => {
       const far: number = passed({ feet, passes });
       const start: IAutoMovieInstantReference = at("begin");
+      /** So many passes after the begin. */
+      const passesOn = (share: number): IAutoMovieInstantReference => ({ type: "between", from: start, to: at("end"), share: share / far });
       const point = (share: number, down: sized.ILength, when: IAutoMovieInstantReference): IAutoMovieStagingCoursePoints.IPoint =>
         ({ place: NOWHERE, shift: { x: sized.times(x, share), y: sized.times(down, -1), z: sized.times(z, share) }, at: when });
       const stands = Object.entries(feet).map(([foot, phase]) => ({ foot, phase, leaves: Math.min(phase, duty / 2) }));
@@ -74,12 +76,12 @@ export namespace AutoMovieMotionLegs {
         }],
       }));
       return {
-        moments: [after("end", at("begin"), far * period)],
+        moments: [after("end", at("way/steps/end"), 0)],
         way: [
           {
             type: "path" as const, id: "goes", during: during(start, at("end")), pace: { type: "keyed" as const }, tolerance: { distance: 0.02, angle: 4 },
             course: {
-              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), point(0.25, sinks, at("begin", period / 4)), point(far, sinks, at("end"))],
+              type: "points" as const, frame: trunk, in: held(trunk, start), points: [point(0, 0, start), point(0.25, sinks, passesOn(0.25)), point(far, sinks, at("end"))],
               attitude: { type: "keyed" as const, keys: [{ at: start, rotation: LEVEL }] },
             },
           },
@@ -87,7 +89,7 @@ export namespace AutoMovieMotionLegs {
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: { type: "world" }, by: { position: NOWHERE, rotation: LEVEL }, shift: { x, z } },
             beside: stands.filter(({ leaves }) => leaves > 0).map(({ foot, leaves }) => ({
-              a: foothold({ body, foot, stood: start }), b: onPart(body, foot), hold: STANDS, from: start, to: at("begin", leaves * period),
+              a: foothold({ body, foot, stood: start }), b: onPart(body, foot), hold: STANDS, from: start, to: passesOn(leaves),
             })),
           }),
         ],
@@ -98,11 +100,6 @@ export namespace AutoMovieMotionLegs {
   /** Passes until the last foot has done its last one. */
   export function passed({ feet, passes }: IOrder): number {
     return passes + Math.max(...Object.values(feet));
-  }
-
-  /** Seconds of the whole way. */
-  export function lasts({ period, ...order }: IOrder & Pick<IGo, "period">): number {
-    return passed(order) * period;
   }
 
   /** The place of a foot as the body stood, or one so far to the left, up and ahead of it, with the axes that the body then had. */

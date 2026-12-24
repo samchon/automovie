@@ -8,7 +8,8 @@ import type { placeBeast } from "./placeBeast";
 /**
  * Animals alone, or with things, do something. Nobody who plays the case is in it.
  *
- * How long it takes may follow from the size of the animals, so the acts say it.
+ * How long it takes may follow from the size of the animals, so the acts say it. Where they state
+ * no seconds, the case ends with the last moment that they name.
  */
 export function beastCase<Name extends string>(name: string, { beasts, things = () => [], boxes = [], does }: beastCase.IScene<Name>): IStagedCase {
   return {
@@ -32,6 +33,6 @@ export namespace beastCase {
     readonly boxes?: readonly IAutoMovieStagingBody[];
 
     /** Its seconds, the acts and the promises. */
-    readonly does: (animals: Readonly<Record<Name, placeBeast.IBeast>>) => { readonly seconds: number; readonly statements: readonly IAutoMovieStagingStatement[] };
+    readonly does: (animals: Readonly<Record<Name, placeBeast.IBeast>>) => { readonly seconds?: number; readonly statements: readonly IAutoMovieStagingStatement[] };
   }
 }

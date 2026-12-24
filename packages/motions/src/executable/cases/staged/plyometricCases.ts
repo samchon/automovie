@@ -5,6 +5,7 @@ import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -98,7 +99,7 @@ function broadJump(): IStagedCase {
 /** Straight up. The thighs come level under the body and open again before the landing. */
 function tuckJump(name: string, { flight, dips, knee }: { readonly flight: number; readonly dips: number; readonly knee: readonly [number, number] }): IStagedCase {
   // The feet come up by the height of the jump and by what the legs fold.
-  const tucked: number = (9.81 * flight ** 2) / 8 + 0.31;
+  const tucked: number = (STAGE_GRAVITY * flight ** 2) / 8 + 0.31;
   return setCase(`plyometric-${name}`, {
     positions: TWICE.flatMap((n): readonly setCase.IPosition[] => [
       ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },

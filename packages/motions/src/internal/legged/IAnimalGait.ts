@@ -6,7 +6,7 @@ export interface IAnimalGait {
   /** The way of a pass to the left and ahead. */
   readonly stride: { readonly x?: number; readonly z?: number };
 
-  /** Seconds of a pass, or that many times the root of the size over gravity. */
+  /** Seconds of a pass, or that many times the root of the size over the weight of the staging. */
   readonly period: number;
 
   /** Whether `period` counts so, as a leg swings: a foal then steps faster than its mare. */

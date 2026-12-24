@@ -6,6 +6,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -152,7 +153,7 @@ function jumpRope(): IStagedCase {
   const turns: handAt.IPlace = { from: "world", out: limbs.metre(0.386), up: limbs.metre(0.99), ahead: limbs.metre(0.05), fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
   const pose: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: onSides({ fingers: FINGERS.gripped, at: turns }) };
   const flight: number = 0.25;
-  const apex: number = (9.81 * flight ** 2) / 8;
+  const apex: number = (STAGE_GRAVITY * flight ** 2) / 8;
   const rest = (part: string, n: number): IContact => footing(part, {}, { from: n === 1 ? "begin" : `landed${n - 1}`, to: part.endsWith("Heel") ? `low${n}` : `takeoff${n}`, sets: null });
   return setCase("machine-jump-rope", {
     positions: [
@@ -207,7 +208,7 @@ const THRICE: readonly number[] = [1, 2, 3];
 
 /** Seconds in the air of one skip, and metres that they lift the body. */
 const HOP: number = 0.19;
-const APEX: number = (9.81 * HOP ** 2) / 8;
+const APEX: number = (STAGE_GRAVITY * HOP ** 2) / 8;
 
 /** Metres of an arm of the crank, from the ground to the seat of the rower, and ahead to where the person sits on it at the begin. */
 const CRANK: number = 0.165;

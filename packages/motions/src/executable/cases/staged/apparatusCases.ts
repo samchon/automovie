@@ -7,6 +7,7 @@ import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -52,13 +53,11 @@ export function apparatusCases(): readonly IStagedCase[] {
   return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
 }
 
-const GRAVITY: number = 9.81;
-
 /** Two jumps on a small trampoline, the second one higher. The bed follows the soles down and back up. */
 function trampoline(): IStagedCase {
   const [height, half, edge] = [0.4, 0.6, 0.04] as const;
   const [low, high] = [0.35, 0.6] as const;
-  const flies = (apex: number): number => 2 * Math.sqrt((2 * apex) / GRAVITY);
+  const flies = (apex: number): number => 2 * Math.sqrt((2 * apex) / STAGE_GRAVITY);
   const feet = (y: number): readonly IAutoMovieMotionPlacing[] => SIDES.map((side) => footRaised(side, { y }));
   /** Both soles with the bed so far down, and the hips lower by what the knees give. */
   const sunk = (bed: number, knees: number, sets: string) => ({ root: setCase.hipsAt({ y: -bed - knees, z: -0.6 * knees }), named: [setCase.chestAt({ z: 0.04 }), ...feet(-bed)], sets });

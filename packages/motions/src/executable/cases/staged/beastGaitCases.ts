@@ -1,5 +1,7 @@
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
-import { AutoMovieMotionLegs } from "../../../templates/locomotion/walking/AutoMovieMotionLegs";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { leggedWay } from "./leggedWay";
@@ -15,7 +17,8 @@ function goes(name: AutoMovieMotionAnimal.IGaitName, kind: placeBeast.Kind, pass
     beasts: () => ({ goer: placeBeast(kind) }),
     does: ({ goer: { animal, size } }) => {
       const gait = { ...AutoMovieMotionAnimal.gait(name, size), passes };
-      return { seconds: AutoMovieMotionLegs.lasts(gait) + 0.3, statements: leggedWay({ animal, ...gait }) };
+      // The size and the weight say how long it goes, so the case ends a little after the act.
+      return { statements: [...leggedWay({ animal, ...gait }), { ...after("rests", at(`${animal.body.id} goes/end`), 0.3), location: here() }] };
     },
   });
 }

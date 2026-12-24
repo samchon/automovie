@@ -25,7 +25,7 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
         ...tables.map(tableAt.placed), ...things(unnamed),
       ];
       return {
-        seconds, bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
+        ...(seconds === undefined ? {} : { seconds }), bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
         ...(misses === undefined ? {} : { misses }),
         statements: [...persons.filter(({ moves = false }) => !moves).map(({ id }) => standsStill(id, here())), ...does()],
       };

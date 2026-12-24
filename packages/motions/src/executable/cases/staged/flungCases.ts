@@ -4,6 +4,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieStagingBody } from "@automov
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -28,16 +29,13 @@ function make(declaration: () => IAutoMovieModelDeclaration, y: number): movedCa
   return () => placeModel({ declaration: declaration(), at: { x: 0, y, z: 0 } });
 }
 
-/** Metres per second squared by which what flies falls. */
-const G: number = 9.81;
-
 /** Marks of a throw ahead, with the speeds of its first moment and turns about the level axis across it. */
 function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: number; readonly up: number; readonly seconds: number; readonly spins?: number; readonly from?: { readonly at?: number; readonly y?: number; readonly z?: number } }): readonly thingMoves.IMark[] {
   // A mark for each quarter turn at least, so that no turn between two of them is ambiguous.
   const count: number = Math.max(2, Math.ceil(Math.abs(spins) * 5));
   return Array.from({ length: count + 1 }, (_, index) => {
     const share: number = index / count, second: number = seconds * share;
-    return { at: (from.at ?? 0) + second, y: (from.y ?? 0) + up * second - (G * second ** 2) / 2, z: (from.z ?? 0) + ahead * second, pitch: 360 * spins * share, velocity: { x: 0, y: up - G * second, z: ahead } };
+    return { at: (from.at ?? 0) + second, y: (from.y ?? 0) + up * second - (STAGE_GRAVITY * second ** 2) / 2, z: (from.z ?? 0) + ahead * second, pitch: 360 * spins * share, velocity: { x: 0, y: up - STAGE_GRAVITY * second, z: ahead } };
   });
 }
 
@@ -70,7 +68,7 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   "ball-rolls-out": { make: make(ball, 0), marks: Array.from({ length: 13 }, (_, index) => { const share: number = 1 - (1 - index / 12) ** 2; return { at: index / 3, z: 2.4 * share, pitch: -((2.4 * share) / BALL) * (180 / Math.PI) }; }) },
   "puck-slides": { make: make(puck, 0), marks: [{ at: 0 }, { at: 1, z: 9.4, yaw: 80 }, { at: 2, z: 17, yaw: 150 }, { at: 3, z: 22.4, yaw: 200 }] },
   "vase-topples": { make: make(vase, 0.8), marks: [{ at: 0, pitch: 0 }, { at: 0.4, z: 0.02, pitch: -20 }, { at: 0.65, y: -0.02, z: 0.1, pitch: -70 }, { at: 0.95, y: -0.55, z: 0.3, pitch: -140 }, { at: 1.02, y: -0.72, z: 0.35, pitch: -160 }] },
-  "discus-flies": { make: make(discus, 1.7), marks: Array.from({ length: 41 }, (_, index) => { const second: number = index / 20; return { at: second, y: 9 * second - (G * second ** 2) / 2, z: 18 * second, yaw: 80 * index, pitch: 12 }; }) },
+  "discus-flies": { make: make(discus, 1.7), marks: Array.from({ length: 41 }, (_, index) => { const second: number = index / 20; return { at: second, y: 9 * second - (STAGE_GRAVITY * second ** 2) / 2, z: 18 * second, yaw: 80 * index, pitch: 12 }; }) },
   // Something light sinks to and fro and tips with each turn.
   "coin-sinks-in-water": { make: make(coin, 1), marks: Array.from({ length: 17 }, (_, index) => ({ at: index / 4, x: 0.05 * Math.sin((Math.PI * index) / 4), y: -0.06 * index, roll: 25 * Math.cos((Math.PI * index) / 4) })) },
 };
@@ -80,7 +78,7 @@ const BALL: number = 0.12;
 
 /** A block falls, and at the ground four ready pieces take its place and go on their own ways. */
 function breaks(): IStagedCase {
-  const half: number = 0.15, drop: number = 1.2, falls: number = Math.sqrt((2 * drop) / G);
+  const half: number = 0.15, drop: number = 1.2, falls: number = Math.sqrt((2 * drop) / STAGE_GRAVITY);
   const block: IAutoMovieStagingBody = placeBox({ id: "block", half: { x: half, y: half, z: half }, mass: 8, at: { x: 0, y: half + drop, z: 0 } });
   const pieces = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], index) => {
     const { start: _, ...body } = placeBox({ id: `piece${index}`, half: { x: half / 2, y: half, z: half / 2 }, mass: 2, at: { x: 0, y: 0, z: 0 } });

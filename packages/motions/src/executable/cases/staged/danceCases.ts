@@ -6,6 +6,7 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -235,7 +236,7 @@ function chorus(): IStagedCase {
 function celebration(pivot: AutoMovieBodySide): IStagedCase {
   const [seconds, air] = [60 / 124, 0.5] as const;
   const [out, other]: readonly [number, AutoMovieBodySide] = pivot === "left" ? [1, "right"] : [-1, "left"];
-  const apex: number = (9.81 * (air * seconds) ** 2) / 8;
+  const apex: number = (STAGE_GRAVITY * (air * seconds) ** 2) / 8;
   const hips = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ x: 0, y, z: 0 }), facing: 0, spread: { distance: 0.04, angle: 8 } });
   /** Over the ball of the foot that turns, so many degrees toward its side. */
   const round = (degrees: number): IAutoMovieMotionPlacing => ({ ...hips(0.032), place: limbs.legs({ x: 0.097 * out, y: 0.032, z: 0.108 }), facing: degrees > 180 ? out * (degrees - 360) : out * degrees, spread: { distance: 0.05, angle: 12 } });

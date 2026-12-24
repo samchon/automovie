@@ -7,6 +7,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 
@@ -21,7 +22,7 @@ export function floorStationCases(): readonly IStagedCase[] {
 function burpee(): IStagedCase {
   const crouch: IPose = { hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.194 }), arms: LOOSE, hands: FREE };
   const flight: number = 0.4;
-  const apex: number = (9.81 * flight ** 2) / 8;
+  const apex: number = (STAGE_GRAVITY * flight ** 2) / 8;
   const kicks = (z: number, y: number): IPose => ({ hips: limbs.legs({ y: -0.43, z: 0 }), chest: limbs.legs({ z: 0.301 }), arms: LOOSE, hands: FREE, feet: SIDES.map((side) => footRaised(side, limbs.legs({ y, z }))) });
   const chest: IPose = { hips: limbs.legs({ y: -0.86, z: 0.108 }), chest: limbs.legs({ z: 0.43 }), arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(limbs.leg(0.151))] };
   return setCase("floor-burpee", {
