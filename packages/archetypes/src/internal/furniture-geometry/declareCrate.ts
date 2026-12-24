@@ -14,8 +14,6 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 type Dimension = AutoMovieArchetypeLoad.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-const COLOR = "#8a8f96";
-
 /**
  * An open crate: a floor between two sides and two ends, each end with a grip
  * hole under its lip, and what it holds, which is weighed and not drawn.
@@ -23,7 +21,7 @@ const COLOR = "#8a8f96";
  * @param held Whether the crate holds anything.
  */
 export function declareCrate(
-  { wall, hole }: AutoMovieArchetypeLoad.ICrateBuild,
+  { wall, hole, color }: AutoMovieArchetypeLoad.ICrateBuild,
   held: boolean,
 ): {
   parts: Node<IAutoMovieModelElement>[];
@@ -50,23 +48,23 @@ export function declareCrate(
   ] as const;
   return {
     parts: [
-      boxPart("crate", inner, wall, across, COLOR),
+      boxPart("crate", inner, wall, across, color),
       ...sides.map(([side]) =>
-        boxPart<Dimension>(`side-${side}`, inner, height, wall, COLOR),
+        boxPart<Dimension>(`side-${side}`, inner, height, wall, color),
       ),
       ...ends.map(([side]) =>
         extrudedPart<Dimension>(
           `end-${side}`,
           rectangleOutline<Dimension>(depth, height),
           wall,
-          COLOR,
+          color,
           [opening],
         ),
       ),
       ...(held
         ? [
             {
-              ...boxPart<Dimension>("contents", inner, filled, across, COLOR),
+              ...boxPart<Dimension>("contents", inner, filled, across, color),
               mass: { dimension: "load" as const },
               opacity: 0,
             },

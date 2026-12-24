@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A crate is open above, with a floor, four walls and a hole through each end where two hands take it. What it holds is weighed on its floor. A sack is weighed full and yields where its author states a squeeze. In `furniture-geometry/createLoadArchetype.ts` the sack is a rounded block; a cloth shell that the compiler settles round its filling replaces it.
+A crate is open above, with a floor, four walls and a hole through each end where two hands take it. What it holds is weighed on its floor. A sack is weighed full and yields where its author states a squeeze. In `furniture-geometry/createSackLoad.ts` the sack is a rounded block; a cloth shell that the compiler settles round its filling replaces it.
 
 - satisfied: false
 

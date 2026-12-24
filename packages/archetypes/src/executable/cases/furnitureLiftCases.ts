@@ -243,6 +243,13 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         "z",
       ),
       {
+        name: "a grip has the side board as far as the corner",
+        read: { type: "size", site: "frontLeftLift", of: "length" },
+        // Twice the 0.17 m from the foot end to the grip's middle.
+        equals: 0.34,
+        within: 1e-9,
+      },
+      {
         name: "the raised bed keeps its mattress top at the stated height",
         read: {
           type: "distance",
@@ -253,6 +260,33 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "height" } },
       },
     ],
+  },
+  "bed-platform-nearer-the-floor-than-a-hand": {
+    create: () =>
+      AutoMovieArchetypeBed.create(
+        {
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 266, column: 7 },
+          kind: "single",
+          ...FURNITURE_INPUTS.bed.single,
+          footHeight: 0.04,
+        },
+        1,
+      ),
+    refused: "The back of a hand goes under the lifted edge.",
+  },
+  "bed-platform-that-nobody-lifts": {
+    create: () =>
+      AutoMovieArchetypeBed.create(
+        {
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 279, column: 7 },
+          kind: "single",
+          ...FURNITURE_INPUTS.bed.single,
+          footHeight: 0.04,
+          build: { handRoom: 0.02 },
+        },
+        1,
+      ),
+    promises: [RESTING_PROMISE, standsOnFloor("foot-")],
   },
   "bed-bunk-lifts": {
     create: () =>

@@ -10,5 +10,5 @@ export const MOLDED_CRATE_BUILD: AutoMovieArchetypeMoldedCrate.IBuild = {
   wall: 0.06,
   ribs: 6,
   sideRibs: 4,
-  hold: { height: 0.04, sill: 0.015, fromEnd: 0.065 },
+  hold: { height: 0.04, sill: 0.015, fromEnd: 0.065, breadth: 0.1 },
 };

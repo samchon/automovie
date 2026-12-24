@@ -52,12 +52,7 @@ export function createPlatformBedArchetype(
     location: params.location,
     id: params.id ?? "bed",
     name: `${params.kind} bed`,
-    draw: drawBed(
-      params.kind,
-      params,
-      seed,
-      build.sideBoardDrop + build.leastBase,
-    ),
+    draw: drawBed(params.kind, params, seed, build),
     parts: [
       {
         id: "mattress",

@@ -18,9 +18,6 @@ const SIDES = [
   { sign: 1, edge: "max" },
 ] as const;
 
-/** Half the breadth a hand takes of a side rim, metres: an authored hand. */
-const HALF_HAND: number = 0.05;
-
 /**
  * An open crate with a solid floor, ribbed walls and a rail round its rim.
  * Without hand holds its floor is its only site. With them each side wall opens
@@ -53,6 +50,7 @@ export function createMoldedCrateArchetype(
   const mass = { dimension: "mass" } as const;
   const build = { ...MOLDED_CRATE_BUILD, ...params.build };
   const { hold } = build;
+  const breadth = hold.breadth ?? 2 * hold.fromEnd;
   const held = params.handHolds === true;
   const floor = { operator: "*", left: build.floor, right: height } as const;
   const rail = { operator: "*", left: build.rail, right: height } as const;
@@ -105,7 +103,7 @@ export function createMoldedCrateArchetype(
             {
               // Half the side rim, less the wall at its end and half the post.
               terms: { depth: 0.5 - 1.5 * build.wall },
-              minimum: hold.fromEnd + HALF_HAND,
+              minimum: hold.fromEnd + breadth / 2,
               reason: "Two hands fit side by side under a side rim.",
             },
           ]
@@ -244,6 +242,7 @@ export function createMoldedCrateArchetype(
             x: { operator: "*", left: 0.5, right: wall },
             z: hold.fromEnd,
             aperture: wall,
+            length: breadth,
           })
         : []),
     ],

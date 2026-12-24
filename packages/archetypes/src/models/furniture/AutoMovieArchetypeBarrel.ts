@@ -96,6 +96,9 @@ export namespace AutoMovieArchetypeBarrel {
     /** Thickness of the wall and heads, metres; that of `WALLS` when absent. */
     wall?: number;
 
+    /** Colour of the barrel, as `#rrggbb`; its kind's when absent. */
+    color?: string;
+
     /** What the barrel holds; empty when absent. */
     contents?: IContents;
   } & (

@@ -222,7 +222,8 @@ export namespace AutoMovieArchetypeBed {
    * top on a hospital bed and from the mattress support on a crib. `gap`
    * separates bunk mattress supports and `clearance` gives the lower mattress
    * support height. `footHeight` stands a platform bed on feet, its side boards
-   * this far above the floor and at least 0.05; absent, it stands flat.
+   * this far above the floor and at least its build's `handRoom`; absent, it
+   * stands flat.
    */
   export type Dimension =
     | "width"
@@ -313,6 +314,9 @@ export namespace AutoMovieArchetypeBed {
 
     /** The least height of a raised base. */
     leastBase: number;
+
+    /** The least a raised bed leaves under its side boards for a lifting hand. */
+    handRoom: number;
 
     /** The base's density against the wood's. */
     baseDensity: number;

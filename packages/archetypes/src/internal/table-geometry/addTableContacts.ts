@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
@@ -54,6 +55,8 @@ export function addTableContacts(
             x: inset,
             z: sum(quantity<Dimension>("legInset"), offset),
             aperture,
+            // The edge is free from the leg on.
+            length: scaled(2, offset),
           })
         : []),
       ...(kind === "altar"
