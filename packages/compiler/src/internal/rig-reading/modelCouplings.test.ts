@@ -10,14 +10,17 @@ import { modelTree } from "./modelTree";
 
 const place = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
-function read(coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInterlock, held?: "key" | "bolt"): {
+function read(
+  coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInterlock, held?: "key" | "bolt", statedRig: IModelSource["statedRig"] = null,
+): {
   couplings: ReturnType<typeof modelCouplings>; coordinates: readonly (readonly [string, object | null])[]; report: readonly IRigFinding[];
 } {
   const slide = (bone: string, own: object): IAutoMovieArticulatedRig.IBone => ({
     bone, parent: "case", rest: place,
     joint: { type: "prismatic", axis: { x: 1, y: 0, z: 0 }, limit: { type: "range", min: 0, max: 1 }, ...own },
   });
-  const source: Pick<IModelSource, "affordances" | "entity" | "joints"> = {
+  const source: Pick<IModelSource, "affordances" | "entity" | "joints" | "statedRig"> = {
+    statedRig,
     affordances: [],
     joints: ["key", "bolt"].map((id) => ({ id, kind: "slider", parent: null, rest: place, parts: [], axes: [
       { channel: "travel", direction: { x: 1, y: 0, z: 0 }, unit: "m", range: [0, id === held ? 0 : 1] },
@@ -74,6 +77,10 @@ describe("The couplings of a model", (): void => {
     }
     // Without a coupling it is no coordinate.
     assert.deepEqual(read(undefined, undefined, "key").coordinates.map(([id]) => id), ["bolt"]);
+    // A coupling that the declaration states for its rig counts as well.
+    const rows = [{ leader: 0, follower: 0 }, { leader: 1, follower: 1 }];
+    const stated: IModelSource["statedRig"] = { couplings: [{ type: "table", id: "tie", leader: { of: "key" }, follower: { of: "bolt" }, rows }] };
+    assert.deepEqual(read(undefined, undefined, "key", stated).coordinates.map(([id]) => id), ["key", "bolt"]);
   });
 
   test("a coupling with a joint that has no single coordinate is left out by name", (): void => {
