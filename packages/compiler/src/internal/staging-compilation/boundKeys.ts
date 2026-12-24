@@ -6,7 +6,10 @@ import type {
   IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsKeyPassing,
+  type AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPasses } from "./IPasses";
@@ -21,7 +24,9 @@ import { unitOf } from "./unitOf";
  * Bound the time between keys that are to follow each other as fast as the limits allow.
  *
  * The way of a coordinate from key to key is a straight one, so its least time is known
- * before any moment has a second. Of all coordinates between two keys the slowest one counts.
+ * before any moment has a second. It goes through a key without a stated rate and rests only
+ * where it turns back and at its ends, by the same rates with which its way is laid later.
+ * Of all coordinates between two keys the slowest one counts.
  * One whose part of a shared value the solve decides, and one without a greatest
  * acceleration, gives no bound. Neither does one whose least time cannot be found, and that is told.
  */
@@ -38,18 +43,28 @@ export function boundKeys(
     const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
     for (const key of listKeys(resolved))
       rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);
-    for (const row of rows.values())
-      for (const [index, key] of row.slice(1).entries()) {
-        const before = row[index]!;
-        const { use } = key;
-        for (const [part, coordinate] of use.coordinates.entries()) {
-          const share: number | undefined = use.coordinates.length === 1
-            ? 1
-            : use.shares?.[part];
-          if (share === undefined) continue;
-          const way: number = share * (key.value - before.value);
-          const { id, rig } = staging.bodies[use.body]!;
-          const pace = sharePace(statement.pace, use, coordinate);
+    for (const row of rows.values()) {
+      const { use } = row[0]!;
+      const { id, rig } = staging.bodies[use.body]!;
+      for (const [part, coordinate] of use.coordinates.entries()) {
+        const share: number | undefined = use.coordinates.length === 1
+          ? 1
+          : use.shares?.[part];
+        if (share === undefined) continue;
+        const pace = sharePace(statement.pace, use, coordinate);
+        const ways: readonly number[] = row.slice(1).map(
+          (key, index) => share * (key.value - row[index]!.value),
+        );
+        const rates: readonly number[] = AutoMovieKinematicsKeyPassing.rates({
+          ways,
+          seconds: null,
+          stated: row.map(({ rate }) => (rate === null ? null : share * rate)),
+          ...limitsOf(id, rig, coordinate, pace),
+          tolerance: staging.staging.tolerance.time,
+        });
+        for (const [index, key] of row.slice(1).entries()) {
+          const before = row[index]!;
+          const way: number = ways[index]!;
           const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = tracksOf(
             id,
             rig,
@@ -62,11 +77,11 @@ export function boundKeys(
               along.some((
               { acceleration },
             ) => acceleration !== null);
-          const [start, end] = [before, key].map(({ rate }) => (way === 0
-            ? 0
-            : (share * (rate ?? 0)) / way)) as [number, number];
+          if (way === 0 || !isBounded) continue;
+          const start: number = rates[index]! / way;
+          const end: number = rates[index + 1]! / way;
           // A key that leads back is told where the way is laid.
-          if (way === 0 || !isBounded || end < 0) continue;
+          if (end < 0) continue;
           const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> = passes.timeWay(
             `${unitOf(staging, number)}/${key.moment}/${coordinate}`,
             {
@@ -107,9 +122,37 @@ export function boundKeys(
           });
         }
       }
+    }
     bounds.push(...slowest.values());
   }
   return bounds;
+}
+
+/** The lesser of what a pace allows a coordinate and what its rig does. */
+function limitsOf(
+  body: string,
+  rig: IAutoMovieResolvedRig,
+  coordinate: number,
+  pace: ReturnType<typeof sharePace>,
+): Pick<AutoMovieKinematicsKeyPassing.IProps, "speed" | "acceleration" | "braking" | "jerk"> {
+  const own = coordinateLimits(body, rig, coordinate);
+  const stated = pace.type === "fastest" ? pace : null;
+  const least = (
+    value: number | undefined,
+    limit: IAutoMovieStagingOpponentLimit | null,
+  ): number | null => {
+    const all: readonly number[] = [
+      ...(value === undefined ? [] : [value]),
+      ...(limit === null ? [] : [limit.limit.value]),
+    ];
+    return all.length === 0 ? null : Math.min(...all);
+  };
+  return {
+    speed: least(stated?.speed, own.speed),
+    acceleration: least(stated?.acceleration, own.acceleration),
+    braking: least(stated?.braking ?? stated?.acceleration, own.acceleration),
+    jerk: stated?.jerk ?? null,
+  };
 }
 
 /** A coordinate that goes straight over its way, once without a limit and once for each limit. */
