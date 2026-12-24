@@ -45,6 +45,7 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
     width: MODEL_PLACE.metres,
     height: MODEL_PLACE.metres,
     radius: MODEL_PLACE.metres,
+    rollingRadius: MODEL_PLACE.metres,
     outline: { list: modelAxesField("m") },
     travel: TRAVEL,
     reverse: TRAVEL,
