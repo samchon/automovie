@@ -180,7 +180,9 @@ describe("One pass over a body", (): void => {
       const { frames, mass } = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } }));
       const height: number = rig.links.reduce((sum, link, index) => {
         const own = rig.rig.links.find((one) => one.id === link.id)?.mass;
-        return sum + (own?.mass ?? 0) * ((frames[7 * index + 1] ?? 0) + (own?.centre.y ?? 0));
+        const arm: Float64Array = new Float64Array(3);
+        AutoMovieGeometryRotationVectorOperations.turnVector(frames, 7 * index + 3, own?.centre.x ?? 0, own?.centre.y ?? 0, own?.centre.z ?? 0, arm, 0);
+        return sum + (own?.mass ?? 0) * ((frames[7 * index + 1] ?? 0) + (arm[1] ?? 0));
       }, 0);
       assert.ok(Math.abs((mass?.centre.y ?? 0) - height / (rig.mass ?? 1)) < 1e-9);
     }

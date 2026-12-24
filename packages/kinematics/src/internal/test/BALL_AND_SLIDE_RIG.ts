@@ -12,7 +12,7 @@ export const BALL_AND_SLIDE_RIG: IAutoMovieRig = {
     },
     {
       id: "arm", solids: [],
-      mass: { mass: 3, centre: { x: 0, y: 0.2, z: 0.05 }, moments: { x: 0.05, y: 0.01, z: 0.06 }, products: { x: 0, y: 0.004, z: 0 } },
+      mass: { mass: 3, centre: { x: 0, y: 0.2, z: 0.05 }, moments: { x: 0.05, y: 0.02, z: 0.06 }, products: { x: 0, y: 0.004, z: 0 } },
     },
     {
       id: "shade", solids: [],

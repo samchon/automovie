@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameLoose,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
 
+import { placeFrames } from "../internal/frame-reading/placeFrames";
 import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** Place any frame that a staging can name, from the links of its bodies. */
@@ -111,9 +111,6 @@ export namespace AutoMovieKinematicsFrameReading {
    * steps for each frame, and one search for each frame on a surface.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
-    // @todo Compute each kind of frame with its velocity from the links that it
-    // names. One definition keeps the solve and the judge from reading different
-    // places.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsFrameReading.place", props);
+    return placeFrames(props);
   }
 }
