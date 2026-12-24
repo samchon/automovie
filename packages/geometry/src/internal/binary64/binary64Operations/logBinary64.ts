@@ -59,7 +59,7 @@ export function logBinary64(x: number): number {
   const f: number = withHighWord(x, high | (above ^ 0x3ff00000)) - 1;
   if ((0x000fffff & (2 + high)) < 3) {
     if (f === 0) return power * LN2 + power * LN2_TAIL;
-    const rest: number = f * f * (0.5 - 0.33333333333333333 * f);
+    const rest: number = f * f * (0.5 - 0.3333333333333333 * f);
     return power === 0 ? f - rest : power * LN2 - (rest - power * LN2_TAIL - f);
   }
   const s: number = f / (2 + f);
