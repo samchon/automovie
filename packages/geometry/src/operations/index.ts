@@ -115,6 +115,7 @@ export * from "./AutoMovieGeometrySurfaceGapOperations";
 export * from "./AutoMovieGeometrySurfaceGroundOperations";
 export * from "./AutoMovieGeometrySurfacePlacementOperations";
 export * from "./AutoMovieGeometrySwivelArcsOperations";
+export * from "./AutoMovieGeometryTetrahedronDivisionOperations";
 export * from "./AutoMovieGeometryTextureAdmissionOperations";
 export * from "./AutoMovieGeometryTriangleGeometryOperations";
 export * from "./AutoMovieGeometryTwoBoneReachOperations";
