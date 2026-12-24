@@ -1,0 +1,82 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedEvent,
+} from "@automovie/interface";
+
+import type { ReportFinding } from "./ReportFinding";
+import { namedBodies } from "./namedBodies";
+import { orderEvents } from "./orderEvents";
+import { spanOf } from "./spanOf";
+
+/**
+ * Write what happens at single moments, in order of time: the impacts that were found,
+ * and everything that follows from the schedule.
+ *
+ * A statement that lasts begins and ends. One that lasts to the end of the staging has no
+ * end, because nothing ends there but the motion. A statement that changes a body, and
+ * a body that comes or goes meanwhile, give a change. Where a relation begins or ends is
+ * not known here.
+ *
+ * @param numbers Number of each statement among the written relations, -1 for others.
+ */
+export function writeEvents(
+  staging: IAutoMovieResolvedStaging,
+  schedule: IAutoMovieResolvedSchedule,
+  impacts: readonly IAutoMovieStagedEvent[],
+  numbers: Int32Array,
+  report: ReportFinding,
+): readonly IAutoMovieStagedEvent[] {
+  const [start, end] = [schedule.seconds[0]!, schedule.seconds[1]!];
+  const nothing = { normal: null, point: null, impulse: null, speed: null };
+  const events: IAutoMovieStagedEvent[] = [];
+  const relations: Map<string, number> = new Map();
+  const changed: Set<number> = new Set();
+  for (const [number, one] of staging.statements.entries()) {
+    const { address, statement: { type }, from, to, cuts } = one;
+    const relation: number = numbers[number]!;
+    if (relation >= 0) relations.set(JSON.stringify(address), relation);
+    const add = (second: number, kind: IAutoMovieStagedEvent["kind"], bodies: Int32Array): void => {
+      events.push({ second, statement: address, kind, bodies, relation, ...nothing });
+    };
+    const single: boolean = from === to;
+    const second: number = schedule.seconds[from]!;
+    if (type === "instant") {
+      if (second >= start && second <= end) add(second, "instant", new Int32Array(0));
+      continue;
+    }
+    const changes: boolean = type === "replace" || type === "lock" || type === "cut" || type === "shape";
+    if (single) {
+      if (changes === false || (second >= start && second <= end) === false) continue;
+      changed.add(from);
+      add(second, "change", namedBodies(one));
+      continue;
+    }
+    const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, cuts);
+    if (!span) continue;
+    const bodies: Int32Array = namedBodies(one);
+    add(span.start, changes ? "change" : "begin", bodies);
+    if (span.end < end || (to !== 1 && schedule.seconds[to]! === end)) add(span.end, changes ? "change" : "end", bodies);
+  }
+  for (const [number, body] of staging.bodies.entries()) {
+    const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to);
+    if (!span) continue;
+    for (const [moment, second] of [[body.from, span.start], [body.to, span.end]] as const)
+      if (second > start && second < end && !changed.has(moment))
+        events.push({
+          second, statement: staging.moments[moment]!.statement ?? { path: [], passes: [] }, kind: "change",
+          bodies: Int32Array.of(number), relation: -1, ...nothing,
+        });
+  }
+  for (const [index, impact] of impacts.entries())
+    if (impact.kind === "impact" && impact.second >= start && impact.second <= end)
+      events.push({ ...impact, relation: relations.get(JSON.stringify(impact.statement)) ?? -1 });
+    else
+      report({
+        kind: "conflict", segments: ["events", index], value: impact.second, expected: `An impact from ${start} to ${end} s`,
+        reason: `An event of the kind ${impact.kind} at ${impact.second} s is given, and only impacts of this motion are taken.`,
+        fix: "Give impacts alone. All other events follow from the schedule.",
+      });
+  return events.sort(orderEvents);
+}

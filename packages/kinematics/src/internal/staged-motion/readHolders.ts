@@ -11,7 +11,7 @@ import { frameBodies } from "../solve-order/frameBodies";
 import { relationShares } from "../solve-order/relationShares";
 import { wholeLeaders } from "../solve-order/wholeLeaders";
 import type { IPhaseHolders } from "./IPhaseHolders";
-import { existenceOf } from "./existenceOf";
+import { spanOf } from "./spanOf";
 
 /**
  * Tell for each body and each phase in which it exists in whose frame its root is
@@ -29,7 +29,7 @@ export function readHolders(
     holdPhase(staging, relationShares(staging, schedule, phase)),
   );
   return staging.bodies.flatMap((one, body) => {
-    const existence: IAutoMovieMotionInterval | null = existenceOf(one, schedule);
+    const existence: IAutoMovieMotionInterval | null = spanOf(schedule, one.from, one.to);
     if (!existence) return [];
     return schedule.phases.flatMap(({ interval }, phase) => {
       if (interval.start < existence.start || interval.end > existence.end) return [];

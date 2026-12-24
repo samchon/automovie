@@ -19,7 +19,8 @@ import { acceptStaged } from "./acceptStaged";
  * A staging that was read and its schedule, written by hand from bodies and the relations
  * between them, so that a test of what follows from them needs no other service.
  *
- * Statement `i` is relation `i`, and behind the relations stand the instants. The
+ * Statement `i` is relation `i`, and behind the relations stand the instants and the
+ * changes. The
  * phases are cut wherever a relation or a body begins or ends.
  */
 export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated {
@@ -27,7 +28,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
   const moments: IAutoMovieResolvedMoment[] = [];
   const seconds: number[] = [];
   const add = (statement: IAutoMovieStagingAddress | null, side: IAutoMovieResolvedMoment["side"], second: number): number => {
-    moments.push({ statement, side, second: Number.isNaN(second) ? null : second, between: null, shift: 0 });
+    moments.push({ statement, side, second: second <= props.end ? second : null, between: null, shift: 0 });
     return seconds.push(second) - 1;
   };
   const start: number = props.start ?? 0;
@@ -54,6 +55,14 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
     const at: number = add(address, "at", second);
     return { ...plain(address), from: at, to: at, frames: [], statement: { type: "instant", id, location } };
   });
+  const changes: readonly IAutoMovieResolvedStatement[] = (props.changes ?? []).map(({ id, second, bodies }) => {
+    const address: IAutoMovieStagingAddress = { path: [id], passes: [] };
+    const at: number = add(address, "at", second);
+    return {
+      ...plain(address), bodies: Int32Array.from(bodies), from: at, to: at, frames: [],
+      statement: { type: "replace", id, location, at: { type: "instant", id }, ends: [], begins: [] },
+    };
+  });
   const bodies: IAutoMovieResolvedStaging["bodies"] = props.bodies.map((one) => ({
     id: one.id ?? one.rig.id, rig: acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: one.rig })), fixed: one.fixed ?? false,
     start: null, from: one.from === undefined ? 0 : add(null, "begin", one.from), to: one.to === undefined ? 1 : add(null, "end", one.to),
@@ -75,7 +84,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
         type: "staging", id: "related", location, bodies: [], statements: [],
         tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
       },
-      bodies, moments, durations: [], statements: [...relations, ...instants], choices: [], cycles: [],
+      bodies, moments, durations: [], statements: [...relations, ...instants, ...changes], choices: [], cycles: [],
     },
     schedule: { seconds: Float64Array.from(seconds), phases, missed: [] },
   };
@@ -91,6 +100,9 @@ export namespace relateBodies {
 
     /** The second of each named instant, not a number for one that never comes. */
     readonly instants?: Readonly<Record<string, number>>;
+
+    /** Moments at which bodies change, each with the numbers of these bodies. */
+    readonly changes?: readonly { readonly id: string; readonly second: number; readonly bodies: readonly number[] }[];
 
     /** Second at which the staging begins. Absent, 0. */
     readonly start?: number;

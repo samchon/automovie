@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
@@ -9,6 +8,8 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { writeStagedMotion } from "../internal/staged-motion/writeStagedMotion";
 
 /** Put everything that was found into the form that is played. */
 export namespace AutoMovieKinematicsMotionWriting {
@@ -72,9 +73,6 @@ export namespace AutoMovieKinematicsMotionWriting {
    * cost grows with the size of the curves.
    */
   export function write(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
-    // @todo Number the curves, order the bodies by who holds whom in each
-    // interval and write relations, events and instants. It is the only form
-    // that a player, a store and a judge read.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionWriting.write", props);
+    return writeStagedMotion(props);
   }
 }
