@@ -4,55 +4,30 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IGuardSceneShadowRetirementAttempt } from "../../internal/environment-lighting/IGuardSceneShadowRetirementAttempt";
 import { applyShadowParticipation } from "../../internal/environment-lighting/applyShadowParticipation";
-import { guardShadowRetirement } from "../../internal/environment-lighting/guardShadowRetirement";
 import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
 import { invalidateShadowPrograms } from "../../internal/environment-lighting/invalidateShadowPrograms";
 import { readSceneShadowTextureTargets } from "../../internal/environment-lighting/readSceneShadowTextureTargets";
-import { readShadowCubeDepth } from "../../internal/environment-lighting/readShadowCubeDepth";
 import { resetSceneShadowTargets } from "../../internal/environment-lighting/resetSceneShadowTargets";
-import { retireShadowCubeDepth } from "../../internal/environment-lighting/retireShadowCubeDepth";
-import type { IAutoMovieRenderFramebufferRenderer } from "../viewer/IAutoMovieRenderFramebufferRenderer";
-import type { IAutoMovieRenderShadowRetirementHost } from "./IAutoMovieRenderShadowRetirementHost";
 import type { IAutoMovieRenderShadowTextureHost } from "./IAutoMovieRenderShadowTextureHost";
 
 /** Public operations for Auto Movie Scene Shadow. */
 export namespace AutoMovieRenderSceneShadow {
-  /** Guard retirement and later reads while shadow resources are uncertain. */
-  export function guardRetirement(
-    scene: THREE.Scene | undefined,
-    renderer: IAutoMovieRenderShadowRetirementHost,
-    attempt?: IGuardSceneShadowRetirementAttempt,
-  ): void {
-    guardShadowRetirement(scene, renderer, attempt);
-  }
-
   /**
-   * Retire every scene light's retained shadow attachment after a filter
-   * change.
+   * Release every shadow map the lights of a scene hold and have the next draw
+   * make them again, after the filter of the shadows changed or before the
+   * renderer goes.
    *
-   * PCF comparison depth and VSM ordinary depth/distribution attachments are
-   * different GPU products. Three's previous filter is renderer-global while
-   * targets belong to individual lights, so a light hidden during a switch can
-   * retain the wrong product. Include hidden lights, clear public target slots,
-   * and mark their next shadow draw dirty. Disposal attempts every unique
-   * target and depth texture even if an independent resource listener fails.
-   * Retained targets belong exclusively to this renderer context and the
-   * scene's complete light population. External depth borrowers must be
-   * detached before retirement; an observable caller destination borrowing
-   * these resources is rejected before mutation. Native cube depth is queried
-   * before disposal and its still-live handle is released once without changing
-   * SDK bookkeeping. A cube depth with version zero is known uninitialized in
-   * Three r186 and is disposed without binding or allocating it. Positive
-   * version is not evidence of GPU residency; all other queried cubes must be
-   * actual retained draws in this context, not manually assigned CPU-only maps
-   * dirtied with needsUpdate.
+   * PCF and VSM keep different textures, and three replaces only those of the
+   * lights it draws at the change. A hidden light, or one of another scene,
+   * would keep the wrong ones, so hidden lights are included. Every resource is
+   * released once, and each is tried though another fails.
+   *
+   * @throws When the renderer draws into one of them, before anything changes.
    */
   export function resetTargets(
     scene: THREE.Scene,
-    renderer: IAutoMovieRenderFramebufferRenderer &
-      IAutoMovieRenderShadowRetirementHost,
+    renderer: Pick<THREE.WebGLRenderer, "getRenderTarget">,
   ): void {
     resetSceneShadowTargets(scene, renderer);
   }
@@ -153,53 +128,5 @@ export namespace AutoMovieRenderSceneShadow {
    */
   export function invalidatePrograms(scene: THREE.Scene): void {
     invalidateShadowPrograms(scene);
-  }
-
-  /**
-   * Read a native cube shadow target's owned depth handle through its
-   * framebuffer. The target is a retained shadow draw resource, not an
-   * unallocated authored target. The SDK exposes shadow maps as generic
-   * RenderTarget values; observe their WebGL identity before binding rather
-   * than asserting a cube subtype's unrelated texture-array type. Native
-   * queries avoid private properties. Restore the caller's target, face and mip
-   * even when binding or the query fails. A depth version of zero proves that
-   * this r186 native product has never been initialized, so refuse before
-   * binding can allocate it. A positive version is not upload evidence: the
-   * retained-draw, exact-context precondition remains the caller's
-   * responsibility, including after CPU needsUpdate assignments.
-   */
-  export function readCubeDepth(
-    renderer: IAutoMovieRenderFramebufferRenderer,
-    target: THREE.RenderTarget,
-  ): WebGLTexture | null {
-    return readShadowCubeDepth(renderer, target);
-  }
-
-  /**
-   * Release a still-live owned cube depth handle after native target disposal.
-   * Three r186 allocates cube depth outside its source-upload cache, so public
-   * Texture.dispose can clear SDK bookkeeping while leaving this allocation.
-   * Check the native lifetime first: an SDK that already released it needs no
-   * supplemental delete. Public resetState reconciles native bindings, then the
-   * caller's separate target, face and mip are restored independently.
-   */
-  export function retireCubeDepth(
-    renderer: IAutoMovieRenderFramebufferRenderer,
-    handle: WebGLTexture,
-  ): void {
-    retireShadowCubeDepth(renderer, handle);
-  }
-
-  /**
-   * One shadow retirement that `guardRetirement` runs, with the references it
-   * retains if the retirement fails.
-   */
-  export interface IShadowRetirementAttempt {
-    /** The shadow targets and depth textures being retired. */
-    resources: readonly (THREE.RenderTarget | THREE.Texture)[];
-    /** The native depth textures acquired for the retirement. */
-    nativeDepth: readonly WebGLTexture[];
-    /** Retire the resources; a throw leaves the renderer's record in place. */
-    run: () => void;
   }
 }

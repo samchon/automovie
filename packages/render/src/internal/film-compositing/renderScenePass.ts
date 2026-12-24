@@ -4,7 +4,6 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
 import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
-import { guardShadowRetirement } from "../environment-lighting/guardShadowRetirement";
 import { invalidateShadowPrograms } from "../environment-lighting/invalidateShadowPrograms";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShadowTargets";
@@ -36,7 +35,6 @@ export function renderScenePass(
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
   passes?: readonly IAutoMovieRenderPass[],
 ): void {
-  guardShadowRetirement(scene, renderer);
   guardRenderModeRetirement(scene);
   const priorShadows: IRenderScenePassImplementationPriorShadows = {
     enabled: renderer.shadowMap.enabled,

@@ -3,9 +3,9 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderFramebufferContext } from "./IAutoMovieRenderFramebufferContext";
 
 /**
- * The part of a `THREE.WebGLRenderer` a framebuffer save, a native attachment
- * query and its release read and write: the destination, viewport and scissor,
- * the WebGL context and the renderer's cached GL state.
+ * The part of a `THREE.WebGLRenderer` a framebuffer save reads and writes: the
+ * destination, viewport and scissor, the WebGL context and the renderer's
+ * cached GL state.
  */
 export type IAutoMovieRenderFramebufferRenderer = Pick<
   THREE.WebGLRenderer,

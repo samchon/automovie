@@ -56,15 +56,11 @@ describe("readSceneShadowTextureTargets", (): void => {
     assert.deepEqual(roles(readSceneShadowTextureTargets("film", host(true, THREE.PCFShadowMap), lights)), ["key:map:retained", "key:map:planned"]);
   });
 
-  test("plans no target for a point light under VSM, which draws none, and refuses an unfinished retirement", (): void => {
+  test("plans no target for a point light under VSM, which draws none", (): void => {
     const lamp: THREE.PointLight = new THREE.PointLight();
     lamp.castShadow = true;
     const lights: Map<string, THREE.Light> = new Map<string, THREE.Light>([["lamp", lamp], ["key", caster(256)]]);
     assert.deepEqual(roles(readSceneShadowTextureTargets("film", host(true, THREE.VSMShadowMap), lights)), ["key:map:planned", "key:blur:planned"]);
-    const retiring: IAutoMovieRenderShadowTextureHost = host(true, THREE.PCFShadowMap);
-    const earlier: Error = new Error("still retiring");
-    retiring.autoMovieShadowRetirement = { scene: undefined, resources: [], nativeDepth: [], error: earlier };
-    assert.throws((): unknown => readSceneShadowTextureTargets("film", retiring, new Map()), (error: unknown): boolean => error === earlier);
   });
 
   test("clamps a planned point cube to the host's texture limit", (): void => {

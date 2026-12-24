@@ -248,16 +248,8 @@ function rendererState(events: string[], pack: IDrawPixelPackContext) {
   const framebuffer: IAutoMovieRenderFramebufferContext = {
     SCISSOR_BOX: 0x0c10,
     SCISSOR_TEST: 0x0c11,
-    FRAMEBUFFER: 0x8d40,
-    DEPTH_ATTACHMENT: 0x8d00,
-    FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE: 0x8cd0,
-    FRAMEBUFFER_ATTACHMENT_OBJECT_NAME: 0x8cd1,
-    TEXTURE: 0x1702,
     getParameter: (): number[] => [0, 0, 8, 8],
     isEnabled: (): boolean => scissorTest,
-    getFramebufferAttachmentParameter: (): null => null,
-    isTexture: (): boolean => false,
-    deleteTexture: (): void => undefined,
   };
   const context = { ...framebuffer, ...pack } as IAutoMovieRenderFramebufferContext &
     IDrawPixelPackContext;

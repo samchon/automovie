@@ -9,7 +9,6 @@ import type { ILightKind } from "../light-kinds/ILightKind";
 import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
 import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
-import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 import { SHADOW_TYPES } from "./SHADOW_TYPES";
@@ -34,7 +33,6 @@ export function readSceneShadowTextureTargets(
   lights: ReadonlyMap<string, THREE.Light>,
   effectiveShadows?: IAutoMovieSceneShadows | null,
 ): IAutoMovieRenderTextureTarget[] {
-  guardShadowRetirement(undefined, renderer);
   const records: IShadowTextureTargetRecord[] = [...lights].flatMap(
     ([id, light]: [string, THREE.Light]): IShadowTextureTargetRecord[] => {
       const source: ReturnType<typeof readShadowLightSource> =

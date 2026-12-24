@@ -15,7 +15,6 @@ import {
 } from "../../index";
 import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { readShadowLightSource } from "../environment-lighting/readShadowLightSource";
-import { observeThrownValue as caughtFailure } from "../test/engine/observeThrownValue";
 import { createScenePassRendererDouble } from "../test/render/createScenePassRendererDouble";
 import { renderScenePass } from "./renderScenePass";
 
@@ -326,8 +325,7 @@ describe("shadow targets", (): void => {
    * 3. A source pass changing filter retires both previous and newly produced
    *    attachments, leaving the restored renderer dirty for its next direct
    *    draw.
-   * 4. Failed retirement keeps its original outcome without another disposal
-   *    attempt; later scene passes, including another scene, request no draw.
+   * 4. A failed release is reported once, by the call that tried it.
    *
    */
   test("retires every retained per-light shadow target, hidden lights included, on a filter change", (): void => {
@@ -406,33 +404,8 @@ describe("shadow targets", (): void => {
     assert.deepEqual([readShadowSlots(directional.shadow).map, readShadowSlots(spot.shadow).map],
       [null, null],
     );
-    const repeated: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderSceneShadow.resetTargets(scene, renderer),
-    );
-    const refused: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderScenePass.render(
-        renderer,
-        scene,
-        new THREE.Camera(),
-        undefined,
-        "beauty",
-      ),
-    );
-    assert.ok(repeated.threw &&
-        refused.threw &&
-        repeated.error === caught &&
-        refused.error === caught,
-    );
-    const budget: ReturnType<typeof caughtFailure> = caughtFailure(
-      (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
-        AutoMovieRenderSceneShadow.readTextureTargets(
-          "failed",
-          renderer,
-          new Map(),
-        ),
-    );
-    assert.ok(budget.threw && budget.error === caught,
-    );
+    // The slots are empty, so another call has nothing left to release.
+    AutoMovieRenderSceneShadow.resetTargets(scene, renderer);
     assert.deepEqual(draws,
       0,
     );
@@ -503,17 +476,6 @@ describe("shadow targets", (): void => {
         readShadowSlots(directional.shadow).map,
       ],
       [true, null],
-    );
-    const postRepeat: ReturnType<typeof caughtFailure> = caughtFailure((): void =>
-      AutoMovieRenderScenePass.render(
-        postRenderer,
-        empty,
-        new THREE.Camera(),
-        undefined,
-        "beauty",
-      ),
-    );
-    assert.ok(postRepeat.threw && postRepeat.error === first,
     );
     assert.deepEqual([draws, postAttempts],
       [2, 1],

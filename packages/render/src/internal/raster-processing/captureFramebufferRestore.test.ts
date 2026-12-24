@@ -37,18 +37,10 @@ test("captures and restores the framebuffer state a draw borrows", (): void => {
   const context: IAutoMovieRenderFramebufferContext = {
     SCISSOR_BOX: 0x0c10,
     SCISSOR_TEST: 0x0c11,
-    FRAMEBUFFER: 0x8d40,
-    DEPTH_ATTACHMENT: 0x8d00,
-    FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE: 0x8cd0,
-    FRAMEBUFFER_ATTACHMENT_OBJECT_NAME: 0x8cd1,
-    TEXTURE: 0x1702,
     getParameter: (name: number): Int32Array =>
       name === 0x0c10 ? new Int32Array([40, 41, 42, 43]) : unavailable(),
     isEnabled: (name: number): boolean =>
       name === 0x0c11 ? true : unavailable(),
-    getFramebufferAttachmentParameter: unavailable,
-    isTexture: unavailable,
-    deleteTexture: unavailable,
   };
   const calls: string[] = [];
   const failure: Error = new Error("The selected target could not be rebound");
