@@ -25,7 +25,7 @@ export interface IAutoMovieHelperDriver {
   /** Identifier, unique among the skeleton's drivers. */
   name: string;
 
-  /** The humanoid bone whose rotation from its rest is read. */
+  /** The bone whose rotation from its rest is read. */
   source: string;
 
   /**

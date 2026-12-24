@@ -10,7 +10,7 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  * derives an imported glTF or VRM's.
  */
 export interface IAutoMovieBone {
-  /** Which normalized humanoid slot this bone fills. Unique within a skeleton. */
+  /** Id of the bone. Unique within a skeleton. */
   bone: string;
 
   /**

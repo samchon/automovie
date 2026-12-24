@@ -53,8 +53,8 @@ export interface IAutoMovieMeshSkin {
   binds?: IAutoMovieTransform[];
 
   /**
-   * Optional VRM 1.0 roll-constrained helper joints derived from humanoid bones
-   * (such as upper-arm, forearm and thigh twist helpers).
+   * Optional VRM 1.0 roll-constrained helper joints that take a part of a
+   * bone's twist, such as those along an upper arm or a thigh.
    */
   rollHelpers?: IAutoMovieSkinRollHelper[];
 

@@ -11,7 +11,7 @@ import type { IAutoMovieHelperFollowTerm } from "./IAutoMovieHelperFollowTerm";
  * resolved, so a lid follows its eye whether a pose or a channel turned it.
  */
 export interface IAutoMovieHelperFollow {
-  /** Humanoid bone whose pose angles the helper follows. */
+  /** Bone whose pose angles the helper follows. */
   source: string;
 
   /** The shares added; an empty list follows nothing. */

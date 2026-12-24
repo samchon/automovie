@@ -11,7 +11,7 @@ export interface IAutoMovieMorphTargetJointFactor {
   /** Reads a joint angle. */
   type: "joint";
 
-  /** Humanoid bone or skeleton helper whose angle is read. */
+  /** Bone or skeleton helper whose angle is read. */
   bone: string;
 
   /** Clinical axis read from that bone's joint pose, in degrees. */

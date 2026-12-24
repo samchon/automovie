@@ -16,7 +16,6 @@ import type {
   IAutoMovieGarmentWearer,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanConstructionInput,
-  IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,

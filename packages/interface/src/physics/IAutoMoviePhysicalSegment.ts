@@ -12,7 +12,7 @@ import type { IAutoMoviePhysicalShape } from "./IAutoMoviePhysicalShape";
  * totals. The rig of the body makes a link of it.
  */
 export interface IAutoMoviePhysicalSegment {
-  /** Arbitrary skeleton bone id, not a humanoid vocabulary. */
+  /** Id of the bone in the skeleton of the body. */
   bone: string;
 
   /** Neutral bone origin in the body frame. */

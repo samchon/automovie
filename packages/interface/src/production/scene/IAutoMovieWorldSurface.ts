@@ -19,7 +19,7 @@ export interface IAutoMovieWorldSurface {
   /** Surface height function. */
   height: IAutoMovieHeightRule;
 
-  /** Whether performers may traverse the surface. */
+  /** Whether bodies may traverse the surface. */
   walkable: boolean;
 }
 

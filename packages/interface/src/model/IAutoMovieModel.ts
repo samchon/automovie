@@ -16,8 +16,8 @@ import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
 /**
  * A scene model groups geometry, materials and rig bindings under one id.
- * A humanoid pose uses the skeleton. An articulated prop or animal can move
- * its parts through an entity rig even when the humanoid skeleton is null.
+ * A pose turns the bones of the skeleton. A model without one moves its parts
+ * through its rig.
  */
 export interface IAutoMovieModel {
   /**
@@ -36,8 +36,8 @@ export interface IAutoMovieModel {
   parts: IAutoMovieModelPart[];
 
   /**
-   * Humanoid bones, hierarchy, rest pose and anatomical ranges of motion.
-   * Null when the model has no humanoid rig.
+   * Bones, hierarchy, rest pose and ranges of motion. Null when no pose turns
+   * the model by bones.
    */
   skeleton: IAutoMovieSkeleton | null;
 

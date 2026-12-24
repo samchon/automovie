@@ -30,7 +30,7 @@ export interface IAutoMovieHelperBone {
   bone: string;
 
   /**
-   * The humanoid bone or helper this helper rides. A parent helper precedes
+   * The bone or helper this helper rides. A parent helper precedes
    * its children in `IAutoMovieSkeleton.helpers`.
    */
   parent: string;
@@ -69,7 +69,7 @@ export interface IAutoMovieHelperBone {
   /**
    * The share of a limb segment's twist that turns this helper, replacing its
    * clinical angles; its slide and scale still apply. Its `parent` is then the
-   * segment's humanoid bone. Omitted or `null`, none.
+   * segment's bone. Omitted or `null`, none.
    */
   segmentTwist?: IAutoMovieHelperSegmentTwist | null;
 

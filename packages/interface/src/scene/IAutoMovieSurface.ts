@@ -122,7 +122,7 @@ export interface IAutoMovieSurface {
 
   /**
    * Inclusive shot-local second at which this patch becomes eligible for a
-   * scoped performer crossing. A generated doorway sets this from its open leaf
+   * scoped crossing by a body. A generated doorway sets this from its open leaf
    * clearance. Omission leaves a scoped patch eligible throughout. Timeless
    * height and rendering queries continue to read the geometry.
    */

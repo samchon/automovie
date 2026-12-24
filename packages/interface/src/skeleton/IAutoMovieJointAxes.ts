@@ -12,7 +12,7 @@ import type { AutoMovieJointTwistPlacement } from "./AutoMovieJointTwistPlacemen
  * dot product zero. Otherwise `normalizeJointAxes` throws,
  * `validateJointAxesBasis` reports an issue and `validateModel` refuses the
  * bone. `AutoMovieGeometryDefaultJointAxes` maps flexion to X, abduction to Z and
- * twist to Y; `AutoMovieHumanoidJointAxes` turns hip, ankle and toe
+ * twist to Y; a figure of a person turns hip, ankle and toe
  * flexion to −X, so positive flexion swings the thigh forward and lifts the
  * toes.
  */

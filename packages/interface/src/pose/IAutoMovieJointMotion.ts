@@ -9,7 +9,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * range.
  */
 export interface IAutoMovieJointMotion {
-  /** Humanoid bone or declared helper the motion moves. */
+  /** Bone or declared helper the motion moves. */
   joint: string;
 
   /** Flexion degrees at full weight, finite. */
@@ -23,7 +23,7 @@ export interface IAutoMovieJointMotion {
 
   /**
    * A helper's slide at full weight, metres in its parent's frame. Omitted or
-   * `null`, none; a humanoid bone does not slide.
+   * `null`, none; a bone does not slide.
    */
   translation?: IAutoMovieVector3 | null;
 }

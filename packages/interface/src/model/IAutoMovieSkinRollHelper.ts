@@ -14,10 +14,10 @@ export interface IAutoMovieSkinRollHelper {
   /** Helper joint identifier, unique within the skin's helper list. */
   name: string;
 
-  /** Humanoid bone this helper is parented to in the rig hierarchy. */
+  /** Bone this helper is parented to in the rig hierarchy. */
   parent: string;
 
-  /** Humanoid bone whose local twist around `rollAxis` drives this helper. */
+  /** Bone whose local twist around `rollAxis` drives this helper. */
   source: string;
 
   /** Rest-pose local transform relative to `parent`, metres. */
