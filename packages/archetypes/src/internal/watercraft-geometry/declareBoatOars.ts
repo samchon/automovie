@@ -6,6 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatOarStation } from "./IBoatOarStation";
+import type { OarColored } from "./OarColored";
 import { declareOar } from "./declareOar";
 
 /**
@@ -15,6 +16,7 @@ import { declareOar } from "./declareOar";
  */
 export function declareBoatOars(
   stations: readonly IBoatOarStation[],
+  colors: Readonly<Record<OarColored, string>>,
 ): BoatOars {
   const pairs = stations.map(({ bench, at }) =>
     (
@@ -35,6 +37,7 @@ export function declareBoatOars(
           handle: `${side}Handle${bench}`,
           tip: `${side}BladeTip${bench}`,
         },
+        colors,
         rise,
         // The rail's middle is the left side's; the right side is a beam away.
         about: (up, fore) => ({

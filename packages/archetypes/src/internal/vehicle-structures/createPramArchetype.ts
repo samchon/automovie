@@ -15,6 +15,7 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
+import { PRAM_COLORS } from "./PRAM_COLORS";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
 import { PRAM_UNITS } from "./PRAM_UNITS";
@@ -61,11 +62,6 @@ const ENDS = [
   { end: "back", edge: "min", sign: -1 },
 ] as const;
 
-const TUBE = {
-  color: "#8a8d91",
-  density: MATERIAL_DENSITIES.aluminium,
-} as const;
-
 /**
  * A bassinet on a four-wheeled chassis, pushed by a bar at its back. Its front
  * wheels trail behind upright pins and turn to follow it, unless they are fixed.
@@ -78,6 +74,7 @@ export function createPramArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
   const { brake } = params;
+  const colors = { ...PRAM_COLORS, ...params.colors };
   const free: boolean = params.frontWheels !== "fixed";
   const width = quantity<Dim>("width");
   const depth = quantity<Dim>("depth");
@@ -116,7 +113,7 @@ export function createPramArchetype(
   );
   const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
   const head: Bind<number> = sum(crown, scaled(3, gripRadius));
-  const cloth = { color: "#3a4a6b", density: MATERIAL_DENSITIES.foamRubber };
+  const cloth = { color: colors.cloth, density: MATERIAL_DENSITIES.foamRubber };
   const walls = declareTrayWalls<Dim>({
     floor: "bassinet",
     width: across,
@@ -125,7 +122,7 @@ export function createPramArchetype(
     wall,
     finish: cloth,
   });
-  const hood = declarePramHood(params.hood, across);
+  const hood = declarePramHood(params.hood, across, colors.hood);
   const wheels = ENDS.flatMap(({ end, sign: along }) =>
     SIDES.map(({ side, sign, swivel }) => {
       const radius = end === "front" ? frontRadius : rearRadius;
@@ -155,12 +152,12 @@ export function createPramArchetype(
           },
           finish: {
             tyre: {
-              color: "#1d1f22",
+              color: colors.tyres,
               density: MATERIAL_DENSITIES.rubber,
               surface: "rubber",
             },
-            rim: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
-            spoke: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
+            rim: { color: colors.wheels, density: MATERIAL_DENSITIES.nylon },
+            spoke: { color: colors.wheels, density: MATERIAL_DENSITIES.nylon },
           },
         }),
       };
@@ -170,13 +167,13 @@ export function createPramArchetype(
     id: string,
     from: Bar["from"],
     to: Bar["to"],
-    color: string = TUBE.color,
+    color: string = colors.frame,
   ): Bar => ({
     id,
     radius: gripRadius,
     from,
     to,
-    density: TUBE.density,
+    density: MATERIAL_DENSITIES.aluminium,
     color,
   });
   const point = (x: Bind<number>, y: Bind<number>, z: Bind<number>) => ({
@@ -315,7 +312,7 @@ export function createPramArchetype(
           "bar",
           { part: "rightPushRod", align: { y: "max" } },
           { part: "leftPushRod", align: { y: "max" } },
-          "#2c2f33",
+          colors.handle,
         ),
       ]),
       ...(brake === undefined
@@ -329,7 +326,7 @@ export function createPramArchetype(
                 height: PEDAL,
                 depth: brake.pedalLength,
               },
-              color: "#2c2f33",
+              color: colors.handle,
               density: MATERIAL_DENSITIES.nylon,
             },
           ]),

@@ -10,7 +10,9 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 
 /** A house about the helm: a glazed front, open sides over their sills and open aft. */
-export function declareShipHouse(): ShipFittings {
+export function declareShipHouse(
+  colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
+): ShipFittings {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
   const width: Expr = own("houseWidth");
@@ -22,7 +24,7 @@ export function declareShipHouse(): ShipFittings {
     width,
     scaled<Dimension>(2, wall),
   );
-  const paint = { color: "#d8dadd" };
+  const paint = { color: colors.house };
   const sides = [
     ["starboard", -1, "min"],
     ["port", 1, "max"],
@@ -54,7 +56,7 @@ export function declareShipHouse(): ShipFittings {
       size: [between, opening, own("housePane")],
       on: { part: "wheelhouse-front", align: { y: "max" } },
       by: { y: "min" },
-      color: "#557485",
+      color: colors.window,
       surface: "glass",
     },
     ...sides.flatMap(([side, sign, edge]): Row[] => [

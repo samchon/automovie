@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { OarColored } from "./OarColored";
+
 /**
  * One oar of a boat and the place its lock stands.
  *
@@ -18,6 +20,9 @@ export interface IOarRow<Id extends string, D extends string> {
 
   /** Its joints, and the sites on its handle and at its blade's end. */
   ids: Readonly<Record<"sweep" | "dip" | "feather" | "handle" | "tip", Id>>;
+
+  /** Its colors. */
+  colors: Readonly<Record<OarColored, string>>;
 
   /** How far the pivot stands above what its lock stands on. */
   rise: IAutoMovieModelDeclaration.IBind<number, D>;

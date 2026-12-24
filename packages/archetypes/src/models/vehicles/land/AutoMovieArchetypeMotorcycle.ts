@@ -8,6 +8,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
+import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
 
 /** The canonical producer and authoring contract. */
@@ -251,6 +252,30 @@ export namespace AutoMovieArchetypeMotorcycle {
    */
   export const LEAN: number = MOTORCYCLE_LEAN;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `paint`: the body, the frame's head and a scooter's shield.
+   * - `steel`: the handlebar with its stem, and the pegs.
+   * - `alloy`: the fork, the swingarm, the axles and the wheels.
+   * - `tyres`: both tyres.
+   * - `seat`: the seat's cover.
+   * - `floorboard`: a scooter's board.
+   * - `lampShell`: the shell about the head lamp.
+   */
+  export type Colored =
+    | "paint"
+    | "steel"
+    | "alloy"
+    | "tyres"
+    | "seat"
+    | "floorboard"
+    | "lampShell";
+
+  /** The authored colors of a machine whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    MOTORCYCLE_COLORS;
+
   /** Installation measurements in metres alongside the maker's catalogue. */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -264,6 +289,9 @@ export namespace AutoMovieArchetypeMotorcycle {
     seatDepth: number;
     forkRise: number;
     forkBack: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * Spokes of each wheel; 10 when absent, as of a cast wheel.

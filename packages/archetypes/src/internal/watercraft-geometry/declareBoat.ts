@@ -14,8 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
-import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_VEHICLE } from "./BOAT_VEHICLE";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatForm } from "./IBoatForm";
@@ -33,6 +31,7 @@ export function declareBoat({
   name,
   thwarts: count,
   oared,
+  colors,
   draw,
   location,
   id,
@@ -54,8 +53,8 @@ export function declareBoat({
   // The transom's half-width, half a post where the stern closes on one.
   const stern: Expr = scaled(0.5, sharp ? post : breadth);
   const aft: string = sharp ? "sternpost" : "transom";
-  const paint = { color: BOAT_HULL_PAINT };
-  const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
+  const paint = { color: colors.hull };
+  const wood = { color: colors.wood, surface: "wood" } as const;
   function foot(x: Expr, z: Expr): BoatAnchor {
     return { part: null, offset: { x, y: keel, z } };
   }
@@ -97,6 +96,7 @@ export function declareBoat({
                 },
               ],
         ),
+        colors,
       )
     : { parts: [] };
   const boxes = declareBoxes<Dimension>([
@@ -359,6 +359,7 @@ interface IBoat {
 
   /** Whether the oars and their locks are fitted. */
   oared: boolean;
+  colors: Readonly<Record<AutoMovieArchetypeBoat.Colored, string>>;
   draw: IAutoMovieModelDraw<Dimension>;
   location?: IAutoMovieCompilerLocation;
   id: string | undefined;

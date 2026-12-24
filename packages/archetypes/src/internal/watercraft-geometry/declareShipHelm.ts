@@ -24,16 +24,22 @@ const AXLE: number = 0.012;
 /** Authored gap between the hull and the rudder's stock, metres. */
 const GAP: number = 0.04;
 
-const WOOD = { color: "#695442", surface: "wood" } as const;
-const IRON = { color: "#3b3f45", surface: "steel" } as const;
+type Colors = Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>;
+
+/** The finishes of the helm's wood and iron. */
+const finishesOf = ({ helm, metal }: Colors) =>
+  ({
+    wood: { color: helm, surface: "wood" },
+    iron: { color: metal, surface: "steel" },
+  }) as const;
 
 /**
  * What turns a ship: a wheel on a pedestal whose turn the rudder astern follows,
  * or a steering oar over the starboard quarter, turned by its
  * tiller.
  */
-export function declareShipHelm(oared: boolean): ShipFittings {
-  return oared ? steeringOar() : wheelAndRudder();
+export function declareShipHelm(oared: boolean, colors: Colors): ShipFittings {
+  return oared ? steeringOar(colors) : wheelAndRudder(colors);
 }
 
 const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
@@ -48,7 +54,8 @@ function stand(x: Expr): NonNullable<ShipFittings["sites"]>[number] {
   };
 }
 
-function wheelAndRudder(): ShipFittings {
+function wheelAndRudder(colors: Colors): ShipFittings {
+  const { wood, iron } = finishesOf(colors);
   const deck: Expr = own("freeboard");
   const hub: Expr = sum<Dimension>(deck, own("helmHeight"));
   const stock: Expr = own("rudderStock");
@@ -78,14 +85,14 @@ function wheelAndRudder(): ShipFittings {
         offset: { y: deck, z: sum<Dimension>(own("helmAt"), own("helmAhead")) },
       },
       by: { y: "min" },
-      ...WOOD,
+      ...wood,
     },
     {
       id: "rudder-blade",
       size: [own("rudderThickness"), own("draft"), own("rudderLength")],
       on: { part: null, offset: { y: below, z: axis } },
       by: { y: "min", z: "max" },
-      ...WOOD,
+      ...wood,
     },
   ]);
   const wheel = declareSpokedWheel<Dimension>({
@@ -104,9 +111,9 @@ function wheelAndRudder(): ShipFittings {
       spokes: 8,
     },
     finish: {
-      tyre: { ...WOOD, density: MATERIAL_DENSITIES.oak },
-      rim: { color: WOOD.color, density: MATERIAL_DENSITIES.oak },
-      spoke: { color: WOOD.color, density: MATERIAL_DENSITIES.oak },
+      tyre: { ...wood, density: MATERIAL_DENSITIES.oak },
+      rim: { color: wood.color, density: MATERIAL_DENSITIES.oak },
+      spoke: { color: wood.color, density: MATERIAL_DENSITIES.oak },
     },
   });
   return {
@@ -119,14 +126,14 @@ function wheelAndRudder(): ShipFittings {
           radius: AXLE,
           from: { part: null, offset: { y: hub, z: face } },
           to: { part: null, offset: { y: hub, z: difference<Dimension>(face, HUB) } },
-          ...IRON,
+          ...iron,
         },
         {
           id: "rudder-stock",
           radius: stock,
           from: { part: null, offset: { y: below, z: axis } },
           to: { part: null, offset: { y: scaled<Dimension>(0.5, deck), z: axis } },
-          ...IRON,
+          ...iron,
         },
         // Two arms hold the stock to the stern.
         ...([-0.8, -0.2] as const).map((share, k) => ({
@@ -140,7 +147,7 @@ function wheelAndRudder(): ShipFittings {
               z: difference<Dimension>(behind, GAP),
             },
           },
-          ...IRON,
+          ...iron,
         })),
       ]),
     ],
@@ -179,7 +186,8 @@ function wheelAndRudder(): ShipFittings {
   };
 }
 
-function steeringOar(): ShipFittings {
+function steeringOar(colors: Colors): ShipFittings {
+  const { wood, iron } = finishesOf(colors);
   const deck: Expr = own("freeboard");
   const side: Expr = scaled<Dimension>(0.5, own("beam"));
   const stock: Expr = own("rudderStock");
@@ -199,21 +207,21 @@ function steeringOar(): ShipFittings {
       size: [own("rudderThickness"), scaled<Dimension>(0.85, own("draft")), own("rudderLength")],
       on: { part: null, offset: { x: axis, y: below, z } },
       by: { y: "min", z: "max" },
-      ...WOOD,
+      ...wood,
     },
   ]);
   return {
     parts: [
       ...blade.parts,
       ...declareBars<Dimension>([
-        { id: "rudder-stock", radius: stock, from: place(axis, below), to: place(axis, top), ...WOOD },
+        { id: "rudder-stock", radius: stock, from: place(axis, below), to: place(axis, top), ...wood },
         // Two arms hold the stock off the ship's side.
         {
           id: "rudder-arm-0",
           radius: 0.02,
           from: place(scaled<Dimension>(-0.5, own("waterline")), scaled<Dimension>(0.25, deck)),
           to: place(surface, scaled<Dimension>(0.25, deck)),
-          ...IRON,
+          ...iron,
         },
         {
           id: "rudder-arm-1",
@@ -223,21 +231,21 @@ function steeringOar(): ShipFittings {
             difference<Dimension>(deck, 0.05),
           ),
           to: place(surface, difference<Dimension>(deck, 0.05)),
-          ...IRON,
+          ...iron,
         },
         {
           id: "tiller-bar",
           radius: scaled<Dimension>(0.5, own("tillerDiameter")),
           from: place(axis, difference<Dimension>(top, stock)),
           to: place(grip, difference<Dimension>(top, stock)),
-          ...WOOD,
+          ...wood,
         },
         {
           id: "tiller-grip",
           radius: scaled<Dimension>(0.5, own("tillerDiameter")),
           from: place(grip, difference<Dimension>(top, stock)),
           to: place(end, difference<Dimension>(top, stock)),
-          ...WOOD,
+          ...wood,
         },
       ]),
     ],

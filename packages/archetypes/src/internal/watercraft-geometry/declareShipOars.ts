@@ -16,7 +16,10 @@ import { sitting } from "../contact-surfaces/sitting";
  *
  * @param benches How many benches stand along each side.
  */
-export function declareShipOars(benches: number): ShipFittings & {
+export function declareShipOars(
+  benches: number,
+  colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
+): ShipFittings & {
   /** Where the rail's posts stand clear of the oars. */
   posts: Expr[];
 
@@ -73,6 +76,7 @@ export function declareShipOars(benches: number): ShipFittings & {
           handle: `oar-${side}-${k}`,
           tip: `oarTip-${side}-${k}`,
         },
+        colors,
         rise: own("lock"),
         about: (up, fore) => ({
           part: null,
@@ -93,7 +97,7 @@ export function declareShipOars(benches: number): ShipFittings & {
         size: [own("benchWidth"), own("benchBoard"), own("benchDepth")] as const,
         on: { part: null, offset: { x, y: sum<Dimension>(deck, own("benchHeight")), z } },
         by: { y: "max" as const },
-        color: "#ad7d4e",
+        color: colors.benches,
         surface: "wood" as const,
       },
       {
@@ -105,7 +109,7 @@ export function declareShipOars(benches: number): ShipFittings & {
         ] as const,
         on: { part: `bench-${name}`, align: { y: "min" as const } },
         by: { y: "max" as const },
-        color: "#715338",
+        color: colors.supports,
         surface: "wood" as const,
       },
     ]),

@@ -16,6 +16,7 @@ import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
+import { MOTORCYCLE_COLORS } from "./MOTORCYCLE_COLORS";
 import { MOTORCYCLE_FEET } from "./MOTORCYCLE_FEET";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import { MOTORCYCLE_REFERENCE } from "./MOTORCYCLE_REFERENCE";
@@ -80,16 +81,6 @@ const SPECIMEN = {
  */
 const BODY: number = 1000;
 
-const STEEL = { color: "#55595f", density: MATERIAL_DENSITIES.steel } as const;
-const LEGS = {
-  color: "#8a8d91",
-  density: MATERIAL_DENSITIES.aluminium,
-} as const;
-const PAINTED = {
-  color: "#a33a2c",
-  density: MATERIAL_DENSITIES.steel,
-} as const;
-const COVER = { color: "#a33a2c", density: MATERIAL_DENSITIES.abs } as const;
 
 /** The parts that turn with the handlebar beside the front wheel. */
 const STEERED = [
@@ -113,6 +104,10 @@ export function createMotorcycleArchetype(
 > {
   const { kind, id, location, model, name = kind, ...stated } = params;
   const board: boolean = MOTORCYCLE_FEET[kind] === "board";
+  const colors = { ...MOTORCYCLE_COLORS, ...params.colors };
+  const steel = { color: colors.steel, density: MATERIAL_DENSITIES.steel };
+  const alloy = { color: colors.alloy, density: MATERIAL_DENSITIES.aluminium };
+  const painted = { color: colors.paint, density: MATERIAL_DENSITIES.steel };
   // A read machine's tyre marking gives its rims; a specimen's have an authored size.
   const rims = {
     limits: SPECIMEN,
@@ -391,9 +386,9 @@ export function createMotorcycleArchetype(
         spokes: params.spokes ?? 10,
       },
       finish: {
-        tyre: { color: "#22262b", surface: "rubber", density: MATERIAL_DENSITIES.rubber },
-        rim: LEGS,
-        spoke: LEGS,
+        tyre: { color: colors.tyres, surface: "rubber", density: MATERIAL_DENSITIES.rubber },
+        rim: alloy,
+        spoke: alloy,
       },
     }),
   ) as [WheelParts, WheelParts];
@@ -412,7 +407,7 @@ export function createMotorcycleArchetype(
           offset: { x: scaled(-1, sum(beside(end), stay)) },
         },
         to: { part: `wheel-${end}`, axes: "model", offset: { x: sum(beside(end), stay) } },
-        ...LEGS,
+        ...alloy,
       },
       ...sides.map(({ side, sign }): Bar => {
         const x = scaled(sign, beside(end));
@@ -424,7 +419,7 @@ export function createMotorcycleArchetype(
           to: end === "front"
             ? { part: null, cast: { from: { ...from, turn: raked }, stop: { plane: crown } } }
             : { part: "body", align: { z: "min" }, offset: { x } },
-          ...LEGS,
+          ...alloy,
         };
       }),
     ]),
@@ -433,7 +428,7 @@ export function createMotorcycleArchetype(
       radius: stay,
       from: { part: "fork-right", align: { y: "max" } },
       to: { part: "fork-left", align: { y: "max" } },
-      ...STEEL,
+      ...steel,
     },
     {
       // From the yoke back to the steering axis.
@@ -443,7 +438,7 @@ export function createMotorcycleArchetype(
       to: board
         ? { part: null, cast: { from: ground, stop: { plane: crown } }, offset: { y: stay } }
         : steerer(scaled(-0.5, stemShown)),
-      ...STEEL,
+      ...steel,
     },
     {
       // Turns inside the head tube, half of which it runs through.
@@ -451,7 +446,7 @@ export function createMotorcycleArchetype(
       radius: spindle,
       from: { part: "head-tube" },
       to: steerer(0),
-      ...STEEL,
+      ...steel,
     },
     {
       // From the steering axis forward to the handlebar.
@@ -459,7 +454,7 @@ export function createMotorcycleArchetype(
       radius: spindle,
       from: steerer(scaled(-0.5, stemShown)),
       to: { part: "handlebar" },
-      ...STEEL,
+      ...steel,
     },
     {
       // Fixed to the frame, round the stem it lets turn.
@@ -469,7 +464,7 @@ export function createMotorcycleArchetype(
         ? throat
         : steerer(scaled(-1, sum(stemShown, quantity<Dimension>("headTube")))),
       to: steerer(scaled(-1, stemShown)),
-      ...PAINTED,
+      ...painted,
     },
     {
       // Without a shield it is rooted in the body, its own radius below the top and
@@ -484,7 +479,7 @@ export function createMotorcycleArchetype(
             offset: { y: scaled(-1, tube), z: scaled(-1, tube) },
           },
       to: board ? { part: "head-tube" } : { part: "head-tube", align: { y: "min" } },
-      ...PAINTED,
+      ...painted,
     },
     ...(board
       ? [
@@ -494,7 +489,7 @@ export function createMotorcycleArchetype(
             radius: spindle,
             from: { part: null, cast: { from: ground, stop: { plane: crown } } },
             to: { part: "head-tube" },
-            ...STEEL,
+            ...steel,
           } satisfies Bar,
           {
             // Upright from the floorboard's underside to the head tube's lower end.
@@ -508,7 +503,8 @@ export function createMotorcycleArchetype(
                 stop: { plane: { part: "head-tube", align: { y: "min" }, ...UPRIGHT } },
               },
             },
-            ...COVER,
+            color: colors.paint,
+            density: MATERIAL_DENSITIES.abs,
           } satisfies Bar,
         ]
       : []),
@@ -520,7 +516,7 @@ export function createMotorcycleArchetype(
         offset: { x: { operator: "*", left: -1, right: halfbar }, y: handle, z: reach },
       },
       to: { part: null, offset: { x: halfbar, y: handle, z: reach } },
-      ...STEEL,
+      ...steel,
     },
     ...(board
       ? []
@@ -540,7 +536,7 @@ export function createMotorcycleArchetype(
                 z: pegStation,
               },
             },
-            ...STEEL,
+            ...steel,
           }),
         )),
   ];
@@ -550,7 +546,7 @@ export function createMotorcycleArchetype(
       size: [seatWidth, seatThickness, seatDepth],
       on: { part: null, offset: { y: seatHeight, z: seatStation } },
       by: { y: "max" },
-      color: "#22262b",
+      color: colors.seat,
       density: MATERIAL_DENSITIES.foamRubber,
     },
     {
@@ -562,7 +558,7 @@ export function createMotorcycleArchetype(
       ],
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
-      color: "#a33a2c",
+      color: colors.paint,
       density: BODY,
     },
     ...(board
@@ -575,13 +571,13 @@ export function createMotorcycleArchetype(
               offset: { y: footrestHeight, z: front },
             },
             by: { y: "max", z: "min" },
-            color: "#55595f",
+            color: colors.floorboard,
             density: MATERIAL_DENSITIES.abs,
           },
         ] satisfies Box[])
       : []),
   ];
-  const lamps = declareMotorcycleLamps(board);
+  const lamps = declareMotorcycleLamps(board, colors.lampShell);
   const lit = declareVehicleLamps(["headlamp"], {
     intensity: 12000,
     range: 60,

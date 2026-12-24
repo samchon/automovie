@@ -10,14 +10,13 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
+import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
 
-const PAINT: string = "#c23b2c";
-const FRAME: string = "#d9dcdf";
-const GLASS: string = "#a9c7d6";
+/** Authored opacity of the windows. */
 const CLEAR: number = 0.35;
 
 const CORNERS = [
@@ -36,7 +35,8 @@ export function createCableCarArchetype(
   params: AutoMovieArchetypeCableCar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCableCar.Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: stated, ...fixed } = params;
+  const colors = { ...CABLE_CAR_COLORS, ...stated };
   const { swing, grip, bench } = { ...CABLE_CAR_BUILD, ...build };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
@@ -127,42 +127,42 @@ export function createCableCarArchetype(
         scaled(grip.width, hangerDiameter),
         scaled(grip.height, hangerDiameter),
         scaled(grip.depth, hangerDiameter),
-        "#3a3f45",
+        colors.hanger,
       ),
       rodPart<Dimension>(
         "hangerBar",
         scaled(0.5, hangerDiameter),
         {},
         { y: roof },
-        "#3a3f45",
+        colors.hanger,
         false,
       ),
-      boxPart<Dimension>("roof", cabinWidth, wall, cabinLength, PAINT),
-      boxPart<Dimension>("deck", cabinWidth, wall, cabinLength, "#4a4f55"),
+      boxPart<Dimension>("roof", cabinWidth, wall, cabinLength, colors.paint),
+      boxPart<Dimension>("deck", cabinWidth, wall, cabinLength, colors.floor),
       ...CORNERS.map(([post]) =>
-        boxPart<Dimension>(post, wall, room, wall, FRAME),
+        boxPart<Dimension>(post, wall, room, wall, colors.frame),
       ),
       ...ENDS.flatMap(([end]) => [
-        boxPart<Dimension>(`${end}Panel`, across, sill, wall, PAINT),
+        boxPart<Dimension>(`${end}Panel`, across, sill, wall, colors.paint),
         {
-          ...boxPart<Dimension>(`${end}Pane`, across, pane, wall, GLASS),
+          ...boxPart<Dimension>(`${end}Pane`, across, pane, wall, colors.glass),
           opacity: CLEAR,
         },
       ]),
-      boxPart<Dimension>("blindPanel", wall, sill, inside, PAINT),
+      boxPart<Dimension>("blindPanel", wall, sill, inside, colors.paint),
       {
-        ...boxPart<Dimension>("blindPane", wall, pane, inside, GLASS),
+        ...boxPart<Dimension>("blindPane", wall, pane, inside, colors.glass),
         opacity: CLEAR,
       },
       ...(["besideFront", "besideRear"] as const).flatMap((panel) => [
-        boxPart<Dimension>(`${panel}Panel`, wall, sill, beside, PAINT),
+        boxPart<Dimension>(`${panel}Panel`, wall, sill, beside, colors.paint),
         {
-          ...boxPart<Dimension>(`${panel}Pane`, wall, pane, beside, GLASS),
+          ...boxPart<Dimension>(`${panel}Pane`, wall, pane, beside, colors.glass),
           opacity: CLEAR,
         },
       ]),
       ...ENDS.map(([end]) => ({
-        ...boxPart<Dimension>(`${end}Leaf`, wall, room, leaf, GLASS),
+        ...boxPart<Dimension>(`${end}Leaf`, wall, room, leaf, colors.glass),
         opacity: CLEAR,
       })),
       ...ENDS.map(([end]) => ({
@@ -171,7 +171,7 @@ export function createCableCarArchetype(
           across,
           seatHeight,
           seatDepth,
-          "#6b4a35",
+          colors.benches,
         ),
         density: bench,
       })),

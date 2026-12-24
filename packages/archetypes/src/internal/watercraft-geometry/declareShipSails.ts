@@ -50,16 +50,17 @@ const CUTS = [
  * steps and a sail that hangs under each yard, down to the next one.
  *
  * @param params The author's masts and the sails' measured cloth, if any.
+ * @param colors The ship's colours.
  */
 export function declareShipSails({
   masts,
   sheet,
-}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet">): ShipFittings {
+}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet">, colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>): ShipFittings {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
   const radius: Expr = own("yardRadius");
   const canvas: Expr = own("canvas");
-  const spar = { color: "#604331", surface: "wood" } as const;
+  const spar = { color: colors.spars, surface: "wood" } as const;
   // Without the author's own, three masts at authored shares of the ship's
   // length, as many beams tall.
   const rig: readonly IMast[] =
@@ -121,7 +122,7 @@ export function declareShipSails({
       ...sails.map(({ id, z, yard, width, drop }): Part => {
         const cloth = {
           id: `sail-${id}`,
-          color: "#e5d5b7",
+          color: colors.sails,
           surface: "fabric",
           // Woven canvas is taken as the polyester that sailcloth is made of.
           density: MATERIAL_DENSITIES.polyester,

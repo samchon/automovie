@@ -20,8 +20,12 @@ import { AXLE } from "./AXLE";
  * The chain is drawn where it lies and does not travel along itself.
  *
  * @param gear The gear the chain lies on; none leaves the drive out.
+ * @param color The colour of all three.
  */
-export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): {
+export function declareBicycleChain(
+  gear: IAutoMovieVehicle.IGear | undefined,
+  color: string,
+): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   repeats: Node<IAutoMovieModelRepeat>[];
@@ -36,7 +40,7 @@ export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): 
   const sprocket: number = (gear.sprocket * PITCH) / (2 * Math.PI);
   const x = scaled<Dimension>(-1, quantity<Dimension>("chainLine"));
   const height = quantity<Dimension>("bottomBracket");
-  const steel = { color: "#6d7176", density: MATERIAL_DENSITIES.steel };
+  const steel = { color, density: MATERIAL_DENSITIES.steel };
   const front = { part: null, offset: { x, y: height }, ...AXLE };
   const back = { part: "axle-rear", offset: { x }, ...AXLE };
   return {

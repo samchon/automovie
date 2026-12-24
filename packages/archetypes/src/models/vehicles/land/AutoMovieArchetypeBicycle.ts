@@ -7,6 +7,7 @@ import type {
 
 import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
+import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
 
 /** The canonical producer and authoring contract. */
@@ -161,6 +162,28 @@ export namespace AutoMovieArchetypeBicycle {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BICYCLE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the frame and the fork.
+   * - `metal`: the axles, the rims, the seat post, the stem and the cranks.
+   * - `handlebar`, `spokes`, `tyres`, `saddle`, `pedals`: each its own.
+   * - `chain`: the chain, the chainring and the sprocket.
+   */
+  export type Colored =
+    | "frame"
+    | "metal"
+    | "handlebar"
+    | "spokes"
+    | "tyres"
+    | "saddle"
+    | "pedals"
+    | "chain";
+
+  /** The authored colors of a bicycle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    BICYCLE_COLORS;
+
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
     readonly location?: IAutoMovieCompilerLocation;
@@ -182,5 +205,8 @@ export namespace AutoMovieArchetypeBicycle {
      * @default 28
      */
     readonly spokes?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

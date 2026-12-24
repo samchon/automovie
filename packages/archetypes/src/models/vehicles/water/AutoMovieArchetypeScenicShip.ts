@@ -7,6 +7,7 @@ import type {
 import type { IShipForm } from "../../../internal/watercraft-geometry/IShipForm";
 import { SCENIC_SHIP_KINDS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
 import { SCENIC_SHIP_REFERENCE } from "../../../internal/watercraft-geometry/SCENIC_SHIP_REFERENCE";
+import { SCENIC_SHIP_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_COLORS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
@@ -246,6 +247,39 @@ export namespace AutoMovieArchetypeScenicShip {
   /** The parameters of a ship of a named kind, or of the author's own form. */
   export type IParams = INamedParams | IOwnParams;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `hull`: the hull over the water; brown of wood and blue of steel when absent.
+   * - `bottom`: the hull under the water.
+   * - `rail`: the rails and their posts.
+   * - `helm`: the wood of the wheel, its pedestal, the rudder and a steering oar.
+   * - `metal`: the helm's iron.
+   * - `spars`, `sails`: the masts with their yards, and the canvas.
+   * - `house`, `window`: the wheelhouse and its glass.
+   * - `benches`, `supports`: the rowers' benches and what carries them.
+   * - `oar`, `blade`, `oarlock`: each oar's wood, its blade and its lock.
+   */
+  export type Colored =
+    | "hull"
+    | "bottom"
+    | "rail"
+    | "helm"
+    | "metal"
+    | "spars"
+    | "sails"
+    | "house"
+    | "window"
+    | "benches"
+    | "supports"
+    | "oar"
+    | "blade"
+    | "oarlock";
+
+  /** The authored colors of a ship whose author states none. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "hull">, string>> =
+    SCENIC_SHIP_COLORS;
+
   /** A ship of a named kind. */
   export interface INamedParams extends ISharedParams {
     /** Which kind. */
@@ -284,6 +318,9 @@ export namespace AutoMovieArchetypeScenicShip {
      * @default 4
      */
     benches?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * The masts of a `squareSail` ship from aft to fore. Three with two yards

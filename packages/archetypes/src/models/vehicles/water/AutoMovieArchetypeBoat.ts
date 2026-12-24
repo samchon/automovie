@@ -18,6 +18,7 @@ import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
 import type { IBoatForm } from "../../../internal/watercraft-geometry/IBoatForm";
+import { BOAT_COLORS } from "../../../internal/watercraft-geometry/BOAT_COLORS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
@@ -326,6 +327,24 @@ export namespace AutoMovieArchetypeBoat {
    */
   export type IForm = IBoatForm;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `hull`: the painted hull.
+   * - `wood`: the rails, the floorboards and the seats.
+   * - `oar`, `blade`, `oarlock`: each oar's wood, its blade and its lock.
+   */
+  export type Colored =
+    | "hull"
+    | "wood"
+    | "oar"
+    | "blade"
+    | "oarlock";
+
+  /** The authored colors of a boat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    BOAT_COLORS;
+
   /** The parameters of a boat of a named kind, or of the author's own form. */
   export type IParams = INamedParams | IOwnParams;
 
@@ -392,6 +411,9 @@ export namespace AutoMovieArchetypeBoat {
      * neither and reports a choice.
      */
     oars?: "fitted" | "none";
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `boat` when absent. */
     id?: string;

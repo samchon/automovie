@@ -8,6 +8,7 @@ import type {
 import { PRAM_BANDS } from "../../../internal/vehicle-structures/PRAM_BANDS";
 import { PRAM_UNITS } from "../../../internal/vehicle-structures/PRAM_UNITS";
 import { PRAM_WHEEL } from "../../../internal/vehicle-structures/PRAM_WHEEL";
+import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
 import { createPramArchetype } from "../../../internal/vehicle-structures/createPramArchetype";
 
 /** Constructs the pram archetype from its recipe. */
@@ -116,6 +117,28 @@ export namespace AutoMovieArchetypePram {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRAM_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cloth`: the bassinet.
+   * - `hood`: the hood, if there is one.
+   * - `frame`: the axles, the legs and the push bar's rods.
+   * - `handle`: the push bar and the brake's pedal.
+   * - `wheels`: the rims and spokes.
+   * - `tyres`: the four tyres.
+   */
+  export type Colored =
+    | "cloth"
+    | "hood"
+    | "frame"
+    | "handle"
+    | "wheels"
+    | "tyres";
+
+  /** The authored colors of a pram whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    PRAM_COLORS;
+
   /** Source location, required authored dimensions and optional overrides. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** Where the production declares this model. */
@@ -182,6 +205,9 @@ export namespace AutoMovieArchetypePram {
 
     /** The parking brake's pedal on the rear axle; none when absent. */
     brake?: IBrake;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `pram` when absent. */
     id?: string;

@@ -8,6 +8,7 @@ import type {
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
+import { KAYAK_PADDLE_COLORS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_COLORS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
 
 /** Constructs the kayak paddle archetype from its recipe. */
@@ -84,11 +85,29 @@ export namespace AutoMovieArchetypeKayakPaddle {
     | "bladeRidge"
     | "ferruleLength"
     | "featherTurn";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `blade`: both halves' shaft and blades.
+   * - `ferrule`: the sleeve in the middle.
+   */
+  export type Colored =
+    | "shaft"
+    | "blade"
+    | "ferrule";
+
+  /** The authored colors of a kayak paddle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    KAYAK_PADDLE_COLORS;
+
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
   /** The authored size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =

@@ -8,8 +8,6 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
-import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
 import type { IOarJoint } from "./IOarJoint";
 import type { IOarRow } from "./IOarRow";
 import type { IOarSites } from "./IOarSites";
@@ -30,6 +28,7 @@ export function declareOar<Id extends string, D extends string>({
   name,
   sign,
   ids,
+  colors,
   rise,
   about,
 }: IOarRow<Id, D | OarDimension>): {
@@ -70,14 +69,14 @@ export function declareOar<Id extends string, D extends string>({
   });
   const outer = sign > 0 ? "max" : "min";
   const inner = sign > 0 ? "min" : "max";
-  const wood = { color: BOAT_OARS_WOOD, surface: "wood" } as const;
+  const wood = { color: colors.oar, surface: "wood" } as const;
   const lock = declareOarlock<Size>({
     name,
     about,
     rise,
     loom: own("loom"),
     closed: false,
-    color: "#b5a26a",
+    color: colors.oarlock,
   });
   return {
     parts: [
@@ -110,7 +109,7 @@ export function declareOar<Id extends string, D extends string>({
           height: own("bladeWidth"),
           depth: own("bladeThickness"),
         },
-        color: BOAT_OARS_BLADE_PAINT,
+        color: colors.blade,
       },
       ...lock,
     ],

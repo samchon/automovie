@@ -11,6 +11,7 @@ import { countLimit } from "../authored-measures/countLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { BOAT_BANDS } from "./BOAT_BANDS";
 import { BOAT_BLADE_BANDS } from "./BOAT_BLADE_BANDS";
+import { BOAT_COLORS } from "./BOAT_COLORS";
 import { BOAT_FORMS } from "./BOAT_FORMS";
 import { BOAT_LAWS } from "./BOAT_LAWS";
 import { BOAT_MODELS } from "./BOAT_MODELS";
@@ -50,6 +51,7 @@ export function createBoatArchetype(
           : params.kind,
     thwarts,
     oared: form.rowing !== "paddles" && params.oars !== "none",
+    colors: { ...BOAT_COLORS, ...params.colors },
     location: params.location,
     id: params.id,
     draw: {

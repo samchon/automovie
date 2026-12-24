@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IShipForm } from "./IShipForm";
+import { SCENIC_SHIP_COLORS } from "./SCENIC_SHIP_COLORS";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
 import type { ShipFittings } from "./ShipFittings";
 import { declareShipHelm } from "./declareShipHelm";
@@ -33,14 +34,19 @@ export function createScenicShipArchetype(
       : SCENIC_SHIP_FORMS[params.kind];
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const benches: number = params.benches ?? 4;
-  const oars = form.oars ? declareShipOars(benches) : undefined;
+  const colors = {
+    ...SCENIC_SHIP_COLORS,
+    hull: PAINT[form.built],
+    ...params.colors,
+  };
+  const oars = form.oars ? declareShipOars(benches, colors) : undefined;
   const fittings: readonly ShipFittings[] = [
     ...(oars === undefined ? [] : [oars]),
-    ...(form.sails ? [declareShipSails(params)] : []),
-    ...(form.helm === "house" ? [declareShipHouse()] : []),
-    declareShipHelm(form.helm === "oar"),
+    ...(form.sails ? [declareShipSails(params, colors)] : []),
+    ...(form.helm === "house" ? [declareShipHouse(colors)] : []),
+    declareShipHelm(form.helm === "oar", colors),
   ];
-  const hull = declareShipHull(PAINT[form.built], oars?.posts);
+  const hull = declareShipHull(colors, oars?.posts);
   const deck: Expr = own("freeboard");
   // Inboard of the port rail; a rowed ship's passage runs down its middle.
   const beside: Expr = difference<Dimension>(

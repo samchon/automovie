@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -24,6 +25,7 @@ export function createKayakPaddleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
+  const colors = { ...KAYAK_PADDLE_COLORS, ...params.colors };
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "kayakPaddle",
@@ -79,7 +81,7 @@ export function createKayakPaddleArchetype(
             from: at(0),
             to: at(scaled(sign, shoulder)),
           },
-          color: "#353b40",
+          color: colors.shaft,
         },
         ...declarePaddleBlade<Dimension>({
           id: `${side}-blade`,
@@ -90,7 +92,7 @@ export function createKayakPaddleArchetype(
           thickness: own("bladeThickness"),
           shaft: diameter,
           ridge: own("bladeRidge"),
-          color: "#e3af2b",
+          color: colors.blade,
         }),
       ]),
       {
@@ -102,7 +104,7 @@ export function createKayakPaddleArchetype(
           from: at(scaled(-0.5, own("ferruleLength"))),
           to: at(scaled(0.5, own("ferruleLength"))),
         },
-        color: "#1d2023",
+        color: colors.ferrule,
       },
     ],
     joints: [

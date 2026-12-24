@@ -8,6 +8,7 @@ import type {
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
+import { CANOE_PADDLE_COLORS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_COLORS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
 
 /** Constructs the canoe paddle archetype from its recipe. */
@@ -63,11 +64,29 @@ export namespace AutoMovieArchetypeCanoePaddle {
     | "topGripDiameter"
     | "bladeThickness"
     | "bladeRidge";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `blade`: the wood of each.
+   * - `grip`: the grip across the top.
+   */
+  export type Colored =
+    | "shaft"
+    | "blade"
+    | "grip";
+
+  /** The authored colors of a canoe paddle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    CANOE_PADDLE_COLORS;
+
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `canoePaddle`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
   /** The authored size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =

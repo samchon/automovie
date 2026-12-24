@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_COLORS } from "./CANOE_PADDLE_COLORS";
 import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -21,7 +22,7 @@ export function createCanoePaddleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  const wood: string = "#b7854d";
+  const colors = { ...CANOE_PADDLE_COLORS, ...params.colors };
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "canoePaddle",
@@ -73,7 +74,7 @@ export function createCanoePaddleArchetype(
           from: { part: null, offset: { x: shoulder } },
           to: { part: null, offset: { x: top } },
         },
-        color: wood,
+        color: colors.shaft,
       },
       {
         id: "top-grip",
@@ -84,7 +85,7 @@ export function createCanoePaddleArchetype(
           from: { ...crown, offset: { z: scaled(-0.5, own("topGripLength")) } },
           to: { ...crown, offset: { z: scaled(0.5, own("topGripLength")) } },
         },
-        color: "#5d3c25",
+        color: colors.grip,
       },
       ...declarePaddleBlade<Dimension>({
         id: "blade",
@@ -95,7 +96,7 @@ export function createCanoePaddleArchetype(
         thickness: own("bladeThickness"),
         shaft: own("shaftDiameter"),
         ridge: own("bladeRidge"),
-        color: wood,
+        color: colors.blade,
       }),
     ],
     sites: touching([

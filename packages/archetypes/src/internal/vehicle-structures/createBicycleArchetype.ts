@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
+import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import type { IBarRow } from "./IBarRow";
 import { UPRIGHT } from "./UPRIGHT";
@@ -35,13 +36,6 @@ const SIDES = [
   { side: "left", sign: 1, pedal: "leftPedal", inner: "min" },
   { side: "right", sign: -1, pedal: "rightPedal", inner: "max" },
 ] as const;
-
-const PAINT = { color: "#b8412f", density: MATERIAL_DENSITIES.steel } as const;
-const METAL = {
-  color: "#8a8d91",
-  density: MATERIAL_DENSITIES.aluminium,
-} as const;
-const BLACK = { color: "#22262b", density: MATERIAL_DENSITIES.rubber } as const;
 
 /**
  * Two spoked wheels, one between a diamond frame's stays and one in a fork that
@@ -70,7 +64,13 @@ export function createBicycleArchetype(
   const tube: Value = scaled(0.5, quantity<Dimension>("frameTube"));
   const stay: Value = scaled(0.5, quantity<Dimension>("stayTube"));
   const lock = quantity<Dimension>("steeringLock");
-  const framed = { ...PAINT, hollow: quantity<Dimension>("frameWall") };
+  const colors = { ...BICYCLE_COLORS, ...params.colors };
+  const metal = { color: colors.metal, density: MATERIAL_DENSITIES.aluminium };
+  const framed = {
+    color: colors.frame,
+    density: MATERIAL_DENSITIES.steel,
+    hollow: quantity<Dimension>("frameWall"),
+  };
   // The clear way beside a tyre, and a stay's middle as it passes one.
   const clear: Value = sum(
     scaled(0.5, quantity<Dimension>("tyreWidth")),
@@ -164,7 +164,7 @@ export function createBicycleArchetype(
       end,
       axle: {
         id: `axle-${end}`,
-        ...METAL,
+        ...metal,
         radius: SPINDLE / 2,
         from: at(-1),
         to: at(1),
@@ -184,15 +184,19 @@ export function createBicycleArchetype(
           spokes: params.spokes ?? 28,
         },
         finish: {
-          tyre: { ...BLACK, surface: "rubber" },
-          rim: METAL,
-          spoke: { color: "#c9ced3", density: MATERIAL_DENSITIES.steel },
+          tyre: {
+            color: colors.tyres,
+            density: MATERIAL_DENSITIES.rubber,
+            surface: "rubber",
+          },
+          rim: metal,
+          spoke: { color: colors.spokes, density: MATERIAL_DENSITIES.steel },
         },
       }),
     };
   });
   const [rear, front] = wheels as [(typeof wheels)[number], (typeof wheels)[number]];
-  const chain = declareBicycleChain(params.gears[0]);
+  const chain = declareBicycleChain(params.gears[0], colors.chain);
 
   const bar = (
     id: string,
@@ -233,7 +237,7 @@ export function createBicycleArchetype(
         bar("bottom-bracket", scaled(1.25, tube),
           across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
         bar("seat-tube", tube, bracket, seat),
-        bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, METAL),
+        bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, metal),
         bar("head-tube", scaled(1.15, tube), up(sum(crown, scaled(2, stay))), down(scaled(1.25, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
@@ -254,24 +258,24 @@ export function createBicycleArchetype(
         // What turns with the fork.
         bar("fork-crown", stay, up(crown, scaled(-1, beside)), up(crown, beside)),
         bar("steerer", scaled(0.7, tube), up(crown), steerer),
-        bar("stem", stay, steerer, bars, METAL),
+        bar("stem", stay, steerer, bars, metal),
         bar("handlebar", scaled(0.5, gripDiameter),
           { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(-0.5, handlebar) } },
           { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(0.5, handlebar) } },
-          { ...METAL, color: "#55595f", hollow: quantity<Dimension>("frameWall") }),
+          { ...metal, color: colors.handlebar, hollow: quantity<Dimension>("frameWall") }),
         // What turns with the crank.
-        bar("spindle", SPINDLE, across(null, scaled(-1, arm)), across(null, arm), METAL),
+        bar("spindle", SPINDLE, across(null, scaled(-1, arm)), across(null, arm), metal),
         ...SIDES.map(({ side, sign }) =>
           bar(`crank-${side}`, ARM / 2, across(null, scaled(sign, arm)),
             { part: null, offset: { x: scaled(sign, arm), y: sum(bottomBracket, scaled(sign, crank)) } },
-            METAL),
+            metal),
         ),
       ]),
       ...chain.parts,
       {
         // Wide under the sitting bones, narrow between the thighs.
         id: "saddle",
-        ...BLACK,
+        color: colors.saddle,
         density: MATERIAL_DENSITIES.foamRubber,
         shape: {
           type: "convex",
@@ -288,7 +292,7 @@ export function createBicycleArchetype(
       },
       ...SIDES.map(({ side }) => ({
         id: `pedal-${side}`,
-        ...BLACK,
+        color: colors.pedals,
         density: MATERIAL_DENSITIES.nylon,
         shape: { type: "box" as const, width: pedalWidth, height: 0.02, depth: pedalDepth },
       })),

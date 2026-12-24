@@ -16,12 +16,12 @@ import { declareBars } from "../vehicle-structures/declareBars";
  * A ship's hull under and over the water, ruled between five stations, and the
  * rail along its deck, open at the boarding gap.
  *
- * @param topsides The colour of the hull over the water.
+ * @param colors The ship's colours.
  * @param posts Where the rail's posts stand along the straight of the deck, or
  *   nothing where they stand at equal steps.
  */
 export function declareShipHull(
-  topsides: string,
+  colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
   posts: readonly Expr[] | undefined,
 ): {
   parts: Part[];
@@ -89,7 +89,7 @@ export function declareShipHull(
         radius,
         from: { part: null, offset: at(sign, x, deck, z) },
         to: { part: null, offset: at(sign, x, top, z) },
-        color: RAIL,
+        color: colors.rail,
       },
     ]);
   return {
@@ -102,7 +102,7 @@ export function declareShipHull(
             ring(z, scaled<Dimension>(-1, own("draft")), bottom, 0, water),
           ),
         },
-        color: "#8b4e35",
+        color: colors.bottom,
       },
       {
         id: "hull-topsides",
@@ -110,7 +110,7 @@ export function declareShipHull(
           type: "loft",
           outer: stations.map(([z, , water, upper]) => ring(z, 0, water, deck, upper)),
         },
-        color: topsides,
+        color: colors.hull,
       },
       ...runs.flatMap(({ id, sign, from, to, ends: closed }): Part[] => [
         {
@@ -125,7 +125,7 @@ export function declareShipHull(
               ...(closed.includes("stem") ? [at(sign, ends.stem[1], top, stem)] : []),
             ],
           },
-          color: RAIL,
+          color: colors.rail,
         },
         ...closed.flatMap((end) => post(`post-${id}-${end}`, sign, ends[end][1], ends[end][0])),
         // Its copies stand along the straight of the deck.
@@ -155,7 +155,7 @@ export function declareShipHull(
             part: null,
             offset: at(1, difference<Dimension>(ends.stern[1], radius), top, stern),
           },
-          color: RAIL,
+          color: colors.rail,
         },
       ]),
     ],
@@ -180,9 +180,6 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** The colour of a ship's rails, posts and pedestal wood. */
-const RAIL: string = "#beac8d";
 
 /** Half of a width. */
 const half = (width: Dimension): Expr => scaled<Dimension>(

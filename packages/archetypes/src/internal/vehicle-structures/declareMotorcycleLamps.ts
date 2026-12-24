@@ -21,9 +21,10 @@ const INDICATOR = [0.045, 0.035, 0.03] as const;
  * tail lamp behind the seat, and an indicator at either side of both.
  *
  * @param shielded Whether the machine has a front shield.
+ * @param shell The colour of the shell about the head lamp.
  * @returns The boxes, and which of them turn with the handlebar.
  */
-export function declareMotorcycleLamps(shielded: boolean): {
+export function declareMotorcycleLamps(shielded: boolean, shell: string): {
   readonly boxes: readonly Box[];
   readonly steered: readonly string[];
 } {
@@ -55,7 +56,7 @@ export function declareMotorcycleLamps(shielded: boolean): {
             ...UPRIGHT,
           },
       by: { z: "min" },
-      color: "#22262b",
+      color: shell,
       density: MATERIAL_DENSITIES.abs,
     },
     {
