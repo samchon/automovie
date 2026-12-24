@@ -1,0 +1,17 @@
+/** A value that is passed at a parameter, or at a share of the time. */
+export interface IWayPoint {
+  /** The parameter. */
+  readonly at: number;
+
+  /** One number for each component. */
+  readonly value: readonly number[];
+
+  /** The stated first derivative over the parameter, or `null`. */
+  readonly slope: readonly number[] | null;
+
+  /** The stated second derivative at the begin, or `null`. */
+  readonly bend: readonly number[] | null;
+
+  /** Whether the direction may jump here, at rest. */
+  readonly corner: boolean;
+}

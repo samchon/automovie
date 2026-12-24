@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieRigSurface,
@@ -10,6 +9,8 @@ import type {
   IAutoMovieTolerance,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { layWay } from "../internal/path-laying/layWay";
 
 /** Lay a way in space before time runs along it. */
 export namespace AutoMovieKinematicsPathLaying {
@@ -150,9 +151,6 @@ export namespace AutoMovieKinematicsPathLaying {
    * points and the pieces.
    */
   export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
-    // @todo Join points, pieces and surface places into curves with continuous
-    // bend, measure their length and keep the attitude beside them. Every path
-    // and every way of a free end between two contacts is laid here.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPathLaying.lay", props);
+    return layWay(props);
   }
 }

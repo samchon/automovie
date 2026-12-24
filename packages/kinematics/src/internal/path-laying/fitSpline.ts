@@ -1,0 +1,100 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+
+import type { ISplinePoint } from "./ISplinePoint";
+import type { ISplineRow } from "./ISplineRow";
+import type { IWayPart } from "./IWayPart";
+import { solveSplineRows } from "./solveSplineRows";
+
+/**
+ * The cubic spline through values at given parameters, with a second derivative that does
+ * not jump.
+ *
+ * Of all curves through these values, with these slopes, it has the least integral of the
+ * squared second derivative. At an end with nothing stated the second derivative is 0. A
+ * slope that is stated between two ends, and a bend beside the slope of an end, take one
+ * more knot in the next interval, whose value is free. An interval with a value and a slope
+ * at both ends is already determined, so it takes none, and the second derivative may jump
+ * at such a point.
+ *
+ * @reference SciPy v1.14.1 (BSD-3-Clause), `scipy/interpolate/_cubic.py`, `CubicSpline.__init__`, lines 750 to 906: the rows of the inner points and of both ends. Departure: values of added knots are unknown too, and the elimination chooses its pivots.
+ */
+export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
+  const width: number = points[0]!.value.length;
+  const end: number = points.length - 1;
+  // Where a knot is added, and at which stated slopes the second derivative goes on.
+  const added: number[] = points.slice(1).map(() => 0);
+  const smooth: boolean[] = points.map(({ slope }) => slope === null);
+  points.forEach(({ slope, bend, hard }, index) => {
+    if (index === 0 || index === end) {
+      if (slope && bend) ++added[index === 0 ? 0 : end - 1]!;
+      return;
+    }
+    if (!slope || hard) return;
+    const beside: number | null = !points[index + 1]!.slope ? index : !points[index - 1]!.slope ? index - 1 : null;
+    if (beside === null) return;
+    ++added[beside]!;
+    smooth[index] = true;
+  });
+
+  interface IKnot {
+    readonly at: number;
+    readonly point: number | null;
+    readonly value: readonly number[] | number;
+    readonly slope: readonly number[] | number;
+  }
+  const knots: IKnot[] = [];
+  let count: number = 0;
+  points.forEach((point, index) => {
+    knots.push({ at: point.at, point: index, value: point.value, slope: point.slope ?? count++ });
+    const next: ISplinePoint | undefined = points[index + 1];
+    for (let one: number = 1; next && one <= added[index]!; ++one)
+      knots.push({ at: point.at + ((next.at - point.at) * one) / (added[index]! + 1), point: null, value: count++, slope: count++ });
+  });
+
+  const rows: ISplineRow[] = [];
+  const add = (row: ISplineRow, unknown: readonly number[] | number, factor: number): void => {
+    if (typeof unknown === "number") row.factors.set(unknown, (row.factors.get(unknown) ?? 0) + factor);
+    else row.right = row.right.map((value, c) => value - factor * unknown[c]!);
+  };
+  /** Second derivative at one end of the interval behind a knot, times a factor. */
+  const addBend = (row: ISplineRow, interval: number, side: "begin" | "end", factor: number): void => {
+    const [from, to] = [knots[interval]!, knots[interval + 1]!];
+    const length: number = to.at - from.at;
+    const sign: number = side === "begin" ? factor : -factor;
+    add(row, to.value, (6 * sign) / length ** 2);
+    add(row, from.value, (-6 * sign) / length ** 2);
+    add(row, from.slope, ((side === "begin" ? -4 : -2) * sign) / length);
+    add(row, to.slope, ((side === "begin" ? -2 : -4) * sign) / length);
+  };
+  knots.forEach(({ point }, index) => {
+    const row: ISplineRow = { factors: new Map(), right: new Array<number>(width).fill(0) };
+    if (index === 0 || index === knots.length - 1) {
+      const { slope, bend } = points[point!]!;
+      if (slope && !bend) return;
+      const interval: number = index === 0 ? 0 : index - 1;
+      const length: number = knots[interval + 1]!.at - knots[interval]!.at;
+      if (bend) row.right = bend.map((value) => value * length);
+      addBend(row, interval, index === 0 ? "begin" : "end", length);
+    } else {
+      if (point !== null && !smooth[point]) return;
+      const length: number = Math.min(knots[index]!.at - knots[index - 1]!.at, knots[index + 1]!.at - knots[index]!.at);
+      addBend(row, index - 1, "end", length);
+      addBend(row, index, "begin", -length);
+    }
+    rows.push(row);
+  });
+  // Three neighbouring knots stand in a row, with at most two unknowns each.
+  const solved: readonly (readonly number[])[] = solveSplineRows(rows, 6);
+  const read = (value: readonly number[] | number): readonly number[] => (typeof value === "number" ? solved[value]! : value);
+
+  const coefficients: Float64Array = new Float64Array(4 * width * (knots.length - 1));
+  for (let piece: number = 0; piece < knots.length - 1; ++piece) {
+    const [from, to] = [knots[piece]!, knots[piece + 1]!];
+    for (let c: number = 0; c < width; ++c)
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+        coefficients, 4 * (width * piece + c), to.at - from.at,
+        read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
+      );
+  }
+  return { times: knots.map((knot) => knot.at), coefficients: [...coefficients] };
+}
