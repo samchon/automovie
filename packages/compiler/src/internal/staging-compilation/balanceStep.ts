@@ -5,6 +5,7 @@ import type { IMassAsked } from "./IMassAsked";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { correctSpans } from "./correctSpans";
 import { findTipped } from "./findTipped";
 import { moveMasses } from "./moveMasses";
@@ -23,7 +24,8 @@ interface IBalanced extends ICorrected {
  * The joints change where the mass lies and what they turn, and the mass changes where the
  * joints have to reach. So the masses are moved again over the corrected joints, but only while
  * something tips over: a load that lies elsewhere and still inside of the contacts breaks
- * nothing. Each round begins at the same movement, so no correction lies on another one.
+ * nothing. Each round begins at the same movement, so no correction lies on another one. How
+ * often spans may grow is counted over all rounds together.
  *
  * @param start The movement through the targets of the step.
  */
@@ -35,11 +37,19 @@ export function balanceStep(
 ): IAutoMovieStagingResult<IBalanced> {
   let asked: readonly IMassAsked[] = [];
   let read: IMovement = start;
+  let grown: number = 0;
   for (let round: number = 0; ; ++round) {
     const moved: ReturnType<typeof moveMasses> = moveMasses(timed, start, read.pieces, step, targets, asked);
     if (!moved.success) return moved;
-    const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(timed, moved.value.movement, step, targets);
+    const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
+      timed,
+      moved.value.movement,
+      step,
+      targets,
+      SPAN_GROWTHS - grown,
+    );
     if (!corrected.success) return corrected;
+    grown += corrected.value.grown;
     const answer: IBalanced = { ...corrected.value, held: moved.value.held };
     const tipped: ReturnType<typeof findTipped> = findTipped(timed, step, answer.checked, asked);
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>

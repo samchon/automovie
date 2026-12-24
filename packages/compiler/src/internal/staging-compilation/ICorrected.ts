@@ -15,6 +15,9 @@ export interface ICorrected {
   /** What the last check of this movement has found. */
   readonly checked: AutoMovieKinematicsBaseChecking.IChecked;
 
+  /** How often its spans have grown after they were chosen first. */
+  readonly grown: number;
+
   /** Work that stopped at its number of rounds. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];
 }

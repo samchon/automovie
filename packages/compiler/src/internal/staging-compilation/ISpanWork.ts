@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedSpan } from "@automovie/interface";
 
+import type { IHalved } from "./IHalved";
 import type { ISolvedKnot } from "./ISolvedKnot";
 
 /** A span that is being corrected. */
@@ -18,4 +19,13 @@ export interface ISpanWork {
 
   /** The differences that came of it. */
   readonly corrections: readonly IAutoMovieResolvedPieces[];
+
+  /** Times between its seconds that were halved, with what was missed in them. */
+  readonly halved: readonly IHalved[];
+
+  /**
+   * The corrections of the other spans on which its seconds were solved, or `null` before the
+   * first solve. While they are the same, every solved second stands.
+   */
+  readonly under: readonly IAutoMovieResolvedPieces[] | null;
 }

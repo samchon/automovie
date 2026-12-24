@@ -1,8 +1,6 @@
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
-  IAutoMovieResolvedViolation,
-  IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
@@ -18,9 +16,6 @@ import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
 import { solveSpan } from "./solveSpan";
 
-/** How often spans may grow again after they were chosen first. */
-const ROUNDS: number = 2;
-
 /**
  * Correct what one step may move until no further solve would mend anything.
  *
@@ -29,32 +24,31 @@ const ROUNDS: number = 2;
  * same joints: the spans are united first and are solved again from what was there before
  * the step.
  *
- * It ends by itself while no span grows, because each time between two solved seconds is
- * halved a counted number of times. Spans that go on growing end by the number of rounds,
- * and what is then left is told.
+ * It ends by itself, because each time between two solved seconds is halved a counted number
+ * of times, and spans grow a counted number of times. What is then left is told.
  *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
+ * @param growths How often a span may still grow after it was chosen first.
  */
 export function correctSpans(
   timed: ITimed,
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
+  growths: number,
 ): IAutoMovieStagingResult<ICorrected> {
+  const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   for (let grown: number = 0; ; ) {
     const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = checkMovement(timed, movement);
     if (!checked.success) return checked;
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked.value);
-    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked.value);
-    if (plan === null) return { success: true, value: { movement, works, checked: checked.value, rounds: [] } };
-    if (plan.grown && ++grown > ROUNDS + 1)
-      return {
-        success: true,
-        value: { movement, works, checked: checked.value, rounds: [stopped(timed, spans, checked.value)] },
-      };
+    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked.value, grown < growths, ids);
+    if (plan.works === null)
+      return { success: true, value: { movement, works, checked: checked.value, grown, rounds: plan.ended } };
+    if (plan.grown) ++grown;
 
     const next: ISpanWork[] = [...plan.works];
     for (const [index, work] of plan.works.entries()) {
@@ -80,28 +74,4 @@ export function correctSpans(
 
 function correctionsOf(works: readonly ISpanWork[]): readonly IAutoMovieResolvedPieces[] {
   return works.flatMap(({ corrections }) => corrections);
-}
-
-/** Tell what still changed when the rounds were used up. */
-function stopped(
-  { staging }: ITimed,
-  spans: readonly IAutoMovieResolvedSpan[],
-  { violations }: AutoMovieKinematicsBaseChecking.IChecked,
-): IAutoMovieStagingReportRound {
-  const open: readonly IAutoMovieResolvedViolation[] = spans.flatMap((span) =>
-    Array.from(span.violations, (violation) => violations[violation]!),
-  );
-  return {
-    work: "refinement",
-    bodies: Array.from(
-      new Set(spans.flatMap(({ unknowns }) => unknowns.map(({ body }) => staging.bodies[body]!.id))),
-    ),
-    interval: {
-      start: Math.min(...spans.map(({ interval }) => interval.start)),
-      end: Math.max(...spans.map(({ interval }) => interval.end)),
-    },
-    rounds: ROUNDS,
-    // Distances and angles have no common order, so the miss that comes first is named.
-    remains: open[0]!.remains,
-  };
 }
