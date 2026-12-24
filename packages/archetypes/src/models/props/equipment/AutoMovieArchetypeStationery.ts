@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeStationery {
    */
   export type Kind = StationeryDrawKind;
 
-  /** Saved stationery selectors in gallery order. */
+  /** The stationery selectors. */
   export const KINDS: readonly Kind[] = STATIONERY_DRAW_KINDS;
 
   /**

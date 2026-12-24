@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
+import { bentTube } from "../wind-instrument/bentTube";
 import { BUGLE_BUILD } from "./BUGLE_BUILD";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
@@ -67,18 +68,21 @@ export function createBugleArchetype(
     },
     color: BUGLE_MARCHING_BRASS,
   });
-  // The bends are solid bars drawn as tori, while the runs are hollow.
-  const bend = (id: string, radius: Size, from: number): Part => ({
-    id,
-    shape: {
-      type: "torus",
+  /** A bend from one run toward the bell's side into the next one. */
+  const bend = (id: string, radius: Size, x: Size, z: Size, ahead: 1 | -1) =>
+    bentTube<Dimension>({
+      id,
+      from: { x, y: rim, z },
+      middle: { x: 0, y: 0, z: -1 },
+      side: { x: 0, y: ahead, z: 0 },
       radius,
+      turn: 180,
       tube: outer,
-      arc: { from, to: from + 180 },
-      round: true,
-    },
-    color: BUGLE_MARCHING_BRASS,
-  });
+      bore: build.bore,
+      color: BUGLE_MARCHING_BRASS,
+    });
+  const bendFront = bend("bend-front", frontBend, frontX, rim, 1);
+  const bendBack = bend("bend-back", backBend, backX, foldZ, -1);
   /** The bell's radius where it has opened by this share. */
   const opened = (share: number): Size => sum(
     (1 - share) * outer,
@@ -111,9 +115,9 @@ export function createBugleArchetype(
     },
     parts: [
       run("run-upper", lipX, frontX),
-      bend("bend-front", frontBend, -90),
+      bendFront.part,
       run("run-middle", backX, frontX),
-      bend("bend-back", backBend, 90),
+      bendBack.part,
       run("run-lower", backX, throat),
       {
         id: "bell",
@@ -147,9 +151,9 @@ export function createBugleArchetype(
     ],
     connections: [
       placeAt<Dimension>("run-upper", { x: lipX, y: rim, z: rim }, undefined, FORWARD),
-      placeAt<Dimension>("bend-front", { x: frontX, y: rim, z: scaled(0.5, fold) }),
+      bendFront.connection,
       placeAt<Dimension>("run-middle", { x: backX, y: rim, z: foldZ }, undefined, FORWARD),
-      placeAt<Dimension>("bend-back", { x: backX, y: rim, z: sum(bellZ, backBend) }),
+      bendBack.connection,
       placeAt<Dimension>("run-lower", { x: backX, y: rim, z: bellZ }, undefined, FORWARD),
       placeAt<Dimension>("bell", { x: throat, y: rim, z: bellZ }, undefined, FORWARD),
       placeAt<Dimension>("mouthpiece", { x: lipX, y: rim, z: rim }, undefined, BACKWARD),

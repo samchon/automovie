@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeRake {
    */
   export type Kind = "rake" | "hoe";
 
-  /** Both kinds in gallery order. */
+  /** Both kinds. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     rake: true,
     hoe: true,

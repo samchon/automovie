@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeWearable {
    */
   export type Kind = WornPropDrawKind;
 
-  /** Accepted saved selectors in gallery order. */
+  /** The accepted selectors. */
   export const KINDS: readonly Kind[] = WORN_PROP_DRAW_KINDS;
 
   /**

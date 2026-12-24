@@ -13,6 +13,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import type { IWindBuild } from "./IWindBuild";
+import { bentTube } from "./bentTube";
 import { flareBell } from "./flareBell";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
@@ -66,18 +67,25 @@ export function declareTrumpet(
     { id: "valve2", z: 0 },
     { id: "valve3", z: valveSpacing },
   ] as const;
-  // The bends are solid bars drawn as tori, while the pipes are hollow.
-  const halfTurn = (id: string, from: number) => ({
-    id,
-    shape: {
-      type: "torus" as const,
+  /** A bend from an upper run round into the lower one. */
+  const halfTurn = (
+    id: string,
+    from: Parameters<typeof bentTube<Dimension>>[0]["from"],
+    ahead: 1 | -1,
+  ) =>
+    bentTube<Dimension>({
+      id,
+      from,
+      middle: { x: 0, y: -1, z: 0 },
+      side: { x: ahead, y: 0, z: 0 },
       radius: bend,
+      turn: 180,
       tube,
-      arc: { from, to: from + 180 },
-      round: true,
-    },
-    color: build.bodyColor,
-  });
+      bore,
+      color: build.bodyColor,
+    });
+  const tuningSlide = halfTurn("tuningSlide", { x: right, y: upper, z: tuningZ }, 1);
+  const bellBow = halfTurn("bellBow", { x: side, y: upper, z: rearZ }, -1);
   return {
     type: "model",
     location: params.location,
@@ -93,7 +101,7 @@ export function declareTrumpet(
         build.bodyColor,
         scaled(0.5 * bore, tubeDiameter),
       ),
-      halfTurn("tuningSlide", 0),
+      tuningSlide.part,
       // The two runs that end beside a valve are solid, so no open end shows.
       rodPart(
         "leadReturn",
@@ -111,7 +119,7 @@ export function declareTrumpet(
         build.bodyColor,
         false,
       ),
-      halfTurn("bellBow", 180),
+      bellBow.part,
       roundPart(
         "bellTail",
         tube,
@@ -205,13 +213,8 @@ export function declareTrumpet(
     connections: [
       placeAt("leadPipe", { x: right, y: upper, z: pipeStart }, undefined, { x: 90 }),
       placeAt("bellTail", { x: side, y: upper, z: rearZ }, undefined, { x: 90 }),
-      placeAt(
-        "tuningSlide",
-        { x: right, y: middle, z: tuningZ },
-        undefined,
-        UPRIGHT,
-      ),
-      placeAt("bellBow", { x: side, y: middle, z: rearZ }, undefined, UPRIGHT),
+      tuningSlide.connection,
+      bellBow.connection,
       placeAt("bell", { x: side, y: upper, z: bellZ }, undefined, { x: 90 }),
       placeAt("mouthpiece", { x: right, y: upper, z: pipeStart }, undefined, {
         x: -90,

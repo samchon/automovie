@@ -28,6 +28,7 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   headLength: "m",
   headThickness: "m",
   bitThickness: "m",
+  bow: "m",
   headMass: "kg",
   rammerLength: "m",
   rammerDiameter: "m",

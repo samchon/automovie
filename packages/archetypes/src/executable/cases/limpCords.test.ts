@@ -10,6 +10,7 @@ import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchet
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
@@ -82,6 +83,24 @@ const CORDS: Readonly<
         matter,
       }),
     held: { band: ["tailEnd", "heelEnd"] },
+  },
+  "necktie": {
+    create: (collar) =>
+      AutoMovieArchetypeNecktie.create({
+        kind: "necktie",
+        ...AutoMovieArchetypeNecktie.REFERENCE.necktie,
+        collar,
+      }),
+    held: { loop: ["knot"] },
+  },
+  "bow tie": {
+    create: (collar) =>
+      AutoMovieArchetypeNecktie.create({
+        kind: "bowtie",
+        ...AutoMovieArchetypeNecktie.REFERENCE.bowtie,
+        collar,
+      }),
+    held: { band: ["knot"] },
   },
   "diving mask": {
     create: (matter) =>

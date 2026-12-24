@@ -31,7 +31,7 @@ export const OWN_LONG_TOOL_INPUTS = {
   },
   forestAxe: {
     kind: "forestAxe", location, length: 0.8, edge: 0.11, headLength: 0.19,
-    headThickness: 0.03, bitThickness: 0.002, pollInset: 0.03, headMass: 1.3,
+    headThickness: 0.03, bitThickness: 0.002, pollInset: 0.03, headMass: 1.3, bow: 0.02,
     handleDensity: 750, mass: 2,
   },
   worm: {

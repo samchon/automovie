@@ -85,6 +85,6 @@ export namespace AutoMovieArchetypePaper {
     | "fold-edge"
     | "support-grip";
 
-  /** Format values accepted by `create`, in gallery order. */
+  /** Format values accepted by `create`. */
   export const FORMATS: readonly Format[] = ["sheet", "foldedMap"];
 }

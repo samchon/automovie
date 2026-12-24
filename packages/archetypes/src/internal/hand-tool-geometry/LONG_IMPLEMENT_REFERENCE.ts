@@ -36,6 +36,7 @@ export const LONG_IMPLEMENT_REFERENCE: Readonly<
   forestAxe: {
     headThickness: FOREST_AXE_HEAD_THICKNESS,
     bitThickness: 0.001,
+    bow: 0,
   },
   spongeRammer: {
     rammerLength: FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer,

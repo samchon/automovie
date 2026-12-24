@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeScenicContainer {
   }
 
   /**
-   * The named factory lookup used for authoring and gallery previews, including
+   * The named factory lookup used for authoring, including
    * the mounted cargo pod.
    */
   export const PRODUCERS: Readonly<IProducers> = {
@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "moldedCrate"
     | "cargoPod";
 
-  /** The five accepted saved selectors in gallery order. */
+  /** The five accepted selectors. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     coilBasket: true,
     woodenFishBasket: true,

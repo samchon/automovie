@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeLight {
     | "floorLamp"
     | "lantern";
 
-  /** The six practical-light choices in gallery order. */
+  /** The six practical-light choices. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     candle: true,
     fireTorch: true,

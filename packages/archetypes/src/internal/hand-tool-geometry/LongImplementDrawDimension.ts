@@ -17,6 +17,8 @@
  * - `edge`: an axe's cutting edge, along `+Y`, which is the head's height.
  * - `headLength`: an axe head from its poll to its edge, along `+Z`.
  * - `headThickness`, `bitThickness`: an axe head's at its poll and at its edge.
+ * - `bow`: how far the middle of an axe's handle stands before the line between
+ *   its ends, toward the edge.
  * - `headMass`: an axe head's mass, kilograms, its share of the whole placing
  *   the balance.
  * - `rammerLength`, `rammerDiameter`, `spongeLength`, `spongeDiameter`: a sponge
@@ -60,6 +62,7 @@ export type LongImplementDrawDimension =
   | "headLength"
   | "headThickness"
   | "bitThickness"
+  | "bow"
   | "headMass"
   | "rammerLength"
   | "rammerDiameter"

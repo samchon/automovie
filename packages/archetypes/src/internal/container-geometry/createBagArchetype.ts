@@ -396,7 +396,7 @@ function constrainBag(
       // Each wheel's middle stands one width in from the case's side, and its
       // fork reaches further in.
       terms: { width: 1, wheelWidth: -2 * (1 + build.fork.gap + build.fork.arm) },
-      minimum: 0.01,
+      minimum: 0,
       reason: "The two wheels stand apart under the case's back.",
     });
   if (extras.zip !== undefined)

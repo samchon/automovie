@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeNecklace {
    */
   export type Kind = "chain" | "ribbon";
 
-  /** Both admitted closed-loop kinds in gallery order. */
+  /** Both admitted closed-loop kinds. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     chain: true,
     ribbon: true,

@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeTableware {
    */
   export type Kind = "plate" | "platter" | "saucer";
 
-  /** Admitted shapes in plate, platter and saucer gallery order. */
+  /** The admitted kinds. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     plate: true,
     platter: true,

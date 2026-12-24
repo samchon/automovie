@@ -112,7 +112,7 @@ export namespace AutoMovieArchetypeVessel {
   /** The kinds: a `bowl`, an `ashtray`, a `saucepan`, a `stockpot` and a `vase`. */
   export type Kind = "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase";
 
-  /** The five admitted selectors in gallery order. */
+  /** The five admitted selectors. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     bowl: true,
     ashtray: true,

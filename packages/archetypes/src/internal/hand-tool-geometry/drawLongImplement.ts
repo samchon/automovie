@@ -190,6 +190,11 @@ export function drawLongImplement(
           unit: "m",
           source: "Measure from the poll to the back of the hickory handle.",
         },
+        bow: {
+          ...length,
+          open: undefined,
+          source: "Measure how far the handle's middle stands off a straight edge.",
+        },
       },
     },
     spongeRammer: { bands: LONG_IMPLEMENT_DRAW_BANDS.spongeRammer },

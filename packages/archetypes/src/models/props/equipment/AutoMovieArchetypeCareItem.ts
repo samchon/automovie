@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeCareItem {
    */
   export type Kind = GroomingPropDrawKind;
 
-  /** The six accepted saved selectors in gallery order. */
+  /** The six accepted selectors. */
   export const KINDS: readonly Kind[] = GROOMING_PROP_DRAW_KINDS;
 
   /**

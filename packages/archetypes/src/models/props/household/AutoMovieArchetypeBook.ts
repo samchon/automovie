@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeBook {
   }
 
   /**
-   * Reference paperback specimen for gallery display and callers without a
+   * Reference paperback specimen for callers without a
    * measured book: 133 by 206 mm closed footprint, 24 mm thickness, 0.1 mm
    * turning leaf and 0.25 kg mass. Pass all five dimensions explicitly to
    * `create`; they remain required inputs, not defaults.

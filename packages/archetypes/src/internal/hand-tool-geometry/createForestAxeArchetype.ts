@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMo
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
@@ -20,9 +21,8 @@ import { drawLongImplement } from "./drawLongImplement";
  * cheeks to the edge.
  *
  * The head has its read mass. The handle weighs the rest of the axe as a round
- * bar of its wood, which gives its diameter.
- *
- * The handle is straight. A real one is gently curved.
+ * bar of its wood, which gives its diameter. It curves by the stated `bow`, its
+ * middle toward the edge.
  */
 export function createForestAxeArchetype(
   params: AutoMovieArchetypeForestAxe.IParams,
@@ -35,9 +35,15 @@ export function createForestAxeArchetype(
   const edge = quantity<LongImplementDrawDimension>("edge");
   const headLength = quantity<LongImplementDrawDimension>("headLength");
   const thick = quantity<LongImplementDrawDimension>("headThickness");
-  const held: IAutoMovieModelAnchor = {
-    part: "shaft",
-    facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+  const bow = quantity<LongImplementDrawDimension>("bow");
+  const handle = difference<LongImplementDrawDimension>(length, edge);
+  const held: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelAnchor,
+    LongImplementDrawDimension
+  > = {
+    part: null,
+    offset: { y: sum(edge, scaled(0.5, handle)), z: bow },
+    facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
   };
   return {
     id: params.id ?? "longTool",
@@ -62,18 +68,35 @@ export function createForestAxeArchetype(
       {
         id: "shaft",
         shape: {
-          type: "strut",
-          radius: {
+          type: "extrusion",
+          // Its weight sizes this circle.
+          outer: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: 0.015, y: 0.015 },
+              from: 0,
+              to: 360,
+            },
+          ],
+          course: {
+            along: {
+              points: [
+                { x: 0, y: 0, z: 0 },
+                { x: 0, y: scaled(0.5, handle), z: bow },
+                { x: 0, y: handle, z: 0 },
+              ],
+            },
+          },
+          weight: {
             after: ["head"],
             density: params.handleDensity ?? FOREST_AXE_HICKORY,
           },
-          from: { part: null, offset: { y: edge } },
-          to: { part: null, offset: { y: length } },
         },
         color: "#b98d5b",
       },
     ],
     connections: [
+      { parent: { part: null, offset: { y: edge } }, child: { part: "shaft" } },
       {
         parent: {
           part: "shaft",
@@ -109,14 +132,16 @@ export function createForestAxeArchetype(
       {
         id: "shaft",
         symmetry: "round",
+        materialPart: "shaft",
         at: held,
         grip: "two-hand",
         aperture: { part: "shaft" },
-        length: difference<LongImplementDrawDimension>(length, edge),
+        length: handle,
       },
       {
         id: "grip",
         symmetry: "round",
+        materialPart: "shaft",
         at: held,
         grip: "power",
         aperture: { part: "shaft" },

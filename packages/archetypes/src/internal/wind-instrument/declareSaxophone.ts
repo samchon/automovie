@@ -12,6 +12,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import type { IWindBuild } from "./IWindBuild";
+import { bentTube } from "./bentTube";
 import { flareBell } from "./flareBell";
 import { hangKey } from "./hangKey";
 
@@ -73,6 +74,30 @@ export function declareSaxophone(
   const bend = scaled(build.neck.bend, neckLength);
   const neckTop = sum(up(1), bend);
   const strapRadius = scaled(strap.radius, neckDiameter);
+  const bow = bentTube<Dimension>({
+    id: "bow",
+    from: { y: bodyY },
+    middle: { x: 0, y: 0, z: 1 },
+    side: { x: -1, y: 0, z: 0 },
+    radius: bowRadius,
+    turn: 180,
+    tube: scaled(0.5, bodyDiameter),
+    bore,
+    // An even count puts one corner at the lowest place, on the floor.
+    segments: 12,
+    color: build.bodyColor,
+  });
+  const neckBend = bentTube<Dimension>({
+    id: "neckBend",
+    from: { y: up(1) },
+    middle: { x: 0, y: 0, z: -1 },
+    side: { x: -1, y: 0, z: 0 },
+    radius: bend,
+    turn: 90,
+    tube: scaled(0.5, neckDiameter),
+    bore,
+    color: build.bodyColor,
+  });
   const rodAt = (share: number) => ({
     ...wallAt(share, 1),
     offset: {
@@ -133,21 +158,7 @@ export function declareSaxophone(
         },
         color: build.bodyColor,
       },
-      // The bow and the neck's bend are solid bars drawn as tori, while what
-      // they join is hollow.
-      {
-        id: "bow",
-        shape: {
-          type: "torus",
-          radius: bowRadius,
-          tube: scaled(0.5, bodyDiameter),
-          arc: { from: 90, to: 270 },
-          // An even count puts one corner at the lowest place, on the floor.
-          segments: 12,
-          round: true,
-        },
-        color: build.bodyColor,
-      },
+      bow.part,
       flareBell({
         flare: build.bell,
         foot: bodyDiameter,
@@ -177,17 +188,7 @@ export function declareSaxophone(
         build.bodyColor,
         scaled(0.5, neckDiameter),
       ),
-      {
-        id: "neckBend",
-        shape: {
-          type: "torus",
-          radius: bend,
-          tube: scaled(0.5, neckDiameter),
-          arc: { from: 0, to: 90 },
-          round: true,
-        },
-        color: build.bodyColor,
-      },
+      neckBend.part,
       roundPart(
         "neck",
         scaled(0.5, neckDiameter),
@@ -251,15 +252,10 @@ export function declareSaxophone(
     ],
     connections: [
       placeAt("body", { y: bodyY }),
-      placeAt("bow", { y: bodyY, z: bowRadius }, undefined, UPRIGHT),
+      bow.connection,
       placeAt("bell", { y: bodyY, z: bellZ }),
       placeAt("neckCollar", { y: sum(up(1), scaled(-collar.over, neckDiameter)) }),
-      placeAt(
-        "neckBend",
-        { y: up(1), z: scaled(-1, bend) },
-        undefined,
-        UPRIGHT,
-      ),
+      neckBend.connection,
       placeAt(
         "neck",
         { y: neckTop, z: scaled(-1, bend) },
