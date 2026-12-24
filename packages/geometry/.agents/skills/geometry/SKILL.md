@@ -32,5 +32,5 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Joint ranges
 
-- Give each joint constraint one reader that every clamp, projection, score and validation calls, also where a range depends on another angle.
-- Evaluate a model at the requested angle, also past a stop, and name the passed limit beside the pose.
+- Read the range of a rig coordinate through `AutoMovieGeometryRigRoomOperations.roomOf` in every clamp, projection, score and validation, because it can depend on another coordinate.
+- Evaluate a model at the requested value, also past a stop, and name the passed limit beside the pose.
