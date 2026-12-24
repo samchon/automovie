@@ -15,6 +15,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
@@ -36,7 +37,7 @@ const stage = (more: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging =
   statements: [
     momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
     baseOf("travels", "cart", spanOf(atMoment("begin"), atMoment("end")), [], {
-      root: { keys: [{ at: atMoment("begin"), place: placeAt(0) }, { at: atMoment("end"), place: placeAt(2) }] },
+      root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: placeAt(0) }, { at: atMoment("end"), place: placeAt(2) }] },
     }),
     {
       type: "relation", id: "rolls", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("half")),

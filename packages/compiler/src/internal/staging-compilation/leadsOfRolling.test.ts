@@ -14,7 +14,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
-import { timeStaging } from "../test/trial/timeStaging";
+import { withTimed } from "../test/trial/withTimed";
 import { leadsOfRolling } from "./leadsOfRolling";
 
 const [GROUND, CART] = [0, 1] as const;
@@ -30,7 +30,7 @@ const plan = (props: {
   readonly wheels?: Parameters<typeof createCartRig>[1];
   readonly added: readonly IAutoMovieStagingStatement[];
   readonly fixed?: boolean;
-}) => leadsOfRolling(timeStaging({
+}) => withTimed({
   ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
   bodies: [
     placeGround(),
@@ -38,13 +38,13 @@ const plan = (props: {
     placeBody("board", createCartRig("board", [{ id: "own" }]), { place: { position: { x: 0, y: 0.5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
   ],
   statements: [momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), ...props.added],
-}));
+}, leadsOfRolling);
 
 const touch = (id: string, tread: string, during: IAutoMovieStagingInterval = whole, flat: IAutoMovieFrameReference = onBody("ground", "floor")): IAutoMovieStagingStatement => ({
   type: "relation", id, location: TRIAL_LOCATION, during, a: flat, b: onBody("cart", tread), meet: "surfaces", hold: FREE,
 });
 const root = (during: IAutoMovieStagingInterval = whole): IAutoMovieStagingStatement =>
-  baseOf("travels", "cart", during, [], { root: { keys: [{ at: atMoment("begin"), place: { ...AHEAD, position: { ...AHEAD.position, z: 0 } } }, { at: atMoment("end"), place: AHEAD }] } });
+  baseOf("travels", "cart", during, [], { root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: { ...AHEAD, position: { ...AHEAD.position, z: 0 } } }, { at: atMoment("end"), place: AHEAD }] } });
 const turns = (of: string, from: string, to: string): IAutoMovieStagingStatement => ({
   type: "keys", id: `turns-${of}`, location: TRIAL_LOCATION, body: "cart", pace: { type: "keyed" },
   keys: [{ at: atMoment(from), values: [{ of, axis: "turn", value: 0 }] }, { at: atMoment(to), values: [{ of, axis: "turn", value: 360 }] }],
