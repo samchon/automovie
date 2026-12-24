@@ -7,7 +7,7 @@ description: Requests compiler takes, checks replay across rates and preserves t
 
 ## Prepare once, then sample by time
 
-Submit the composition and requested outputs to the [compiler SDK](../../../../.agents/skills/project/SKILL.md#compiler-ownership). Bind its display, prop and textile readers before recording. Read every published presentation timestamp once, including the exact end. Keep only complete frames if recording stops early. Guard sampling with [work-count guards](../../../../.agents/skills/development/testing/unit.md#work-count-guards).
+Submit the composition and requested outputs to the compiler SDK. Bind its display, prop and textile readers before recording. Read every published presentation timestamp once, including the exact end. Keep only complete frames if recording stops early. Guard sampling with [work-count guards](../../../../.agents/skills/development/testing/unit.md#work-count-guards).
 
 Time preparation, sampling and packing separately. Report the stage at which a take stopped.
 

@@ -1,6 +1,6 @@
 # Gallery
 
-`@automovie/gallery` owns the shared scene catalog, archetype registry, motion inventory, playground compositions, baked take codec and scene checks for `@automovie/website` and `@automovie/test`. It composes declarations and requests takes and checks through the [compiler SDK](../.agents/skills/project/SKILL.md#compiler-ownership). It computes no physical or geometric measure itself. Product behavior belongs to `packages/*`. Pages, static export and bake orchestration belong to `website/`.
+`@automovie/gallery` owns the shared scene catalog, archetype registry, motion inventory, playground compositions, baked take codec and scene checks for `@automovie/website` and `@automovie/test`. It composes declarations and requests takes and checks through the compiler SDK. It computes no physical or geometric measure itself. When the compiler lacks something, add it there in general form or report it to its owner. Never make a substitute, a copy or a workaround here, not even for a time. Product behavior belongs to `packages/*`. Pages, static export and bake orchestration belong to `website/`.
 
 | Task | Skill |
 | --- | --- |

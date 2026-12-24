@@ -9,7 +9,7 @@ A scene is a consumer's specification of what the packages do.
 
 ## Compose declarations
 
-Limit a record to its cast, placements, composition, takes, camera and status, composed under [compiler ownership](../../../../.agents/skills/project/SKILL.md#compiler-ownership).
+Limit a record to its cast, placements, composition, takes, camera and status, composed from public SDK operations. Leave every measure, placement and check to the compiler.
 
 Import only the roots of packages that the [production scaffold's manifest](../../../../packages/cli/scaffold/production/package.json) declares. A record that reaches internal paths or another package passes in the repository yet describes nothing a production can stage.
 

@@ -21,7 +21,7 @@ A test that prepares only some of a scene's performers or actions speaks for the
 
 ## What the visitor sees
 
-Request verification from the [compiler](../../../../.agents/skills/project/SKILL.md#compiler-ownership) against the decoded stored placements. Take only contact windows and cue times from the original performance. Give the verifier both coordinate conventions because stored figures exchange X and Z relative to props. Require contact evidence from displayed placements and check entity motion and moving surfaces after the round trip.
+Request verification from the compiler against the decoded stored placements. Take only contact windows and cue times from the original performance. Give the verifier both coordinate conventions because stored figures exchange X and Z relative to props. Require contact evidence from displayed placements and check entity motion and moving surfaces after the round trip.
 
 Give each check a negative control. A stored take that breaks its invariant, such as a vehicle that never moves or a missing water or cloth surface, must fail it.
 
