@@ -12,17 +12,20 @@ import type {
  * Tell how the site of a contact repeats that fits after half a turn as well, or `null` for any
  * other contact.
  *
- * A face turns about its normal, and everything else about its length. The turn of a site goes through
- * its own origin. So `null` is also the answer where the surface lies beside that line, because half a
- * turn would then bring another surface there.
+ * What is gripped turns about its length, `+X` of the contact: it touches along a line, or states the
+ * width that a grip closes on or the grip itself. Every other surface turns about its normal, `+Y` of
+ * the contact. The turn of a site goes through its own origin. So `null` is also the answer where the
+ * surface lies beside that line, because half a turn would then bring another surface there.
  */
 export function siteTurns(
-  { kind, symmetry, surface, surfaceFrame }: IAutoMovieAffordance,
+  { symmetry, surface, surfaceFrame, aperture, grip }: IAutoMovieAffordance,
 ): IAutoMovieRigSite.ITurns | null {
   if (symmetry !== "half") return null;
-  const about: IAutoMovieVector3 = kind === "surface"
-    ? { x: 0, y: 1, z: 0 }
-    : { x: 1, y: 0, z: 0 };
+  const gripped: boolean =
+    surface?.type === "line" || aperture !== undefined || grip !== undefined;
+  const about: IAutoMovieVector3 = gripped
+    ? { x: 1, y: 0, z: 0 }
+    : { x: 0, y: 1, z: 0 };
   if (surface === undefined || surfaceFrame === undefined)
     return { about, count: 2 };
   const { position, rotation } = surfaceFrame;

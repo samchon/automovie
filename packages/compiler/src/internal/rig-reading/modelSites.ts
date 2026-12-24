@@ -26,17 +26,14 @@ import { siteTurns } from "./siteTurns";
  * already is called `<id>#contact`.
  *
  * A contact without a surface gets the face that its part has there, and a point where that
- * part has none. One warning names all of them. What a contact is for decides nothing but the line
- * about which one turns that fits after half a turn as well.
+ * part has none. One warning names all of them. What a contact is for decides nothing here.
  */
 export function modelSites(
   source: Pick<IModelSource, "affordances" | "contacts" | "joints" | "solids">,
   tree: IModelTree,
   report: IRigFinding[],
 ): readonly IAutoMovieRigSite[] {
-  const kinds: ReadonlyMap<string, string> = new Map(
-    source.joints.map((joint): [string, string] => [joint.id, joint.kind]),
-  );
+  const joints: ReadonlySet<string> = new Set(source.joints.map(({ id }) => id));
   const parts: ReadonlyMap<string, string> = new Map(
     source.contacts.map((contact): [string, string] => [
       contact.id,
@@ -50,7 +47,7 @@ export function modelSites(
     const { holds, load } = contact;
     const stated: IAutoMovieRigSurface | null = siteSurface(contact);
     if (
-      stated === null && holds === undefined && load === undefined && kinds.get(contact.id) === contact.kind
+      stated === null && holds === undefined && load === undefined && joints.has(contact.id)
     )
       return [];
     if (stated === null) assumed.push(contact.id);

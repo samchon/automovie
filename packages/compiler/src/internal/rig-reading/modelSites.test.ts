@@ -100,18 +100,22 @@ describe("The sites of a model", (): void => {
     assert.deepEqual(plain?.on.type === "link" && plain.on.frame.position, frame.translation);
   });
 
-  test("one that fits after half a turn turns about its length, and a face about its normal", (): void => {
+  test("one that fits after half a turn turns about its length where it is gripped, and else about its normal", (): void => {
     const surface = { type: "point" } as const;
     // A quarter turn about +X lays the outward normal along +Z of the contact.
     const quarter = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
     const turnsOf = (contact: Parameters<typeof read>[0]) => read({ surface, symmetry: "half", ...contact })[0]!.turns;
-    assert.deepEqual(turnsOf({ kind: "handle" }), { about: { x: 1, y: 0, z: 0 }, count: 2 });
-    assert.deepEqual(turnsOf({ kind: "surface" }), { about: { x: 0, y: 1, z: 0 }, count: 2 });
+    const span = { type: "line", points: [{ x: -0.1, y: 0, z: 0 }, { x: 0.1, y: 0, z: 0 }], closed: false, radius: 0 } as const;
+    for (const kind of ["handle", "surface"] as const) {
+      for (const gripped of [{ surface: span }, { aperture: 0.03 }, { grip: "power" }] as const)
+        assert.deepEqual(turnsOf({ kind, ...gripped }), { about: { x: 1, y: 0, z: 0 }, count: 2 });
+      assert.deepEqual(turnsOf({ kind }), { about: { x: 0, y: 1, z: 0 }, count: 2 });
+    }
     assert.equal(turnsOf({ kind: "handle", symmetry: "round" }), undefined);
     const laid = turnsOf({ kind: "surface", surfaceFrame: { position: { x: 0, y: 0.2, z: 0 }, rotation: quarter } });
     assert.ok(laid !== undefined && nclose(laid.about.z, -1, 0.001) && nclose(laid.about.y, 0, 0.001));
     // Half a turn about the length brings the other side of a flat handle there, and not this one.
-    assert.equal(turnsOf({ kind: "handle", surfaceFrame: { position: { x: 0, y: 0.02, z: 0 }, rotation: upright } }), undefined);
+    assert.equal(turnsOf({ kind: "handle", aperture: 0.04, surfaceFrame: { position: { x: 0, y: 0.02, z: 0 }, rotation: upright } }), undefined);
   });
 
   test("takes the material of the solid on which it lies and the load that it bears", (): void => {
