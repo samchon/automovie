@@ -1,159 +1,104 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelSite,
-  IAutoMovieRigSurfaceLine,
-  IAutoMovieRigSurfacePatch,
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { roundFace } from "./roundFace";
 
+type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
 type Bind = IAutoMovieModelDeclaration.IBind<number, string>;
-type Corner = Readonly<{ x: Bind; z: Bind }>;
-type Surface = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieRigSurfaceLine | IAutoMovieRigSurfacePatch,
-  string
->;
-type Size = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelSite.Size | undefined,
-  string
->;
-
-/** Corners of the polygon that stands for a round face. */
-const FACE_CORNERS: number = 16;
-
-/** Points of the polygon that stands for a wheel's rim. */
-const RIM_POINTS: number = 24;
+type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
 
 /**
- * The surface at which a contact touches, from the sizes its author states, in
- * the contact's own frame with `+Y` outward.
+ * The surface at which a site touches, from the sizes its author states, in the
+ * site's own frame with `+Y` outward.
  *
- * A size means what `IAutoMovieAffordance` says of it: what is held or stood on
- * along `+X` is a line with its thickness, what has a width and a depth is a
- * rectangle, and what has a radius is a round face. No prop is named here.
+ * A size means what `IAutoMovieModelSite` says of it: what is held or stood on
+ * along `+X` is a span with its thickness, what has a width and a depth is a
+ * rectangle, and what has a radius is a round face. An opening lies square to its
+ * way through, on the middle of its lower edge. No prop is named here.
  *
- * A polygon of `n` corners misses its circle by `1 − cos(π / n)` of the radius:
- * 1.9 % for a round face and 0.9 % for a rim.
- *
- * @param contact The contact as its author declares it.
- * @returns Its surface, or `undefined` where it touches at a point or a size is
- *   read from a part.
- * @todo A size read from a part, `cover` or `to` is known only to the model
- *   compiler. A `surface` of a site that takes such a size replaces the
- *   `undefined`.
- * @todo The frame of an `aperture` has `+Z` through the opening, and a patch lies
- *   square to `+Y`. A surface with a frame of its own gives it one.
+ * @param site The site as its author declares it.
+ * @returns The fields that state its surface, or none where it touches at a point
+ *   or its sizes follow from a face, a limb or a torus.
+ * @todo What a `cover`, `outline: "face"`, a limb or a torus gives is measured by
+ *   the model compiler alone. A surface that names the face replaces the empty
+ *   answer.
+ * @todo The surface of a `seat` lies behind its front edge, and only a stated
+ *   depth can be moved back. A rectangle with a stated edge takes a part's size.
  */
-export function contactSurface(contact: IContact): Surface | undefined {
-  const { kind, outline } = contact;
-  const length = stated(contact.length);
-  const width = stated(contact.width);
-  const depth = stated(contact.depth);
-  const radius = stated(contact.radius);
-  const aperture = stated(contact.aperture);
-  switch (kind) {
+export function contactSurface(
+  site: Site,
+): Readonly<Pick<Site, "surface" | "surfaceFrame">> {
+  const { width, depth, height, radius, outline } = site;
+  switch (site.kind) {
     case "handle":
     case "bar":
     case "rein":
-    case "ledge":
-      if (
-        length === undefined ||
-        (aperture === undefined && (contact.aperture !== undefined || "limb" in contact.at))
-      )
-        return undefined;
-      return {
-        type: "line",
-        points: [
-          { x: share(-0.5, length), y: 0, z: 0 },
-          { x: share(0.5, length), y: 0, z: 0 },
-        ],
-        closed: false,
-        radius:
-          kind === "bar" && radius !== undefined ? radius : share(0.5, aperture ?? 0),
-      };
+    case "ledge": {
+      const length: Size | undefined =
+        site.length ?? (site.to === undefined ? undefined : { between: [site.at, site.to] });
+      if (length === undefined) return {};
+      if (site.kind === "bar" && radius !== undefined)
+        return { surface: { type: "span", length, radius } };
+      if (site.aperture === undefined)
+        return "limb" in site.at ? {} : { surface: { type: "span", length } };
+      const thick: Size | undefined = halved(site.aperture);
+      return thick === undefined ? {} : { surface: { type: "span", length, radius: thick } };
+    }
     case "surface":
-    case "pedal":
     case "stirrup":
     case "cavity":
-      if (outline === "face") return undefined;
+      if (outline === "face") return {};
       if (outline !== undefined)
-        return { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) };
+        return { surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) } };
       return width === undefined || depth === undefined
-        ? undefined
-        : rectangle(width, share(-0.5, depth), share(0.5, depth));
-    case "seat":
-      return width === undefined || depth === undefined
-        ? undefined
-        : rectangle(width, share(-1, depth), 0);
-    case "wheel":
-      return radius === undefined
-        ? undefined
+        ? {}
+        : { surface: { type: "rectangle", width, depth } };
+    case "seat": {
+      if (width === undefined || depth === undefined) return {};
+      if (!stated(width) || !stated(depth)) return {};
+      const left: Bind = share(-0.5, width);
+      const right: Bind = share(0.5, width);
+      const back: Bind = share(-1, depth);
+      return {
+        surface: {
+          type: "patch",
+          outline: [{ x: left, z: back }, { x: right, z: back }, { x: right, z: 0 }, { x: left, z: 0 }],
+        },
+      };
+    }
+    case "aperture":
+      return width === undefined || height === undefined || !stated(height)
+        ? {}
         : {
-            type: "line",
-            points: circle(radius, RIM_POINTS).map(({ x, z }) => ({ x, y: 0, z })),
-            closed: true,
-            radius: share(0.5, aperture ?? 0),
+            surface: { type: "rectangle", width, depth: height },
+            surfaceFrame: {
+              position: { x: 0, y: share(0.5, height), z: 0 },
+              rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+            },
           };
     case "socket":
     case "circular-aperture":
-    case "knob":
-    case "button":
-    case "trigger":
     case "hook":
-      return radius === undefined
-        ? undefined
-        : { type: "patch", outline: circle(radius, FACE_CORNERS) };
-    default:
-      return undefined;
+      return radius === undefined || !stated(radius) ? {} : { surface: roundFace(radius) };
+    case "stack-top":
+      return {};
   }
 }
 
-/** What the surface of a contact is read from. */
-interface IContact {
-  readonly kind: string;
-  /** An anchor on a `limb` measures the limb, which only the compiler reads. */
-  readonly at: object;
-  readonly outline?:
-    | "face"
-    | readonly Readonly<{ x: Bind; y: Bind; z: Bind }>[]
-    | undefined;
-  readonly length?: Size;
-  readonly width?: Size;
-  readonly depth?: Size;
-  readonly radius?: Size;
-  readonly aperture?: Size;
+/** Whether the author states a size, so that it needs no part to be measured. */
+function stated(size: Size): size is Bind {
+  return typeof size === "number" || "dimension" in size || "operator" in size;
 }
 
-/** A size its author states, not one that the compiler reads from a part. */
-function stated(size: Size): Bind | undefined {
-  if (size === undefined || typeof size === "number") return size;
-  return "dimension" in size || "operator" in size ? size : undefined;
+/** The radius of a round body of a thickness. A part gives half its size itself. */
+function halved(thickness: Size): Size | undefined {
+  if (stated(thickness)) return share(0.5, thickness);
+  return "part" in thickness ? thickness : undefined;
 }
 
 function share(factor: number, size: Bind): Bind {
   return typeof size === "number" ? factor * size : scaled(factor, size);
-}
-
-function rectangle(width: Bind, back: Bind, front: Bind): Surface {
-  const left: Bind = share(-0.5, width);
-  const right: Bind = share(0.5, width);
-  return {
-    type: "patch",
-    outline: [
-      { x: left, z: back },
-      { x: right, z: back },
-      { x: right, z: front },
-      { x: left, z: front },
-    ],
-  };
-}
-
-function circle(radius: Bind, corners: number): readonly Corner[] {
-  return Array.from({ length: corners }, (_, index: number): Corner => {
-    const angle: number = (2 * Math.PI * index) / corners;
-    return {
-      x: share(Math.cos(angle), radius),
-      z: share(Math.sin(angle), radius),
-    };
-  });
 }

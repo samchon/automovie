@@ -6,11 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { contactSurface } from "./contactSurface";
+import { jointSurface } from "./jointSurface";
 
-type Contact = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelJoint | IAutoMovieModelSite,
-  string
->;
+type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint, string>;
+type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
 
 /**
  * The contacts of a model, each with the `surface` at which it touches and what
@@ -24,27 +23,40 @@ type Contact = IAutoMovieModelDeclaration.INode<
  * @param contacts The sites or joints of one model.
  * @returns The same contacts in the same order.
  */
-export function touching<const T extends readonly Contact[]>(contacts: T): T;
-export function touching(contacts: readonly Contact[]): readonly Contact[] {
-  return contacts.map((contact): Contact => {
-    if (contact.kind === "ball") return contact;
-    const surface = contact.surface ?? contactSurface(contact);
-    // The link that a joint moves is the frame of its point already.
-    if (surface === undefined && "carries" in contact) return contact;
-    const holds = contact.holds ?? turning(contact.kind, contact.symmetry);
+export function touching<const T extends readonly (Joint | Site)[]>(
+  contacts: T,
+): T;
+export function touching(
+  contacts: readonly (Joint | Site)[],
+): readonly (Joint | Site)[] {
+  return contacts.map((contact): Joint | Site => {
+    if (contact.kind === "ball" || contact.surface !== undefined) return contact;
+    if (isJoint(contact)) {
+      // The link that a joint moves is the frame of its point already.
+      const surface = jointSurface(contact);
+      return surface === undefined ? contact : { ...contact, surface };
+    }
+    const holds = contact.holds ?? turning(contact);
     return {
       ...contact,
-      ...(surface === undefined ? {} : { surface }),
-      ...(holds === undefined || contact.surface !== undefined ? {} : { holds }),
+      ...contactSurface(contact),
+      ...(holds === undefined ? {} : { holds }),
     };
   });
 }
 
+/** Whether a contact is itself a joint that moves parts. */
+function isJoint(
+  contact: Exclude<Joint, { kind: "ball" }> | Site,
+): contact is Exclude<Joint, { kind: "ball" }> {
+  return "carries" in contact;
+}
+
 /** The one direction that a round contact leaves open. */
-function turning(
-  kind: string,
-  symmetry: "round" | "half" | "none" | undefined,
-): IAutoMovieDirections | undefined {
+function turning({
+  kind,
+  symmetry,
+}: Pick<Site, "kind" | "symmetry">): IAutoMovieDirections | undefined {
   if (symmetry !== "round") return undefined;
   return kind === "surface"
     ? { turnY: { type: "open" } }
