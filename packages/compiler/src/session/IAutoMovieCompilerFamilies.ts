@@ -19,7 +19,7 @@ export interface IAutoMovieCompilerFamilies {
   /** Placements and their relations in space. */
   readonly environment: IAutoMovieCompilerEnvironment;
 
-  /** Performances without a camera or an edit. */
+  /** What a picture needs beside a played motion. */
   readonly motion: IAutoMovieCompilerMotion;
 
   /** Stagings and the motion that is played of them. */

@@ -24,6 +24,5 @@ export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 export { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
-export { AutoMoviePerformanceBuilder } from "./AutoMoviePerformanceBuilder";
 export * from "./services";
 export type * from "./session";

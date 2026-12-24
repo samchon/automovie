@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerMotion } from "../../compiler/IAutoMovieCompilerMotion";
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieStagingAddress } from "../../staging/report/IAutoMovieStagingAddress";
 
@@ -10,12 +9,6 @@ export interface IAutoMoviePreparationHost {
     performer: string,
     act: string,
   ): () => void;
-
-  /** Completed clock diagnoses, including repeated rows for one authored action. */
-  __automovieMotionDiagnosis?(
-    id: string,
-    rows: readonly IAutoMovieCompilerMotion.IOutcome[],
-  ): void;
 
   /** Report preparation events synchronously without changing the playback. */
   __automovieMotionProgress?: (event: IAutoMoviePreparationHost.IEvent) => void;

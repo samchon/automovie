@@ -12,17 +12,16 @@ import type { IPreparedValue } from "./IPreparedValue";
 import { loadStagingArchive } from "./loadStagingArchive";
 import { readMotionModule } from "./readMotionModule";
 import { readPreparedValue } from "./readPreparedValue";
-import { recordMotionPerformance } from "./recordMotionPerformance";
 import { runMotionBundle } from "./runMotionBundle";
 import { writePreparedValue } from "./writePreparedValue";
 
 /**
  * Prepare what a module exports for its page.
  *
- * A staging is stored by the compiler, which tests its inputs one by one. The
- * record of a performance and any other value are stored here under the text of the
- * bundle and the program, so a later process does not even run the module. It
- * prints the lines of the first preparation again.
+ * A staging is stored by the compiler, which tests its inputs one by one. Any
+ * other value is stored here under the text of the bundle and the program, so a
+ * later process does not even run the module. It prints the lines of the first
+ * preparation again.
  *
  * A storage that fails or holds damaged bytes gives a line and costs the work once
  * more. It never costs the result.
@@ -75,11 +74,7 @@ export async function loadMotionArchive({ compiler, program, storage, entry, bun
   );
   if (source.type === "staging")
     return loadStagingArchive(compiler.open(entry), program, storage, source, write);
-  const payload: Uint8Array = AutoMovieCompiler.encode(
-    source.type === "value"
-      ? source.value
-      : recordMotionPerformance(compiler.open(entry), source, report),
-  );
+  const payload: Uint8Array = AutoMovieCompiler.encode(source.value);
   // Without the generation that was read nobody knows what a write would replace.
   if (isRead)
     try {

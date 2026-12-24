@@ -154,7 +154,7 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
       statements: [meets({ type: "clear", margin: 0.2 }, "wide", { type: "interval", from: { type: "instant", id: "half" }, to: null })],
     });
     const reader = AutoMovieKinematicsClearanceMeasuring.read(movement);
-    assert.deepEqual(reader.seconds({ start: 0.25, end: 0.27 }), [0.25, 31 / 120, 32 / 120, 0.27]);
+    assert.deepEqual(reader.seconds({ start: 0.25, end: 0.27 }), [0.25, 0.26, 8 / 30, 0.27]);
     const stages = reader.during({ start: 0.25, end: 1 });
     assert.deepEqual(stages.map(({ pairs, until }) => [until, pairs[0]!.pair.gap, pairs[0]!.statement]), [[0.5, 0.1, -1], [1, 0.2, numberOf("wide")]]);
   });

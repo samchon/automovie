@@ -11,7 +11,7 @@ test("motion bundles resolve their CommonJS paths from the production entry", as
   const filename: string = path.resolve("src", "motion-tracks", "track.ts");
   const source: IMotionModule = readMotionModule(await runMotionBundle(
     filename,
-    `module.exports.default = { performance: "take", rates: [], declarations: [
+    `module.exports.default = { staging: "take", declarations: [
        __filename,
        __dirname,
        module.filename,
@@ -19,7 +19,7 @@ test("motion bundles resolve their CommonJS paths from the production entry", as
      ] }`,
     (line: string): never => assert.fail(line),
   ));
-  assert.ok(source.type === "performance");
+  assert.ok(source.type === "staging");
   assert.deepEqual(source.declarations, [
     filename,
     path.dirname(filename),
@@ -44,7 +44,7 @@ test("motion findings arrive on the caller's stack and stay local across async e
      report();
      module.exports.default = Promise.resolve().then(() => {
        report();
-       return structuredClone({ performance: "take", rates: [], declarations: [require("node:path").basename("data/take")] });
+       return structuredClone({ staging: "take", declarations: [require("node:path").basename("data/take")] });
      });`,
     (line: string): void => { lines.push(line); },
   );
@@ -56,12 +56,12 @@ test("motion findings arrive on the caller's stack and stay local across async e
   assert.equal(host.__automovieMotionProgress, previous);
   const second: Promise<unknown> = runMotionBundle(
     path.resolve("second.ts"),
-    "exports.default = { performance: 'other', rates: [], declarations: [] }",
+    "exports.default = { staging: 'other', declarations: [] }",
     (line: string): never => assert.fail(line),
   );
-  assert.deepEqual(await track, { performance: "take", rates: [], declarations: ["take"] });
+  assert.deepEqual(await track, { staging: "take", declarations: ["take"] });
   assert.deepEqual(lines, [...first, ...first]);
-  assert.deepEqual(await second, { performance: "other", rates: [], declarations: [] });
+  assert.deepEqual(await second, { staging: "other", declarations: [] });
   assert.equal(host.__automovieMotionProgress, previous);
 });
 

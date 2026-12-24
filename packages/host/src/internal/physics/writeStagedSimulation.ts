@@ -18,7 +18,7 @@ import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
  * @param props.program Identity of the program that compiles. The archive opens under it alone.
  */
 export async function writeStagedSimulation(props: {
-  readonly input: AutoMovieHostPhysics.IStagedSimulation;
+  readonly input: AutoMovieHostPhysics.ISimulation;
   readonly program: string;
   readonly output: string;
   readonly maximumBytes: number;

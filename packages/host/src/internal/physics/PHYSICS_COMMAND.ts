@@ -22,14 +22,13 @@ export const PHYSICS_COMMAND: IHostCommand = {
     const { value } = result;
     // Written, though not all is as declared.
     if (typeof value === "string") console.log(value);
-    const isUnwritten: boolean = value !== null && typeof value !== "string" && "motion" in value;
     console.error(
       JSON.stringify(
         {
           errors: result.errors,
           ...(result.errors.some(
             (error: AutoMovieHostPhysics.IFinding): boolean =>
-              (isUnwritten || error.domain === "physical-playback") && error.kind === "budget",
+              typeof value === "object" && error.kind === "budget",
           )
             ? {
                 budget: {
@@ -39,11 +38,7 @@ export const PHYSICS_COMMAND: IHostCommand = {
               }
             : {}),
           completed:
-            value === null || typeof value === "string"
-              ? null
-              : "motion" in value
-                ? value.motion.interval
-                : { end: value.end, rate: value.rate, frames: value.frames.length },
+            value === null || typeof value === "string" ? null : value.motion.interval,
         },
         null,
         2,

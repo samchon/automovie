@@ -16,23 +16,16 @@ export function readMotionModule(source: unknown): IMotionModule {
     source)
   )
     return { type: "value", value: source };
-  const { declarations, staging, performance, rates }: {
-    readonly [K in "declarations" | "staging" | "performance" | "rates"]?: unknown;
+  const { declarations, staging }: {
+    readonly [K in "declarations" | "staging"]?: unknown;
   } = source;
-  if (Array.isArray(declarations)) {
-    if (performance === undefined && rates === undefined &&
-      (typeof staging === "string" ||
-        (typeof staging === "object" &&
-        staging !== null)))
-      return { type: "staging", declarations, staging: staging as IMotionModule.IStaging["staging"] };
-    if (
-      staging === undefined &&
-      typeof performance === "string" &&
-      Array.isArray(rates)
-    )
-      return { type: "performance", declarations, performance, rates };
-  }
+  if (
+    Array.isArray(declarations) &&
+    (typeof staging === "string" ||
+      (typeof staging === "object" && staging !== null))
+  )
+    return { type: "staging", declarations, staging: staging as IMotionModule.IStaging["staging"] };
   throw new Error(
-    "A prepared module with declarations must default-export { declarations, staging } or { declarations, performance, rates }",
+    "A prepared module with declarations must default-export { declarations, staging }",
   );
 }

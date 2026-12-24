@@ -15,7 +15,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareDampedOscillator } from "../internal/secondary-motion/damped-oscillator/prepareDampedOscillator";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawCurve } from "../internal/test/drawCurve";
@@ -188,7 +187,17 @@ describe("Laws over a chain of hinges", (): void => {
   });
 
   test("a swing stays within its error at every damping", (): void => {
-    const none = { x: 0, y: 0, z: 0 };
+    /** The free swing of `x'' + 2 d w x' + w^2 x = 0` in closed form. */
+    const swings = (omega: number, damping: number, value: number, rate: number) => (second: number): number => {
+      const pushed: number = rate + damping * omega * value;
+      const turn: number = omega * Math.sqrt(Math.abs(1 - damping * damping));
+      const [even, odd] = damping === 1
+        ? [1, second]
+        : damping < 1
+          ? [Math.cos(turn * second), Math.sin(turn * second) / turn]
+          : [Math.cosh(turn * second), Math.sinh(turn * second) / turn];
+      return Math.exp(-damping * omega * second) * (value * even + pushed * odd);
+    };
     for (const damping of [0.01, 0.3, 0.5, Math.SQRT1_2, 1, 1.6, 3])
       for (const [frequency, end] of [[0.1, 10], [2, 6], [20, 1]] as const)
         for (const size of [0.1, 30])
@@ -198,9 +207,8 @@ describe("Laws over a chain of hinges", (): void => {
             const curve = layAdditions({
               rig: drawRig([-1, 0]), end, additions: [lay("swing", { type: "decay", from: at("start"), frequency, damping, start }, [on(1, factor)])],
             }).curveOf(0);
-            const [value, rate] = start === "speed" ? [none, { ...none, x: factor }] : [{ ...none, x: factor }, none];
-            const exact = prepareDampedOscillator(omega, damping)({ value, rate }, none, none);
-            assert.ok(miss(curve, (second) => exact(second).value.x, every(0, end, 1500)) <= ERROR * (1 + 1e-6), `${damping} ${frequency} ${size} ${start}`);
+            const exact = start === "speed" ? swings(omega, damping, 0, factor) : swings(omega, damping, factor, 0);
+            assert.ok(miss(curve, exact, every(0, end, 1500)) <= ERROR * (1 + 1e-6), `${damping} ${frequency} ${size} ${start}`);
           }
   });
 
