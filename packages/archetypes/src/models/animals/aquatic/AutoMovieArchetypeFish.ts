@@ -31,9 +31,8 @@ export namespace AutoMovieArchetypeFish {
    *
    * @param params Authored profile in metres, optional total length and build.
    * @param seed Draw the length when it is absent.
-   * @returns A model declaration for the compiler.
-   * @throws RangeError when the widths and depths differ in number, or the
-   *   dorsal fin stands on no link behind the head's.
+   * @returns A model declaration for the compiler. A dorsal fin that is stated off
+   *   the hinged links is drawn on the nearest one and reported.
    */
   export function create(
     params: AutoMovieArchetypeFish.IParams,
@@ -68,12 +67,11 @@ export namespace AutoMovieArchetypeFish {
   /** The drawn length, the peduncle's place, metres, and the mass, kilograms. */
   export type Dimension = DrawnDimension | "mass" | "peduncle";
 
-  /**
-   * Section sizes in metres at equal steps from snout to peduncle.
-   *
-   * @minItems 3
-   */
-  export type Profile = readonly number[];
+  /** The body's full size where it is cut across, metres. */
+  export interface ISection {
+    width: number;
+    depth: number;
+  }
 
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
@@ -89,9 +87,12 @@ export namespace AutoMovieArchetypeFish {
     mass?: number;
     /** Distance from the snout to the caudal peduncle, metres. */
     peduncle: number;
-    /** Full widths and depths at the sections, equally many of both. */
-    widths: Profile;
-    depths: Profile;
+    /**
+     * The body at equal steps from the snout to the peduncle.
+     *
+     * @minItems 3
+     */
+    sections: readonly ISection[];
     /** Tail span and fin dimensions, metres. */
     caudalSpread: number;
     dorsalHeight: number;

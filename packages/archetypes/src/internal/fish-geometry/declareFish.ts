@@ -15,27 +15,24 @@ import { FISH_UNITS } from "./FISH_UNITS";
 /**
  * A straight fish: a chain of eight-sided links between its sections, each on a
  * hinge at its joint with the link ahead, with the fins on the links under them.
- * Each pectoral fin beats about its root as a stiff blade.
+ * Each pectoral fin beats about its root as a stiff blade. A dorsal fin that is
+ * stated off the hinged links stands on the nearest one, and the draw reports it.
  */
 export function declareFish(
   params: AutoMovieArchetypeFish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> {
   const build = { ...FISH_BUILD, ...params.build };
-  const { dorsal } = build;
-  const links: number = params.widths.length - 1;
-  if (params.depths.length !== links + 1)
-    throw new RangeError("A fish has one width and one depth at each section.");
-  if (dorsal < 1 || dorsal >= links)
-    throw new RangeError("The dorsal fin stands on a link behind the head's.");
+  const links: number = params.sections.length - 1;
+  const dorsal: number = Math.max(1, Math.min(build.dorsal, links - 1));
   const length = { dimension: "length" } as const;
   const step = {
     operator: "/",
     left: { dimension: "peduncle" },
     right: links,
   } as const;
-  const depths = params.depths.map((depth: number): number => depth / 2);
-  const widths = params.widths.map((width: number): number => width / 2);
+  const depths = params.sections.map(({ depth }): number => depth / 2);
+  const widths = params.sections.map(({ width }): number => width / 2);
   // The deepest section touches the floor.
   const axis: number = Math.max(...depths);
   const thickness = params.finThickness;
@@ -217,6 +214,14 @@ export function declareFish(
           ? { mass: authoredLimit<Dimension>("kg", "The fish weighs something.") }
           : {}),
       },
+      constraints: [
+        {
+          terms: {},
+          minimum: 1 - build.dorsal,
+          maximum: links - 1 - build.dorsal,
+          reason: "The dorsal fin stands on a link behind the head's.",
+        },
+      ],
       laws: weighed
         ? undefined
         : {

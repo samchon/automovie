@@ -12,6 +12,8 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import type { IJointedBuild } from "./IJointedBuild";
+import { jointedCarrier } from "./jointedCarrier";
+import { jointedCopies } from "./jointedCopies";
 
 type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
@@ -24,12 +26,12 @@ const ROUND = { latitudes: 10, longitudes: 20 } as const;
  *
  * Bone `k` of the limb `leftLeg1` is the part `leftLeg1Bone<k>` on the ball
  * joint `leftLeg1Joint<k>`, from 1 at the body. A foot takes its limb's id and
- * stands at the lowest point of the last bone.
+ * stands at the lowest point of the last bone. The root carries a part that names a
+ * joint the build does not have, and `strayRides` reports it.
  *
  * @param build What the animal is made of.
  * @param size What the shares are of.
  * @returns What to put into the model.
- * @throws RangeError when a part rides a joint the build does not have.
  */
 export function declareJointedBuild<D extends string, Id extends string>(
   build: IJointedBuild,
@@ -50,50 +52,22 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const effectors: Node<IAutoMovieModelEntity.IEffector, D>[] = [];
-  const named = new Set<string>([
-    ...build.bodies.flatMap(({ joint, ...body }) =>
-      joint === undefined
-        ? []
-        : copiesOf(body).map(({ prefix }) => `${prefix}${joint.id}`),
-    ),
-    ...build.limbs.flatMap((limb) =>
-      copiesOf(limb).flatMap(({ prefix }) =>
-        limb.points
-          .slice(1)
-          .map((_, index) => `${prefix}${limb.id}Joint${index + 1}`),
-      ),
-    ),
-  ]);
-  /** The joint that carries a copy: its own side's, or the one of that name. */
-  const carrierOf = (
-    part: IJointedBuild.IPart,
-    prefix: string,
-  ): string | null => {
-    if (part.rides === undefined) return null;
-    const found = [`${prefix}${part.rides}`, part.rides].find((id) =>
-      named.has(id),
-    );
-    if (found === undefined)
-      throw new RangeError(
-        `${prefix}${part.id} rides ${part.rides}, which is no joint of the build.`,
-      );
-    return found;
-  };
+  const carrier = jointedCarrier(build);
   /** The bodies fixed to what a joint carries. */
   const ridersOf = (joint: string): string[] =>
     build.bodies.flatMap((body) =>
       body.joint === undefined
-        ? copiesOf(body)
-            .filter(({ prefix }) => carrierOf(body, prefix) === joint)
+        ? jointedCopies(body)
+            .filter(({ prefix }) => carrier(body, prefix) === joint)
             .map(({ prefix }) => `${prefix}${body.id}`)
         : [],
     );
 
   for (const body of build.bodies)
-    for (const { sign, prefix } of copiesOf(body)) {
+    for (const { sign, prefix } of jointedCopies(body)) {
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
-      const rides = carrierOf(body, prefix);
+      const rides = carrier(body, prefix) ?? null;
       if (shape.type === "rod")
         parts.push(
           rodPart<D>(
@@ -176,7 +150,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     }
 
   for (const limb of build.limbs)
-    for (const { side, sign, prefix } of copiesOf(limb)) {
+    for (const { side, sign, prefix } of jointedCopies(limb)) {
       const id = `${prefix}${limb.id}`;
       const root = limb.points[0]!;
       const tip = limb.points.at(-1)!;
@@ -211,7 +185,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           lateral,
           carries: [part, ...ridersOf(joint)],
           rides:
-            index > 0 ? bones[index - 1]!.joint : carrierOf(limb, prefix),
+            index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null,
         });
       });
       if (limb.foot)
@@ -246,23 +220,6 @@ export function declareJointedBuild<D extends string, Id extends string>(
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
     }),
   };
-}
-
-/** One copy of a part: its side, the sign of its `X` and its names' prefix. */
-interface ICopy {
-  side: "left" | "right" | undefined;
-  sign: 1 | -1;
-  prefix: string;
-}
-
-/** The part as it stands, or its left and right copies. */
-function copiesOf(part: IJointedBuild.IPart): readonly ICopy[] {
-  return part.paired
-    ? [
-        { side: "left", sign: 1, prefix: "left" },
-        { side: "right", sign: -1, prefix: "right" },
-      ]
-    : [{ side: undefined, sign: 1, prefix: "" }];
 }
 
 /** Each joint and foot of a left copy with that of the right copy. */

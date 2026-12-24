@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { strayRides } from "../jointed-legs/strayRides";
 import { CRAB_BUILD } from "./CRAB_BUILD";
 import { CRAB_UNITS } from "./CRAB_UNITS";
 
@@ -15,6 +16,7 @@ export function createCrabArchetype(
   AutoMovieArchetypeCrab.Dimension
 > {
   const { location, id, build, ...fixed } = params;
+  const made = { ...CRAB_BUILD, ...build };
   return {
     type: "model",
     location,
@@ -29,11 +31,12 @@ export function createCrabArchetype(
         width: "The shell is broad.",
         mass: "The crab weighs something.",
       }),
+      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeCrab.Dimension,
       AutoMovieArchetypeCrab.Affordance
-    >({ ...CRAB_BUILD, ...build }, { dimension: "width" }),
+    >(made, { dimension: "width" }),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

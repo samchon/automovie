@@ -282,8 +282,13 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         length: 0.8,
         mass: 4,
         peduncle: 0.7,
-        widths: [0.03, 0.08, 0.09, 0.04, 0.03],
-        depths: [0.05, 0.13, 0.15, 0.09, 0.05],
+        sections: [
+          { width: 0.03, depth: 0.05 },
+          { width: 0.08, depth: 0.13 },
+          { width: 0.09, depth: 0.15 },
+          { width: 0.04, depth: 0.09 },
+          { width: 0.03, depth: 0.05 },
+        ],
         caudalSpread: 0.14,
         dorsalHeight: 0.05,
         pectoralLength: 0.05,
@@ -309,6 +314,15 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
     ],
+  },
+  "fish-dorsal-fin-off-body": {
+    create: () =>
+      AutoMovieArchetypeFish.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 319, column: 7 },
+        ...CHAIN_INPUTS.fish,
+        build: { dorsal: 6 },
+      }),
+    faults: "The dorsal fin stands on a link behind the head's.",
   },
   "fish-specimen-without-mass": {
     create: () =>

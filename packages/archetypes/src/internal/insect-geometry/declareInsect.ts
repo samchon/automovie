@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/Aut
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { strayRides } from "../jointed-legs/strayRides";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_BUILD } from "./INSECT_BUILD";
 import { INSECT_UNITS } from "./INSECT_UNITS";
@@ -37,6 +38,7 @@ export function declareInsect(
       choices: {
         sizes: specimenChoice<Dimension>(sizes, INSECT_BANDS, INSECT_UNITS),
       },
+      constraints: strayRides(body),
     },
     parts: [...jointed.parts, ...flying.flatMap(({ parts }) => parts)],
     connections: [

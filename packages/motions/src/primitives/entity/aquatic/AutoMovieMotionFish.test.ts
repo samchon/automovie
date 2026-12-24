@@ -119,8 +119,9 @@ function grown(size: number) {
     ...(size === 1 ? {} : { sizes: "specimen", mass: 0.35 * size ** 3 } as const),
     length: 0.3175 * size,
     peduncle: 0.269875 * size,
-    widths: [0.012 * size, 0.025 * size, 0.038 * size, 0.034 * size, 0.027 * size, 0.019 * size, 0.014 * size],
-    depths: [0.022 * size, 0.046 * size, 0.07 * size, 0.062 * size, 0.049 * size, 0.037 * size, 0.025 * size],
+    sections: ([
+      [0.012, 0.022], [0.025, 0.046], [0.038, 0.07], [0.034, 0.062], [0.027, 0.049], [0.019, 0.037], [0.014, 0.025],
+    ] as const).map(([width, depth]) => ({ width: width * size, depth: depth * size })),
     caudalSpread: 0.076 * size,
     dorsalHeight: 0.025 * size,
     pectoralLength: 0.025 * size,

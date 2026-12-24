@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { strayRides } from "../jointed-legs/strayRides";
 import { SPIDER_BUILD } from "./SPIDER_BUILD";
 import { SPIDER_UNITS } from "./SPIDER_UNITS";
 
@@ -15,6 +16,7 @@ export function createSpiderArchetype(
   AutoMovieArchetypeSpider.Dimension
 > {
   const { location, id, build, ...fixed } = params;
+  const made = { ...SPIDER_BUILD, ...build };
   return {
     type: "model",
     location,
@@ -29,11 +31,12 @@ export function createSpiderArchetype(
         length: "The spider has a body.",
         mass: "The spider weighs something.",
       }),
+      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeSpider.Dimension,
       AutoMovieArchetypeSpider.Affordance
-    >({ ...SPIDER_BUILD, ...build }, { dimension: "length" }),
+    >(made, { dimension: "length" }),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

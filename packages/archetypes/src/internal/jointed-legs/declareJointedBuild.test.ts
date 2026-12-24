@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { declareJointedBuild } from "./declareJointedBuild";
 import type { IJointedBuild } from "./IJointedBuild";
+import { strayRides } from "./strayRides";
 
 const LIMB: IJointedBuild.ILimb = {
   id: "Leg",
@@ -94,8 +95,22 @@ test("carries a body and a limb by the joint of their own side or of the middle"
   assert.deepEqual(of("rightLegJoint3").carries, ["rightLegBone3", "rightClaw"]);
   assert.equal(of("rightLegJoint1").rides, "tailHinge");
   assert.equal(of("tailHinge").rides, null);
-  assert.throws(
-    () => declare({ bodies: [{ ...claw, rides: "ArmJoint1" }], limbs: [LIMB] }),
-    /leftClaw rides ArmJoint1, which is no joint of the build/,
-  );
+  assert.deepEqual(strayRides({ bodies: [tail, claw], limbs: [{ ...LIMB, rides: "tailHinge" }] }), []);
+});
+
+test("reports a part whose joint is not in the build and still draws it", (): void => {
+  const build: IJointedBuild = {
+    bodies: [{
+      id: "Claw", paired: true, color: "#000000", rides: "ArmJoint1",
+      shape: { type: "ellipsoid", radii: [0.1, 0.1, 0.1], at: [0.9, 0, 0.7] },
+    }],
+    limbs: [LIMB],
+  };
+  assert.deepEqual(strayRides(build).map(({ terms, minimum, reason }) => [terms, minimum, reason]), [
+    [{}, 1, "leftClaw rides ArmJoint1, which is no joint of the build."],
+    [{}, 1, "rightClaw rides ArmJoint1, which is no joint of the build."],
+  ]);
+  const { parts, joints } = declare(build);
+  assert.ok(parts.some(({ id }) => id === "leftClaw"));
+  assert.ok(joints.every(({ carries }) => !(carries as readonly string[]).includes("leftClaw")));
 });
