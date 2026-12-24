@@ -31,13 +31,13 @@ export interface IDatabase {
   snapshot(entry: string): IForest | undefined;
 
   /**
-   * Replace all declarations of an entry, or edit some of them, all or nothing.
-   * Answers whether anything changed.
+   * Replace all declarations of an entry, or edit some of them. What is wrong is left out
+   * and told; the rest is done. Answers whether anything changed.
    */
   submit(
     entry: string,
     change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null>;
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, boolean | null>;
 
   /** Keep the declarations of an entry as they are now. */
   pin(entry: string): ISourcePin;

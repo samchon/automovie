@@ -18,7 +18,7 @@ export function resolveMotionTakeCut(
 ): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieCompilerFinding, AutoMovieHostMotionTake.ICutTimeline | null> {
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     compiler.replace(source.declarations);
-  if (!submitted.success) return submitted;
+  if (!submitted.success) return { ...submitted, value: null };
   const prepared: ReturnType<IAutoMovieCompilerFilm["prepare"]> =
     compiler.film.prepare(source.sequence);
   const warnings: IAutoMovieCompilerFinding[] = [

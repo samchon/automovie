@@ -15,18 +15,18 @@ import { rootKey } from "./rootKey";
 import { snapshotRoot } from "./snapshotRoot";
 
 /**
- * Check a whole edit against the accepted declarations and make the forest after
- * it. An edit that changes nothing gives back the forest that was handed in.
+ * Make the forest after an edit. An edit that changes nothing gives back the forest that
+ * was handed in.
  *
- * @reference PixarAnimationStudios/OpenUSD ab07024aeea89536be6a150ec7464fa73aaf27a2
- *   (Tomorrow Open Source Technology License 1.0), `pxr/usd/sdf/layer.cpp` lines 2488 to
- *   2508. The method is taken: an edit is checked as a whole before any of it is published.
+ * What is wrong with one declaration takes nothing from the others: the edit is made without
+ * it, and a declaration of the same name that was accepted before stays. Of two operations
+ * on one name the first counts.
  */
 export function stage(
   prior: IForest,
   change: IAutoMovieCompilerEdit | readonly IAutoMovieDeclaration[],
   stamp: number,
-): IAutoMovieResult<IForest, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+): IAutoMovieResult<IForest, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, IForest> {
   const replace: boolean = Array.isArray(change);
   const batch: IAutoMovieCompilerEdit = replace
     ? { add: change as readonly IAutoMovieDeclaration[] }
@@ -41,8 +41,10 @@ export function stage(
       const key: string = rootKey(prior.kinds, item);
       const existing: IRoot | undefined = prior.roots.get(key);
       const path: (string | number)[] = replace ? [index] : [op, index];
+      const before: number = errors.length;
       const next: IRoot | undefined = op === "remove"
         ? undefined : snapshotRoot(prior.kinds, prior.collections, batch[op]![index]!, path, errors);
+      const sound: boolean = errors.length === before;
       const sources: readonly IAutoMovieCompilerLocation[] = next?.node.sources ?? existing?.node.sources ?? [];
       const first: readonly IAutoMovieCompilerLocation[] | undefined = touched.get(key)
         ?? (op === "add" && !replace ? existing?.node.sources : undefined);
@@ -57,22 +59,22 @@ export function stage(
           "An existing declaration", "The target does not exist in this entry.", "Select an existing target."));
         continue;
       }
-      if (!next) roots.delete(key);
+      if (!sound) {
+        if (existing) roots.set(key, existing);
+      } else if (!next) roots.delete(key);
       else roots.set(key, existing && unchanged(existing, next) ? existing : next);
     }
   }
-  if (errors.length) return { success: false, value: null, errors };
-  if (roots.size === prior.roots.size) {
-    const before: MapIterator<IRoot> = prior.roots.values();
-    let same: boolean = true;
-    for (const root of roots.values())
-      if (before.next().value !== root) {
-        same = false;
-        break;
-      }
-    if (same) return { success: true, value: prior };
-  }
-  return { success: true, value: indexForest(prior, roots, stamp) };
+  const value: IForest = isSameOrder(prior.roots, roots) ? prior : indexForest(prior, roots, stamp);
+  return errors.length ? { success: false, value, errors } : { success: true, value };
+}
+
+/** Whether both hold the same roots in the same order. */
+function isSameOrder(before: ReadonlyMap<string, IRoot>, after: ReadonlyMap<string, IRoot>): boolean {
+  if (before.size !== after.size) return false;
+  const old: MapIterator<IRoot> = before.values();
+  for (const root of after.values()) if (old.next().value !== root) return false;
+  return true;
 }
 
 /** The fields of a root hold everything inside it, and equal fields are one object. */

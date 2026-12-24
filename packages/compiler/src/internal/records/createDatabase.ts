@@ -113,9 +113,8 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     writing = true;
     try {
       const next: ReturnType<typeof stage> = stage(current, change, ++store.stamps);
-      if (!next.success) return next;
       entries.set(entry, next.value);
-      return { success: true, value: next.value !== current };
+      return { ...next, value: next.value !== current };
     } finally {
       writing = false;
     }

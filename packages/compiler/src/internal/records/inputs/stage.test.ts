@@ -6,6 +6,7 @@ import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
+import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
@@ -70,7 +71,7 @@ test.each([
   assert.deepEqual(result.errors[0]!.sources, [program.location]);
 });
 
-test("a refused edit leaves the accepted declarations and tells each conflict", (): void => {
+test("what is wrong with one declaration is told and takes nothing from the others", (): void => {
   const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
   assert.ok(first.success);
   const original: IForest = first.value;
@@ -82,14 +83,28 @@ test("a refused edit leaves the accepted declarations and tells each conflict", 
   assert.ok(!rejected.success);
   assert.deepEqual(rejected.errors.map((error) => error.kind), ["duplicate", "reference", "duplicate"]);
   assert.deepEqual(rejected.errors[0]!.sources.map((source) => source.line), [1, 2]);
+  assert.equal(rejected.value, original);
   assert.equal(stage(original, {}, 3).value, original);
   assert.equal(stage(original, [program], 3).value, original);
-  assert.equal(stage(original, [], 3).value?.roots.size, 0);
+  assert.equal(stage(original, [], 3).value.roots.size, 0);
   const misplaced: ReturnType<typeof stage> = stage(original, {
     update: [{ ...program, location: { file: "bad", line: 0, column: 1 } }],
   }, 3);
   assert.ok(!misplaced.success);
   assert.equal(misplaced.errors[0]!.path, "$.update[0].location");
+  assert.equal(misplaced.value, original);
+
+  const broken: IAutoMovieMotionDefinition = { ...program, location: { file: "bad", line: 0, column: 1 } };
+  const partly: ReturnType<typeof stage> = stage(original, [{ ...program, id: "zero" }, broken, { ...broken, id: "new" }, box()], 3);
+  assert.ok(!partly.success);
+  assert.equal(partly.errors.length, 2);
+  // The former one stays in its place, and one that was never sound is left out.
+  const kept: readonly IRoot[] = [...partly.value.roots.values()];
+  assert.deepEqual(kept.map(({ node }) => node.id), ["zero", "one", "box"]);
+  assert.equal(kept[1], [...original.roots.values()][0]);
+  const mixed: ReturnType<typeof stage> = stage(original, { add: [box()], update: [{ ...program, id: "unknown" }], remove: [program] }, 3);
+  assert.ok(!mixed.success);
+  assert.deepEqual([...mixed.value.roots.values()].map(({ node }) => node.id), ["box"]);
 });
 
 test("a moved line is an edit, and the fields keep their objects", (): void => {

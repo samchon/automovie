@@ -27,7 +27,8 @@ interface IFamilies {
  * Compile independent declarations in one host session.
  *
  * Start with an empty module. Each edit copies its inputs and returns whether
- * the module changed. A refusal leaves the previous module and readers usable.
+ * the module changed. What is wrong with one declaration is told and leaves the others
+ * alone; its last accepted form stays. Prepared readers stay usable.
  * Edits after close or a compiler bundle change return a stale finding.
  * Report independent errors in input order at the first failing stage.
  * A missing reference prevents only reads that depend on it.

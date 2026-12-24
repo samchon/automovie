@@ -74,7 +74,7 @@ test("open independent entries and retain a source across a refused batch and li
   assert.equal(other.add(box(4)).value, true);
   const pin: IAutoMovieCompilerPin = compiler.pin();
   assert.equal(compiler.edit({ update: [box(3)], remove: [{ type: "program", id: "missing" }] }).success, false);
-  assert.equal(width(compiler.model), 1);
+  assert.equal(width(compiler.model), 3);
   assert.equal(compiler.update(box(2)).value, true);
   assert.equal(width(pin.model), 1);
   assert.equal(width(compiler.model), 2);

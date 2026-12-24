@@ -37,7 +37,7 @@ export async function runProductionPhysics(
   try {
     const submitted: ReturnType<AutoMovieCompiler["replace"]> =
       compiler.replace(input.declarations);
-    if (!submitted.success) return submitted;
+    if (!submitted.success) return { ...submitted, value: null };
     archive = compiler.motion.physics.encodeSimulation(
       input.performance,
       input.window,
