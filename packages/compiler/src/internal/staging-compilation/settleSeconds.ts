@@ -9,11 +9,12 @@ import type {
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IMoving } from "./IMoving";
 import type { IPassState } from "./IPassState";
-import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ITimed } from "./ITimed";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { frameMotion } from "./frameMotion";
+import { isSameSeconds } from "./isSameSeconds";
+import { markFound } from "./markFound";
 
 /** How often the poses of one step give new seconds. */
 const ROUNDS: number = 2;
@@ -39,11 +40,12 @@ interface IWish {
  *
  * New seconds move a target that moves with time, and with it the poses. So the times are asked
  * again while they still change, a counted number of times. A least time that a declared second
- * forbids is left out, and the check of the finished curves tells which limit is exceeded.
+ * forbids gives way there, and the check of the finished curves tells which limit is exceeded. Where
+ * no second changes for what was asked, the movement goes on as it is.
  *
  * @param pieces The movement through the targets of the step.
  * @param bounds The least times between moments, one for each pair.
- * @param solve Sets the times for a state.
+ * @param solve Sets the times for a state, or `null` when the seconds stay as they are.
  */
 export function settleSeconds(
   timed: ITimed,
@@ -51,8 +53,9 @@ export function settleSeconds(
   step: number,
   pieces: readonly IAutoMovieResolvedPieces[],
   bounds: readonly IAskedDuration[],
-  solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
+  solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IAutoMovieStagingResult<IRetiming> {
+  if (solve === null) return { success: true, value: { next: null, rounds: [] } };
   const { staging, schedule, steps } = timed;
   const { seconds } = schedule;
   const { stretches } = steps[step]!;
@@ -87,36 +90,22 @@ export function settleSeconds(
     return { success: true, value: { next: null, rounds: open.map((one) => ({ ...one, rounds: done })) } };
   }
 
-  const changed: IPassState = {
+  const next: IPassState = {
     ...state,
+    limits: new Map([...state.limits, [name, markFound(state, needed, stored)]]),
     counts: new Map([...state.counts, [key, done + 1]]),
     wanted: [
       ...state.wanted.filter((one) => !wishes.value.some(({ duration }) => duration === one.duration)),
       ...wishes.value.map(({ duration, seconds: wanted }) => ({ duration, seconds: wanted })),
     ],
   };
-  const retime = (limits: readonly IAskedDuration[]): IAutoMovieStagingResult<IRetimed> => {
-    const next: IPassState = { ...changed, limits: new Map([...state.limits, [name, limits]]) };
-    const times: IAutoMovieStagingResult<ITimed> = solve(next);
-    return times.success ? { success: true, value: { type: "again", timed: times.value, state: next } } : times;
+  const times: IAutoMovieStagingResult<ITimed> = solve(next);
+  // Without other seconds the poses would be found again as they are.
+  const isChanged: boolean = times.success && !isSameSeconds(seconds, times.value.schedule.seconds, tolerance);
+  return {
+    success: true,
+    value: { next: times.success && isChanged ? { type: "again", timed: times.value, state: next } : null, rounds: [] },
   };
-  const all: IAutoMovieStagingResult<IRetimed> = retime(needed);
-  if (all.success) return { success: true, value: { next: all.value, rounds: [] } };
-
-  // One that a declared second forbids must not keep the others from their time.
-  const without: IAutoMovieStagingResult<IRetimed> = retime([]);
-  if (!without.success) return without;
-  let next: IRetimed = without.value;
-  let kept: readonly IAskedDuration[] = [];
-  for (const one of needed.length === 1 ? [] : needed) {
-    const trial: IAutoMovieStagingResult<IRetimed> = retime([...kept, one]);
-    if (!trial.success) continue;
-    next = trial.value;
-    kept = [...kept, one];
-  }
-  // With the same bounds as before, the seconds are those that the movement already has.
-  const isSame: boolean = wishes.value.length === 0 && kept.length === stored.length && kept.every(isStored);
-  return { success: true, value: { next: isSame ? null : next, rounds: [] } };
 
   /** Seconds that are missing for a bound. */
   function missingOf({ from, to, least }: IAutoMovieResolvedDuration): number {

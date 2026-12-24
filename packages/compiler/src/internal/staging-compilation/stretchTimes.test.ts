@@ -68,10 +68,12 @@ const tooFast = (body: number, worst: number, times: number): IAutoMovieResolved
 describe("More time for a step that exceeds a limit of its rig", (): void => {
   const timed: ITimed = timeBoxes();
   const stepOf = (body: number): number => timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
-  const allow = (refused: readonly number[] = []) => (state: IPassState): IAutoMovieStagingResult<ITimed> =>
-    state.durations.some(({ bound }) => refused.includes(bound.least))
-      ? { success: false, value: null, errors: [] }
-      : { success: true, value: timed };
+  /** Every bound that holds makes the staging a second longer. One that is refused gives way. */
+  const allow = (refused: readonly number[] = []) => (state: IPassState): IAutoMovieStagingResult<ITimed> => {
+    const held: number = state.durations.filter(({ bound }) => !refused.includes(bound.least)).length;
+    const seconds: Float64Array = timed.schedule.seconds.map((second, moment) => (moment === 1 ? second + held : second));
+    return { success: true, value: { ...timed, schedule: { ...timed.schedule, seconds } } };
+  };
   const leastOf = (state: IPassState | undefined): readonly number[] | undefined => state?.durations.map(({ bound }) => bound.least);
 
   test("the least factor follows from the limit, and the round counts for this step alone", (): void => {
@@ -99,9 +101,21 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
 
   test("a bound that a declared second forbids is told and keeps no other from its time", (): void => {
     const both: readonly IAutoMovieResolvedViolation[] = [tooFast(0, 1, 1.5), tooFast(0, 3, 2)];
-    assert.deepEqual(leastOf(stretchTimes(timed, EMPTY, stepOf(0), both, allow([3])).next?.state), [4]);
+    const one = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3])).next;
+    // Both stay asked for, because other times may leave room for the refused one.
+    assert.deepEqual([leastOf(one?.state), one?.timed.schedule.seconds[1]], [[3, 4], timed.schedule.seconds[1]! + 1]);
     const none = stretchTimes(timed, EMPTY, stepOf(0), both, allow([3, 4]));
     assert.equal(none.next, null);
     assert.deepEqual(none.rounds.map(({ rounds, remains }) => [rounds, remains.value]), [[0, 5], [0, 10]]);
+  });
+
+  test("what would gain less time than the tolerance asks for no round", (): void => {
+    const { time } = timed.staging.staging.tolerance;
+    const barely = stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1 + time / 4)], () => assert.fail("No times are set."));
+    assert.deepEqual(barely, { next: null, rounds: [] });
+  });
+
+  test("where the seconds stand nothing is asked", (): void => {
+    assert.deepEqual(stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5)], null), { next: null, rounds: [] });
   });
 });

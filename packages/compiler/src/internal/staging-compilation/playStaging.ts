@@ -13,8 +13,6 @@ import type { IPasses } from "./IPasses";
 import type { IPlayed } from "./IPlayed";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
-import { countErrors } from "./countErrors";
-import { freeTimes } from "./freeTimes";
 import { layWays } from "./layWays";
 import { locateFindings } from "./locateFindings";
 import { playMovement } from "./playMovement";
@@ -45,26 +43,14 @@ export function playStaging(
   const laid: IAutoMovieStagingResult<readonly IWay[]> = layWays({ passes, staging, reads });
   if (!laid.success) return laid;
   let state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
-  const first: ReturnType<typeof freeTimes> = freeTimes({
-    staging,
-    ways: laid.value,
-    solve: (ways, keys) => setTimes({ passes, staging, reads, ways, keys, state }),
-  });
+  const solve = (next: IPassState): IAutoMovieStagingResult<ITimed> =>
+    setTimes({ passes, staging, reads, ways: laid.value, state: next });
+  const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
-  const { ways, keys, rings } = first.value;
-  // Stated times that contradict each other are told once. Later ones hold while they add nothing.
-  const again = (next: IPassState): IAutoMovieStagingResult<ITimed> => {
-    const times: ReturnType<typeof setTimes> = setTimes({ passes, staging, reads, ways, keys, state: next });
-    if (times.success) return times;
-    return times.value !== null && countErrors(times) <= rings
-      ? { success: true, value: times.value }
-      : { success: false, value: null, errors: times.errors };
-  };
-  findings.push(...first.value.findings);
-  let timed: ITimed = first.value.timed;
+  let timed: ITimed = first.value;
   let played: IPlayed;
   for (;;) {
-    const one: ReturnType<typeof playSteps> = playSteps(timed, state, again);
+    const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve);
     if (!one.success) return one;
     if (one.value.type === "played") {
       played = one.value;

@@ -2,9 +2,10 @@ import type { IAutoMovieResolvedViolation, IAutoMovieStagingResult } from "@auto
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
-import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ITimed } from "./ITimed";
+import { isSameSeconds } from "./isSameSeconds";
+import { markFound } from "./markFound";
 import { needsTime } from "./needsTime";
 import { stretchPhases } from "./stretchPhases";
 
@@ -15,21 +16,24 @@ const ROUNDS: number = 2;
  * Give the movements of one step that exceed a limit of their rig the time that they need.
  *
  * The rounds are counted for each step, so none takes them from another, and only a round that
- * gave new times counts. A bound that contradicts a declared second is left out: the author has
- * stated both the movement and its time, and the report names the limit that this passes. Such a
- * bound is asked for again in a later round, because other times may leave room for it.
+ * gave new times counts. A bound that contradicts a declared second gives way: the author has
+ * stated both the movement and its time, and the report names the limit that this passes. It stays
+ * asked for, because other times may leave room for it.
+ *
+ * What would gain less time than the tolerance asks for none.
  *
  * What lies at the border of two steps belongs to the later one, which knows both sides.
  *
- * @param solve Sets the times for a state.
+ * @param solve Sets the times for a state, or `null` when the seconds stay as they are.
  */
 export function stretchTimes(
   timed: ITimed,
   state: IPassState,
   step: number,
   violations: readonly IAutoMovieResolvedViolation[],
-  solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
+  solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IRetiming {
+  if (solve === null) return { next: null, rounds: [] };
   const { staging, schedule, steps } = timed;
   const { stretches } = steps[step]!;
   const isOwn = ({ bodies, worst }: IAutoMovieResolvedViolation): boolean =>
@@ -40,30 +44,24 @@ export function stretchTimes(
         (worst < schedule.seconds[to]! || (worst === schedule.seconds[to]! && to === staging.bodies[body]!.to)),
     );
   const over: readonly IAutoMovieResolvedViolation[] = violations.filter((one) => needsTime(one) && isOwn(one));
-  if (over.length === 0) return { next: null, rounds: [] };
+  const { time: tolerance } = staging.staging.tolerance;
+  const asked: readonly IAskedDuration[] = over.length === 0 ? [] : stretchPhases(timed, over, tolerance);
+  if (asked.length === 0) return { next: null, rounds: [] };
 
   const key: string = `duration/${stretches[0]!.body}/${stretches[0]!.from}`;
   const done: number = state.counts.get(key) ?? 0;
-  const asked: readonly IAskedDuration[] = done < ROUNDS ? stretchPhases(timed, over) : [];
-  const counts: ReadonlyMap<string, number> = new Map([...state.counts, [key, done + 1]]);
-  if (asked.length > 0) {
-    const whole: IPassState = { ...state, counts, durations: [...state.durations, ...asked] };
-    const all: IAutoMovieStagingResult<ITimed> = solve(whole);
-    if (all.success) return { next: { type: "again", timed: all.value, state: whole }, rounds: [] };
+  if (done < ROUNDS) {
+    const next: IPassState = {
+      ...state,
+      counts: new Map([...state.counts, [key, done + 1]]),
+      durations: [...state.durations, ...markFound(state, asked)],
+    };
+    const times: IAutoMovieStagingResult<ITimed> = solve(next);
+    if (times.success && !isSameSeconds(schedule.seconds, times.value.schedule.seconds, tolerance))
+      return { next: { type: "again", timed: times.value, state: next }, rounds: [] };
   }
-
-  // One that a declared second forbids must not keep the others from their time.
-  let next: IRetimed | null = null;
-  if (asked.length > 1)
-    for (const one of asked) {
-      const kept: IPassState = next?.state ?? { ...state, counts };
-      const trial: IPassState = { ...kept, durations: [...kept.durations, one] };
-      const times: IAutoMovieStagingResult<ITimed> = solve(trial);
-      if (times.success) next = { type: "again", timed: times.value, state: trial };
-    }
-  if (next !== null) return { next, rounds: [] };
   return {
-    next,
+    next: null,
     rounds: over.map(({ bodies, interval, remains }) => ({
       work: "duration",
       bodies: Array.from(bodies, (body) => staging.bodies[body]!.id),

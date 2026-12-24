@@ -37,12 +37,13 @@ import { tellUnplaced } from "./tellUnplaced";
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
  * corrected joints need asks after them.
  *
- * @param solve Sets the times for a state.
+ * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
+ *   movement asks for.
  */
 export function playSteps(
   declared: ITimed,
   state: IPassState,
-  solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
+  solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IAutoMovieStagingResult<IPlayed | IRetimed> {
   const base: ReturnType<typeof layBase> = layBase(declared);
   if (!base.success) return base;

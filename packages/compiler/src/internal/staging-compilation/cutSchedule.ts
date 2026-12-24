@@ -1,47 +1,65 @@
 import type { IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMovieKinematicsMomentTimes } from "@automovie/kinematics";
 
+import type { ICut } from "./ICut";
 import type { IPasses } from "./IPasses";
 import { muteStatement } from "./muteStatement";
 import { placeFinding } from "./placeFinding";
 
-/** A staging whose time is divided. */
-interface ICut {
-  /** The staging, without the statements that stand against others at these seconds. */
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly schedule: IAutoMovieResolvedSchedule;
-}
-
 /**
  * Divide the time of a staging into phases.
  *
- * Statements can exclude each other only now, for example when two holders leave a gap or when
- * one speaks of a body that is not there. Then each is taken in the order of the text as long
- * as the ones before it allow it, and every other one is left out and told.
+ * Statements can stand against each other only now, for example when two holders leave a gap
+ * between them or when shares of a load are more than the whole. The phases are there all the
+ * same and are played as they are stated. Each fault is told at the last statement in the text
+ * without which it is gone.
+ *
+ * Only a statement that no phase can hold is left out: one whose end does not come after its
+ * begin, and one that speaks of a body which is not there.
  */
 export function cutSchedule(
   passes: Pick<IPasses, "cutPhases" | "tell">,
   staging: IAutoMovieResolvedStaging,
   { seconds, missed }: Pick<AutoMovieKinematicsMomentTimes.ITimes, "seconds" | "missed">,
-): IAutoMovieStagingResult<ICut> {
-  const cut = (one: IAutoMovieResolvedStaging): IAutoMovieStagingResult<ICut> => {
-    const schedule: ReturnType<IPasses["cutPhases"]> = passes.cutPhases({ staging: one, seconds, missed });
-    return schedule.success ? { success: true, value: { staging: one, schedule: schedule.value } } : { ...schedule, value: null };
-  };
-  const whole: IAutoMovieStagingResult<ICut> = cut(staging);
-  if (whole.success) return whole;
-  const none: IAutoMovieStagingResult<ICut> = cut({
+): ICut {
+  type Cut = IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule>;
+  // What asks for nothing needs no time, so it may not be told for having none.
+  const without = (left: ReadonlySet<number>): IAutoMovieResolvedStaging => ({
     ...staging,
-    statements: staging.statements.map((one) => (one.statement.type === "instant" ? one : muteStatement(one))),
+    statements: staging.statements.map((one, number) => (left.has(number) ? { ...muteStatement(one), to: one.from } : one)),
   });
-  if (!none.success) return whole;
-  let found: ICut = none.value;
-  for (const [number, resolved] of staging.statements.entries()) {
-    if (resolved.statement.type === "instant") continue;
-    const { statements } = found.staging;
-    const more: IAutoMovieStagingResult<ICut> = cut({ ...staging, statements: statements.map((one, at) => (at === number ? resolved : one)) });
-    if (more.success) found = more.value;
-    else more.errors.forEach((error) => passes.tell(placeFinding(staging, number, error)));
+  const cut = (one: IAutoMovieResolvedStaging): Cut => passes.cutPhases({ staging: one, seconds, missed });
+  const errorsOf = (one: Cut): readonly IPasses.IFinding[] => (one.success ? [] : one.errors);
+  const whole: Cut = cut(staging);
+  if (whole.success) return { staging, schedule: whole.value };
+
+  const { time: tolerance } = staging.staging.tolerance;
+  const all: readonly IPasses.IFinding[] = errorsOf(whole);
+  const muted: Set<number> = new Set();
+  let open: readonly IPasses.IFinding[] = all;
+  for (const [number, { statement, from, to }] of [...staging.statements.entries()].reverse()) {
+    if (statement.type === "instant") continue;
+    if (from !== to && seconds[to]! - seconds[from]! < tolerance) muted.add(number);
+    if (open.length === 0) continue;
+    const rest: readonly IPasses.IFinding[] = errorsOf(cut(without(new Set([number]))));
+    // Other phases can also say the same fault in other words. Then it has not gone.
+    const gone: readonly IPasses.IFinding[] = open.filter(
+      ({ reason, expected }) => rest.every((one) => one.reason !== reason) && countOf(rest, expected) < countOf(all, expected),
+    );
+    for (const error of gone) {
+      passes.tell(placeFinding(staging, number, error));
+      // The value then names the body that the statement needs and does not find.
+      if (error.kind === "missing" && typeof error.value === "string") muted.add(number);
+    }
+    open = open.filter((error) => !gone.includes(error));
   }
-  return { success: true, value: found };
+  open.forEach(passes.tell);
+  if (muted.size === 0) return { staging, schedule: whole.value };
+  const playable: IAutoMovieResolvedStaging = without(muted);
+  return { staging: playable, schedule: cut(playable).value };
+}
+
+/** How many findings ask for the same thing. */
+function countOf(findings: readonly IPasses.IFinding[], expected: IPasses.IFinding["expected"]): number {
+  return findings.filter((one) => one.expected === expected).length;
 }

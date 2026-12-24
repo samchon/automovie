@@ -118,10 +118,7 @@ const settle = (staging: IAutoMovieStaging): { readonly met: number; readonly as
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(layWays({ passes, ...declared }));
-    const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => {
-      const times: ReturnType<typeof setTimes> = setTimes({ passes, ...declared, ways, state });
-      return times.success ? times : { success: false, value: null, errors: times.errors };
-    };
+    const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => setTimes({ passes, ...declared, ways, state });
     let state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
     let timed: ITimed = valueOf(solve(state));
     for (let asked: number = 0; ; ++asked) {

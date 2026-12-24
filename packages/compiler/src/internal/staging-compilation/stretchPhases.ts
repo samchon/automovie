@@ -15,10 +15,14 @@ import { needsTime } from "./needsTime";
  * accelerations by the square of `s`. So the least factor follows from what was found, for
  * each phase in which a limit is exceeded, and no trial is needed. The mass of a body on its
  * contacts does not scale so, which is why the caller may have to ask again.
+ *
+ * @param tolerance Seconds within which two times are one. A phase that would become longer by no
+ *   more than that asks for nothing.
  */
 export function stretchPhases(
   { schedule }: Pick<ITimed, "schedule">,
   violations: readonly IAutoMovieResolvedViolation[],
+  tolerance: number,
 ): readonly IAskedDuration[] {
   const factors: Map<IAutoMovieResolvedPhase, readonly [factor: number, limit: IAutoMovieStagingOpponentLimit]> = new Map();
   for (const { of, interval, remains } of violations) {
@@ -38,12 +42,14 @@ export function stretchPhases(
     const found: readonly [factor: number, limit: IAutoMovieStagingOpponentLimit] | undefined = factors.get(phase);
     if (found === undefined) return [];
     const [factor, limit] = found;
+    const length: number = phase.interval.end - phase.interval.start;
+    if ((factor - 1) * length <= tolerance) return [];
     return [
       {
         bound: {
           from: phase.from,
           to: phase.to,
-          least: factor * (phase.interval.end - phase.interval.start),
+          least: factor * length,
           most: Infinity,
           prefers: null,
           statement: null,

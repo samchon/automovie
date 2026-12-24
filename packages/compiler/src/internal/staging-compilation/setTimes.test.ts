@@ -1,4 +1,10 @@
-import type { IAutoMovieStaging, IAutoMovieStagingResult, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieStaging,
+  IAutoMovieStagingPath,
+  IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -26,54 +32,63 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
   return result.value;
 };
 
+const cart = (id: string, x: number) =>
+  placeBody(
+    id,
+    createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] }),
+    { place: { position: { x, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
+    true,
+  );
+
 /** A cart that sets off from rest and passes its last point at 1 m/s. */
-const drive = (id: string, x: number, length: number, end: string): IAutoMovieStagingStatement => ({
-  type: "path", id: `${id}-drives`, location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment(end)), pace: { type: "eased" },
+const drive = (id: string, x: number, length: number, end: string, pace: IAutoMovieStagingPath["pace"] = { type: "eased" }): IAutoMovieStagingStatement => ({
+  type: "path", id: `${id}-drives`, location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment(end)), pace,
   course: {
     type: "points", frame: onBody(id), in: TRIAL_WORLD, attitude: { type: "free" },
     points: [{ place: { x, y: 0, z: 0 } }, { place: { x, y: 0, z: length }, velocity: { x: 0, y: 0, z: 1 } }],
   },
 });
 
+/** A moment that would like to come 50 s behind the begin. */
+const COMES: IAutoMovieStagingStatement = {
+  type: "instant", id: "comes", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0, prefers: 50 }],
+};
+
+const stageOf = (bodies: IAutoMovieStaging["bodies"], statements: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging => ({
+  ...TRIAL_SETTING, id: "arrives", end: atMoment("end"), bodies, statements: [momentAt("begin", 0), momentAt("end", 60), ...statements],
+});
+
 /** The free cart comes when its speed lets it. The other one has a stated second, and is there or not. */
-const stage = (soon: readonly [length: number, second: number] | null): IAutoMovieStaging => {
-  const cart = (id: string, x: number) =>
-    placeBody(
-      id,
-      createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] }),
-      { place: { position: { x, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
-      true,
-    );
-  return {
-    ...TRIAL_SETTING, id: "arrives", end: atMoment("end"),
-    bodies: [cart("free", 0), ...(soon === null ? [] : [cart("bound", 5)])],
-    statements: [
-      momentAt("begin", 0), momentAt("end", 60),
-      {
-        type: "instant", id: "comes", location: TRIAL_LOCATION,
-        bounds: [{ after: atMoment("begin"), least: 0, prefers: 50 }],
-      },
-      drive("free", 0, 3, "comes"),
-      ...(soon === null ? [] : [momentAt("soon", soon[1]), drive("bound", 5, soon[0], "soon")]),
-    ],
-  };
+const stage = (soon: readonly [length: number, second: number] | null): IAutoMovieStaging =>
+  stageOf(
+    [cart("free", 0), ...(soon === null ? [] : [cart("bound", 5)])],
+    [COMES, drive("free", 0, 3, "comes"), ...(soon === null ? [] : [momentAt("soon", soon[1]), drive("bound", 5, soon[0], "soon")])],
+  );
+
+/** Set the times. A moment is found by a duration that leads to it. */
+const settle = (staging: IAutoMovieStaging) => {
+  const db = createDatabase();
+  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  const answer = read(db, (context) => {
+    const passes = register(context);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const laid = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways: laid, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const { seconds } = timed.schedule;
+    const { durations, statements } = declared.staging;
+    return {
+      told: timed.told.map(({ kind, segments }) => [kind, segments.join(".")] as const),
+      kept: timed.ways.map(({ way }) => laid.includes(way)),
+      secondBehind: (isIt: (duration: IAutoMovieResolvedDuration) => boolean): number => seconds[durations.find(isIt)!.to]!,
+      lengths: timed.ways.map(({ way }) => seconds[statements[way.statement]!.to]! - seconds[statements[way.statement]!.from]!),
+    };
+  });
+  db.close();
+  return answer;
 };
 
 /** The second at which the free cart comes. */
-const comes = (staging: IAutoMovieStaging): number => {
-  const db = createDatabase();
-  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
-  const second: number = read(db, (context) => {
-    const passes = register(context);
-    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
-    const ways = valueOf(layWays({ passes, ...declared }));
-    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
-    const { to } = declared.staging.durations.find(({ prefers }) => prefers === 50)!;
-    return timed.schedule.seconds[to]!;
-  });
-  db.close();
-  return second;
-};
+const comes = (staging: IAutoMovieStaging): number => settle(staging).secondBehind(({ prefers }) => prefers === 50);
 
 describe("The latest second that a speed at the end of a way allows", (): void => {
   test("one way that must lose its speed takes it from no other", (): void => {
@@ -81,5 +96,51 @@ describe("The latest second that a speed at the end of a way allows", (): void =
     assert.ok(alone < 50, `The speed bounds the time, and the cart came at ${alone} s.`);
     // One metre in 20 s can not end at 1 m/s without a halt or a way back.
     near(comes(stage([1, 20])), alone, 1e-9, "The free cart beside one that is too slow");
+  });
+});
+
+describe("Stated seconds that exclude each other", (): void => {
+  /** A moment two seconds behind the first one, which comes at 1 s, and at most some seconds behind the begin. */
+  const torn = (most: number): IAutoMovieStaging =>
+    stageOf([cart("free", 0)], [
+      momentAt("soon", 1),
+      {
+        type: "instant", id: "late", location: TRIAL_LOCATION,
+        bounds: [{ after: atMoment("soon"), least: 2 }, { after: atMoment("begin"), most }],
+      },
+      COMES,
+      drive("free", 0, 3, "comes"),
+    ]);
+  const isLate = ({ least }: IAutoMovieResolvedDuration): boolean => least === 2;
+  const isComing = ({ prefers }: IAutoMovieResolvedDuration): boolean => prefers === 50;
+
+  test("they are played with one finding, and every way keeps its limits", (): void => {
+    const sound = settle(torn(4));
+    assert.deepEqual([sound.told, sound.kept], [[], [true]]);
+    near(sound.secondBehind(isLate), 3, 1e-9, "The late moment without a contradiction");
+    assert.ok(sound.secondBehind(isComing) < 50);
+
+    const both = settle(torn(2));
+    assert.deepEqual([both.told.map(([kind]) => kind), both.kept], [["conflict"], [true]]);
+    // The bound that is stated last gives way.
+    near(both.secondBehind(isLate), 3, 1e-9, "The late moment with a contradiction");
+    near(both.secondBehind(isComing), sound.secondBehind(isComing), 1e-9, "The cart, which has no part in the contradiction");
+  });
+});
+
+describe("A stated second that is too short for a movement", (): void => {
+  test("it holds, and only the movement without enough time loses its limits and is told", (): void => {
+    const { told, kept, lengths } = settle(
+      stageOf([cart("hasty", 0), cart("free", 5)], [
+        momentAt("soon", 1),
+        // From rest over 3 m, with 1 m/s² at most, it takes 2.7 s.
+        drive("hasty", 0, 3, "soon", { type: "fastest", acceleration: 1 }),
+        COMES,
+        drive("free", 5, 3, "comes"),
+      ]),
+    );
+    assert.deepEqual(told, [["conflict", "statements.3"]]);
+    assert.deepEqual(kept, [false, true]);
+    near(lengths[0]!, 1, 1e-9, "The time of the hasty cart");
   });
 });

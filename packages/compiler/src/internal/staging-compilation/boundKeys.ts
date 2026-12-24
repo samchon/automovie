@@ -24,19 +24,15 @@ import { unitOf } from "./unitOf";
  * before any moment has a second. Of all coordinates between two keys the slowest one counts.
  * One whose part of a shared value the solve decides, and one without a greatest
  * acceleration, gives no bound. Neither does one whose least time cannot be found, and that is told.
- *
- * @param freed Numbers of the rows whose limits do not count, because a stated second leaves
- *   too little time for them.
  */
 export function boundKeys(
   passes: Pick<IPasses, "timeWay" | "tell">,
   staging: IAutoMovieResolvedStaging,
-  freed: ReadonlySet<number>,
 ): readonly IAskedDuration[] {
   const bounds: IAskedDuration[] = [];
   for (const [number, resolved] of staging.statements.entries()) {
     const { statement, address }: IAutoMovieResolvedStatement = resolved;
-    if (statement.type !== "keys" || statement.pace.type !== "fastest" || freed.has(number)) continue;
+    if (statement.type !== "keys" || statement.pace.type !== "fastest") continue;
     const slowest: Map<string, IAskedDuration> = new Map();
     const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
     for (const key of listKeys(resolved)) rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);

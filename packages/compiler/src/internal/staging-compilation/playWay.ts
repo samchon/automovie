@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
-  IAutoMovieRigCarrier,
   IAutoMovieStagedCurve,
+  IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -19,6 +19,7 @@ import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import { findingsOf } from "./findingsOf";
 import { lineCurve } from "./lineCurve";
+import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { stagingFinding } from "./stagingFinding";
 import { timeWay } from "./timeWay";
@@ -30,9 +31,9 @@ type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank">;
 /**
  * Give a way its seconds and write it as curves of time.
  *
- * A bank that turns faster than the rig allows is played and told, and so is a way without the
- * heading or the bank that nothing states. The same holds for the nearest way that an answer gives
- * beside its finding.
+ * A bank that turns faster than the rig allows is played, and told unless the time that it lacks is
+ * less than the tolerance. A way without the heading or the bank that nothing states is played and
+ * told as well. The same holds for the nearest way that an answer gives beside its finding.
  */
 export function playWay(props: {
   readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay" | "tell">;
@@ -86,20 +87,19 @@ export function playWay(props: {
   const played: AutoMovieKinematicsPathPlaying.IPlayed | null = answer.value;
   if (played === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
   findingsOf(answer).forEach(passes.tell);
-  const roll: number | null = rollLimit(staging, way);
-  if (roll !== null && played.roll !== null && played.roll > roll) {
-    const needed: number = (duration * played.roll) / roll;
+  const limit: IAutoMovieStagingOpponentLimit | null = rollLimit(staging, way);
+  const needed: number = limit === null || played.roll === null ? 0 : (duration * played.roll) / limit.limit.value;
+  if (limit !== null && played.roll !== null && needed - duration > staging.staging.tolerance.time)
     passes.tell(
       stagingFinding({
         kind: "missed",
         segments: ["during"],
         value: duration,
         expected: `About ${Number(needed.toPrecision(6))} s`,
-        reason: `The bank of this way changes by ${Number(played.roll.toPrecision(6))} degrees per second, and its rig allows ${roll}. It is played as fast as that.`,
+        reason: `The bank of this way changes by ${Number(played.roll.toPrecision(6))} degrees per second, and its rig allows ${limit.limit.value}. It is played as fast as that.`,
         fix: "Give the way more time, or a wider turn.",
       }),
     );
-  }
   return {
     success: true,
     value: {
@@ -200,16 +200,6 @@ function turnsOf(
     );
   }
   return turns;
-}
-
-/** The greatest speed of a bank that the rig of the way's link allows, or `null`. */
-function rollLimit(staging: IAutoMovieResolvedStaging, way: IWay): number | null {
-  if (way.frame.type !== "fixed" || way.frame.body === -1) return null;
-  const { rig } = staging.bodies[way.frame.body]!;
-  const { link } = way.frame;
-  const number: number = rig.carriers.findIndex((carrier) => carrier.link === link);
-  const stated: IAutoMovieRigCarrier | undefined = rig.rig.carriers?.[number];
-  return stated?.roll ?? null;
 }
 
 /** Both ends and every knot of the pace between them, in seconds of the staging. */
