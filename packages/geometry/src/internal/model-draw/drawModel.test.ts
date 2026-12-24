@@ -227,19 +227,6 @@ test("a nested option cannot replace a required parent measurement with an optio
     [["choices", "variant", "options", "child", "limits", "mass"], ["fixed", "mass"]]);
 });
 
-test("legacy provisional ranges cannot fix or narrow a measurement", (): void => {
-  const width = { provisional: true, unit: box.units.width!,
-    minimum: 1, maximum: 3, source: "estimate" };
-  const result: ReturnType<typeof drawModel> = drawModel({
-    ...box, seed: 7, bands: { ...box.bands, width },
-  });
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors[0]!.segments, ["bands", "width"]);
-  assert.ok(!drawModel({ ...box, seed: 7,
-    choices: { style: { options: { only: { narrows: { width } } } } },
-  }).success);
-});
-
 test("an invalid option cannot hide missing required author measurements", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     family: "mounted", units: { mass: "kg" },

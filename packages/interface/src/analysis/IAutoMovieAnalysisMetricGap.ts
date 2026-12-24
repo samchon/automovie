@@ -1,9 +1,4 @@
-/**
- * Why a metric produced no value, and what would change that.
- *
- * The fields match the render inventory's `IAutoMovieRenderAnalysisGap`, so the
- * project states "not measured" one way.
- */
+/** Why a metric produced no value, and what would change that. */
 export interface IAutoMovieAnalysisMetricGap {
   /** Non-blank statement of what is missing or unimplemented. */
   reason: string;

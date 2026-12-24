@@ -1,6 +1,3 @@
-export type * from "./AutoMovieRenderFindingStatus";
-export type * from "./AutoMovieRenderMetric";
-export type * from "./AutoMovieRenderMetricOrder";
 export type * from "./IAutoMovieAuditEncodedPresentationExpected";
 export type * from "./IAutoMovieAuditEncodedPresentationProbe";
 export type * from "./IAutoMovieCaptureFindingDiff";
@@ -50,7 +47,6 @@ export type * from "./IAutoMovieListInspectionKindsProps";
 export type * from "./IAutoMovieMeasureRenderTextureClosure";
 export type * from "./IAutoMovieMeasureTextureStorage";
 export type * from "./IAutoMoviePlanInspectionTrailTimesProps";
-export type * from "./IAutoMovieRenderFinding";
 export type * from "./IAutoMovieResolveInspectionColorsProps";
 export type * from "./IAutoMovieSectionPlane";
 export type * from "./IAutoMovieTrackSeed";

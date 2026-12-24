@@ -11,7 +11,7 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 export function compareRenderTarget(
   props: IAutoMovieCompareRenderTarget.IProps,
 ): IAutoMovieCompareRenderTarget.IResult {
-  const reported: IAutoMovieRenderTarget = props.report.target;
+  const reported: IAutoMovieRenderTarget = props.reported;
   const current: IAutoMovieRenderTarget = props.current;
   const drift: IAutoMovieRenderTargetDrift[] = [];
   function compare(field: string, left: unknown, right: unknown): void {

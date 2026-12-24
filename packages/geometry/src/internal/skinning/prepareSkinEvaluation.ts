@@ -26,7 +26,7 @@ import { prepareSkinOffsets } from "./prepareSkinOffsets";
  *
  * A skin with `correctives` moves its rest points by the pose before the
  * blend. A caller that already holds this pose's offsets supplies them, laid
- * out as the mesh's positions, and the network does not run again.
+ * out as the mesh's positions, and they are not calculated again.
  */
 export function prepareSkinEvaluation(
   mesh: IAutoMovieMesh,

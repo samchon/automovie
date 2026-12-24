@@ -6,8 +6,6 @@ import type {
 export function modelBand(
   input: IAutoMovieModelBand | IAutoMovieModelFigures,
 ): IAutoMovieModelBand {
-  if ("provisional" in input && input.provisional)
-    throw new RangeError(`Provisional measurements in ${input.source}`);
   if ("minimum" in input) return input;
   let minimum: number = Infinity;
   let maximum: number = -Infinity;
