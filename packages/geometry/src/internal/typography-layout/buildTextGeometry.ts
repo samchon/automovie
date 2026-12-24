@@ -2,87 +2,43 @@ import type {
   IAutoMovieBuildTextGeometry,
   IAutoMovieConstraintError,
   IAutoMovieGeometryError,
-  IAutoMovieLayoutText,
-  IAutoMovieRegionTriangulation,
   IAutoMovieResult,
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import type { IFontFace } from "./IFontFace";
-import { fontFaces } from "./fontFaces";
-import { layoutText } from "./layoutText";
-import { regionsOfGlyph } from "./regionsOfGlyph";
+import { shapeText } from "./shapeText";
 
+/** Lay a text out and triangulate its ink flat on the face. */
 export function buildTextGeometry(
   props: IAutoMovieBuildTextGeometry.IProps,
-): IAutoMovieResult<IAutoMovieTessellation, IAutoMovieConstraintError | IAutoMovieGeometryError, IAutoMovieTessellation | null> {
-  const { tolerance }: typeof props = props;
-  if (tolerance <= 0)
-    return { success: false, value: null, errors: [{
-      domain: "constraint", kind: "range", severity: "error",
-      path: "$input.tolerance", value: tolerance, expected: "A positive chord tolerance",
-      reason: `Curve flattening tolerance must be positive, not ${tolerance}`,
-      fix: "Supply the positive permitted distance from the glyph outline.",
-    }] };
-  const checked: ReturnType<typeof layoutText> = layoutText(props);
-  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] =
-    checked.success ? [] : [...checked.errors];
-  const layout: IAutoMovieLayoutText.IResult | null = checked.value;
-  if (layout === null) return { success: false, value: null, errors };
-  const faces: IFontFace[] = fontFaces(props);
-  const shapes: Map<string, IAutoMovieRegionTriangulation[] | null> = new Map();
-  const out: IAutoMovieTessellation = {
+): IAutoMovieResult<
+  IAutoMovieTessellation,
+  IAutoMovieConstraintError | IAutoMovieGeometryError,
+  IAutoMovieTessellation | null
+> {
+  const { placed, errors } = shapeText(props, ({ outer, holes }) =>
+    triangulateRegion(outer, holes ?? [], "polygon"),
+  );
+  const value: IAutoMovieTessellation = {
     positions: [],
     normals: [],
     indices: [],
   };
-  for (const placed of layout.glyphs) {
-    const key: string = `${placed.font},${placed.codePoint}`;
-    let shape: IAutoMovieRegionTriangulation[] | null | undefined =
-      shapes.get(key);
-    if (shape === undefined) {
-      const face: IFontFace = faces[placed.font]!;
-      const { glyph, index } = face.glyphs.get(placed.codePoint)!;
-      const path: string = `${face.path}.glyphs[${index}].contours`;
-      const regions: ReturnType<typeof regionsOfGlyph> =
-        regionsOfGlyph(glyph, face.scale, tolerance);
-      if (!regions.success) {
-        errors.push(...regions.errors.map(
-          (error): IAutoMovieConstraintError => ({ ...error, path }),
-        ));
-        shapes.set(key, null);
-        continue;
+  for (const { x, y, forms } of placed)
+    for (const { points, triangles } of forms) {
+      const base: number = value.positions.length / 3;
+      for (const point of points) {
+        value.positions.push(x + point.x, y + point.y, 0);
+        value.normals.push(0, 0, 1);
       }
-      const firstError: number = errors.length;
-      shape = [];
-      for (const region of regions.value) {
-        const triangulated: ReturnType<typeof triangulateRegion> =
-          triangulateRegion(region.outer, region.holes ?? [], "polygon");
-        if (triangulated.success) shape.push(triangulated.value);
-        else
-          errors.push(...triangulated.errors.map((
-            error,
-          ): IAutoMovieGeometryError => ({
-            ...error, path,
-            value: { glyph: glyph.codePoint, outline: error.value },
-          })));
-      }
-      if (errors.length !== firstError) shape = null;
-      shapes.set(key, shape);
+      for (const index of triangles) value.indices.push(base + index);
     }
-    if (shape === null) continue;
-    for (const triangulation of shape) {
-      const base: number = out.positions.length / 3;
-      for (const point of triangulation.points) {
-        out.positions.push(placed.x + point.x, placed.y + point.y, 0);
-        out.normals.push(0, 0, 1);
-      }
-      for (const index of triangulation.triangles)
-        out.indices.push(base + index);
-    }
-  }
   return errors.length === 0
-    ? { success: true, value: out }
-    : { success: false, value: out.indices.length === 0 ? null : out, errors };
+    ? { success: true, value }
+    : {
+        success: false,
+        value: value.indices.length === 0 ? null : value,
+        errors,
+      };
 }

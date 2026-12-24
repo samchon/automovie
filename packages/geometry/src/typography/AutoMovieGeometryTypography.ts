@@ -34,24 +34,18 @@ export namespace AutoMovieGeometryTypography {
     assets: readonly IAutoMovieAssetProvenance[];
   }
 
-  /** Extrudes a laid-out text run into closed raised lettering. */
+  /**
+   * Lays out authored text and extrudes it into closed raised lettering, with a
+   * finding for each part left out or past the box.
+   */
   export function buildRaisedLettering(
     props: IAutoMovieBuildTextGeometry.IRaisedProps,
-  ): IAutoMovieMesh {
+  ): IAutoMovieResult<
+    IAutoMovieMesh,
+    IAutoMovieConstraintError | IAutoMovieGeometryError,
+    IAutoMovieMesh | null
+  > {
     return buildRaisedLetteringInternal(props);
-  }
-
-  /** Triangulates a laid-out text run as flat glyph geometry. */
-  export function buildTextGeometry(
-    props: IAutoMovieBuildTextGeometry.IProps,
-  ): IAutoMovieTessellation {
-    const prepared: IAutoMovieResult<
-      IAutoMovieTessellation,
-      IAutoMovieConstraintError | IAutoMovieGeometryError,
-      IAutoMovieTessellation | null
-    > = buildTextGeometryInternal(props);
-    if (prepared.success) return prepared.value;
-    throw new Error(prepared.errors[0]!.reason);
   }
 
   /** Lay out and triangulate authored text, with a finding for each part left out or past the box. */
@@ -95,17 +89,18 @@ export namespace AutoMovieGeometryTypography {
     return needsShapingInternal(text);
   }
 
-  /** Lays out text in a decoded font and a metre-sized box. */
+  /**
+   * Lays out text in a decoded font and a metre-sized box. What does not fit is
+   * set past the box and what no font maps is left out, each with a finding.
+   */
   export function layoutText(
     props: IAutoMovieLayoutText.IProps,
-  ): IAutoMovieLayoutText.IResult {
-    const prepared: IAutoMovieResult<
-      IAutoMovieLayoutText.IResult,
-      IAutoMovieConstraintError,
-      IAutoMovieLayoutText.IResult | null
-    > = layoutTextInternal(props);
-    if (prepared.success) return prepared.value;
-    throw new Error(prepared.errors[0]!.reason);
+  ): IAutoMovieResult<
+    IAutoMovieLayoutText.IResult,
+    IAutoMovieConstraintError,
+    IAutoMovieLayoutText.IResult | null
+  > {
+    return layoutTextInternal(props);
   }
 
   /** Flattens one glyph's contours and bounds the ink they wind around. */
@@ -113,15 +108,12 @@ export namespace AutoMovieGeometryTypography {
     glyph: IAutoMovieFontGlyph,
     scale: number,
     tolerance: number,
-  ): IAutoMoviePlanarRegion[] {
-    const prepared: IAutoMovieResult<
-      IAutoMoviePlanarRegion[],
-      IAutoMovieConstraintError,
-      null
-    > =
-      regionsOfGlyphInternal(glyph, scale, tolerance);
-    if (prepared.success) return prepared.value;
-    throw new Error(prepared.errors[0]!.reason);
+  ): IAutoMovieResult<
+    IAutoMoviePlanarRegion[],
+    IAutoMovieConstraintError,
+    null
+  > {
+    return regionsOfGlyphInternal(glyph, scale, tolerance);
   }
 
   /** Admits font-source records and appends any diagnostics to the collector. */
