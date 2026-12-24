@@ -106,7 +106,7 @@ function quadStretch(side: AutoMovieHumanSide): IStagedCase {
     hands: { [side]: { fingers: HOOKED } }, meets: [[`${side}MiddlePad`, facing(instep), tilted(50)]],
   }, {
     also: [
-      legSeen.bent(side, "set/held", 115, 140),
+      legSeen.bent(side, "set/held", 130, 140),
       promised("the heel is at the buttock", here(), at("set/held"), { type: "distance", from: onPart("a", `${side}Heel`), to: onPart("a", "seat") }, { most: 0.25 }),
       promised("the hand keeps the foot", here(), during(at("set/held"), at("set/leaves")), { type: "distance", from: pad, to: instep }, { most: 0.03 }),
     ],

@@ -29,7 +29,7 @@ export function kneelCases(): readonly IStagedCase[] {
   const [braced, limp] = [true, false];
   return [
     crouch("crouch-partial", { low: { hips: { y: -0.24, z: -0.28 }, chest: { z: -0.06 }, arms: HANGING, ...laid(["left", "right"], 0) }, knee: [65, 85], seconds: [0.5, 0.4, 0.5], flat: true }),
-    crouch("crouch-full", { low: { hips: { y: -0.44, z: -0.08 }, chest: { z: 0.1 }, arms: HANGING, ...laid(["left", "right"], 0) }, knee: [120, 140], seconds: [0.7, 0.5, 0.7], flat: false }),
+    crouch("crouch-full", { low: { hips: { y: -0.49 }, chest: { z: 0.1 }, arms: HANGING, ...laid(["left", "right"], 0) }, knee: DEEP, seconds: [0.7, 0.5, 0.7], flat: false }),
     crouch("transition-squat-sit", { low: { hips: { y: -0.37, z: -0.09 }, chest: { z: 0.07 }, arms: [35, 5] }, knee: [108, 132], seconds: [0.6, 3, 0.6], flat: false }),
     kneel("kneel-one", { side: "right", rests: "one", lean: 0, braced, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 }, rises: false }),
     kneel("kneel-both", { side: "right", rests: "both", lean: 15, braced, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 }, rises: false }),
@@ -111,7 +111,7 @@ function kneel(name: string, { side, rests, lean, braced, seconds, rises, wears 
     ],
     also: [
       // The other foot stands before its knee.
-      legSeen.levelThigh(other, "set/down", 15), ...(rests === "heels" ? SIDES.map((leg) => legSeen.bent(leg, "set/settled", 125, 140)) : []),
+      legSeen.levelThigh(other, "set/down", 15), ...(rests === "heels" ? SIDES.map((leg) => legSeen.bent(leg, "set/settled", ...DEEP)) : []),
       ...(wears === undefined ? [] : [playRows("wears", setCase.BEGIN + LOAD + step + lower, [[0, still(wears)], [3 * FOLLOWS + settle, wears], [hold, wears]])]),
     ],
   });
@@ -155,6 +155,9 @@ function outward(side: AutoMovieHumanSide): number {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const HANGING = [0, 5] as const;
+
+/** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
+const DEEP = [139, 140] as const;
 
 /** Seconds of the first shift of the weight, and of each of the three beats in which the second knee follows. */
 const LOAD: number = 0.3;
