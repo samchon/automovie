@@ -42,7 +42,10 @@ export interface IAutoMovieModelJointBall<Id extends string = string> {
   /** Twist about the bone, right-handed. */
   twist?: Readonly<IAutoMovieAngleRange>;
 
-  /** The parts that move rigidly with it; a part has at most one joint. */
+  /**
+   * The parts that move rigidly with it; a part has at most one joint. A part that a
+   * repeat of which this joint is no part copies goes along with all its copies.
+   */
   carries: readonly string[];
 
   /**

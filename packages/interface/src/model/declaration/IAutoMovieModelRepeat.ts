@@ -24,7 +24,8 @@ import type { IAutoMovieModelTravel } from "./IAutoMovieModelTravel";
  * null, copy: "next" }`.
  *
  * The copies of the part `post` are `post-0`, `post-1` and so on, which the rest
- * of the model names. A connection whose child is repeated is repeated with it,
+ * of the model names. A list of parts outside the repeat may name `post` itself and takes
+ * every copy: the joint that carries a broom's head carries all its tufts. A connection whose child is repeated is repeated with it,
  * and a part without one stands on its copy's frame.
  *
  * Eight hinged ribs round a shaft, each held 12 mm from its axis, are `{ parts:

@@ -49,7 +49,10 @@ export interface IAutoMovieModelJointTravel<
   /** How its travel is set from another joint's. */
   follows?: IAutoMovieModelCoupling;
 
-  /** The parts that move rigidly with it; a part has at most one joint. */
+  /**
+   * The parts that move rigidly with it; a part has at most one joint. A part that a
+   * repeat of which this joint is no part copies goes along with all its copies.
+   */
   carries: readonly string[];
 
   /**

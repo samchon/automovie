@@ -91,3 +91,36 @@ test("renames only this model's own name in a path and takes the copy it asks fo
   assert.deepEqual(model.sites[0]!.at.part, { path: ["post-2", "post"] });
   assert.deepEqual(model.sites[1]!.cover, { clear: ["post-0", "post-1", "post-2", "floor"] });
 });
+
+/**
+ * 1. A joint, a group of one mass and a fragment outside the repeat take every copy of a
+ *    part that they name, though the part that is copied is declared last.
+ * 2. The joint of a copy carries the part of its own copy and all copies of a part that
+ *    another repeat makes.
+ */
+test("takes every copy of a part in a list of parts", (): void => {
+  const line = { type: "line", along: "x", align: "min" } as const;
+  const { model } = expandModel({
+    ...BASE,
+    parts: [{ ...POST, id: "floor" }, { ...POST, id: "slat" }, POST],
+    joints: [{ id: "fold", kind: "hinge", at: { part: "floor" }, carries: ["floor", "post"], rides: null, travel: 90 }],
+    fragments: [{ id: "bits", parts: ["post"] }],
+    physics: { material: "wood", mass: 3, shares: [{ parts: ["post"], mass: 1 }] },
+    repeats: [
+      { parts: ["post"], count: 2, spacing: 2, course: line },
+      {
+        parts: ["slat"], count: 2, spacing: 2, course: line,
+        joints: [{ id: "lid", kind: "hinge", at: { part: "slat" }, carries: ["slat", "post"], rides: null, travel: 90 }],
+      },
+    ],
+  }, none());
+  assert.deepEqual(model.joints.map(({ carries }) => carries), [
+    ["floor", "post-0", "post-1"],
+    ["slat-0", "post-0", "post-1"],
+    ["slat-1", "post-0", "post-1"],
+  ]);
+  assert.deepEqual(model.fragments, [{ id: "bits", parts: ["post-0", "post-1"] }]);
+  assert.deepEqual(model.physics?.shares, [{ parts: ["post-0", "post-1"], mass: 1 }]);
+  assert.deepEqual(model.parts.map(({ id }) => id), ["floor", "slat-0", "slat-1", "post-0", "post-1"]);
+  assert.deepEqual(model.partIndices, [0, 1, 1, 2, 2]);
+});

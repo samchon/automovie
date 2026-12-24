@@ -14,10 +14,12 @@ import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
+import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
 import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
+import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
@@ -34,7 +36,8 @@ import { modelPartName } from "./modelPartName";
  * outside the published model.
  *
  * A text is renamed to its copy where the table of its type in `model-fields`
- * says that it names a part, a joint or a site, whatever its field is called.
+ * says that it names a part, a joint or a site, whatever its field is called. In a list
+ * of parts, a name that another repeat copies stands for all its copies.
  *
  * An occurrence that cannot be copied is told and left out. `path` gives the place in
  * the declaration from which an entry of a list comes.
@@ -109,32 +112,22 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         "Repeated mass requires one physical material and no other mass basis", mass);
     else physics = { ...physics, mass };
   }
-  const parts: IAutoMovieModelElement[] = [];
-  const partIndices: number[] = [];
+  /** The copies of each part, in the order of the parts. */
+  const made: IAutoMovieModelElement[][] = input.parts.map(() => []);
   const connections: IAutoMovieModelConnection[] = [];
   const skipped: Set<string> = new Set();
+  // A list may take all copies of a part, so the copies a course leaves out are known first.
   for (const [i, element] of input.parts.entries()) {
-    if (issues.blocked.has(element.id)) continue;
     const row = owners.get(element.id);
-    const index = input.partIndices?.[i] ?? i;
+    if (!row || issues.blocked.has(element.id)) continue;
     const from: number = issues.errors.length;
-    if (!row) {
-      const node = external(element, MODEL_ELEMENT_FIELD, ["parts", index]);
-      if (!node) {
-        issues.block(element.id, from);
-        continue;
-      }
-      parts.push(node);
-      partIndices.push(index);
-      continue;
-    }
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
       const node = stopped(from)
         ? undefined
         : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, [
             "parts",
-            index,
+            indexOfPart(i),
           ]);
       if (!node) {
         skipped.add(id);
@@ -142,11 +135,19 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         continue;
       }
       frames.set(node, { course: row.course, index: k });
-      parts.push(node);
-      partIndices.push(index);
+      made[i]!.push(node);
     }
   }
-  // A site may list all copies of a part, so the copies a course leaves out are known first.
+  for (const [i, element] of input.parts.entries()) {
+    if (owners.has(element.id) || issues.blocked.has(element.id)) continue;
+    const from: number = issues.errors.length;
+    const node = external(element, MODEL_ELEMENT_FIELD, ["parts", indexOfPart(i)]);
+    if (node) made[i]!.push(node);
+    else issues.block(element.id, from);
+  }
+  // Matter whose names cannot be read stays as it is stated, and that is told.
+  if (physics)
+    physics = external(physics, MODEL_PHYSICS_FIELD, ["physics"]) ?? physics;
   const sites: IAutoMovieModelSite[] = externals(input.sites, MODEL_SITE_FIELD);
   const joints: IAutoMovieModelJoint[] = externals(
     input.joints,
@@ -182,12 +183,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   return {
     model: {
       ...rest,
-      parts,
-      partIndices,
+      parts: made.flat(),
+      partIndices: made.flatMap((copies, i) => copies.map(() => indexOfPart(i))),
       connections,
       sites,
       joints,
       physics,
+      fragments: externals(input.fragments, MODEL_FRAGMENT_FIELD),
       lines: externals(input.lines, MODEL_LINE_FIELD),
       ...(input.bends && { bends: externals(input.bends, MODEL_BEND_FIELD) }),
       ...(input.formings && { formings: externals(input.formings, MODEL_FORMING_FIELD) }),
@@ -201,6 +203,10 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     },
     path,
   };
+
+  function indexOfPart(i: number): number {
+    return input.partIndices?.[i] ?? i;
+  }
 
   /** Whether an error was told since there were `from` of them. */
   function stopped(from: number): boolean {
@@ -308,7 +314,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         const items: readonly unknown[] = value;
         return items.flatMap((item, i): unknown[] => {
           const each: IModelField.Reference = i === 0 && field.head ? field.head : field.list!;
-          const owner = typeof item === "string" && readModelField(each).text === "parts" ? owners.get(item) : undefined;
+          const owner = typeof item === "string" && each !== field.head
+            ? ownerOfAll(item, readModelField(each).text, which)
+            : undefined;
           return owner ? Array.from({ length: owner.course.count }, (_, n) => partName(owner, String(item), n))
             .filter((id) => !skipped.has(id)) : [rewrite(item, each, which)];
         });
@@ -336,6 +344,17 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       if (row && "part" in value && value.part === null)
         frames.set(node, { course: row.course, index: indexOf(row, own) });
       return node;
+    }
+
+    /**
+     * The repeat of which a name in a list takes every copy. The parts of the repeat
+     * that is being copied keep to their own copy, unless the field takes them all.
+     */
+    function ownerOfAll(item: string, text: IModelField["text"], which: unknown): Row | undefined {
+      const owner: Row | undefined = owners.get(item);
+      return text === "parts" || (text === "part" && which === undefined && owner !== row)
+        ? owner
+        : undefined;
     }
 
     function name(item: string, field: IModelField, which: unknown): unknown {
