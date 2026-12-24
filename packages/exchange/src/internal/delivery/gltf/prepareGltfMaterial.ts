@@ -206,9 +206,11 @@ export function prepareGltfMaterial(
       covers(0)
     ) {
       const { strength, rotationDeg, texture } = material.anisotropy;
+      // Beside fibres the direction is that of the fibres, and their highlight runs across them.
+      const across: number = material.fibre ? 90 : 0;
       lobes.KHR_materials_anisotropy = {
         anisotropyStrength: strength,
-        anisotropyRotation: (rotationDeg * Math.PI) / 180,
+        anisotropyRotation: ((rotationDeg + across) * Math.PI) / 180,
         anisotropyTexture: bindTexture(
           ["anisotropy", "texture"],
           texture,

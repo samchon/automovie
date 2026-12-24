@@ -342,6 +342,17 @@ test("leaves out what needs UVs of each visible lobe and drops those the recipie
   await validate(asset);
 });
 
+test("writes the highlight of fibres across them", (): void => {
+  const model: IAutoMovieModel = tiled();
+  Object.assign(model.materials[0]!, {
+    anisotropy: { strength: 0.5, rotationDeg: 30, texture: null },
+    fibre: { absorption: { r: 0.2, g: 0.4, b: 0.8 }, spreadAlongDeg: 8, spreadAroundDeg: 10, tiltDeg: 3 },
+  } satisfies Partial<IAutoMovieMaterial>);
+  const { asset, bind }: ISurface = surface([model], ["KHR_materials_anisotropy"]);
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", FIRST).index]!;
+  assert.ok(nclose(material.extensions!.KHR_materials_anisotropy!.anisotropyRotation, (120 * Math.PI) / 180, 1e-15));
+});
+
 test("leaves out a specular map without UVs and drops it for a lesser recipient", async (): Promise<void> => {
   const model: IAutoMovieModel = tiled();
   model.materials[0]!.specularIntensityTexture = "tile";
