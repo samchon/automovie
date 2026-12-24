@@ -192,7 +192,7 @@ describe("The rig of a person", (): void => {
       assert.ok(result.success);
       return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
     };
-    const [body, whole, skin, shoulder, elbow, hip, shares, strength] = named(person);
+    const [body, whole, skin, shoulder, elbow, hip, shares, legs, single] = named(person);
     assert.deepEqual(body, ["warning", "coco18"]);
     assert.deepEqual(whole, ["warning", "coco-wholebody"]);
     assert.deepEqual(skin, ["warning", "skin"]);
@@ -200,7 +200,9 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
     assert.deepEqual(hip, ["warning", "leftUpperLeg, rightUpperLeg"]);
     assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
-    assert.match(JSON.stringify(strength), /leftLowerLeg/u);
+    assert.deepEqual(legs, ["warning", ["left", "right"].flatMap((side) =>
+      ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ")]);
+    assert.match(JSON.stringify(single), /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
     // Nobody measured a strength without a weight, so none is assumed either.
     assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, elbow, hip, shares]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };

@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieRigJoint } from "@automovie/interface";
+import type { IAutoMovieCompilerRegistry, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieRigFreedom, IAutoMovieRigJoint } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { humanFinding } from "../model/humanFinding";
@@ -10,8 +10,10 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
  * a measurement.
  */
 export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProducts["rig"]): readonly Finding[] {
-  const { LANDMARKS, SITES, SKIN } =AutoMovieHumanRigIds;
-  const strong: readonly string[] = (joints ?? []).filter(hasStrength).map(({ id }) => id);
+  const { LANDMARKS, SITES, SKIN } = AutoMovieHumanRigIds;
+  const strong = (joints ?? []).flatMap(strengths);
+  const tabled: readonly string[] = strong.filter(({ bySpeed }) => bySpeed).map(({ name }) => name);
+  const single: readonly string[] = strong.filter(({ bySpeed }) => !bySpeed).map(({ name }) => name);
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",
@@ -47,16 +49,24 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
       shares.map(({ id }) => id).join(", "), "a measured division of the turns of trunk and head",
       "Each of two joints takes the part that its range has in the sum of both. Nobody measured that division.",
     )] : []),
-    ...(strong.length === 0 ? [] : [warning(
-      strong.join(", "), "torques measured over the angle and the speed of each joint",
-      "The greatest torque of these joints is one number for every angle and speed. Some were measured in a held position and others in motion.",
+    ...(tabled.length === 0 ? [] : [warning(
+      tabled.join(", "), "torques measured on the person, and at higher speeds",
+      "The torques are the mean of seven active people of 18 to 25 years of the same sex, scaled by weight and height. " +
+      "The last measured share holds above 120 degrees per second, at a knee 150, which is too much for a fast motion. In braking it holds above 60, at a knee 75.",
+    )]),
+    ...(single.length === 0 ? [] : [warning(
+      single.join(", "), "torques measured over the angle and the speed of each joint",
+      "The greatest torque of these turns is one number for every angle and speed. " +
+      "Both shoulder adductions, elbow stretches and wrist extensions were measured in motion, the others in a held position.",
     )]),
   ];
 }
 
-function hasStrength({ motion }: IAutoMovieRigJoint): boolean {
-  return (motion.type === "axes" ? motion.axes : [motion.x, motion.y, motion.twist])
-    .some(({ strength }) => strength !== undefined);
+/** The turns of a joint whose strength is known, and whether it depends on the speed. */
+function strengths({ id, motion }: IAutoMovieRigJoint): readonly { readonly name: string; readonly bySpeed: boolean }[] {
+  const turns: readonly (IAutoMovieRigFreedom & { readonly id: string })[] = motion.type === "axes"
+    ? motion.axes : [{ ...motion.x, id: "x" }, { ...motion.y, id: "y" }, { ...motion.twist, id: "twist" }];
+  return turns.flatMap(({ id: axis, strength }) => strength ? [{ name: `${id}.${axis}`, bySpeed: strength.raising.bySpeed !== undefined }] : []);
 }
 
 function warning(value: string, expected: string, reason: string): Finding {

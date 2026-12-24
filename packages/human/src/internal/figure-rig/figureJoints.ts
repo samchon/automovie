@@ -16,12 +16,14 @@ import type {
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
+  IAutoMovieRigStrength,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
+import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
 import type { IHumanFigure } from "./IHumanFigure";
 
 /**
@@ -112,14 +114,30 @@ export function figureJoints({ solids, person }: Pick<IHumanFigure, "solids" | "
     }
   }
 
-  /** What was measured of the person's strength. Without a measurement it stays unknown. */
+  /**
+   * What was measured of the person's strength. Without a measurement it stays unknown.
+   *
+   * Hip, knee and ankle bend by tables over angle and speed. Each other torque is one
+   * number, because no study of it was found that changed both.
+   */
   function strength(bone: AutoMovieHumanoidBone, name: AutoMovieClinicalAxis, way: number): Pick<IAutoMovieRigFreedom, "strength"> {
-    const measured = person === null ? undefined : readHumanJointStrength(person, bone, name);
-    if (measured === undefined) return {};
-    const [toMaximum, toMinimum] = [{ most: measured.toMaximum }, { most: measured.toMinimum }];
-    return { strength: way > 0 ? { raising: toMaximum, lowering: toMinimum } : { raising: toMinimum, lowering: toMaximum } };
+    if (person === null) return {};
+    const motions = name === "flexion" ? LEG_MOTIONS[bone.replace(/^(left|right)/u, "")] : undefined;
+    const single = readHumanJointStrength(person, bone, name);
+    if (motions === undefined && single === undefined) return {};
+    const [toMaximum, toMinimum]: readonly IAutoMovieRigStrength.IDirection[] = motions
+      ? motions.map((motion) => readHumanLegStrength(person, motion))
+      : [{ most: single!.toMaximum }, { most: single!.toMinimum }];
+    return { strength: way > 0 ? { raising: toMaximum!, lowering: toMinimum! } : { raising: toMinimum!, lowering: toMaximum! } };
   }
 }
+
+/** The motions toward the clinical maximum and minimum of a bone's flexion. */
+const LEG_MOTIONS: Readonly<Record<string, readonly [Parameters<typeof readHumanLegStrength>[1], Parameters<typeof readHumanLegStrength>[1]]>> = {
+  UpperLeg: ["hipFlexion", "hipExtension"],
+  LowerLeg: ["kneeFlexion", "kneeExtension"],
+  Foot: ["ankleDorsiflexion", "anklePlantarflexion"],
+};
 
 /** The axes of the shared skeleton from the parent to the child. */
 function orderOf({ rotationOrder, twistPlacement }: IAutoMovieJointAxes): readonly AutoMovieClinicalAxis[] {
