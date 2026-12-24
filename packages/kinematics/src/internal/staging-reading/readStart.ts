@@ -1,20 +1,26 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingBodyStart,
 } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addShift } from "./addShift";
+import { bodyLayout } from "./bodyLayout";
 import { checkRotation } from "./checkRotation";
 import { divideShare } from "./divideShare";
 import { entryFrameNames } from "./entryFrameNames";
+import { placeInRoot } from "./placeInRoot";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
+import { readRigFrame } from "./readRigFrame";
 import { readShift } from "./readShift";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { resolveFrame } from "./resolveFrame";
@@ -79,19 +85,27 @@ export function readStart(
       rates[coordinate] = parts.rates[part]!;
     });
   });
+  const place: IAutoMovieRigidTransform = start.shift === undefined
+    ? start.place
+    : {
+        ...start.place,
+        position: addShift(
+          start.place.position,
+          readShift(reading, reader, [...segments, "shift"], start.shift),
+        ),
+      };
+  // A frame that the rig does not have is told, and the root then takes the place.
+  const layout: IRigLayout | null = bodyLayout(reading, body);
+  const own: IAutoMovieResolvedRig.IFixed | null = start.frame === undefined || layout === null
+    ? null
+    : readRigFrame(layout, reading.report, [...segments, "frame"], start.frame);
   return frame === null
     ? null
     : {
         in: frame,
-        place: start.shift === undefined
-          ? start.place
-          : {
-              ...start.place,
-              position: addShift(
-                start.place.position,
-                readShift(reading, reader, [...segments, "shift"], start.shift),
-              ),
-            },
+        place: own === null
+          ? place
+          : Rigid.prepareParent(placeInRoot(rig, body, values, own))(place),
         values,
         rates,
         velocity: start.velocity ?? null,

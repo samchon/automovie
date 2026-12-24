@@ -28,6 +28,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stageCord } from "../internal/test/stageCord";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 const location: IAutoMovieStaging["location"] = { file: "reading.ts", line: 1, column: 1 };
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
@@ -118,6 +119,32 @@ describe("Reading of a staging", (): void => {
     const statements = PERSON_LIFTS_STAGING.statements.filter((statement) => statement.type === "instant");
     const errors = refuseStaged(readStaged({ ...PERSON_LIFTS_STAGING, bodies, statements }));
     assert.ok(errors.some((error) => error.kind === "missing" && error.reason.includes("person")));
+  });
+
+  test("a body begins with the frame that its start names at the stated place", (): void => {
+    const staging: IAutoMovieStaging = stageSixLegged([START]);
+    const [found] = staging.bodies.flatMap((body) => (body.start && body.id === "walker" ? [{ ...body, start: body.start }] : []));
+    assert.ok(found !== undefined);
+    const begin = (start: Partial<typeof found.start>): IAutoMovieResolvedStaging => acceptStaged(readStaged({
+      ...staging,
+      bodies: staging.bodies.map((body) => (body.id === "walker" ? { ...found, start: { ...found.start, ...start } } : body)),
+    }));
+    const at: IAutoMovieRigidTransform = { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+    // The same turn of a joint that lies between the root and the frame.
+    const values = [{ of: "upper-0", axis: "turn" as const, value: 20 }];
+    const read: IAutoMovieResolvedStaging = begin({ frame: "lower-0", place: at, values });
+    const index: number = read.bodies.findIndex(({ id }) => id === "walker");
+    const { rig, start } = read.bodies[index]!;
+    assert.ok(start !== null);
+    const link: number = rig.links.findIndex(({ id }) => id === "lower-0");
+    const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: { body: index, root: start.place, values: start.values, velocity: null, rates: null }, want: {} });
+    assert.ok(swept.success);
+    near([...swept.value.frames.subarray(7 * link, 7 * link + 3)], [1, 2, 3], 1e-12);
+    assert.notDeepEqual(start.place, begin({ place: at, values }).bodies[index]!.start!.place);
+    assert.ok(refuseStaged(readStaged({
+      ...staging,
+      bodies: staging.bodies.map((body) => (body.id === "walker" ? { ...found, start: { ...found.start, frame: "nothing" } } : body)),
+    })).some(({ segments }) => segments.at(-1) === "frame"));
   });
 
   test("the order of the statements changes neither one of them nor its moments", (): void => {
