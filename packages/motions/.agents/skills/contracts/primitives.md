@@ -10,4 +10,4 @@ Its entire call path passes the [hidden calculation test](../action-design/princ
 
 ## Feature promise test
 
-Test each function through the public SDK. Check its observable outcome, the effect of each input and option, every body and prop it accepts, refusal of impossible requests with the reason and determinism under a repeated request. Derive expectations independently from the intended behavior and its evidence.
+Test each function through the public SDK. Check its observable outcome, the effect of each input and option, every body and prop it accepts, the finding that names an impossible request beside the nearest motion and determinism under a repeated request. Derive expectations independently from the intended behavior and its evidence.
