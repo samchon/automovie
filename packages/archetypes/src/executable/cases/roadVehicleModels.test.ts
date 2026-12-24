@@ -7,6 +7,7 @@ import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
@@ -327,7 +328,8 @@ describe("a bicycle's running gear", (): void => {
 
   test("drives the rear wheel from the crank through the stated gears", (): void => {
     const drives = (bicycle: ReturnType<typeof build>) =>
-      requireArchetypeFixture(compiler.model.product(bicycle, { type: "statedRig" }))!.couplings!.map((one) => {
+      requireArchetypeFixture(compiler.model.product(bicycle, { type: "statedRig" }))!.couplings!.filter(({ id }) =>
+        id.startsWith("freewheel")).map((one) => {
         assert.ok(one.type === "table");
         return [one.leader, one.follower, one.rows.at(-1)];
       });
@@ -345,6 +347,22 @@ describe("a bicycle's running gear", (): void => {
         [crank, driven, { leader: 360, follower: (360 * 34) / 28 }],
       ],
     );
+  });
+
+  test("the crank draws the chain on by one link for each tooth, on both runs and round both wheels", (): void => {
+    const { reader } = prepareArchetype(AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105 }));
+    const middle = (link: number, teeth: number) => (["y", "z"] as const).map((axis) => {
+      const { min, max } = requireArchetypeFixture(reader.read({
+        type: "extent", parts: [`chain-link-${link}`], along: { x: 0, y: 0, z: 0, [axis]: 1 },
+        state: { crank: [(360 * teeth) / BICYCLE_INPUTS.gears[0]!.chainring] },
+      }));
+      return (min + max) / 2;
+    });
+    // Round the wheels a link goes straight between places 7.5 degrees apart.
+    for (const [link, there] of [[10, 15], [45, 50], [60, 65], [90, 3]] as const)
+      for (const [i, place] of middle(link, 5).entries())
+        assert.ok(Math.abs(place - middle(there, 0)[i]!) < 2e-4, `${link} ${place}`);
+    assert.ok(middle(10, 5)[1]! > middle(10, 0)[1]!, "the upper run goes forward");
   });
 });
 

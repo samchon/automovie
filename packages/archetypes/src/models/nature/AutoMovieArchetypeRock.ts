@@ -103,8 +103,8 @@ export namespace AutoMovieArchetypeRock {
    * An `irregular` stone is one seeded convex stone resting on a flat base at the
    * origin, as wide along X as the drawn diameter. Without a `breadth` that is its
    * largest horizontal extent. `form:
-   * "ball"` draws the earlier form, a ball of the drawn diameter resting on its
-   * lowest point at the origin. Its mass is its volume at the drawn specific
+   * "ball"` draws a ball of the drawn diameter resting on its lowest point at the
+   * origin. Its mass is its volume at the drawn specific
    * gravity, so a bigger stone is heavier by the cube of its size. Its `grip`
    * closes a hand round it from `-X` at its centroid, with an aperture of its
    * `breadth`, or of its diameter without one. Its `top` is its highest point,

@@ -18,7 +18,8 @@ export namespace AutoMovieArchetypeBicycle {
    * The bicycle stands upright with its bottom bracket over the origin and its
    * front toward `+Z`. The `crank` turns both arms: at travel 0 the left arm
    * (`+X`) points straight up, at top dead centre, and a positive travel pedals
-   * forward. Each pedal rides the crank and stays level. The rider sits on the
+   * forward. Each pedal rides the crank and stays level, and the links of the chain
+   * run with the crank round its two wheels. The rider sits on the
    * `saddle`, whose height along the seat tube from the bottom bracket is the
    * `saddleHeight` dimension, and holds the two grips.
    *
@@ -307,6 +308,12 @@ export namespace AutoMovieArchetypeBicycle {
 
     /** Half the height of the links, metres. */
     link: number;
+
+    /** Width of the links across the bicycle, metres. */
+    width: number;
+
+    /** Height of a link in its middle, of its height at the pins. */
+    waist: number;
 
     /**
      * How many arms hold the chainring to its crank.
