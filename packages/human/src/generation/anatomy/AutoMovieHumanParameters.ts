@@ -22,53 +22,30 @@ export namespace AutoMovieHumanParameters {
   /** An estimated right-side or whole-body observation in millimetres. */
   export interface IPrediction {
     /** Measurement site and protocol as defined in IAutoMovieHumanBodyAnatomy. */
-    readonly key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex" | "stature">;
+    readonly key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
     /**
      * Conditional mean in millimetres.
      *
      * @exclusiveMinimum 0
      */
     readonly value: number;
-    /** US Army working database. Each sex has a separate fit. */
-    readonly survey: "ANSUR 1988" | "ANSUR II";
-    /** Source measurement column or difference of columns. */
-    readonly column: string;
     /**
-     * Number of working-database records used for fitting.
-     *
-     * @type int64
-     * @minimum 1
-     */
-    readonly samples: number;
-    /**
-     * Number of held-out predictions inside the size support region.
-     *
-     * @type int64
-     * @minimum 1
-     */
-    readonly validation: number;
-    /**
-     * Ten-fold root mean squared prediction error in millimetres.
+     * Standard deviation of this measure among adults of the same sex with the
+     * same known measures, in millimetres.
      *
      * @minimum 0
      */
-    readonly rmseMm: number;
-    /**
-     * Empirical 95th percentile of absolute prediction error in millimetres.
-     *
-     * @minimum 0
-     */
-    readonly p95Mm: number;
+    readonly deviationMm: number;
   }
 
   /** A field for which no supported estimate was available. */
   export interface IUnresolved {
     readonly key: keyof IAutoMovieHumanBodyAnatomy;
-    /** Missing model or covariates, survey limits or disagreement. */
-    readonly reason: "unmodelled" | "covariates" | "age" | "size" | "conflict";
+    /** No survey took it, sex or covariates are missing, or an observation contradicts it. */
+    readonly reason: "unmodelled" | "covariates" | "conflict";
   }
 
-  /** Survey observations, prediction evidence and unsupported sites. */
+  /** Survey observations, predictions and sites without one. */
   export interface IBodyEstimate {
     /**
      * Author field names, units and observation protocols.
@@ -88,7 +65,7 @@ export namespace AutoMovieHumanParameters {
     readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
     /** Separate covariates used for the fit, or `null` where they could not be read and nothing was estimated. */
     readonly prior: IAutoMovieHumanSurveyPrior | null;
-    /** Per-site estimates, each bound to its survey and validation population. */
+    /** Per-site estimates, each with its deviation. */
     readonly inferred: readonly IPrediction[];
     /** Omitted sites with no usable estimate. */
     readonly missing: readonly IUnresolved[];
@@ -97,24 +74,25 @@ export namespace AutoMovieHumanParameters {
   }
 
   /**
-   * Estimate absent body measures from sex, stature and mass or BMI.
+   * Estimate absent body measures from sex, mass or BMI and every supplied measure.
    *
-   * Uses sex-specific US Army working databases. Age gates eligibility and
-   * does not change the conditional mean. Each model requires an observed
-   * age group and a stature and mass inside the survey support ellipse.
-   * Prediction errors apply to that survey population. They cannot establish
-   * the anatomy of an individual or the accuracy in a different population.
-   * The error summaries pool all eligible sizes within a survey and sex.
-   * The separate fits may mix 1988 and ANSUR II sites. They model no joint
-   * covariance. Only the natural waist and stylion tape bounds and the
-   * posterior crotch subarc are checked across observations and estimates.
+   * The measures of adults vary together, and an absent one is the mean among
+   * people who share the known ones. So any known measure improves the others,
+   * and the estimates of one person belong together. The deviation tells how far
+   * such people lie from the estimate. It holds for the surveyed population of
+   * the US Army and does not establish the anatomy of an individual.
+   *
+   * A measure more than three deviations from the mean of its sex, or an age
+   * outside of 17 to 58 years, is named in a warning and still estimated from.
+   * The natural waist and stylion tape bounds and the posterior crotch subarc
+   * are checked across observations and estimates.
    *
    * Supplied measurements take precedence. Findings follow body declaration
    * order, then age and the selected mass descriptor. A failure still has its
    * estimate: a number outside its range counts as the nearest admitted one, an
    * observation that cannot be read or contradicts an earlier one as missing.
    * Covariates that cannot be read predict nothing, and `prior` is then `null`.
-   * Unsupported estimates remain absent and appear in missing.
+   * A measure that no survey took remains absent and appears in missing.
    */
   export function estimateBody(
     standard: IAutoMovieHumanBodyAnatomy,

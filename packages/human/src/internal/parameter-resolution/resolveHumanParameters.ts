@@ -12,6 +12,7 @@ import { applyHumanEstimate } from "./applyHumanEstimate";
 import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
 import { inferHumanBody } from "./inferHumanBody";
+import { noteUnusualHumanMeasures } from "./noteUnusualHumanMeasures";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
 import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 
@@ -53,7 +54,7 @@ export function resolveHumanParameters(
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy"),
     pose,
   );
-  return errors.length !== 0
-    ? { success: false, value, errors }
-    : { success: true, value };
+  if (errors.length !== 0) return { success: false, value, errors };
+  const warnings: IAutoMovieHumanError[] = noteUnusualHumanMeasures(neutral.body.anatomy, covariates);
+  return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

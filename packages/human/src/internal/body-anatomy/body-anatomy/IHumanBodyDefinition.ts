@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanBodyBox,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFootFrame,
+  IAutoMovieHumanHandMeasures,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
@@ -11,8 +12,10 @@ export interface IHumanBodyDefinition {
   readonly measures: IAutoMovieHumanBodyMeasures;
   /** Sites constrained by at least one supplied caliper or an independent height. */
   readonly sections: Readonly<Record<IAutoMovieHumanBodyBox.Level, boolean>>;
-  /** Copy one foot in world millimetres, sharing any bilateral prediction. */
+  /** Copy one foot in world millimetres: that side's own measures, else the likely ones. */
   readonly foot: (
     side: "left" | "right",
   ) => IAutoMovieHumanFootFrame.IDimensions;
+  /** Copy one hand in world millimetres: that side's own measures, else the likely ones. */
+  readonly hand: (side: "left" | "right") => IAutoMovieHumanHandMeasures;
 }

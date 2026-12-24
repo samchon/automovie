@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAffineCoefficients,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanEar,
   IAutoMovieHumanEye,
@@ -10,12 +9,10 @@ import type {
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
+import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import { HUMAN_HEAD_ANATOMY_EAR } from "./HUMAN_HEAD_ANATOMY_EAR";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
-import { HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE";
-import { HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE";
-import { HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE";
-import { HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE";
 import { HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT } from "./HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT";
 
 /**
@@ -35,16 +32,11 @@ export function humanHeadAnatomyResolve(
   function of(pair: readonly [number, number]): number {
     return pair[k];
   }
-  function line(
-    fit: readonly [
-      IAutoMovieAffineCoefficients,
-      IAutoMovieAffineCoefficients,
-    ],
-  ): number {
-    return fit[k].a + fit[k].b * S;
-  }
-  const length: number = given.length ??
-    line(HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE);
+  const likely: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+    { ...readHumanMeasures(params), stature: S },
+    body.sex,
+  );
+  const length: number = likely.headLength.value;
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
   ): IAutoMovieHumanEye {
@@ -72,11 +64,11 @@ export function humanHeadAnatomyResolve(
   return {
     length,
     cephalicIndex:
-      given.cephalicIndex ?? (100 * line(HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE)) / length,
-    circumference: given.circumference ?? line(HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE),
+      given.cephalicIndex ?? (100 * likely.headBreadth.value) / length,
+    circumference: likely.headCircumference.value,
     height: given.height ?? S / HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT,
     faceHeight: given.faceHeight ?? of(HUMAN_HEAD_ANATOMY_FACE.faceHeight),
-    faceWidth: given.faceWidth ?? line(HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE),
+    faceWidth: likely.faceWidth.value,
     mandibularWidth: given.mandibularWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.mandibularWidth),
     minimumFrontalWidth:
       given.minimumFrontalWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.minimumFrontalWidth),

@@ -12,10 +12,11 @@ test("armour reads measured radii without requiring an admissible survey or skel
     type: "tape", name: "forearmRadius", anatomy: { forearmCircumference: 240 },
   });
   assert.ok(tape.success && Math.abs(tape.value - 0.03819718634205488) < Number.EPSILON);
-  assert.ok(!humanBodyMeasure({
+  const likely = humanBodyMeasure({
     type: "tape", name: "forearmRadius", anatomy: { stature: 1750, sex: "male" },
     prior: { type: "mass", massKg: 80, ageYears: 30 },
-  }).success);
+  });
+  assert.ok(likely.success && likely.value > 0.035 && likely.value < 0.055);
   const stature = humanBodyMeasure({ type: "tape", name: "stature", anatomy: { stature: 1750 } });
   assert.ok(stature.success && stature.value === 1.75);
   const forearm = {
@@ -33,7 +34,7 @@ test("armour reads measured radii without requiring an admissible survey or skel
   assert.ok(!humanBodyMeasure({ ...forearm, stations: [...forearm.stations, forearm.stations[0]] }).success);
 });
 
-test("a single prediction agrees with the whole survey and preserves an excluded age", (): void => {
+test("a single prediction agrees with all of them and an age beyond the survey is named", (): void => {
   const prior: IAutoMovieHumanSurveyPrior = { type: "mass", ageYears: 30, massKg: 68 };
   const anatomy = { sex: "female", stature: 1630 } as const;
   const all = humanAnthropometry(anatomy, prior);
@@ -45,10 +46,11 @@ test("a single prediction agrees with the whole survey and preserves an excluded
   const radius = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy, prior });
   assert.ok(radius.success);
   assert.ok(Math.abs(2000 * Math.PI * radius.value - all.value.calfCircumference.value) < 1e-12);
-  const unavailable = humanBodyMeasure({
-    type: "tape", name: "shankRadius", anatomy, prior: { ...prior, ageYears: 57 },
+  const child = humanBodyMeasure({
+    type: "tape", name: "shankRadius", anatomy, prior: { ...prior, ageYears: 9 },
   });
-  assert.ok(!unavailable.success && unavailable.errors[0]!.reason === "age");
+  assert.ok(child.success && child.value === radius.value);
+  assert.ok(child.warnings?.some((warning) => warning.path === "$.prior.ageYears"));
   assert.ok(!humanBodyMeasure({ type: "tape", name: "chestBreadth", anatomy: {}, prior }).success);
 });
 

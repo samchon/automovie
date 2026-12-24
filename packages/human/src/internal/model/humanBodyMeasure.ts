@@ -62,9 +62,7 @@ export function humanBodyMeasure(
         return checked(input.name, dimension(input.name, direct), errors);
       }
       let reason: string = "No survey prior.";
-      if (key === "stature" || key === "forearmCircumference")
-        reason = "No survey model.";
-      else if (input.prior) {
+      if (input.prior) {
         const warnings: Errors = disagreement(input.massKg, input.prior);
         const result = estimateHumanBody(
           input.anatomy,
@@ -72,8 +70,7 @@ export function humanBodyMeasure(
           undefined,
           key,
         );
-        if (!result.success)
-          warnings.push(...result.errors.map((
+        warnings.push(...(result.success ? (result.warnings ?? []) : result.errors).map((
           error,
         ): IAutoMovieHumanError => ({ ...error, severity: "warning" })));
         const prediction = result.value.inferred[0];

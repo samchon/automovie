@@ -83,13 +83,13 @@ test("an omitted measurement stays out of the observations and takes an estimate
     1e-9,
   ));
 
-  // Without stature no survey model applies: the resolver takes the female
-  // ANSUR II mean stature, 1628.5 mm.
+  // Without a sex no population is chosen for the estimate. The resolver takes
+  // the mean woman of ANSUR 1988, 1629.4 mm tall.
   const empty: AutoMovieHumanMeasurements.IConversion = convert({});
   assert.deepEqual(empty.parameters.body.anatomy, {});
   assert.equal(empty.estimate.inferred.length, 0);
   assert.equal(empty.measures.sex, "female");
-  assert.equal(empty.measures.stature, 1628.5);
+  assert.equal(empty.measures.stature, 1629.4);
 });
 
 test("reads only the compact measurement fields", (): void => {
@@ -149,13 +149,16 @@ test("measurements keep their values and the natural waist tape encloses its cal
   assert.ok(m.waistCircumference <= 2 * (m.waistBreadth + m.waistDepth) + 1e-9);
 });
 
-test("editing one measurement leaves the others and the survey estimates unchanged", (): void => {
+test("editing one measurement keeps the others and moves the estimates that go with it", (): void => {
   const before: AutoMovieHumanMeasurements.IConversion = convert(createMeasurements());
   assert.notEqual(before.estimate.inferred.length, 0);
-  for (const [key, edited] of [
-    ["chestDepth", 250],
-    ["thighCircumference", 620],
-    ["biacromialBreadth", 380],
+  function estimate(value: AutoMovieHumanMeasurements.IConversion, key: keyof IAutoMovieHumanBodyAnatomy): number {
+    return value.estimate.inferred.find((item): boolean => item.key === key)!.value;
+  }
+  for (const [key, edited, beside] of [
+    ["thighCircumference", 640, "lowerThighCircumference"],
+    ["biacromialBreadth", 420, "acrossBackShoulderWidth"],
+    ["hipCircumference", 1030, "hipBreadth"],
   ] as const) {
     const measurements: IAutoMovieHumanMeasurements = createMeasurements();
     measurements[key] = edited;
@@ -163,8 +166,8 @@ test("editing one measurement leaves the others and the survey estimates unchang
     assert.equal(after.measures[key], edited);
     for (const [other, supplied] of Object.entries(measurements))
       assert.equal(after.measures[other as keyof IAutoMovieHumanMeasurements], supplied);
-    // The predictions depend on sex, stature and the covariates alone.
-    assert.deepEqual(after.estimate.inferred, before.estimate.inferred);
+    if (beside === "acrossBackShoulderWidth") assert.ok(after.measures[beside] > before.measures[beside]);
+    else assert.ok(estimate(after, beside) > estimate(before, beside));
   }
 });
 

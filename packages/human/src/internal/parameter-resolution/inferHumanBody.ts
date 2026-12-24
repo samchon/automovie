@@ -4,36 +4,40 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
+import type { HumanMeasureName } from "../measure-estimate/HumanMeasureName";
+import { estimateHumanMeasures } from "../measure-estimate/estimateHumanMeasures";
+import { readHumanMeasures } from "../measure-estimate/readHumanMeasures";
 import { HUMAN_INFERENCE_POLICY_VERSION } from "./HUMAN_INFERENCE_POLICY_VERSION";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
-import { HUMAN_SURVEY_MODELS } from "./HUMAN_SURVEY_MODELS";
-import { HUMAN_SURVEY_SUPPORT } from "./HUMAN_SURVEY_SUPPORT";
-import type { IHumanSurveyModel } from "./IHumanSurveyModel";
-import type { IHumanSurveySupport } from "./IHumanSurveySupport";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 
-/** Infer missing sites from admitted observations and covariates. Without covariates every missing site stays so. */
+/**
+ * Infer missing sites from all admitted observations and the mass together. Without a sex or
+ * covariates every missing site stays so, since no population is chosen silently.
+ */
 export function inferHumanBody(
   observed: IAutoMovieHumanBodyAnatomy,
   covariates: IAutoMovieHumanSurveyPrior | null,
   path: string,
-  selected?: HumanSurveyDimension,
+  selected?: keyof IAutoMovieHumanBodyAnatomy,
 ): AutoMovieHumanParameters.IBodyEstimate {
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
-  const { sex, stature }: IAutoMovieHumanBodyAnatomy = observed;
-  const mass: number | undefined = covariates === null
-    ? undefined
-    : covariates.type === "mass"
+  const { sex }: IAutoMovieHumanBodyAnatomy = observed;
+  const known: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
+  if (covariates !== null && sex !== undefined) {
+    const stature: number = estimateHumanMeasures(known, sex).stature.value;
+    known.mass = covariates.type === "mass"
       ? covariates.massKg
-      : stature === undefined
-        ? undefined
-        : covariates.bmi * (stature / 1000) * (stature / 1000);
+      : (covariates.bmi * stature * stature) / 1e6;
+  }
+  const estimates: ReturnType<typeof estimateHumanMeasures> | null =
+    covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];
-  const support: Map<IHumanSurveySupport, "age" | "size" | "supported"> = new Map();
   for (
     const key of
     selected === undefined
@@ -41,57 +45,17 @@ export function inferHumanBody(
       : [selected]
   ) {
     if (observed[key] !== undefined) continue;
-    if (covariates === null) {
-      missing.push({ key, reason: "covariates" });
-      continue;
-    }
-    const age: number = covariates.ageYears;
-    const model: IHumanSurveyModel | undefined = HUMAN_SURVEY_MODELS[key];
-    if (key === "sex" || key === "stature" || model === undefined) {
+    if (!Object.hasOwn(HUMAN_MEASURE_TABLE.female, key)) {
       missing.push({ key, reason: "unmodelled" });
       continue;
     }
-    if (sex === undefined || stature === undefined || mass === undefined) {
+    if (estimates === null) {
       missing.push({ key, reason: "covariates" });
       continue;
     }
-    const population: IHumanSurveySupport = HUMAN_SURVEY_SUPPORT[model.survey][sex];
-    let status: "age" | "size" | "supported" | undefined = support.get(
-      population,
-    );
-    if (status === undefined) {
-      const delta: number = stature - population.stature;
-      const residual: number = mass -
-        population.mass -
-        population.slope * delta;
-      status = age < population.age[0] || age > population.age[1] || population.excluded?.includes(age)
-        ? "age"
-        : Math.hypot(delta / population.statureRms, residual / population.residualRms) <= population.radius
-          ? "supported"
-          : "size";
-      support.set(population, status);
-    }
-    if (status !== "supported") {
-      missing.push({ key, reason: status });
-      continue;
-    }
-    const [offset, heightSlope, massSlope, rmseMm, p95Mm]: IHumanSurveyModel[typeof sex] = model[sex];
-    const value: number = offset + heightSlope * stature + massSlope * mass;
-    // On each fixed survey disk, the complete affine image fits the field
-    // domain. The interval regression test verifies all models together.
-    anatomy[key] = value;
-    inferred.push(
-      Object.freeze({
-        key,
-        value,
-        survey: model.survey,
-        column: model.column,
-        samples: population.samples,
-        validation: population.validation,
-        rmseMm,
-        p95Mm,
-      }),
-    );
+    const { value, deviation } = estimates[key as Site & HumanMeasureName];
+    anatomy[key as Site] = value;
+    inferred.push(Object.freeze({ key: key as Site, value, deviationMm: deviation }));
   }
 
   // Only independent observations can disprove a trial estimate. Never move
@@ -125,7 +89,4 @@ export function inferHumanBody(
   return Object.freeze({ ...estimate, identity: JSON.stringify(estimate) });
 }
 
-// These dimensions have no cross-field constraints with other predictions.
-type HumanSurveyDimension =
-  | "chestBreadth" | "chestDepth" | "axillaryArmCircumference"
-  | "calfCircumference" | "thighCircumference";
+type Site = AutoMovieHumanParameters.IPrediction["key"];

@@ -47,7 +47,7 @@ export function humanAnthropometry(
       anatomy,
       prior,
     );
-    if (!estimate.success) errors = estimate.errors;
+    errors = estimate.success ? (estimate.warnings ?? []) : estimate.errors;
     observed = estimate.value.observed;
     for (const item of estimate.value.inferred) predictions.set(item.key, item);
     for (const item of estimate.value.missing)
@@ -71,7 +71,7 @@ export function humanAnthropometry(
       : {
           type: "estimated",
           value: item.value,
-          source: `${item.survey} ${item.column}`,
+          source: "ANSUR 1988, joint distribution of the measures",
         };
   }
   return {

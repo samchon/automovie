@@ -1,0 +1,78 @@
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+import type { AutoMovieHumanSex } from "@automovie/interface";
+
+import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
+import type { HumanMeasureName } from "./HumanMeasureName";
+import type { IHumanMeasureEstimate } from "./IHumanMeasureEstimate";
+
+/**
+ * Every measure of a person, from those that are known.
+ *
+ * The measures of a sex are normal and vary together. The known ones give the hidden
+ * traits of the person, and these give the rest: the conditional mean of the joint
+ * distribution. Any set of known measures serves, also an empty one, which gives the
+ * averages. A measure far from its mean is taken as it is, and what depends on it is
+ * carried along the same straight lines.
+ *
+ * The traits are one symmetric system of twelve equations, about 20,000 products in all
+ * for one person.
+ *
+ * @param given Known measures, mm, and the mass in kg.
+ */
+export function estimateHumanMeasures(
+  given: Readonly<Partial<Record<HumanMeasureName, number>>>,
+  sex: AutoMovieHumanSex,
+): Readonly<Record<HumanMeasureName, IHumanMeasureEstimate>> {
+  const measures: readonly [HumanMeasureName, IMeasure][] = Object.entries(HUMAN_MEASURE_TABLE[sex]).map(
+    ([name, [mean, spread, ...loadings]]): [HumanMeasureName, IMeasure] => [
+      name as HumanMeasureName,
+      { mean: mean!, spread: spread!, loadings, own: Math.max(LEAST, 1 - dot(loadings, loadings)) },
+    ],
+  );
+  const size: number = measures[0]![1].loadings.length;
+  const rows: number[][] = Array.from({ length: size }, (_, i): number[] =>
+    Array.from({ length: size }, (__, j): number => (i === j ? 1 : 0)));
+  const right: number[] = new Array<number>(size).fill(0);
+  for (const [name, { mean, spread, loadings, own }] of measures) {
+    const value: number | undefined = given[name];
+    if (value === undefined) continue;
+    loadings.forEach((loading, i): void => {
+      right[i]! += (loading * (value - mean)) / spread / own;
+      loadings.forEach((other, j): void => {
+        rows[i]![j]! += (loading * other) / own;
+      });
+    });
+  }
+  // One on the diagonal and a sum of squares have no smaller pivot than one.
+  const solve: (right: readonly number[]) => number[] =
+    AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(rows)!;
+  const traits: readonly number[] = solve(right);
+  return Object.fromEntries(
+    measures.map(([name, { mean, spread, loadings, own }]): [HumanMeasureName, IHumanMeasureEstimate] => {
+      const value: number | undefined = given[name];
+      return [
+        name,
+        value === undefined
+          ? {
+              value: mean + spread * dot(loadings, traits),
+              deviation: spread * Math.sqrt(own + dot(loadings, solve(loadings))),
+            }
+          : { value, deviation: 0 },
+      ];
+    }),
+  ) as Record<HumanMeasureName, IHumanMeasureEstimate>;
+}
+
+/** Least part of a variance that is a measure's own, as in the fit of the table. */
+const LEAST: number = 0.005;
+
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a.reduce((sum, value, i): number => sum + value * b[i]!, 0);
+}
+
+interface IMeasure {
+  readonly mean: number;
+  readonly spread: number;
+  readonly loadings: readonly number[];
+  readonly own: number;
+}

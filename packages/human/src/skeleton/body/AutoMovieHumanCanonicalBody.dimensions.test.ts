@@ -1,7 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieHumanBodyLaw,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanFootFrame,
@@ -11,25 +10,20 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { humanArmConstructionExpected } from "../../internal/arm/arm-construction/humanArmConstructionExpected";
+import type { IHumanBodyDefinition } from "../../internal/body-anatomy/body-anatomy/IHumanBodyDefinition";
+import { humanBodyAnatomyPrepare } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyLawPrepareSources } from "../../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
-import { humanFootDimensionsExpected } from "../../internal/foot/foot-frame/humanFootDimensionsExpected";
 import { F_AVERAGE } from "../../internal/test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
 
-/** The two predictors return world millimetres at unit scale. */
+/** The likely hand and foot of a person who states none, world millimetres. */
 function predictions(params: IAutoMovieHumanParameters): Required<
   Pick<IAutoMovieHumanExtremityDimensions, "hands" | "feet">
 > {
-  const body: IAutoMovieHumanBodyMeasures = AutoMovieHumanBodyAnatomy.resolve(params);
-  const hand: IAutoMovieHumanHandMeasures = humanArmConstructionExpected(
-    body.stature, body.handCircumference, body.sex, 1,
-  );
-  const foot: IAutoMovieHumanFootFrame.IDimensions = humanFootDimensionsExpected(
-    body.stature, body.sex === "female" ? 1 : -1, 1,
-  );
+  const definition: IHumanBodyDefinition = humanBodyAnatomyPrepare(params);
+  const hand: IAutoMovieHumanHandMeasures = definition.hand("left");
+  const foot: IAutoMovieHumanFootFrame.IDimensions = definition.foot("left");
   const fingers: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] = {
     handLength: hand.length, palmLength: hand.palm, handBreadth: hand.breadth, thumbLength: hand.thumb,
   };

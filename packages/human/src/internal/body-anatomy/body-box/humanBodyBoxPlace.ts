@@ -7,8 +7,8 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  * supplied ones leave, so a defaulted measure is never the cause of a
  * contradiction.
  *
- * The girth is the person's or its own default; each omitted breadth or
- * depth is its survey line on that girth. Then, keeping every supplied value:
+ * Each omitted measure is the likely one of this person. Then, keeping every supplied
+ * value:
  *
  * - a defaulted girth is held inside the box of the breadth and depth;
  * - with the girth supplied and both breadth and depth defaulted, both are
@@ -23,20 +23,16 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  *   contradiction.
  *
  * @param supplied The person's own values, each undefined when omitted, mm.
- * @param girth The girth's default when omitted, mm.
- * @param breadth The breadth's survey line on the girth, mm.
- * @param depth The depth's survey line on the girth, mm.
+ * @param likely The defaults, mm.
  * @returns The level's breadth, depth and girth, mm.
  */
 export function humanBodyBoxPlace(
   supplied: IAutoMovieHumanBodyBox.IPlaceSupplied,
-  girth: number,
-  breadth: IAutoMovieHumanBodyBox.PlaceBreadth,
-  depth: IAutoMovieHumanBodyBox.PlaceDepth,
+  likely: Readonly<IAutoMovieHumanBodyBox.IPlaceResult>,
 ): IAutoMovieHumanBodyBox.IPlaceResult {
-  const g: number = supplied.girth ?? girth;
-  const w: number = supplied.breadth ?? breadth(g);
-  const d: number = supplied.depth ?? depth(g);
+  const g: number = supplied.girth ?? likely.girth;
+  const w: number = supplied.breadth ?? likely.breadth;
+  const d: number = supplied.depth ?? likely.depth;
   if (supplied.girth === undefined) {
     const [rhombus, box] = humanBodyBoxRange(w, d);
     return {

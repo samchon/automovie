@@ -14,11 +14,12 @@ import {
   type IAutoMovieHumanParametersSchema,
 } from "../../index";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_RIG_CONTROLS_ANGLES } from "../kinematics/rig-controls/HUMAN_RIG_CONTROLS_ANGLES";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = {
-  type: "mass", ageYears: 30, massKg: 3491088 / (10 * 4082),
+  type: "mass", ageYears: 30, massKg: HUMAN_MEASURE_TABLE.male.mass[0]!,
 };
 
 function resolve(input: IAutoMovieHumanParametersSchema): AutoMovieHumanParameters.IResolution {
@@ -108,17 +109,16 @@ test("a measured stylion tape constrains the one omitted caliper only", (): void
 
 test("full observations outrank inference and remain separate from defaults", (): void => {
   const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
-  // ANSUR II male cohort centroid, from the integer column sums. With an
-  // intercept, least squares reproduces the response mean at this point.
-  input.body.anatomy = { sex: "male", stature: 7168868 / 4082, bodyFatPercentage: 17 };
+  // The conditional mean at the mean stature and mass is the mean.
+  input.body.anatomy = { sex: "male", stature: HUMAN_MEASURE_TABLE.male.stature[0]!, bodyFatPercentage: 17 };
   const first: AutoMovieHumanParameters.IResolution = resolve(input);
   assert.equal(first.measures.bodyFatPercentage, 17);
   assert.equal(first.author.parameters.body.anatomy.neckCircumference, undefined);
-  assert.ok(nclose(first.measures.neckCircumference, 1623203 / 4082, 1e-10));
+  assert.ok(nclose(first.measures.neckCircumference, HUMAN_MEASURE_TABLE.male.neckCircumference[0]!, 1e-9));
   const prediction: AutoMovieHumanParameters.IPrediction | undefined = first.estimate.inferred.find(
     (item: AutoMovieHumanParameters.IPrediction): boolean => item.key === "neckCircumference",
   );
-  assert.ok(prediction && prediction.rmseMm > 0 && prediction.p95Mm > 0);
+  assert.ok(prediction && prediction.deviationMm > 0);
   input.body.anatomy.neckCircumference = 401;
   const direct: AutoMovieHumanParameters.IResolution = resolve(input);
   assert.equal(direct.measures.neckCircumference, 401);
