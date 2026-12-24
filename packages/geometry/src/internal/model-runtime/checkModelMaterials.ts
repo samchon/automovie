@@ -51,6 +51,17 @@ export function checkModelMaterials(
           const { density: _density, ...rest } = found;
           found = rest;
         }
+        if (found.scraping && !(found.scraping.power <= 0)) {
+          issues.tell(
+            "model.material",
+            "range",
+            [...path, "scraping", "power"],
+            "Expected a power of the frequency of at most 0.",
+            found.scraping.power,
+          );
+          const { scraping: _scraping, ...rest } = found;
+          found = rest;
+        }
         known.set(material, found);
         addSubstance(stated, found);
       }

@@ -79,6 +79,8 @@ export function modelMaterials(
       ...(source.restitution === null ? {} : { restitution: source.restitution }),
       ...(radius === null || share === undefined ? {} : { rolling: share * radius }),
       ...(pressed.has(id) ? { pressed: pressed.get(id)! } : {}),
+      ...(substance?.acoustic === undefined ? {} : { acoustic: substance.acoustic }),
+      ...(substance?.scraping === undefined ? {} : { scraping: substance.scraping.power }),
       ...(pairs.length === 0 ? {} : { pairs }),
     };
   });

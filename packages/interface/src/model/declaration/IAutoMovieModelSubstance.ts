@@ -40,6 +40,9 @@ export interface IAutoMovieModelSubstance {
    */
   readonly acoustic?: AutoMovieAcousticMaterial;
 
+  /** How rough it sounds when something slides over it. Absent, sliding makes no sound. */
+  readonly scraping?: IAutoMovieModelSubstance.IScraping;
+
   /** Its look, for a part or a finish that states none. */
   readonly appearance?: IAutoMovieModelSubstance.IAppearance;
 }
@@ -54,6 +57,21 @@ export namespace IAutoMovieModelSubstance {
     readonly value: number;
 
     /** The publication and the conditions it measured. */
+    readonly source: string;
+  }
+
+  /** A measured sound of sliding, as `IAutoMovieRigMaterial.scraping` takes it. */
+  export interface IScraping {
+    /**
+     * Power of the frequency to which the power spectrum of the sound is
+     * proportional, fitted to the recording of a scrape. -2 is dull and smooth, 0 is
+     * white noise.
+     *
+     * @maximum 0
+     */
+    readonly power: number;
+
+    /** The publication or the recording, and its conditions. */
     readonly source: string;
   }
 

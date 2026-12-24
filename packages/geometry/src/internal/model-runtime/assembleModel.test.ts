@@ -1718,7 +1718,7 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
   assert.throws(() => rock(1, "3ff"));
 });
 
-test("a hollow ball turns as a shell of the same mass, and only a sphere is a shell", (): void => {
+test("a hollow ball, box or bucket turns as a shell of the same mass", (): void => {
   const at = (shape: IModelInput["parts"][number]["shape"], physics: IModelInput["physics"]): IModelInput =>
     ({ ...panel, joints: [], sites: [], connections: [], physics, parts: [{ id: "ball", shape, hollow: true }] });
   const physics: IModelInput["physics"] = { mass: 0.6, material: "composite" };
@@ -1726,7 +1726,14 @@ test("a hollow ball turns as a shell of the same mass, and only a sphere is a sh
   assert.equal(mass, 0.6);
   // 2/3 of 0.6 kg times 0.12 m squared.
   for (const moment of [inertia.xx, inertia.yy, inertia.zz]) assert.ok(Math.abs(moment - 0.00576) < 1e-15);
-  assert.throws(() => compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)), /hollow part ball/);
+  // 5/18 of 0.6 kg times the square of an edge.
+  const box = compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)).model.properties!;
+  for (const moment of [box.inertia.xx, box.inertia.yy, box.inertia.zz]) assert.ok(Math.abs(moment - 1 / 6) < 1e-12);
+  // A drawn bucket has no lid, so a floor of one part and a side of four put its middle at two fifths of its height.
+  const bucket = compile(at({ type: "revolution", segments: 4,
+    profile: [{ x: 0, y: 0 }, { x: Math.SQRT1_2, y: 0 }, { x: Math.SQRT1_2, y: 1 }] }, physics)).model.properties!;
+  assert.equal(bucket.mass, 0.6);
+  assert.ok(Math.abs(bucket.centerOfMass.y - 0.4) < 1e-12);
   assert.throws(() => compile(at({ type: "sphere", radius: 0.12 }, { density: 80, material: "composite" })),
     /needs its own mass or share/);
 });
@@ -1802,6 +1809,7 @@ test("a stated material weighs, sounds, rubs and looks as its record says", (): 
     ["corck", ["physics", "material"], /Unknown material "corck"/],
     [{ id: "steel" }, ["physics", "material"], /"steel" is a common material/],
     [{ ...cork, density: { value: 0, source: "test" } }, ["physics", "material", "density", "value"], /positive density/],
+    [{ ...cork, scraping: { power: 0.5, source: "test" } }, ["physics", "material", "scraping", "power"], /at most 0/],
   ] as const) {
     const refused = modelAttempt("model.product", () => compile({ ...block, physics: { material } }));
     assert.ok(!refused.success);

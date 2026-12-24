@@ -15,6 +15,9 @@ export const MODEL_MATERIAL_FIELD: ModelField.ISlots<AutoMovieModelMaterial> = {
     },
     friction: { list: MODEL_FRICTION_FIELD },
     acoustic: MODEL_ACOUSTIC_FIELD,
+    scraping: {
+      fields: { power: MODEL_PLACE.ratio, source: MODEL_PLACE.word },
+    },
     appearance: {
       fields: {
         color: MODEL_PLACE.word,

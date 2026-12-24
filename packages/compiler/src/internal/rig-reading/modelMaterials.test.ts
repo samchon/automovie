@@ -41,6 +41,14 @@ describe("The materials of a model", (): void => {
     });
   });
 
+  test("say how a matter sounds when it is struck and when something slides over it", (): void => {
+    const materials = modelMaterials({
+      outcome: null, restitution: null, yields: {},
+      substances: { slate: { id: "slate", acoustic: "stone", scraping: { power: -1.2, source: "test" } } },
+    }, links, [], []);
+    assert.deepEqual(materials, [{ id: "felt" }, { id: "slate", acoustic: "stone", scraping: -1.2 }, { id: "tin" }]);
+  });
+
   test("a part's own pairs come first and reach no other part of the same material", (): void => {
     const source = ownSurface(modelSource({
       solids: { a: [ball("a", "felt")], b: [ball("b", "felt")] },
