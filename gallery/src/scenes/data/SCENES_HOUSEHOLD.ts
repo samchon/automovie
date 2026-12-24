@@ -67,6 +67,9 @@ function fixture(
   return { ...object(subject, producer, kind, x, z, yaw, y, params), fixed: true };
 }
 
+/** Degrees the washer's door is opened, short of its stop, and closed by again. */
+const WASHER_SWING: number = 94;
+
 /** Move the same hinge's riding handle by a relative swing in degrees. */
 function washerDoor(
   hand: AutoMovieHumanSide,
@@ -227,7 +230,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // forearm can open the door without crossing the chest, and the right
       // hand takes the bundle on its own side before stepping to the drum.
       person("resident", "f1", -0.26, -0.065, 0, [
-        washerDoor("left", 94),
+        washerDoor("left", WASHER_SWING),
         act("pickUp", {
           prop: "cloth",
           handle: "grip",
@@ -266,7 +269,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           pace: AutoMovieMotionHumanPace.SLOW,
         }),
         act("stand", { hold: 0.2 }),
-        washerDoor("right", -94),
+        washerDoor("right", -WASHER_SWING),
         act("stand", { hold: 0.3 }),
       ]),
     ],
