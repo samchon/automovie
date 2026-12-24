@@ -12,10 +12,10 @@ import type { IAutoMovieTrack } from "./IAutoMovieTrack";
  * tracks and authored root TRS tracks, so the two representations can coexist
  * in one shot.
  *
- * SampleClip reads tracks at one finite query time, clamping to [0, duration]
- * for `loop: "none"`, wrapping a positive duration for `"repeat"` or reflecting
- * it for `"mirror"`. Duration zero samples at time zero. Duplicate canonical channel keys throw even when their record
- * spellings differ.
+ * `prepareSampleClip` reads tracks at one finite query time, clamping to [0,
+ * duration] for `loop: "none"`, wrapping a positive duration for `"repeat"` or
+ * reflecting it for `"mirror"`. Duration zero samples at time zero. Duplicate
+ * canonical channel keys throw even when their record spellings differ.
  */
 export interface IAutoMovieClip {
   /** Stable id. */

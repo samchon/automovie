@@ -14,7 +14,7 @@ export namespace IAutoMovieMeshSweep {
    */
   export interface IProps {
     /**
-     * Borrowed authored sweep in model metres. CompileSweep admits its authored
+     * Borrowed authored sweep in model metres. compileSweep admits its authored
      * geometry before the mesher samples it.
      */
     sweep: IAutoMovieSweep;

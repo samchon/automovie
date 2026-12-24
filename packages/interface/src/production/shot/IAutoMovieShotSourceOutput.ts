@@ -97,7 +97,7 @@ export namespace IAutoMovieShotSourceOutput {
     /** Exact event-contract id. */
     id: string;
 
-    /** Shot-local time at which `realizeShotContract` grades its predicates. */
+    /** Shot-local time in seconds at which the event is sampled. */
     time: number;
   }
 }

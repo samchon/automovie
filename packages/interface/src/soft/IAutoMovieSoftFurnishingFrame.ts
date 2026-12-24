@@ -3,7 +3,7 @@ import type { IAutoMovieSoftBodyState } from "./IAutoMovieSoftBodyState";
 import type { IAutoMovieSoftBodySurface } from "./IAutoMovieSoftBodySurface";
 
 /**
- * One prepareLowerSoftFurnishing result with its computation status and derived
+ * One frame of a soft furnishing with its computation status and derived
  * surface.
  */
 export interface IAutoMovieSoftFurnishingFrame {

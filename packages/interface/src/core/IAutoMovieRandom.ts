@@ -1,8 +1,8 @@
 /**
  * Indexed Philox4x32-10 draws under one 64-bit seed, without a mutable cursor.
  *
- * CreateAutoMovieRandom admits sixteen hexadecimal seed digits and each draw
- * admits a nonnegative safe integer index. Repeating a seed/index repeats its
+ * `createRandom` takes sixteen hexadecimal seed digits, and each draw takes a
+ * nonnegative safe integer index. Repeating a seed/index repeats its
  * value regardless of call order. These deterministic values are for production
  * variation, not secrets.
  */

@@ -13,7 +13,7 @@ export interface IAutoMovieRenderedFrameReceipt {
   /** Destination of the frame's bytes, or the preview clip's path for streamed previews. */
   file: string;
   /**
-   * HashAutoMovieRasterImage digest of decoded raster dimensions and RGBA
+   * `hashRasterImage` digest of decoded raster dimensions and RGBA
    * pixels, not encoded PNG bytes.
    */
   hash: string;

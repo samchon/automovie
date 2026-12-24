@@ -15,9 +15,9 @@ export namespace IAutoMovieLowerSoftFurnishing {
    * solver rejects body capsules even at step zero and ignores moving-anchor
    * binding metadata in favour of static targets; this lowerer supplies no
    * motion history. Those refusals and numerical failures propagate as
-   * exceptions. Architecture/support admission belongs to
-   * validateSoftFurnishings. Inputs are unchanged and no playback cursor is
-   * retained. No production/viewer currently calls this lowerer.
+   * exceptions. Architecture and support references are not checked here.
+   * Inputs are unchanged and no playback cursor is retained. No package offers
+   * this step at present.
    */
   export interface IProps {
     /**

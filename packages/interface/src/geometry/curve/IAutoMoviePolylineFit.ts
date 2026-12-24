@@ -2,8 +2,8 @@ import type { IAutoMovieCubicBezierCurve64 } from "./IAutoMovieCubicBezierCurve6
 
 /**
  * Fitted cubic coefficients with finite-observation residuals and error
- * accounting. RecoveryBezierFit.fit constructs this owned result after
- * numerical admission. Adaptive joins share tangent direction (G1), while
+ * accounting. `AutoMovieRecoveryBezierFit.fit` constructs this owned result
+ * after numerical admission. Adaptive joins share tangent direction (G1), while
  * independently retained physical span widths do not imply matching derivative
  * magnitude (C1).
  */

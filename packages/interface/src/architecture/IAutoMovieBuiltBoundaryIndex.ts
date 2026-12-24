@@ -3,7 +3,7 @@ import type { IAutoMovieBoundaryFace } from "./IAutoMovieBoundaryFace";
 /**
  * Declared boundary identities and individually admitted faces of one building.
  *
- * ValidateBuiltBoundaries creates the containers and validateBuiltOpenings
+ * validateBuiltBoundaries creates the containers and validateBuiltOpenings
  * borrows them. ids includes every declared string, even blank or duplicated
  * declarations. faces contains only individually passing faces; the last
  * passing face for a repeated id wins. Faces remain references to authored

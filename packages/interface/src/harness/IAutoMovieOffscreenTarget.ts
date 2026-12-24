@@ -3,9 +3,8 @@
  * left" that needs no invented world coordinates.
  *
  * No engine path resolves an edge yet, since it depends on the camera that
- * frames the shot: a `locomote` toward one steps in place, every other verb
- * refuses it because it names no place, and `resolveTargetPoint` answers `null`
- * for it.
+ * frames the shot: a `locomote` toward one steps in place, and every other
+ * verb refuses it because it names no place.
  *
  * @todo Waits for an engine goal over a region of space, reached by its nearest
  *   admissible point. This target is then the outside of one side plane of a

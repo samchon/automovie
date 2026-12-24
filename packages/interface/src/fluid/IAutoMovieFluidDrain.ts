@@ -1,7 +1,7 @@
 /**
  * One declared outflow from a single cell.
  *
- * ValidateFluidDomain requires a nonsolid in-grid cell and a nonblank id unique
+ * validateFluidDomain requires a nonsolid in-grid cell and a nonblank id unique
  * among drains. The solver limits requested drain/face outflows against held
  * water and records drainVolume; nonfinite intermediate and ledger handling
  * retains IAutoMovieFluidState's documented gaps.

@@ -20,7 +20,7 @@ import type { AutoMovieVector3Tuple } from "../..";
 
 export namespace IAutoMovieRecoveryDiskChart {
   /**
-   * Input observations and explicit numerical policy for RecoveryDiskChart.
+   * Input observations and explicit numerical policy for `prepareDiskChart`.
    * Private immutable chart positions in physical millimetres.
    */
 
@@ -45,7 +45,7 @@ export namespace IAutoMovieRecoveryDiskChart {
   }
 
   /**
-   * Returned coefficient or observation state from RecoveryDiskChart. Physical
+   * Returned coefficient or observation state from `prepareDiskChart`. Physical
    * position in the registered millimetre frame; no coordinate matching or
    * source repair is implied.
    */

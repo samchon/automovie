@@ -4,7 +4,7 @@ import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
 
 /**
  * Data and callback contracts shared by the
- * MaterializeCompiledFormationInventory operations.
+ * materializeCompiledFormationInventory operations.
  */
 export namespace IAutoMovieMaterializeCompiledFormationInventory {
   /**

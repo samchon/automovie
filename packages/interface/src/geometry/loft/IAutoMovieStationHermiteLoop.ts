@@ -5,7 +5,7 @@ import type { IAutoMoviePlanarHermiteKnot } from "../curve/IAutoMoviePlanarHermi
  * returns it, at its station: the input of
  * `AutoMovieGeometryMeshExtract.profileCurve`.
  *
- * ProfileCurve borrows this record during preparation and copies coordinates
+ * `profileCurve` borrows this record during preparation and copies coordinates
  * into its closure. At least two stations in increasing order are required;
  * finite coordinates and consistent positive loop periods remain caller
  * obligations.

@@ -9,7 +9,7 @@ export namespace IAutoMovieSolveBoundedDisplacement {
    * Minimum squared nonnegative travel under box caps and every supplied affine
    * condition.
    *
-   * SolveAutoMovieBoundedDisplacement admits the full quadratic problem before
+   * `solveBoundedDisplacement` admits the full quadratic problem before
    * selecting constraints. It adds each group's worst unsatisfied row in
    * deterministic input order, checks every original row after each solve, and
    * throws on numerical refusal, exhausted rounds or an unsatisfied

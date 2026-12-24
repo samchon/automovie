@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * Joint diagnostics read by markRomOvershoot without retaining or modifying the
- * input. Empty input yields no marks.
+ * Joint diagnostics to be drawn as marks. The input is neither kept nor
+ * changed, and empty input yields no marks. No package draws them at present.
  */
 export namespace IAutoMovieMarkRomOvershoot {
   /**

@@ -4,7 +4,7 @@ import type { IAutoMovieFormationBounds } from "../formation/IAutoMovieFormation
 /**
  * Extrema and ordered running mean of world-space placement points in metres.
  *
- * CreateCompiledSlotSummary produces this record for range and chunk summaries.
+ * createCompiledSlotSummary produces this record for range and chunk summaries.
  * Bounds exclude member geometry and later motion. An empty fold has infinite
  * bound sentinels and a zero centroid; callers admit nonempty finite
  * populations. Wrappers are new, but finish shares the accumulator's live

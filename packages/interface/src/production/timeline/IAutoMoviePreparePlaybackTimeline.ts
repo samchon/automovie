@@ -7,10 +7,11 @@ export namespace IAutoMoviePreparePlaybackTimeline {
    * Build a playback layout and the shot index its frame and event consumers
    * share.
    *
-   * The sequence must have passed cutSequence: trims and overlaps already fit
-   * their source spans. This preparation still refuses empty cuts, duplicate
-   * supplied shot ids, missing referenced shots and a first-entry transition.
-   * Extra supplied shots are indexed but do not add playback entries.
+   * The trims and overlaps of the sequence already fit their source spans. No
+   * package offers this preparation at present. It still refuses empty cuts,
+   * duplicate supplied shot ids, missing referenced shots and a first-entry
+   * transition. Extra supplied shots are indexed but do not add playback
+   * entries.
    */
   export interface IResult {
     /**

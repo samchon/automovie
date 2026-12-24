@@ -3,8 +3,8 @@
  * fluid domain.
  *
  * No step is integrated. validateFluidDomain rejects a computed Courant value
- * above one. measureRenderSimulation reads cells and sprayParticleCap for bound
- * water bodies.
+ * above one. measureInventorySimulation reads cells and sprayParticleCap for
+ * bound water bodies.
  *
  * @todo validateFluidDomain also refuses more than 65,536 cells, 100,000 steps,
  *   32 emitters and 4,096 particles per emitter. Once it compares these

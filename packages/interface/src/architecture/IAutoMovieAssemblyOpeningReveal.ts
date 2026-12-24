@@ -1,13 +1,12 @@
 import type { IAutoMovieResolvedAssembly } from "./IAutoMovieResolvedAssembly";
 
 /**
- * Structural opening dimensions and resolved lining layers for
- * assemblyOpeningReveal.
+ * Structural opening dimensions and resolved lining layers, from which the
+ * clear opening follows. No package offers this calculation at present.
  */
 export namespace IAutoMovieAssemblyOpeningReveal {
   /**
-   * Structural opening dimensions and resolved lining layers for
-   * assemblyOpeningReveal.
+   * Structural opening dimensions and resolved lining layers of one opening.
    *
    * An opening is cut at a structural size and used at a finished one. Every
    * layer that continues around the jamb lines both sides of the opening, so

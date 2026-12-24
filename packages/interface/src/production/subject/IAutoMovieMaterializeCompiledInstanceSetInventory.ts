@@ -3,7 +3,7 @@ import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 
 /**
  * Data and callback contracts shared by the
- * MaterializeCompiledInstanceSetInventory operations.
+ * materializeCompiledInstanceSetInventory operations.
  */
 export namespace IAutoMovieMaterializeCompiledInstanceSetInventory {
   /**

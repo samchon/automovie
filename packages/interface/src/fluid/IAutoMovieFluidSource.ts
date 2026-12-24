@@ -1,7 +1,7 @@
 /**
  * One declared inflow into a single cell.
  *
- * ValidateFluidDomain requires a nonsolid in-grid cell and a nonblank id unique
+ * validateFluidDomain requires a nonsolid in-grid cell and a nonblank id unique
  * among sources. simulateFluidDomain accumulates admitted flow in sourceVolume
  * without capping it to current or design depth; derived accumulation limits
  * remain those of IAutoMovieFluidState.
