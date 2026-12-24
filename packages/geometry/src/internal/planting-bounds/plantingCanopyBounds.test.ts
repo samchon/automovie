@@ -44,6 +44,25 @@ test("encloses an upright folded leaf, its midrib and its raised edges", () => {
   });
 });
 
+test("encloses the leaf that is given, at any turn", () => {
+  // A leaf that is long, off its axis and nowhere near the stock blade.
+  const positions: number[] = [0, -0.5, 0, 3, 2.5, -1, -0.25, 4, 0.5];
+  const half: number = Math.SQRT1_2;
+  const leaf: IAutoMoviePlantingLeaf = {
+    id: "trunk:leaf#0",
+    branch: "trunk",
+    translation: { x: 1, y: 1, z: 1 },
+    // A quarter turn about +Z takes x to y and y to -x.
+    rotation: { x: 0, y: 0, z: half, w: half },
+    scale: { x: 2, y: 1, z: 4 },
+  };
+  const bounds = plantingCanopyBounds([], [leaf], { positions })!;
+  const expected = { min: { x: -3, y: 0.5, z: -3 }, max: { x: 1.5, y: 7, z: 3 } };
+  for (const side of ["min", "max"] as const)
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(Math.abs(bounds[side][axis] - expected[side][axis]) < 1e-14, `${side}.${axis}`);
+});
+
 test("treats a zero-length stem as vertical", () => {
   const stub: IAutoMoviePlantingBranch = {
     ...trunk,

@@ -491,6 +491,16 @@ describe("the lobby fern bed in its room", () => {
     assert.ok(crosses(fit(recipe(1 / 16, 1 / 2))), "a 1/2 m card on an inside trunk");
     assert.ok(fit(recipe(1 / 16, 1 / 4)).success, "a 1/4 m card");
     assert.ok(crosses(fit(recipe(1 / 16, 1 / 4), 2)), "the 1/4 m card doubled along x");
+    // The same card with a leaf twice as wide as the stock blade.
+    const narrow: IAutoMoviePlantingDomain = recipe(1 / 16, 1 / 4);
+    const wide = {
+      positions: [0, -0.5, 0, 1, 0.5, 0, -1, 0.5, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: [0.5, 0, 1, 1, 0, 1],
+      indices: [0, 1, 2],
+      skin: null,
+    };
+    assert.ok(crosses(fit({ ...narrow, foliage: { ...narrow.foliage!, leaf: wide } })), "a leaf wider than the blade");
     assert.ok(fit(recipe(1 / 4, 1 / 2, 0)).success, "no growth, no volume");
     assert.ok(fit(recipe(1 / 4, 1 / 2), 1, true).success, "a semantic room");
   });

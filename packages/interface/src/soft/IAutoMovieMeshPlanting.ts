@@ -7,22 +7,13 @@ import type { IAutoMoviePlantingState } from "./IAutoMoviePlantingState";
 
 /** Builds a grown plant's wood and leaves at one level of detail. */
 export namespace IAutoMovieMeshPlanting {
-  /** The plant, the level and the leaf. */
+  /** The plant and the level. */
   export interface IProps {
     /** The grown plant, only read. Every level reads the same one. */
     plant: IAutoMoviePlantingState;
 
     /** The level of detail. */
     detail: IAutoMoviePlantingDetail;
-
-    /**
-     * The leaf, only read: an indexed mesh with normals and texture coordinates,
-     * of unit size, its middle at the origin and its `+y` from base to tip, so
-     * the base's `y` is -0.5. Texture `v` runs from 0 at the base to 1 at the
-     * tip. Absent, a blade folded along its midrib, its edges raised by one unit
-     * of `z` on its upper face.
-     */
-    leaf?: IAutoMovieMesh;
   }
 
   /** A level counted, whose two meshes are built apart, each when asked for. */

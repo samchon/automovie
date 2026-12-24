@@ -27,14 +27,14 @@ export function drawPlantingLevels(
   props: IAutoMovieRenderBuildPlantingObjectProps,
   previous: IPlantingDrawing | null,
 ): IAutoMovieResult<IDrawnPlantingLevel[], IAutoMovieGeometryError, null> {
-  const { plant, leaf } = props;
+  const { plant } = props;
   const sameBranches: boolean =
     previous !== null &&
     samePlainValue(plant.branches, previous.props.plant.branches);
   const sameLeaves: boolean =
     previous !== null &&
     samePlainValue(plant.leaves, previous.props.plant.leaves) &&
-    samePlainValue(leaf, previous.props.leaf);
+    samePlainValue(plant.leaf, previous.props.plant.leaf);
   return constructOwnedSceneResources(
     (
       own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
@@ -68,7 +68,6 @@ export function drawPlantingLevels(
         const prepared = AutoMovieGeometryPlantingGrowthOperations.prepareMeshPlanting({
           plant,
           detail,
-          ...(leaf === undefined ? {} : { leaf }),
         });
         if (!prepared.success) return prepared;
         const { plan, buildWood, buildLeaves } = prepared.value;

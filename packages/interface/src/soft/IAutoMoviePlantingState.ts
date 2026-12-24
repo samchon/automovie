@@ -1,4 +1,6 @@
+import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingBranch } from "./IAutoMoviePlantingBranch";
+import type { IAutoMoviePlantingFoliage } from "./IAutoMoviePlantingFoliage";
 import type { IAutoMoviePlantingLeaf } from "./IAutoMoviePlantingLeaf";
 import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
 
@@ -30,9 +32,15 @@ export interface IAutoMoviePlantingState {
   leaves: IAutoMoviePlantingLeaf[];
 
   /**
-   * Recipe-frame envelope of emitted stems and planar XY leaf cards, or `null`
-   * when no geometry emerged. Stem support uses the larger end radius; leaf
-   * support includes all four corners after emitted scale, rotation and
+   * The leaf's mesh, as {@link IAutoMoviePlantingFoliage.leaf} states it; absent
+   * where the recipe leaves it to the stock blade.
+   */
+  leaf?: IAutoMovieMesh;
+
+  /**
+   * Recipe-frame envelope of emitted stems and leaves, or `null` when no
+   * geometry emerged. Stem support uses the larger end radius; leaf support
+   * includes every point of the leaf's mesh after emitted scale, rotation and
    * translation. Installation consumers carry its eight corners through each
    * member transform before checking clearance.
    */

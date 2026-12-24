@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompiledFormationLod,
-  IAutoMovieMesh,
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingDetail,
   IAutoMoviePlantingState,
@@ -14,8 +13,8 @@ import type * as THREE from "three";
  */
 export interface IAutoMovieRenderBuildPlantingObjectProps {
   /**
-   * Derived local branches, leaves, domain and growth stage; numerical
-   * admission belongs to the plant owner.
+   * Derived local branches, leaves with their mesh, domain and growth stage;
+   * numerical admission belongs to the plant owner.
    */
   plant: IAutoMoviePlantingState;
 
@@ -33,12 +32,6 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
    * @minItems 1
    */
   levels: readonly IAutoMovieRenderBuildPlantingObjectProps.ILevel[];
-
-  /**
-   * The leaf of `IAutoMovieMeshPlanting.IProps`, a blade folded on its midrib
-   * when absent.
-   */
-  leaf?: IAutoMovieMesh;
 
   /**
    * Borrowed wood material; absence creates an owned opaque default.

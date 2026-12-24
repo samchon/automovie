@@ -254,6 +254,22 @@ test("refuses each foliage field outside its interval", () => {
   );
 });
 
+test("admits a complete leaf mesh and refuses one that cannot be drawn", () => {
+  const leaf = {
+    positions: [0, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    uvs: [0.5, 0, 1, 1, 0, 1],
+    indices: [0, 1, 2],
+    skin: null,
+  };
+  const borne = (over: object): Partial<IAutoMoviePlantingDomain> => ({ foliage: { ...recipe().foliage!, leaf: { ...leaf, ...over } } });
+  assert.deepEqual(refusals(recipe(borne({}))), []);
+  assert.deepEqual(refusals(recipe(borne({ normals: null }))), [
+    ["$input.foliage.leaf", "a plant's leaf needs indices, normals and texture coordinates"],
+  ]);
+  assert.deepEqual(refusals(recipe(borne({ uvs: [0, 0] }))).map(([path]) => path), ["$input.foliage.leaf.uvs"]);
+});
+
 test("admits a fork ratio and an attachment inside their intervals and refuses each outside", () => {
   const attached = (divergenceDeg: number, petiole: number, insertionDeg: number): Partial<IAutoMoviePlantingDomain> => ({
     foliage: { ...recipe().foliage!, attachment: { divergenceDeg, petiole, insertionDeg } },

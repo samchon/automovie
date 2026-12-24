@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingChild,
+  IAutoMoviePlantingFoliage,
   IAutoMoviePlantingLeafAttachment,
   IAutoMoviePlantingStructure,
   IAutoMovieValidatePlantingDomain,
@@ -12,6 +13,7 @@ import type {
 import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { plantingBudget } from "../planting-budget/plantingBudget";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
+import { validateMesh } from "../shape-validation/validateMesh";
 
 import { direction } from "./direction";
 
@@ -258,6 +260,17 @@ export function validatePlantingDomain(
       false,
       1,
     );
+    const { leaf }: IAutoMoviePlantingFoliage = domain.foliage;
+    if (leaf !== undefined) {
+      if (leaf.indices === null || leaf.normals === null || leaf.uvs === null)
+        out.push(
+          "type",
+          `${root}.foliage.leaf`,
+          "a plant's leaf needs indices, normals and texture coordinates",
+          null,
+        );
+      validateMesh(leaf, `${root}.foliage.leaf`, new Set(), out);
+    }
     const attachment: IAutoMoviePlantingLeafAttachment | undefined =
       domain.foliage.attachment;
     if (attachment !== undefined) {
