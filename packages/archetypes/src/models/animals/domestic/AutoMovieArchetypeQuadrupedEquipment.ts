@@ -1,3 +1,5 @@
+import { QUADRUPED_EQUIPMENT_COLORS } from "../../../internal/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
+
 /**
  * A yoke and a pack frame on a quadruped, every dimension authored in metres.
  *
@@ -57,7 +59,19 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
      * hooks.
      */
     pack?: IPack;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The parts that have a color of their own: the wood of the beam, the pads and
+   * their rails, and the hooks.
+   */
+  export type Colored = "frame" | "hook";
+
+  /** The authored colors of equipment whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = QUADRUPED_EQUIPMENT_COLORS;
 
   /**
    * A yoke's authored dimensions, metres: a lateral crossbeam at a distance

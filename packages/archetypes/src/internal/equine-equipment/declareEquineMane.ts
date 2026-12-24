@@ -1,5 +1,7 @@
-import { EQUINE_MANE_HAIR } from "../equine-body-placement/EQUINE_MANE_HAIR";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
+import { measureEquineTack } from "./measureEquineTack";
 
 /**
  * One handful of mane on the crest where the neck meets the withers, and the
@@ -9,21 +11,22 @@ import type { IEquineTackForm } from "./IEquineTackForm";
  * the reins loose (Horse Training by Modern Methods, cited by #3953).
  */
 export function declareEquineMane(
-  aperture: number,
-  length: number,
+  d: IEquineTackWearer,
+  { grip, run }: AutoMovieArchetypeEquine.IMane,
 ): IEquineTackForm {
   // The neck's bar runs up its local Y and its crest faces -Z.
   const crest = { part: "neck", align: { y: "min", z: "min" } } as const;
   return {
+    ...measureEquineTack("mane", { grip, run }),
     parts: [
       {
         id: "mane",
-        color: EQUINE_MANE_HAIR,
+        color: d.colors.mane,
         share: 0,
         shape: {
           type: "cylinder",
-          radius: aperture / 2,
-          height: length,
+          radius: grip / 2,
+          height: run,
         },
       },
     ],
@@ -38,8 +41,8 @@ export function declareEquineMane(
           ...crest,
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture,
-        length,
+        aperture: grip,
+        length: run,
         rides: null,
       },
     ],

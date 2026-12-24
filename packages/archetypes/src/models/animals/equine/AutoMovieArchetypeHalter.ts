@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { EQUINE_HALTER_BUILD } from "../../../internal/equine-equipment/EQUINE_HALTER_BUILD";
+import { EQUINE_HALTER_COLORS } from "../../../internal/equine-equipment/EQUINE_HALTER_COLORS";
 import { declareHalter } from "../../../internal/equine-equipment/declareHalter";
 
 /** A halter fitted to one equid's head. */
@@ -61,6 +62,12 @@ export namespace AutoMovieArchetypeHalter {
   /** The stock sizes: all of it is authored. */
   export const BUILD: Readonly<IBuild> = EQUINE_HALTER_BUILD;
 
+  /** The parts that have a color of their own: all straps, and the crown's buckle. */
+  export type Colored = "strap" | "buckle";
+
+  /** The authored colors of a halter whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = EQUINE_HALTER_COLORS;
+
   /** The measures a halter is fitted to, metres. */
   export type Dimension = keyof IHead;
 
@@ -81,5 +88,8 @@ export namespace AutoMovieArchetypeHalter {
 
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

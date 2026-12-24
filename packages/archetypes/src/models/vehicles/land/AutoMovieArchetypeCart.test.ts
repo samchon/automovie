@@ -190,12 +190,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
   });
 
   test("resolves every named horse and cart site with mirrored, front-to-back hitched geometry within 14 ft", (): void => {
-    const straps = AutoMovieArchetypeCart.harnessLines(EQUID_INPUTS.equipment.harness.strap);
+    const straps = AutoMovieArchetypeCart.harnessLines(EQUID_INPUTS.equipment.harness.harness.strap);
     for (const tack of ["harness", "both"] as const) {
       const horsePub = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeHorse.create(
-            { ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack] },
+            { ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment[tack] },
             7,
           ),
         ),

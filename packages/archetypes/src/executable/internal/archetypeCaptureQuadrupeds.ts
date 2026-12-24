@@ -24,16 +24,16 @@ export function archetypeCaptureQuadrupeds(): Readonly<
     "canonical-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler, {
         horse: AutoMovieArchetypeHorse.create({
-          ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.both, mass: 665,
+          ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.both, mass: 665,
         }),
         pony: AutoMovieArchetypePony.create({
-          ...EQUID_INPUTS.pony, ...EQUID_INPUTS.equipment.both, mass: 245,
+          ...EQUID_INPUTS.pony, tack: EQUID_INPUTS.equipment.both, mass: 245,
         }),
         donkey: AutoMovieArchetypeDonkey.create({
-          ...EQUID_INPUTS.donkey, ...EQUID_INPUTS.equipment.both, mass: 375,
+          ...EQUID_INPUTS.donkey, tack: EQUID_INPUTS.equipment.both, mass: 375,
         }),
         mule: AutoMovieArchetypeMule.create({
-          ...EQUID_INPUTS.mule, ...EQUID_INPUTS.equipment.both, mass: 305,
+          ...EQUID_INPUTS.mule, tack: EQUID_INPUTS.equipment.both, mass: 305,
         }),
         dog: AutoMovieArchetypeDog.create({
             ...AutoMovieArchetypeDog.REFERENCE,

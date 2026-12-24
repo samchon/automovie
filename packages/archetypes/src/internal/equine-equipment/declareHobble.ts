@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
 import { EQUINE_HOBBLE_BUILD } from "./EQUINE_HOBBLE_BUILD";
+import { EQUINE_HOBBLE_COLORS } from "./EQUINE_HOBBLE_COLORS";
 import { shapeAnnularFitting } from "./shapeAnnularFitting";
 
 /** Two cuffs a strap's length apart along X, the left at +X. */
@@ -18,6 +19,7 @@ export function declareHobble(
     ...EQUINE_HOBBLE_BUILD,
     ...params.build,
   };
+  const colors = { ...EQUINE_HOBBLE_COLORS, ...params.colors };
   const ring = cannon + thickness;
   const half = strap / 2;
   const cuffs = [
@@ -66,7 +68,7 @@ export function declareHobble(
     parts: cuffs.map(
       ({ part }): IAutoMovieModelElement => ({
         id: part,
-        color: "#4a2f1b",
+        color: colors.cuff,
         shape: shapeAnnularFitting(cannon, ring, width),
       }),
     ),
@@ -79,7 +81,7 @@ export function declareHobble(
     lines: [
       {
         id: "strap",
-        color: "#4a2f1b",
+        color: colors.strap,
         radius: cord,
         from: { part: "leftCuff", offset: { x: -ring } },
         to: { part: "rightCuff", offset: { x: ring } },

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { scaled } from "../authored-measures/scaled";
 import { QUADRUPED_LIMB_PLACES } from "../quadruped-anatomy/QUADRUPED_LIMB_PLACES";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
@@ -6,14 +7,16 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { EQUINE_AIMS } from "./EQUINE_AIMS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+
 import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * The places on an equid's own body that a handler touches and another equid
  * aims at, under any tack.
  */
-export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
+export function declareEquineSites(
+  d: AutoMovieArchetypeEquine.IBody,
+): IEquineTackForm<AutoMovieArchetypeEquine.Affordance> {
   const poll = { part: "head", align: { y: "min" } } as const;
   const aims = { ...EQUINE_AIMS, ...d.aims };
   const aim = (

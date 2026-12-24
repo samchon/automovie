@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
@@ -13,11 +14,10 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_HEAD } from "./EQUINE_HARNESS_HEAD";
-import { EQUINE_HARNESS_LEATHER } from "./EQUINE_HARNESS_LEATHER";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
+import { measureEquineTack } from "./measureEquineTack";
 import { placeEquineAxis } from "./placeEquineAxis";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineBeside } from "./placeEquineBeside";
@@ -31,7 +31,8 @@ import { placeEquineRump } from "./placeEquineRump";
  * bridle with blinkers and a bit.
  */
 export function declareEquineHarness(
-  d: IEquineTackProps<"harness" | "both">,
+  d: IEquineTackWearer,
+  harness: AutoMovieArchetypeEquine.IHarness,
 ): IEquineTackForm {
   const { body } = d;
   const {
@@ -41,9 +42,10 @@ export function declareEquineHarness(
     ring,
     blinker,
     segments,
-  } = d;
-  const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
-  const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
+    breechingDrop,
+  } = harness;
+  const strap = { color: d.colors.harness, share: 0 } as const;
+  const metal = { color: d.colors.metal, share: 0 } as const;
   // From the head's middle to the strap that lies on its side.
   const beside = sum(
     measureQuadruped(body.head.radius, d.withersHeight),
@@ -60,7 +62,7 @@ export function declareEquineHarness(
     ...UPRIGHT,
   };
   const breeching: IAutoMovieModelAnchor = {
-    ...placeEquineRump({ y: -d.breechingDrop }),
+    ...placeEquineRump({ y: -breechingDrop }),
     ...UPRIGHT,
   };
   /**
@@ -249,6 +251,7 @@ export function declareEquineHarness(
     };
   });
   return {
+    ...measureEquineTack("harness", { breechingDrop }),
     parts: [
       {
         id: "pad",

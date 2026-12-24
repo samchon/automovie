@@ -14,24 +14,12 @@ function tread(
   stirrupDrop: number,
   tack: "saddle" | "both",
 ): number {
+  const stock = EQUID_INPUTS.equipment[tack];
+  const worn = { ...stock, saddle: { ...stock.saddle, stirrupDrop } };
   const declaration =
     name === "horse"
-      ? AutoMovieArchetypeHorse.create(
-          {
-            ...EQUID_INPUTS.horse,
-            ...EQUID_INPUTS.equipment[tack],
-            stirrupDrop,
-          },
-          1,
-        )
-      : AutoMovieArchetypeMule.create(
-          {
-            ...EQUID_INPUTS.mule,
-            ...EQUID_INPUTS.equipment[tack],
-            stirrupDrop,
-          },
-          1,
-        );
+      ? AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: worn }, 1)
+      : AutoMovieArchetypeMule.create({ ...EQUID_INPUTS.mule, tack: worn }, 1);
   const publication = requireArchetypeFixture(
     compiler.model.compile(declaration),
   );

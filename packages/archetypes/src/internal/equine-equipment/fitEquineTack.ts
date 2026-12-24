@@ -3,7 +3,7 @@ import { EQUINE_FITTINGS } from "./EQUINE_FITTINGS";
 
 /** Lays the author's own tack sizes over the stock ones. */
 export function fitEquineTack(
-  own: AutoMovieArchetypeEquine.IBody["fittings"],
+  own: AutoMovieArchetypeEquine.ITack["fittings"],
 ): AutoMovieArchetypeEquine.IFittings {
   const stock = EQUINE_FITTINGS;
   return {

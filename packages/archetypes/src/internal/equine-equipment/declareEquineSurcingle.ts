@@ -1,8 +1,10 @@
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
+import { measureEquineTack } from "./measureEquineTack";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineFlank } from "./placeEquineFlank";
 import { sitting } from "../contact-surfaces/sitting";
@@ -13,14 +15,14 @@ import { sitting } from "../contact-surfaces/sitting";
  * on.
  */
 export function declareEquineSurcingle(
-  d: IEquineTackProps<"surcingle">,
+  d: IEquineTackWearer,
+  surcingle: AutoMovieArchetypeEquine.IVault,
 ): IEquineTackForm {
-  const { thick, length, width } = d.pad;
-  const { rise, length: grip } = d.handle;
-  const { radius, segments } = d;
+  const { thick, length, width } = surcingle.pad;
+  const { rise, length: grip } = surcingle.handle;
+  const { radius, segments, seatSize, ahead: z } = surcingle;
   const own = d.fit.surcingle;
-  const quiet = { color: "#2f3a4a", share: 0 } as const;
-  const z: number = d.ahead;
+  const quiet = { color: d.colors.surcingle, share: 0 } as const;
   const foreGrip: number = grip / 2;
   const aftGrip: number = -grip / 2;
   const onTop = (x: number, y: number, ahead: number) =>
@@ -30,6 +32,7 @@ export function declareEquineSurcingle(
       offset: { x, y, z: ahead },
     }) as const;
   return {
+    ...measureEquineTack("surcingle", { seatSize }),
     parts: [
       {
         id: "surcingle",
@@ -68,7 +71,7 @@ export function declareEquineSurcingle(
       ),
       ...declareBars(
         EQUINE_HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
-          const x: number = sign * d.spread / 2;
+          const x: number = sign * surcingle.spread / 2;
           const aft = onTop(x, rise, aftGrip);
           const fore = onTop(x, rise, foreGrip);
           return [
@@ -98,7 +101,7 @@ export function declareEquineSurcingle(
       ),
       {
         id: "pad",
-        color: "#d8d2c4",
+        color: d.colors.vaultingPad,
         share: 0,
         shape: { type: "box", width, height: thick, depth: length },
       },
@@ -141,7 +144,7 @@ export function declareEquineSurcingle(
           align: { y: "max", z: "max" },
           offset: { z: -own.seat },
         },
-        depth: d.seatSize,
+        depth: seatSize,
         width,
       }),
     ],

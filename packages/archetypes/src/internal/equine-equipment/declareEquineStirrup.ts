@@ -5,7 +5,6 @@ import type {
 
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 import type { IDeclareEquineStirrupProps } from "./IDeclareEquineStirrupProps";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import { placeEquineBack } from "./placeEquineBack";
@@ -33,10 +32,11 @@ export function declareEquineStirrup({
   barHeight,
   treadHeight,
   ahead,
-  width,
-  drop,
+  stirrupWidth: width,
+  stirrupDrop: drop,
   letOut, takeUp, swing, segments,
   color,
+  metal: metalColor,
 }: IDeclareEquineStirrupProps): IEquineTackForm {
   const { height, depth, thickness, steel, leather: cord, clear } = fit;
   const sign: number = side === "left" ? 1 : -1;
@@ -63,7 +63,7 @@ export function declareEquineStirrup({
       sign,
       clear,
     );
-  const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
+  const metal = { color: metalColor, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = segments - 1;
   const bearing: string = `${prefix}-bearing`;

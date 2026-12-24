@@ -11,7 +11,7 @@ afterAll(() => compiler.close());
 
 test("the leaping head turns down toward the rider's near leg", () => {
   const horse = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.sidesaddle }, 1),
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.sidesaddle }, 1),
   ));
   const head = horse.model.affordances.find(({ id }) => id === "leapingHead");
   assert.ok(head);

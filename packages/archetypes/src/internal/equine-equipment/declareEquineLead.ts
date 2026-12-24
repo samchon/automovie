@@ -1,19 +1,23 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
 import { declareHeldCord } from "./declareHeldCord";
+import { measureEquineTack } from "./measureEquineTack";
 
 /**
- * A lead rope held beside the head on the equid's left, up to the halter.
+ * A lead rope held beside the head on the animal's left, up to the halter.
  *
- * With its author's `leadCord` it is a limp cord, fast to the halter's ring.
+ * With its author's `cord` it is a limp cord, fast to the halter's ring.
  * Without it, the held run stays where it is and the rope is drawn taut.
  */
 export function declareEquineLead(
-  d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "pack" | "bareback">,
+  d: IEquineTackWearer,
+  { grip, cord }: AutoMovieArchetypeEquine.ILead,
 ): IEquineTackForm {
   const { diameter, ring, hand } = d.fit.lead;
+  const color: string = d.colors.lead;
   const nose = { part: "head", align: { y: "max" }, axes: "model" } as const;
   const halter: IAutoMovieModelAnchor = {
     ...nose,
@@ -29,29 +33,31 @@ export function declareEquineLead(
     facing: { out, along: { to: halter } },
   };
   const fast = { id: "leadRing", at: halter } as const;
-  if (d.leadCord) {
+  const measured = measureEquineTack("lead", { grip });
+  if (cord) {
     const rope: IEquineTackForm = declareHeldCord({
       id: "lead",
       site: "lead",
       held: fast.id,
-      cord: d.leadCord,
+      cord,
       hand: held,
       ring: halter,
       out,
       diameter,
-      grip: d.leadGrip,
-      color: ROPE,
+      grip,
+      color,
     });
-    return { ...rope, sites: [...(rope.sites ?? []), fast] };
+    return { ...rope, ...measured, sites: [...(rope.sites ?? []), fast] };
   }
   return {
+    ...measured,
     sites: [
       {
         id: "lead",
         symmetry: "round",
         at: held,
         aperture: diameter,
-        length: d.leadGrip,
+        length: grip,
         // A handler holds it, so it does not turn with the head.
         rides: null,
       },
@@ -63,16 +69,13 @@ export function declareEquineLead(
         from: {
           part: null,
           contact: "lead",
-          overhang: d.leadGrip / 2,
+          overhang: grip / 2,
         },
         to: halter,
         radius: diameter / 2,
-        color: ROPE,
+        color,
         share: 0,
       },
     ],
   };
 }
-
-/** The lead's cotton. */
-const ROPE: string = "#d8d2c4";

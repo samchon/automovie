@@ -1,8 +1,10 @@
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
 import { declareHeldCord } from "./declareHeldCord";
+import { measureEquineTack } from "./measureEquineTack";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineMouth } from "./placeEquineMouth";
 
@@ -10,20 +12,22 @@ import { placeEquineMouth } from "./placeEquineMouth";
  * Two reins from the corners of the mouth back to where the hands hold them
  * above the withers.
  *
- * With its author's `reinCord` each rein is a limp cord, fast to the bit. Without
+ * With its author's `cord` each rein is a limp cord, fast to the bit. Without
  * it, the held run stays where it is and the rein is drawn taut from it to the
  * mouth as the head moves.
+ *
+ * @param bitted True where a driving bridle lays its own bit, with its sites.
  */
 export function declareEquineReins(
-  d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "bareback">,
+  d: IEquineTackWearer,
+  { cord, grip, width: diameter }: AutoMovieArchetypeEquine.IReins,
+  bitted: boolean,
 ): IEquineTackForm {
   const { ring, apart, rise, short } = d.fit.reins;
-  const { reinCord: cord, reinGrip: grip, reinWidth: diameter } = d;
-  /** A driving bridle states its own bit, with its sites. */
-  const harnessed: boolean = d.tack === "both";
+  const color: string = d.colors.reins;
   const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
     /** The bit's ring beside the mouth on this side. */
-    const bit = harnessed
+    const bit = bitted
       ? { part: EQUINE_HARNESS_ENDS.bit[side] }
       : placeEquineMouth(d, sign * ring * d.withersHeight);
     const out = { x: 0, y: 1, z: 0 };
@@ -60,7 +64,7 @@ export function declareEquineReins(
               from: { part: null, contact: `${side}Rein`, overhang: grip / 2 },
               to: bit,
               radius: diameter / 2,
-              color: LEATHER,
+              color,
               share: 0,
             },
           ],
@@ -75,14 +79,15 @@ export function declareEquineReins(
           out,
           diameter,
           grip,
-          color: LEATHER,
+          color,
         }),
   );
   return {
+    ...measureEquineTack("reins", { width: diameter, grip }),
     parts: forms.flatMap(({ parts }) => parts ?? []),
     sites: [
       ...forms.flatMap(({ sites }) => sites ?? []),
-      ...(harnessed
+      ...(bitted
         ? []
         : sides.map(({ side, bit }) => ({ id: `${side}Bit`, at: bit }) as const)),
     ],
@@ -90,6 +95,3 @@ export function declareEquineReins(
     carried: { head: forms.flatMap(({ carried }) => carried?.head ?? []) },
   };
 }
-
-/** The reins' leather. */
-const LEATHER: string = "#4a3324";

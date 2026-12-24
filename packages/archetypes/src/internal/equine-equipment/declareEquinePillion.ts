@@ -1,25 +1,31 @@
-import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
-import { placeEquineBack } from "./placeEquineBack";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { sitting } from "../contact-surfaces/sitting";
+import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
+import { measureEquineTack } from "./measureEquineTack";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * A pillion pad on the loins behind the riding saddle's cantle, with the
  * passenger's seat astride on it, entered from the near side.
+ *
+ * @param seatSize The length of the saddle that it lies behind, metres.
  */
 export function declareEquinePillion(
-  d: IEquineTackProps<"double">,
+  d: IEquineTackWearer,
+  { depth, width, thick, gap }: AutoMovieArchetypeEquine.IPillion,
+  seatSize: number,
 ): IEquineTackForm {
-  const { depth, thick } = d.pillion;
   return {
+    ...measureEquineTack("saddle.pillion", { width }),
     parts: [
       {
         id: "pillionPad",
-        color: "#5b4030",
+        color: d.colors.pillion,
         share: 0,
         shape: {
           type: "box",
-          width: d.seatWidth,
+          width,
           height: thick,
           depth,
         },
@@ -28,7 +34,7 @@ export function declareEquinePillion(
     connections: [
       {
         parent: placeEquineBack(d.saddleBehind, {
-          z: -d.seatSize / 2 - d.pillion.gap,
+          z: -seatSize / 2 - gap,
         }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },
       },
@@ -38,7 +44,7 @@ export function declareEquinePillion(
         id: "pillion",
         at: { part: "pillionPad", align: { y: "max", z: "max" } },
         depth,
-        width: d.seatWidth,
+        width,
       }),
     ],
   };

@@ -296,23 +296,6 @@ const VARIANTS: Readonly<
 };
 
 /**
- * The parameters of other forms of a family whose default form leaves some
- * dimensions unread: a saddled equine draws no harness.
- */
-const ALTERNATIVES: Readonly<
-  Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
-> = Object.fromEntries(
-  ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
-    `AutoMovieArchetype${name}`,
-    {
-      harness: { tack: "harness" },
-      both: { tack: "both" },
-      pack: { tack: "pack" },
-    },
-  ]),
-);
-
-/**
  * The dimensions each family's declaration states are records that shape no
  * part, by export name; `recordedFigures.test.ts` holds their values.
  */
@@ -487,7 +470,6 @@ export function listArchetypeFamilies(): Readonly<
       const base: Record<string, unknown> = { ...reference, ...SPECIMENS[name] };
       listed[name] = {
         create: (params, seed) => value.create({ ...base, ...params }, seed),
-        alternatives: alternativesOf(name, value, base),
         consumers: CONSUMERS[name],
         records: RECORDS[name],
         BANDS: normalizeBands(bands),
@@ -564,27 +546,6 @@ function modelFormsOf(
       model,
       (params?: Record<string, unknown>, seed?: number) =>
         family.create({ ...base, model, ...params }, seed),
-    ]),
-  );
-}
-
-function alternativesOf(
-  name: string,
-  family: {
-    create: (
-      params?: Record<string, unknown>,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration;
-  },
-  base: Record<string, unknown>,
-): IArchetypeFamily["alternatives"] {
-  const forms = ALTERNATIVES[name];
-  if (forms === undefined) return undefined;
-  return Object.fromEntries(
-    Object.entries(forms).map(([form, choice]) => [
-      form,
-      (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ ...base, ...choice, ...params }, seed),
     ]),
   );
 }

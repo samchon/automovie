@@ -1,29 +1,27 @@
-import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
-import { declareEquineReins } from "./declareEquineReins";
-import { placeEquineBack } from "./placeEquineBack";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { sitting } from "../contact-surfaces/sitting";
+import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
+import { measureEquineTack } from "./measureEquineTack";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
- * A bareback bridle: the two reins and a seat on the equid's own back where a
- * saddle would sit, astride and mounted from the near side.
+ * A seat on the animal's own back where a saddle would sit, astride and mounted
+ * from the near side.
  */
 export function declareEquineBareback(
-  d: IEquineTackProps<"bareback">,
-): IEquineTackForm[] {
-  return [
-    {
-      sites: [
-        sitting({
-          id: "seat",
-          at: placeEquineBack(d.saddleBehind, {
-            z: d.seatSize / 2,
-          }),
-          depth: d.seatSize,
-          width: d.seatWidth,
-        }),
-      ],
-    },
-    declareEquineReins(d),
-  ];
+  d: IEquineTackWearer,
+  { seatSize, seatWidth }: AutoMovieArchetypeEquine.IBareback,
+): IEquineTackForm {
+  return {
+    sites: [
+      sitting({
+        id: "seat",
+        at: placeEquineBack(d.saddleBehind, { z: seatSize / 2 }),
+        depth: seatSize,
+        width: seatWidth,
+      }),
+    ],
+    ...measureEquineTack("bareback", { seatSize, seatWidth }),
+  };
 }

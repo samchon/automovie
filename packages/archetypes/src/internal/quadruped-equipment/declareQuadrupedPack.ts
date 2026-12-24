@@ -6,7 +6,7 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { IDeclareQuadrupedEquipmentProps } from "./IDeclareQuadrupedEquipmentProps";
-import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
+import { QUADRUPED_EQUIPMENT_COLORS } from "./QUADRUPED_EQUIPMENT_COLORS";
 import { declareQuadrupedHook } from "./declareQuadrupedHook";
 
 /**
@@ -18,11 +18,12 @@ import { declareQuadrupedHook } from "./declareQuadrupedHook";
  * crossbars clear the back, and every hump they would meet.
  */
 export function declareQuadrupedPack(
-  { humps }: IDeclareQuadrupedEquipmentProps,
+  { params, humps }: IDeclareQuadrupedEquipmentProps,
   pack: Readonly<AutoMovieArchetypeQuadrupedEquipment.IPack>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { length, width, thickness, railRadius, clearance, hook } = pack;
-  const look = { radius: railRadius, color: QUADRUPED_EQUIPMENT_WOOD };
+  const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...params.colors };
+  const look = { radius: railRadius, color: colors.frame };
   const ends = [
     { end: -1, align: { y: "min" }, edge: { y: "max", z: "min" } },
     { end: 1, align: { y: "max" }, edge: { y: "max", z: "max" } },
@@ -49,12 +50,12 @@ export function declareQuadrupedPack(
     const hung = declareQuadrupedHook(`pack-${side}-hook`, id, hook, rail, {
       // Against the pad's outer face.
       x: sign * (thickness / 2 + hook.radius),
-    });
+    }, colors.hook);
     return {
       parts: [
         {
           id: `pack-${side}-pad`,
-          color: QUADRUPED_EQUIPMENT_WOOD,
+          color: colors.frame,
           shape: {
             type: "box",
             width: thickness,
@@ -117,7 +118,7 @@ export function declareQuadrupedPack(
           // From one pad's middle to the other's, at the pads' ends, lifted
           // clear of the back and a hump.
           id: `pack-bridge-${end}`,
-          color: QUADRUPED_EQUIPMENT_WOOD,
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: railRadius,

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { EQUINE_LUNGE_WHIP_BUILD } from "../../../internal/equine-equipment/EQUINE_LUNGE_WHIP_BUILD";
+import { EQUINE_LUNGE_WHIP_COLORS } from "../../../internal/equine-equipment/EQUINE_LUNGE_WHIP_COLORS";
 import { declareLungeWhip } from "../../../internal/equine-equipment/declareLungeWhip";
 
 /** The whip a handler points at a lunged equid's quarters. */
@@ -64,6 +65,12 @@ export namespace AutoMovieArchetypeLungeWhip {
   /** The stock sizes: a listed shaft, lash and popper, the rest authored. */
   export const BUILD: Readonly<IBuild> = EQUINE_LUNGE_WHIP_BUILD;
 
+  /** The parts that have a color of their own. */
+  export type Colored = "handle" | "stock" | "lash" | "popper";
+
+  /** The authored colors of a lunge whip whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = EQUINE_LUNGE_WHIP_COLORS;
+
   /** The model's scene id and its own sizes. */
   export interface IParams {
     readonly location?: IAutoMovieCompilerLocation;
@@ -72,6 +79,9 @@ export namespace AutoMovieArchetypeLungeWhip {
 
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The measured cord of the lash; without it the lash is stiff and hinged. */
     matter?: IAutoMovieModelLine.IMatter;

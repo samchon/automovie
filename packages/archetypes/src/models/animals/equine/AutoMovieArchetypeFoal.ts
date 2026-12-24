@@ -40,14 +40,15 @@ export namespace AutoMovieArchetypeFoal {
    * foal's own.
    */
   export type IAged = Omit<
-    Extract<AutoMovieArchetypeEquine.IParams, { tack: "bare" }>,
-    "withersHeight" | "girth" | "mass"
+    AutoMovieArchetypeEquine.IParams,
+    "withersHeight" | "girth" | "mass" | "tack"
   > & {
     /** Days from birth, one of the ages of `MEASURES`. */
     age: number;
     withersHeight?: undefined;
     girth?: undefined;
     mass?: undefined;
+    tack?: undefined;
   };
 
   /** Declare the body and the equipment worn at rest. */

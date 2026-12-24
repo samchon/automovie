@@ -14,7 +14,7 @@ afterAll(() => compiler.close());
 test("the stirrup contact spans its own tread edge to edge", () => {
   for (const seed of [0, 3]) {
     const horse = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, seed),
+      AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle }, seed),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(horse, {
       tables: ["site", "extent"], sites: ["leftStirrup", "rightStirrup"],
@@ -47,12 +47,13 @@ test("the stirrup contact spans its own tread edge to edge", () => {
 });
 
 test("reports independent invalid body and tack inputs", () => {
+  const { saddle } = EQUID_INPUTS.equipment.saddle;
   const result = compiler.model.compile(AutoMovieArchetypeHorse.create({
-    ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle,
-    withersHeight: 0, stirrupDrop: 0,
+    ...EQUID_INPUTS.horse, withersHeight: 0,
+    tack: { saddle: { ...saddle, stirrupDrop: 0 } },
   }));
   const faults = requireDrawnFaults(result);
-  for (const field of ["withersHeight", "stirrupDrop"])
+  for (const field of ["withersHeight", "tack.saddle.stirrupDrop"])
     assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
 });
 

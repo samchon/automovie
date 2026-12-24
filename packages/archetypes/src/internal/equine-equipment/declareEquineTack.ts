@@ -1,48 +1,44 @@
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import { EQUINE_TACK_COLORS } from "./EQUINE_TACK_COLORS";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
 import { declareEquineBareback } from "./declareEquineBareback";
 import { declareEquineHarness } from "./declareEquineHarness";
 import { declareEquineLead } from "./declareEquineLead";
 import { declareEquineMane } from "./declareEquineMane";
 import { declareEquinePackSaddle } from "./declareEquinePackSaddle";
-import { declareEquinePillion } from "./declareEquinePillion";
+import { declareEquineReins } from "./declareEquineReins";
 import { declareEquineSaddle } from "./declareEquineSaddle";
 import { declareEquineSideSaddle } from "./declareEquineSideSaddle";
 import { declareEquineSurcingle } from "./declareEquineSurcingle";
-import { declareEquineTrick } from "./declareEquineTrick";
+import { fitEquineTack } from "./fitEquineTack";
 
 /**
- * Equipment adds its measured parts to the declared total.
+ * Every piece that a four-legged animal wears. Each adds its measured parts to
+ * the declared total.
  *
- * Each band is laid on the horse at rest and keeps that form as it moves.
+ * Each band is laid on the animal at rest and keeps that form as it moves.
  */
 export function declareEquineTack(
-  d: IEquineTackProps,
+  animal: Omit<IEquineTackWearer, "fit" | "colors">,
+  tack: AutoMovieArchetypeEquine.ITack,
 ): readonly IEquineTackForm[] {
-  switch (d.tack) {
-    case "saddle":
-    case "both":
-    case "double":
-    case "trick":
-      return [
-        ...declareEquineSaddle(d),
-        ...(d.tack === "both" ? [declareEquineHarness(d)] : []),
-        ...(d.tack === "double" ? [declareEquinePillion(d)] : []),
-        ...(d.tack === "trick" ? [declareEquineTrick(d)] : []),
-        declareEquineLead(d),
-        declareEquineMane(d.maneGrip, d.maneRun),
-      ];
-    case "bareback":
-      return [...declareEquineBareback(d), declareEquineLead(d)];
-    case "harness":
-      return [declareEquineHarness(d)];
-    case "pack":
-      return [declareEquinePackSaddle(d), declareEquineLead(d)];
-    case "sidesaddle":
-      return [...declareEquineSideSaddle(d), declareEquineLead(d)];
-    case "surcingle":
-      return [declareEquineSurcingle(d)];
-    case "bare":
-      return [];
-  }
+  const { saddle, sideSaddle, bareback, surcingle, reins, lead, mane, harness, pack } = tack;
+  const wearer: IEquineTackWearer = {
+    ...animal,
+    fit: fitEquineTack(tack.fittings),
+    colors: { ...EQUINE_TACK_COLORS, ...tack.colors },
+  };
+  return [
+    ...(saddle ? declareEquineSaddle(wearer, saddle) : []),
+    ...(sideSaddle ? declareEquineSideSaddle(wearer, sideSaddle) : []),
+    ...(bareback ? [declareEquineBareback(wearer, bareback)] : []),
+    ...(surcingle ? [declareEquineSurcingle(wearer, surcingle)] : []),
+    ...(harness ? [declareEquineHarness(wearer, harness)] : []),
+    ...(pack ? [declareEquinePackSaddle(wearer, pack)] : []),
+    // A driving bridle has its own bit, which the reins then hold.
+    ...(reins ? [declareEquineReins(wearer, reins, harness !== undefined)] : []),
+    ...(lead ? [declareEquineLead(wearer, lead)] : []),
+    ...(mane ? [declareEquineMane(wearer, mane)] : []),
+  ];
 }

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { EQUINE_HOBBLE_BUILD } from "../../../internal/equine-equipment/EQUINE_HOBBLE_BUILD";
+import { EQUINE_HOBBLE_COLORS } from "../../../internal/equine-equipment/EQUINE_HOBBLE_COLORS";
 import { declareHobble } from "../../../internal/equine-equipment/declareHobble";
 
 /** A fore hobble fitted to one equid's cannons. */
@@ -67,6 +68,12 @@ export namespace AutoMovieArchetypeHobble {
   /** The stock sizes: all of it is authored. */
   export const BUILD: Readonly<IBuild> = EQUINE_HOBBLE_BUILD;
 
+  /** The parts that have a color of their own: both cuffs, and the strap between them. */
+  export type Colored = "cuff" | "strap";
+
+  /** The authored colors of a hobble whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = EQUINE_HOBBLE_COLORS;
+
   /** One saved fitting, including the equid's cannon radius in metres. */
   export interface IFit extends IParams {
     /** The cannon radius the cuffs close round, in metres. */
@@ -87,5 +94,8 @@ export namespace AutoMovieArchetypeHobble {
 
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

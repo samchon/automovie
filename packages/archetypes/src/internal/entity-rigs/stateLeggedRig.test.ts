@@ -9,7 +9,7 @@ import { stateLeggedRig } from "./stateLeggedRig";
 
 const animals: Readonly<Record<string, IAutoMovieModelDeclaration>> = {
   dog: AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43),
-  horse: AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, 1),
+  horse: AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle }, 1),
 };
 
 describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) => {

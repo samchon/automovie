@@ -7,7 +7,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { EQUINE_HALTER_BUILD } from "./EQUINE_HALTER_BUILD";
-import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
+import { EQUINE_HALTER_COLORS } from "./EQUINE_HALTER_COLORS";
 
 /**
  * Two square strap loops round the head and a cheek strap down each side. The
@@ -29,7 +29,8 @@ export function declareHalter(
   const nose = length * noseband;
   const across = (layers: number) => 2 * radius + layers * thickness;
   const out = (sign: number) => sign * radius;
-  const color: string = "#5a3a22";
+  const colors = { ...EQUINE_HALTER_COLORS, ...params.colors };
+  const color: string = colors.strap;
   /** The strap's inner face meets the head's radius on its side. */
   const face = (
     sign: number,
@@ -78,7 +79,7 @@ export function declareHalter(
     {
       // On the crown's top strap, at its left end.
       id: "buckle",
-      color: EQUINE_TACK_METAL,
+      color: colors.buckle,
       size: [buckle.length, buckle.width, buckle.thickness],
       on: { part: "crown-dorsal", align: { x: "max", z: "min" } },
       by: { x: "max", z: "max" },

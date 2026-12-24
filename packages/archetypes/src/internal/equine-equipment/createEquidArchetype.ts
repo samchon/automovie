@@ -15,7 +15,7 @@ import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody"
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
 import { declareEquineTack } from "./declareEquineTack";
-import { fitEquineTack } from "./fitEquineTack";
+import { drawEquineTack } from "./drawEquineTack";
 
 /** Body and tack share one rest frame and a single measured total mass. */
 export function createEquidArchetype(
@@ -25,8 +25,8 @@ export function createEquidArchetype(
   foal?: { age: number; maximum: number },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquine.Affordance> {
   const { body, withersHeight, girth, mass, saddleBehind } = params;
-  const worn = { ...params, fit: fitEquineTack(params.fittings) };
-  const forms = [declareEquineSites(worn), ...declareEquineTack(worn)];
+  const forms = [declareEquineSites(params), ...declareEquineTack(params, params.tack ?? {})];
+  const worn = drawEquineTack(forms);
   const animal = declareQuadrupedBody({
     body,
     withers: withersHeight,
@@ -84,68 +84,6 @@ export function createEquidArchetype(
     limits.age =
       { unit: "", required: true, minimum: 0, maximum: foal.maximum, source: "Days from birth through weaning" };
   }
-  if ("seatSize" in params) {
-    fixed.seatSize = params.seatSize;
-    limits.seatSize = length;
-  }
-  if ("seatWidth" in params) {
-    fixed.seatWidth = params.seatWidth;
-    limits.seatWidth = length;
-  }
-  if ("maneGrip" in params) {
-    fixed.maneGrip = params.maneGrip;
-    fixed.maneRun = params.maneRun;
-    limits.maneGrip = length;
-    limits.maneRun = length;
-  }
-  if ("reinWidth" in params) {
-    fixed.reinWidth = params.reinWidth;
-    limits.reinWidth = length;
-    fixed.reinGrip = params.reinGrip;
-    limits.reinGrip = length;
-  }
-  if ("leadGrip" in params) {
-    fixed.leadGrip = params.leadGrip;
-    limits.leadGrip = length;
-  }
-  if ("stirrupDrop" in params) {
-    for (
-      const key of
-      [
-        "stirrupDrop",
-        "stirrupWidth",
-        "letOut",
-        "takeUp",
-        "saddleMass",
-        "swing",
-      ] as const
-    ) {
-      fixed[key] = params[key];
-      limits[key] = length;
-    }
-    limits.saddleMass =
-      { ...length, unit: "kg", maximum: "mass", open: "both" };
-    limits.swing = { ...length, unit: "degrees" };
-    limits.takeUp =
-      { ...length, minimum: 0, maximum: "stirrupDrop", open: "maximum" };
-    limits.letOut =
-      { required: true, minimum: 0, maximum: null, unit: "m", source: "Available leather travel" };
-  }
-  if ("breechingDrop" in params) {
-    fixed.breechingDrop = params.breechingDrop;
-    limits.breechingDrop = length;
-  }
-  if (params.tack === "pack") {
-    for (
-      const key of
-      ["along", "across", "thickness", "croupClearance"] as const
-    ) {
-      fixed[key] = params[key];
-      limits[key] = length;
-    }
-    fixed.padMass = params.padMass;
-    limits.padMass = { ...length, unit: "kg" };
-  }
   if (ears) {
     fixed.earWidth = ears.width * withersHeight;
     fixed.earThickness = ears.plateThickness * withersHeight;
@@ -165,9 +103,10 @@ export function createEquidArchetype(
     draw: {
       family,
       seed,
-      fixed,
-      limits,
+      fixed: { ...fixed, ...worn.fixed },
+      limits: { ...limits, ...worn.limits },
       units: {
+        ...worn.units,
         ...Object.fromEntries(Object.entries(limits).map(([key, limit]) => [key, limit.unit])),
         barrelWidthRadius: "m",
         barrelDepthRadius: "m",

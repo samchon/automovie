@@ -5,6 +5,7 @@ import type {
 
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** A bare adult domestic cat. */
@@ -43,5 +44,11 @@ export namespace AutoMovieArchetypeCat {
      * Another size or shape also needs `mass`.
      */
     build?: AutoMovieArchetypeQuadrupedBody.IBuild;
+
+    /**
+     * A harness or other tack, laid on this animal's own body. The whole weight
+     * then needs `mass`.
+     */
+    tack?: AutoMovieArchetypeEquine.IWornTack;
   }
 }

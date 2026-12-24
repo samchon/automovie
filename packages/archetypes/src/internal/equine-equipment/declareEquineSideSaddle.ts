@@ -1,14 +1,15 @@
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
-import { declareEquineReins } from "./declareEquineReins";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
 import { declareEquineStirrup } from "./declareEquineStirrup";
+import { measureEquineRiding } from "./measureEquineRiding";
+import { measureEquineTack } from "./measureEquineTack";
 import { placeEquineBack } from "./placeEquineBack";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
- * The side saddle: a flat seat, its two heads, one stirrup on the near side and
- * the reins.
+ * The side saddle: a flat seat, its two heads and one stirrup on the near side.
  *
  * The fixed head rises at the front just left of the spine, and the right thigh
  * lies over it. The leaping head curves down and forward on the near side, and
@@ -16,14 +17,15 @@ import { sitting } from "../contact-surfaces/sitting";
  * behind the fixed head and reaches back to the spine.
  */
 export function declareEquineSideSaddle(
-  d: IEquineTackProps<"sidesaddle">,
+  d: IEquineTackWearer,
+  saddle: AutoMovieArchetypeEquine.ISideSaddle,
 ): IEquineTackForm[] {
-  const { near, rise } = d;
+  const { near, rise, seatSize, seatWidth } = saddle;
   const {
     thickness, fixed, fixedFrom, fixedTo, hold, leaping: bow, leapingFrom, leapingTo, spine, bar, barHeight,
   } = d.fit.side;
-  const color = "#3a2a20";
-  const half: number = d.seatWidth / 2;
+  const color: string = d.colors.sideSaddle;
+  const half: number = seatWidth / 2;
   // The front edge of the seat's top, on the median plane.
   const front = { part: "saddle", align: { y: "max", z: "max" } } as const;
   const leaping = {
@@ -32,16 +34,20 @@ export function declareEquineSideSaddle(
   };
   return [
     {
+      measures: {
+        ...measureEquineRiding("sideSaddle", saddle).measures,
+        ...measureEquineTack("sideSaddle", { seatWidth }).measures,
+      },
       parts: [
         {
           id: "saddle",
           color,
-          mass: d.saddleMass,
+          mass: saddle.saddleMass,
           shape: {
             type: "box",
-            width: d.seatWidth,
+            width: seatWidth,
             height: thickness,
-            depth: d.seatSize,
+            depth: seatSize,
           },
         },
         ...declareBars([
@@ -72,7 +78,7 @@ export function declareEquineSideSaddle(
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           depth: half + spine,
-          width: d.seatSize / 2,
+          width: seatSize / 2,
         }),
         {
           id: "fixedHead",
@@ -101,6 +107,7 @@ export function declareEquineSideSaddle(
       ],
     },
     declareEquineStirrup({
+      ...saddle,
       side: "left",
       fit: d.fit.stirrup,
       across: d.fit.tree.twist,
@@ -109,13 +116,10 @@ export function declareEquineSideSaddle(
       saddleBehind: d.saddleBehind,
       barHeight,
       // The seat's top, down by the measured drop.
-      treadHeight: thickness - d.stirrupDrop,
+      treadHeight: thickness - saddle.stirrupDrop,
       ahead: bar,
-      width: d.stirrupWidth,
-      drop: d.stirrupDrop,
-      letOut: d.letOut, takeUp: d.takeUp, swing: d.swing, segments: d.segments,
       color,
+      metal: d.colors.metal,
     }),
-    declareEquineReins(d),
   ];
 }

@@ -19,9 +19,9 @@ export function declareHeldCord(props: {
   /** Id of the part. */
   id: string;
   /** Id of the site that a hand takes. */
-  site: AutoMovieArchetypeEquine.Affordance;
+  site: AutoMovieArchetypeEquine.TackAffordance;
   /** Id of the site at the ring. */
-  held: AutoMovieArchetypeEquine.Affordance;
+  held: AutoMovieArchetypeEquine.TackAffordance;
   cord: AutoMovieArchetypeQuadrupedLead.ICord;
   /** Middle of the held run at rest. */
   hand: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;

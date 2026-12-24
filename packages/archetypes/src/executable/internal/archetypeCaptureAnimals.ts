@@ -13,7 +13,7 @@ export function archetypeCaptureAnimals(compiler: AutoMovieCompilerModel): IArch
   return createStillArchetypeCaptureSubject(compiler, {
     "horse-rest": AutoMovieArchetypeHorse.create({
       ...EQUID_INPUTS.horse,
-      ...EQUID_INPUTS.equipment.both,
+      tack: EQUID_INPUTS.equipment.both,
     }, 12),
   });
 }

@@ -108,8 +108,10 @@ const CORDS: Readonly<
   "saddled horse": {
     create: (matter) => {
       const cord = matter && { matter, linearMass: 0.12 };
+      const tack = EQUID_INPUTS.equipment.saddle;
       return AutoMovieArchetypeHorse.create({
-        ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle, reinCord: cord, leadCord: cord,
+        ...EQUID_INPUTS.horse,
+        tack: { ...tack, reins: { ...tack.reins, cord }, lead: { ...tack.lead, cord } },
       }, 91);
     },
     held: { "rein-left": ["leftBit"], "rein-right": ["rightBit"], lead: ["leadRing"] },

@@ -1,7 +1,11 @@
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 
 /** One stirrup and the saddle's bar it hangs from. */
-export interface IDeclareEquineStirrupProps {
+export interface IDeclareEquineStirrupProps
+  extends Pick<
+    AutoMovieArchetypeEquine.IRiding,
+    "stirrupWidth" | "stirrupDrop" | "letOut" | "takeUp" | "swing" | "segments"
+  > {
   /** The side it hangs on. */
   side: "left" | "right";
 
@@ -23,17 +27,9 @@ export interface IDeclareEquineStirrupProps {
   /** Where the tread and the leather's runs lie, ahead of the saddle's middle. */
   ahead: number;
 
-  /** The tread's clear width, metres. */
-  width: number;
-
-  /** The tread's drop below the saddle's seat, metres. */
-  drop: number;
-
-  letOut: number;
-  takeUp: number;
-  swing: number;
-  segments: number;
-
   /** The leather's colour. */
   color: string;
+
+  /** The iron's colour. */
+  metal: string;
 }

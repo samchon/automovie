@@ -323,8 +323,11 @@ function bicycle(): IAutoMovieModelDeclaration {
 
 function horse(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypeHorse.create({
-    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tack: "saddle", maneGrip: 0.03, maneRun: 0.2, leadGrip: 0.3, reinGrip: 0.2, reinWidth: 0.016, reinCord: REIN,
-    seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1,
+    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45,
+    tack: {
+      mane: { grip: 0.03, run: 0.2 }, lead: { grip: 0.3 }, reins: { grip: 0.2, width: 0.016, cord: REIN },
+      saddle: { seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1 },
+    },
   }, 1);
 }
 

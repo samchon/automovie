@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
 import { weighedCordOf } from "../yielding-parts/weighedCordOf";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
+import { QUADRUPED_LEAD_COLORS } from "./QUADRUPED_LEAD_COLORS";
 
 /**
  * A collar round the middle of the neck and a straight lead from its left side.
@@ -21,6 +22,7 @@ export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
 ): IQuadrupedFragment<"lead" | "leadRing"> {
   const { handHeight: hand } = lead;
+  const colors = { ...QUADRUPED_LEAD_COLORS, ...lead.colors };
   const neckRadius = quantity("neckRadius");
   const outer = sum(neckRadius, lead.thickness);
   const half: number = 0.5 * lead.width;
@@ -35,7 +37,7 @@ export function declareQuadrupedLead(
     parts: [
       {
         id: "collar",
-        color: LEATHER,
+        color: colors.collar,
         shape: {
           type: "tube",
           radii: "face",
@@ -47,7 +49,7 @@ export function declareQuadrupedLead(
       },
       {
         id: "lead",
-        color: LEATHER,
+        color: colors.lead,
         ...weighedCordOf(lead.leadCord, ["leadRing"]),
         shape: {
           type: "strut",
@@ -98,6 +100,3 @@ export function declareQuadrupedLead(
     carried: { neck: ["collar", "lead"] },
   };
 }
-
-/** The collar's and the lead's leather. */
-const LEATHER: string = "#645139";

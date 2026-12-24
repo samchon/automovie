@@ -10,6 +10,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
+import { declareEquineTack } from "../equine-equipment/declareEquineTack";
+import { drawEquineTack } from "../equine-equipment/drawEquineTack";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -45,11 +47,11 @@ const SPECIMEN: IAutoMovieModelLimit = {
 export function declareQuadrupedAnimal<Id extends string>(
   props: IDeclareQuadrupedAnimalProps<Id>,
 ): IAutoMovieModelDeclaration<Id | CreateCohortQuadrupedAffordance> {
-  const { lead, equipment, rows, build } = props;
-  const tack = declareEquipmentDraw(lead, equipment);
+  const { lead, equipment, tack, rows, build } = props;
+  const fitted = declareEquipmentDraw(lead, equipment);
   const bent = bendQuadrupedJoints(props.joints, build?.angles);
   // The cohort's measured weight is that of its own bare body only.
-  const bare = props.mass === undefined && lead === undefined && equipment === undefined
+  const bare = props.mass === undefined && lead === undefined && equipment === undefined && tack === undefined
     && !reshapesQuadruped(build) && rows.every((row) => row.bareMass !== undefined);
   const variants = rows.map((row) => {
     const { key, humps } = row;
@@ -63,6 +65,11 @@ export function declareQuadrupedAnimal<Id extends string>(
       ? [declareQuadrupedEquipment({ params: equipment, humps })]
       : [];
     const fragments = [...own, ...leadFragments, ...equipmentFragments];
+    const worn = tack === undefined
+      ? []
+      : declareEquineTack({ body, withersHeight: withers, saddleBehind: tack.saddleBehind }, tack);
+    const carriedBy = (bone: "head" | "neck" | "hindquarters") =>
+      [...fragments, ...worn].flatMap(({ carried }) => carried?.[bone] ?? []);
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
     const skeleton = declareQuadrupedBody({
       body, withers, section: BARREL,
@@ -71,8 +78,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       ranges: build?.ranges,
       muzzleRadius: { dimension: "headRadius" },
       carried: {
-        head: fragments.flatMap(({ carried }) => carried?.head ?? []),
-        neck: fragments.flatMap(({ carried }) => carried?.neck ?? []),
+        head: carriedBy("head"),
+        neck: carriedBy("neck"),
+        hindquarters: carriedBy("hindquarters"),
       },
     });
     const reach = neckOf(body, withers);
@@ -108,35 +116,39 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
     return {
       key, option, contacts: skeleton.contacts,
-      parts: [...skeleton.parts, ...fragments.flatMap((f) => f.parts)].map((
+      worn: drawEquineTack(worn),
+      parts: [...skeleton.parts, ...[...fragments, ...worn].flatMap((f) => f.parts ?? [])].map((
         part,
       ) => ({ ...part, when })),
-      connections: [...skeleton.connections, ...fragments.flatMap((f) => f.connections ?? [])].map(
+      connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((f) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
+      lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ ...line, when })),
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
-      joints: skeleton.joints.map((joint) => ({ ...joint, when })),
+      joints: [...skeleton.joints, ...worn.flatMap((f) => f.joints ?? [])].map((joint) => ({ ...joint, when })),
       sites: [
         ...own.flatMap((f) => f.sites ?? []),
         ...leadFragments.flatMap((f) => f.sites ?? []),
         ...equipmentFragments.flatMap((f) => f.sites ?? []),
+        ...worn.flatMap((f) => f.sites ?? []),
       ].map((site) => ({ ...site, when })),
     };
   });
+  const { worn } = variants[0]!;
   return {
     type: "model", location: props.location, id: props.id ?? props.family, name: props.name,
     draw: {
       family: props.family, seed: props.seed,
       units: {
-        ...QUADRUPED_UNITS, ...tack.units, ...props.units,
+        ...QUADRUPED_UNITS, ...fitted.units, ...worn.units, ...props.units,
         neckLength: "m", neckPitch: "degrees", neckRise: "m", neckRun: "m", foreGirth: "m", foreRadius: "m",
         neckRadius: "m", neckGirth: "m", headGirth: "m", round: "", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
         torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
         earWidth: "m", earThickness: "m", earDiagonal: "m",
       },
       fixed: {
-        ...tack.fixed, mass: props.mass,
+        ...fitted.fixed, ...worn.fixed, mass: props.mass,
         withersHeight: build?.withers, girth: build?.girth,
       },
       choices: { cohort: {
@@ -144,14 +156,14 @@ export function declareQuadrupedAnimal<Id extends string>(
         options: Object.fromEntries(variants.map(({ key, option }) => [key, option])),
       } },
       limits: {
-        ...tack.limits,
+        ...fitted.limits, ...worn.limits,
         ...(build?.withers === undefined ? {} : { withersHeight: SPECIMEN }),
         ...(build?.girth === undefined ? {} : { girth: SPECIMEN }),
         ...(bare ? {} : {
           mass: { required: true, unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive complete animal mass including tack" },
         } as const),
       },
-      laws: tack.laws,
+      laws: fitted.laws,
     },
     parts: variants.flatMap((v) => v.parts),
     connections: variants.flatMap((v) => v.connections),
@@ -159,6 +171,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     equations: variants.flatMap((v) => v.equations),
     joints: variants.flatMap((v) => v.joints),
     sites: touching(variants.flatMap((v) => v.sites)),
+    lines: variants.flatMap((v) => v.lines),
     rig: stateLeggedRig({
       root: "trunk",
       contacts: variants[0]!.contacts,

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/Au
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { EQUINE_LUNGE_WHIP_BUILD } from "./EQUINE_LUNGE_WHIP_BUILD";
+import { EQUINE_LUNGE_WHIP_COLORS } from "./EQUINE_LUNGE_WHIP_COLORS";
 
 /**
  * A handle up from the butt, the long stock that carries on from it, and the lash
@@ -27,6 +28,7 @@ export function declareLungeWhip(
   const {
     shaft, lash, popper, handle, handleRadius, stockRadius, lashRadius, popperRadius, mass,
   } = { ...EQUINE_LUNGE_WHIP_BUILD, ...params.build };
+  const colors = { ...EQUINE_LUNGE_WHIP_COLORS, ...params.colors };
   const half: number = lash / 2;
   const fold: number = shaft - half;
   // Each run lies behind the one before it.
@@ -39,13 +41,14 @@ export function declareLungeWhip(
   }) as const;
   const cord = (
     id: string,
+    color: string,
     radius: number,
     z: number,
     from: number,
     to: number,
   ): IAutoMovieModelElement => ({
     id,
-    color: "#1c1c1c",
+    color,
     shape: { type: "strut", radius, from: at(from, z), to: at(to, z) },
   });
   /** A fold that opens away from the stock, until the cord runs straight on. */
@@ -99,7 +102,7 @@ export function declareLungeWhip(
     parts: [
       {
         id: "handle",
-        color: "#202020",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: handleRadius,
@@ -109,7 +112,7 @@ export function declareLungeWhip(
       },
       {
         id: "stock",
-        color: "#2b2b2b",
+        color: colors.stock,
         shape: {
           type: "strut",
           radius: stockRadius,
@@ -119,13 +122,13 @@ export function declareLungeWhip(
       },
       ...(params.matter === undefined
         ? [
-            cord("lash", lashRadius, first, shaft, fold),
-            cord("lashEnd", lashRadius, second, fold, shaft),
+            cord("lash", colors.lash, lashRadius, first, shaft, fold),
+            cord("lashEnd", colors.lash, lashRadius, second, fold, shaft),
           ]
         : [
             {
               id: "lash",
-              color: "#1c1c1c",
+              color: colors.lash,
               shape: {
                 type: "path",
                 points: [
@@ -140,7 +143,7 @@ export function declareLungeWhip(
               ...cordOf(params.matter, ["tip"], ["popper"]),
             } as const,
           ]),
-      cord("popper", popperRadius, third, shaft, shaft - popper),
+      cord("popper", colors.popper, popperRadius, third, shaft, shaft - popper),
     ],
     joints:
       params.matter === undefined

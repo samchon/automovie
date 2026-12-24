@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import type { IEquineTackWearer } from "./IEquineTackWearer";
 import { placeEquineBack } from "./placeEquineBack";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -22,19 +23,20 @@ import { sitting } from "../contact-surfaces/sitting";
  * Every height and length here is measured from the top of the back over the
  * saddle's middle (`placeEquineBack`), ahead along `z`.
  *
- * @param bar The stirrup bars ahead of the saddle's middle, metres.
+ * @param pommelWidth The width of the pommel's raised end, metres.
  */
 export function declareEquineSaddleTree(
-  d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
-  bar: number,
+  d: IEquineTackWearer,
+  { seatSize, saddleMass }: AutoMovieArchetypeEquine.ISaddle,
+  pommelWidth: number,
 ): IEquineTackForm {
-  const { deck, gripRadius, gripHalf, gripRise, twist: narrow, channel } = d.fit.tree;
+  const { deck, gripRadius, gripHalf, gripRise, twist: narrow, channel, bar } = d.fit.tree;
   const top: number = deck;
   const bottom: number = deck / 2;
   const crest: number = top + gripRise;
   const thickness: number = top - bottom;
-  const rear: number = -d.seatSize / 2;
-  const front: number = d.seatSize / 2;
+  const rear: number = -seatSize / 2;
+  const front: number = seatSize / 2;
   const ramp: number = gripRise + gripRadius;
   const broad: number = d.fit.tree.broad / 2;
   const width: number = 2 * broad;
@@ -43,7 +45,7 @@ export function declareEquineSaddleTree(
   const panFront: ISection = { z: bar - ramp, half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
   const pommel: ISection = { z: front - ramp, half: waist, top };
-  const leather = { color: "#4a3324" } as const;
+  const leather = { color: d.colors.saddle } as const;
   // The pan's length, which the shell's box and its seat both take.
   const pan: number = panFront.z - panBack.z;
 
@@ -110,7 +112,7 @@ export function declareEquineSaddleTree(
       {
         id: "saddle",
         ...leather,
-        mass: d.saddleMass,
+        mass: saddleMass,
         shape: {
           type: "box",
           width,
@@ -122,7 +124,7 @@ export function declareEquineSaddleTree(
       join("saddle-waist", twist, pommel),
       join("saddle-pommel", pommel, {
         z: front,
-        half: d.tack === "trick" ? d.seatWidth / 2 : waist,
+        half: pommelWidth / 2,
         top: crest,
       }),
       join(

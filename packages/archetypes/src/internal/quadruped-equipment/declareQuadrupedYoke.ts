@@ -1,7 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
+import type { IDeclareQuadrupedEquipmentProps } from "./IDeclareQuadrupedEquipmentProps";
+import { QUADRUPED_EQUIPMENT_COLORS } from "./QUADRUPED_EQUIPMENT_COLORS";
 import { declareQuadrupedHook } from "./declareQuadrupedHook";
 
 /**
@@ -12,10 +13,12 @@ import { declareQuadrupedHook } from "./declareQuadrupedHook";
  * from the neck and from the trunk.
  */
 export function declareQuadrupedYoke(
+  { params }: IDeclareQuadrupedEquipmentProps,
   yoke: Readonly<AutoMovieArchetypeQuadrupedEquipment.IYoke>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius, neckAt, hook } = yoke;
-  const color = QUADRUPED_EQUIPMENT_WOOD;
+  const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...params.colors };
+  const color: string = colors.frame;
   // A beam's radius to either side of the beam's place along the neck.
   const under: number = -radius;
   const crestAt = (end: -1 | 1) =>
@@ -28,7 +31,7 @@ export function declareQuadrupedYoke(
   const hitch = declareQuadrupedHook("yoke-hitch", "hitch", hook, "yoke-beam", {
     // The hook's rear upright stands a bar's radius ahead of the beam.
     z: radius + hook.opening / 2 + 2 * hook.radius,
-  });
+  }, colors.hook);
   const parts: IQuadrupedFragment["parts"] = [
     {
       id: "yoke-beam",

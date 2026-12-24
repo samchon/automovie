@@ -11,7 +11,7 @@ import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-const pad = EQUID_INPUTS.equipment.pack;
+const { pack: pad } = EQUID_INPUTS.equipment.pack;
 const load = {
   id: "load", length: pad.along, height: pad.across / 2, thickness: 0.2, mass: 30,
 };
@@ -19,7 +19,7 @@ const sides = ["leftLoad", "rightLoad"] as const;
 
 test("each loaded box fits the compiled pad and rests on its inner face", () => {
   const horse = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...pad }, 77),
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: { pack: pad } }, 77),
   ));
   const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, load);
   for (const side of sides) {
@@ -54,7 +54,7 @@ for (const [axis, value] of [
 
 test("the compiler binds neither load site to a riding saddle", () => {
   const horse = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, 77),
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle }, 77),
   ));
   for (const site of sides) {
     const result = compiler.model.prepare(horse, { tables: ["site"], sites: [site] });

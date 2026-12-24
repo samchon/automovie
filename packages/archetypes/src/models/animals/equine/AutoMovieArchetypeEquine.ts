@@ -5,6 +5,7 @@ import type {
 
 import { EQUINE_AIMS } from "../../../internal/equine-equipment/EQUINE_AIMS";
 import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTINGS";
+import { EQUINE_TACK_COLORS } from "../../../internal/equine-equipment/EQUINE_TACK_COLORS";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
@@ -30,8 +31,7 @@ export namespace AutoMovieArchetypeEquine {
     angles?: AutoMovieArchetypeQuadrupedBody.IBuild["angles"];
     /** Joint ranges that replace the horse's and those borrowed from a dog. */
     ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
-    /** The tack's own sizes, each the one of `FITTINGS` where it is absent. */
-    fittings?: { readonly [K in keyof IFittings]?: Partial<IFittings[K]> };
+
     /** Where another equid aims at the body, each the one of `AIMS` where it is absent. */
     aims?: Partial<IAims>;
   }
@@ -167,30 +167,142 @@ export namespace AutoMovieArchetypeEquine {
   /** The stock tack sizes; the sources of the read ones stand with them. */
   export const FITTINGS: Readonly<IFittings> = EQUINE_FITTINGS;
 
-  /** Lead and rein lengths refer to the runs held by the handler. */
-  export interface IBridle extends ILead {
-    reinGrip: number;
-    reinWidth: number;
+  /**
+   * What an animal wears: any pieces beside one another, each with its own
+   * measurements. It fits an equid and every other animal of the common
+   * four-legged body, a camel or an ox as well as a pony.
+   *
+   * `saddle`, `sideSaddle`, `bareback` and `surcingle` each lay the site `seat`,
+   * and `harness` and `pack` each lay a breeching, so an animal wears one of each
+   * group.
+   */
+  export interface ITack {
+    /** A riding saddle with two stirrups. */
+    saddle?: ISaddle;
+    /** A seat on both heads of a side saddle, with one stirrup. */
+    sideSaddle?: ISideSaddle;
+    /** The rider's seat on the bare back. */
+    bareback?: IBareback;
+    /** A vaulter's surcingle and pad. */
+    surcingle?: IVault;
+    reins?: IReins;
+    lead?: ILead;
+    /** The handful of mane that a rider holds. */
+    mane?: IMane;
+    /** What draws a cart. Its bridle has a bit of its own, which `reins` then hold. */
+    harness?: IHarness;
+    /** A cargo saddle with a load on each side. */
+    pack?: IPack;
+    /** The pieces' own sizes, each the one of `FITTINGS` where it is absent. */
+    fittings?: { readonly [K in keyof IFittings]?: Partial<IFittings[K]> };
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Tack on an animal whose body has no place for a saddle of its own. */
+  export interface IWornTack extends ITack {
+    /** Centre of the saddle behind the shoulder joints, metres. */
+    saddleBehind: number;
+  }
+
+  /**
+   * The parts of tack that have a color of their own:
+   *
+   * - `saddle`, `sideSaddle`: the leather of each, with its stirrups' straps.
+   * - `pillion`: the passenger's pad.
+   * - `surcingle`, `vaultingPad`: a vaulter's girth with its handles, and the pad.
+   * - `reins`, `lead`: the held straps and the rope.
+   * - `mane`: the handful of hair.
+   * - `harness`, `pack`: all straps and pads of each.
+   * - `metal`: rings, bits and stirrup irons.
+   */
+  export type Colored =
+    | "saddle"
+    | "sideSaddle"
+    | "pillion"
+    | "surcingle"
+    | "vaultingPad"
+    | "reins"
+    | "lead"
+    | "mane"
+    | "harness"
+    | "pack"
+    | "metal";
+
+  /** The authored colors of tack whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = EQUINE_TACK_COLORS;
+
+  /** Two reins. */
+  export interface IReins {
+    /** Length of the run that each hand holds, metres. */
+    grip: number;
+    /** A rein's width, metres. */
+    width: number;
     /**
      * One measured rein. With it each rein is a limp cord that is fast to the bit
      * and falls until a hand takes it. Absent, it is drawn taut to the held run.
      */
-    reinCord?: AutoMovieArchetypeQuadrupedLead.ICord;
+    cord?: AutoMovieArchetypeQuadrupedLead.ICord;
   }
 
   /** The rope at the halter. */
   export interface ILead {
-    leadGrip: number;
+    /** Length of the run that the handler holds, metres. */
+    grip: number;
     /**
      * The measured rope. With it the lead is a limp cord that is fast to the
      * halter's ring and falls until a hand takes it. Absent, it is drawn taut to
      * the held run.
      */
-    leadCord?: AutoMovieArchetypeQuadrupedLead.ICord;
+    cord?: AutoMovieArchetypeQuadrupedLead.ICord;
+  }
+
+  /** A seat along and across the bare back, metres. */
+  export interface IBareback {
+    seatSize: number;
+    seatWidth: number;
+  }
+
+  /** A riding saddle, and what may be fitted to it. */
+  export interface ISaddle extends IRiding {
+    /** Width of the pommel's raised end, metres; that of the tree's `twist` when absent. */
+    pommelWidth?: number;
+    /** A passenger's pad behind the cantle. */
+    pillion?: IPillion;
+    /** A trick rider's holds. */
+    trick?: ITrick;
+  }
+
+  /** A pad behind the saddle, metres. */
+  export interface IPillion {
+    depth: number;
+    width: number;
+    thick: number;
+    /** From the saddle's cantle to the pad. */
+    gap: number;
+  }
+
+  /** A trick rider's holds, metres. */
+  export interface ITrick {
+    /** The tall horn's height over the pommel. */
+    horn: number;
+    /** The foot straps' length. */
+    strap: number;
+    /** The hippodrome strap's height over the seat. */
+    hippodrome: number;
+  }
+
+  /** A side saddle, metres. */
+  export interface ISideSaddle extends IRiding {
+    /** The fixed head's place to the animal's left of the spine. */
+    near: number;
+    /** The fixed head's height over the seat. */
+    rise: number;
+    seatWidth: number;
   }
 
   /** The drop is measured to the tread in the chosen riding configuration. */
-  export interface IRiding extends IBridle {
+  export interface IRiding {
     seatSize: number;
     saddleMass: number;
     stirrupWidth: number;
@@ -205,8 +317,8 @@ export namespace AutoMovieArchetypeEquine {
 
   /** A rider holds this length of mane on the crest, with the given grip diameter. */
   export interface IMane {
-    maneGrip: number;
-    maneRun: number;
+    grip: number;
+    run: number;
   }
 
   /** The blinker's station is a fraction along the cheekpiece from the poll. */
@@ -222,7 +334,7 @@ export namespace AutoMovieArchetypeEquine {
   }
 
   /** Full pad span across both sides and length along the spine. */
-  export interface IPack extends ILead {
+  export interface IPack {
     along: number;
     across: number;
     thickness: number;
@@ -244,21 +356,11 @@ export namespace AutoMovieArchetypeEquine {
     seatSize: number;
   }
 
-  /** Only the selected equipment needs measurements. */
-  export type IParams = IBody & (
-    | { tack: "bare" }
-    | ({ tack: "bareback"; seatSize: number; seatWidth: number } & IBridle)
-    | ({ tack: "saddle" } & IRiding & IMane)
-    | ({ tack: "both" } & IRiding & IMane & IHarness)
-    | ({ tack: "harness" } & IHarness)
-    | ({ tack: "pack" } & IPack)
-    | ({ tack: "double"; seatWidth: number; pillion: { depth: number; thick: number; gap: number } } & IRiding & IMane)
-    | ({ tack: "trick"; seatWidth: number; trick: { horn: number; strap: number; hippodrome: number } } & IRiding & IMane)
-    | ({ tack: "sidesaddle"; near: number; rise: number; seatWidth: number } & IRiding)
-    | ({ tack: "surcingle" } & IVault)
-  );
-
-  export type Tack = IParams["tack"];
+  /** An equid and what it wears. */
+  export interface IParams extends IBody {
+    /** The animal is bare when absent. */
+    tack?: ITack;
+  }
 
   /** Declare a measured equid under the selected equipment. */
   export function equid(
@@ -310,16 +412,16 @@ export namespace AutoMovieArchetypeEquine {
    *   `stirrupDrop`.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
-   *   the mouth. With `reinCord` it lies on the cord and goes where that goes.
+   *   the mouth. With a `cord` it lies on the cord and goes where that goes.
    * - `lead`: the middle of the lead rope's held run beside the head on the
-   *   equid's left, running up to the halter; with `leadCord` it lies on the cord.
+   *   equid's left, running up to the halter; with a `cord` it lies on the cord.
    *   `leadRing`: the halter's ring, where the rope is fast.
    * - `hitch`: in harness, the middle between the tugs at the driving saddle,
    *   where a cart's shafts are held and its `coupling` is drawn from.
    * - `leftDraft`, `rightDraft`: in harness, where a trace leaves the breast
    *   collar; `leftRing`, `rightRing`, `leftTerret`, `rightTerret`: the collar's
    *   ring and the saddle's terret that each driving line runs through.
-   * - `leftBit`, `rightBit`: in harness and under a bridle, the bit's ring where a
+   * - `leftBit`, `rightBit`: in harness and with reins, the bit's ring where a
    *   driving line or a rein is fast.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's
    *   pad, facing out, where a load rests.
@@ -329,17 +431,14 @@ export namespace AutoMovieArchetypeEquine {
    *   thigh goes over and the lower one over the left thigh.
    * - `leftHandle`, `rightHandle`, `pad`: on a vaulting surcingle, its two
    *   handles and the back pad's top.
-   * - `mane`: under a riding saddle, a handful of mane on the crest a rider
-   *   grips.
-   * - `pillion`: under a riding saddle with a pillion pad (`tack` `double`), the
-   *   passenger's seat astride on the loins behind the cantle.
+   * - `mane`: a handful of mane on the crest a rider grips.
+   * - `pillion`: under a riding saddle with a pillion pad, the passenger's seat
+   *   astride on the loins behind the cantle.
    * - `horn`, `leftHandhold`, `rightHandhold`, `leftStrap`, `rightStrap`,
-   *   `hippodrome`: on a trick saddle (`tack` `trick`), its tall horn, the
+   *   `hippodrome`: on a saddle with a trick rider's holds, its tall horn, the
    *   handholds on each side of the pommel, the foot straps on each side for
    *   the drags and the hippodrome strap across the seat a standing rider's
    *   feet go under.
-   *
-   * Riding, bareback, side and pack configurations include the lead.
    */
   export type Affordance =
     | AutoMovieArchetypeQuadrupedBody.Bone
@@ -358,6 +457,10 @@ export namespace AutoMovieArchetypeEquine {
     | "aimBarrel"
     | "aimHindquarters"
     | "udder"
+    | TackAffordance;
+
+  /** The ids that tack adds to the animal that wears it, each described on `Affordance`. */
+  export type TackAffordance =
     | "leftDraft"
     | "rightDraft"
     | "leftBit"

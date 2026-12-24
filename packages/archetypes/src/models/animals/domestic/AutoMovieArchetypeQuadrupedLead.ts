@@ -1,5 +1,7 @@
 import type { IAutoMovieModelLine } from "@automovie/interface";
 
+import { QUADRUPED_LEAD_COLORS } from "../../../internal/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
+
 /** A collar round a four-legged animal's neck and the lead from it. */
 export namespace AutoMovieArchetypeQuadrupedLead {
   /** What was measured of a lead or a rein that hangs. */
@@ -56,5 +58,14 @@ export namespace AutoMovieArchetypeQuadrupedLead {
      * the lead runs level.
      */
     handHeight?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "collar" | "lead";
+
+  /** The authored colors of a collar and a lead whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = QUADRUPED_LEAD_COLORS;
 }
