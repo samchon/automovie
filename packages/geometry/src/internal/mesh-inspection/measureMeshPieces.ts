@@ -3,6 +3,16 @@ import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 
+/**
+ * Count the pieces that shared edges join, with the Euler number, the rims, the sides and the genus of each.
+ *
+ * The rim of a manifold piece that is wound one way has one next vertex at each vertex, so its cycles are walked
+ * without any position, and a deformed mesh keeps them.
+ *
+ * @reference PositionBasedDynamics `IndexedFaceMesh::buildNeighbors` at
+ *   aa62c44f0d43956452e1f960a40333ec2d6d3ea5, and the boundary loops of Geometry Central,
+ *   https://geometry-central.net/surface/surface_mesh/boundaries/.
+ */
 export function measureMeshPieces(
   mesh: IAutoMovieMesh,
   includeBoundaryCycles: boolean = false,
