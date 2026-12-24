@@ -99,25 +99,20 @@ export function meshDelivery(
       resources.push({ type: "geometry", path, property: "attributes/COLOR_0", value: mesh.colors });
     if (mesh.indices)
       resources.push({ type: "geometry", path, property: "indices", value: mesh.indices });
-    for (const skin of [mesh.skin, mesh.partSkin]) {
-      if (!skin) continue;
-      if (skin === mesh.skin && mesh.skin.rollHelpers?.length)
-        lacks.push(`The mesh "${id}" needs an evaluated pose for its roll helpers and is written without them.`);
-      const absent: string | undefined = skin.joints.find(
-        (joint): boolean => !(skin === mesh.skin ? held : names).has(joint),
+    const { skin } = mesh;
+    if (skin?.rollHelpers?.length)
+      lacks.push(`The mesh "${id}" needs an evaluated pose for its roll helpers and is written without them.`);
+    const absent: string | undefined = skin?.joints.find(
+      (joint): boolean => !(skin.binds ? names : held).has(joint),
+    );
+    if (absent !== undefined)
+      lacks.push(
+        `The skin of the mesh "${id}" names the absent joint "${absent}" and is left out.`,
       );
-      if (absent !== undefined) {
-        lacks.push(
-          `The skin of the mesh "${id}" names the absent joint "${absent}" and is left out.`,
-        );
-        continue;
-      }
+    else if (skin) {
       features.add("skin").add("influences");
       if (skin.method === "dual-quaternion") features.add("dual-quaternion");
-      const target: string[] = [
-        ...path,
-        skin === mesh.skin ? "skin" : "part-skin",
-      ];
+      const target: string[] = [...path, "skin"];
       resources.push(
         {
           type: "skin",
@@ -150,7 +145,7 @@ export function meshDelivery(
           value: Array.from(skin.weights),
         },
       );
-      if ("binds" in skin)
+      if (skin.binds)
         resources.push({ type: "skin", path: target, property: "binds", value: JSON.stringify(skin.binds) });
     }
     for (const target of mesh.targets ?? []) {

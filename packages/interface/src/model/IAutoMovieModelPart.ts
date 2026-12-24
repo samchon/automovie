@@ -5,9 +5,9 @@ import type { IAutoMovieGeometry } from "./IAutoMovieGeometry";
  * One piece of a model: a chunk of geometry, the material on it, and how it
  * attaches to the rig.
  *
- * A _skinned_ part deforms via its mesh's {@link IAutoMovieMeshSkin}, or via
- * its {@link IAutoMovieMeshPartSkin} over sibling rigid parts (`attachedBone`
- * is `null` either way); a _rigid_ part (a prop, a sword, a primitive limb) is
+ * A _skinned_ part deforms via its mesh's {@link IAutoMovieMeshSkin}, over the
+ * joints of the skeleton or over sibling rigid parts (`attachedBone` is
+ * `null` either way); a _rigid_ part (a prop, a sword, a primitive limb) is
  * parented wholesale to one bone via `attachedBone` and rides its transform.
  */
 export interface IAutoMovieModelPart {

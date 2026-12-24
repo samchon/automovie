@@ -40,23 +40,20 @@ describe("validateMesh", (): void => {
     ]);
   });
 
-  test("a part skin is packed as a skin is, and a mesh binds through one skin only", (): void => {
+  test("a skin over parts is packed as one over a skeleton, and its joints are left to the model", (): void => {
     const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-    const partSkin = { joints: ["thigh", "shin"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
+    const skin = { joints: ["thigh", "shin"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
     // The weight-sum evidence records the violating window's total: the
     // validator reads typed or plain slots by index, and the sum is what the
     // range rule checks.
-    assert.deepEqual(check({ partSkin }), [
-      ["range", "$m.partSkin.boneIndices[5]", 2],
-      ["range", "$m.partSkin.weights[8]", 0.75],
+    assert.deepEqual(check({ skin }), [
+      ["range", "$m.skin.boneIndices[5]", 2],
+      ["range", "$m.skin.weights[8]", 0.75],
     ]);
-    const skin = { joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
-    const wide = { ...partSkin, influences: 6, boneIndices: Array.from({ length: 18 }, () => 1),
+    const wide = { ...skin, influences: 6, boneIndices: Array.from({ length: 18 }, () => 1),
       weights: [0.5, 0, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] };
-    assert.deepEqual(check({ partSkin: wide }), []);
-    assert.deepEqual(check({ partSkin: { ...wide, influences: 0 } }), [["range", "$m.partSkin.influences", 0]]);
-    const both = { ...partSkin, boneIndices: skin.boneIndices, weights: skin.weights };
-    assert.deepEqual(check({ skin, partSkin: both }), [["type", "$m.partSkin", both]]);
+    assert.deepEqual(check({ skin: wide }), []);
+    assert.deepEqual(check({ skin: { ...wide, influences: 0 } }), [["range", "$m.skin.influences", 0]]);
   });
 
   test("an index must be an integer vertex reference", (): void => {

@@ -56,8 +56,9 @@ function way(
   own: IModelForm,
 ): IAutoMovieMeshMorphTarget | null {
   if (other.geometry.type !== own.geometry.type) return null;
+  // The points of a shape are read at rest, whatever they follow.
   const moved: IAutoMovieMesh = transformMesh(
-    formMesh(other, own),
+    { ...formMesh(other, own), skin: null },
     compose(invertFrame(frame), other.frame),
   );
   const [a, b] = [mesh.indices, moved.indices];

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieSkinRollHelper,
@@ -171,10 +170,8 @@ export function mountModelTemplate(
       );
       continue;
     }
-    const deformation:
-      | IAutoMovieMeshSkin
-      | IAutoMovieMeshPartSkin
-      | undefined = tpl.skin ?? tpl.partSkin;
+    const deformation: IAutoMovieMeshSkin | undefined =
+      tpl.skin ?? tpl.partSkin;
     const material: THREE.MeshStandardMaterial = materialOf(tpl);
     const mesh: THREE.Mesh | PosedSkinnedMesh =
       deformation !== undefined

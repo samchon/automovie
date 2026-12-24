@@ -13,8 +13,8 @@ import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
  * Admit tuple/cardinality buffers, dense numeric elements, vertex references,
- * skin bindings, a part skin's packing (its joints are the owning model's to
- * judge), morph targets and their drivers, and shared welded topology.
+ * skin bindings (of a skin over parts the packing alone, since its joints are the
+ * owning model's to judge), morph targets and their drivers, and shared welded topology.
  *
  * @param channels The names that expressions weigh on the whole model.
  */
@@ -126,7 +126,7 @@ export function validateMesh(
     }
   }
 
-  if (mesh.skin !== null)
+  if (mesh.skin !== null && !mesh.skin.binds)
     validateMeshSkin(
       mesh.skin,
       vertexCount,
@@ -135,26 +135,19 @@ export function validateMesh(
       collector,
       helperNames,
     );
-  if (mesh.partSkin !== undefined) {
-    if (mesh.skin !== null)
-      collector.push(
-        "type",
-        `${path}.partSkin`,
-        "a mesh binds through its skin or its partSkin, never both",
-        mesh.partSkin,
-      );
+  else if (mesh.skin !== null) {
     // The joints name the owning model's parts, which the model judges.
     const width: number | null = validateSkinWidth(
-      mesh.partSkin.influences,
-      `${path}.partSkin`,
+      mesh.skin.influences,
+      `${path}.skin`,
       collector,
     );
     if (width !== null)
       validateSkinInfluences(
-        mesh.partSkin,
-        mesh.partSkin.joints.length,
+        mesh.skin,
+        mesh.skin.joints.length,
         vertexCount,
-        `${path}.partSkin`,
+        `${path}.skin`,
         collector,
         width,
       );

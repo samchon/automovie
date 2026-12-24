@@ -30,8 +30,8 @@ export function prepareSkinJacobians(
   out: Float64Array,
   helperPoses?: readonly IAutoMovieHelperPose[],
 ) => Float64Array {
-  if (mesh.skin === null)
-    throw new Error("Skin Jacobians need a mesh with a skin.");
+  if (mesh.skin === null || mesh.skin.binds)
+    throw new Error("Skin Jacobians need a mesh with a skin over a skeleton.");
   const place: ReturnType<typeof prepareSkinEvaluation> =
     prepareSkinEvaluation(mesh, rest, helpers);
   return (

@@ -20,7 +20,6 @@ export const MESH_MEMBERS: {
   reliefWeights: "stream",
   indices: "stream",
   skin: "structure",
-  partSkin: "structure",
   targets: "structure",
   contact: "structure",
 };

@@ -20,7 +20,7 @@ export function exportModel(
       geometry.type === "mesh" ? [geometry.mesh] : [],
   );
   const skinned: boolean = meshes.some(
-    ({ skin, partSkin }: IAutoMovieMesh): boolean => Boolean(skin ?? partSkin),
+    ({ skin }: IAutoMovieMesh): boolean => skin !== null,
   );
   const morphed: boolean = meshes.some(
     ({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.length),

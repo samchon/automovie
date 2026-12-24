@@ -83,9 +83,7 @@ interface IOutside {
 /** Whether the surface of a part follows more than the one link that carries it. */
 function bends({ attachedBone, geometry }: IAutoMovieModelPart): boolean {
   return attachedBone !== null ||
-    (geometry.type === "mesh" &&
-      (geometry.mesh.skin !== null ||
-      geometry.mesh.partSkin !== undefined));
+    (geometry.type === "mesh" && geometry.mesh.skin !== null);
 }
 
 /** Bound the distance of a part's surface from the nearest of some solids. */

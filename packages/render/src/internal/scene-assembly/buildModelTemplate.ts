@@ -3,7 +3,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieMaterial,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -24,6 +23,7 @@ import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IModelTemplate } from "./IModelTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
+import type { IPartSkinBinding } from "./IPartSkinBinding";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
 import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { buildGeometry } from "./buildGeometry";
@@ -38,8 +38,8 @@ import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
  * material of each part, with its skin, its contact binding and its regional
  * morph pieces. Nothing of it knows a place, a pose or a time.
  *
- * A mesh with skin data and no rigid attachment is a skin, and one with a part
- * skin is bound to its model's own joint parts. An `attachedBone` wins over
+ * A mesh with skin data and no rigid attachment is a skin, and one whose skin has
+ * binds is bound to its model's own joint parts. An `attachedBone` wins over
  * either, so such a part is a rigid prop. A skinned part without a worn
  * material draws its targets on the pieces of {@link splitMeshMorphRegions}, so
  * `three.js` packs one morph texture for each region. A part whose material
@@ -70,14 +70,14 @@ export function buildModelTemplate(
       declared,
       model.outputs ?? [],
     );
-    const skin: IAutoMovieMeshSkin | null =
+    const bound: IAutoMovieMeshSkin | null =
       part.attachedBone === null && part.geometry.type === "mesh"
         ? part.geometry.mesh.skin
         : null;
-    const partSkin: IAutoMovieMeshPartSkin | undefined =
-      part.attachedBone === null && part.geometry.type === "mesh"
-        ? part.geometry.mesh.partSkin
-        : undefined;
+    const skin: IAutoMovieMeshSkin | null = bound?.binds ? null : bound;
+    const partSkin: IPartSkinBinding["skin"] | undefined = bound?.binds
+      ? { ...bound, binds: bound.binds }
+      : undefined;
     const definition: IAutoMovieMaterial | undefined =
       part.material === null ? undefined : definitions.get(part.material);
     // A skin draws its morph targets on regional pieces, the first of which
@@ -119,11 +119,11 @@ export function buildModelTemplate(
       continue;
     }
     let geo: THREE.BufferGeometry = own(built.value);
-    if (skin !== null || partSkin !== undefined)
+    if (bound !== null)
       normalizeGeometrySkinWeights(
         geo,
         drawnGeometry.type === "mesh"
-          ? (drawnGeometry.mesh.skin ?? drawnGeometry.mesh.partSkin)?.weights
+          ? drawnGeometry.mesh.skin?.weights
           : null,
       );
     const regions: IMorphRegionTemplate[] = pieces
@@ -139,7 +139,7 @@ export function buildModelTemplate(
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
-      (skin ?? partSkin)?.method === "dual-quaternion";
+      bound?.method === "dual-quaternion";
     const skinRest: boolean =
       readSkinRest(geo) !== undefined ||
       regions.some(
@@ -221,7 +221,7 @@ export function buildModelTemplate(
             ])
           : undefined,
       geometry: geo,
-      joints: skin !== null || partSkin !== undefined ? { geometry: geo } : undefined,
+      joints: bound !== null ? { geometry: geo } : undefined,
       material: mat,
       skin,
       partSkin,

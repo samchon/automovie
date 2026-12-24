@@ -317,8 +317,8 @@ export namespace AutoMovieRenderSceneLayout {
    * Constructs the bone hierarchy, then attaches each part. A rigid part is
    * parented to its `attachedBone` and rides that bone. A mesh with skin data
    * and no rigid attachment becomes a `THREE.SkinnedMesh` bound to the
-   * skeleton. A mesh with a part skin and no rigid attachment becomes one bound
-   * to its model's own joint parts: each joint part carries a `THREE.Bone`
+   * skeleton. With `binds` on its skin, which is a part skin, it is bound to
+   * its model's own joint parts instead: each joint part carries a `THREE.Bone`
    * named by its part id, and the skin's stored `binds` give the inverse binds
    * in the build's frame, so the mesh draws `Σ w·P_j(t)·B_j⁻¹` of its rest
    * vertex however a writer moves those parts and whatever pose the model was

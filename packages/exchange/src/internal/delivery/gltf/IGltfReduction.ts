@@ -1,6 +1,5 @@
 import type {
   IAutoMovieExportObservation,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
@@ -9,7 +8,7 @@ import type { IGltfGeometry } from "./IGltfGeometry";
 /** Evidence for one palette on a placed mesh, isolated from unrelated skin losses. */
 export interface IGltfReduction {
   /** Original joint coefficients and palette. */
-  readonly source: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin;
+  readonly source: IAutoMovieMeshSkin;
   /** Joint node numbers, ordered like source.joints. */
   readonly joints: readonly number[];
   /** Packed destination inverse binds, including the mesh placement. */

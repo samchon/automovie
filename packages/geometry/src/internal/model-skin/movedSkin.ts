@@ -16,10 +16,10 @@ export function movedSkin(
   transform: IAutoMovieTransform,
 ): IModelForm {
   const { geometry } = form;
-  if (geometry.type !== "mesh" || !geometry.mesh.partSkin) return form;
-  const { partSkin } = geometry.mesh;
-  const mesh = transformMesh(geometry.mesh, transform);
-  mesh.partSkin =
-    { ...partSkin, binds: partSkin.binds.map((bind) => compose(transform, bind)) };
+  if (geometry.type !== "mesh" || !geometry.mesh.skin?.binds) return form;
+  const { skin } = geometry.mesh;
+  const mesh = transformMesh({ ...geometry.mesh, skin: null }, transform);
+  mesh.skin =
+    { ...skin, binds: geometry.mesh.skin.binds.map((bind) => compose(transform, bind)) };
   return meshForm({ type: "mesh", mesh }, false);
 }

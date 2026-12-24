@@ -18,7 +18,7 @@ function deliver(input: Omit<IAutoMovieFilmDeliveryMeshes, "type">): ReturnType<
 
 test("a sail with a skin, a morph target, a material and a mast needs no kind of its own", (): void => {
   const sail: IAutoMovieFilmDeliveryMeshes.IMesh = { id: "sail", parent: "boom", transform: at(2), material: red, mesh: { ...mesh,
-    partSkin: { joints: ["sail", "mast"], binds: [at(0), at(1)], boneIndices: [0, 1, 0, 1, 0, 1], weights: [1, 0, 0.5, 0.5, 0, 1] },
+    skin: { joints: ["sail", "mast"], binds: [at(0), at(1)], boneIndices: [0, 1, 0, 1, 0, 1], weights: [1, 0, 0.5, 0.5, 0, 1] },
     targets: [{ name: "gust", indices: [2], positions: [0, 0, 0.25], normals: null }] } };
   const { resources, features } = deliver({ id: "boat", frames: [{ id: "hull", transform: at(0) }, { id: "boom", parent: "hull", transform: at(1) }],
     meshes: [{ id: "mast", mesh, material: red }, sail] });
@@ -26,8 +26,8 @@ test("a sail with a skin, a morph target, a material and a mast needs no kind of
     .map((item) => item.value);
   assert.deepEqual(read("boat/meshes/boat/mesh/sail", "parent"), ["boom"]);
   assert.deepEqual(read("boat/meshes/boat/frame/boom", "translation"), [[1, 0, 0]]);
-  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "influences"), ["2"]);
-  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "attributes/WEIGHTS"), [[1, 0, 0.5, 0.5, 0, 1]]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/skin", "influences"), ["2"]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/skin", "attributes/WEIGHTS"), [[1, 0, 0.5, 0.5, 0, 1]]);
   assert.deepEqual(read("boat/meshes/boat/mesh/sail/target/gust", "attributes/POSITION"), [[0, 0, 0.25]]);
   // Both meshes name the one material.
   assert.equal(resources.filter((item) => item.type === "material").length, 1);
@@ -46,7 +46,7 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
   const one = (part: Partial<IAutoMovieFilmDeliveryMeshes.IMesh>) => meshDelivery({ id: "a", meshes: [{ id: "b", mesh, ...part }] });
   for (const [flat, reason] of [
     [one({ parent: "arm" }), /absent frame "arm"/u],
-    [one({ mesh: { ...mesh, partSkin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } }), /absent joint "c"/u],
+    [one({ mesh: { ...mesh, skin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } }), /absent joint "c"/u],
     [meshDelivery({ id: "a", meshes: [{ id: "b", mesh }, { id: "b", mesh }] }), /name of its own/u],
   ] as const) {
     assert.deepEqual(list(flat), shape);

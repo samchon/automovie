@@ -83,8 +83,8 @@ export function measureRenderModel(
     const worn: boolean =
       part.material !== null &&
       materialById.get(part.material)?.wear !== undefined;
-    const skin = mesh.skin ?? mesh.partSkin;
-    const skinBytes: number = skin === undefined
+    const { skin } = mesh;
+    const skinBytes: number = skin === null
       ? 0
       : AutoMovieGeometrySkinBytes;
     const bufferVertices: number =
@@ -117,7 +117,7 @@ export function measureRenderModel(
             : Float32Array.BYTES_PER_ELEMENT) +
           skinBytes +
           wearListBytes) +
-      (skin === undefined ? 0 : measureSkinRestBytes(skin, bufferVertices)) +
+      (skin === null ? 0 : measureSkinRestBytes(skin, bufferVertices)) +
       indexBytes;
   }
   return {

@@ -1,9 +1,15 @@
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieMeshSkinCorrectives } from "./IAutoMovieMeshSkinCorrectives";
 import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
 
 /**
- * Per-vertex skeletal binding: which bones influence each vertex and by how
- * much. Drives mesh deformation when the skeleton poses.
+ * What the vertices of a surface follow: which joints influence each vertex and by
+ * how much.
+ *
+ * A joint is a bone, a pivot or a helper of the model's skeleton, or, where the skin
+ * has `binds`, a rigid part of the model. Either way a vertex at rest `v` is drawn
+ * at `Σ w·(P_j·B_j⁻¹)·v`, with `P_j` the placement of the joint now and `B_j` its
+ * placement at rest, both in the frame of the model.
  *
  * Both arrays are grouped in `influences` slots per vertex, 4 by default and
  * otherwise as many as the skin needs, as glTF 2.0 allows any number of
@@ -27,11 +33,24 @@ export interface IAutoMovieMeshSkin {
   influences?: number;
 
   /**
-   * The joint palette addressed by this mesh's bone indices. Entries can
-   * name anatomical pivots, humanoid bones, skeleton helpers or roll
-   * helpers declared in `rollHelpers`.
+   * The joint palette addressed by this mesh's bone indices. Entries name
+   * joints or helpers of the skeleton or roll helpers declared in
+   * `rollHelpers`. With `binds` they name other rigid parts of the model,
+   * each once.
    */
   joints: string[];
+
+  /**
+   * The placement at rest of each joint in the frame of the model, aligned with
+   * `joints`. With it the joints are the model's own rigid parts, so a surface
+   * over the bars of a machine or an animal needs no skeleton; the part of the
+   * mesh then rides no bone. Posing moves the parts and keeps their binds. A
+   * static scale of a joint cancels.
+   *
+   * Omitted, the joints are those of the skeleton, whose rest gives their
+   * placement. `rollHelpers`, `strain` and `correctives` read a skeleton.
+   */
+  binds?: IAutoMovieTransform[];
 
   /**
    * Optional VRM 1.0 roll-constrained helper joints derived from humanoid bones

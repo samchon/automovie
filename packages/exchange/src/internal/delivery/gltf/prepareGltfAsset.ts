@@ -324,8 +324,8 @@ export function prepareGltfAsset(
     const partJoints: Set<string> = new Set();
     for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
-      if (part.geometry.type === "mesh" && part.geometry.mesh.partSkin)
-        for (const joint of part.geometry.mesh.partSkin.joints)
+      if (part.geometry.type === "mesh" && part.geometry.mesh.skin?.binds)
+        for (const joint of part.geometry.mesh.skin.joints)
           partJoints.add(joint);
     }
     // A hidden joint still contributes its transform, never its material or mesh.

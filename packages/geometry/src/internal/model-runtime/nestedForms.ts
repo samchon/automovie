@@ -22,7 +22,7 @@ export function nestedForms(
   return child.model.parts.map((part: IAutoMovieModelPart): IModelForm => {
     const { geometry } = part;
     if (
-      part.attachedBone || (geometry.type === "mesh" && (geometry.mesh.skin || geometry.mesh.partSkin))
+      part.attachedBone || (geometry.type === "mesh" && geometry.mesh.skin)
     )
       throw new RangeError(`Nested part ${part.id} requires its own skinning rig`);
     const frame = part.transform ?? identity();

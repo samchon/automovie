@@ -18,9 +18,6 @@ import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
  * @template Dimension The family's dimensions.
  * @template Choices The option names of each axis, by axis; an axis that exists
  *   only under an option is optional.
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieModelDraw<
   Dimension extends string = string,

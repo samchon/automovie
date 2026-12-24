@@ -602,7 +602,6 @@ export function prepareRenderContact(
         uvs: null,
         indices: sourceIndices,
         skin: source.skin,
-        ...(source.partSkin === undefined ? {} : { partSkin: source.partSkin }),
         ...(targets === undefined ? {} : { targets }),
         ...(contact === undefined
           ? {}

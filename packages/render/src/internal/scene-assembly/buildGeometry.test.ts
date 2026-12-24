@@ -80,7 +80,7 @@ describe("buildGeometry", (): void => {
     geometry.dispose();
   });
 
-  test("uploads a part skin's influences as the skin attributes", (): void => {
+  test("uploads the influences of a skin over parts as the skin attributes", (): void => {
     const rest = {
       translation: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -90,7 +90,7 @@ describe("buildGeometry", (): void => {
       type: "mesh",
       mesh: {
         ...triangle,
-        partSkin: {
+        skin: {
           joints: ["thigh", "shin"],
           binds: [rest, rest],
           boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0],

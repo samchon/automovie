@@ -86,7 +86,7 @@ export function captureSurface(
   /** False when the budget is spent. */
   function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {
     const { mesh } = sample;
-    if (mesh.skin || mesh.partSkin || mesh.targets?.length || mesh.contact)
+    if (mesh.skin || mesh.targets?.length || mesh.contact)
       deformed = true;
     if (!charge(countMeshStreamBytes(mesh))) return false;
     // A producer can reuse its arrays on the next read.

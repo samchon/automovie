@@ -16,7 +16,6 @@ export function posedMesh(
   if (
     part.attachedBone !== null ||
     source.skin ||
-    source.partSkin ||
     source.targets?.length ||
     source.contact
   )

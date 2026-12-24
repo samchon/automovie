@@ -147,7 +147,7 @@ describe("staged file set", (): void => {
     first.transform = at(1);
     const second: IAutoMovieModelPart = {
       ...first, id: "second", transform: at(2),
-      geometry: { type: "mesh", mesh: { ...first.geometry.mesh, partSkin: {
+      geometry: { type: "mesh", mesh: { ...first.geometry.mesh, skin: {
         joints: ["hinge"], binds: [at(3)], boneIndices: new Uint16Array(12),
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       } } },

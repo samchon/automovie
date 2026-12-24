@@ -60,7 +60,7 @@ export function createRigSubject(
     translation: { x: 2, y: 1, z: 0 },
   };
   if (kind === "part") {
-    mesh.partSkin =
+    mesh.skin =
       { joints: ["base", "slider"], binds: [rest, pivot], weights, boneIndices };
     for (const [id, transform] of [["base", rest], ["slider", pivot]] as const)
       model.parts.push({

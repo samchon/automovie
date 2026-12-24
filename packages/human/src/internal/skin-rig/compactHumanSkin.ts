@@ -48,17 +48,10 @@ function compactMesh(mesh: IAutoMovieMesh): void {
   if (mesh.reliefWeights !== undefined)
     mesh.reliefWeights = f32(mesh.reliefWeights);
   if (mesh.indices !== null) mesh.indices = compactIndices(mesh.indices);
-  const binding:
-    | {
-        boneIndices: number[] | Uint16Array;
-        weights: number[] | Float32Array;
-        influences?: number;
-      }
-    | null = mesh.skin ?? mesh.partSkin ?? null;
-  if (binding !== null) {
-    const stride: number = binding.influences ?? 4;
-    binding.boneIndices = u16(binding.boneIndices);
-    binding.weights = compactWeights(binding.weights, stride);
+  if (mesh.skin !== null) {
+    const stride: number = mesh.skin.influences ?? 4;
+    mesh.skin.boneIndices = u16(mesh.skin.boneIndices);
+    mesh.skin.weights = compactWeights(mesh.skin.weights, stride);
   }
   if (mesh.skin?.strain !== undefined)
     mesh.skin.strain.radii = f64(mesh.skin.strain.radii);

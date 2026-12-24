@@ -1,6 +1,5 @@
 import type {
   IAutoMovieExportError,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
@@ -29,15 +28,14 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 export function planGltfInfluences(
   buffer: IGltfBuffer,
   attributes: Record<string, number>,
-  skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
+  skin: IAutoMovieMeshSkin,
   vertices: number,
   limit: number,
   path: string,
   tell: (error: IAutoMovieExportError) => void,
 ): IGltfInfluencePlan | IAutoMovieExportError {
   const width: number = skin.boneIndices.length / vertices;
-  const declared: number | undefined =
-    "influences" in skin ? skin.influences : undefined;
+  const declared: number | undefined = skin.influences;
   const palette: number = skin.joints.length;
   if (!Number.isSafeInteger(vertices) || vertices <= 0 ||
     !Number.isInteger(width) || width < 1 || !Number.isInteger(limit) || limit < 1 ||

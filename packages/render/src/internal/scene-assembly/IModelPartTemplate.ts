@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMeshMorphTarget,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModelPart,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import * as THREE from "three";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
 import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
+import type { IPartSkinBinding } from "./IPartSkinBinding";
 
 /** One drawn part of a model, shared by every copy of the model. */
 export interface IModelPartTemplate {
@@ -17,8 +17,11 @@ export interface IModelPartTemplate {
   readonly part: IAutoMovieModelPart;
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.MeshStandardMaterial;
+  /** The skin over the skeleton, or null for any other part. */
   readonly skin: IAutoMovieMeshSkin | null;
-  readonly partSkin: IAutoMovieMeshPartSkin | undefined;
+
+  /** The skin over parts of the model, absent for any other part. */
+  readonly partSkin: IPartSkinBinding["skin"] | undefined;
   readonly dualQuaternion: boolean;
 
   /** Whether a drawn vertex has influences beyond the four attributes. */

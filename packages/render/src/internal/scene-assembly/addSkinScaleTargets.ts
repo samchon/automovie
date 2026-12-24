@@ -24,7 +24,7 @@ export function addSkinScaleTargets(
 ): IAutoMovieModelPart {
   if (part.attachedBone !== null || part.geometry.type !== "mesh") return part;
   const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
-  if (mesh.skin === null && mesh.partSkin === undefined) return part;
+  if (mesh.skin === null) return part;
   const axes: ReadonlySet<Axis> = new Set(
     outputs.flatMap(({ to }): readonly Axis[] =>
       to.type === "scale" && to.part === part.id ? [to.axis] : [],

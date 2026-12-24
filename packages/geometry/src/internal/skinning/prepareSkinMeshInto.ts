@@ -40,8 +40,8 @@ export function prepareSkinMeshInto(
   subset?: Int32Array,
   offsets?: Float64Array,
 ) => Float64Array {
-  if (mesh.skin === null)
-    throw new Error("skinAutoMovieMesh needs a mesh with a skin");
+  if (mesh.skin === null || mesh.skin.binds)
+    throw new Error("skinAutoMovieMesh needs a mesh with a skin over a skeleton");
   const place: ReturnType<typeof prepareSkinEvaluation> =
     prepareSkinEvaluation(mesh, rest, helpers);
   const size: number = mesh.positions.length;

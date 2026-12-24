@@ -27,7 +27,6 @@ export function storeHumanMesh(
   state(rest.normals, { stride: 3, directions: true });
   state(rest.uvs, { stride: 2 });
   state(rest.colors, { stride: 3, steps: 255 });
-  state(rest.partSkin?.weights, { steps: 65535 });
   for (const { positions, normals } of rest.targets ?? []) {
     state(positions, { stride: 3, steps: skinShapeSteps("positions") });
     state(normals, { stride: 3, steps: skinShapeSteps("normals") });

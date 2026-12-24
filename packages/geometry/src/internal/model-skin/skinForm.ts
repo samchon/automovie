@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
   IAutoMovieModelAnchor,
   IAutoMovieModelShapeSkin,
   IAutoMovieTransform,
@@ -35,9 +35,10 @@ export function skinForm(
   const held: { slots: readonly number[]; values: readonly number[] }[] = [];
   let width: number = 4;
   const palette: Map<string, number> = new Map();
-  const skin: IAutoMovieMeshPartSkin = {
+  const binds: IAutoMovieTransform[] = [];
+  const skin: IAutoMovieMeshSkin = {
     joints: [],
-    binds: [],
+    binds,
     boneIndices,
     weights,
   };
@@ -70,7 +71,7 @@ export function skinForm(
     }
   if (width > 4) skin.influences = width;
   const mesh: IAutoMovieMesh = meshOf(positions, indices);
-  mesh.partSkin = skin;
+  mesh.skin = skin;
   return meshForm({ type: "mesh", mesh }, false);
 
   function reserve(vertices: number, corners: number): void {
@@ -87,14 +88,12 @@ export function skinForm(
     const { element, forms, frame } = part(id);
     const form = forms[0];
     if (element.id !== id || forms.length !== 1 || !form || element.shape.type === "skin" ||
-      (form.geometry.type === "mesh" &&
-        (form.geometry.mesh.skin ||
-        form.geometry.mesh.partSkin)))
+      (form.geometry.type === "mesh" && form.geometry.mesh.skin))
       throw new RangeError(`Skin joint ${id} must name a single rigid part`);
     const next: number = skin.joints.length;
     palette.set(id, next);
     skin.joints.push(id);
-    skin.binds.push(compose(frame, form.frame));
+    binds.push(compose(frame, form.frame));
     return next;
   }
 

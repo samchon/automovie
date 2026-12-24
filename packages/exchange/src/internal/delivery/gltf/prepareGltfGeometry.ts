@@ -60,7 +60,7 @@ export function prepareGltfGeometry(
     note("Relief requires a finite nonnegative slope factor per vertex.");
   if (
     mesh.contact &&
-    (!mesh.skin ||
+    (!mesh.skin || mesh.skin.binds ||
     mesh.contact.vertexRegions.length !== count)
   )
     note("Contact requires a skeletal skin and matching per-vertex region slots.");
@@ -154,7 +154,7 @@ export function prepareGltfGeometry(
   );
   if (typeof normal !== "number") return normal;
   attributes.NORMAL = normal;
-  const skin: IGltfGeometry["skin"] = mesh.skin ?? mesh.partSkin;
+  const skin: IGltfGeometry["skin"] = mesh.skin ?? undefined;
   const palette: ReturnType<typeof planGltfInfluences> | undefined = skin
     ? planGltfInfluences(buffer, attributes, skin, count, slots, address, tell)
     : undefined;

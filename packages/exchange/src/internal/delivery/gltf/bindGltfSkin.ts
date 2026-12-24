@@ -6,7 +6,6 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOutcome,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -34,7 +33,7 @@ export function bindGltfSkin(
   asset: IGltfAsset,
   rig: IGltfRig,
   root: number,
-  skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
+  skin: IAutoMovieMeshSkin,
   matrix: number[] | undefined,
   source: readonly string[],
   file: string,
@@ -52,13 +51,13 @@ export function bindGltfSkin(
     return exportError("capacity", JSON.stringify(source), count, "Space for all inverse binds",
       "The skin exceeds the output budget.", "Provide sufficient capacity or narrow the selection.");
   const helpers: Map<string, IGltfJoint> = new Map();
-  if ("rollHelpers" in skin)
-    for (const helper of skin.rollHelpers ?? []) {
-      if (helpers.has(helper.name)) continue;
-      const joint: IGltfJoint | undefined = rig.roll(helper, source);
-      if (!joint) return missing(helper.parent);
-      helpers.set(helper.name, joint);
-    }
+  // Rigid parts have no roll helper.
+  for (const helper of (skin.binds ? undefined : skin.rollHelpers) ?? []) {
+    if (helpers.has(helper.name)) continue;
+    const joint: IGltfJoint | undefined = rig.roll(helper, source);
+    if (!joint) return missing(helper.parent);
+    helpers.set(helper.name, joint);
+  }
   const values: Float32Array = new Float32Array(16 * count);
   const joints: number[] = new Array<number>(count);
   const taken: Set<number> = new Set();
@@ -67,7 +66,7 @@ export function bindGltfSkin(
   for (let i: number = 0; i < count; ++i) {
     const name: string = skin.joints[i]!;
     let inverse: number[];
-    if ("binds" in skin) {
+    if (skin.binds) {
       const node: number | undefined = rig.parts.get(name);
       const bind: IAutoMovieTransform | undefined = skin.binds[i];
       if (node === undefined || !bind) return missing(name);

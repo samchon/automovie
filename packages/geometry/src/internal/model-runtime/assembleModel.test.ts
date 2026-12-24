@@ -1363,8 +1363,8 @@ test("a coat declared before its carrier shares the bind and has no independent 
   const { model, solids } = compile(input);
   const [coat, carrier] = model.parts;
   assert.ok(coat?.geometry.type === "mesh" && carrier);
-  assert.deepEqual(coat.geometry.mesh.partSkin?.joints, ["bar"]);
-  assert.deepEqual(coat.geometry.mesh.partSkin?.binds, [carrier.transform]);
+  assert.deepEqual(coat.geometry.mesh.skin?.joints, ["bar"]);
+  assert.deepEqual(coat.geometry.mesh.skin?.binds, [carrier.transform]);
   assert.deepEqual(coat.transform, identity());
   assert.deepEqual(Object.keys(solids), ["bar"]);
   assert.deepEqual(Object.keys(model.masses), ["bar"]);
@@ -1375,7 +1375,7 @@ test("a coat declared before its carrier shares the bind and has no independent 
   for (const [moved, far] of [[{ stands: true }, 0], [{ origin: { part: "bar" } }, 1]] as const) {
     const [skin, bar] = compile({ ...input, ...moved }).model.parts;
     assert.ok(skin?.geometry.type === "mesh" && bar?.transform);
-    assert.deepEqual(skin.geometry.mesh.partSkin?.binds, [bar.transform]);
+    assert.deepEqual(skin.geometry.mesh.skin?.binds, [bar.transform]);
     const { x, y, z } = bar.transform.translation;
     assert.ok(Math.hypot(x - before.x, y - before.y, z - before.z) >= far);
     const way: readonly number[] = [x - before.x, y - before.y, z - before.z];

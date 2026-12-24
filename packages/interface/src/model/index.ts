@@ -43,7 +43,6 @@ export type * from "./IAutoMovieMeshContact";
 export type * from "./IAutoMovieMeshDeformationField";
 export type * from "./IAutoMovieMeshGeometry";
 export type * from "./IAutoMovieMeshMorphTarget";
-export type * from "./IAutoMovieMeshPartSkin";
 export type * from "./IAutoMovieMeshPhysicalSource";
 export type * from "./IAutoMovieMeshPhysicalVertices";
 export type * from "./IAutoMovieMeshSkin";

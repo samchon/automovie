@@ -106,8 +106,7 @@ describe("validateModel", (): void => {
           normals: null,
           uvs: null,
           indices: [0, 1, 2],
-          skin: null,
-          partSkin: { joints, binds, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
+          skin: { joints, binds, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
         },
       },
     });
@@ -127,13 +126,13 @@ describe("validateModel", (): void => {
       refused.errors.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
       [
         "$input.parts[2].attachedBone",
-        "$input.parts[2].geometry.mesh.partSkin.binds",
-        "$input.parts[2].geometry.mesh.partSkin.binds[3].scale.y",
+        "$input.parts[2].geometry.mesh.skin.binds",
+        "$input.parts[2].geometry.mesh.skin.binds[3].scale.y",
         "$input.parts[2].attachedBone",
-        "$input.parts[2].geometry.mesh.partSkin.joints[1]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[2]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[3]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[4]",
+        "$input.parts[2].geometry.mesh.skin.joints[1]",
+        "$input.parts[2].geometry.mesh.skin.joints[2]",
+        "$input.parts[2].geometry.mesh.skin.joints[3]",
+        "$input.parts[2].geometry.mesh.skin.joints[4]",
       ],
     );
   });

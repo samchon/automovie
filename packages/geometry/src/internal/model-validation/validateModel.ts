@@ -145,10 +145,11 @@ export function validateModel(
           helperNames,
           channels,
         );
-        if (part.geometry.mesh.partSkin !== undefined)
+        if (part.geometry.mesh.skin?.binds)
           validatePartSkin(
             part,
-            part.geometry.mesh.partSkin,
+            part.geometry.mesh.skin,
+            part.geometry.mesh.skin.binds,
             model.parts,
             pp,
             collector,
@@ -182,8 +183,7 @@ export function validateModel(
       part.transform !== null &&
       part.attachedBone === null &&
       part.geometry.type === "mesh" &&
-      (part.geometry.mesh.skin?.method === "dual-quaternion" ||
-        part.geometry.mesh.partSkin?.method === "dual-quaternion")
+      part.geometry.mesh.skin?.method === "dual-quaternion"
     ) {
       // The shader conjugates each joint transform by the part transform, which
       // stays rigid only under a uniform scale.

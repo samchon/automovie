@@ -1,6 +1,5 @@
 import type { IAutoMovieMeshContact } from "./IAutoMovieMeshContact";
 import type { IAutoMovieMeshMorphTarget } from "./IAutoMovieMeshMorphTarget";
-import type { IAutoMovieMeshPartSkin } from "./IAutoMovieMeshPartSkin";
 import type { IAutoMovieMeshPhysicalVertices } from "./IAutoMovieMeshPhysicalVertices";
 import type { IAutoMovieMeshSkin } from "./IAutoMovieMeshSkin";
 
@@ -15,8 +14,8 @@ import type { IAutoMovieMeshSkin } from "./IAutoMovieMeshSkin";
  *
  * Attributes follow glTF's parallel flat arrays indexed by vertex: `positions`
  * is `[x0,y0,z0, x1,y1,z1, ...]`, so its length is `3 * vertexCount`. `normals`
- * and `uvs` align to the same vertex order. `skin` binds vertices to bones,
- * `partSkin` to the model's own rigid parts; `targets` displace them before
+ * and `uvs` align to the same vertex order. `skin` binds vertices to
+ * bones or to the model's own rigid parts; `targets` displace them before
  * skinning.
  *
  * Each flat array is a plain one or a typed one. A plain array keeps 64-bit
@@ -87,15 +86,8 @@ export interface IAutoMovieMesh {
    */
   indices: number[] | Uint16Array | Uint32Array | null;
 
-  /** Skeletal binding for deformation, or `null` for rigid/static geometry. */
+  /** What the vertices follow, or `null` for rigid/static geometry. */
   skin: IAutoMovieMeshSkin | null;
-
-  /**
-   * Optional binding to the owning model's own rigid parts, for a model that
-   * deforms a mesh by its parts rather than by a humanoid skeleton. A mesh
-   * binds through `skin` or `partSkin`, never both. Omission means none.
-   */
-  partSkin?: IAutoMovieMeshPartSkin;
 
   /**
    * Optional morph targets, displacements added before skinning by weight.

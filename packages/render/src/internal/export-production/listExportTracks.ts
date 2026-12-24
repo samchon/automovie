@@ -40,7 +40,7 @@ export function listExportTracks(
     rolls.set(helper.name, bone);
   for (const part of model.parts) {
     if (part.attachedBone === null && (part.geometry.type !== "mesh" ||
-      (!part.geometry.mesh.skin && !part.geometry.mesh.partSkin))) {
+      !part.geometry.mesh.skin)) {
       const object: THREE.Object3D | undefined = target.parts.get(part.id);
       if (object === undefined || !holds(object))
         errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
@@ -48,7 +48,8 @@ export function listExportTracks(
     }
     if (part.geometry.type !== "mesh") continue;
     const { skin, targets } = part.geometry.mesh;
-    if (skin) {
+    // A skin over parts follows the tracks that those parts have.
+    if (skin && !skin.binds) {
       for (const joint of skin.joints) weighted.add(joint);
       // Render shares a roll bone across skins. Each exported skin owns
       // its own node and addresses that node through the part.

@@ -300,7 +300,7 @@ describe("world geometry after independent glTF import", (): void => {
         { ...link, id: "coat", transform: at(3), geometry: { type: "mesh", mesh: coat } },
       ];
       // Reverse the palette relative to part order. Only the tail moved from bind.
-      coat.partSkin = {
+      coat.skin = {
         joints: ["tail", "rump"], binds: [at(3), at(1)],
         boneIndices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
         weights: [1, 0, 0, 0, 0.75, 0.25, 0, 0, 1, 0, 0, 0],

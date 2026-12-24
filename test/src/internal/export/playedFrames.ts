@@ -14,6 +14,6 @@ export function playedFrames({ skeleton, parts }: IAutoMovieModel): string[] {
     return skeleton.bones.map(({ bone }: IAutoMovieBone): string => bone);
   return parts
     .filter(({ geometry }: IAutoMovieModelPart): boolean =>
-      geometry.type !== "mesh" || !(geometry.mesh.skin ?? geometry.mesh.partSkin))
+      geometry.type !== "mesh" || !geometry.mesh.skin)
     .map(({ id }: IAutoMovieModelPart): string => id);
 }

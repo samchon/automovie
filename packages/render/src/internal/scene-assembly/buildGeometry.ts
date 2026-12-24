@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
-  IAutoMovieMeshSkin,
   IAutoMovieResult,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -27,7 +26,7 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
  * parametric primitive or bicubic atlas through its engine owner, or uploading
  * raw mesh arrays. Finite partial atlas output remains drawable with its
- * processing diagnostics. A skin's or part skin's influences become the
+ * processing diagnostics. The influences of a skin become the
  * `skinIndex` and `skinWeight` attributes, with those beyond four in a vertex
  * in a texture. Morph targets pack into a per-geometry CSR sparse GPU
  * layout stored in `userData.automovieMorphLayout` (`RGBA32F` nonzero position
@@ -134,17 +133,11 @@ export function buildGeometry(
             ? new THREE.BufferAttribute(indices, 1)
             : indices,
         );
-      // A mesh binds through one skin or the other, never both.
-      const influences:
-        | (Pick<IAutoMovieMeshSkin, "boneIndices" | "weights"> & {
-            influences?: IAutoMovieMeshSkin["influences"];
-          })
-        | null = mesh.skin ?? mesh.partSkin ?? null;
-      if (influences !== null)
+      if (mesh.skin !== null)
         writeSkinAttributes({
           geometry: geo,
-          binding: influences,
-          width: influences.influences ?? 4,
+          binding: mesh.skin,
+          width: mesh.skin.influences ?? 4,
           own,
         });
       if (mesh.targets !== undefined && mesh.targets.length !== 0) {

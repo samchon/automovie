@@ -70,7 +70,7 @@ export function playStaged(
           const node: THREE.Object3D | undefined = parts.get(part.id);
           // What a skin moves has no place of its own.
           if (
-            node === undefined || (part.geometry.type === "mesh" && part.geometry.mesh.partSkin)
+            node === undefined || (part.geometry.type === "mesh" && part.geometry.mesh.skin)
           )
             return part;
           const [position, rotation]: readonly [THREE.Vector3, THREE.Quaternion] = [new THREE.Vector3(), new THREE.Quaternion()];

@@ -42,7 +42,8 @@ export function modelMeshes(
       if (drawn.value === null) continue;
       mesh = drawn.value.mesh;
     }
-    rigged ||= part.attachedBone !== null || !!mesh.skin;
+    rigged ||= part.attachedBone !== null ||
+      (mesh.skin !== null && !mesh.skin.binds);
     meshes.push({
       id: part.id,
       mesh,

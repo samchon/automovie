@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -12,14 +12,14 @@ import { createSkinnedTubeMesh } from "./createSkinnedTubeMesh";
  * Create a skeleton-less model whose `tube` part is part-skinned to two parts.
  *
  * The tube is {@link createSkinnedTubeMesh} with its influences moved from the
- * skin to a part skin over the rigid box parts `["lower", "upper"]`, bound at
+ * skeleton to the rigid box parts `["lower", "upper"]`, bound at
  * the origin and at y = 1 with identity rotation, where the skinned tube's
  * `hips` and `spine` rest. Each joint part stands at its bind, so the tube
  * draws at rest until a caller moves one. The tube precedes its joints in part
- * order. `method` is written onto the part skin, and left out when undefined.
+ * order. `method` is written onto the skin, and left out when undefined.
  */
 export function createPartSkinnedTubeModel(
-  method?: IAutoMovieMeshPartSkin["method"],
+  method?: IAutoMovieMeshSkin["method"],
 ): IAutoMovieModel {
   const tube: IAutoMovieMesh = createSkinnedTubeMesh();
   const joints: string[] = ["lower", "upper"];
@@ -37,8 +37,7 @@ export function createPartSkinnedTubeModel(
           type: "mesh",
           mesh: {
             ...tube,
-            skin: null,
-            partSkin: {
+            skin: {
               joints,
               binds: joints.map(
                 (_: string, j: number): IAutoMovieTransform => rest(j),

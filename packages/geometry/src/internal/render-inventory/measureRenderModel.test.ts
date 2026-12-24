@@ -41,7 +41,7 @@ function makeModel(
       },
     ],
     skeleton:
-      mesh.skin === null
+      !mesh.skin || mesh.skin.binds
         ? null
         : {
             id: "rig",
@@ -51,7 +51,7 @@ function makeModel(
 }
 
 describe("measureRenderModel", (): void => {
-  test("accounts influences beyond four in a texture, partSkin at 24 B/vertex, and exact Uint16 vs Uint32 index width", (): void => {
+  test("accounts influences beyond four in a texture, a skin over parts at 24 B/vertex, and exact Uint16 vs Uint32 index width", (): void => {
     const mesh8: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -81,8 +81,7 @@ describe("measureRenderModel", (): void => {
       normals: null,
       uvs: null,
       indices: new Uint32Array([0, 1, 2]),
-      skin: null,
-      partSkin: {
+      skin: {
         joints: ["part"],
         binds: [IDENTITY],
         boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -90,7 +89,7 @@ describe("measureRenderModel", (): void => {
       },
     };
     const costPartSkin = measureRenderModel(makeModel("part-skin", meshPartSkin), "hero");
-    // 3 verts * (12 pos + 24 partSkin) + 3 * 4 B Uint32 indices = 108 + 12 = 120 B.
+    // 3 verts * (12 pos + 24 skin) + 3 * 4 B Uint32 indices = 108 + 12 = 120 B.
     assert.equal(
       costPartSkin.geometryBytes,
       3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes) +
@@ -102,7 +101,7 @@ describe("measureRenderModel", (): void => {
     const wide: IAutoMovieMesh = {
       ...meshPartSkin,
       indices: null,
-      partSkin: {
+      skin: {
         joints: ["a", "b", "c", "d", "e"], binds: Array.from({ length: 5 }, () => IDENTITY), influences: 5,
         boneIndices: [0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         weights: [0.2, 0.2, 0.2, 0.2, 0.2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0],

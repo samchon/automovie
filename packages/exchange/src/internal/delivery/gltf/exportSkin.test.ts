@@ -546,7 +546,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const mesh: IAutoMovieMesh = triangle(model);
     model.parts.push({ ...model.parts[0]!, id: "link", transform: transform(7, 2),
       geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } } });
-    mesh.partSkin = {
+    mesh.skin = {
       joints: ["link"], binds: [transform(1, 2)], boneIndices: Array(12).fill(0),
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
     };
