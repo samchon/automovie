@@ -54,7 +54,8 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    *   `+Z`.
    * - `leaf0` and on: the blade's leaves, counted from the case, which follow
    *   `bladeExtension`; the last one is carried by it.
-   * - `bladeLock`: the button on the case top, pressed along `-Y`.
+   * - `bladeLock`: the button on the case top, pressed along `-Y`. While it is
+   *   down the blade stays at its length.
    * - `bladeLockPad`: the button's top, which the thumb presses, moving with it.
    * - `hookTip`: the measuring tape hook's inner face at its tip, facing `-Z`.
    * - `grip`: the chisel's turned handle, a power grip across its diameter.

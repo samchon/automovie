@@ -136,6 +136,16 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     );
   });
 
+  test("locks the open blade until the lock is released", (): void => {
+    const lock = AutoMovieArchetypeFoldingKnife.create({ location }).rig?.couplings?.[0];
+    assert.ok(lock?.type === "sum");
+    assert.deepEqual(lock.range, { least: 180, most: 180 });
+    assert.deepEqual(lock.while, [
+      { coordinate: { of: "blade" }, range: { least: 180, most: 180 } },
+      { coordinate: { of: "lockRelease" }, range: { least: 0, most: 0 } },
+    ]);
+  });
+
   test("grips the handle's whole length from its underside at its middle", (): void => {
     const { reader, affordance, handle } = knife();
     const grip = affordance("grip");

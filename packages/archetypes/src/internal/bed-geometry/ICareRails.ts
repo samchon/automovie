@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
+  IAutoMovieRigChannel,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
@@ -23,6 +25,12 @@ export interface ICareRails {
 
   /** The hold on top of each panel. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>>[];
+
+  /** The release of each panel. */
+  channels: IAutoMovieRigChannel[];
+
+  /** The catch that holds each raised panel until its release. */
+  couplings: Node<IAutoMovieRigCoupling>[];
 }
 type Dimension = AutoMovieArchetypeBed.Dimension;
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
@@ -28,7 +29,8 @@ const COLUMNS = [
 /**
  * Four swivel casters under a chassis whose two columns raise the litter. A
  * column's outer stage is fixed, its middle one goes half the way and its inner
- * one the whole way with the litter.
+ * one the whole way with the litter. The brake holds each caster at the turn and the
+ * roll that it has.
  */
 export function declareCareUndercarriage(
   props: IDeclareCareUndercarriageProps,
@@ -246,6 +248,18 @@ export function declareCareUndercarriage(
         ],
       ),
     ],
+    channels: [
+      { id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+    ],
+    couplings: BED_CORNERS.flatMap(([k]): Node<IAutoMovieRigCoupling>[] =>
+      (["Swivel", "Roll"] as const).map((way) => ({
+        type: "latch",
+        id: `caster${k}${way}Brake`,
+        locked: { of: `caster${k}${way}` },
+        by: { of: "brake" },
+        free: { least: 0, most: 0 },
+      })),
+    ),
   };
 }
 

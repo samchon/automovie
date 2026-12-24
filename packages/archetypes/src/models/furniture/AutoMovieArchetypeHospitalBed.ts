@@ -62,7 +62,10 @@ export namespace AutoMovieArchetypeHospitalBed {
    *   the litter, `AutoMovieArchetypeBed.CareJoint`.
    * - `backrestTurn`: turns the head section up about the mattress's upper crease.
    * - `leftRailDrop`, `rightRailDrop`: let a rail down by its rise, until its top
-   *   is level with the mattress.
+   *   is level with the mattress. A raised rail is held until the channel
+   *   `leftRailRelease` or `rightRailRelease` is above 0.
+   *
+   * The channel `brake` above 0 holds every caster at the turn and the roll it has.
    *
    * It has no lift grips: it stands on casters and is rolled, by a hand on
    * `leftRail` or `rightRail`.

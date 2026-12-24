@@ -9,6 +9,8 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import type { ICareRails } from "./ICareRails";
 
 type Dimension = AutoMovieArchetypeBed.Dimension;
@@ -23,7 +25,7 @@ const RAILS = [
 
 /**
  * Two raised siderails along the litter. Each drops by its rise, until its top
- * is level with the mattress.
+ * is level with the mattress, once its release lets go.
  *
  * @param props `rise` is the height over the mattress and `thickness` the panel's,
  *   metres, both in `color`.
@@ -93,6 +95,10 @@ export function declareCareRails(props: {
         aperture: thickness,
         length,
       }),
+    ),
+    channels: RAILS.map(([side]) => releaseChannel(`${side}RailRelease`)),
+    couplings: RAILS.map(([side]) =>
+      shutUntilAny<Dimension>(`${side}RailDrop`, [{ by: `${side}RailRelease` }]),
     ),
   };
 }

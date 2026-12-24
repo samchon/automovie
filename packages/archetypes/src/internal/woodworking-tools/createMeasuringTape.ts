@@ -21,7 +21,8 @@ import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
  *
  * The blade is drawn as `leaves` lying one on another inside the case, each
  * sliding out by its own share of the draw, so it runs on from the mouth to the
- * hook at every length. The lock button sinks in its slot on top.
+ * hook at every length. The lock button sinks in its slot on top, and the pressed
+ * button holds the blade where it is.
  */
 export function createMeasuringTape(
   params: AutoMovieArchetypeWoodworkingTool.IMeasuringTapeParams,
@@ -367,6 +368,17 @@ export function createMeasuringTape(
         },
       },
     ]),
+    rig: {
+      couplings: [
+        {
+          type: "latch",
+          id: "bladeCatch",
+          locked: { of: "bladeExtension" },
+          by: { of: "bladeLock" },
+          free: { least: 0, most: 0 },
+        },
+      ],
+    },
     physics: { mass, material: "plastic" },
   };
 }

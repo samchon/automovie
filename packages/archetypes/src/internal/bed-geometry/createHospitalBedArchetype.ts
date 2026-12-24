@@ -163,6 +163,10 @@ export function createHospitalBedArchetype(
       })),
       ...rails.sites,
     ]),
+    rig: {
+      channels: [...under.channels, ...rails.channels],
+      couplings: [...under.couplings, ...rails.couplings],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

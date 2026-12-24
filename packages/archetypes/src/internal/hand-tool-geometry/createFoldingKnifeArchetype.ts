@@ -14,11 +14,15 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
+import { releaseChannel } from "../rig-ties/releaseChannel";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 import { FOLDING_KNIFE_UNITS } from "./FOLDING_KNIFE_UNITS";
 
 type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The turn at which the blade is open and its lock takes, in degrees. */
+const OPEN: number = 180;
 
 const STEEL: string = "#c9ccd0";
 const SCALE: string = "#3b3430";
@@ -50,7 +54,8 @@ const BLADE = [
 /**
  * A folding knife, its handle along `+Z` from the butt and its blade folded back
  * into the slot between the scales, which opens up `+Y`. The blade opens half a
- * turn about the pivot.
+ * turn about the pivot, where a lock holds it until the channel `lockRelease` is
+ * raised.
  *
  * Beside the stud and over the pivot the scales stand lower than the folded
  * spine by a stud's thickness, so the stud meets nothing on its way round.
@@ -211,7 +216,7 @@ export function createFoldingKnifeArchetype(
           offset: { z: pivot },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: 180,
+        travel: OPEN,
         carries: ["blade", "stud"],
       },
       {
@@ -246,6 +251,21 @@ export function createFoldingKnifeArchetype(
         at: { part: "blade", align: { y: "max" }, ...upright },
       },
     ]),
+    rig: {
+      channels: [releaseChannel("lockRelease")],
+      couplings: [
+        {
+          type: "sum",
+          id: "bladeLock",
+          terms: [{ coordinate: { of: "blade" }, factor: 1 }],
+          range: { least: OPEN, most: OPEN },
+          while: [
+            { coordinate: { of: "blade" }, range: { least: OPEN, most: OPEN } },
+            { coordinate: { of: "lockRelease" }, range: { least: 0, most: 0 } },
+          ],
+        },
+      ],
+    },
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }

@@ -15,8 +15,8 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * far end, the slot between its two scales open up (`+Y`) and its back below.
    * The blade turns about the pivot's `+X` on the `blade` hinge, from folded into
    * the slot at 0, its edge inside and its spine up, over the top to open and
-   * locked at 180 degrees, pointing along `+Z` with its edge up: a lock holds the blade
-   * at the hinge's end, which the drive's last travel keeps. `grip` is the
+   * locked at 180 degrees, pointing along `+Z` with its edge up. The lock holds it
+   * there until the channel `lockRelease` is raised above 0. `grip` is the
    * handle, its back in the palm from below; `stud` is the thumb stud through
    * the blade's spine that opens it; `tip` the blade's tip.
    *

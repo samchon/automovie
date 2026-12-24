@@ -51,7 +51,10 @@ export namespace AutoMovieArchetypeGurney {
    * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
    *   the litter, `AutoMovieArchetypeBed.CareJoint`.
    * - `leftRail`, `rightRail` and their `Drop`: present where the build has a
-   *   `siderail`, as on a hospital bed.
+   *   `siderail`, as on a hospital bed, with the channels `leftRailRelease` and
+   *   `rightRailRelease`.
+   *
+   * The channel `brake` above 0 holds every caster at the turn and the roll it has.
    *
    * It has no lift grips: it stands on casters and is rolled. Its model has no
    * push handle, so a hand moves it at a rail or at the edge at `leftSide` or

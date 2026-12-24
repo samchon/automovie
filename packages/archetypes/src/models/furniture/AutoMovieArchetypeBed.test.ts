@@ -18,6 +18,19 @@ import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
 
+test("holds the raised rails and, once braked, the casters of a hospital bed", (): void => {
+  const { rig } = OWN.hospital(1);
+  assert.deepEqual(
+    rig?.channels?.map(({ id }) => id),
+    ["brake", "leftRailRelease", "rightRailRelease"],
+  );
+  const held = rig?.couplings?.map(({ id }) => id) ?? [];
+  assert.deepEqual(held.slice(-2), ["leftRailDropCatch", "rightRailDropCatch"]);
+  assert.equal(held.length, 2 * 4 + 2);
+  assert.ok(compiler.model.compile(OWN.hospital(1)).success);
+  assert.ok(compiler.model.compile(OWN.gurney(1)).success);
+});
+
 const FILE = "src/models/furniture/AutoMovieArchetypeBed.test.ts";
 const { bed } = FURNITURE_INPUTS;
 
