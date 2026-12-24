@@ -276,9 +276,8 @@ Copyright 2026 Google LLC
 SOMA-X (https://github.com/NVlabs/SOMA-X, revision 01ab5b5)
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-  Files: internal/helper-joints/prepareHelperLocals,
-  prepareHelperSegmentTwists and readSegmentTwists
-  From: soma/procedural_transforms.py
+  File: internal/rig-pose/prepareRigTwist
+  From: soma/procedural_transforms.py and soma/geometry/transforms.py
   Changes: rewritten in TypeScript for declared joints and shares, without the
   models and their data.
 
