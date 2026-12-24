@@ -20,6 +20,9 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
  * compositions written in another key order, or holding -0 for 0 or another
  * NaN, get another digest: a recomputed take, never a wrong one.
  *
+ * @todo Waits for the compiler to publish its digest of a value for the browser
+ *   too. Then the key of a take is that digest and this walk goes.
+ *
  * @param composition The composition a take performs.
  * @returns The digest.
  * @throws {Error} When the composition holds a value the walk cannot encode.

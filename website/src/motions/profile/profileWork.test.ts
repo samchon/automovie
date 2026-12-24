@@ -201,6 +201,18 @@ test("preparation host action and phase instrumentation attributes compiler work
   assert.equal(row(result, "motion.settle").phase, "settlement");
 });
 
+test("a phase that no list knows is timed under its own name", (): void => {
+  let clock: number = 0;
+  const { compilerObserve, completed } = profilePlacements((): void => {}, (): number => clock);
+  for (let pass: number = 0; pass < 2; ++pass) {
+    let close: (() => void) | undefined;
+    compilerObserve({ type: "service", name: "motion.invented", entry: "", revision: 0 }, (done): void => { close = done; });
+    clock += 3;
+    close!();
+  }
+  assert.deepEqual(completed.phases, { invented: { count: 2, elapsedMs: 6, exclusiveMs: 6 } });
+});
+
 test("an interrupted case retains the first published error, unrounded bounds and unobserved boundaries, and the next case starts empty", (): void => {
   const sent: IProfileWorkCheckpoint[] = [];
   const work: Work = createProfileWork((event) => sent.push(structuredClone(event)));

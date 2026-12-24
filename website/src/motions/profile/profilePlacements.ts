@@ -83,6 +83,8 @@ export function profilePlacements(
       if (active !== undefined) report(active, now());
     }
   }
+  // @todo The compiler sends the phase, the subject and the action as fields of
+  // its event. Then this observer reads them and cuts no name.
   const compilerObserve: IAutoMovieCompilerExecution.Observe = (event, onComplete): void => {
     if (event.type !== "service") return;
     if (event.name.startsWith("motion.action.")) {

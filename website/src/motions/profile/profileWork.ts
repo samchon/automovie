@@ -13,19 +13,6 @@ import type {
 type Observe = NonNullable<IAutoMoviePreparationHost["__automovieMotionProgress"]>;
 type Phase = NonNullable<IAutoMoviePreparationHost["__automovieMotionPhase"]>;
 
-const PHASES: ReadonlySet<string> = new Set<IAutoMoviePreparationHost.Phase>([
-  "state",
-  "proximity",
-  "alignment",
-  "alignmentTrial",
-  "settlement",
-  "replanning",
-  "subjectBinding",
-  "humanTracks",
-  "catchBinding",
-  "performanceBinding",
-]);
-
 interface ICase {
   readonly path: string;
   children: number;
@@ -189,11 +176,10 @@ export function createProfileWork(
         });
         pushedAction = true;
       } else if (event.name.startsWith("motion.")) {
-        const suffix: string = event.name.slice("motion.".length);
-        if (PHASES.has(suffix)) {
-          pushedPhase = suffix as IAutoMoviePreparationHost.Phase;
-          phases.push(pushedPhase);
-        }
+        // @todo The compiler sends the phase, the subject and the action as fields
+        // of its event. Then no name is cut here or in `profilePlacements`.
+        pushedPhase = event.name.slice("motion.".length);
+        phases.push(pushedPhase);
       }
     }
     const activeAction: IProfileOccurrence | undefined = actions.at(-1);

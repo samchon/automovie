@@ -266,6 +266,9 @@ function read(name: string): Buffer {
  * Deterministic canonical encoding matching AutoMovieCompiler's content encoder:
  * length-framed strings/arrays/objects, UTF-16 code-unit sorted object keys,
  * and IEEE-754 little-endian doubles (preserving -0 vs +0).
+ *
+ * @todo Waits for the compiler to publish its digest of a value. Then this copy
+ *   goes.
  */
 function encodeCanonical(value: unknown): Uint8Array {
   let bytes: Uint8Array = new Uint8Array(256);
