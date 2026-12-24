@@ -30,12 +30,10 @@ export function createBalanceBeamArchetype(
       mass: authoredLimit("kg", "Weighed installed apparatus."),
     },
     bands,
-    // @todo The stands must stay under a beam narrower than their posts, and a brace must
-    // end on its post. It waits for geometry's relation of one end of a part to another
-    // part.
+    // The norm keeps the legs under the beam's length. Across it a post may be wider than
+    // the beam's underside: the norm allows supports of 13 cm under a face of 10.
     constraints: [
       { terms: { stands: 1, baseDepth: 1, length: -1 }, maximum: 0, reason: "The stands stay under the beam's length." },
-      { terms: { brace: 1, postDepth: -1 }, maximum: 0, reason: "A brace meets its post's side." },
       { terms: { height: 1, sectionDepth: -1, baseHeight: -1 }, minimum: 0, reason: "The beam lies above its bases." },
     ],
   }, BALANCE_BEAM_REFERENCE), { location, id });

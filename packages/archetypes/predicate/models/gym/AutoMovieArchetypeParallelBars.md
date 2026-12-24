@@ -8,7 +8,7 @@ Gymnastics' bars have oval rails, a dip station's are round. Each rail stands on
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The norm gives the upper edge, so a law takes half the rail's rise off it to find the axis. Sizes left out are drawn within the norm's tolerances. The model states that rails, girders and posts keep apart and that each post stands wholly on its girder. A row in `src/internal/suspended-apparatus/createParallelBarsArchetype.ts` still keeps the posts under the rails; geometry's relation of one end of a part to another part replaces it.
+The norm gives the upper edge, so a law takes half the rail's rise off it to find the axis. Sizes left out are drawn within the norm's tolerances. The model states that rails, girders and posts keep apart and that each post stands wholly on its girder. A row in `src/internal/suspended-apparatus/createParallelBarsArchetype.ts` still keeps the posts under the rails; geometry's rest of a flat end on a round part replaces it.
 
 - satisfied: false
 

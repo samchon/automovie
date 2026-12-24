@@ -8,7 +8,7 @@ Two rails of different height share two long feet, each rail on its own pair of 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The norm gives the diagonal between the rails. The low rail is cast backward until it lies that far from the high one, so the compiler solves the triangle. `src/internal/suspended-apparatus/UNEVEN_BARS_REFERENCE.ts` holds the sizes that stand until the author states others. The model states that each post stands wholly on its foot. A row in `src/internal/suspended-apparatus/createUnevenBarsArchetype.ts` still keeps the posts under the rail; geometry's relation of one end of a part to another part replaces it.
+The norm gives the diagonal between the rails. The low rail is cast backward until it lies that far from the high one, so the compiler solves the triangle. `src/internal/suspended-apparatus/UNEVEN_BARS_REFERENCE.ts` holds the sizes that stand until the author states others. The model states that each post stands wholly on its foot. A row in `src/internal/suspended-apparatus/createUnevenBarsArchetype.ts` still keeps the posts under the rail; geometry's rest of a flat end on a round part replaces it.
 
 - satisfied: false
 

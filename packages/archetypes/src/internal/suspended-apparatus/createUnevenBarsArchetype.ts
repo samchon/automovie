@@ -30,8 +30,8 @@ export function createUnevenBarsArchetype(
       mass: authoredLimit("kg", "Weighed installed apparatus."),
     },
     bands,
-    // @todo A post's upper end must lie under its round rail. It waits for geometry's
-    // relation of one end of a part to another part.
+    // @todo A post's flat head must meet its round rail from below. It waits for geometry
+    // to rest an end on a round part: its relation reads flat faces only.
     constraints: [
       { terms: { between: 1, length: -1 }, maximum: 0, reason: "The posts stand under the rail." },
     ],

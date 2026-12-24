@@ -62,10 +62,11 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
     }
   });
 
-  test("refuses stands beyond the beam's length and a post beyond its base", (): void => {
+  test("refuses stands beyond the beam's length, a post beyond its base and a brace too thick for its post", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBalanceBeam.IParams>) =>
       AutoMovieArchetypeBalanceBeam.create({ location, ...floor, ...params });
     assertArchetypeRefused(create({ stands: 2.9 }), /The stands stay under the beam's length/);
     assertArchetypeRefused(create({ postWidth: 0.7 }), /stand-\w+ reaches .* over the edge of a face of foot-/);
+    assertArchetypeRefused(create({ brace: 0.12 }), /end of brace-\S+ reaches .* out of stand-/);
   });
 });

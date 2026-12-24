@@ -50,8 +50,8 @@ export function createParallelBarsArchetype(
         // The norm measures the rail's upper edge.
         : { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("rise"))) }),
     },
-    // @todo A post's upper end must lie wholly under its round rail. It waits for
-    // geometry's relation of one end of a part to another part.
+    // @todo A post's flat head must meet its round rail from below. It waits for geometry
+    // to rest an end on a round part: its relation reads flat faces only.
     constraints: [
       { terms: { posts: 1, upright: 2, length: -1 }, maximum: 0, reason: "Columns must fit under the rail." },
     ],

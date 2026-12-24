@@ -94,13 +94,13 @@ export function declareBalanceBeam(
             shape: {
               type: "strut",
               radius: brace,
-              // From a brace's own thickness inside the end of the base to the post's middle height.
+              // From a brace's own thickness inside the end of the base into the post's middle.
               from: {
                 part: `foot-${name}`,
                 align: { y: "max" },
                 offset: { x: scaled(side, difference(scaled(0.5, baseWidth), sum(brace, brace))) },
               },
-              to: { part: `stand-${name}`, offset: { x: scaled(side * 0.5, postWidth) } },
+              to: { part: `stand-${name}` },
             },
           }),
         ),
@@ -142,6 +142,12 @@ export function declareBalanceBeam(
     relations: [
       { type: "apart", things: ["foot-back"], from: ["foot-front"] },
       ...stands.map(({ name }) => ({ type: "on", things: [`stand-${name}`], of: `foot-${name}` } as const)),
+      // A brace ends wholly in its post.
+      ...stands.map(({ name }) => ({
+        type: "inside",
+        things: (["left", "right"] as const).map((way) => ({ part: `brace-${name}-${way}`, end: "y-max" } as const)),
+        of: `stand-${name}`,
+      } as const)),
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
   };
