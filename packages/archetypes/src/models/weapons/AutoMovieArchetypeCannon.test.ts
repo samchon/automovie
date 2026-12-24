@@ -60,11 +60,15 @@ test("runs a naval gun and its carriage back together by the authored recoil", (
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
   );
-  for (const part of ["tube", "carriage", "truck-fore-left", "truck-hind-right"]) {
-    const battery = archetypeExtent(reader, "z", [part]);
-    const run = archetypeExtent(reader, "z", [part], { recoil: [recoil] });
-    near(battery.low - run.low, recoil, `${part} runs back`);
-  }
+  // A truck rolls as it runs, so its rim's flats turn; its axle is its middle.
+  const middle = (part: string, run: number): number => {
+    const { low, high } = archetypeExtent(reader, "z", [part], {
+      recoil: [run],
+    });
+    return (low + high) / 2;
+  };
+  for (const part of ["tube", "carriage", "truck-fore-left", "truck-hind-right"])
+    near(middle(part, 0) - middle(part, recoil), recoil, `${part} runs back`);
 });
 
 test("stands every naval truck on the deck and rolls it back without slipping, at two carriage sizes", (): void => {

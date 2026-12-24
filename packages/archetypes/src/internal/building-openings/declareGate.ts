@@ -68,6 +68,8 @@ export function declareGate(
   const leaf = difference<Dimension>(axis, wing.gap / 2);
   const tall = difference<Dimension>(barrier, wing.foot);
   const face = scaled<Dimension>(-0.5, passage);
+  /** How far a disc of the hub's radius, leaning half a right angle, reaches. */
+  const rim: number = hub.radius * Math.SQRT1_2;
   const hubEnd = {
     part: "hub",
     align: { y: "max" },
@@ -96,12 +98,13 @@ export function declareGate(
               shape: {
                 type: "strut" as const,
                 radius: hub.radius,
-                // Starts inside the cabinet, so the leaning end leaves no gap.
+                // Starts with its leaning end's rim on the cabinet's face, so
+                // it leaves no gap and stays below the cabinet's top.
                 from: {
                   part: null,
                   offset: {
-                    x: difference<Dimension>(face, hub.radius),
-                    y: sum<Dimension>(barrier, hub.reach + hub.radius),
+                    x: difference<Dimension>(face, rim),
+                    y: sum<Dimension>(barrier, hub.reach + rim),
                   },
                 },
                 to: {
