@@ -22,7 +22,8 @@ import { lineProbes } from "./lineProbes";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { supportProbes } from "./supportProbes";
 
-export function environmentProps(state: IEnvironmentState): void {
+/** Measure how staged props bear, hang and keep clear. Each stands as staged either way. */
+export function environmentProps(state: IEnvironmentState, report: (fault: EnvironmentFault) => void): void {
   type Box = IAutoMovieWorldBounds;
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
@@ -156,7 +157,7 @@ export function environmentProps(state: IEnvironmentState): void {
     if (id === other || b.prop.placement && id > other || contacts.get(id)?.has(other) || contacts.get(other)?.has(id)) continue;
     if (overlap(a.box, b.box)) errors.push(new EnvironmentFault(a.path, "Occupancy intersects staged prop " + other));
   }
-  if (errors.length) throw new AggregateError(errors);
+  for (const fault of errors) report(fault);
 
   function visit(id: string): void {
     if (pending.has(id)) errors.push(new EnvironmentFault(staged.get(id)!.path, "Cyclic prop contact at " + id));

@@ -2,29 +2,35 @@ import type {
   IAutoMovieEnvironmentPath, IAutoMovieEnvironmentRouteGraph, IAutoMovieHeightRule, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { environmentFrame } from "./environmentFrame";
 
 // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,336-361,
 // CPP/Tests/TestOffsets.cpp:102-125. Offset both borders to their intersection.
 // The declared grade includes the verge across the path only, never past an end.
 export function terrainWay(
-  owner: string, path: IAutoMovieEnvironmentPath, points: IAutoMovieVector3[],
+  owner: string, path: IAutoMovieEnvironmentPath, declared: IAutoMovieVector3[],
   bed: (ring: IAutoMovieVector3[], height: IAutoMovieHeightRule.IPlane) => void,
-  face: (name: string, ring: IAutoMovieVector3[]) => void,
+  face: (name: string, ring: IAutoMovieVector3[]) => void, tell: (reason: string) => void,
 ): { from: IAutoMovieEnvironmentRouteGraph.IPortal; to: IAutoMovieEnvironmentRouteGraph.IPortal;
   sections: IAutoMovieEnvironmentRouteGraph.ISection[] } {
   type V = IAutoMovieVector3;
   const { id, grade, width } = path;
-  const margin = grade.margin ?? (grade.shoulder ?? 0) / 2;
-  if (points.length < 2 || width <= 0 || margin < 0) throw new RangeError("Invalid path " + id);
+  const verge = grade.margin ?? (grade.shoulder ?? 0) / 2;
+  const margin = Math.max(0, verge);
+  // A point stated again in the same place leads nowhere, so it is passed over.
+  const points = declared.filter((p, i) => !i || hypotBinary64(p.x - declared[i - 1]!.x, p.z - declared[i - 1]!.z) > 0);
+  if (points.length < declared.length) tell("Coincident points on " + id);
+  if (points.length < 2 || width <= 0) throw new RangeError("Invalid path " + id);
+  if (verge < 0) tell("Invalid grade " + id);
   const half = width / 2 + margin;
   const legs = points.slice(1).map((b, i) => {
     const a = points[i]!;
     const dx = b.x - a.x;
     const dz = b.z - a.z;
-    const length = Math.hypot(dx, dz);
-    if (length <= 0) throw new RangeError("Coincident points on " + id);
-    return { a, b, length, x: dx / length, z: dz / length, heading: Math.atan2(dx, dz) * 180 / Math.PI };
+    const length = hypotBinary64(dx, dz);
+    return { a, b, length, x: dx / length, z: dz / length, heading: atan2Binary64(dx, dz) * 180 / Math.PI };
   });
   const bends = points.map((_, i) => {
     const a = legs[i - 1];
@@ -42,9 +48,10 @@ export function terrainWay(
     const end = bends[i + 1]!;
     const span = leg.length - start.trim - end.trim;
     const slope = (leg.b.y - leg.a.y) / span;
-    if (span <= 0 || Math.abs(slope) > (path.maximumSlope ?? Infinity) ||
-      Math.abs(slope) >= Math.min(grade.cut, grade.fill))
+    if (span <= 0 || Math.abs(slope) >= Math.min(grade.cut, grade.fill))
       throw new RangeError("Invalid remaining length " + span + " or slope " + slope + " on " + id);
+    if (Math.abs(slope) > (path.maximumSlope ?? Infinity))
+      tell("Slope " + slope + " of leg " + i + " exceeds the permitted grade of " + id);
     const shift = (p: V, distance: number): V => ({ x: p.x + leg.x * distance, y: p.y, z: p.z + leg.z * distance });
     const a = shift(leg.a, start.trim);
     const b = shift(leg.b, -end.trim);

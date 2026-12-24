@@ -2,6 +2,8 @@ import type {
   IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
@@ -15,40 +17,39 @@ import { environmentPatch } from "./environmentPatch";
 import { routeLink } from "./routeLink";
 import { stepCount } from "./stepCount";
 
+/** Lay a deck or a flight between two landings, as stated where it does not fit them. */
 export function environmentPassage(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentPassage,
 ): void {
-  const { width, headroom, finish, form } = body;
+  const { width, finish, form } = body;
+  const headroom: number | undefined = body.headroom !== undefined && body.headroom <= 0 ? undefined : body.headroom;
   const { state, anchor, qualify } = builder;
   const frame = anchor([id]);
   const from = frame.position;
   const to = anchor(body.to).position;
   const dx: number = to.x - from.x;
   const dz: number = to.z - from.z;
-  const run: number = Math.hypot(dx, dz);
+  const run: number = hypotBinary64(dx, dz);
   const rise: number = to.y - from.y;
-  if (width <= 0) fail(["width"], "Expected positive width");
-  if (headroom !== undefined && headroom <= 0) fail(["headroom"], "Expected positive headroom");
+  if (width <= 0) throw at(["width"], "Expected positive width");
+  if (headroom !== body.headroom) builder.report(at(["headroom"], "Expected positive headroom"));
+  const ends = at(["to"], "Incompatible end heights or coincident landings");
   // Landing difference or hypot run can overflow to Infinity.
-  if (run <= 0 || run === Infinity || Math.abs(rise) === Infinity ||
-    (form.type === "bridge" && rise) || (form.type === "stairs" && !rise))
-    fail(["to"], "Incompatible end heights or coincident landings");
-  if (form.type !== "stairs" && form.thickness <= 0) fail(["form", "thickness"], "Invalid deck thickness");
+  if (run <= 0 || run === Infinity || Math.abs(rise) === Infinity || (form.type === "stairs" && !rise)) throw ends;
+  // A bridge to another height slopes.
+  if (form.type === "bridge" && rise) builder.report(ends);
+  if (form.type !== "stairs" && form.thickness <= 0) throw at(["form", "thickness"], "Invalid deck thickness");
   if (form.type === "ramp" && form.maximumSlope !== undefined &&
     (form.maximumSlope <= 0 || Math.abs(rise) / run > form.maximumSlope))
-    fail(["form", "maximumSlope"], `Slope ${Math.abs(rise) / run} exceeds the permitted grade`);
+    builder.report(at(["form", "maximumSlope"], `Slope ${Math.abs(rise) / run} exceeds the permitted grade`));
   let count: number = 1;
   if (form.type === "stairs") {
-    try {
-      count = stepCount(Math.abs(rise), form.steps, run);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      const { count, minimumCount = 1, maximumCount } = form.steps;
-      const range = maximumCount !== undefined && count !== undefined &&
-        (count < minimumCount || count > maximumCount || !Number.isInteger(count))
-        ? { kind: "range" as const, minimum: minimumCount, maximum: maximumCount, unit: "", whole: true } : undefined;
-      throw new EnvironmentFault(["entries", id, "content", "form", "steps", "count"], error.message, range);
-    }
+    const { count: asked, minimumCount = 1, maximumCount } = form.steps;
+    const range = maximumCount !== undefined && asked !== undefined &&
+      (asked < minimumCount || asked > maximumCount || !Number.isInteger(asked))
+      ? { kind: "range" as const, minimum: minimumCount, maximum: maximumCount, unit: "", whole: true } : undefined;
+    count = stepCount(Math.abs(rise), form.steps, run, (reason) => builder.report(
+      new EnvironmentFault(["entries", id, "content", "form", "steps", "count"], reason, range)));
   }
   const owner: string = qualify([id]);
   const world = preparePoint(frame);
@@ -57,7 +58,7 @@ export function environmentPassage(
     : direction === "from-to" ? { x: dx, z: dz } : { x: -dx, z: -dz };
   const patches: IEnvironmentState.IPatch[] = [];
   const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
-  const ends = [portal("from"), portal("to")] as const;
+  const portals = [portal("from"), portal("to")] as const;
   for (let i: number = 0; i < count; ++i) {
     const a: number = run * i / count;
     const b: number = run * (i + 1) / count;
@@ -89,7 +90,7 @@ export function environmentPassage(
       points: form.type === "stairs" ? [first, corner, last] : [first, last] });
   }
   builder.space(owner, [id], patches);
-  routeLink(state, owner, ends[0], ends[1], sections, direction);
+  routeLink(state, owner, portals[0], portals[1], sections, direction);
 
   function portal(side: "from" | "to"): IAutoMovieEnvironmentRouteGraph.IPortal {
     const path = body[side];
@@ -97,25 +98,26 @@ export function environmentPassage(
     const key: string = qualify(path);
     const opening = pathValue(state.fixtures, path);
     const check = body.fit ? body.fit.includes(side) : opening?.kind === "opening";
-    if (check) {
-      if (opening?.kind !== "opening") fail([side], "Expected a passage opening");
+    if (check) builder.attempt(["entries", id, "content", side], () => {
+      if (opening?.kind !== "opening") throw at([side], "Expected a passage opening");
       const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
       if (deviation > placeWeldDistance([from, to]))
-        fail([side], `${Math.asin(Math.min(1, deviation / run)) * 180 / Math.PI} degrees off square`);
+        builder.report(at([side], `${asinBinary64(Math.min(1, deviation / run)) * 180 / Math.PI} degrees off square`));
       const left = anchor([...path, "clear", "left"]).position;
       const right = anchor([...path, "clear", "right"]).position;
       const head = anchor([...path, "clear", "head"]).position;
-      const span: number = Math.hypot(right.x - left.x, right.z - left.z);
-      if (span + placeWeldDistance([left, right]) < width) fail(["width"], "Passage exceeds the " + side + " opening width");
+      const span: number = hypotBinary64(right.x - left.x, right.z - left.z);
+      if (span + placeWeldDistance([left, right]) < width)
+        builder.report(at(["width"], "Passage exceeds the " + side + " opening width"));
       if (head.y - land.position.y < (headroom ?? 0))
-        fail(["headroom"], "Passage exceeds the " + side + " opening height");
-    }
+        builder.report(at(["headroom"], "Passage exceeds the " + side + " opening height"));
+    });
     return { id: owner + "/" + side, spaceId: builder.landings.get(key) ?? owner,
       kind: "landing", frame: { ...frame, position: land.position }, width, height: headroom ?? null };
   }
 
-  function fail(path: string[], message: string): never {
-    throw new EnvironmentFault(["entries", id, "content", ...path], message);
+  function at(path: string[], message: string): EnvironmentFault {
+    return new EnvironmentFault(["entries", id, "content", ...path], message);
   }
 }

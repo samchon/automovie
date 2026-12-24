@@ -3,18 +3,22 @@ import type {
   IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentWallReference, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 
 // Split collinear wall runs at every meeting vertex. Clockwise outer
 // rings put the room on the right and the wall's outward +Z on the left.
+// Rooms that overlap keep a run each, so both stand as they are drawn.
 export function buildingWalls(
+  builder: Pick<IEnvironmentBuilder, "attempt" | "report">,
   entry: string, building: IAutoMovieEnvironmentBuilding, level: IAutoMovieEnvironmentLevel,
 ): {
   rooms: Map<string, IAutoMovieVector3[][]>;
@@ -58,30 +62,36 @@ export function buildingWalls(
   const walls: IRun[] = [];
   /** The same runs under the coordinates of their two ends. */
   const drawn: IPathTree<number, IRun> = { next: new Map() };
-  if (!level.rooms.length) throw new EnvironmentFault([...path, "rooms"], "A storey needs a room");
-  for (const room of level.rooms) {
-    const field = [...path, "rooms", room.id];
-    if (rooms.has(room.id)) throw new EnvironmentFault(field, "Duplicate room");
+  /** Rooms whose outline is reported already. */
+  const reported = new Set<string>();
+  /** Half the thickness along each side of a ring, and its outward normal. */
+  const lines: Map<IAutoMovieVector3[], { x: number; z: number; distance: number }[]> = new Map();
+  if (!level.rooms.length) builder.report(new EnvironmentFault([...path, "rooms"], "A storey needs a room"));
+  for (const room of level.rooms) builder.attempt([...path, "rooms", room.id, "outline"], () => {
+    if (rooms.has(room.id)) throw new EnvironmentFault([...path, "rooms", room.id], "Duplicate room");
     const { boundary, holes } = environmentOutline(room.outline, environmentFrame());
-    const rings = [boundary, ...holes];
+    // A corner stated twice in a row has no side between.
+    const rings = [boundary, ...holes].map((ring) => ring.filter((p, i) => {
+      const last = ring[(i || ring.length) - 1]!;
+      return p.x !== last.x || p.z !== last.z;
+    }));
     for (const [i, ring] of rings.entries()) {
       const area: number = ring.reduce((sum: number, p: Point, j: number): number => {
         const q = ring[(j + 1) % ring.length]!;
         return sum + p.x * q.z - p.z * q.x;
       }, 0);
       // Signed polygon area sum can overflow to Infinity on huge coordinates.
-      if (!area || Math.abs(area) === Infinity) throw new EnvironmentFault([...field, "outline"], "Invalid room area");
+      if (!area || Math.abs(area) === Infinity) throw new RangeError("Invalid room area");
       if ((area > 0) === (i === 0)) ring.reverse();
-      vertices.push(...ring);
     }
+    for (const ring of rings) vertices.push(...ring);
     const inside = interior(rings);
     for (const other of rooms.values()) {
       const previous = interior(other);
-      if (boundary.some(previous) || other[0]!.some(inside))
-        throw new EnvironmentFault([...field, "outline"], "Overlapping room interiors");
+      if (rings[0]!.some(previous) || other[0]!.some(inside)) conflict(room.id, "Overlapping room interiors");
     }
     rooms.set(room.id, rings);
-  }
+  });
   for (const [id, rings] of rooms) for (const ring of rings) for (const [i, start] of ring.entries()) {
     const end = ring[(i + 1) % ring.length]!;
     const ordered = vertices.filter((p) => contains(start, end, p))
@@ -92,32 +102,38 @@ export function buildingWalls(
       const length: number = distance(a, b);
       if (!length) continue;
       const prior = pathValue(drawn, [b.x, b.z, a.x, a.z]);
-      if (pathValue(drawn, [a.x, a.z, b.x, b.z]) || prior?.to || (prior && prior.from === id))
-        throw new EnvironmentFault([...path, "rooms", id, "outline"], "Overlapping room interiors");
-      if (prior) {
+      const node = pathNode(drawn, [a.x, a.z, b.x, b.z]);
+      const doubled: boolean = !!node.value || !!prior?.to || prior?.from === id;
+      if (doubled) conflict(id, "Overlapping room interiors");
+      else if (prior) {
         prior.to = id;
         continue;
       }
-      for (const other of walls)
-        if (orientation(a, b, other.a) * orientation(a, b, other.b) < 0 &&
-          orientation(other.a, other.b, a) * orientation(other.a, other.b, b) < 0)
-          throw new EnvironmentFault([...path, "rooms", id, "outline"], "Crossing room boundaries");
+      if (walls.some((other) => orientation(a, b, other.a) * orientation(a, b, other.b) < 0 &&
+        orientation(other.a, other.b, a) * orientation(other.a, other.b, b) < 0)) conflict(id, "Crossing room boundaries");
       const run: IRun = { a, b, from: id, to: null, length,
         thickness: building.wallThickness, finish: building.finish };
       walls.push(run);
-      pathNode(drawn, [a.x, a.z, b.x, b.z]).value = run;
+      node.value ??= run;
     }
   }
   for (const [i, spec] of (level.walls ?? []).entries()) {
     const matches = find(spec);
-    if (!matches.length || (spec.thickness !== undefined && spec.thickness <= 0))
-      throw new EnvironmentFault([...path, "walls", i], "Invalid wall reference or thickness");
+    const thickness: number | undefined = spec.thickness !== undefined && spec.thickness <= 0 ? undefined : spec.thickness;
+    if (!matches.length || thickness !== spec.thickness)
+      builder.report(new EnvironmentFault([...path, "walls", i], "Invalid wall reference or thickness"));
     for (const wall of matches) {
-      wall.thickness = spec.thickness ?? wall.thickness;
+      wall.thickness = thickness ?? wall.thickness;
       wall.finish = spec.finish ?? wall.finish;
     }
   }
   return { rooms, walls, find, along, inset };
+
+  function conflict(id: string, reason: string): void {
+    if (reported.has(id)) return;
+    reported.add(id);
+    builder.report(new EnvironmentFault([...path, "rooms", id, "outline"], reason));
+  }
 
   function find(ref: IAutoMovieEnvironmentWallReference): IRun[] {
     if (ref.from === ref.to) return [];
@@ -136,26 +152,44 @@ export function buildingWalls(
       contains(a, b, wall.a) && contains(a, b, wall.b));
   }
 
-  // Pascal Editor d1a23f1d packages/core/src/systems/wall/wall-mitering.ts:316-365.
-  function inset(id: string, ring: IAutoMovieVector3[], side: number = 1): IAutoMovieVector3[] {
-    const lines = ring.map((p, i) => {
+  /**
+   * Half the thickness along each side of a ring. Where walls in one line differ, the
+   * whole line keeps clear of the thickest.
+   */
+  function sides(id: string, ring: IAutoMovieVector3[]): { x: number; z: number; distance: number }[] {
+    const known = lines.get(ring);
+    if (known) return known;
+    const rows = ring.map((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
       const length = distance(p, q);
-      const x: number = (q.z - p.z) / length;
-      const z: number = (p.x - q.x) / length;
       const runs = along(id, p, q);
-      if (!runs.length || runs.some((wall) => wall.thickness !== runs[0]!.thickness))
-        throw new EnvironmentFault([...path, "rooms", id, "outline"], "Split the wall at each thickness change");
-      return { x, z, distance: side * runs[0]!.thickness / 2 };
+      const thickness: number = runs.reduce((most, wall) => Math.max(most, wall.thickness), 0);
+      if (runs.some((wall) => wall.thickness !== thickness)) conflict(id, "Split the wall at each thickness change");
+      return { x: (q.z - p.z) / length, z: (p.x - q.x) / length, distance: thickness / 2 };
     });
+    // Twice around, a line that runs over the first corner has met its thickest wall.
+    for (let i: number = 0; i < 4 * rows.length; ++i) {
+      const step: number = i < 2 * rows.length ? 1 : rows.length - 1;
+      const a = rows[i * step % rows.length]!;
+      const b = rows[(i * step + step) % rows.length]!;
+      if (a.x * b.z - a.z * b.x || a.distance === b.distance) continue;
+      conflict(id, "Inconsistent adjacent walls");
+      b.distance = Math.max(a.distance, b.distance);
+    }
+    lines.set(ring, rows);
+    return rows;
+  }
+
+  // Pascal Editor d1a23f1d packages/core/src/systems/wall/wall-mitering.ts:316-365.
+  function inset(id: string, ring: IAutoMovieVector3[], side: number = 1): IAutoMovieVector3[] {
+    const rows = sides(id, ring);
     return ring.map((p, i) => {
-      const a = lines[(i + ring.length - 1) % ring.length]!;
-      const b = lines[i]!;
+      const a = rows[(i + ring.length - 1) % ring.length]!;
+      const b = rows[i]!;
       const d: number = a.x * b.z - a.z * b.x;
-      if (!d && (a.distance !== b.distance || a.x !== b.x || a.z !== b.z))
-        throw new EnvironmentFault([...path, "rooms", id, "outline"], "Inconsistent adjacent walls");
-      return { x: p.x + (d ? (a.distance * b.z - b.distance * a.z) / d : a.distance * a.x), y: 0,
-        z: p.z + (d ? (b.distance * a.x - a.distance * b.x) / d : a.distance * a.z) };
+      if (!d && (a.x !== b.x || a.z !== b.z)) conflict(id, "Inconsistent adjacent walls");
+      return { x: p.x + side * (d ? (a.distance * b.z - b.distance * a.z) / d : a.distance * a.x), y: 0,
+        z: p.z + side * (d ? (b.distance * a.x - a.distance * b.x) / d : a.distance * a.z) };
     });
   }
 
@@ -163,7 +197,7 @@ export function buildingWalls(
     return orientSolidChart([a.x, a.z], [b.x, b.z], [p.x, p.z]);
   }
   function distance(a: Point, b: Point): number {
-    return Math.hypot(b.x - a.x, b.z - a.z);
+    return hypotBinary64(b.x - a.x, b.z - a.z);
   }
   function contains(a: Point, b: Point, p: Point): boolean {
     return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) &&

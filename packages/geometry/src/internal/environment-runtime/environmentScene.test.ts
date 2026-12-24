@@ -77,7 +77,7 @@ test("a route goes over a passage only in the direction that its declaration all
       { id: "b", type: "place", place: { offset: { x: 0, y: 0, z: 4 } }, content: post },
       { id: "span", type: "connect", content: { type: "passage", from: ["a"], to: ["b"], ...(direction ? { direction } : {}),
         width: 1, form: { type: "bridge", thickness: 0.2 }, finish: { color: "#ffffff" } } },
-    ] } }, digestTestContent);
+    ] } }, digestTestContent, (fault) => assert.fail(fault));
     const scene = environmentScene(state, 0, new Map());
     return [go(scene, 0.5, 3.5), go(scene, 3.5, 0.5)];
   };

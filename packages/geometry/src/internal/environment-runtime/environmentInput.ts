@@ -10,10 +10,16 @@ import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
+import { EnvironmentFault } from "./EnvironmentFault";
+import { environmentFinding } from "./environmentFinding";
 import { environmentPose } from "./environmentPose";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { placedModelPath } from "./placedModelPath";
 
+/**
+ * Read an environment with every model that it places. A model that comes with findings
+ * is placed, and they are handed on, each once.
+ */
 export function environmentInput(
   request: IAutoMovieCompilerRequest, selection: IAutoMovieCompilerSelection<"environment">,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
@@ -41,7 +47,7 @@ export function environmentInput(
   const requested = new Set<Use>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
   for (const entry of source.entries) {
-    const before = errors.length;
+    let missing: boolean = false;
     const body = entry.content;
     const use = (ref: Reference): Use => pathNode(models, placedModelPath(entry.id, ref));
     const refs: Reference[] = [];
@@ -98,6 +104,7 @@ export function environmentInput(
       });
       if (!address.success) {
         errors.push(...address.errors);
+        missing = true;
         continue;
       }
       const seed: number | undefined = source.seed === undefined ? undefined :
@@ -117,18 +124,27 @@ export function environmentInput(
           errors.push(at.kind === "dependency" ? { ...error, kind: "dependency", path: at.path, segments: at.segments,
             sources: at.sources, causes: [error] } : at);
       }
+      // Every product of a model repeats what is wrong with the model.
+      const told = new Set<string>();
+      function hand(found: readonly IAutoMovieCompilerFinding[]): void {
+        const rows = openings.get(node);
+        for (const e of found) {
+          const key: string = JSON.stringify([e.producer, e.segments, e.reason]);
+          if (told.has(key)) continue;
+          told.add(key);
+          if (rows) for (const row of rows) dependency(e, [...row.path, "model"]);
+          else dependency(e);
+        }
+      }
       // Terrain reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
         [body.type === "terrain" ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
       let base = common?.value;
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL]({ target, id: ref.id, scope: address.value }, seed);
-        if (!publication.success) {
-          const rows = openings.get(node);
-          for (const e of publication.errors) {
-            if (rows) for (const row of rows) dependency(e, [...row.path, "model"]);
-            else dependency(e);
-          }
+        if (!publication.success) hand(publication.errors);
+        if (publication.value === null) {
+          missing = true;
           continue;
         }
         const scene = model.product(publication.value, { type: "scene" });
@@ -136,9 +152,9 @@ export function environmentInput(
         const joints = body.type === "terrain" ? { success: true as const, value: [] }
           : model.product(publication.value, { type: "joints" });
         const solids = model.product(publication.value, { type: "solids" });
-        if (!scene.success || !fixed.success || !joints.success || !solids.success) {
-          for (const result of [scene, fixed, joints, solids])
-            if (!result.success) for (const e of result.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+        for (const result of [scene, fixed, joints, solids]) if (!result.success) hand(result.errors);
+        if (scene.value === null || fixed.value === null || joints.value === null || solids.value === null) {
+          missing = true;
           continue;
         }
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
@@ -156,7 +172,22 @@ export function environmentInput(
         for (const { name, path, values } of openings.get(node)!) {
           if (!values) continue;
           drivePaths.set(name, [...path, "values"]);
-          drives.set(name, Object.fromEntries(Object.entries(values).map(([k,v]) => [k, [v]])));
+          // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
+          drives.set(name, Object.fromEntries(base.joints.flatMap((joint): [string, readonly number[]][] => {
+            const asked: number | undefined = Object.hasOwn(values, joint.id) ? values[joint.id] : undefined;
+            if (asked === undefined) return [];
+            const [least, most] = joint.axes[0]?.range ?? [-Infinity, Infinity];
+            const value: number = Math.min(most, Math.max(least, asked));
+            if (value !== asked) {
+              const outside = request.run<never, AutoMovieEnvironmentFindingKind>({ selection }, () => ({
+                success: false, value: null, errors: [environmentFinding("environment.opening", new EnvironmentFault(
+                  [...path, "values", joint.id], `Panel ${joint.id} outside its travel`,
+                  { kind: "range", minimum: least, maximum: most, unit: joint.axes[0]!.unit }, undefined, asked))],
+              }));
+              if (!outside.success) errors.push(...outside.errors);
+            }
+            return [[joint.id, [value]]];
+          })));
         }
       } else if (body.type === "lift") {
         for (const [part, actuator] of [["cab", body.car], ["doors", body.doors]] as const) {
@@ -172,18 +203,16 @@ export function environmentInput(
       }
       if (drives.size) {
         const reader = model.prepare(base.publication, { tables: ["pose"], sites: [] });
-        if (!reader.success) {
-          for (const e of reader.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
-        } else for (const [name, state] of drives) {
+        if (!reader.success) hand(reader.errors);
+        if (reader.value !== null) for (const [name, state] of drives) {
           const result = reader.value.read({ type: "pose", state });
-          if (!result.success) {
-            for (const e of result.errors) dependency(e, drivePaths.get(name));
-          } else poses.set(name, environmentPose(base, result.value));
+          if (!result.success) for (const e of result.errors) dependency(e, drivePaths.get(name));
+          if (result.value !== null) poses.set(name, environmentPose(base, result.value));
         }
       }
       node.value = poses.size ? { ...base, poses } : base;
     }
-    if (before !== errors.length) unavailable.push(entry.id);
+    if (missing) unavailable.push(entry.id);
   }
   return errors.length ? { success: false, value: { source, scope, models, unavailable }, errors }
     : { success: true, value: { source, scope, models } };

@@ -3,6 +3,8 @@ import type {
   IAutoMovieEnvironmentRelation, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { restExtent } from "../model-runtime/restExtent";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
@@ -14,6 +16,7 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 import { environmentSpan } from "./environmentSpan";
@@ -24,6 +27,8 @@ import { planPieces } from "./planPieces";
 
 // Holodeck 362b8ed9 ai2holodeck/generation/floor_objects.py:710-766.
 // Author relations fix orientations. Only repeated groups enumerate slots.
+// A piece that overlaps, leaves the room or fills a free space stands where it is
+// declared, and is reported.
 export function environmentFurnishing(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentFurnishing,
   frame: IAutoMovieRigidTransform, interior?: IAutoMovieVector3[][],
@@ -38,10 +43,18 @@ export function environmentFurnishing(
     piece: Piece; path: Path; pose: Frame; wall?: string; model: IEnvironmentInput.IModel;
     clear: IZone[]; iterations: number[]; exempt?: string;
   }
-  const { room, overrides, pieces = [], rows = [] } = body;
-  const relations = furnitureRelations(entry, body);
+  const { room } = body;
+  const { relations, pieces, rows, overrides } = furnitureRelations(builder, entry, body);
   const field = ["entries", entry, "content"];
-  if (frame.rotation.x || frame.rotation.z) throw new EnvironmentFault(field, "Keep the furnished floor level");
+  /** Where each piece that is met is declared, by its name. */
+  const places = new Map<string, readonly string[]>();
+  /** The pieces that do not stand, by name. */
+  const omitted = new Set<string>();
+  const reported = new Set<string>();
+  if (room.type === "size" && (room.width <= 0 || room.depth <= 0)) throw new EnvironmentFault([...field, "room"],
+    "A room needs a floor", undefined, undefined, undefined, undefined, true);
+  if (room.type === "room" && !interior) throw new EnvironmentFault([...field, "room"], "The room has no floor");
+  if (frame.rotation.x || frame.rotation.z) tell(new EnvironmentFault(field, "Keep the furnished floor level"));
   const outline = room.type === "size" ? rectangle(-room.width / 2, -room.depth / 2, room.width, room.depth) : interior![0]!;
   const limits = bounds(outline);
   const inside = prepareSurfaceContainsPoint(outline);
@@ -53,18 +66,19 @@ export function environmentFurnishing(
   const eps: number = placeWeldDistance([...outline, frame.position]);
   for (const hole of interior?.slice(1) ?? []) for (const ring of planPieces(hole))
     zones.push({ name: "flight or void", ring, bounds: bounds(ring) });
-  for (const area of body.keepClear ?? []) {
+  for (const area of body.keepClear ?? []) builder.attempt([...field, "keepClear", area.id], () => {
     const { boundary, holes } = environmentOutline(area.outline, environmentFrame());
     for (const ring of planPieces(boundary, holes, area.id)) {
-      if (!contained(ring)) throw new EnvironmentFault([...field, "keepClear", area.id],
-        'the area "' + area.id + '" reaches out of the room');
+      if (!contained(ring)) tell(new EnvironmentFault([...field, "keepClear", area.id],
+        'the area "' + area.id + '" reaches out of the room'));
       zones.push({ name: area.id, ring, bounds: bounds(ring) });
     }
-  }
+  });
   const base = group(pieces, undefined, 0);
   admit(base);
-  for (const row of rows) {
+  for (const row of rows) builder.attempt([...field, "rows", row.id], () => {
     const sample = group(row.pieces, row.id, 1, row.lead, true);
+    if (!sample.length) return;
     const full = bounds(sample.flatMap((p) => [p.ring, ...p.clear.map((c) => c.ring)].flat()));
     const width = full.max.x - full.min.x;
     const depth = full.max.z - full.min.z;
@@ -75,18 +89,18 @@ export function environmentFurnishing(
     // Row pitch sums dx + dz can overflow to Infinity.
     if (dx <= 0 || dz <= 0 || dx + dz === Infinity || !Number.isSafeInteger(columns) ||
       !Number.isSafeInteger(lines) || !Number.isSafeInteger(columns * lines))
-      throw new EnvironmentFault([...field, "rows", row.id], "Row steps or grid capacity are not representable");
+      throw new RangeError("Row steps or grid capacity are not representable");
     const first = placed.length;
     const detached = new Map<number, IItem[]>();
-    for (const key of Object.keys(overrides ?? {})) {
+    for (const key of overrides.keys()) {
       if (!key.startsWith(row.id + "-")) continue;
       const index = Number(key.slice(row.id.length + 1).split("/")[0]);
       if (!Number.isSafeInteger(index) || index < 1 || index > row.count || !row.pieces.some((p) =>
         row.id + "-" + index + (p.id === row.lead ? "" : "/" + p.id) === key)) continue;
       if (detached.has(index)) continue;
       const items = group(row.pieces, row.id, index, row.lead);
-      const fixed = items.filter((p) => overrides?.[p.name] || p.piece.relation.type === "on" &&
-        items.some((q) => q.piece.id === p.exempt && overrides?.[q.name]));
+      const fixed = items.filter((p) => overrides.has(p.name) || p.piece.relation.type === "on" &&
+        items.some((q) => q.piece.id === p.exempt && overrides.has(q.name)));
       detached.set(index, fixed);
       admit(fixed);
     }
@@ -112,9 +126,12 @@ export function environmentFurnishing(
         found = true;
         break;
       }
-      if (!found) throw new EnvironmentFault([...field, "rows", row.id, "count"],
-        "Only " + count + " groups fit in this room", !count ? undefined : { kind: "range", minimum: 1, maximum: count, whole: true,
-          unit: "" }, "Reduce the count or enlarge the room.", row.count);
+      if (!found) {
+        tell(new EnvironmentFault([...field, "rows", row.id, "count"],
+          "Only " + count + " groups fit in this room", !count ? undefined : { kind: "range", minimum: 1, maximum: count, whole: true,
+            unit: "" }, "Reduce the count or enlarge the room.", row.count));
+        break;
+      }
       ++count;
     }
     if (detached.size) {
@@ -123,14 +140,13 @@ export function environmentFurnishing(
         members.indexOf(a.piece.id) - members.indexOf(b.piece.id));
       for (const item of ordered) placed.push(item);
     }
-  }
-  if (overrides) {
-    const names = new Set(placed.map((p) => p.name));
-    const missing = Object.keys(overrides).filter((key) => !names.has(key));
-    if (missing.length) throw new AggregateError(missing.map((key) =>
-      new EnvironmentFault([...field, "overrides", key], 'no piece is named "' + key + '"',
-        { kind: "alternatives", values: [...names] })));
-  }
+  });
+  const names = new Set(placed.map((p) => p.name));
+  // A piece that is left out has its own finding.
+  for (const { id } of body.pieces ?? []) omitted.add(id);
+  for (const key of overrides.keys()) if (!names.has(key) && !omitted.has(key))
+    tell(new EnvironmentFault([...field, "overrides", key], 'no piece is named "' + key + '"',
+      { kind: "alternatives", values: [...names] }));
   const ordered = placed.map((item) => {
     const stand = world(item.pose);
     builder.publish(item.path, stand);
@@ -148,6 +164,14 @@ export function environmentFurnishing(
       }
     }
   };
+
+  /** Report a fault once, however many copies of a piece meet it. */
+  function tell(fault: EnvironmentFault): void {
+    const key: string = JSON.stringify([fault.segments, fault.message]);
+    if (reported.has(key)) return;
+    reported.add(key);
+    builder.report(fault);
+  }
 
   function extent(piece: Piece): Box {
     const model = builder.lookup(entry, piece.model);
@@ -177,7 +201,8 @@ export function environmentFurnishing(
     const clear = (piece.clear ?? []).map((c): IZone => {
       const face = side(box, c.side);
       const w = c.width ?? Math.max(c.minimumWidth ?? 0, face.span);
-      const start = environmentSpan(face.span, w, c.along) - (face.span + w) / 2;
+      const start = environmentSpan(face.span, w, c.along, (reason) =>
+        tell(new EnvironmentFault([...places.get(name)!, "clear", c.name, "along"], reason))) - (face.span + w) / 2;
       const area = rectangle(start, 0, w, c.depth, prepareCompose(pose)(face.frame));
       return { name: c.name, owner: name, ring: area, bounds: bounds(area) };
     });
@@ -197,23 +222,47 @@ export function environmentFurnishing(
   function group(list: readonly Piece[], row: string | undefined, ordinal: number, lead?: string, sample = false): IItem[] {
     const resolved = new Map<string, IItem>();
     const active = new Set<string>();
+    const failed = new Map<string, EnvironmentFault>();
     const byName = new Map(list.map((p) => [p.id, p]));
     const prefix = row + "-" + ordinal;
-    return list.map((p) => resolve(p.id));
+    for (const { id } of list) {
+      try { resolve(id); }
+      catch (error) { if (!(error instanceof EnvironmentFault && error.told)) throw error; }
+    }
+    return list.flatMap(({ id }) => resolved.get(id) ?? []);
 
+    /** @throws {EnvironmentFault} What is told already, where the piece does not stand. */
     function resolve(id: string): IItem {
       const known = resolved.get(id);
       if (known) return known;
-      const piece = byName.get(id);
-      if (!piece || active.has(id)) throw new RangeError("Missing or cyclic furniture relation at " + id);
-      active.add(id);
-      const path: Path = row ? id === lead ? [entry, prefix] : [entry, prefix, id] : [entry, id];
-      const key = path.slice(1).join("/");
-      const rel: IAutoMovieEnvironmentRelation = (!sample && overrides?.[key]) || (row ? piece.relation : relations.get(id)!);
+      if (!failed.has(id)) {
+        const piece = byName.get(id);
+        if (!piece || active.has(id)) throw new RangeError("Missing or cyclic furniture relation at " + id);
+        const path: Path = row ? id === lead ? [entry, prefix] : [entry, prefix, id] : [entry, id];
+        const key = path.slice(1).join("/");
+        const own: boolean = !sample && row !== undefined && overrides.has(key);
+        const at = own ? [...field, "overrides", key] : [...field, ...(row ? ["rows", row] : []), "pieces", id];
+        places.set(key, at);
+        active.add(id);
+        try { return stand(id, piece, path, key, at); }
+        catch (error) {
+          const met = environmentFaults(error, at)[0]!;
+          // What it stands by is told, so this one names it as its cause.
+          const fault = met.told && met.origin ? new EnvironmentFault(at, met.message, undefined, undefined, undefined, met.origin) : met;
+          failed.set(id, fault);
+          omitted.add(key);
+          tell(fault);
+        } finally { active.delete(id); }
+      }
+      throw new EnvironmentFault([], '"' + id + '" is left out', undefined, undefined, undefined, failed.get(id), true);
+    }
+
+    function stand(id: string, piece: Piece, path: Path, key: string, at: readonly string[]): IItem {
+      const note = (reason: string): void => tell(new EnvironmentFault(at, reason));
+      const rel: IAutoMovieEnvironmentRelation = (!sample && overrides.get(key)) || (row ? piece.relation : relations.get(id)!);
       const box = extent(piece);
       const bottom = "elevation" in rel ? rel.elevation : undefined;
       const y = (bottom ?? Math.max(0, box.min.y)) - box.min.y;
-      if ((bottom ?? 0) < 0) throw new RangeError("Expected nonnegative elevation for " + id);
       let pose: Frame;
       let wall: string | undefined;
       let exempt: string | undefined;
@@ -231,14 +280,14 @@ export function environmentFurnishing(
           const a = outline[index];
           const b = outline[(index + 1) % outline.length];
           if (!a || !b || !interior) throw new RangeError("Unknown room wall " + rel.wall);
-          span = Math.hypot(a.x - b.x, a.z - b.z);
+          span = hypotBinary64(a.x - b.x, a.z - b.z);
           base = environmentFrame({ x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 },
-            Math.atan2(b.z - a.z, a.x - b.x) * 180 / Math.PI);
+            atan2Binary64(b.z - a.z, a.x - b.x) * 180 / Math.PI);
         }
         const reserved = rel.withClear ? make(piece, path, environmentFrame(), []).clear : [];
         const lo = Math.min(box.min.x, ...reserved.map((c) => c.bounds.min.x));
         const hi = Math.max(box.max.x, ...reserved.map((c) => c.bounds.max.x));
-        const x = environmentSpan(span, hi - lo, rel.along) - span / 2 - (lo + hi) / 2;
+        const x = environmentSpan(span, hi - lo, rel.along, note) - span / 2 - (lo + hi) / 2;
         pose = prepareCompose(base)(environmentFrame({ x, y, z: (rel.gap ?? 0) - box.min.z }));
         if (!rel.gap) wall = rel.wall;
       } else {
@@ -246,7 +295,7 @@ export function environmentFurnishing(
         const target = extent(other.piece);
         const at = prepareCompose(other.pose);
         if (rel.type === "next") {
-          if (!other.wall) throw new RangeError("A next relation needs a piece on a wall");
+          if (!other.wall) note("A next relation needs a piece on a wall");
           wall = other.wall;
           pose = at(environmentFrame({ x: target.max.x + (rel.gap ?? 0) - box.min.x, y: y - other.pose.position.y,
             z: target.min.z - box.min.z }));
@@ -257,7 +306,7 @@ export function environmentFurnishing(
           const offset = environmentFrame({ x: rel.at?.x ?? 0, z: rel.at?.z ?? 0, y: -box.min.y }, rel.heading);
           const bound = placedExtent(box, of(offset.position, offset.rotation));
           if (Math.max(-bound.min.x, bound.max.x) > site.width / 2 + eps ||
-            Math.max(-bound.min.z, bound.max.z) > site.depth / 2 + eps) throw new RangeError("Outside support " + rel.site);
+            Math.max(-bound.min.z, bound.max.z) > site.depth / 2 + eps) note("Outside support " + rel.site);
           pose = prepareCompose(at({ position: site.frame.translation, rotation: site.frame.rotation }))(offset);
           exempt = rel.piece;
         } else {
@@ -266,19 +315,19 @@ export function environmentFurnishing(
             (rel.faces === "opposite" ? 180 : 0) - face.angle;
           const rot = environmentFrame(undefined, turn);
           const own = placedExtent(box, of(rot.position, rot.rotation));
-          const x = environmentSpan(face.span, own.max.x - own.min.x, rel.along) - face.span / 2 - (own.min.x + own.max.x) / 2;
+          const x = environmentSpan(face.span, own.max.x - own.min.x, rel.along, note) - face.span / 2 - (own.min.x + own.max.x) / 2;
           let gap = rel.gap ?? 0;
           if (rel.across) {
             const bridge = byName.get(rel.across);
-            if (!bridge) throw new RangeError("Unknown intervening piece " + rel.across);
-            const b = extent(bridge);
-            gap = 2 * gap + b.max.z - b.min.z;
+            if (bridge) {
+              const b = extent(bridge);
+              gap = 2 * gap + b.max.z - b.min.z;
+            } else note("Unknown intervening piece " + rel.across);
           }
           pose = prepareCompose(at(face.frame))(environmentFrame({ x, y: y - other.pose.position.y, z: gap - own.min.z }, turn));
           if (gap < 0) exempt = rel.piece;
         }
       }
-      active.delete(id);
       const item = make(piece, path, pose, row ? [ordinal - 1] : [], wall, exempt);
       resolved.set(id, item);
       return item;
@@ -295,14 +344,14 @@ export function environmentFurnishing(
     }, 0)) / 2;
     const perimeter = ring.reduce((sum, p, i) => {
       const q = ring[(i + 1) % ring.length]!;
-      return sum + Math.hypot(p.x - q.x, p.z - q.z);
+      return sum + hypotBinary64(p.x - q.x, p.z - q.z);
     }, 0);
     return area(ring) - clips.reduce((sum, clip) => sum + area(clip(ring)), 0) <= eps * perimeter;
   }
 
   function conflict(item: IItem, others: IItem[], probing: boolean = false): EnvironmentFault | null {
     const { name, ring, bounds: box } = item;
-    const path = overrides?.[name] ? [...field, "overrides", name] : [...field, "pieces", name];
+    const path = overrides.has(name) ? [...field, "overrides", name] : [...field, "pieces", name];
     if (!contained(ring)) {
       for (const axis of ["x", "z"] as const) {
         const lo = limits.min[axis] - box.min[axis];
@@ -340,8 +389,8 @@ export function environmentFurnishing(
 
   function admit(items: IItem[]): void {
     for (const item of items) {
-      const fault = conflict(item, placed);
-      if (fault) throw fault;
+      const fault = builder.attempt(places.get(item.name)!, () => conflict(item, placed));
+      if (fault) tell(fault);
       placed.push(item);
     }
   }

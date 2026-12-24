@@ -41,8 +41,9 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
 }
 
 function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {
-  const builder = { lookup: () => model } as unknown as IEnvironmentBuilder;
-  return openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } });
+  const report = (fault: Error): void => assert.fail(fault);
+  const builder = { lookup: () => model, report } as unknown as IEnvironmentBuilder;
+  return openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
 }
 
 function near(actual: number, expected: number): void {
@@ -92,7 +93,8 @@ describe("openingFill", () => {
           rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
             { id: "den", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } }],
           openings: [{ id: "door", kind: "door", wall: { from: "hall", to: "den" },
-            fill: { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } } }] }] } }] } }, digestTestContent);
+            fill: { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } } }] }] } }] } },
+        digestTestContent, (fault) => assert.fail(fault));
     };
     const open = build(90);
     const [connector] = open.buildings[0]!.connectors;

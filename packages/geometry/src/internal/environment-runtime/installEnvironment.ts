@@ -18,7 +18,10 @@ import { planRoute } from "../route-plan/planRoute";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import type { EnvironmentFault } from "./EnvironmentFault";
 import { environmentAttempt } from "./environmentAttempt";
+import { environmentFaults } from "./environmentFaults";
+import { environmentFinding } from "./environmentFinding";
 import { environmentGround } from "./environmentGround";
 import { environmentInput } from "./environmentInput";
 import { environmentLayout } from "./environmentLayout";
@@ -48,15 +51,32 @@ export function installEnvironment(
     readonly placements: IAutoMovieCompiledEnvironment["placements"];
   }
   const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
-  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind, "content">({
+  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind, "content",
+    IEnvironmentState | null>({
     name: "environment.layout", keying: "content",
     execute(context, { input }) {
-      const errors = finiteInputs("environment.layout", input.source);
-      if (errors.length) return { success: false, value: null, errors };
-      const made = environmentAttempt("environment.layout", () => environmentLayout(input,
-        (value: unknown): string => context.digest(value)));
-      const warnings = made.success ? environmentLooks(input.source) : [];
-      return warnings.length ? { ...made, warnings } : made;
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
+        finiteInputs("environment.layout", input.source);
+      // What holds a number that is none is left out: an entry, a set of lights or the frame of the site.
+      const lost = (field: string): Set<number> =>
+        new Set(errors.flatMap(({ segments }) => segments[0] === field ? [Number(segments[1])] : []));
+      const broken: ReadonlySet<number> = lost("entries");
+      const dark: ReadonlySet<number> = lost("lightSets");
+      const { frame, lightSets, ...rest } = input.source;
+      const source: IEnvironmentInput["source"] = { ...rest,
+        ...(frame && !lost("frame").size ? { frame } : {}),
+        ...(lightSets ? { lightSets: lightSets.filter((_, i) => !dark.has(i)) } : {}) };
+      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
+      const warnings = environmentLooks(input.source);
+      const heard = warnings.length ? { warnings } : {};
+      try {
+        const value: IEnvironmentState = environmentLayout({ ...input, source },
+          (content: unknown): string => context.digest(content), tell, broken);
+        return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
+      } catch (error) {
+        environmentFaults(error, []).forEach(tell);
+        return { success: false, value: null, errors, ...heard };
+      }
     },
   });
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
@@ -176,7 +196,8 @@ export function installEnvironment(
       stations: ({ environment, spaceId }) => read(environment, (state) => {
         layer(state, spaceId);
         const space = state.layout.spaces.find((item) => item.id === spaceId)!;
-        const building = state.buildings.find((item) => item.id === spaceId.split("/")[0] + "/" + spaceId.split("/")[1]);
+        // An id escapes the slashes of its names, so what stands before one is a whole id.
+        const building = state.buildings.find((item) => spaceId.startsWith(item.id + "/"));
         if (!building) return [];
         const room: string = space.path.slice(1).join("/");
         if (!building.spaces.some((item) => item.id === room)) return [];
@@ -241,17 +262,12 @@ export function installEnvironment(
       const selection: IAutoMovieCompilerSelection<"environment"> = typeof key === "string"
         ? { target: "environment", id: key } : "target" in key ? key : { target: "environment", id: key.id };
       const data = environmentInput(bound, selection);
-      if (!data.success && data.value === null) return { success: false, value: null, errors: data.errors };
-      const input = data.value!;
+      if (data.value === null) return { success: false, value: null, errors: data.success ? [] : data.errors };
+      const input = data.value;
       const result = bound.run({ selection }, (context) => layout(context, { type: "content", input }));
-      if (!data.success) {
-        const blocked = new Set(input.unavailable);
-        const independent = result.success ? [] : result.errors.filter((e) => e.segments[0] !== "entries" ||
-          !blocked.has(String(e.segments[1])));
-        return { success: false, value: null, errors: [...data.errors, ...independent] };
-      }
-      if (!result.success) return result;
+      const errors = [...data.success ? [] : data.errors, ...result.success ? [] : result.errors];
       const state = result.value;
+      if (state === null) return { success: false, value: null, errors };
       const world = bound.run<string, "range">({ selection }, (context) =>
         ({ success: true, value: context.digest(state.collisions) }));
       if (!world.success) return world;
@@ -271,7 +287,8 @@ export function installEnvironment(
         ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
       retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value,
         placements: snapshot.placements });
-      return { success: true, value: snapshot, ...(result.warnings && { warnings: result.warnings }) };
+      const heard = result.warnings && { warnings: result.warnings };
+      return errors.length ? { success: false, value: null, errors, ...heard } : { success: true, value: snapshot, ...heard };
     }
 
     /** Place the solids of a placed model with its joints at a state. */

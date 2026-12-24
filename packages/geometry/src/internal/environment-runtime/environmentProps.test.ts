@@ -4,7 +4,6 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentProps } from "./environmentProps";
 
@@ -37,13 +36,9 @@ function faults(host: IAutoMovieAffordance, relation: Pick<IAutoMoviePropRelatio
     ] },
     buildings: [], patches: [],
   } as unknown as IEnvironmentState;
-  try {
-    environmentProps(state);
-    return [];
-  } catch (error) {
-    assert.ok(error instanceof AggregateError);
-    return error.errors.map((fault: EnvironmentFault) => fault.message);
-  }
+  const told: string[] = [];
+  environmentProps(state, (fault) => { told.push(fault.message); });
+  return told;
 }
 
 test("a thing rests on any face, line or point of another", () => {

@@ -9,7 +9,9 @@ export interface IEnvironmentInput {
   readonly source: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>;
   readonly scope: readonly IAutoMovieCompilerOwner[];
   /** Each placed model under its `placedModelPath`. */
-  readonly models: IPathTree<string, IEnvironmentInput.IModel>;  readonly unavailable?: readonly string[];
+  readonly models: IPathTree<string, IEnvironmentInput.IModel>;
+  /** Entries of which a model is missing whose finding is in the answer already. */
+  readonly unavailable?: readonly string[];
 }
 
 export namespace IEnvironmentInput {
