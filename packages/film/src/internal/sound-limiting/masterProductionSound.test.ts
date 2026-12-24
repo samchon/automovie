@@ -110,7 +110,7 @@ describe("masterProductionSound", (): void => {
         plan,
         rendered: { ...loud, pcm: quiet },
       });
-    assert.ok(Math.abs(lifted.analysis.integratedLoudness! + 23) <= 0.01 &&
+    assert.ok(Math.abs(lifted.analysis.integratedLoudness! + 23) <= lifted.loudness.intent.toleranceLu &&
         lifted.analysis.truePeakDbtp! <= -2 &&
         lifted.loudness.master!.limiterGainDb < -20, "quiet speech under loud clicks reaches the target below the ceiling");
 

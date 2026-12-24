@@ -12,10 +12,16 @@ import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
 import { limitTruePeak } from "./limitTruePeak";
-import { searchMasterGain } from "./searchMasterGain";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
+/**
+ * Bring a mix to its integrated loudness under its true-peak ceiling.
+ *
+ * The mix is measured, scaled by the gain that it lacks, limited and measured
+ * again. What the limiter took is added to the gain until the master lies within
+ * the tolerance of the plan, which one correction usually does.
+ */
 export function masterProductionSound(
   props: IAutoMovieMasterProductionSound.IProps,
 ): IAutoMovieRenderedProductionSound {
@@ -37,7 +43,7 @@ export function masterProductionSound(
     const target: number = loudness.intent.integratedLufs;
     let peak: number = 0;
     for (const sample of mix) peak = Math.max(peak, Math.abs(sample));
-    const master = (gain: number): number => {
+    function master(gain: number): number {
       gainDb = gain;
       const factor: number = powBinary64(10, gain / 20);
       for (let index: number = 0; index < mix.length; ++index)
@@ -65,15 +71,22 @@ export function masterProductionSound(
         ),
       };
       return target - (integratedLufs ?? -Infinity);
-    };
+    }
     // What lies 70 LU under the loudest sample is silence to the absolute gate,
     // so no gain above the one that lifts it to the ceiling adds a sound.
-    const best: number = searchMasterGain(
-      master,
-      target - mixLufs,
-      loudness.ceilingDbtp - 20 * Math.log10(peak) + 70,
-    );
-    if (best !== gainDb) master(best);
+    const highest: number = loudness.ceilingDbtp - 20 * Math.log10(peak) + 70;
+    // Quiet blocks that begin to count can throw the loudness past the target.
+    // Each such turn halves the largest step, so the corrections end.
+    let step: number = target - mixLufs;
+    let largest: number = Infinity;
+    let miss: number = master(Math.min(step, highest));
+    while (Math.abs(miss) > loudness.intent.toleranceLu) {
+      if (miss * step < 0) largest = Math.abs(step) / 2;
+      step = Math.max(-largest, Math.min(largest, miss));
+      const next: number = Math.min(gainDb + step, highest);
+      if (Math.abs(next - gainDb) < FINEST_STEP_DB) break;
+      miss = master(next);
+    }
   }
 
   const analysis: IAutoMovieProductionSoundAnalysis = analyzeProductionSound(
@@ -97,3 +110,6 @@ export function masterProductionSound(
     loudness: { ...loudness, master: { mixLufs, gainDb, limiterGainDb } },
   };
 }
+
+/** A gain step that no loudness meter can tell, in dB. */
+const FINEST_STEP_DB: number = 0.001;
