@@ -6,7 +6,7 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ILocked } from "./ILocked";
 import type { ITimed } from "./ITimed";
-import { looseLinks } from "./looseLinks";
+import { looseCoordinates } from "./looseCoordinates";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
 import { releasedCoordinates } from "./releasedCoordinates";
@@ -46,15 +46,8 @@ export function cutSpans(
   const later: readonly IOpen[] = timesOf(step + 1, steps.length);
 
   /** The coordinates of joints that move by their mechanics. */
-  const looseOf = (body: number): readonly number[] => {
-    const { rig } = staging.bodies[body]!;
-    return looseLinks(rig).flatMap((link) =>
-      Array.from(
-        { length: rig.links[link]!.count },
-        (_, index) => rig.links[link]!.first + index,
-      ),
-    );
-  };
+  const looseOf = (body: number): readonly number[] =>
+    looseCoordinates(staging.bodies[body]!.rig);
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
     const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {

@@ -11,6 +11,7 @@ import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
+import { SIZE_WITHOUT_REACH } from "./SIZE_WITHOUT_REACH";
 import { answerWith } from "./answerWith";
 import { findingsOf } from "./findingsOf";
 import { influencedBody } from "./influencedBody";
@@ -111,7 +112,7 @@ export function measureInfluence(
       laws,
       gravity,
       interval,
-      tolerance: distance / (size === 0 ? SMALLEST : size),
+      tolerance: distance / (size === 0 ? SIZE_WITHOUT_REACH : size),
     },
   );
   const statements: ReadonlySet<number> = new Set(
@@ -129,9 +130,6 @@ export function measureInfluence(
 type IMeasured = AutoMoviePhysicsInfluenceMeasuring.IMeasured;
 
 type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
-
-/** Metres that count as the size of a body without any, for the error of a force on it. */
-const SMALLEST: number = 1;
 
 /**
  * Whether an influence acts on a body, by one of its frames or as a whole. A frame that only gives axes comes

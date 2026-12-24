@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsContentsWeighing,
-  AutoMoviePhysicsMassAssuming,
+  AutoMoviePhysicsImpact,
 } from "@automovie/physics";
 
 import { findPieces } from "./findPieces";
@@ -35,8 +35,7 @@ export function massesOfLinks(
   return AutoMoviePhysicsContentsWeighing.weigh({
     rig,
     masses: rig.links.map(({ id }) => {
-      const { mass, solids } = rig.rig.links.find((link) => link.id === id)!;
-      return mass ?? AutoMoviePhysicsMassAssuming.assume({ solids });
+      return AutoMoviePhysicsImpact.weigh(rig.rig.links.find((link) => link.id === id)!);
     }),
     read: (coordinate) => {
       if (own === null)

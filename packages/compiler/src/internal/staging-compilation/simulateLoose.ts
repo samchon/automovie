@@ -36,7 +36,7 @@ import { layRuns } from "./layRuns";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
 import { loopsOpened } from "./loopsOpened";
-import { looseLinks } from "./looseLinks";
+import { looseCoordinates } from "./looseCoordinates";
 import { massesOfFrame } from "./massesOfFrame";
 import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
@@ -473,12 +473,9 @@ function startsMoved(
     const { rig, start } = staging.bodies[body]!;
     if (loose === null || start === null) return false;
     if (start.loose !== undefined) return true;
-    return looseLinks(rig, loose).some((link) => {
-      const { first, count } = rig.links[link]!;
-      return Array.from({ length: count }, (_, index) => first + index).some(
-        (one) => start.values[one] !== rig.coordinates[one]!.rest || start.rates[one] !== 0,
-      );
-    });
+    return looseCoordinates(rig, loose).some(
+      (one) => start.values[one] !== rig.coordinates[one]!.rest || start.rates[one] !== 0,
+    );
   });
 }
 

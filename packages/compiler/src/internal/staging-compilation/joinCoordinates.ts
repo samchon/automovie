@@ -6,7 +6,7 @@ import type {
 
 import type { ITimed } from "./ITimed";
 import { findPieces } from "./findPieces";
-import { looseLinks } from "./looseLinks";
+import { looseCoordinates } from "./looseCoordinates";
 import { standCurve } from "./standCurve";
 
 /**
@@ -36,14 +36,7 @@ export function joinCoordinates(
   const others: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one) => one !== first && one.body === body && one.interval.start < end && start < one.interval.end,
   );
-  const loose: ReadonlySet<number> = new Set(
-    looseLinks(rig).flatMap((link) =>
-      Array.from(
-        { length: rig.links[link]!.count },
-        (_, index) => rig.links[link]!.first + index,
-      ),
-    ),
-  );
+  const loose: ReadonlySet<number> = new Set(looseCoordinates(rig));
   const coordinates: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
     (_, coordinate) => {
       if (loose.has(coordinate)) return null;

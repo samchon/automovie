@@ -8,10 +8,11 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMoviePhysicsMassAssuming } from "@automovie/physics";
 
 import type { IOutside } from "./IOutside";
 import type { ITimed } from "./ITimed";
+import { SIZE_WITHOUT_REACH } from "./SIZE_WITHOUT_REACH";
+import { massOfRig } from "./massOfRig";
 import { overlapInTime } from "./overlapInTime";
 import { reachOf } from "./reachOf";
 
@@ -53,7 +54,7 @@ export function findLoaded(
         own(now),
       ];
       if (before.length === 0 && after.length === 0) continue;
-      const weight: number = rig.rig.links.reduce((sum, { mass, solids }) => sum + (mass ?? AutoMoviePhysicsMassAssuming.assume({ solids })).mass, 0) *
+      const weight: number = massOfRig(rig) *
         AutoMovieGeometryGravity.STANDARD;
       const reach: number = reachOf(passes, rig);
       if (!(weight > 0)) continue;
@@ -74,7 +75,7 @@ export function findLoaded(
           sumOf(after, second, about),
         ];
         const force: number = AutoMovieGeometryVector3.distance(old.force, next.force) *
-          (reach < Infinity ? reach : 1);
+          (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
         const moment: number = AutoMovieGeometryVector3.distance(
           old.moment,
           next.moment,
