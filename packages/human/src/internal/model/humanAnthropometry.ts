@@ -10,12 +10,23 @@ import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovi
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
 import { readHumanParameterGroup } from "../parameter-resolution/readHumanParameterGroup";
+import { HUMAN_TAPE_LAW } from "./HUMAN_TAPE_LAW";
+import { predictHumanMeasures } from "./predictHumanMeasures";
+import { settleHumanMeasures } from "./settleHumanMeasures";
 
-/** Report measured sites before any construction defaults are applied. */
+/**
+ * Report measured sites before any construction defaults are applied.
+ *
+ * A tape that cannot enclose its own calipers is reported at the nearest length
+ * that can, with a warning that names both.
+ */
 export function humanAnthropometry(
-  anatomy: IAutoMovieHumanBodyAnatomy,
+  given: IAutoMovieHumanBodyAnatomy,
   prior?: IAutoMovieHumanSurveyPrior,
 ): IAutoMovieResult<IAutoMovieModelProducts.IAnthropometry, IAutoMovieHumanError, null> {
+  const { measures: { body: { anatomy } }, findings } = settleHumanMeasures(
+    { body: { anatomy: given } }, [HUMAN_TAPE_LAW], predictHumanMeasures,
+  );
   const predictions: Map<keyof IAutoMovieHumanBodyAnatomy, AutoMovieHumanParameters.IPrediction> = new Map();
   const missing: Map<keyof IAutoMovieHumanBodyAnatomy, string> = new Map();
   let observed: IAutoMovieHumanBodyAnatomy;
@@ -50,6 +61,7 @@ export function humanAnthropometry(
   }
   return {
     success: true,
+    ...(findings.length ? { warnings: findings } : {}),
     value: {
       sex: observed.sex === undefined
         ? { type: "missing", reason: "Sex requires an observation." }

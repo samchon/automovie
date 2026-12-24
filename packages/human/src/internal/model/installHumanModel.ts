@@ -407,16 +407,16 @@ export function installHumanModel(
             if (type === "human") {
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
-              return prepareHumanSurface(context, human, {
+              return hear(prepareHumanSurface(context, human, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              }, calibration, skeleton);
+              }, calibration, skeleton));
             }
             if (type !== "skin") return unavailable("wearer", "an indexed neutral surface");
             const owners = readHumanScope(local, scope, (path) =>
               context.member("skin", target.id, path) ? path : undefined);
             if (!owners) return unavailable("wearer", "a registered skin");
-            return prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
+            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton));
           }
           function readSection(
             name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
@@ -453,6 +453,12 @@ export function installHumanModel(
               } };
             });
           }
+          // What the preparations of this read tell of the person, whichever product carries it out.
+          const told: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+          function hear<Result extends { readonly warnings?: readonly (typeof told)[number][] }>(result: Result): Result {
+            told.push(...result.warnings ?? []);
+            return result;
+          }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(member: Member): ReturnType<typeof calibration.generate> {
             if (cached) return cached;
@@ -465,7 +471,7 @@ export function installHumanModel(
                   "T landmarks for the measured carriers",
                   "Carrier mass observations require the same subject's joint landmarks.")],
               };
-            const admitted = calibration.admit(context, member);
+            const admitted = hear(calibration.admit(context, member));
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
             return cached;
@@ -507,10 +513,10 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member) return unavailable("bodySections", "a registered Human");
               // The same demand as a dressed Human's, so both read one surface.
-              const prepared = prepareHumanSurface(context, member, {
+              const prepared = hear(prepareHumanSurface(context, member, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              }, calibration, skeleton);
+              }, calibration, skeleton));
               return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
@@ -731,10 +737,10 @@ export function installHumanModel(
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
               if (!member) return unavailable("anthropometry", "a registered Human");
               if (!member.child("parameters")) return unavailable("anthropometry", "body measurements");
-              return body(context, { type: "content", input: {
+              return hear(body(context, { type: "content", input: {
                 anatomy: member.child("parameters")!.child("body")!.child("anatomy")!.value,
                 prior: member.field("prior")?.value,
-              } });
+              } }));
             },
             skeleton: (): IProjection<"skeleton"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
@@ -848,7 +854,7 @@ export function installHumanModel(
                 parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
-              const told = [face, hinge].flatMap((result) => result === null ? [] :
+              const reasons = [face, hinge].flatMap((result) => result === null ? [] :
                 [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
                   .map((error) => ({ ...error, severity: "warning" as const })));
               const made = figure(context, { type: "content", input: {
@@ -858,7 +864,7 @@ export function installHumanModel(
                 sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
               } });
               return made.success
-                ? { ...made, value: { ...made.value, id: member.id }, warnings: [...told, ...(made.warnings ?? [])] } : made;
+                ? { ...made, value: { ...made.value, id: member.id }, warnings: [...reasons, ...(made.warnings ?? [])] } : made;
             },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
@@ -924,7 +930,14 @@ export function installHumanModel(
           };
           function read<Name extends keyof IAutoMovieModelProducts>(name: Name): IProjection<Name> {
             const operation: (() => IProjection<Name>) | undefined = results[name];
-            return operation ? operation() : unavailable(name, `supported Human ${name} inputs`);
+            if (!operation) return unavailable(name, `supported Human ${name} inputs`);
+            const result: IProjection<Name> = operation();
+            // A product that hands the same finding on itself keeps its own.
+            const known: Set<string> = new Set((result.warnings ?? []).map(({ segments, reason }) => [...segments, reason].join(".")));
+            return withHumanWarnings(told.filter(({ segments, reason }) => {
+              const key: string = [...segments, reason].join(".");
+              return !known.has(key) && known.add(key);
+            }), result);
           }
           return read<Request[1]["type"]>(demand.type);
         },
