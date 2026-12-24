@@ -50,7 +50,7 @@ export function proveClearance(
     findings,
     work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
   };
-  const enough: boolean = tested.length === 0 || (domain.length === 1 ? proveOverTime(walk) : proveOverBox(walk));
+  const enough: boolean = tested.length === 0 || (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
   return {
     success: true,
     value: pairs.map((_, number): AutoMoviePhysicsClearanceProof.IAnswer => {
@@ -112,7 +112,7 @@ export function proveClearance(
       pair: number,
       type,
       least: least + gap,
-      spans: domain.length === 1 ? joinUnproven(spans) : spans,
+      spans: domain.length === 1 ? joinUnproven([...spans].sort((one, other) => one.from[0]! - other.from[0]!)) : spans,
       reason: type !== "undecided" ? null : whole
         ? "The distances of these solids, or the pose, are not known well enough to tell."
         : `The ${props.most} poses were used up.`,

@@ -8,7 +8,7 @@ The function is given numbers of links, functions of a pose and shapes. The path
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#named-method
 
-A signed distance changes by no more than the points of both parts travel. Over a span with the excesses `a` and `b` at its ends and the travel `L` it stays at `(a + b - L) / 2` or above, which is the margin test of `humanoid-path-planner/hpp-core@bc815168` (BSD-2-Clause, `src/continuous-validation/body-pair-collision.cc:70-128`). A span that this does not clear is halved. Over several parameters the centre of a box is read, and the travel from it to any place of the box is taken off.
+A signed distance changes by no more than the points of both parts travel. Over a span with the excesses `a` and `b` at its ends and the travel `L` it stays at `(a + b - L) / 2` or above, which is the margin test of `humanoid-path-planner/hpp-core@bc815168` (BSD-2-Clause, `src/continuous-validation/body-pair-collision.cc:70-128`). A span that this does not clear is halved. Over several parameters the centre of a box is read, and the travel from it to any place of the box is taken off. A box in which a distance that has to be 0 cannot be 0 is dropped by the same bound, and a box is halved for whatever its travel settles sooner. At the resolution `close` moves the centre to a pose that is admitted, and only such a pose is a breach.
 
 - The travel of a part is summed from the part to the last link that carries both. The levers are read from the pose at both ends and not from the lengths of the links. This is a derivation of our own from the triangle inequality.
 - With speeds and accelerations a second bound counts: a point leaves the straight line between its two places by at most `h² K / 8`, and the width of a gap along a fixed direction is on straight lines nowhere less than at the worse end. The acceleration `K` is summed the same way. It is a derivation of our own too.
@@ -42,6 +42,7 @@ A drawn skin that bends over several links is no solid of the request, so nothin
 The older cases of the test file passed in a plain Node process on 2026-12-24. This was written after that and has not run:
 
 - A domain whose parts were all dropped only after a halving was called clear. It is `undecided` without a span now, and two cases hold it.
+- Boxes are halved for the distances that have to be 0, and a pair is called clear only once an admitted pose is known. A case of the file failed without this in the run on commit `39082af6f5`.
 - Grounds that are no plane, the greatest depth in a surface of triangles and the turn of a round solid about its own axis, with a case for each.
 
 The comparison above is from before these changes too. Repair: run the file and the comparison again. The suite itself runs in CI.

@@ -59,6 +59,14 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly closed?: readonly IMeasured[];
 
     /**
+     * Move a point of the domain to a near one at which every distance of `closed` is 0,
+     * as far as it can. Hardly any point is one by chance, so a breach that is admitted is
+     * looked for by this alone. The poses that it places are not counted here. Absent, only
+     * the middles of the parts are read.
+     */
+    readonly close?: (at: Float64Array) => Float64Array;
+
+    /**
      * Metres by which a proof may leave a pair short of its gap.
      *
      * @exclusiveMinimum 0
@@ -218,6 +226,10 @@ export namespace AutoMoviePhysicsClearanceProof {
    * leads it out. Where a shorter way exists than the one its deepest corner tells, or
    * where a ground leaves its triangles by more than the slack, a gap that admits just
    * this depth may end undecided.
+   *
+   * Where distances have to be 0, a part is divided for whatever tells sooner, the pair or
+   * such a distance. A pair that is clear everywhere is called so only once a pose is known
+   * that is admitted, as finely as `resolution` tells.
    *
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and
