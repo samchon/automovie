@@ -16,16 +16,17 @@ import type {
  * Submit the people and things of a staging to a session and stand them on a level floor.
  *
  * The floor is the body `floor`. Its site `top` lies at the origin of the world with the axes
- * of the world. The first moment is `start`, at second 0.
+ * of the world. The first moment is `start`, at second 0. Several bodies may share one
+ * declaration when each states its own id.
  *
  * @throws An error that lists the findings of a declaration that was refused.
  */
 export function sdkStage(compiler: AutoMovieCompiler, props: sdkStage.IProps): IAutoMovieStaging {
-  const { id, location, people = [], things = [], blocks = [], end, statements } = props;
-  const declared = compiler.replace([
+  const { id, location, floor = 20, people = [], things = [], blocks = [], end, statements } = props;
+  const declared = compiler.replace([...new Set([
     ...people.map(({ human }) => human),
     ...things.map(({ model }) => model),
-  ]);
+  ])]);
   if (!declared.success) throw new Error(JSON.stringify(declared.errors));
   return {
     type: "staging", id, location, end,
@@ -33,7 +34,7 @@ export function sdkStage(compiler: AutoMovieCompiler, props: sdkStage.IProps): I
     gravity: { x: 0, y: -9.81, z: 0 },
     clearance: null,
     bodies: [
-      block({ id: "floor", half: { x: 20, y: 0.5, z: 20 }, top: upright({ x: 0, z: 0 }) }, location),
+      block({ id: "floor", half: { x: floor, y: 0.5, z: floor }, top: upright({ x: 0, z: 0 }) }, location),
       ...blocks.map((one) => block(one, location)),
       ...people.map((person) => standing(compiler, person, location)),
       ...things.map((thing) => lying(compiler, thing, location)),
@@ -49,6 +50,9 @@ export declare namespace sdkStage {
   export interface IProps {
     readonly id: string;
     readonly location: IAutoMovieCompilerLocation;
+
+    /** Metres from the origin to each edge of the floor. 20 when absent. */
+    readonly floor?: number;
     readonly people?: readonly IPerson[];
     readonly things?: readonly IThing[];
     readonly blocks?: readonly IBlock[];
@@ -67,12 +71,16 @@ export declare namespace sdkStage {
 
   /** A person who stands with hanging arms at first. */
   export interface IPerson {
+    /** Id of the body. That of the human when absent. */
+    readonly id?: string;
     readonly human: IAutoMovieHumanInput;
     readonly at: ISpot;
   }
 
   /** A thing and where its origin is at first. */
   export interface IThing {
+    /** Id of the body. That of the model when absent. */
+    readonly id?: string;
     readonly model: IAutoMovieModelDeclaration;
 
     /** `null`, a statement places it from the first moment on. */
@@ -98,15 +106,14 @@ export declare namespace sdkStage {
  * @todo The start of a body places its root, so the height of the hips is read from the rig.
  *   Once a start can place a sole, no rig is read here.
  */
-function standing(compiler: AutoMovieCompiler, { human, at }: sdkStage.IPerson, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
-  const { id } = human;
+function standing(compiler: AutoMovieCompiler, { human, at, id = human.id }: sdkStage.IPerson, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
   const rig = compiler.model.product(human, { type: "rig" });
   if (!rig.success) throw new Error(JSON.stringify(rig.errors));
   const heel = rig.value.ends?.find((one) => one.id === "leftHeel");
   if (heel === undefined) throw new Error(`${id} has no heel.`);
   return {
     id, location,
-    rig: { type: "reference", target: "human", id, location },
+    rig: { type: "reference", target: "human", id: human.id, location },
     start: { in: { type: "world" }, place: upright({ ...at, y: -heel.rest.position.y }) },
   };
 }
@@ -115,11 +122,10 @@ function standing(compiler: AutoMovieCompiler, { human, at }: sdkStage.IPerson, 
  * @todo The start of a body places its root, so the rest of the root is read from the entity.
  *   Once a start can place the origin of a model, no entity is read here.
  */
-function lying(compiler: AutoMovieCompiler, { model, at, fixed }: sdkStage.IThing, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
-  const { id } = model;
+function lying(compiler: AutoMovieCompiler, { model, at, fixed, id = model.id }: sdkStage.IThing, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
   const body: IAutoMovieStagingBody = {
     id, location,
-    rig: { type: "reference", target: "model", id, location },
+    rig: { type: "reference", target: "model", id: model.id, location },
     ...(fixed === undefined ? {} : { fixed }),
   };
   if (at === null) return body;

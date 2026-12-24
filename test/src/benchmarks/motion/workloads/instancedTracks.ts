@@ -1,5 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
@@ -10,7 +11,6 @@ import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
-import { createCast } from "../internal/createCast.ts";
 import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measure } from "../internal/measure.ts";
@@ -27,6 +27,9 @@ interface ISource extends loadCast.ISource {
   readonly bodies: Readonly<Record<string, IAutoMovieHumanInput>>;
 }
 
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "test/src/benchmarks/motion/workloads/instancedTracks.ts", line: 1, column: 1,
+};
 const FPS = 60;
 
 /** Numbers of one row of a track. */
@@ -47,8 +50,8 @@ const COHORTS: Readonly<Record<string, readonly { readonly body: string; readonl
  * building the instanced batch, and moving it on.
  *
  * @todo Waits for `render` to take tracks of any rig, a list of its joints and
- *   a performance reader. Then `createCast` gives dogs and cars here too, and
- *   the packing below goes with the interface that asks for it.
+ *   the reader of a staged motion. Then `createCast` gives people, dogs and cars
+ *   here, and the performance and the packing below go.
  * @todo Waits for `render` to choose the joints of a level from how far each
  *   moves the skin on the picture, instead of by human bone names.
  */
@@ -74,16 +77,25 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       return;
     }
     const cohort = COHORTS[input.cohort!]!;
-    const { declaration }: createCast.ICast = createCast(source, "person", Number(input.count), seed);
+    const { AutoMovieMotionHumanChain, AutoMovieMotionHumanGait } = source.motions;
     const member = (index: number): typeof cohort[number] => cohort[index % cohort.length]!;
-    const performers: IAutoMovieMotionPerformance.IPerformer[] = declaration.performers.map((performer, index) => ({
-      ...performer,
-      source: { ...performer.source, type: "spawn", subject: source.bodies[member(index).body]! } as
-        IAutoMovieMotionPerformance.IPerformer["source"],
-    }));
+    // Each walks 1.25 m, in rows of 20.
+    const performers = Array.from({ length: Number(input.count) }, (_: unknown, index: number): IAutoMovieMotionPerformance.IPerformer => {
+      const id: string = `person-${index}`;
+      const position = { x: 1.5 * (index % 20), y: 0, z: 4 * Math.floor(index / 20) };
+      return {
+        id, location: LOCATION, seed: `${seed}-${index}`,
+        source: { type: "spawn", subject: source.bodies[member(index).body]!, frame: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        profile: { proficiency: { type: "level", level: "trained" } },
+        actions: AutoMovieMotionHumanChain.subject(id).play({
+          id: "walk", location: LOCATION, ...AutoMovieMotionHumanGait.walk({ to: { ...position, z: position.z + 1.25 } }),
+        }).actions,
+      };
+    });
+    const declaration: IAutoMovieMotionPerformance = { type: "performance", id: "cast", location: LOCATION, performers };
     const { reader, binds } = withCompiler(source.compiler, (compiler: AutoMovieCompiler) => {
       const prepared = compiler.motion.author.prepare(
-        { ...declaration, performers }, { polygon: performers.map(({ id }) => id) },
+        declaration, { polygon: performers.map(({ id }) => id) },
       );
       if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
       return {
@@ -151,7 +163,7 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       }
       report({
         outcome: "measured",
-        inputHash: digest([declaration, performers]),
+        inputHash: digest(declaration),
         outputHash: verify.value,
         fps: FPS,
         duration,

@@ -1,0 +1,123 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type * as Compiler from "@automovie/compiler";
+import type { IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieStagedSampleBody, IAutoMovieStagingReport } from "@automovie/interface";
+import type * as Kinematics from "@automovie/kinematics";
+import assert from "node:assert/strict";
+
+import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import type { IMotionStage } from "../stages/IMotionStage.ts";
+import { digest } from "./digest.ts";
+import { measure } from "./measure.ts";
+import { measureFrames } from "./measureFrames.ts";
+import { playbackTimes } from "./playbackTimes.ts";
+import { verifySeekOrder } from "./verifySeekOrder.ts";
+import { withCompiler } from "./withCompiler.ts";
+
+/** Frames per second of the timed playback. */
+const FPS = 60;
+
+/** The most declared seconds compared. A larger staging is read at fewer seconds, never in fewer bodies. */
+const INSTANTS = 48;
+
+/**
+ * Time the compilation and the reading of one staging, whatever plays in it, and hash
+ * everything it says.
+ *
+ * The hash covers the report, every declared moment, relation and event, and at each compared
+ * second all links, joints and loose points of every body. It is taken apart from the timed
+ * reads. What is not as declared stands in `findings`, and the motion is measured all the same.
+ */
+export function measureStaging({ source, seed, stage }: measureStaging.IProps): IMotionWorkload.IReport {
+  return withCompiler(source.compiler, (compiler: AutoMovieCompiler): IMotionWorkload.IReport => {
+    // An older version has no stagings.
+    if ((compiler as Partial<AutoMovieCompiler>).staging === undefined)
+      return { outcome: "unsupported", reason: "the compiler compiles no staging" };
+    const staged: IMotionStage = stage(compiler);
+    const inputHash: string = digest(staged);
+    const prepare = (): IPrepared => {
+      const compiled = compiler.staging.compile({ staging: staged.staging });
+      const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
+      if (compiled.value === null) return { played: null, findings };
+      const { motion, report } = compiled.value;
+      const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      if (!reader.success) return { played: null, findings: [...findings, ...reader.errors] };
+      return { played: { motion, report, read: (second: number): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
+    };
+    const cold: measure.IMeasured<IPrepared> = measure(prepare);
+    const warm: measure.IMeasured<IPrepared> = measure(prepare);
+    const { played, findings } = warm.value;
+    if (played === null || cold.value.played === null) return { outcome: "refused", inputHash, errors: findings };
+    const { motion, report, read } = played;
+    assert.equal(motion.digest, cold.value.played.motion.digest);
+    const { end }: IAutoMovieStagedMotion["interval"] = motion.interval;
+    const sample: measureFrames.IFrameTiming = measureFrames(read, playbackTimes(end, FPS));
+    const { instants, relations, events } = motion;
+    const verify: measure.IMeasured<string> = measure((): string => digest([
+      { report, instants, relations, events },
+      verifySeekOrder(
+        (second: number): string => digest(read(second).bodies.map(stateOf)),
+        end,
+        spread(instants.flatMap(({ second }): number[] => second === null ? [] : [second])),
+        seed,
+      ),
+    ]));
+    return {
+      outcome: "measured",
+      inputHash,
+      outputHash: verify.value,
+      fps: FPS,
+      duration: end,
+      subjects: motion.bodies.length,
+      firstPrepare: cold.timing,
+      repeatPrepare: warm.timing,
+      sample,
+      verify: verify.timing,
+      ...(findings.length === 0 ? {} : { findings }),
+    };
+  });
+}
+
+interface IPrepared {
+  /** `null`, there is nothing to draw. */
+  readonly played: {
+    readonly motion: IAutoMovieStagedMotion;
+    readonly report: IAutoMovieStagingReport;
+    readonly read: (second: number) => IAutoMovieStagedSample;
+  } | null;
+
+  /** What is not as declared. */
+  readonly findings: readonly unknown[];
+}
+
+/** What {@link measureStaging} takes. */
+export declare namespace measureStaging {
+  /** The packages of the version under test that compile and read a staging. */
+  export interface ISource {
+    readonly compiler: typeof Compiler;
+    readonly kinematics: typeof Kinematics;
+  }
+
+  /** One staging to measure. */
+  export interface IProps {
+    readonly source: ISource;
+
+    /** Seed of the order in which the seconds are read again. */
+    readonly seed: number;
+
+    /** Submit everything that the staging names to the session, and declare it. */
+    readonly stage: (compiler: AutoMovieCompiler) => IMotionStage;
+  }
+}
+
+/** The digests of everything that a body shows at a second. */
+function stateOf(body: IAutoMovieStagedSampleBody): unknown {
+  return body.type === "present" ? [digest(body.frames), digest(body.values), body.loose.map(digest)] : body.type;
+}
+
+/** At most {@link INSTANTS} of the seconds, evenly through their order. */
+function spread(seconds: readonly number[]): number[] {
+  const distinct: number[] = [...new Set(seconds)].sort((a: number, b: number): number => a - b);
+  if (distinct.length <= INSTANTS) return distinct;
+  return Array.from({ length: INSTANTS }, (_: unknown, index: number): number =>
+    distinct[Math.round(index * (distinct.length - 1) / (INSTANTS - 1))]!);
+}

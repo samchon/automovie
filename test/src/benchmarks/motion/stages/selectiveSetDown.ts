@@ -1,456 +1,151 @@
-import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-import { type AutoMovieCompiler, AutoMoviePerformanceBuilder } from "@automovie/compiler";
-import {
-  AutoMovieArchetypeDie,
-  AutoMovieArchetypeTable,
-} from "@automovie/archetypes";
-import { nclose, qclose, vclose } from "@automovie/config";
-
+import { AutoMovieArchetypeDie, AutoMovieArchetypeTable } from "@automovie/archetypes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieCompilerLocation,
-  IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader,
-  IAutoMovieMotionHumanSelectiveSetDown,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePose,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
+  IAutoMovieFrameReference,
+  IAutoMovieHumanInput,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanHandling,
-  type AutoMovieMotionHumanChainCore,
-  AutoMovieMotionHumanSelectiveSetDown,
-} from "@automovie/motions";
-import assert from "node:assert/strict";
+import { AutoMovieMotionHandling, AutoMovieMotionSelectiveSetDown } from "@automovie/motions";
 
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
+import { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames";
+import { sdkGrasp } from "../../../fixtures/e2e-template-sdk/internal/sdkGrasp";
+import { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage";
+import { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkStand";
 import type { IMotionStage } from "./IMotionStage";
-import { worldJoint } from "./worldJoint";
 
-interface IStaged extends AutoMoviePerformanceBuilder.IPropPlacement {
-  readonly id: string;
-  readonly subject: AutoMoviePerformanceBuilder.ISubject<string>;
-  readonly at: IAutoMovieVector3;
-}
-
-/** The most a thing may stand from the place the film gives it, metres. */
-const FILM = 0.005;
-
-/** A person holds two dice in one hand, puts one of them down, and keeps the other hand's die. */
-export namespace selectiveSetDown {
-  /** What is performed, for a measurement. */
-  export function stage(compiler: AutoMovieCompiler): IMotionStage {
-    const { build, params, played, set } = stageDice(compiler);
-    return {
-      declaration: build(played, set).build(),
-      request: { keypoints: [params.performer] },
-      props: set.map(({ id }) => id),
-    };
-  }
-
-  /**
-   * Require what the put-down promises of its grips, its places and its refusals.
-   *
-   * @todo Waits for the audit of the engine to read these of any performance:
-   *   each held thing keeps its place in its carrier, a thing lands on its mark,
-   *   and the digits that open are those whose contacts end. Then this function
-   *   goes, and the stage gains a gripper of three fingers.
-   */
-  export function judge(compiler: AutoMovieCompiler): void {
-    judgeDice(compiler);
-  }
-}
-
-function stageDice(compiler: AutoMovieCompiler) {
-  const location: IAutoMovieCompilerLocation = { file: "test/src/benchmarks/motion/stages/selectiveSetDown.ts", line: 1, column: 1 };
-  const body = sdkBody("m-average");
-  const bench = AutoMovieArchetypeTable.create({
-    kind: "workbench", id: "bench", location, height: 0.92, mass: 52,
-  }, 1);
-  const sites = compiler.model.product(bench, { type: "affordances" });
-  if (!sites.success) assert.fail(JSON.stringify(sites.errors));
-  const benchAt = { x: 0, y: 0, z: 0.72 };
-  const top = AutoMovieGeometryVector3.add(
-    benchAt, sites.value.find((site) => site.id === "top")!.frame.translation,
-  );
-  const rotation = AutoMovieGeometryQuaternion.identity();
-  const tabletop: IStaged = { id: "bench", subject: bench, at: benchAt, fixed: true };
-  const cube = AutoMovieArchetypeDie.create({ id: "die", location, mass: 0.005 });
-  const selected: IStaged = { id: "chosen", subject: cube, at: { x: -0.28, y: top.y, z: 0.48 } };
-  const retained: IStaged = { id: "keeper", subject: cube, at: { x: -0.18, y: top.y, z: 0.49 } };
-  const other: IStaged = { id: "other", subject: cube, at: { x: 0.26, y: top.y, z: 0.47 } };
-  const params: IAutoMovieMotionHumanSelectiveSetDown.IStage = {
-    id: "two-dice",
-    performer: "worker",
-    hand: "right",
-    selected: { prop: selected.id, grip: "grip" },
-    retained: { prop: retained.id, grip: "grip" },
-    table: {
-      prop: tabletop.id,
-      face: "top",
-      mark: { x: -0.29, y: 0, z: -0.12 },
-    },
-  };
-  const retainedMark: IAutoMovieVector3 = { x: -0.06, y: top.y, z: 0.61 };
-  const base = AutoMovieMotionHumanChain.subject(params.performer).play({
-    id: "ready", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3, sway: 0 }),
-  });
-  const lead = take(base, other, "left", 0.06);
-  const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
-    ...params, location,
-    timing: { reach: 0.7, load: 0.4, stow: 0.5, carry: 0.8, open: 0.3, withdraw: 0.5 },
-    setback: 0.05, retreat: 0.05,
-  });
-  const follow = AutoMovieMotionHumanChain.subject(params.performer)
-    .play({
-      id: "pause", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.2, sway: 0 }),
-    })
-    .play({
-      id: "place-keeper", location,
-      ...AutoMovieMotionHumanHandling.putDown({
-        type: "world", prop: retained.id, hand: "right", to: retainedMark,
-        carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
-      }),
-    });
-  function take(
-    chain: AutoMovieMotionHumanChainCore,
-    prop: IStaged,
-    side: "left" | "right",
-    lift: number,
-  ): AutoMovieMotionHumanChainCore {
-    return chain.play({
-      id: "take-" + prop.id, location,
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: prop.id, handle: "grip", hand: side, lift, gripClosed: 0.15 }),
-    });
-  }
-
-  function build(
-    actions: readonly IAutoMovieMotionPerformance.IAction[],
-    props: readonly IStaged[],
-  ): AutoMoviePerformanceBuilder {
-    const stage = new AutoMoviePerformanceBuilder({ id: params.id, location });
-    for (const { id, subject, ...placement } of props) stage.prop(id, subject, placement);
-    stage.actor(params.performer, body, {
-      seed: "two-loose-dice", actions, profile: { proficiency: { type: "level", level: "trained" } },
-    });
-    return stage;
-  }
+/**
+ * A person at a bench holds a die in the left hand all the time. The right hand takes the die
+ * `keeper`, stows it in the palm, takes the die `chosen`, puts only that one on its mark, and at
+ * last puts the keeper down too.
+ *
+ * All places and seconds are chosen.
+ */
+export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
+  const human: IAutoMovieHumanInput = sdkBody("worker");
+  const bench = AutoMovieArchetypeTable.create({ kind: "workbench", id: "bench", location: LOCATION, height: TOP, mass: 52 }, 1);
+  const cube = AutoMovieArchetypeDie.create({ id: "die", location: LOCATION, mass: 0.005 });
+  const lies = (id: string, { x, z }: ISpot): sdkStage.IThing => ({ id, model: cube, at: { x, y: TOP, z } });
   return {
-    base, bench, body, build, cube, location, other, params, retained, retainedMark, rotation, selected,
-    staged, tabletop, take, top,
-    played: [...lead.actions, ...staged.actions, ...follow.actions],
-    set: [tabletop, selected, retained, other],
-  };
-}
+    declarations: [human, bench, cube],
+    staging: sdkStage(compiler, {
+      id: "two-dice", location: LOCATION, end: moment("places keeper/end", 0.3),
+      people: [{ human, at: { x: 0, z: 0 } }],
+      things: [
+        { model: bench, at: { x: 0, y: 0, z: BENCH }, fixed: true },
+        lies("chosen", CHOSEN), lies("keeper", KEEPER), lies("other", OTHER),
+      ],
+      statements: [
+        sdkStand(human.id, LOCATION, null),
 
-function judgeDice(compiler: AutoMovieCompiler): void {
-  const {
-    base, bench, body, build, cube, location, other, params, played, retained, retainedMark, rotation,
-    selected, set, staged, tabletop, take, top,
-  } = stageDice(compiler);
-  const performance = film(played, set);
-  const action = performance.actions.find((row) => row.action === params.id)!;
-  const time = (event: string): number =>
-    action.events.find(({ name }) => name === event)!.filmSecond;
-  const retainedGrip = time("retainedGrip");
-  const selectedGrip = time("selectedGrip");
-  const settled = time("settled");
-  const released = time("release");
-  const end = action.interval.end;
-  assert.ok(action.entry < retainedGrip && retainedGrip < selectedGrip);
-  assert.ok(selectedGrip < settled && settled < released && released < end);
-  const step = 1e-5;
-  const millimetre = 0.001;
-  const shownSelected = (t: number) => frame(performance, selected, t);
-  const shownRetained = (t: number) => frame(performance, retained, t);
-  const shownOther = (t: number) => frame(performance, other, t);
-  const hand = { carrier: params.performer, site: "gripRight" };
-  const left = { carrier: params.performer, site: "gripLeft" };
-  const table = { carrier: tabletop.id, site: "top" };
-  const custody = (prop: IStaged, t: number) => holders(performance, prop, t);
-  assert.deepEqual(custody(retained, retainedGrip - step), []);
-  assert.deepEqual(custody(retained, retainedGrip + step), [hand]);
-  assert.deepEqual(custody(selected, selectedGrip - step), []);
-  assert.deepEqual(custody(selected, selectedGrip + step), [hand]);
-  assert.deepEqual(custody(retained, selectedGrip + step), [hand]);
-  assert.deepEqual(custody(selected, settled + step), [table]);
-  assert.deepEqual(custody(retained, released + step), [hand]);
-  for (const t of [end - step, end + step]) {
-    assert.deepEqual(custody(retained, t), [hand]);
-    assert.deepEqual(custody(other, t), [left]);
-    assert.deepEqual(custody(selected, t), [table]);
-  }
-
-  function shown(t: number) {
-    const actor = sample(performance, t);
-    assert.ok(actor.bones);
-    return actor;
-  }
-  const entryFeet = shown(action.entry);
-  for (const t of [retainedGrip, selectedGrip, settled, released]) {
-    const actor = shown(t);
-    for (const foot of ["leftFoot", "rightFoot"] as const)
-      sameFrame(worldJoint(actor, foot), worldJoint(entryFeet, foot), millimetre);
-  }
-  function inHand(
-    side: "leftHand" | "rightHand",
-    prop: IAutoMovieRigidTransform,
-    t: number,
-  ): IAutoMovieRigidTransform {
-    return AutoMovieGeometryRigidTransform.prepareRelative(
-      worldJoint(shown(t), side),
-    )(prop);
-  }
-  sameFrame(shownRetained(retainedGrip - step), { position: retained.at, rotation }, millimetre);
-  sameFrame(shownSelected(selectedGrip - step), { position: selected.at, rotation }, millimetre);
-  const selectedLock: IAutoMovieRigidTransform = inHand(
-    "rightHand",
-    shownSelected(selectedGrip + step),
-    selectedGrip + step,
-  );
-  const retainedLock: IAutoMovieRigidTransform = inHand(
-    "rightHand",
-    shownRetained(selectedGrip + step),
-    selectedGrip + step,
-  );
-  const leftLock: IAutoMovieRigidTransform = inHand(
-    "leftHand",
-    shownOther(action.entry),
-    action.entry,
-  );
-  const slab = compiler.model.product(bench, { type: "solids" });
-  if (!slab.success) assert.fail(JSON.stringify(slab.errors));
-  const benchTop = slab.value.top![0]!;
-  const dice = compiler.model.product(cube, { type: "solids" });
-  if (!dice.success) assert.fail(JSON.stringify(dice.errors));
-  const selectedShape: IAutoMoviePhysicalShape = dice.value.cube![0]!;
-  assert.equal(selectedShape.kind, "box");
-  const profile = compiler.model.product(body, { type: "profile" });
-  if (!profile.success) assert.fail(JSON.stringify(profile.errors));
-  // No part of the body may pass through the bench at any frame, whichever hand it belongs to.
-  const through = compiler.motion.audit.penetration(performance, {
-    subject: params.performer,
-    bones: profile.value.segments.map(({ bone }) => bone as AutoMovieHumanoidBone),
-    prop: tabletop.id,
-    shape: benchTop,
-    interval: performance.interval,
-    rate: { numerator: 30, denominator: 1 },
-    instants: [retainedGrip, selectedGrip, settled, released],
-  });
-  if (!through.success) assert.fail(JSON.stringify(through.errors));
-  assert.ok(through.value.rigid <= 0, `the body is ${through.value.rigid} m inside the bench`);
-  for (const t of [
-    retainedGrip,
-    selectedGrip,
-    settled,
-    released,
-    end - step,
-  ]) {
-    assert.deepEqual(custody(other, t), [left]);
-    sameFrame(inHand("leftHand", shownOther(t), t), leftLock, millimetre);
-  }
-  assert.ok(AutoMovieGeometryVector3.distance(
-    retainedLock.position,
-    inHand("rightHand", shownRetained(retainedGrip + step), retainedGrip + step).position,
-  ) > millimetre, "the keeper moves from the pinch into the palm");
-  const separation = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(
-    selectedShape,
-    selectedShape,
-  );
-  for (const t of [
-    settled - step,
-    selectedGrip + step,
-    (settled + selectedGrip) / 2,
-  ]) {
-    sameFrame(
-      inHand("rightHand", shownSelected(t), t),
-      selectedLock,
-      millimetre,
-    );
-    sameFrame(
-      inHand("rightHand", shownRetained(t), t),
-      retainedLock,
-      millimetre,
-    );
-    assert.ok(separation(shownSelected(t), shownRetained(t)) > millimetre);
-  }
-  const landed: IAutoMovieRigidTransform = shownSelected(settled + step);
-  sameFrame(landed, shownSelected(settled - step), millimetre);
-  for (const t of [released + step, settled + step, end + step]) {
-    sameFrame(shownSelected(t), landed, millimetre);
-    sameFrame(
-      inHand("rightHand", shownRetained(t), t),
-      retainedLock,
-      millimetre,
-    );
-    sameFrame(inHand("leftHand", shownOther(t), t), leftLock, millimetre);
-  }
-  const centre: IAutoMovieVector3 = AutoMovieGeometryRigidTransform
-    .prepareCompose(landed)(selectedShape.transform).position;
-  const tableSite = frame(performance, tabletop, settled, "top");
-  const mark: IAutoMovieVector3 = AutoMovieGeometryRigidTransform
-    .prepareCompose(tableSite)({
-      position: params.table.mark,
-      rotation: AutoMovieGeometryQuaternion.identity(),
-    }).position;
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  assert.ok(
-    Math.hypot(centre.x - mark.x, centre.z - mark.z) <= FILM,
-  );
-  const selectedBottom: number =
-    AutoMovieGeometryPhysics.preparePhysicalShapeSpan(selectedShape)(landed, up)[0];
-  const retainedBottom: number = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(
-    selectedShape,
-  )(shownRetained(settled), up)[0];
-  assert.ok(nclose(selectedBottom, top.y, millimetre));
-  assert.ok(retainedBottom > top.y + millimetre);
-
-  function pose(t: number): IAutoMoviePose {
-    const { motion } = sample(performance, t);
-    assert.ok(motion);
-    return motion.pose;
-  }
-  const before: IAutoMoviePose = pose(settled);
-  const after: IAutoMoviePose = pose(released);
-  const pinch: AutoMovieHumanoidBone[] = [
-    "rightThumbProximal",
-    "rightIndexProximal",
-    "rightIndexIntermediate",
-  ];
-  const pocket: AutoMovieHumanoidBone[] = [
-    "rightRingProximal",
-    "rightRingIntermediate",
-    "rightLittleProximal",
-    "rightLittleIntermediate",
-  ];
-  assert.ok(
-    pinch.some(
-      (bone) => !nclose(flexion(before, bone), flexion(after, bone), 1),
-    ),
-    "the pinch opens",
-  );
-  assert.ok(
-    pocket.every((bone) =>
-      nclose(flexion(before, bone), flexion(after, bone), 1e-6),
-    ),
-    "the palm grip remains closed",
-  );
-  assert.ok(
-    vclose(shownRetained(performance.interval.end).position, retainedMark, FILM),
-  );
-  sameFrame(shownSelected(performance.interval.end), landed, millimetre);
-
-  const occupied = attempt(
-    take(take(base, selected, "right", 0.05), retained, "right", 0.04).actions,
-    [tabletop, selected, retained],
-  );
-  assert.ok(!occupied.success);
-  assert.ok(occupied.errors.some((error) =>
-    "axis" in error && error.axis === "hand" &&
-    error.reason.includes("right hand, which holds chosen") &&
-    error.feasible?.kind === "alternatives" &&
-    error.feasible.values.includes("left")));
-  assert.ok(occupied.value);
-  assert.deepEqual(occupied.value.actions.map(({ program }) => program), ["stand", "pickUp"]);
-
-  const missing = attempt(staged.actions, [tabletop, selected]);
-  assert.ok(!missing.success && missing.errors.some((error) => error.reason.includes(retained.id)));
-  const oversized: IStaged = {
-    ...retained,
-    subject: {
-      ...cube, id: "large-cube",
-      draw: { family: "large-cube", units: { mass: "kg" }, fixed: { mass: 0.005 } },
-      parts: [{ id: "cube", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
-      sites: cube.sites!.map((site) => site.kind === "handle"
-        ? { ...site, aperture: 0.1, length: 0.1 } : site),
-    },
-  };
-  const oversizedTake = attempt(staged.actions, [tabletop, selected, oversized]);
-  assert.ok(!oversizedTake.success && oversizedTake.errors.length !== 0);
-  assert.ok(oversizedTake.value);
-  assert.ok(sample(oversizedTake.value, oversizedTake.value.interval.end).motion);
-
-  const stackTop: IStaged = {
-    ...retained,
-    mounted: {
-      prop: selected.id,
-      point: "top",
-      offset: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieGeometryQuaternion.identity(),
-      },
-    },
-  };
-  const peelMark: IAutoMovieVector3 = { x: 0.12, y: top.y, z: 0.53 };
-  const peeled = film(
-    take(take(base, selected, "right", 0.05), stackTop, "left", 0.04)
-      .play({
-        id: "peel", location,
-        ...AutoMovieMotionHumanHandling.putDown({
-          type: "world", prop: stackTop.id, hand: "left", to: peelMark,
-          carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
+        AutoMovieMotionHandling.pickUp({
+          ...takes("left", "other", OTHER, 0.06), id: "takes other", location: LOCATION, from: moment("start", 0.3), holds: null, stays: null,
         }),
-      }).actions,
-    [tabletop, selected, stackTop],
-  );
-  const lift = peeled.actions.find(({ action }) => action === "take-chosen")!.interval.end;
-  assert.ok(nclose(AutoMovieGeometryVector3.distance(
-    frame(peeled, selected, lift).position,
-    frame(peeled, stackTop, lift).position,
-  ), 0.016, millimetre));
-  assert.ok(vclose(frame(peeled, stackTop, peeled.interval.end).position, peelMark, FILM));
-  assert.deepEqual(holders(peeled, selected, peeled.interval.end), [hand]);
-
-  function attempt(
-    actions: readonly IAutoMovieMotionPerformance.IAction[],
-    props: readonly IStaged[],
-  ) {
-    return build(actions, props).compile(compiler, { keypoints: [params.performer] });
-  }
-
-  function film(actions: readonly IAutoMovieMotionPerformance.IAction[], props: readonly IStaged[]) {
-    const prepared = attempt(actions, props);
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    return prepared.value;
-  }
-
-  function frame(reader: IAutoMoviePerformanceReader, prop: IStaged, filmSecond: number, site?: string) {
-    const result = reader.prop(prop.id, { filmSecond }, site);
-    if (!result.success) assert.fail(JSON.stringify(result.errors));
-    return result.value;
-  }
-
-  function sample(reader: IAutoMoviePerformanceReader, filmSecond: number) {
-    const result = reader.read({ filmSecond });
-    if (!result.success) assert.fail(JSON.stringify(result.errors));
-    return result.value.performers[0]!;
-  }
-
-  function holders(reader: IAutoMoviePerformanceReader, prop: IStaged, t: number) {
-    return reader.custody.filter(({ interval, prop: id }) =>
-      id === prop.id && interval.start <= t &&
-      (t < interval.end || (t === interval.end && t === reader.interval.end)),
-    ).map(({ carrier, site }) => ({ carrier, site }));
-  }
+        AutoMovieMotionSelectiveSetDown.stage({
+          id: "sorts", location: LOCATION, from: moment("takes other/end"), stowed: 0.5,
+          takes: takes("right", "keeper", KEEPER, 0.06), selects: takes("right", "chosen", CHOSEN, 0.05),
+          stows: {
+            to: { a: beside(on(human.id, "rightPalm"), { y: 0.01, z: 0.04 }), b: facing(middle("keeper")), hold: near(30) },
+            overlap: 0.1, holds: moment("places keeper/leaves"), stance: UNSTATED,
+            closes: { bends: STOWED, arrives: 0.2 },
+          },
+          sets: {
+            place: { a: onBench(MARK), b: facing(on("chosen")), clear: 0.05, hold: { turnY: { type: "open" } } },
+            arrives: 0.8, releases: 0.3, opens: null, stays: null, stance: UNSTATED,
+            returns: { end: on(human.id, "rightPalm"), target: over(MARK, 0.2), arrives: 0.5, hold: near(30), stance: UNSTATED },
+          },
+        }),
+        AutoMovieMotionHandling.putDown({
+          id: "places keeper", location: LOCATION, from: moment("sorts/end", 0.2), grip: null,
+          place: { a: onBench(LAST), b: facing(on("keeper")), clear: 0.05, hold: { turnY: { type: "open" } } },
+          arrives: 0.8, releases: 0.2, opens: null, stays: null, stance: UNSTATED,
+          returns: { end: on(human.id, "rightPalm"), target: over(LAST, 0.2), arrives: 0.5, hold: near(30), stance: UNSTATED },
+        }),
+        ...promises(),
+      ],
+    }),
+  };
 }
 
-function sameFrame(
-  actual: IAutoMovieRigidTransform,
-  expected: IAutoMovieRigidTransform,
-  tolerance: number,
-): void {
-  assert.ok(vclose(actual.position, expected.position, tolerance));
-  assert.ok(qclose(actual.rotation, expected.rotation, tolerance));
+interface ISpot {
+  readonly x: number;
+  readonly z: number;
 }
 
-function flexion(pose: IAutoMoviePose, bone: AutoMovieHumanoidBone): number {
-  return pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
+const { on, beside, facing, moment, near, stood, UNSTATED } = sdkFrames;
+const LOCATION: IAutoMovieCompilerLocation = { file: "test/src/benchmarks/motion/stages/selectiveSetDown.ts", line: 1, column: 1 };
+
+/** Metres from the floor to the top of the bench, and from the person to its middle. */
+const TOP: number = 0.92;
+const BENCH: number = 0.72;
+
+/** Where the dice lie at first, and where the right hand puts its two. */
+const CHOSEN: ISpot = { x: -0.28, z: 0.48 };
+const KEEPER: ISpot = { x: -0.18, z: 0.49 };
+const OTHER: ISpot = { x: 0.26, z: 0.47 };
+const MARK: ISpot = { x: -0.29, z: 0.6 };
+const LAST: ISpot = { x: -0.06, z: 0.61 };
+
+/** Metres from the bottom of a die to its middle. */
+const HALF: number = 0.008;
+
+/** The outer fingers of the right hand folded over what lies in the palm. */
+const STOWED = ((): readonly [IBend, ...IBend[]] => {
+  const [first, ...others] = ["Ring", "Little"].flatMap((digit) => [["Proximal", 80], ["Intermediate", 90], ["Distal", 50]].map(([joint, value]): IBend =>
+    ({ coordinate: { body: "worker", of: `right${digit}${joint}`, axis: "flexion" }, value: Number(value), spread: 8 })));
+  return [first!, ...others];
+})();
+type IBend = NonNullable<AutoMovieMotionSelectiveSetDown.IStage["stows"]["closes"]>["bends"][number];
+
+/** A place on the bench, whose site `top` lies in the middle of it. */
+function onBench({ x, z }: ISpot): IAutoMovieFrameReference {
+  return beside(on("bench", "top"), { x, z: z - BENCH });
 }
+
+/** A palm that looks down over a place of the bench, with its fingers ahead. */
+function over(spot: ISpot, up: number): IAutoMovieFrameReference {
+  return facing(beside(onBench(spot), { y: up }));
+}
+
+function middle(die: string): IAutoMovieFrameReference {
+  return beside(on(die), { y: HALF });
+}
+
+/** The thumb and two fingers take a die from above and lift it. */
+function takes(side: AutoMovieHumanSide, die: string, from: ISpot, lift: number): AutoMovieMotionSelectiveSetDown.IStage["takes"] {
+  return {
+    support: { a: onBench(from), b: facing(on(die)), clear: 0.03 },
+    // Between the pads of a grown man's hand.
+    grip: { a: beside(on("worker", `${side}Palm`), { y: 0.045, z: 0.08 }), b: facing(middle(die)), hold: near(10) },
+    arrives: 0.7, loads: 0.15, stance: UNSTATED,
+    closes: sdkGrasp({ person: "worker", side, on: die, digits: ["Thumb", "Index", "Middle"], open: "pinched" }),
+    carry: { end: middle(die), target: beside(onBench(from), { y: HALF + lift }), arrives: 0.4, hold: near(30), stance: UNSTATED },
+  };
+}
+
+/** What the staging demands beside its contacts. */
+function promises(): readonly IAutoMovieStagingStatement[] {
+  const bench: IAutoMovieFrameReference = on("bench", "top");
+  const up = { x: 0, y: 1, z: 0 } as const;
+  const lifted = (die: string, at: IAutoMovieInstantReference): IAutoMovieStagingStatement =>
+    demands(`${die} is off the bench`, at, { type: "distance", from: bench, to: on(die), along: up }, { least: 0.01 });
+  const settled: IAutoMovieInstantReference = moment("sorts/settled");
+  return [
+    lifted("keeper", settled), lifted("other", settled),
+    demands("the chosen die stays on its mark", moment("places keeper/end"), { type: "distance", from: stood(on("chosen"), settled), to: on("chosen") }, { most: 0.001 }),
+    demands("the dice are apart in the hand", moment("sorts/selected"), { type: "distance", from: on("chosen"), to: on("keeper") }, { least: 0.017 }),
+  ];
+}
+
+function demands(
+  id: string,
+  at: IAutoMovieInstantReference,
+  measure: Extract<IDemand["that"], { readonly type: "within" }>["measure"],
+  within: Extract<IDemand["that"], { readonly type: "within" }>["within"],
+): IAutoMovieStagingStatement {
+  return { type: "condition", id, location: LOCATION, when: { type: "moment", at }, that: { type: "within", measure, within }, required: true };
+}
+type IDemand = Extract<IAutoMovieStagingStatement, { readonly type: "condition" }>;
