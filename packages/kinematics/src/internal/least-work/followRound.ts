@@ -24,7 +24,7 @@ export function followRound(
   if (pair === null || typeof pair === "string") return null;
   const begin: number = seconds[from]!;
   const end: number = Math.max(begin, Math.min(seconds[to]!, Math.max(...pieces.map(({ interval }): number => interval.end))));
-  const read = prepareRolling(staging, pieces, pair, { start: begin, end }, end - begin, false);
+  const read = prepareRolling(staging, pieces, pair, { start: begin, end }, end - begin);
   return (second, side) => {
     if (second < begin || second > end) return null;
     const seen = typeof read === "string" ? read : read(second, side);

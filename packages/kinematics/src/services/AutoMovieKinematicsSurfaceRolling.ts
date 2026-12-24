@@ -1,16 +1,126 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { followRolling } from "../internal/surface-rolling/followRolling";
+import { readRolling } from "../internal/surface-rolling/readRolling";
+import { rollBody } from "../internal/surface-rolling/rollBody";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
-/** Follow a round surface over the flat one on which it rolls. */
+/** Roll round surfaces over the flat ones that they touch. */
 export namespace AutoMovieKinematicsSurfaceRolling {
-  /** What is asked. */
+  /** A relation, and what of the rigs is stated already. */
+  export interface IAsked {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** Number of a statement. */
+    readonly statement: number;
+
+    /** Coordinates whose movement something else states while the relation holds. */
+    readonly stated: readonly IStated[];
+  }
+
+  /** A coordinate of a body. */
+  export interface IStated {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in its rig. */
+    readonly coordinate: number;
+  }
+
+  /** What a relation may turn. */
+  export interface IRolling {
+    /** Number of the body of the round side, -1 for the world. */
+    readonly body: number;
+
+    /** Number of the body of the flat side, -1 for the world. */
+    readonly flat: number;
+
+    /**
+     * Coordinates of the round side's rig that nothing states and that can move with its
+     * rolling, rising: the one that turns it, the one that steers it, and all that a coupling
+     * ties to them.
+     */
+    readonly coordinates: Int32Array;
+
+    /** Whether the turn of the round side about its axle is stated, so that it leads its way. */
+    readonly driven: boolean;
+
+    /**
+     * Whether one of these coordinates has the touch under its axis. The round side then goes
+     * wherever its axis goes, and tells its body no heading.
+     */
+    readonly steers: boolean;
+
+    /** Whether the relation lets the round side turn about the normal. */
+    readonly heads: boolean;
+
+    /** Whether the round side can roll only with its whole body, as a ball without joints does. */
+    readonly tumbles: boolean;
+  }
+
+  /** One body whose movement follows from what rolls on it. */
+  export interface ILed {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The movement of all bodies, that of this one without its rolling. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** The relations that move it, at least one. */
+    readonly leads: readonly ILead[];
+
+    /** Where a later statement takes something over that rolling has moved. */
+    readonly taken: readonly ITaken[];
+  }
+
+  /** A relation, and what of the body follows from it for a time. */
+  export interface ILead {
+    /** Its number. */
+    readonly statement: number;
+
+    /** Seconds within the relation. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Coordinates of the body that nothing states, as they were read. */
+    readonly coordinates: Int32Array;
+
+    /** Whether the root goes where the rolling leads it. */
+    readonly shifts: boolean;
+
+    /** Whether the root turns as the rolling asks: about the normal, and with a round side that has no joint of its own. */
+    readonly turns: boolean;
+
+    /** The point of the root that something else holds or leads, metres in its axes, or `null` for its origin. */
+    readonly pivot: IAutoMovieVector3 | null;
+  }
+
+  /** The begin of a statement that states a part of a body. */
+  export interface ITaken {
+    /** Number of the coordinate, or -1 for the root. */
+    readonly coordinate: number;
+
+    /** Its second. */
+    readonly second: number;
+  }
+
+  /** What rolling adds to a body. */
+  export interface IRolled {
+    /** Differences from the movement, each with either a root or coordinates. */
+    readonly corrections: readonly IAutoMovieResolvedPieces[];
+  }
+
+  /** What is asked of one relation. */
   export interface IProps {
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
@@ -29,75 +139,53 @@ export namespace AutoMovieKinematicsSurfaceRolling {
 
     /** From which side a change at one of them is read. The begin and the end of the relation are read from within. */
     readonly side: AutoMovieCompilerSide;
-
-    /**
-     * Whether the round side turns by what its way asks. If so, its turn in the movement is
-     * a begin that is mended, as for a wheel whose axle is led. If not, the movement stays as
-     * it is and slips, as for a wheel whose turn is given and that drives its axle.
-     */
-    readonly turns: boolean;
-  }
-
-  /** What was found. */
-  export interface IFollowed {
-    /** One place for each asked second, in their order, or `null` where the movement is not known. */
-    readonly places: readonly (IPlace | null)[];
-
-    /** Number of the body of the round side. */
-    readonly body: number;
-
-    /**
-     * What turns the round side about the axis about which its site rolls. `null` when no
-     * single coordinate does, and when its site states no such axis.
-     */
-    readonly spin: ISpin | null;
-  }
-
-  /** The round side at one second. */
-  export interface IPlace {
-    /**
-     * Where it is with the slip that is left, as the reading of a pose takes it. From there
-     * a pose near it counts its own slip.
-     */
-    readonly rolled: AutoMovieKinematicsStatementMeasuring.IRolled;
-
-    /**
-     * Turn about the axis of its site that was added to the movement, degrees, with whole
-     * turns. 0 when it does not turn, and when its site states no axis.
-     */
-    readonly turn: number;
-
-    /** Change of that turn, degrees per second. */
-    readonly turnRate: number;
-  }
-
-  /** A coordinate that turns a site about its own axis of rolling. */
-  export interface ISpin {
-    /** Number of the coordinate in the rig. */
-    readonly coordinate: number;
-
-    /** 1 when both turn the same way, -1 when they turn against each other. */
-    readonly sign: 1 | -1;
   }
 
   /**
-   * Follow the movement from the begin of the relation, and give the round side at some
-   * seconds.
+   * Tell which coordinates a relation may turn.
    *
-   * What counts is the way of its own point where it touches, seen from the flat side: the
-   * sum of it over the time is the slip. A turn about the axis of its site takes the part
-   * of it along the way of rolling, and what lies across is left. A round site without an
-   * axis turns about any axis that lies along the plane, and takes all. On a curved way the
-   * turn that is right at a second depends on the whole way before it, so it is added up
-   * and not read from the place.
-   *
-   * It names no wheel: a ball, a roller, a barrel and a box that tumbles over its edges
-   * differ in their surfaces alone. It changes nothing. A second outside the relation is read
-   * at the nearest one within it, and told. The value is `null` where no side rolls: both are
-   * flat, or both are round, whose touch is not calculated yet. The cost is some readings of
-   * two chains for each knot of their curves, and more where the way bends.
+   * It reads the rig and the relation, and no movement. `null` says that nothing in the
+   * statement rolls: both sides are flat, or it leaves both directions of the plane open.
    */
-  export function follow(props: IProps): IAutoMovieStagingResult<IFollowed, IFollowed | null> {
+  export function read(props: IAsked): IAutoMovieStagingResult<IRolling | null> {
+    return readRolling(props);
+  }
+
+  /**
+   * Move one body so that what rolls on it slips as little as it can.
+   *
+   * At each second all its touches are taken together, and everything that nothing states
+   * moves so that the squares of their slips are least. A wheel that is led turns by its way
+   * with whole turns, one that is turned leads its axle, a wheel that a gear ties to others
+   * turns them along, a ball turns about the axis square to its way, a trailer takes the
+   * heading of its wheels, and an axle that can steer heads along its way. On a curved way the
+   * movement that is right depends on the whole way before it, so it is added up over time.
+   *
+   * It names no kind of body: they differ in their surfaces and joints alone. What two touches
+   * exclude is left as slip. Behind its last touch a turn goes on with the rate that it had
+   * until a statement takes it over. The cost is some sweeps of the body for each knot of its
+   * curves, and more where its way bends.
+   */
+  export function roll(props: ILed): IAutoMovieStagingResult<IRolled, IRolled> {
+    return rollBody(props);
+  }
+
+  /**
+   * Follow the movement from the begin of a relation, and give the round side with its slip at
+   * some seconds, in their order.
+   *
+   * What counts is the way of its own point where it touches, seen from the flat side: the sum
+   * of it over the time is the slip. A place is `null` where the movement is not known. A
+   * second outside the relation is read at the nearest one within it, and told. There is no
+   * value where no side rolls: both are flat, or both are round, whose touch is not calculated
+   * yet.
+   */
+  export function follow(
+    props: IProps,
+  ): IAutoMovieStagingResult<
+    readonly (AutoMovieKinematicsStatementMeasuring.IRolled | null)[],
+    readonly (AutoMovieKinematicsStatementMeasuring.IRolled | null)[] | null
+  > {
     return followRolling(props);
   }
 }

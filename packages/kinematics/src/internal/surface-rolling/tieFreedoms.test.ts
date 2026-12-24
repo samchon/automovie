@@ -1,0 +1,44 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigCoupling } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { acceptStaged } from "../test/acceptStaged";
+import { drawCart } from "../test/drawCart";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { openCoordinates } from "./openCoordinates";
+import { tieFreedoms } from "./tieFreedoms";
+
+describe("The ways in which tied coordinates move", (): void => {
+  /** Three hubs, of which some are tied. */
+  const read = (couplings: readonly IAutoMovieRigCoupling[]): IAutoMovieResolvedRig => {
+    const rig: IAutoMovieRig = drawCart(["a", "b", "c"].map((id) => ({ id, radius: 0.2 })), couplings);
+    const joints = rig.joints!.map((joint) => ({
+      ...joint, motion: joint.motion.type === "axes" ? { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, range: { least: -400, most: 400 } })) } : joint.motion,
+    }));
+    return acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, joints } }));
+  };
+  const hub = (id: string) => ({ of: `hub-${id}` });
+  const gear: IAutoMovieRigCoupling = {
+    type: "sum", id: "gear", range: { least: 0, most: 0 },
+    terms: [{ coordinate: hub("a"), factor: 1 }, { coordinate: hub("b"), factor: 2 }],
+  };
+  const law: IAutoMovieRigCoupling = {
+    type: "table", id: "law", leader: hub("b"), follower: hub("c"), rows: [{ leader: -400, follower: -200 }, { leader: 0, follower: 0 }, { leader: 100, follower: 300 }, { leader: 400, follower: 350 }],
+  };
+
+  test("a sum and a table move as one", (): void => {
+    const rig = read([gear, law]);
+    const [way, ...others] = tieFreedoms(rig, Float64Array.of(0, 5, 0), [0, 1, 2]);
+    assert.equal(others.length, 0);
+    const [a, b, c] = way!;
+    assert.ok(Math.abs(a! + 2 * b!) < 1e-12 && Math.abs(c! - 3 * b!) < 1e-12 && b !== 0, `${way}`);
+  });
+
+  test("one that is tied to a coordinate at rest does not move", (): void => {
+    const rig = read([gear]);
+    assert.deepEqual(tieFreedoms(rig, new Float64Array(3), [0, 2]).map((way) => Array.from(way)), [[0, 0, 1]]);
+    assert.deepEqual(openCoordinates(rig, [0], new Set([1])), []);
+    assert.deepEqual(openCoordinates(rig, [0], new Set()), [0, 1]);
+    assert.deepEqual(openCoordinates(rig, [2], new Set([0])), [2]);
+  });
+});

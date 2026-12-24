@@ -1,11 +1,15 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDirections, IAutoMovieQuaternion, IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { readKnot } from "../internal/least-work/readKnot";
 import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawCart } from "../internal/test/drawCart";
 import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -14,6 +18,8 @@ import { AutoMovieKinematicsSurfaceRolling } from "./AutoMovieKinematicsSurfaceR
 
 describe("A round surface that rolls", (): void => {
   const DEGREE: number = 180 / Math.PI;
+  /** Of `playStated`, metres. */
+  const DISTANCE: number = 0.001;
   const { fromAxisAngleVector, multiply, rotateVector } = AutoMovieGeometryQuaternion;
   const about = (axis: IAutoMovieVector3, radians: number): IAutoMovieQuaternion => fromAxisAngleVector(AutoMovieGeometryVector3.scale(axis, radians));
   const near = (value: number, wanted: number, error: number, name: string = ""): void => assert.ok(Math.abs(value - wanted) <= error, `${name}: ${value} in place of ${wanted}`);
@@ -23,75 +29,108 @@ describe("A round surface that rolls", (): void => {
     Math.max(...[{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((axis) => apart(rotateVector(one, axis), rotateVector(other, axis))));
   /** The attitude of the site of a wheel whose hub is at rest. */
   const LAID: IAutoMovieQuaternion = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const OPEN = { type: "open" } as const;
+  const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
   interface IDrive {
-    /** The rig that rolls. Its site is `tread`. */
+    /** The rig that rolls. */
     readonly rig: IAutoMovieRig;
 
     /** Its root over 2 seconds. */
     readonly place: playStated.ICurve;
     readonly attitude?: playStated.ICurve;
 
-    /** Factors of the powers of time in its hub, degrees. */
-    readonly hub?: readonly number[];
+    /** Factors of the powers of time in its coordinates. */
+    readonly values?: Readonly<Record<string, number | readonly number[]>>;
+
+    /** Its sites that touch the ground. */
+    readonly treads?: readonly string[];
 
     /** Whether it is the first side. */
     readonly first?: boolean;
+    readonly hold?: IAutoMovieDirections;
   }
-  const drive = ({ rig, place, attitude = [0, 0, 0, 1], hub = [0], first = false }: IDrive) => {
-    const [ground, tread]: readonly IAutoMovieFrameReference[] = [{ type: "body", body: "ground", frame: "top" }, { type: "body", body: "cart", frame: "tread" }];
+  const drive = ({ rig, place, attitude = [0, 0, 0, 1], values = {}, treads = ["tread"], first = false, hold = FREE }: IDrive) => {
     const played = playStated({
       end: 2,
-      bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place, attitude, values: { hub } }],
-      statements: [{
-        type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
-        during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread! : ground!, b: first ? ground! : tread!,
-        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
-      }],
+      bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place, attitude, values }],
+      statements: treads.map((frame) => {
+        const [ground, tread] = [{ type: "body", body: "ground", frame: "top" }, { type: "body", body: "cart", frame }] as const;
+        return {
+          type: "relation", id: frame, location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread : ground, b: first ? ground : tread, hold,
+        };
+      }),
     });
     const { staging, schedule, motion, numberOf } = played;
+    const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
+    const { coordinates } = staging.bodies[1]!.rig;
+    const read = (tread: string, stated: readonly string[] = []): AutoMovieKinematicsSurfaceRolling.IRolling => {
+      const found = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({
+        staging, statement: numberOf(tread), stated: stated.map((of) => ({ body: 1, coordinate: coordinates.findIndex((one) => one.of === of) })),
+      }));
+      assert.ok(found);
+      return found;
+    };
+    const lead = (more: Partial<AutoMovieKinematicsSurfaceRolling.ILead> = {}, stated: readonly string[] = []): readonly AutoMovieKinematicsSurfaceRolling.ILead[] =>
+      treads.map((tread) => ({
+        statement: numberOf(tread), interval: { start: 0, end: 2 }, coordinates: read(tread, stated).coordinates, shifts: false, turns: false, pivot: null, ...more,
+      }));
     return {
-      ...played,
-      ask: (at: readonly number[], more: Partial<AutoMovieKinematicsSurfaceRolling.IProps> = {}) =>
-        AutoMovieKinematicsSurfaceRolling.follow({
-          staging, seconds: schedule.seconds, pieces: viewPieces(staging, motion), statement: numberOf("rolls"), at: Float64Array.from(at), side: "left", turns: true, ...more,
-        }),
+      staging, schedule, motion, numberOf, pieces, read, lead,
+      roll: (leads: readonly AutoMovieKinematicsSurfaceRolling.ILead[], taken: readonly AutoMovieKinematicsSurfaceRolling.ITaken[] = []) => {
+        const answer = AutoMovieKinematicsSurfaceRolling.roll({ staging, pieces, body: 1, leads, taken });
+        const { corrections } = answer.value;
+        const at = (curveOf: (one: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve | null, width: number, second: number, side: "left" | "right" = "left"): readonly number[] => {
+          const sum: number[] = Array.from({ length: width }, () => 0);
+          for (const one of [pieces.find(({ body }) => body === 1)!, ...corrections]) {
+            const { interval: { start, end } } = one;
+            const curve = curveOf(one);
+            if (curve !== null && (side === "left" && start < second || start <= second && side === "right") && (side === "left" ? second <= end : second < end))
+              readKnot(curve, second, side).value.forEach((value, index) => { sum[index]! += value; });
+          }
+          return sum;
+        };
+        return {
+          answer,
+          turnOf: (of: string, second: number, side: "left" | "right" = "left"): number =>
+            at(({ coordinates: curves }) => curves[coordinates.findIndex((one) => one.of === of)]!, 1, second, side)[0]!,
+          placeAt: (second: number): IAutoMovieVector3 => {
+            const [x, y, z] = at(({ place: curve }) => curve, 3, second);
+            return { x: x!, y: y!, z: z! };
+          },
+          attitudeAt: (second: number): IAutoMovieQuaternion => {
+            const [x, y, z, w] = at(({ attitude: curve }) => curve, 4, second);
+            return AutoMovieGeometryQuaternion.normalize({ x: x!, y: y!, z: z!, w: w! });
+          },
+        };
+      },
+      follow: (at: readonly number[], more: Partial<AutoMovieKinematicsSurfaceRolling.IProps> = {}) =>
+        AutoMovieKinematicsSurfaceRolling.follow({ staging, seconds: schedule.seconds, pieces, statement: numberOf(treads[0]!), at: Float64Array.from(at), side: "left", ...more }),
     };
   };
-  const placesOf = ({ ask }: ReturnType<typeof drive>, at: readonly number[], more: Partial<AutoMovieKinematicsSurfaceRolling.IProps> = {}): readonly AutoMovieKinematicsSurfaceRolling.IPlace[] =>
-    acceptStaged(ask(at, more))!.places.map((one) => {
-      assert.ok(one);
-      return one;
-    });
+  /** The same body without its joint, so that it rolls as a whole. */
+  const alone = ({ links, joints: _joints, ...rig }: IAutoMovieRig): IAutoMovieRig => ({ ...rig, links: [links[1]!], joints: [] });
+  const ball = (radius: number, kind: "sphere" | "box" = "sphere"): IAutoMovieRig => alone(drawWheel({ kind, radius, rolls: false }));
 
   test("a wheel that is led turns by its way over its radius, with whole turns", (): void => {
-    // A radius of 0.3 metres goes 1.885 metres in one turn, and one of 0.25 metres turns by 458.4 degrees over 2 metres.
-    for (const [radius, way, turned] of [[0.3, 0.6 * Math.PI, 360], [0.25, 2, 458.3662361046586], [0.01, 2, 11459.155902616465], [3, 2, 38.19718634205488]] as const)
+    for (const [radius, way] of [[0.3, 0.6 * Math.PI], [0.01, 2], [3, 2]] as const)
       for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
         const driven = drive({ rig: drawWheel({ kind, radius }), place: [[0, way / 2], radius, 0], first });
-        const { body, places, spin } = acceptStaged(driven.ask([2, 0.5, 1]))!;
-        assert.deepEqual([body, spin], [1, { coordinate: 0, sign: 1 }]);
-        [1, 0.25, 0.5].forEach((share, index) => {
-          const { rolled: { at, slip, statement }, turn, turnRate } = places[index]!;
-          assert.equal(statement, driven.numberOf("rolls"));
-          // It goes along +X, so the turn about +Z is negative. An error of a micrometre for each metre is allowed.
-          near(turn, -turned * share, (1e-6 * way * DEGREE) / radius, `${kind} ${radius}`);
-          near(turnRate, -turned / 2, (1e-6 * way * DEGREE) / radius);
-          assert.ok(apart(at.position, { x: way * share, y: radius, z: 0 }) < 1e-9);
-          assert.ok(twisted(at.rotation, multiply(about({ x: 0, y: 0, z: 1 }, -(way * share) / radius), LAID)) < 1e-6 / radius);
-          assert.ok(Math.hypot(...slip) < 1e-9);
-        });
+        const { body, flat, coordinates, driven: isDriven, steers, tumbles } = driven.read("tread");
+        assert.deepEqual([body, flat, Array.from(coordinates), isDriven, steers, tumbles], [1, 0, [0], false, false, false]);
+        const rolled = driven.roll(driven.lead());
+        assert.ok(rolled.answer.success);
+        // It goes along +X, so the turn about +Z is negative.
+        for (const second of [0.5, 1, 2]) near(rolled.turnOf("hub", second), (-(way * second) / 2 / radius) * DEGREE, (DISTANCE / 2 / radius) * DEGREE, `${kind} ${radius}`);
       }
   });
 
   test("a turn follows a way that speeds up, stops and goes back", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.25 }), place: [[0, 1.5, -0.75, -0.1], 0.25, 0] });
-    const at: readonly number[] = Array.from({ length: 21 }, (_, index) => index / 10);
-    placesOf(driven, at).forEach(({ turn, turnRate }, index) => {
-      const second: number = at[index]!;
-      near(turn, (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, 1e-6);
-      near(turnRate, (-(1.5 - 1.5 * second - 0.3 * second ** 2) / 0.25) * DEGREE, 1e-6);
-    });
+    const rolled = driven.roll(driven.lead());
+    for (let second: number = 0.1; second <= 2; second += 0.1)
+      near(rolled.turnOf("hub", second), (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, (DISTANCE / 2 / 0.25) * DEGREE);
   });
 
   test("a wheel on a curved way turns by the way along its heading and slips across it", (): void => {
@@ -99,39 +138,29 @@ describe("A round surface that rolls", (): void => {
     const [across, along]: readonly (readonly number[])[] = [[0, 0.9, 0.2, -0.05], [0, -0.1, -0.3, 0.08]];
     const speed = ([, first, second, third]: readonly number[], at: number): number => first! + 2 * second! * at + 3 * third! * at * at;
     // The attitude (0, t / 4, 0, 1) heads by 2 atan(t / 4) about +Y.
-    const headed = (at: number): number => 2 * Math.atan(at / 4);
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [across!, radius, along!], attitude: [0, [0, 0.25], 0, 1] });
-    const [place] = placesOf(driven, [2]);
-    const sums: number[] = [0, 0, 0];
+    let sum: number = 0;
     const steps: number = 2000;
     for (let index: number = 0; index <= steps; ++index) {
       const at: number = (2 * index) / steps;
       const weight: number = ((index === 0 || index === steps ? 1 : index % 2 === 1 ? 4 : 2) * 2) / steps / 3;
-      const [x, z, heading] = [speed(across!, at), speed(along!, at), headed(at)];
-      const [forward, sideways] = [x * Math.cos(heading) - z * Math.sin(heading), x * Math.sin(heading) + z * Math.cos(heading)];
-      sums[0]! += weight * forward;
-      sums[1]! += weight * sideways * Math.sin(heading);
-      sums[2]! += weight * sideways * Math.cos(heading);
+      const heading: number = 2 * Math.atan(at / 4);
+      sum += weight * (speed(across!, at) * Math.cos(heading) - speed(along!, at) * Math.sin(heading));
     }
-    // A quarter of the tolerance of a distance is what it may lose over the whole way.
-    near(place!.turn, (-sums[0]! / radius) * DEGREE, (0.00025 / radius) * DEGREE);
-    near(place!.rolled.slip[0], sums[1]!, 0.00025);
-    near(place!.rolled.slip[1], sums[2]!, 0.00025);
-    assert.ok(Math.hypot(...place!.rolled.slip) > 0.1);
+    near(driven.roll(driven.lead()).turnOf("hub", 2), (-sum / radius) * DEGREE, (DISTANCE / 2 / radius) * DEGREE);
   });
 
   test("a ball turns about the axis along the ground square to its way, and keeps the turns of each part", (): void => {
     const radius: number = 0.2;
-    const rig: IAutoMovieRig = drawWheel({ kind: "sphere", radius, rolls: false });
-    const straight = drive({ rig, place: [[0, 0.3], radius, [0, 0.4]] });
-    const { places, spin } = acceptStaged(straight.ask([1, 2]))!;
-    assert.equal(spin, null);
-    places.forEach((one, index) => {
-      assert.ok(one);
-      assert.deepEqual([one.turn, one.turnRate], [0, 0]);
-      assert.ok(twisted(one.rolled.at.rotation, multiply(about({ x: 0.8, y: 0, z: -0.6 }, (0.5 * (index + 1)) / radius), LAID)) < 0.00025 / radius);
-      assert.ok(Math.hypot(...one.rolled.slip) < 1e-9);
-    });
+    const straight = drive({ rig: ball(radius), place: [[0, 1.5], radius, [0, 2]] });
+    const { coordinates, driven, tumbles } = straight.read("tread");
+    assert.deepEqual([coordinates.length, driven, tumbles], [0, false, true]);
+    const rolled = straight.roll(straight.lead({ turns: true }));
+    // It turns over almost four times, so both signs of its quaternion are passed.
+    for (const second of [0.4, 1, 2]) {
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0.8, y: 0, z: -0.6 }, (2.5 * second) / radius)) < DISTANCE / radius, `${second}`);
+      assert.ok(apart(rolled.placeAt(second), { x: 1.5 * second, y: radius, z: 2 * second }) < DISTANCE);
+    }
 
     // A quarter turn along +X and then one along +Z are not those of the straight way between both ends.
     const quarter: number = (radius * Math.PI) / 2;
@@ -139,72 +168,188 @@ describe("A round surface that rolls", (): void => {
       kind: "place", width: 3, times: Float64Array.of(0, 1, 2),
       coefficients: Float64Array.of(0, quarter, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0, quarter, 0, 0, 0, radius, 0, 0, 0, 0, quarter, 0, 0),
     };
-    const [turned] = placesOf(drive({ rig, place: corner }), [2]);
-    const wanted: IAutoMovieQuaternion = [about({ x: 1, y: 0, z: 0 }, Math.PI / 2), about({ x: 0, y: 0, z: 1 }, -Math.PI / 2), LAID].reduce((one, other) => multiply(one, other));
-    assert.ok(twisted(turned!.rolled.at.rotation, wanted) < 0.00025 / radius);
+    const bent = drive({ rig: ball(radius), place: corner });
+    assert.ok(twisted(bent.roll(bent.lead({ turns: true })).attitudeAt(2), multiply(about({ x: 1, y: 0, z: 0 }, Math.PI / 2), about({ x: 0, y: 0, z: 1 }, -Math.PI / 2))) < DISTANCE / radius);
+  });
+
+  test("a body whose turns are held does not roll", (): void => {
+    const held = drive({ rig: ball(0.2), place: [[0, 1], 0.2, 0], hold: {} });
+    const { heads, tumbles } = held.read("tread");
+    assert.deepEqual([heads, tumbles], [false, false]);
+    assert.ok(twisted(held.roll(held.lead({ turns: true })).attitudeAt(2), { x: 0, y: 0, z: 0, w: 1 }) < 1e-12);
   });
 
   test("a cube goes on by its edge with every quarter turn", (): void => {
     const half: number = 0.25;
     // It tips over its lowest edge while its middle is led along a level line.
-    const driven = drive({ rig: drawWheel({ kind: "box", radius: half, rolls: false }), place: [[0, 4 * half], half, 0] });
-    placesOf(driven, [0.25, 0.5, 1, 2]).forEach(({ rolled: { at, slip } }, index) => {
+    const driven = drive({ rig: ball(half, "box"), place: [[0, 4 * half], half, 0] });
+    const rolled = driven.roll(driven.lead({ turns: true }));
+    [0.25, 0.5, 1, 2].forEach((second, index) => {
       const turn: number = [45, 90, 180, 360][index]! / DEGREE;
-      assert.ok(twisted(at.rotation, multiply(about({ x: 0, y: 0, z: 1 }, -turn), LAID)) < 0.001 / half, `${index}`);
-      assert.ok(Math.hypot(...slip) < 1e-6);
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 0, z: 1 }, -turn)) < (2 * DISTANCE) / half, `${second}`);
     });
   });
 
-  test("a site beside the middle of its ball rolls as the ball does", (): void => {
-    const [radius, offset] = [0.2, { x: 0.05, y: -0.1, z: 0.08 }];
-    const [plain, moved] = [undefined, offset].map((one) =>
-      placesOf(drive({ rig: drawWheel({ kind: "sphere", radius, rolls: false, ...(one ? { offset: one } : {}) }), place: [[0, 0.5], radius, [0, 0, 0.1]] }), [0.6, 2]));
-    plain!.forEach(({ rolled: { at } }, index) => {
-      const { position, rotation } = moved![index]!.rolled.at;
-      assert.ok(twisted(rotation, at.rotation) < 1e-9);
-      // Both sites are turned alike in the ball, so the offset is seen in the axes of the ball.
-      const arm: IAutoMovieVector3 = rotateVector(multiply(rotation, AutoMovieGeometryQuaternion.inverse(LAID)), offset);
-      assert.ok(apart(AutoMovieGeometryVector3.subtract(position, arm), at.position) < 1e-9);
+  test("a wheel whose turn is stated leads its body", (): void => {
+    const radius: number = 0.3;
+    // It heads by 30 degrees about +Y, so its body goes along (cos 30, 0, -sin 30).
+    const driven = drive({
+      rig: drawWheel({ kind: "cylinder", radius }), place: [1, radius, 2], attitude: [0, Math.sin(Math.PI / 12), 0, Math.cos(Math.PI / 12)], values: { hub: [0, -90, -20] },
     });
+    const { driven: isDriven, coordinates } = driven.read("tread", ["hub"]);
+    assert.deepEqual([isDriven, coordinates.length], [true, 0]);
+    const rolled = driven.roll(driven.lead({ shifts: true, turns: true }, ["hub"]));
+    for (const second of [0.5, 2]) {
+      const way: number = ((90 * second + 20 * second ** 2) / DEGREE) * radius;
+      assert.ok(apart(rolled.placeAt(second), { x: 1 + way * Math.cos(Math.PI / 6), y: radius, z: 2 - way * Math.sin(Math.PI / 6) }) < DISTANCE);
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 1, z: 0 }, Math.PI / 6)) < 1e-6);
+    }
   });
 
-  test("a wheel whose turn is given slips by what its axle does not follow, as the judge of the motion reads it", (): void => {
+  test("two driven wheels of one axle steer their body by their difference", (): void => {
+    const [radius, half] = [0.2, 0.4];
+    const cart = drawCart([{ id: "left", radius, at: { x: 0, y: 0, z: -half } }, { id: "right", radius, at: { x: 0, y: 0, z: half } }]);
+    const driven = drive({
+      rig: cart, place: [0, radius, 0], treads: ["tread-left", "tread-right"], values: { "hub-left": [0, -60], "hub-right": [0, -120] },
+    });
+    const rolled = driven.roll(driven.lead({ shifts: true, turns: true }, ["hub-left", "hub-right"]));
+    // The body goes on a circle with its middle beside the slower wheel, at three half axles from the middle.
+    const [slow, fast] = [(60 / DEGREE) * radius, (120 / DEGREE) * radius];
+    const [turning, around] = [(fast - slow) / (2 * half), (half * (fast + slow)) / (fast - slow)];
+    for (const second of [0.7, 2]) {
+      const angle: number = turning * second;
+      assert.ok(apart(rolled.placeAt(second), { x: around * Math.sin(angle), y: radius, z: -around * (1 - Math.cos(angle)) }) < DISTANCE, `${second}`);
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 1, z: 0 }, angle)) < DISTANCE / half);
+    }
+  });
+
+  test("a trailer turns into the way of its hitch", (): void => {
+    // Behind a hitch that goes straight on, tan(φ / 2) falls as the way over the length (tractrix).
+    const [radius, length, speed, begin] = [0.2, 1.5, 1.2, 1.1];
+    const driven = drive({
+      rig: drawCart([{ id: "back", radius }]), treads: ["tread-back"],
+      place: [[-length * Math.cos(begin), speed], radius, length * Math.sin(begin)], attitude: [0, Math.sin(begin / 2), 0, Math.cos(begin / 2)],
+    });
+    const rolled = driven.roll(driven.lead({ turns: true, pivot: { x: length, y: 0, z: 0 } }));
+    for (const second of [0.5, 1.3, 2]) {
+      const heading: number = 2 * Math.atan(Math.tan(begin / 2) * Math.exp((-speed * second) / length));
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 1, z: 0 }, heading)) < DISTANCE / length, `${second}`);
+      const hitch = AutoMovieGeometryVector3.add(rolled.placeAt(second), rotateVector(rolled.attitudeAt(second), { x: length, y: 0, z: 0 }));
+      assert.ok(apart(hitch, { x: speed * second, y: radius, z: 0 }) < DISTANCE);
+    }
+  });
+
+  test("a wheel that trails behind its hinge swings in", (): void => {
+    const [radius, trail, speed, begin] = [0.05, 0.12, 0.3, 100];
+    const driven = drive({
+      rig: drawCart([{ id: "one", radius, trail }]), treads: ["tread-one"], place: [[0, speed], radius, 0], values: { "fork-one": begin },
+    });
+    const { coordinates, steers } = driven.read("tread-one");
+    assert.deepEqual([coordinates.length, steers], [2, false]);
+    const rolled = driven.roll(driven.lead());
+    for (const second of [0.4, 1, 2]) {
+      const angle: number = 2 * Math.atan(Math.tan(begin / DEGREE / 2) * Math.exp((-speed * second) / trail)) * DEGREE;
+      near(rolled.turnOf("fork-one", second), angle, (DISTANCE / trail) * DEGREE, `${second}`);
+    }
+  });
+
+  test("a wheel under its hinge heads where the hinge goes", (): void => {
+    const radius: number = 0.3;
+    const driven = drive({
+      rig: drawCart([{ id: "front", radius, trail: 0 }]), treads: ["tread-front"], place: [[0, 0.5], radius, [0, 0, 0.4]],
+    });
+    assert.equal(driven.read("tread-front").steers, true);
+    const rolled = driven.roll(driven.lead());
+    for (const second of [0.5, 1, 1.9]) near(rolled.turnOf("fork-front", second), -Math.atan2(0.8 * second, 0.5) * DEGREE, 0.1);
+    // The length of the parabola, in closed form.
+    const slope: number = (0.8 * 2) / 0.5;
+    const length: number = ((0.5 * 0.5) / 0.8 / 2) * (slope * Math.sqrt(1 + slope ** 2) + Math.asinh(slope));
+    near(rolled.turnOf("hub-front", 2), (-length / radius) * DEGREE, (2 * DISTANCE / radius) * DEGREE);
+  });
+
+  test("two wheels on one shaft take the turn with the least slip together", (): void => {
+    const [small, large] = [0.2, 0.3];
+    const cart = drawCart([{ id: "small", radius: small, at: { x: 0, y: small, z: -1 } }, { id: "large", radius: large, at: { x: 0, y: large, z: 1 } }], [{
+      type: "sum", id: "shaft", range: { least: 0, most: 0 },
+      terms: [{ coordinate: { of: "hub-small" }, factor: 1 }, { coordinate: { of: "hub-large" }, factor: -1 }],
+    }]);
+    const driven = drive({ rig: cart, place: [[0, 0.7], 0, 0], treads: ["tread-small", "tread-large"] });
+    const rolled = driven.roll(driven.lead());
+    const turn: number = -((0.7 * (small + large)) / (small ** 2 + large ** 2)) * 2 * DEGREE;
+    for (const of of ["hub-small", "hub-large"]) near(rolled.turnOf(of, 2), turn, (DISTANCE / small) * DEGREE);
+  });
+
+  test("a wheel turns on when it lifts off, goes on from there at the next touch, and gives way to a statement", (): void => {
+    const radius: number = 0.25;
+    const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [[0, 1, 1], radius, 0] });
+    const [one] = driven.lead();
+    const parts = [{ ...one!, interval: { start: 0, end: 1 } }, { ...one!, interval: { start: 1.5, end: 2 } }];
+    const error: number = (DISTANCE / radius) * DEGREE;
+    const rolled = driven.roll(parts);
+    assert.ok(rolled.answer.success);
+    // Two metres to the first second, then 3 m/s of the tread, then the way of the body again.
+    for (const [second, way] of [[1, 2], [1.5, 3.5], [2, 3.5 + 6 - 3.75]] as const) near(rolled.turnOf("hub", second), (-way / radius) * DEGREE, error, `${second}`);
+
+    const stopped = driven.roll([parts[0]!], [{ coordinate: 0, second: 1.5 }]);
+    assert.deepEqual(refuseStaged(stopped.answer).map(({ kind }) => kind), ["conflict"]);
+    near(stopped.turnOf("hub", 1.5, "left"), (-3.5 / radius) * DEGREE, error);
+    // Of 802 degrees the two whole turns stay.
+    near(stopped.turnOf("hub", 1.5, "right"), -720, 1e-9);
+    near(stopped.turnOf("hub", 2), -720, 1e-9);
+  });
+
+  test("a movement that is not known adds nothing and is told", (): void => {
+    const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.2 }), place: [[0, 1], 0.2, 0] });
+    const broken = driven.pieces.map((one) => (one.body === 1 ? { ...one, place: null } : one));
+    const answer = AutoMovieKinematicsSurfaceRolling.roll({ staging: driven.staging, pieces: broken, body: 1, leads: driven.lead(), taken: [] });
+    assert.deepEqual([refuseStaged(answer).map(({ kind }) => kind), answer.value.corrections], [["missing"], []]);
+  });
+
+  test("the slip of a turn that is given is that which the judge of the motion reads", (): void => {
     for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
-      const driven = drive({ rig: drawWheel({ kind, radius: 0.3 }), place: [[0, 1.2], 0.3, [0, 0, 0.1]], hub: [0, (-0.6 / 0.3) * DEGREE], first });
+      const driven = drive({ rig: drawWheel({ kind, radius: 0.3 }), place: [[0, 1.2], 0.3, [0, 0, 0.1]], values: { hub: [0, (-0.6 / 0.3) * DEGREE] }, first });
       const { staging, schedule, motion, numberOf } = driven;
       for (const second of [0.7, 2]) {
-        const [given] = placesOf(driven, [second], { turns: false });
-        assert.deepEqual([given!.turn, given!.turnRate], [0, 0]);
+        const [given] = acceptStaged(driven.follow([second]));
+        assert.ok(given);
+        assert.equal(given.statement, numberOf("tread"));
+        near(Math.hypot(...given.slip), Math.hypot(0.6 * second, 0.1 * second ** 2), 0.00035);
         (["x", "z"] as const).forEach((measure, axis) => {
           const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
-            staging, schedule, motion, statement: numberOf("rolls"), measure, interval: { start: second, end: second }, side: "left", question: null, resolution: 1e-4,
+            staging, schedule, motion, statement: numberOf("tread"), measure, interval: { start: second, end: second }, side: "left", question: null, resolution: 1e-4,
           })).spans;
           assert.ok(span?.type === "known");
-          near(given!.rolled.slip[axis]!, span.last, 0.00035, `${kind} ${first} ${measure}`);
+          near(given.slip[axis]!, span.last, 0.00035, `${kind} ${first} ${measure}`);
         });
-        // The one that may turn makes up for what its hub lacks, and keeps what lies across.
-        const [mended] = placesOf(driven, [second]);
-        near(mended!.turn, (-0.6 * second * DEGREE) / 0.3, 1e-6);
-        near(Math.hypot(...mended!.rolled.slip), 0.1 * second ** 2, 1e-6);
       }
     }
   });
 
+  test("a site beside the middle of its ball stands where the relation names it", (): void => {
+    const offset: IAutoMovieVector3 = { x: 0.05, y: -0.1, z: 0.08 };
+    const driven = drive({ rig: drawWheel({ kind: "sphere", radius: 0.2, rolls: false, offset }), place: [[0, 0.5], 0.2, 0], values: { hub: [0, (-0.5 / 0.2) * DEGREE] } });
+    const [there] = acceptStaged(driven.follow([2]));
+    assert.ok(there);
+    assert.ok(Math.hypot(...there.slip) < 1e-6);
+    const turned: IAutoMovieQuaternion = about({ x: 0, y: 0, z: 1 }, -1 / 0.2);
+    assert.ok(apart(there.at.position, AutoMovieGeometryVector3.add({ x: 1, y: 0.2, z: 0 }, rotateVector(turned, offset))) < 1e-9);
+    assert.ok(twisted(there.at.rotation, multiply(turned, LAID)) < 1e-9);
+  });
+
   test("a second is answered alike whichever others are asked, and one outside is the nearest within", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.2 }), place: [[0, 0.9, 0.2], 0.2, [0, 0, -0.3]], attitude: [0, [0, 0.25], 0, 1] });
-    const alone = placesOf(driven, [1.3]);
-    assert.deepEqual(placesOf(driven, [2, 0.1, 1.3]).slice(2), alone);
-    const beyond = driven.ask([-1, 3]);
+    assert.deepEqual(acceptStaged(driven.follow([2, 0.1, 1.3])).slice(2), acceptStaged(driven.follow([1.3])));
+    const beyond = driven.follow([-1, 3]);
     assert.deepEqual(refuseStaged(beyond).map(({ kind }) => kind), ["range"]);
-    assert.deepEqual(beyond.value?.places, placesOf(driven, [0, 2]));
-    near(beyond.value!.places[0]!.turn, 0, 0);
+    assert.deepEqual(beyond.value, acceptStaged(driven.follow([0, 2])));
+    assert.deepEqual(beyond.value?.[0]?.slip, [0, 0]);
   });
 
   test("a movement that is not known leaves its places empty", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.2 }), place: [[0, 1], 0.2, 0] });
-    const answer = driven.ask([0, 1], { pieces: [] });
+    const answer = driven.follow([0, 1], { pieces: [] });
     assert.ok(refuseStaged(answer).every(({ kind }) => kind === "missing"));
-    assert.deepEqual([answer.value?.places, answer.value?.body], [[null, null], 1]);
+    assert.deepEqual(answer.value, [null, null]);
   });
 
   test("two flat surfaces and two round ones have no way to follow", (): void => {
@@ -224,9 +369,11 @@ describe("A round surface that rolls", (): void => {
       });
       const answer = AutoMovieKinematicsSurfaceRolling.follow({
         staging: played.staging, seconds: played.schedule.seconds, pieces: viewPieces(played.staging, played.motion),
-        statement: played.numberOf("rolls"), at: Float64Array.of(1), side: "left", turns: true,
+        statement: played.numberOf("rolls"), at: Float64Array.of(1), side: "left",
       });
       assert.deepEqual([refuseStaged(answer).map((one) => one.kind), answer.value], [[kind], null]);
+      const asked = AutoMovieKinematicsSurfaceRolling.read({ staging: played.staging, statement: played.numberOf("rolls"), stated: [] });
+      assert.deepEqual([asked.success, asked.value], [surface === "top", null]);
     }
   });
 });

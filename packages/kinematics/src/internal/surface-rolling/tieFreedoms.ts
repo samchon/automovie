@@ -1,0 +1,62 @@
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
+
+import { tableLine } from "../least-work/tableLine";
+
+/** Share of the largest factor of a condition below which a factor counts as rounding. */
+const NOTHING: number = 1e-12;
+
+/**
+ * List the ways in which some coordinates of a rig can move while its couplings hold.
+ *
+ * A sum with one value, a table and a share with stated parts each tie coordinates by one
+ * linear condition. What no condition ties moves alone. Loops are not among them, because
+ * whoever closes them has to solve them.
+ *
+ * @param values Every coordinate, at which a table has its slope.
+ * @param open Coordinates that may move. All others stay as they are.
+ * @returns One change of all coordinates for each way, independent of each other.
+ */
+export function tieFreedoms(rig: IAutoMovieResolvedRig, values: Float64Array, open: readonly number[]): readonly Float64Array[] {
+  const rows: Float64Array[] = [];
+  const tie = (terms: readonly (readonly [coordinate: number, factor: number])[]): void => {
+    const row: Float64Array = new Float64Array(values.length);
+    for (const [coordinate, factor] of terms) if (open.includes(coordinate)) row[coordinate]! += factor;
+    if (row.some((factor: number): boolean => factor !== 0)) rows.push(row);
+  };
+  for (const coupling of rig.couplings) {
+    if (coupling.type === "sum" && coupling.least === coupling.most)
+      tie(Array.from(coupling.coordinates, (coordinate: number, slot: number) => [coordinate, coupling.factors[slot]!] as const));
+    if (coupling.type === "table")
+      tie([[coupling.follower, 1], [coupling.leader, -tableLine(coupling.rows, 2, 1, values[coupling.leader]!).rise]]);
+  }
+  for (const { coordinates, shares } of rig.shares)
+    if (shares !== null)
+      for (let slot: number = 1; slot < coordinates.length; ++slot) tie([[coordinates[slot]!, shares[0]!], [coordinates[0]!, -shares[slot]!]]);
+
+  // Each condition gives one coordinate by the others.
+  const given: Map<number, Float64Array> = new Map();
+  for (const row of rows) {
+    const size: number = Math.max(...row.map(Math.abs));
+    for (const [coordinate, other] of given) subtract(row, other, row[coordinate]!);
+    const pivot: number = open.reduce((best: number, one: number): number => (Math.abs(row[one]!) > Math.abs(row[best]!) ? one : best), open[0]!);
+    const factor: number = row[pivot]!;
+    if (Math.abs(factor) <= NOTHING * size) continue;
+    row.forEach((one: number, index: number): void => {
+      row[index] = one / factor;
+    });
+    for (const other of given.values()) subtract(other, row, other[pivot]!);
+    given.set(pivot, row);
+  }
+  return open
+    .filter((coordinate: number): boolean => !given.has(coordinate))
+    .map((coordinate: number): Float64Array => {
+      const way: Float64Array = new Float64Array(values.length);
+      way[coordinate] = 1;
+      for (const [follower, row] of given) way[follower] = -row[coordinate]!;
+      return way;
+    });
+}
+
+function subtract(from: Float64Array, what: Float64Array, times: number): void {
+  for (let index: number = 0; index < from.length; ++index) from[index]! -= times * what[index]!;
+}
