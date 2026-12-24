@@ -1,6 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { HORSE_BACK } from "./HORSE_BACK";
-import { HORSE_BUTTOCK } from "./HORSE_BUTTOCK";
 import { HORSE_LENGTHS } from "./HORSE_LENGTHS";
 import { HORSE_STANCE } from "./HORSE_STANCE";
 
@@ -8,8 +6,10 @@ import { HORSE_STANCE } from "./HORSE_STANCE";
 export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
   lengths: HORSE_LENGTHS,
   stance: HORSE_STANCE,
-  back: HORSE_BACK,
-  buttock: HORSE_BUTTOCK,
+  // Authored: the back where the saddle sits.
+  back: 0.95,
+  // The point of buttock behind the point of shoulder.
+  buttock: 185 / 172,
   withers: 0.05,
   neck: { root: 0.06, radius: 0.08 },
   head: {

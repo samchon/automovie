@@ -12,9 +12,7 @@ import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anato
 import type { IQuadrupedProportionsSection } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsSection";
 import type { IQuadrupedProportionsStance } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsTail";
-import { QUADRUPED_SCAPULA_CENTRE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_CENTRE";
-import { QUADRUPED_SCAPULA_LENGTH } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_LENGTH";
-import { QUADRUPED_SCAPULA_SLOPE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_SLOPE";
+
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
@@ -298,13 +296,14 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   }
 
   /**
-   * The blades of a body that states none: the length is a horse's, the lean and
-   * the turning point are those its sources give a standing animal.
+   * The blades of a body that states none. The length is a horse's, measured by
+   * Matsuura (2008). The lean is authored. A blade turns about its upper part
+   * (Back et al. 1995); the third is this package's reading of that.
    */
   export const SCAPULA: Readonly<IScapula> = {
-    length: QUADRUPED_SCAPULA_LENGTH,
-    slope: QUADRUPED_SCAPULA_SLOPE,
-    centre: QUADRUPED_SCAPULA_CENTRE,
+    length: 0.311,
+    slope: 45,
+    centre: 1 / 3,
   };
 
   /** A body whose neck is stated by its own length and pitch. */

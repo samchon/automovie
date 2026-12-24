@@ -134,7 +134,7 @@ describe("a horse's tack", (): void => {
   test("admits a flush pair of loads and reports both overhangs", () => {
     const pad = EQUID_INPUTS.equipment.pack;
     const load = {
-      id: "box", location: EQUID_INPUTS.horse.location,
+      id: "box",
       length: pad.along, height: pad.across / 2, thickness: pad.thickness, mass: pad.padMass,
     };
     const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, load);
