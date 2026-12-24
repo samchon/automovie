@@ -1,5 +1,9 @@
-import type { IAutoMovieRecoveryScalarProfilesFitting } from "@automovie/interface";
+import type {
+  IAutoMovieQrDesignReduction,
+  IAutoMovieRecoveryScalarProfilesFitting,
+} from "@automovie/interface";
 
+import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
@@ -78,74 +82,38 @@ export function fitRecoveryScalarProfiles(
     }
     return size;
   }
-  const matrix: Float64Array[] = new Array<Float64Array>(count);
-  for (let c: number = 0; c < count; ++c)
-    matrix[c] = new Float64Array(sampleCount);
-  const right: Float64Array[] = new Array<Float64Array>(fields);
-  for (let f: number = 0; f < fields; ++f)
-    right[f] = new Float64Array(sampleCount);
-  for (let row: number = 0; row < sampleCount; row++) {
-    const sample = samples[row]!;
-    evalBasis(knots, 3, (sample.yMm - lower) / length);
-    for (let column: number = 0; column < count; column++)
-      matrix[column]![row] = basisScratch[column]!;
-    const vals: readonly number[] = sample.values;
-    for (let field: number = 0; field < fields; field++)
-      right[field]![row] = vals[field]!;
-  }
-  let maximum: number = 0,
-    minimum: number = Infinity;
-  const reflector: Float64Array = new Float64Array(sampleCount);
-  for (let column: number = 0; column < count; column++) {
-    let norm: number = 0;
-    const current: Float64Array = matrix[column]!;
-    for (let row: number = column; row < sampleCount; row++)
-      norm = Math.hypot(norm, current[row]!);
-    if (norm <= 0)
-      throw new RecoverySolverRefusal(
-        "singular",
-        "rank-deficient-fit: a spline column has no independent support",
-      );
-    if (norm > maximum) maximum = norm;
-    if (norm < minimum) minimum = norm;
-    if (minimum / maximum < minimumRankRatio)
-      throw new RecoverySolverRefusal(
-        "singular",
-        "ill-conditioned-fit: spline QR diagonal ratio is below the admitted threshold",
-      );
-    const alpha: number = current[column]! >= 0 ? -norm : norm;
-    let squared: number = 0;
-    for (let row: number = column; row < sampleCount; row++) {
-      const value: number = current[row]! - (row === column ? alpha : 0);
-      reflector[row - column] = value;
-      squared += value * value;
-    }
-    if (squared <= 0)
-      throw new RecoverySolverRefusal("singular", "singular-fit: unresolved Householder reflector");
-    for (let target: number = column + 1; target < count + fields; target++) {
-      const values: Float64Array =
-        target < count ? matrix[target]! : right[target - count]!;
-      let dot: number = 0;
-      for (let row: number = column; row < sampleCount; row++)
-        dot += reflector[row - column]! * values[row]!;
-      const factor: number = (2 * dot) / squared;
-      for (let row: number = column; row < sampleCount; row++)
-        values[row] = values[row]! - factor * reflector[row - column]!;
-    }
-    current[column] = alpha;
-    for (let row: number = column + 1; row < sampleCount; row++)
-      current[row] = 0;
-  }
+  type ISample = IAutoMovieRecoveryScalarProfilesFitting.ISamples[number];
+  const design: number[][] = samples.map(({ yMm }: ISample): number[] => {
+    evalBasis(knots, 3, (yMm - lower) / length);
+    return Array.from(basisScratch.subarray(0, count));
+  });
+  const reductions: IAutoMovieQrDesignReduction[] = Array.from(
+    { length: fields },
+    (_: unknown, field: number): IAutoMovieQrDesignReduction =>
+      reduceRecoveryDesign(
+        design,
+        samples.map(({ values }: ISample): number => values[field]!),
+      ),
+  );
+  const pivots: number[] = reductions[0]!.rows.map(
+    (row: number[], k: number): number => Math.abs(row[k]!),
+  );
+  const rankRatio: number = Math.min(...pivots) / Math.max(...pivots);
+  if (rankRatio < minimumRankRatio)
+    throw new RecoverySolverRefusal(
+      "singular",
+      "ill-conditioned-fit: spline QR diagonal ratio is below the admitted threshold",
+    );
   const profiles: number[][] = new Array<number[]>(fields);
   const derivProfiles: Float64Array[] = new Array<Float64Array>(fields);
   for (let field: number = 0; field < fields; field++) {
     const coefficients: number[] = new Array<number>(count).fill(0);
-    const rField: Float64Array = right[field]!;
+    const { rows, right }: IAutoMovieQrDesignReduction = reductions[field]!;
     for (let row: number = count - 1; row >= 0; row--) {
-      let value: number = rField[row]!;
+      let value: number = right[row]!;
       for (let column: number = row + 1; column < count; column++)
-        value -= matrix[column]![row]! * coefficients[column]!;
-      coefficients[row] = value / matrix[row]![row]!;
+        value -= rows[row]![column]! * coefficients[column]!;
+      coefficients[row] = value / rows[row]![row]!;
     }
     profiles[field] = coefficients;
     const dCtrl: Float64Array = new Float64Array(count - 1);
@@ -216,7 +184,7 @@ export function fitRecoveryScalarProfiles(
       profiles: controls,
     };
   }
-  return { spans: result, rankRatio: minimum / maximum };
+  return { spans: result, rankRatio };
 }
 
 interface IFitRecoveryScalarProfilesResultItem {

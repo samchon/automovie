@@ -234,7 +234,12 @@ function polish(
     : null;
 }
 
-/** Gauss-Jordan elimination of the first ten columns; null when one has no pivot. */
+/**
+ * Gauss-Jordan elimination of the first ten columns; null when one has no pivot.
+ *
+ * A pivot at rounding is kept, unlike in a linear solve that has to be exact. It
+ * belongs to a solution near infinity, and the others survive it.
+ */
 function reduceRows(rows: number[][]): number[][] | null {
   for (let k: number = 0; k < 10; k++) {
     let pivot: number = k;

@@ -30,7 +30,11 @@ export interface IAutoMovieSingularDecomposition {
   /** Relative cutoff below which left-column orthogonality is not qualified. */
   relativeNullCutoff: number;
 
-  /** Requested maximum absolute normalized dot product of active left columns. */
+  /**
+   * Absolute normalized dot product at which the rotations of two columns end:
+   * the rounding of that product, the larger of 64 and the row count in machine
+   * epsilons.
+   */
   orthogonalityTolerance: number;
 
   /**

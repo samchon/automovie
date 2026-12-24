@@ -14,7 +14,6 @@ describe("measureRecoveryPhotoRatio", (): void => {
     maxFaceSolves: 8,
     maxEntries: 16,
     maxSweeps: 64,
-    orthogonalityTolerance: 64 * Number.EPSILON,
   };
   const ratio: IRecoveryPhotoRatio = {
     numerator: 0.4, reference: 1.6, increment: 0.01, referenceRadius: 0.1,

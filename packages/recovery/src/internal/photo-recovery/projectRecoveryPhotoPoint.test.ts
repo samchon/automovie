@@ -83,7 +83,6 @@ describe("projectRecoveryPhotoPoint", (): void => {
               maxEntries: 36,
               maxSweeps: 64,
               maxFaceSolves: 16,
-              orthogonalityTolerance: 64 * Number.EPSILON,
             }),
           );
           // Each admitted change absorbs its fraction of both displacements.

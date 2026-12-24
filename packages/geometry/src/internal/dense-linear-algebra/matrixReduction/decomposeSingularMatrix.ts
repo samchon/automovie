@@ -14,9 +14,14 @@ import { SolverRefusal } from "../../refusal/SolverRefusal";
  * their left directions stay unresolved. LAPACK's preconditioning, scaled-pair
  * rotations and high relative accuracy are not ported.
  *
+ * The computed product of two columns with m entries is uncertain by m eps times
+ * their lengths. A smaller product is no evidence of an angle, so the rotations
+ * end there, and never below 64 eps, where the rounding of the rotations
+ * themselves would keep them going.
+ *
  * Throws for budgets or dimensions out of range, ragged rows, an exhausted
  * sweep budget, unrepresentable singular values or a reconstruction residual
- * above eight times the orthogonality tolerance.
+ * above eight times that angle.
  *
  * The one-sided construction follows LAPACK DGESVJ:
  * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
@@ -27,12 +32,7 @@ export function decomposeSingularMatrix(
 ): IAutoMovieSingularDecomposition {
   const height: number = rows.length;
   const width: number = rows[0]?.length ?? 0;
-  if (
-    budget.maxEntries < 1 ||
-    budget.maxSweeps < 1 ||
-    budget.orthogonalityTolerance < 64 * Number.EPSILON ||
-    budget.orthogonalityTolerance > 0.01
-  )
+  if (budget.maxEntries < 1 || budget.maxSweeps < 1)
     throw new Error("singular-matrix: positive work budgets required");
   if (height < 1 || width < 1)
     throw new SolverRefusal("missingEvidence", "singular-matrix: nonempty dimensions required");
@@ -61,7 +61,7 @@ export function decomposeSingularMatrix(
   for (let c: number = 0; c < width; c++) rightData[c * width + c] = 1;
 
   const nullCutoff: number = 8 * Number.EPSILON * Math.max(height, width);
-  const tol: number = budget.orthogonalityTolerance;
+  const tol: number = Math.max(64, height) * Number.EPSILON;
   let sweeps: number = 0;
   let maximumCorrelation: number = 0;
   let converged: boolean = scale === 0 || width === 1;

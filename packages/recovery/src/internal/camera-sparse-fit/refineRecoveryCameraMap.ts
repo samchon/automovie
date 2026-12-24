@@ -318,6 +318,7 @@ export function refineRecoveryCameraMap(
     let at: Outcome = from;
     while (at.interruption === null && at.evaluation.worst >= limitPx) {
       const { worst } = at.evaluation;
+      // A tenth of room puts every error strictly inside the barrier.
       const ceiling: number = worst * 1.1;
       const weight: number = ceiling * ceiling;
       const measured: IRecoveryMapEvaluation = evaluate(
@@ -338,6 +339,7 @@ export function refineRecoveryCameraMap(
         gap: 0,
       });
       // The errors are balanced against each other, and no smaller ceiling exists.
+      // Such a round lowers even an error of 100 px by less than a hundredth of a pixel.
       if (at.evaluation.worst > worst * (1 - 1e-4)) break;
     }
     return at;

@@ -28,7 +28,7 @@ import { fitRecoveryPhotoBox } from "./fitRecoveryPhotoBox";
  *   coordinates from the design.
  * @param threshold Positive detection threshold in weighted whitened
  *   units, or null without a calibrated precision requirement.
- * @param budget Dense storage, Jacobi sweeps, active faces and correlation limits.
+ * @param budget Dense storage, Jacobi sweeps and active faces.
  * @returns A local screen or a work or arithmetic refusal. A positive
  *   result applies only to these linearized rows and nuisance bounds.
  * @throws For inconsistent local coordinates or nonpositive scales.
@@ -44,8 +44,6 @@ export function measureRecoveryPhotoSensitivity(
     ![budget.maxFaceSolves, budget.maxSweeps, budget.maxEntries].every(
       (count: number): boolean => Number.isSafeInteger(count) && count > 0,
     ) ||
-    budget.orthogonalityTolerance < 64 * Number.EPSILON ||
-    budget.orthogonalityTolerance > 0.01 ||
     (threshold !== null && threshold <= 0) ||
     radii.some((radius: number | null): boolean => radius !== null && radius <= 0)
   )

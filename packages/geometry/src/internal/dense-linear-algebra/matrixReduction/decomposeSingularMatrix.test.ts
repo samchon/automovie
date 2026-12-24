@@ -8,7 +8,7 @@ function near(actual: readonly number[], expected: readonly number[]): void {
 }
 
 describe("decomposeSingularMatrix", () => {
-  const budget = { maxEntries: 100, maxSweeps: 30, orthogonalityTolerance: 1e-12 };
+  const budget = { maxEntries: 100, maxSweeps: 30 };
 
   test("orders a diagonal matrix's values descending", () => {
     const found = decomposeSingularMatrix([[3, 0], [0, -4]], budget);
@@ -39,7 +39,7 @@ describe("decomposeSingularMatrix", () => {
   });
 
   test("gives a diagonal matrix unit columns in one sweep", () => {
-    const found = decomposeSingularMatrix([[3, 0], [0, 4]], { maxEntries: 16, maxSweeps: 30, orthogonalityTolerance: 1e-12 });
+    const found = decomposeSingularMatrix([[3, 0], [0, 4]], budget);
     near(found.singularValues, [4, 3]);
     near(found.leftColumns[0]!, [0, 1]);
     near(found.rightColumns[0]!, [0, 1]);
@@ -69,7 +69,7 @@ describe("decomposeSingularMatrix", () => {
   });
 
   test("names ragged rows, short budgets and an exhausted sweep budget", () => {
-    const tight = { maxEntries: 16, maxSweeps: 30, orthogonalityTolerance: 1e-12 };
+    const tight = { maxEntries: 16, maxSweeps: 30 };
     const rows: number[][] = [[1, 1], [0, 1]];
     assert.throws(() => decomposeSingularMatrix([[1, 2], [3]], tight), /rectangular rows required/);
     assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 0 }), /work budgets required/);
@@ -77,10 +77,15 @@ describe("decomposeSingularMatrix", () => {
     assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 1 }), { termination: "exhausted", message: /sweep budget/ });
   });
 
+  test("ends the rotations of short columns at 64 epsilons", () => {
+    const found = decomposeSingularMatrix([[2, -1], [1, 3]], budget);
+    assert.equal(found.orthogonalityTolerance, 64 * Number.EPSILON);
+    assert.ok(found.maximumActiveColumnCorrelation <= found.orthogonalityTolerance);
+  });
+
   test("refuses budgets, ragged rows and empty matrices", () => {
     assert.throws(() => decomposeSingularMatrix([[1, 2], [3]], budget));
     assert.throws(() => decomposeSingularMatrix([], budget), { termination: "missingEvidence" });
-    assert.throws(() => decomposeSingularMatrix([[1, 2]], { ...budget, orthogonalityTolerance: 0.5 }));
     assert.throws(() => decomposeSingularMatrix([[1, 2, 3]], { ...budget, maxEntries: 2 }));
   });
 
@@ -95,8 +100,10 @@ describe("decomposeSingularMatrix", () => {
     const found = decomposeSingularMatrix(rows, {
       maxEntries: height * width,
       maxSweeps: 30,
-      orthogonalityTolerance: 1e-12,
     });
+    // A product of two columns with 120 entries is uncertain by 120 eps.
+    assert.equal(found.orthogonalityTolerance, 120 * Number.EPSILON);
+    assert.ok(found.maximumActiveColumnCorrelation <= found.orthogonalityTolerance);
     assert.equal(found.singularValues.length, width);
     assert.ok(found.relativeReconstructionResidual <= 8e-12);
     for (let i: number = 1; i < width; ++i)

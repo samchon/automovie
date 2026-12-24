@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
-  IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
@@ -11,7 +10,6 @@ import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
-import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -118,7 +116,11 @@ export function refineRecoveryPhotoPose(
       "camera-location: the fit did not end within its iterations",
     );
   const { rows, residuals, cost }: IEvaluation = fit.evaluation;
-  const compact: number[][] = invertNormal(rows, maxSingularSweeps);
+  const compact: number[][] = factorRecoveryDesignStep(
+    { rows, right: residuals },
+    0,
+    { maxSingularSweeps },
+  ).covariance();
   const inverse: number[][] = [0, 1, 2, 3, 4, 5].map((): number[] => [
     0, 0, 0, 0, 0, 0,
   ]);
@@ -151,33 +153,6 @@ export function refineRecoveryPhotoPose(
     }),
     inverse,
   };
-}
-
-/** `(A^T A)^-1` from the singular values of the column-normalized rows. */
-function invertNormal(
-  rows: readonly (readonly number[])[],
-  maxSweeps: number,
-): number[][] {
-  const width: number = rows[0]!.length;
-  const scales: number[] = Array.from(
-    { length: width },
-    (_: unknown, k: number): number =>
-      Math.hypot(...rows.map((row: readonly number[]): number => row[k]!)),
-  );
-  const factor: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
-    rows.map((row: readonly number[]): number[] =>
-      row.map((value: number, k: number): number => value / scales[k]!),
-    ),
-    maxSweeps,
-  );
-  return scales.map((first: number, a: number): number[] =>
-    scales.map((second: number, b: number): number =>
-      factor.singularValues.reduce(
-        (sum: number, sigma: number, s: number): number =>
-          sum + (factor.rightColumns[s]![a]! / sigma) * (factor.rightColumns[s]![b]! / sigma),
-        0,
-      ) / first / second),
-  );
 }
 
 /**

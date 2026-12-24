@@ -3,9 +3,11 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import type { IRecoveryDesignDirection } from "../least-squares/IRecoveryDesignDirection";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
+import { solveRecoveryDampedStep } from "../least-squares/solveRecoveryDampedStep";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
@@ -68,8 +70,7 @@ export function factorPhotoFit(
   }
   const observed: number[][] = rows.slice(0, residuals.length - problem.prior.length)
     .map((row: number[]): number[] => spread(row, active, width));
-  const directions: { vector: number[]; singular: number }[] = [];
-  const pulls: number[] = [];
+  const directions: IRecoveryDesignDirection[] = [];
   if (active.length > 0) {
     const small: IAutoMovieQrDesignReduction | null = rows.length >= 2 * active.length
       ? reduceRecoveryDesign(rows, right)
@@ -86,41 +87,20 @@ export function factorPhotoFit(
       directions.push({
         vector: spread(factors.rightColumns[k]!, active, width),
         singular,
-      });
-      pulls.push(
-        singular > 0
+        pull: singular > 0
           ? factors.leftColumns[k]!.reduce(
               (sum: number, value: number, i: number): number => sum + value * target[i]!,
               0,
             )
           : 0,
-      );
+      });
     }
   }
   for (let j: number = 0; j < width; j++)
-    if (scales[j] === 0) {
-      directions.push({ vector: spread([1], [j], width), singular: 0 });
-      pulls.push(0);
-    }
+    if (scales[j] === 0)
+      directions.push({ vector: spread([1], [j], width), singular: 0, pull: 0 });
   function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
-    const step: number[] = new Array<number>(width).fill(0);
-    let length: number = 0;
-    let predicted: number = 0;
-    for (const [k, { vector, singular }] of directions.entries()) {
-      if (singular === 0) continue;
-      const coefficient: number = pulls[k]! *
-        (singular /
-        (singular * singular +
-        damping));
-      const change: number = singular * coefficient;
-      length = Math.hypot(length, coefficient);
-      predicted += change * (pulls[k]! - change / 2);
-      for (const [j, value] of vector.entries())
-        if (scales[j]! > 0)
-        step[j] = step[j]! + (coefficient *
-        value) / scales[j]!;
-    }
-    return { step, length, predicted };
+    return solveRecoveryDampedStep(directions, scales, damping);
   }
   return { gradient, solve, held, scales, directions, observed };
 }

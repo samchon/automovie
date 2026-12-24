@@ -22,7 +22,7 @@ export function refineRecoveryLimitedState<State>(
 ): IAutoMovieResult<IAutoMovieRecoveryLimitedFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
   if (!(indifference >
     0))
-    throw new Error("camera-map: a positive indifference required");
+    throw new Error("limited-fit: a positive indifference required");
   type Interruption = Extract<ReturnType<typeof checkpoint>, { success: false }>;
   const count: number = problem.limits(problem.initial).length;
   const fit: IRecoveryLimitedOutcome<State, IEvaluation, Interruption> | null = refineRecoveryWithinLimits(
@@ -96,11 +96,11 @@ export function refineRecoveryLimitedState<State>(
     RECOVERY_LEAST_SQUARES_RULES,
   );
   if (fit === null)
-    throw new RecoverySolverRefusal("seed", "camera-map: the initial state is not within every limit");
+    throw new RecoverySolverRefusal("seed", "limited-fit: the initial state is not within every limit");
   if (fit.interruption !== null) return fit.interruption;
   const { termination } = fit;
   if (termination === "nonfinite" || termination === "interrupted")
-    throw new RecoverySolverRefusal("nonfinite", "camera-map: the problem leaves the range of the numbers");
+    throw new RecoverySolverRefusal("nonfinite", "limited-fit: the problem leaves the range of the numbers");
   return {
     success: true,
     value: {

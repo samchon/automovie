@@ -30,7 +30,6 @@ export function solveSlides(
         3 * directions.length,
       ),
       maxSweeps: 64,
-      orthogonalityTolerance: 256 * Number.EPSILON,
     },
   );
   return directions.map((_, index) => {

@@ -22,7 +22,6 @@ export function fitSurfaceNormal(
     {
       maxEntries: 3 * centred.length,
       maxSweeps: 64,
-      orthogonalityTolerance: 256 * Number.EPSILON,
     },
   );
   const most: number = fit.singularValues[0]!;

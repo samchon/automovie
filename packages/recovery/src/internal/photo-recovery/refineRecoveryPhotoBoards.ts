@@ -145,8 +145,8 @@ export function refineRecoveryPhotoBoards(
     maximumErrorPx: evaluation.maximumErrorPx,
     designRatio: factor.designRatio,
     deviations: settled && surplus > 0
-      ? columns.map(
-          (_: readonly number[], k: number): number => spread * factor.unitDeviations[k]!,
+      ? factor.covariance().slice(0, columns.length).map(
+          (row: readonly number[], k: number): number => spread * Math.sqrt(row[k]!),
         )
       : null,
   };

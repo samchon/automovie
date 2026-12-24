@@ -787,6 +787,7 @@ export namespace AutoMovieGeometryMath {
    * Their left directions and relative accuracy remain unresolved. This bounded
    * kernel does not implement LAPACK's preconditioning, scaled-pair rotations
    * or high-relative-accuracy guarantees for extreme column disparities. The
+   * rotations end where rounding hides the angle between two columns. The
    * one-sided construction is described by LAPACK DGESVJ:
    * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
    */

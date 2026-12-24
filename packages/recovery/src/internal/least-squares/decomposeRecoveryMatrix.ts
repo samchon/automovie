@@ -2,12 +2,10 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
 
 /**
- * Decompose a matrix as far as binary64 resolves the angles between its
- * columns.
+ * Decompose a matrix of any size.
  *
- * The computed inner product of two columns with `m` entries is uncertain by
- * `m eps` times their lengths. A smaller product is no evidence of an angle, so
- * the rotations stop there, for a matrix of any size.
+ * The kernel asks for a limit of entries. The exact need of this matrix is
+ * given, so no size is refused.
  *
  * @param maxSweeps Passes over all pairs of columns before the solve is
  *   refused.
@@ -20,6 +18,5 @@ export function decomposeRecoveryMatrix(
   return AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
     maxEntries: Math.max(1, width * Math.max(rows.length, width)),
     maxSweeps,
-    orthogonalityTolerance: Math.max(64, rows.length) * Number.EPSILON,
   });
 }

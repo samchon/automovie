@@ -13,7 +13,6 @@ describe("measureRecoveryPhotoSensitivity", (): void => {
     maxFaceSolves: 16,
     maxEntries: 64,
     maxSweeps: 64,
-    orthogonalityTolerance: 64 * Number.EPSILON,
   };
   function measure(
     rows: readonly IRecoveryPhotoRow[],
@@ -54,7 +53,7 @@ describe("measureRecoveryPhotoSensitivity", (): void => {
         assert.equal(result.nuisanceRank, 2);
         // Allow ten Jacobi correlation tolerances for the three-row
         // projections and the outward interval operations.
-        const tolerance: number = 10 * budget.orthogonalityTolerance;
+        const tolerance: number = 10 * 64 * Number.EPSILON;
         assert.ok(nclose(result.unconstrainedResidual, Math.SQRT1_2, tolerance));
         // In physical units the constrained minimizer is (-1, 1, -12/17).
         // The remaining vector (10,-2,-7)/17 has zero derivative along

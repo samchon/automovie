@@ -36,7 +36,6 @@ export function layClipSites(
     {
       maxEntries: Math.max(9, 3 * arms.length),
       maxSweeps: 64,
-      orthogonalityTolerance: 256 * Number.EPSILON,
     },
   ).rightColumns;
   const axis = (column: number): IAutoMovieVector3 => {
