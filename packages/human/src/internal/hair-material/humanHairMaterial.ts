@@ -6,7 +6,6 @@ import type {
 
 import { HUMAN_HAIR_BRIGHTEST } from "./HUMAN_HAIR_BRIGHTEST";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
-import { absorbHumanHair } from "./absorbHumanHair";
 import { humanHairTint } from "./humanHairTint";
 
 /**
@@ -19,9 +18,9 @@ import { humanHairTint } from "./humanHairTint";
  * The round side of a modelled shaft would mirror the lamps behind the head in
  * full, so a shaft reflects a share of the lobe.
  *
- * A head of strands answers the lamps as clear fibres do, whose pigment takes from the
- * light that goes through them. A modelled shaft has a round side of its own, so it has
- * no fibres on it. One shaft cannot hold a mixture and takes the swatch.
+ * A head of strands answers the lamps as a mass of fibres does. A modelled shaft has a
+ * round side of its own, so it has no fibres on it. One shaft cannot hold a mixture and
+ * takes the swatch.
  *
  * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
  *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
@@ -31,11 +30,10 @@ import { humanHairTint } from "./humanHairTint";
  *   `shadeFiber`: a hair reflects `0.28 + 0.72 f` of its gloss of 0.45. The
  *   share `f` of light from the front is one on a head of strands, whose far sides
  *   are hidden, and averages one half around a shaft, which gives 0.288; https://github.com/azakhary/humanoit
- * @reference any-hair at 9279ff13 (Apache-2.0), addon/any_hair/core/card_setup.py,
- *   `CardConfig`: roughness 0.38 of combed hair, without its thin coat.
- * @reference Marschner et al. 2003, "Light Scattering from Human Hair Fibers",
- *   doi:10.1145/882262.882345: the index 1.55 of keratin, and scales that stand off by
- *   two to four degrees.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the roughness, the stretch and
+ *   the width and shift of the highlight of a head of strands, at the gloss that its cuts
+ *   start with
+ * @reference [Marschner et al. 2003](https://doi.org/10.1145/882262.882345): the index 1.55 of keratin
  *
  * @param color Hair colour.
  * @param strands Whether it is a head of strands, or the shaft of one modelled
@@ -58,21 +56,21 @@ export function humanHairMaterial(
       hex: null,
     },
     metallic: 0,
-    roughness: strands ? 0.38 : 0.669,
+    roughness: strands ? 0.68 - 0.315 * GLOSS : 0.669,
     ior: 1.55,
     // V runs along a strand from its root.
     ...(strands
       ? {
-          anisotropy: { strength: 0.39, rotationDeg: 90, texture: null },
-          fibre: {
-            absorption: absorbHumanHair(tint), spreadAlongDeg: 8.3, spreadAroundDeg: AROUND, tiltDeg: 2,
-          },
+          anisotropy: { strength: 0.34 + 0.46 * GLOSS, rotationDeg: 90, texture: null },
+          fibre: { spreadAlongDeg: DEGREE * DEVIATION * (0.245 - 0.095 * GLOSS), tiltDeg: DEGREE * 0.042 },
         }
-      : { specularIntensity: 0.288 }),
-    sheen: {
-      color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },
-      roughness: 0.54,
-    },
+      : {
+          specularIntensity: 0.288,
+          sheen: {
+            color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },
+            roughness: 0.54,
+          },
+        }),
     emissive: null,
     opacity: 1,
     // Strands bring a back of their own, so that no renderer turns their normals.
@@ -82,5 +80,11 @@ export function humanHairMaterial(
   };
 }
 
-/** Deviation of the light around a hair that `absorbHumanHair` is fitted for, degrees. */
-const AROUND: number = 12.2;
+/** Gloss that the source's cuts start with, from zero to one. */
+const GLOSS: number = 0.35;
+
+/** Standard deviation of the source's lobe `2^-(x / width)^2` over its width. */
+const DEVIATION: number = Math.sqrt(1 / (2 * Math.LN2));
+
+/** Degrees of a radian. */
+const DEGREE: number = 180 / Math.PI;

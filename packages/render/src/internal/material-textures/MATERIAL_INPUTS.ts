@@ -222,7 +222,7 @@ export const MATERIAL_INPUTS: {
     },
   },
   fibre: {
-    write: (target, fibre) => applyFibreShading(target, fibre, target.ior),
+    write: (target, fibre) => applyFibreShading(target, fibre),
   },
   overlays: {
     textures: (overlays) =>

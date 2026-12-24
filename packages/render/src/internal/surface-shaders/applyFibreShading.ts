@@ -6,30 +6,26 @@ import { editShader } from "../shader-program/editShader";
 import { FIBRE_GLSL } from "./FIBRE_GLSL";
 
 /**
- * Answer the lamps as a layer of thin round fibres does.
+ * Answer the lamps as a mass of thin round fibres does.
  *
  * The material must already carry its anisotropy and the patch of its directions, for
- * the fibres run along that direction. The lobes of the fibre stand in place of the
- * stretched highlight of the lamps. The surroundings keep that highlight, stretched
- * across the fibres, but it does not rise at grazing angles, where a fibre still shows
- * a round side.
+ * the fibres run along that direction. What `fibreScatter` gives stands in place of the
+ * highlight and of the diffuse light of every lamp, so that no lamp is counted twice. The
+ * surroundings keep their highlight, stretched across the fibres, but it does not rise at
+ * grazing angles, where a fibre still shows a round side.
  *
- * The normal of the surface says where the layer ends: a lamp behind it reaches the
- * fibres only near the edge.
+ * The strength of the reflection at a place is the share of the light that other fibres
+ * leave it, and the strength of its direction is how far the fibres agree there.
  */
 export function applyFibreShading(
   material: THREE.MeshPhysicalMaterial,
-  fibre: IAutoMovieMaterial.IFibre,
-  index: number,
+  { spreadAlongDeg, tiltDeg }: IAutoMovieMaterial.IFibre,
 ): void {
-  const { absorption, spreadAlongDeg, spreadAroundDeg, tiltDeg }: IAutoMovieMaterial.IFibre = fibre;
+  const width: number = THREE.MathUtils.degToRad(spreadAlongDeg) / DEVIATION;
   const uniforms: Record<string, THREE.IUniform> = {
-    fibreAbsorption: { value: new THREE.Vector3(absorption.r, absorption.g, absorption.b) },
-    fibreSpread: {
-      value: new THREE.Vector2(THREE.MathUtils.degToRad(spreadAlongDeg), THREE.MathUtils.degToRad(spreadAroundDeg)),
-    },
+    fibreWidth: { value: width },
+    fibreGloss: { value: THREE.MathUtils.clamp((0.245 - width) / 0.095, 0, 1) },
     fibreTilt: { value: THREE.MathUtils.degToRad(tiltDeg) },
-    fibreIndex: { value: index },
   };
   addRenderShaderPatch(material, {
     key: "automovie-fibre",
@@ -40,18 +36,27 @@ export function applyFibreShading(
         { place: "lights_physical_pars_fragment", before: FIBRE_GLSL },
         {
           place: "lampHighlight",
-          replace: `reflectedLight.directSpecular += directLight.color * fibreScatter( directLight.direction, geometryViewDir ) *
-		( fibreShare * smoothstep( - 0.2, 0.4, dot( geometryNormal, directLight.direction ) ) );`,
+          replace: `reflectedLight.directSpecular += directLight.color * ( RECIPROCAL_PI *
+		fibreScatter( material.diffuseColor, geometryNormal, geometryViewDir, directLight.direction ) );
+	irradiance = vec3( 0.0 );`,
         },
         {
           place: "lights_fragment_begin",
           before: `fibreAxis = normalize( material.anisotropyT );
-fibreShare = material.specularF90;
+fibreReached = material.specularF90;
+fibreAgreement = saturate( material.anisotropy / max( length( anisotropyVector ), EPSILON ) );
 material.specularF90 = max3( material.specularColor );
 material.anisotropyT = material.anisotropyB;
 material.anisotropyB = fibreAxis;`,
+        },
+        {
+          place: "aomap_fragment",
+          after: "reflectedLight.indirectDiffuse *= fibreShelter( normal, normalize( vViewPosition ) );",
         },
       ]);
     },
   });
 }
+
+/** Standard deviation of a lobe `exp2( - ( x / width )^2 )` over its width. */
+const DEVIATION: number = Math.sqrt(1 / (2 * Math.LN2));

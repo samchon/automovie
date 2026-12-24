@@ -64,11 +64,8 @@ export function validateMaterialLobes(
   if (fibre !== undefined) {
     if (anisotropy === undefined)
       collector.push("type", `${path}.anisotropy`, "fibres run along the direction of the anisotropy, so it has to be stated", null);
-    for (const channel of ["r", "g", "b"] as const)
-      collector.range(`${path}.fibre.absorption.${channel}`, fibre.absorption[channel], 0, Infinity, "fibre absorption");
-    for (const field of ["spreadAlongDeg", "spreadAroundDeg"] as const)
-      if (fibre[field] <= 0)
-        collector.push("range", `${path}.fibre.${field}`, "expected positive degrees", fibre[field]);
+    if (fibre.spreadAlongDeg <= 0)
+      collector.push("range", `${path}.fibre.spreadAlongDeg`, "expected positive degrees", fibre.spreadAlongDeg);
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {

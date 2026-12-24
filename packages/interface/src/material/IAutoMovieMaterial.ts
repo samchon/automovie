@@ -185,9 +185,11 @@ export interface IAutoMovieMaterial {
   /**
    * How thin round fibres that lie along the surface answer light: hair, silk, spun
    * glass. The surface then shows many of them side by side. They run along the
-   * direction of {@link anisotropy}, which has to be stated beside it, from root to tip,
-   * and {@link ior} is the index inside them. It stands in place of the one stretched
-   * highlight. Omitted, the surface has no fibres; glTF has no counterpart.
+   * direction of {@link anisotropy}, which has to be stated beside it, from root to tip.
+   * The base colour is that of the mass of fibres, and {@link specularIntensity} the share
+   * of the light that other fibres leave at a place. It stands in place of the diffuse
+   * light and the one stretched highlight of the lamps. Omitted, the surface has no
+   * fibres; glTF has no counterpart.
    */
   fibre?: IAutoMovieMaterial.IFibre;
 
@@ -319,29 +321,14 @@ export namespace IAutoMovieMaterial {
    */
   export interface IFibre {
     /**
-     * How strongly the inside takes light away. After a path of one radius of the
-     * fibre the share `exp(-absorption)` is left. Zero is clear.
-     */
-    absorption: IFibreAbsorption;
-
-    /**
      * Standard deviation, along the fibre, of the highlight off its near side, degrees,
      * above zero. It is counted over half the sum of the angles that light and view make
-     * with the plane across the fibre. Light that goes through has half of it, light from
-     * the far side twice.
+     * with the plane across the fibre. A narrower highlight is also a brighter one. Light
+     * that goes through or comes back from the far side spreads wider.
      *
      * @exclusiveMinimum 0
      */
     spreadAlongDeg: number;
-
-    /**
-     * Standard deviation, around the fibre, of the angle by which its rough surface turns
-     * light away from the course of a smooth cylinder, degrees, above zero. It holds for
-     * all three ways.
-     *
-     * @exclusiveMinimum 0
-     */
-    spreadAroundDeg: number;
 
     /**
      * How far the scales on it stand off toward the tip, degrees. The highlight off the
@@ -349,30 +336,6 @@ export namespace IAutoMovieMaterial {
      * Zero is a smooth fibre, and a negative number has the scales toward the root.
      */
     tiltDeg: number;
-  }
-
-  /** Absorption of a fibre for each colour, over a path of one radius. */
-  export interface IFibreAbsorption {
-    /**
-     * For red light, nonnegative.
-     *
-     * @minimum 0
-     */
-    r: number;
-
-    /**
-     * For green light, nonnegative.
-     *
-     * @minimum 0
-     */
-    g: number;
-
-    /**
-     * For blue light, nonnegative.
-     *
-     * @minimum 0
-     */
-    b: number;
   }
 
   /** Microfibre sheen lobe: tint and roughness. */

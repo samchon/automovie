@@ -357,7 +357,7 @@ test("writes the highlight of fibres across them", (): void => {
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, {
     anisotropy: { strength: 0.5, rotationDeg: 30, texture: null },
-    fibre: { absorption: { r: 0.2, g: 0.4, b: 0.8 }, spreadAlongDeg: 8, spreadAroundDeg: 10, tiltDeg: 3 },
+    fibre: { spreadAlongDeg: 8, tiltDeg: 3 },
   } satisfies Partial<IAutoMovieMaterial>);
   const { asset, bind }: ISurface = surface([model], ["KHR_materials_anisotropy"]);
   const material: IGltfMaterial = asset.materials[bind(model, "mat-1", FIRST).index]!;
