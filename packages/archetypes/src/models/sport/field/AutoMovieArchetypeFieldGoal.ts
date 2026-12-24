@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeFieldGoal {
    *
    * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
    * mouth marks the scoring aperture. Behind it a net hangs on stays, unless
-   * `pocket` is `null`. The net is drawn and stops no ball yet.
+   * `pocket` is `null`. The net stops a ball and does not give under it.
    *
    * @param params The sport, the goal's mass and any size the author fixes
    *   within the sport's band.

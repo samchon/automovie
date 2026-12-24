@@ -12,8 +12,9 @@ import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieA
  * The stays behind a goal's mouth and the four nets between them: over the top,
  * down the rear and one on each side.
  *
- * @todo The nets are drawn and stop nothing. The compiler's cloth cannot yet hang
- *   from a frame and give under a ball; such a cloth replaces the four.
+ * Behind each drawn net lies an undrawn panel as thick as its twine, the net's id
+ * with `-stop`, which holds a ball. It weighs nothing, since the twine is weighed
+ * already. The nets hang still: a ball ends at them and they do not give.
  *
  * @param x A post's middle on `+X` for `1` and on `-X` for `-1`.
  */
@@ -50,11 +51,30 @@ export function declareGoalPocket(
   const net = (
     id: string,
     corners: readonly Bound<IAutoMovieVector2>[],
-  ): Node<IAutoMovieModelElement> => ({
-    id,
-    color: "#f2f2f2",
-    shape: { type: "net", corners, pitch, width: twine, depth: twine },
-  });
+  ): Node<IAutoMovieModelElement>[] => [
+    {
+      id,
+      color: "#f2f2f2",
+      shape: { type: "net", corners, pitch, width: twine, depth: twine },
+    },
+    {
+      id: `${id}-stop`,
+      color: "#f2f2f2",
+      opacity: 0,
+      density: 0,
+      shape: { type: "extrusion", outer: corners, depth: twine },
+    },
+  ];
+  /** The same place for a net and for its panel. */
+  const hung = (
+    connection: Node<IAutoMovieModelConnection>,
+  ): Node<IAutoMovieModelConnection>[] => [
+    connection,
+    {
+      ...connection,
+      child: { ...connection.child, part: `${connection.child.part}-stop` },
+    },
+  ];
   return {
     parts: [
       ...sides.flatMap(([side, sign]) => [
@@ -62,7 +82,7 @@ export function declareGoalPocket(
         rod(`stay-rear-${side}`, { x: x(sign), y: stay, z: -base }, { x: x(sign), y: height, z: -crest }),
         // Along the ground, resting on it.
         rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: -base }),
-        net(`net-${side}`, [
+        ...net(`net-${side}`, [
           { x: 0, y: foot },
           { x: base, y: foot },
           { x: crest, y: height },
@@ -70,13 +90,13 @@ export function declareGoalPocket(
         ]),
       ]),
       rod("stay-foot-rear", { x: x(-1), y: stay, z: -base }, { x: x(1), y: stay, z: -base }),
-      net("net-top", [
+      ...net("net-top", [
         { x: x(-1), y: -crest },
         { x: x(1), y: -crest },
         { x: x(1), y: 0 },
         { x: x(-1), y: 0 },
       ]),
-      net("net-rear", [
+      ...net("net-rear", [
         { x: x(-1), y: foot },
         { x: x(1), y: foot },
         { x: x(1), y: slope },
@@ -114,7 +134,7 @@ export function declareGoalPocket(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
-    ],
+    ].flatMap(hung),
   };
 }
 type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeGoal.Dimension>;
