@@ -74,7 +74,7 @@ export const FIELD_GUN_TUBE: Readonly<
   preponderance: 47 * AutoMovieArchetypeUnits.POUND,
   /**
    * The vent's angle to the bore's axis, 80 degrees (p. 16): it "is in the vertical
-   * plane passing through the axis, and makes an angle of 80째 with it. It enters the
+   * plane passing through the axis, and makes an angle of 80° with it. It enters the
    * bore at a distance from the bottom equal to one-fourth the diameter of the bore";
    * its outer end leans to the rear, the gunner's side (Gibbon, p. 306: "The vent of
    * most pieces being inclined to the rear").
