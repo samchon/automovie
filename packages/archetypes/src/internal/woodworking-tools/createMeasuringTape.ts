@@ -61,7 +61,6 @@ export function createMeasuringTape(
   const halfWidth = scaled(0.5, caseWidth);
   const halfBlade = scaled(0.5, bladeWidth);
   const innerWidth = difference(caseWidth, scaled(2, wall));
-  const innerFront = difference(caseLength, wall);
   const innerTop = difference(caseHeight, wall);
   const frontCorner = difference(caseLength, cornerLength);
   const cornerLow = cornerHeight;
@@ -90,14 +89,6 @@ export function createMeasuringTape(
     { x: caseLength, y: cornerLow },
     { x: frontCorner, y: 0 },
   ];
-  // @todo The inner outline is moved inward by hand, with shares of the wall,
-  // because an extrusion's outline cannot be another one offset inward by a
-  // thickness. That offset replaces `inward` and the inner points of
-  // `caseFront` and `caseBack`.
-  const inward = (along: number, up: number): Corner => ({
-    x: sum(scaled(along, caseLength), wall),
-    y: scaled(up, caseHeight),
-  });
   const bladeRow = (rise: Value): readonly Corner[] => [
     { x: scaled(-1, halfBlade), y: sum(bladeCurve, rise) },
     { x: scaled(-0.5, halfBlade), y: sum(scaled(0.25, bladeCurve), rise) },
@@ -114,13 +105,24 @@ export function createMeasuringTape(
     along: { x: 0, y: 0, z: 1 },
   } as const;
 
-  const shell = (
+  const cheek = (name: string): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: { type: "extrusion", outer: side, depth: wall },
+    color: CASE,
+    density: MATERIAL_DENSITIES.abs,
+  });
+  /** The case's wall between its cheeks along one run of the side view. */
+  const rim = (
     name: string,
     outer: readonly Corner[],
-    depth: Value,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
-    shape: { type: "extrusion", outer, depth },
+    shape: {
+      type: "extrusion",
+      outer,
+      wall: { thickness: wall, open: true },
+      depth: innerWidth,
+    },
     color: CASE,
     density: MATERIAL_DENSITIES.abs,
   });
@@ -212,46 +214,27 @@ export function createMeasuringTape(
       ],
     },
     parts: [
-      shell("caseLeft", side, wall),
-      shell("caseRight", side, wall),
-      shell(
-        "caseFront",
-        [
-          { x: caseLength, y: mouthHigh },
-          { x: caseLength, y: cornerHigh },
-          { x: frontCorner, y: caseHeight },
-          { x: slotFront, y: caseHeight },
-          { x: slotFront, y: innerTop },
-          { x: difference(frontCorner, scaled(0.3, wall)), y: innerTop },
-          { x: innerFront, y: difference(cornerHigh, scaled(0.3, wall)) },
-          { x: innerFront, y: mouthHigh },
-        ],
-        innerWidth,
-      ),
-      shell(
-        "caseBack",
-        [
-          { x: slotBack, y: caseHeight },
-          corner(0.2, 1),
-          corner(0.05, 0.86),
-          corner(0, 0.5),
-          corner(0.05, 0.14),
-          corner(0.2, 0),
-          { x: frontCorner, y: 0 },
-          { x: caseLength, y: cornerLow },
-          { x: caseLength, y: mouthLow },
-          { x: innerFront, y: mouthLow },
-          { x: innerFront, y: sum(cornerLow, scaled(0.3, wall)) },
-          { x: difference(frontCorner, scaled(0.3, wall)), y: wall },
-          { x: sum(scaled(0.2, caseLength), scaled(0.5, wall)), y: wall },
-          inward(0.05, 0.16),
-          inward(0, 0.5),
-          inward(0.05, 0.84),
-          { x: sum(scaled(0.2, caseLength), scaled(0.5, wall)), y: innerTop },
-          { x: slotBack, y: innerTop },
-        ],
-        innerWidth,
-      ),
+      cheek("caseLeft"),
+      cheek("caseRight"),
+      // From the mouth up the front to the lock button's slot.
+      rim("caseFront", [
+        { x: caseLength, y: mouthHigh },
+        { x: caseLength, y: cornerHigh },
+        { x: frontCorner, y: caseHeight },
+        { x: slotFront, y: caseHeight },
+      ]),
+      // From the slot round the back and the bottom to the mouth.
+      rim("caseBack", [
+        { x: slotBack, y: caseHeight },
+        corner(0.2, 1),
+        corner(0.05, 0.86),
+        corner(0, 0.5),
+        corner(0.05, 0.14),
+        corner(0.2, 0),
+        { x: frontCorner, y: 0 },
+        { x: caseLength, y: cornerLow },
+        { x: caseLength, y: mouthLow },
+      ]),
       ...order.map(
         (i): Node<IAutoMovieModelElement> => ({
           id: `leaf${i}`,

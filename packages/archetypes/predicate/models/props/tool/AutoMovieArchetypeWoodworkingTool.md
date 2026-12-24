@@ -8,7 +8,7 @@ The sanding block, the measuring tape and the chisel are declared part by part u
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A real tape winds into a coil; here a stated number of straight leaves telescopes out of the case, and the overlap they keep is a written constraint. Pressing the lock moves its button and does not hold the blade. The abrasive sheet is a smooth solid. The case's inner outline is moved inward by hand with shares of the wall in `createMeasuringTape.ts`, because an extrusion cannot offset one outline by a thickness. Repair: the engine needs that offset; the place is tagged.
+A real tape winds into a coil; here a stated number of straight leaves telescopes out of the case, and the overlap they keep is a written constraint. Pressing the lock moves its button and does not hold the blade. The abrasive sheet is a smooth solid. The case is the wall along its own side view, which the compiler offsets inward by one thickness. Repair: the lock has to hold the blade in `createMeasuringTape.ts`.
 
 - satisfied: false
 
