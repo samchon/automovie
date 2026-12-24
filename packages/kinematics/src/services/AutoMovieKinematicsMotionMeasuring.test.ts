@@ -11,6 +11,7 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { askBoom } from "../internal/test/askBoom";
 import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
+import { refuseStaged } from "../internal/test/refuseStaged";
 import { writeBoom } from "../internal/test/writeBoom";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 
@@ -46,6 +47,32 @@ describe("A measure of a motion", (): void => {
     assert.ok(value?.type === "known" && Math.abs(value.first - (-20 + 200 / 3 - 200 / 9)) < 1e-9);
     const [rate] = measure({ type: "rate", of: angle }, { start: 0, end: 0 }).spans;
     assert.ok(rate?.type === "known" && Math.abs(rate.first - 100 / 3) < 1e-9);
+  });
+
+  test("a question outside of what the motion and the statement have is answered as near as it goes", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const ask = (
+      more: Partial<AutoMovieKinematicsMotionMeasuring.IProps>, measured: IAutoMovieStagingMeasure = angle,
+    ): ReturnType<typeof AutoMovieKinematicsMotionMeasuring.measure> => AutoMovieKinematicsMotionMeasuring.measure({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, question: null, measure: 0, side: "right", resolution: 0.1,
+      statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }), ...more,
+    });
+    for (const [interval, near] of [[{ start: -2, end: 3 }, { start: 0, end: 3 }], [{ start: 4, end: 2 }, { start: 2, end: 4 }], [{ start: 8, end: 9 }, { start: 6, end: 6 }]] as const) {
+      const answer = ask({ interval });
+      assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments[0]]), [["range", "interval"]]);
+      assert.deepEqual(answer.value, ask({ interval: near }).value);
+    }
+    const rough = ask({ resolution: 0 });
+    assert.deepEqual(refuseStaged(rough).map(({ kind }) => kind), ["range"]);
+    assert.equal(rough.value?.spans.at(-1)?.interval.end, 6);
+    const curved = ask({ question: { within: { most: { type: "keys", keys: [] } as never }, tolerance: 0 } });
+    assert.deepEqual(refuseStaged(curved).map(({ kind }) => kind), ["unsupported"]);
+    assert.deepEqual(curved.value, ask({}).value);
+    // No number stands for what nobody can measure.
+    for (const none of [ask({ measure: 5 }), ask({ statement: 1e6 }), ask({}, { type: "rate", of: { type: "rate", of: { type: "rate", of: angle } } })]) {
+      assert.equal(refuseStaged(none).length, 1);
+      assert.equal(none.value, null);
+    }
   });
 
   /**

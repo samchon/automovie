@@ -86,10 +86,15 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * missing, and never 0. A rate is that of the inner measure: at an impact it is
    * read from the side that was asked.
    *
+   * An interval that leaves the motion is read where the motion is, with an error of the
+   * kind `range`. A bound that cannot be read leaves the values without its question.
+   * Only a measure that the statement does not have, or a rate that no measure has, gives
+   * no value. A caller tells that as untested and goes on, since the motion stays as it is.
+   *
    * It changes nothing and reads no picture. The cost grows with the pieces of the
    * curves that move the measure and with the logarithm of the resolution.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured> {
+  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
     return measureMotion(props);
   }
 }

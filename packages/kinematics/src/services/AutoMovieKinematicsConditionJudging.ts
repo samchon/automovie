@@ -35,11 +35,16 @@ export namespace AutoMovieKinematicsConditionJudging {
    *
    * The first second is found and not sampled. It is never later than the real one
    * and earlier by the tolerance of time at most, so a short touch is not passed
-   * over. When an earlier part of the interval is open, no first second is given.
+   * over. Where an earlier part of the interval is open, it is the first certain one,
+   * and an error of the kind `undecided` names the open part.
+   *
+   * An interval that leaves the motion is judged where the motion is, with an error of
+   * the kind `range`. A statement that asks nothing is `untested` with an error, so a
+   * report goes on.
    *
    * It reads one motion and changes nothing. The cost is that of its measures.
    */
-  export function judge(props: IProps): IAutoMovieStagingResult<IAutoMovieJudgement> {
+  export function judge(props: IProps): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
     return judgeCondition(props);
   }
 }
