@@ -7,6 +7,7 @@ import type {
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { readContactAt } from "../mass-movement/readContactAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBearing } from "./IBearing";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -16,7 +17,6 @@ import type { IWrench } from "./IWrench";
 import { actingInfluence } from "./actingInfluence";
 import { addWrench } from "./addWrench";
 import { carriedGroup } from "./carriedGroup";
-import { holdsAt } from "./holdsAt";
 import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { openMeasure } from "./openMeasure";

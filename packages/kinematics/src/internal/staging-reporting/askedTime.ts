@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { nameStatement } from "../motion-measuring/nameStatement";
-import { statementInterval } from "../motion-measuring/statementInterval";
 import { momentSide } from "./momentSide";
 import { nameMoment } from "./nameMoment";
 import { statementBodies } from "./statementBodies";
@@ -26,8 +26,7 @@ export function askedTime(
   const { start: first, end: last } = motion.interval;
   const whole: IAutoMovieMotionInterval | null = statementInterval(
     resolved,
-    seconds,
-    last,
+    context.schedule,
   );
   if (!whole) {
     if (resolved.from < 0) return nameStatement(resolved.address);

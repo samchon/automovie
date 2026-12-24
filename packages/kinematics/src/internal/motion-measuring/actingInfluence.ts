@@ -3,10 +3,10 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
-import { statementInterval } from "./statementInterval";
 
 /**
  * The name of something that pushes one of some bodies from outside within an interval, or
@@ -27,8 +27,7 @@ export function actingInfluence(
     if (one.statement.type !== "influence") return false;
     const during: IAutoMovieMotionInterval | null = statementInterval(
       one,
-      context.schedule.seconds,
-      context.motion.interval.end,
+      context.schedule,
     );
     if (!during || during.start === during.end) return false;
     const meets: boolean = start === end

@@ -8,7 +8,7 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { boundKeys } from "../motion-measuring/boundKeys";
-import { holdsAt } from "../motion-measuring/holdsAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { askRange } from "./askRange";
 

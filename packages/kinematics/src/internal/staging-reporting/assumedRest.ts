@@ -8,10 +8,10 @@ import type {
   IAutoMovieStagingAssumedOpen,
 } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { statementInterval } from "../motion-measuring/statementInterval";
 import { keyedCoordinates } from "./keyedCoordinates";
 import { statedRates } from "./statedRates";
 import { statementsAt } from "./statementsAt";
@@ -35,8 +35,7 @@ export function assumedRest(
   if (resolved.statement.type !== "base") return [];
   const during: IAutoMovieMotionInterval | null = statementInterval(
     resolved,
-    schedule.seconds,
-    motion.interval.end,
+    schedule,
   );
   if (
     during === null ||

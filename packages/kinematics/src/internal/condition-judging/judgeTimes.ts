@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { holdsAt } from "../motion-measuring/holdsAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IJudgedLeaf } from "./IJudgedLeaf";
 import type { ILeafPart } from "./ILeafPart";
 
@@ -19,8 +19,9 @@ export function judgeTimes(
   side: AutoMovieCompilerSide,
 ): IJudgedLeaf {
   const enclose = (start: number, end: number): ILeafPart => {
+    // An instant is there at its own second and in no time around it.
     const isThere: boolean = times.some((one) =>
-      holdsAt(one, start, start < end ? "right" : side),
+      start < end ? one.start <= start && start < one.end : holdsAt(one, start, side),
     );
     const miss: number = isThere === holds ? 0 : Infinity;
     return {

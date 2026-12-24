@@ -4,8 +4,8 @@ import type {
   IAutoMovieStagingOpponentStatement,
 } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { statementInterval } from "../motion-measuring/statementInterval";
 import { statementBodies } from "./statementBodies";
 
 /**
@@ -16,7 +16,7 @@ import { statementBodies } from "./statementBodies";
  * part in.
  */
 export function findShifts(
-  { motion, schedule, staging }: IMeasureContext,
+  { schedule, staging }: IMeasureContext,
   number: number,
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IAutoMovieStagingOpponentStatement[] {
@@ -37,8 +37,7 @@ export function findShifts(
       return false;
     const during: IAutoMovieMotionInterval | null = statementInterval(
       one,
-      schedule.seconds,
-      motion.interval.end,
+      schedule,
     );
     return during !== null && during.start <= end && during.end >= start;
   };

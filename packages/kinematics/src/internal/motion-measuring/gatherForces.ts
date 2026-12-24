@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -12,7 +13,6 @@ import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMovedBody } from "./IMovedBody";
 import type { IWeighedBody } from "./IWeighedBody";
 import { anchorFrame } from "./anchorFrame";
-import { holdsAt } from "./holdsAt";
 import { nameStatement } from "./nameStatement";
 import { openMeasure } from "./openMeasure";
 import { weighBody } from "./weighBody";

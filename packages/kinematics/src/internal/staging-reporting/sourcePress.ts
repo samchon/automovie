@@ -5,11 +5,11 @@ import type {
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
-import { holdsAt } from "../motion-measuring/holdsAt";
 import { instantRange } from "../motion-measuring/instantRange";
 import { sameAddress } from "../motion-measuring/sameAddress";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { sourceLoad } from "../motion-measuring/sourceLoad";
+import { holdsAt } from "../staged-motion/holdsAt";
 
 /**
  * The force with which all relations of a site press on it, negative where they pull at it.

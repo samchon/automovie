@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMovedBody } from "./IMovedBody";
 import type { IRelationForce } from "./IRelationForce";
 import { anchorFrame } from "./anchorFrame";
 import { composePlaces } from "./composePlaces";
 import { frameParts } from "./frameParts";
-import { holdsAt } from "./holdsAt";
 import { nameStatement } from "./nameStatement";
 import { prepareLoads } from "./prepareLoads";
 import { sameAddress } from "./sameAddress";

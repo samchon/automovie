@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { holdsAt } from "../staged-motion/holdsAt";
 import { partedDuring } from "../staged-motion/partedDuring";
 import type { IMovedBody } from "./IMovedBody";
 import type { IMovedFreedom } from "./IMovedFreedom";
 import type { IMovingFrame } from "./IMovingFrame";
 import { curveState } from "./curveState";
-import { holdsAt } from "./holdsAt";
 import { shiftMoving } from "./shiftMoving";
 import { spinCurve } from "./spinCurve";
 import { spinVector } from "./spinVector";

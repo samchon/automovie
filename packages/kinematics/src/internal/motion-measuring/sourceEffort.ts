@@ -4,13 +4,13 @@ import type {
   IAutoMovieResolvedCoordinateUse,
 } from "@automovie/interface";
 
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { coordinateFreedomOf } from "./coordinateFreedomOf";
 import { cutBodies } from "./cutBodies";
-import { holdsAt } from "./holdsAt";
 import { measureEffort } from "./measureEffort";
 import { nameCoordinate } from "./nameCoordinate";
 import { sampleSeen } from "./sampleSeen";

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { holdsAt } from "./holdsAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 
 /** The relations that hold at a second as seen from one side, each with the share of its first frame. */
 export function relationsAt(
