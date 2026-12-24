@@ -1,6 +1,6 @@
 # Correction rounds
 
-Before editing, measure the quantities the subject skill names and [capture](capture.md#cells) the subject and adjacent parts at every required scale, view and time. Record each defect with its cell. Where `pnpm run check` is configured, run it on the affected target before and after the change over the same bounds.
+Before editing, measure the quantities the subject skill names and [capture](capture.md#cells) the subject and adjacent parts at every required scale, view and time. Record each defect with its cell.
 
 Trace causes through generation, display, shared boundaries and derived outputs. Fix them under the [workflow](../development/workflow.md#rounds), and add a [regression check](../development/repair.md#verification) at the defect's owner when none covers it.
 
