@@ -13,14 +13,13 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { VACUUM_CLEANER_BUILD } from "./VACUUM_CLEANER_BUILD";
 import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
 
 type Dimension = AutoMovieArchetypeVacuumCleaner.Dimension;
 type Affordance = AutoMovieArchetypeVacuumCleaner.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const BODY: string = "#8c2f39";
-const DARK: string = "#24272c";
 const SIDES: readonly { readonly name: "Left" | "Right"; readonly sign: 1 | -1 }[] =
   [
     { name: "Left", sign: 1 },
@@ -37,7 +36,8 @@ export function createVacuumCleanerArchetype(
   params: AutoMovieArchetypeVacuumCleaner.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, build, ...fixed } = params;
+  const form = { ...VACUUM_CLEANER_BUILD, ...build };
   const headWidth = quantity<Dimension>("headWidth");
   const headDepth = quantity<Dimension>("headDepth");
   const headHeight = quantity<Dimension>("headHeight");
@@ -54,23 +54,26 @@ export function createVacuumCleanerArchetype(
   const travel = quantity<Dimension>("triggerTravel");
   const halfWidth = scaled(0.5, headWidth);
   const halfDepth = scaled(0.5, headDepth);
-  const inset = scaled(0.1, headHeight);
-  const corner = scaled(0.15, headHeight);
+  const inset = scaled(form.bevel, headHeight);
+  const corner = scaled(form.corner, headHeight);
   const narrowed = difference<Dimension>(halfWidth, inset);
-  const neck = scaled(-0.25, headDepth);
+  const neck = scaled(-form.neckBack, headDepth);
   const axis = sum<Dimension>(headHeight, wandRadius);
   const top = sum<Dimension>(axis, wandLength);
   const rear = difference<Dimension>(neck, reach);
   const crown = sum<Dimension>(top, reach);
-  const wheelX = sum<Dimension>(halfWidth, scaled(0.6, wheelWidth));
-  const knuckle = scaled(0.6, wandDiameter);
-  const canisterFoot = sum<Dimension>(headHeight, scaled(2, wandDiameter));
+  const wheelX = sum<Dimension>(halfWidth, scaled(0.5 + form.wheelGap, wheelWidth));
+  const knuckle = scaled(form.knuckle / 2, wandDiameter);
+  const canisterFoot = sum<Dimension>(headHeight, scaled(form.canisterLift, wandDiameter));
   const wandFront = sum<Dimension>(neck, wandRadius);
-  const triggerZ = difference<Dimension>(neck, scaled(0.25, reach));
+  const triggerZ = difference<Dimension>(neck, scaled(form.triggerBack, reach));
   const under = difference<Dimension>(crown, radius);
-  const housingFoot = difference<Dimension>(under, scaled(2, travel));
+  const housingFoot = difference<Dimension>(
+    under,
+    scaled(form.housingDrop, travel),
+  );
   const housingTop = difference<Dimension>(crown, scaled(0.5, radius));
-  const triggerFoot = difference<Dimension>(under, scaled(3, travel));
+  const triggerFoot = difference<Dimension>(under, scaled(1 + form.triggerHeight, travel));
   const sideParts: Node<IAutoMovieModelElement>[] = SIDES.flatMap(
     ({ name, sign }): Node<IAutoMovieModelElement>[] => [
       {
@@ -80,38 +83,38 @@ export function createVacuumCleanerArchetype(
           stations: [
             {
               y: 0,
-              outer: scaled(0.9, wheelRadius),
-              inner: scaled(0.25, wheelRadius),
+              outer: scaled(form.wheelEdge, wheelRadius),
+              inner: scaled(form.wheelBore, wheelRadius),
             },
             {
-              y: scaled(0.1, wheelWidth),
+              y: scaled(form.wheelBevel, wheelWidth),
               outer: wheelRadius,
-              inner: scaled(0.25, wheelRadius),
+              inner: scaled(form.wheelBore, wheelRadius),
             },
             {
-              y: scaled(0.9, wheelWidth),
+              y: scaled(1 - form.wheelBevel, wheelWidth),
               outer: wheelRadius,
-              inner: scaled(0.25, wheelRadius),
+              inner: scaled(form.wheelBore, wheelRadius),
             },
             {
               y: wheelWidth,
-              outer: scaled(0.9, wheelRadius),
-              inner: scaled(0.25, wheelRadius),
+              outer: scaled(form.wheelEdge, wheelRadius),
+              inner: scaled(form.wheelBore, wheelRadius),
             },
           ],
         },
-        color: DARK,
+        color: form.dark,
         surface: "rubber",
       },
       {
         id: `axle${name}`,
         shape: {
           type: "strut",
-          radius: scaled(0.2, wheelRadius),
+          radius: scaled(form.axle, wheelRadius),
           from: {
             part: null,
             offset: {
-              x: scaled(0.8 * sign, halfWidth),
+              x: scaled(form.axleRoot * sign, halfWidth),
               y: wheelRadius,
               z: neck,
             },
@@ -119,35 +122,35 @@ export function createVacuumCleanerArchetype(
           to: {
             part: null,
             offset: {
-              x: scaled(sign, sum<Dimension>(halfWidth, scaled(1.1, wheelWidth))),
+              x: scaled(sign, sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth))),
               y: wheelRadius,
               z: neck,
             },
           },
         },
-        color: "#aeb4bb",
+        color: form.metal,
         surface: "steel",
       },
       {
         id: `neck${name}`,
         shape: {
           type: "box",
-          width: scaled(0.5, wandDiameter),
+          width: scaled(form.cheek, wandDiameter),
           height: wandDiameter,
           depth: wandDiameter,
         },
-        color: BODY,
+        color: form.color,
         surface: "plastic",
       },
       {
         id: `triggerHousing${name}`,
         shape: {
           type: "box",
-          width: scaled(0.1, diameter),
+          width: scaled(form.housingWall, diameter),
           height: difference(housingTop, housingFoot),
-          depth: scaled(0.3, reach),
+          depth: scaled(form.housingLength, reach),
         },
-        color: DARK,
+        color: form.dark,
         surface: "plastic",
       },
     ],
@@ -176,7 +179,7 @@ export function createVacuumCleanerArchetype(
         parent: {
           part: null,
           offset: {
-            x: scaled(0.27 * sign, diameter),
+            x: scaled((form.triggerWidth / 2 + form.triggerGap) * sign, diameter),
             y: housingFoot,
             z: triggerZ,
           },
@@ -215,42 +218,48 @@ export function createVacuumCleanerArchetype(
       }),
       constraints: [
         {
-          terms: { headWidth: 1, headHeight: -1 },
+          terms: {
+            headWidth: 1,
+            headHeight: -2 * (form.bevel + form.corner),
+          },
           minimum: 0,
-          reason: "The floor head is wider than it is tall.",
+          reason: "The head's cut edges fit its width.",
         },
         {
-          terms: { headDepth: 0.25, wandDiameter: -0.5, headHeight: -0.1 },
+          terms: {
+            headDepth: 0.5 - form.neckBack,
+            wandDiameter: -0.5,
+            headHeight: -form.bevel,
+          },
           minimum: 0,
           reason: "The neck stands on the floor head.",
         },
         {
-          terms: { headHeight: 1, wheelDiameter: -0.6 },
+          terms: { headHeight: 1, wheelDiameter: -(1 + form.axle) / 2 },
           minimum: 0,
           reason: "The axle runs through the head.",
         },
         {
-          terms: { wandLength: 1, canisterHeight: -1, wandDiameter: -1.5 },
+          terms: {
+            wandLength: 1,
+            canisterHeight: -1,
+            wandDiameter: 0.5 - form.canisterLift,
+          },
           minimum: 0,
           reason: "The canister hangs on the wand.",
         },
         {
-          terms: { wandLength: 1, handleReach: -3 },
+          terms: {
+            handleReach: 1,
+            handleDiameter: -1,
+            triggerTravel: -1 - form.triggerHeight,
+          },
           minimum: 0,
-          reason: "The leaned handle stays above the floor.",
-        },
-        {
-          terms: { handleReach: 1, handleDiameter: -1 },
-          minimum: 0.1,
-          reason: "A whole hand fits along the loop's top.",
-        },
-        {
-          terms: { handleReach: 1, handleDiameter: -1, triggerTravel: -3 },
-          minimum: 0.035,
-          reason: "Fingers pass under the trigger.",
+          reason: "The trigger hangs clear of the loop's lower bar.",
         },
       ],
     },
+    relations: [{ type: "above", things: ["handle"] }],
     parts: [
       {
         id: "floorHead",
@@ -278,21 +287,27 @@ export function createVacuumCleanerArchetype(
               halfDepth,
               corner,
             ),
-            // The top runs from the back's edge to half way to the front.
+            // The level top runs from the back's edge toward the front.
             chamferedSection<Dimension>(
               "xz",
               headHeight,
               narrowed,
-              difference(scaled(0.75, halfDepth), scaled(0.5, inset)),
+              difference(
+                scaled((1 + form.roofFront) / 2, halfDepth),
+                scaled(0.5, inset),
+              ),
               corner,
               {
                 x: 0,
-                other: difference(scaled(0.5, inset), scaled(0.25, halfDepth)),
+                other: difference(
+                  scaled(0.5, inset),
+                  scaled((1 - form.roofFront) / 2, halfDepth),
+                ),
               },
             ),
           ],
         },
-        color: BODY,
+        color: form.color,
         surface: "plastic",
       },
       ...sideParts,
@@ -307,7 +322,7 @@ export function createVacuumCleanerArchetype(
           },
           to: { part: null, offset: { x: knuckle, y: axis, z: neck } },
         },
-        color: DARK,
+        color: form.dark,
         surface: "plastic",
       },
       {
@@ -318,7 +333,7 @@ export function createVacuumCleanerArchetype(
           from: { part: null, offset: { y: axis, z: neck } },
           to: { part: null, offset: { y: top, z: neck } },
         },
-        color: "#aeb4bb",
+        color: form.metal,
         surface: "aluminium",
       },
       {
@@ -326,24 +341,24 @@ export function createVacuumCleanerArchetype(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.9, canisterRadius) },
-            { y: scaled(0.05, canisterHeight), outer: canisterRadius },
-            { y: scaled(0.95, canisterHeight), outer: canisterRadius },
-            { y: canisterHeight, outer: scaled(0.9, canisterRadius) },
+            { y: 0, outer: scaled(form.canisterEdge, canisterRadius) },
+            { y: scaled(form.canisterBevel, canisterHeight), outer: canisterRadius },
+            { y: scaled(1 - form.canisterBevel, canisterHeight), outer: canisterRadius },
+            { y: canisterHeight, outer: scaled(form.canisterEdge, canisterRadius) },
           ],
         },
-        color: BODY,
+        color: form.color,
         surface: "plastic",
       },
       {
         id: "canisterMount",
         shape: {
           type: "box",
-          width: scaled(0.8, wandDiameter),
-          height: scaled(0.5, canisterHeight),
+          width: scaled(form.mountWidth, wandDiameter),
+          height: scaled(form.mountHeight, canisterHeight),
           depth: sum(wandRadius, scaled(0.5, canisterRadius)),
         },
-        color: DARK,
+        color: form.dark,
         surface: "plastic",
       },
       {
@@ -360,18 +375,18 @@ export function createVacuumCleanerArchetype(
             { x: 0, y: top, z: neck },
           ],
         },
-        color: DARK,
+        color: form.dark,
         surface: "plastic",
       },
       {
         id: "trigger",
         shape: {
           type: "box",
-          width: radius,
-          height: scaled(2, travel),
-          depth: scaled(0.25, reach),
+          width: scaled(form.triggerWidth, diameter),
+          height: scaled(form.triggerHeight, travel),
+          depth: scaled(form.triggerLength, reach),
         },
-        color: "#d8d8da",
+        color: form.triggerColor,
         surface: "plastic",
       },
     ],
@@ -429,7 +444,7 @@ export function createVacuumCleanerArchetype(
           offset: { y: axis, z: neck },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: 70,
+        travel: form.lean,
         carries: [
           "knuckle",
           "wand",
@@ -463,8 +478,8 @@ export function createVacuumCleanerArchetype(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: scaled(0.25, reach),
-        depth: radius,
+        width: scaled(form.triggerLength, reach),
+        depth: scaled(form.triggerWidth, diameter),
       },
       {
         id: "handle",

@@ -7,6 +7,7 @@ import type {
 
 import { VACUUM_CLEANER_UNITS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_UNITS";
 import { createVacuumCleanerArchetype } from "../../../internal/vacuum-cleaner/createVacuumCleanerArchetype";
+import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
 
 /** Declares an upright vacuum cleaner. */
 export namespace AutoMovieArchetypeVacuumCleaner {
@@ -34,7 +35,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *
    * - `floorHead`: the head's face on the floor, facing down.
    * - `handle`: the top bar of the loop handle.
-   * - `neckHinge`: the wand's lean back over the head, up to 70 degrees, about
+   * - `neckHinge`: the wand's lean back over the head, as far as the build says, about
    *   the knuckle between the head's two cheeks.
    * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
    *   until it meets the bar.
@@ -108,10 +109,110 @@ export namespace AutoMovieArchetypeVacuumCleaner {
 
   /** Source position, optional scene ID and every measurement. */
   export interface IParams extends Record<Dimension, number> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `vacuumCleaner`. */
     id?: string;
   }
+
+  /** How a cleaner is made: shares of the named size, and colours. */
+  export interface IBuild {
+
+    /** How far the head's upper and lower edges are cut in, of its height. */
+    bevel: number;
+
+    /** The cut of the head's upright corners, of its height. */
+    corner: number;
+
+    /** Where the head's level top ends ahead of the middle, of the way to its front. */
+    roofFront: number;
+
+    /** How far the neck stands behind the head's middle, of its depth. */
+    neckBack: number;
+
+    /** Room between the head and a wheel, in wheel widths. */
+    wheelGap: number;
+
+    /** Diameter of a wheel's sides, of the wheel's. */
+    wheelEdge: number;
+
+    /** Width of the slope at either edge of its tread, of the wheel's. */
+    wheelBevel: number;
+
+    /** Diameter of the hole for its axle, of the wheel's. */
+    wheelBore: number;
+
+    /** Diameter of an axle, of the wheel's. */
+    axle: number;
+
+    /** Where an axle begins in the head, of the way from the middle to the head's side. */
+    axleRoot: number;
+
+    /** Length of the knuckle between the two cheeks, in wand diameters. */
+    knuckle: number;
+
+    /** Thickness of a cheek, in wand diameters. */
+    cheek: number;
+
+    /** Height of the canister's foot over the head, in wand diameters. */
+    canisterLift: number;
+
+    /** Diameter of the canister's ends, of its own. */
+    canisterEdge: number;
+
+    /** Height of the slope at either end, of the canister's. */
+    canisterBevel: number;
+
+    /** Width of what joins the canister to the wand, in wand diameters. */
+    mountWidth: number;
+
+    /** Its height, of the canister's. */
+    mountHeight: number;
+
+    /** How far the trigger's middle lies behind the wand, of the loop's reach. */
+    triggerBack: number;
+
+    /** Length of the trigger along the bar, of the loop's reach. */
+    triggerLength: number;
+
+    /** Width of the trigger, of the bar's diameter. */
+    triggerWidth: number;
+
+    /** Height of the trigger, in its travels. */
+    triggerHeight: number;
+
+    /** Room between the trigger and either wall of its housing, of the bar's diameter. */
+    triggerGap: number;
+
+    /** Thickness of either wall, of the bar's diameter. */
+    housingWall: number;
+
+    /** Length of either wall along the bar, of the loop's reach. */
+    housingLength: number;
+
+    /** How far the walls hang below the bar, in the trigger's travels. */
+    housingDrop: number;
+
+    /** How far the wand leans back, degrees. */
+    lean: number;
+
+    /** Colour of the head, the cheeks and the canister. */
+    color: string;
+
+    /** Colour of the wheels, the knuckle, the handle and the housing. */
+    dark: string;
+
+    /** Colour of the wand and the axles. */
+    metal: string;
+
+    /** Colour of the trigger. */
+    triggerColor: string;
+  }
+
+  /** The making of a cleaner whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = VACUUM_CLEANER_BUILD;
 }
