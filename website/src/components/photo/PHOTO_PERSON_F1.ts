@@ -15,8 +15,8 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
  *
  * She stands one standard deviation over the mean stature of ANSUR 1988's
  * women, and every other measure is the one the survey's correlations expect
- * at that stature, with published facial means, as the motion capture
- * harness's `HumanPopulation` generates them. Lengths are rounded to a
+ * at that stature: the conditional mean under a normal distribution of all
+ * measures together. The face takes published means. Lengths are rounded to a
  * hundredth of a millimetre.
  */
 export const PHOTO_PERSON_F1: IAutoMovieHumanParameters = {
