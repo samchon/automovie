@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -13,6 +12,7 @@ import { gatherParts } from "./gatherParts";
 import { holdValue } from "./holdValue";
 import { isStill } from "./isStill";
 import { joinCurves } from "./joinCurves";
+import { leadingLink } from "./leadingLink";
 
 /**
  * Write what places the root of a body: one placement for each run of entries with one
@@ -48,11 +48,6 @@ export function writePlacements(
     };
     const root = { interval, place: write("place"), attitude: write("attitude") };
     if (holder < 0) return { type: "free", ...root };
-    const [a, b] = staging.statements[holder]!.frames;
-    const leader: IAutoMovieResolvedFrame = b!.type === "fixed" && b!.body === body ? a! : b!;
-    return {
-      type: "held", ...root, relation: numbers[holder]!,
-      body: leader.type === "fixed" ? leader.body : -1, link: leader.type === "fixed" ? leader.link : -1,
-    };
+    return { type: "held", ...root, relation: numbers[holder]!, ...leadingLink(staging, holder, body) };
   });
 }

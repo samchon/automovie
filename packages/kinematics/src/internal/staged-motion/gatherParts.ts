@@ -2,7 +2,8 @@ import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie
 
 import type { ICurvePart } from "./ICurvePart";
 import type { ReportFinding } from "./ReportFinding";
-import { equalNumbers } from "./equalNumbers";
+import { curveEnd } from "./curveEnd";
+import { equalCurves } from "./equalCurves";
 
 /**
  * List what one value or root does over the entries of a body that follow each other.
@@ -23,11 +24,11 @@ export function gatherParts(
   for (const entry of entries) {
     const curve: IAutoMovieStagedCurve = curveOf(entry);
     const before: ICurvePart | undefined = parts[parts.length - 1];
-    if (before && equalNumbers(before.curve.times, curve.times) && equalNumbers(before.curve.coefficients, curve.coefficients)) parts[parts.length - 1] = { curve, interval: { start: before.interval.start, end: entry.interval.end } };
+    if (before && equalCurves(before.curve, curve)) parts[parts.length - 1] = { curve, interval: { start: before.interval.start, end: entry.interval.end } };
     else parts.push({ curve, interval: entry.interval });
   }
-  parts.forEach(({ interval: { start, end }, curve: { times } }, index) => {
-    const [first, last] = [times[0]!, times[times.length - 1]!];
+  parts.forEach(({ interval: { start, end }, curve }, index) => {
+    const [first, last] = [curve.times[0]!, curveEnd(curve)];
     if ((index === 0 || first >= start) && (index === parts.length - 1 || last <= end)) return;
     report({
       kind: "conflict", segments: ["bodies", entries[0]!.body], value: [first, last],

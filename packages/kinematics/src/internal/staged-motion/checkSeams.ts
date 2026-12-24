@@ -10,23 +10,12 @@ import type {
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
+import { compareSides } from "./compareSides";
 import { isStill } from "./isStill";
+import { unrollCurve } from "./unrollCurve";
 
-/**
- * Part of a value by which its left and right side may differ where nothing changes.
- *
- * Sixty links in a row that each round by four units in the last place differ by 5e-14 of
- * the greatest length. This leaves a factor of 10^4. It is no tolerance of a motion: it
- * holds for places up to 10^5 m and counts for lengths below 1 m as for 1 m.
- */
+/** Part by which rounding may part two places of a root, as {@link compareSides} has it for two pieces. */
 const ROUNDING: number = 1 / 1073741824;
-
-/**
- * Part of a value, for each second of the shorter piece, by which the rates at a knot may
- * differ. The coefficients of a cubic divide a difference of two values by its length, so
- * they carry the rounding of the values as an error of the rate.
- */
-const DIVIDED: number = 64 * Number.EPSILON;
 
 /**
  * Test that nothing jumps where no event of the same second says so.
@@ -59,7 +48,9 @@ export function checkSeams(
       });
     };
     const impacts: readonly number[] = own.flatMap((event) => (event.kind === "impact" ? [event.second] : []));
-    const walk = (curve: IAutoMovieStagedCurve, what: string, span: IAutoMovieMotionInterval): void => {
+    // In a curve that comes again each pass has knots of its own, where a player changes the piece.
+    const walk = (written: IAutoMovieStagedCurve, what: string, span: IAutoMovieMotionInterval): void => {
+      const curve: IAutoMovieStagedCurve = unrollCurve(written);
       for (const seam of listSeams(curve, what, span)) judge(seam);
       const { times, coefficients, width } = curve;
       if (isStill(coefficients, width)) return;
@@ -86,35 +77,20 @@ export function checkSeams(
 }
 
 /** List the knots of a curve inside a span of time at which its sides differ by more than rounding. */
-function listSeams({ kind, width, times, coefficients }: IAutoMovieStagedCurve, what: string, { start, end }: IAutoMovieMotionInterval): readonly ISeam[] {
+function listSeams({ width, times, coefficients }: IAutoMovieStagedCurve, what: string, { start, end }: IAutoMovieMotionInterval): readonly ISeam[] {
   const seams: ISeam[] = [];
-  // Two unit quaternions lie half as far apart as their attitudes, in radians.
-  const turn: number = kind === "attitude" ? 2 : 1;
   for (let piece: number = 1; piece < times.length - 1; ++piece) {
     const second: number = times[piece]!;
     if (second <= start || second >= end) continue;
-    const before: number = second - times[piece - 1]!;
+    const seconds: number = second - times[piece - 1]!;
     const begin: number = 4 * width * piece;
-    let [size, speed, apart, bent]: [number, number, number, number] = [0, 0, 0, 0];
-    for (let next: number = begin; next < begin + 4 * width; next += 4) {
-      const last: number = next - 4 * width;
-      const right: number = coefficients[next]!;
-      const rightRate: number = coefficients[next + 1]!;
-      const jump: number = right - AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, last, before);
-      const bend: number = rightRate - AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, last, before);
-      size += right * right;
-      speed += rightRate * rightRate;
-      apart += jump * jump;
-      bent += bend * bend;
-    }
-    const value: number = turn * Math.sqrt(apart);
-    const rate: number = turn * Math.sqrt(bent);
-    const valueSpan: number = ROUNDING * Math.max(1, Math.sqrt(size));
-    const rateSpan: number = ROUNDING * Math.max(1, turn * Math.sqrt(speed)) + (DIVIDED * turn * Math.sqrt(size)) / Math.min(before, times[piece + 1]! - second);
-    if (value <= valueSpan && rate <= rateSpan) continue;
+    const apart = compareSides(
+      width, { coefficients, first: begin - 4 * width, seconds }, { coefficients, first: begin, seconds: times[piece + 1]! - second },
+    );
+    if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan) continue;
     const sides: readonly number[] = Array.from({ length: width }, (_, component) => begin + 4 * component).flatMap((next) =>
-      [AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, next - 4 * width, before), coefficients[next]!]);
-    seams.push({ second, what, sides, value, valueSpan, rate, rateSpan });
+      [AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, next - 4 * width, seconds), coefficients[next]!]);
+    seams.push({ second, what, sides, ...apart });
   }
   return seams;
 }
