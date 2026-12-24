@@ -159,10 +159,14 @@ describe("AutoMovieMotionHumanSecondary", () => {
     const invalid = motionSession().motion.author.prepare(moving(Secondary.follow({ ...explicit.props, frequency: 0, damping: -1 })));
     assert.ok(!invalid.success);
     assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["props", "frequency"], ["props", "damping"]]);
+
+    // Waits with `Defaults` for one table of cited values; then what is left out is found there.
     const omitted = motionSession().motion.author.prepare(moving(defaulted));
-    assert.ok(!omitted.success);
-    assert.deepEqual(omitted.errors.map(({ kind, segments }) => [kind, segments]), [
-      ["service", ["props", "frequency"]], ["service", ["props", "damping"]],
-    ]);
+    if (!omitted.success) assert.fail(JSON.stringify(omitted.errors));
+    const dangling = [0.6, 1.15].map((time) => {
+      const hand = readPerformance(omitted.value, time).performers[0]!.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
+      return Math.hypot(hand?.flexion ?? 0, hand?.abduction ?? 0, hand?.twist ?? 0);
+    });
+    assert.ok(dangling[0] === 0 && dangling[1]! > 0, dangling.join(", "));
   });
 });

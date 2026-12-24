@@ -54,6 +54,6 @@ Frequency and damping stay absent when the author gives none.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The wrist of two unlike bodies has to swing behind a root that speeds up and be at rest at both ends of its window, farther when it is looser. A frequency of zero, a negative damping and their absence are refused at their own fields.
+The wrist of two unlike bodies has to swing behind a root that speeds up and be at rest at both ends of its window, farther when it is looser. A frequency of zero and a negative damping are refused at their own fields. A swing that states neither has to take both from the table of cited values; that part is red until the compiler has the table, as at `Defaults`.
 
-- satisfied: true
+- satisfied: false

@@ -23,6 +23,10 @@ export namespace AutoMovieMotionHumanSecondary {
    * @param props The chain from the driver outward, the driver, the window, and
    *   the natural frequency and damping ratio.
    * @returns The operation.
+   *
+   * @todo Waits, where the frequency or the damping is left out, for one table of cited
+   *   values that every law of the act reads. Then both are found there; today the
+   *   compiler refuses their absence.
    */
   export function follow<Instant extends string>(
     props: IAutoMovieMotionHumanPartFollow<Instant>["props"],

@@ -126,7 +126,7 @@ describe("AutoMovieMotionHumanLounge", () => {
       }, session), [], body);
   });
 
-  test("a hand laid on a place past the arm is refused on its arm", () => {
+  test("a hand laid on a place past the arm is refused at the point it cannot reach", () => {
     assert.deepEqual(findings("lounge-past-the-arm", "m-average", {
       base: "seated", posture: { pitch: -10, joints: {} }, settle: 0.9, hold: 1,
       // A hand wraps round the body itself alone, so a place in the scene is one it bears against.
@@ -134,6 +134,6 @@ describe("AutoMovieMotionHumanLounge", () => {
         effector: { type: "hand", side: "right" },
         on: { type: "world", transform: { position: { x: 0, y: 1, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       }],
-    }, [{ type: "refuse", axis: "right" }]), []);
+    }, [{ type: "refuse", axis: "point" }]), []);
   });
 });
