@@ -289,6 +289,18 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "double-scull-own-build": {
+    create: () => AutoMovieArchetypeDoubleScull.create({ ...SCULL, build: { cockpit: 0.25, fin: 0.004, section: { rim: 1.2, flat: 0.6, inner: 0.9 } } }),
+    promises: [
+      { name: "the fin is as thick as its author says", read: { type: "extent", parts: ["fin"], along: "x" }, equals: 0.004, within: 1e-9 },
+      {
+        name: "the gunwales flare out by the author's share",
+        read: { type: "extent", parts: ["shell"], along: "x" },
+        equals: { read: { type: "dimension", id: "beam" }, times: 1.2 },
+        within: 1e-9,
+      },
+    ],
+  },
   ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },

@@ -5,7 +5,10 @@ import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/
  * kilograms and degrees, where its author states none. Every figure is authored.
  *
  * `hullMass` is the least a double may weigh in a race, which builders aim at,
- * and no shell's own weight.
+ * and no shell's own weight. `workHeight` lies between the 0.14 and 0.18 m of a
+ * sculling shell, whose one side stands 1 to 2 cm higher so that the crossing
+ * handles pass one over the other (Nolte, Rowing Faster, 2nd ed., 2011, rigging;
+ * FISA rigging charts).
  */
 export const DOUBLE_SCULL_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeDoubleScull.Dimension, number>>

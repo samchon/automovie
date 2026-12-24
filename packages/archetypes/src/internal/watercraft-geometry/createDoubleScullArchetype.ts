@@ -10,9 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
-import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
-import { DOUBLE_SCULL_PAINT } from "./DOUBLE_SCULL_PAINT";
+import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
 import { DOUBLE_SCULL_VEHICLE } from "./DOUBLE_SCULL_VEHICLE";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
@@ -26,7 +24,7 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 interface ISection {
   z: Expr;
 
-  /** Half its width at the chine; the gunwale stands a tenth farther out. */
+  /** Half its width at the chine. */
   half: Expr;
 
   /** The bottom and the chine over the water. */
@@ -39,6 +37,8 @@ export function createDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const form = { ...DOUBLE_SCULL_BUILD, ...params.build };
+  const { cockpit, paint, post: stem, section } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const length: Expr = own("length");
   const beam: Expr = own("beam");
@@ -53,40 +53,40 @@ export function createDoubleScullArchetype(
     keel: bottom,
     chine: 0,
   });
-  const quarter = (z: Expr, half: Expr): ISection => ({
-    z,
-    half,
-    keel: scaled(0.4, bottom),
+  const quarter = (sign: 1 | -1, { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter): ISection => ({
+    z: scaled(sign * along, length),
+    half: scaled(half, beam),
+    keel: scaled(keel, bottom),
     chine: 0,
   });
   const post = (z: Expr): ISection => ({
     z,
-    half: 0.004,
-    keel: scaled(0.55, rim),
-    chine: scaled(0.77, rim),
+    half: stem.half,
+    keel: scaled(stem.keel, rim),
+    chine: scaled(stem.chine, rim),
   });
   const aft: readonly ISection[] = [
     post(scaled(-0.5, length)),
-    quarter(scaled(-0.37, length), scaled(0.19, beam)),
-    middle(scaled(-0.22, length)),
+    quarter(-1, form.aft),
+    middle(scaled(-cockpit, length)),
   ];
   const fore: readonly ISection[] = [
-    middle(scaled(0.22, length)),
-    quarter(scaled(0.38, length), scaled(0.28, beam)),
+    middle(scaled(cockpit, length)),
+    quarter(1, form.fore),
     post(scaled(0.5, length)),
   ];
   const stations = [
-    declareSculler("bow", own("bowAhead")),
-    declareSculler("stroke", scaled(-1, own("strokeAstern"))),
+    declareSculler("bow", own("bowAhead"), form),
+    declareSculler("stroke", scaled(-1, own("strokeAstern")), form),
   ];
   // Under the flat bottom where it begins to rise aft.
   const fin = declareBoxes<Dimension>([
     {
       id: "fin",
-      size: [0.002, own("finDepth"), own("finLength")],
-      on: { part: null, offset: { y: bottom, z: scaled(-0.22, length) } },
+      size: [form.fin, own("finDepth"), own("finLength")],
+      on: { part: null, offset: { y: bottom, z: scaled(-cockpit, length) } },
       by: { y: "max", z: "min" },
-      color: DOUBLE_SCULL_CARBON,
+      color: paint.carbon,
     },
   ]);
   return {
@@ -94,23 +94,23 @@ export function createDoubleScullArchetype(
     location: params.location,
     id: params.id ?? "doubleScull",
     name: "double scull",
-    draw: drawDoubleScull(params, seed),
+    draw: drawDoubleScull(params, form, seed),
     runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
       declareHullWall<Dimension>(
         "shell",
-        DOUBLE_SCULL_PAINT,
+        paint.hull,
         [...aft, ...fore].map(({ z, half, keel, chine }) => ({
           z,
           outer: [
-            [scaled(1.1, half), rim],
+            [scaled(section.rim, half), rim],
             [half, chine],
-            [scaled(0.57, half), keel],
+            [scaled(section.flat, half), keel],
           ],
           inner: [
-            [scaled(0.92 * 1.1, half), rim],
-            [scaled(0.92, half), sum(chine, wall)],
-            [scaled(0.92 * 0.57, half), sum(keel, wall)],
+            [scaled(section.inner * section.rim, half), rim],
+            [scaled(section.inner, half), sum(chine, wall)],
+            [scaled(section.inner * section.flat, half), sum(keel, wall)],
           ],
         })),
       ),
@@ -138,7 +138,7 @@ export function createDoubleScullArchetype(
               ];
             }),
           },
-          color: DOUBLE_SCULL_DECK,
+          color: paint.deck,
         }),
       ),
       ...fin.parts,
