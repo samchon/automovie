@@ -5,7 +5,9 @@ import type {
 
 import { readHumanHairDesign } from "../hair-style/readHumanHairDesign";
 import { HUMAN_PARAMETER_DENTITION } from "./HUMAN_PARAMETER_DENTITION";
+import { HUMAN_PARAMETER_EYE } from "./HUMAN_PARAMETER_EYE";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
+import { HUMAN_PARAMETER_IRIS } from "./HUMAN_PARAMETER_IRIS";
 import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import { HUMAN_SKIN_MARK_FORMS } from "./HUMAN_SKIN_MARK_FORMS";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
@@ -283,9 +285,10 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       melanin: { type: "range", min: 0, max: 0.5 },
       eumelaninShare: { type: "range", min: 0, max: 1 },
       haemoglobin: { type: "range", min: 0.001, max: 0.32 },
-      iris: {
-        type: "choice", values: { blue: true, gray: true, green: true, hazel: true, lightBrown: true, brown: true, darkBrown: true },
-      },
+      epidermisMm: { type: "range", min: 0.01, max: 1, optional: true },
+      oxygenation: { type: "range", min: 0, max: 1, optional: true },
+      iris: HUMAN_PARAMETER_IRIS,
+      eyes: { type: "group", optional: true, fields: { left: HUMAN_PARAMETER_EYE, right: HUMAN_PARAMETER_EYE } },
     },
   },
 };

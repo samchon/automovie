@@ -41,5 +41,5 @@ export interface IAutoMovieHumanSkinMarks {
   mottling?: IAutoMovieHumanSkinMark;
 
   /** Kinds that no word above names. The place in the list belongs to a kind's pattern. */
-  own?: IAutoMovieHumanOwnSkinMark[];
+  own?: readonly IAutoMovieHumanOwnSkinMark[];
 }

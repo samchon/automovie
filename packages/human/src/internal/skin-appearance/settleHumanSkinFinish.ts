@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanEyeAppearance,
   IAutoMovieHumanOwnSkinMark,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPlacedSkinMark,
@@ -15,7 +16,7 @@ import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
  * Bring an authored skin into the ranges that can be drawn, and name what was changed.
  *
  * A number outside its range takes the nearest one inside, and an iris of an
- * unknown colour becomes brown, the commonest one.
+ * unknown colour becomes brown, the commonest one. So no ring or dark edge leaves the iris.
  *
  * @param pigmentation Authored pigment.
  * @param finish Authored finish of the skin.
@@ -45,15 +46,45 @@ export function settleHumanSkinFinish(
         melanin: [0, 0.5],
         eumelaninShare: [0, 1],
         haemoglobin: [0.001, 0.32],
+        epidermisMm: [0.01, 1],
+        oxygenation: SHARE,
       },
       findings,
     );
-    if (Object.hasOwn(HUMAN_IRIS_PALETTE, input.iris)) return drawn;
+    const { left, right }: NonNullable<IAutoMovieHumanPigmentation["eyes"]> = input.eyes ?? {};
+    return {
+      ...drawn,
+      iris: settleIris("pigmentation.iris", input.iris),
+      ...(input.eyes && {
+        eyes: {
+          ...(left && { left: settleEye("pigmentation.eyes.left", left) }),
+          ...(right && { right: settleEye("pigmentation.eyes.right", right) }),
+        },
+      }),
+    };
+  }
+
+  function settleEye(
+    path: string,
+    input: IAutoMovieHumanEyeAppearance,
+  ): IAutoMovieHumanEyeAppearance {
+    const drawn: IAutoMovieHumanEyeAppearance = settleHumanFields(path, seed(path, input), EYE, findings);
+    return { ...drawn, ...(drawn.iris && { iris: settleIris(`${path}.iris`, drawn.iris) }) };
+  }
+
+  function settleIris(
+    path: string,
+    iris: IAutoMovieHumanPigmentation["iris"],
+  ): IAutoMovieHumanPigmentation["iris"] {
+    const known: boolean = typeof iris === "string"
+      ? Object.hasOwn(HUMAN_IRIS_PALETTE, iris)
+      : SWATCH.test(iris.outer) && SWATCH.test(iris.inner);
+    if (known) return iris;
     findings.push({
-      path: "pigmentation.iris",
-      reason: `${input.iris} is no known colour, and brown is drawn.`,
+      path,
+      reason: `${typeof iris === "string" ? iris : `${iris.outer} and ${iris.inner}`} is no known colour, and brown is drawn.`,
     });
-    return { ...drawn, iris: "brown" };
+    return "brown";
   }
 
   function settleFinish(
@@ -130,6 +161,20 @@ export function settleHumanSkinFinish(
 
 /** Range of a share. */
 const SHARE: readonly [number, number] = [0, 1];
+
+/** An opaque sRGB colour. */
+const SWATCH: RegExp = /^#[0-9A-Fa-f]{6}$/u;
+
+/** Ranges of what one eye departs in. */
+const EYE: Readonly<Record<string, readonly [number, number]>> = {
+  fibers: [8, 1000],
+  contrast: SHARE,
+  ring: SHARE,
+  limbalWidth: SHARE,
+  limbalDarkness: SHARE,
+  vessels: [0, 400],
+  redness: [0, 4],
+};
 
 /** Range of the diameter of a mark, millimetres. */
 const SIZE: readonly [number, number] = [0.5, 200];

@@ -262,6 +262,21 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
   }
 });
 
+test("one blue and one brown eye are data of two sides", (): void => {
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    fixture(false), { pigmentation: { ...PIGMENT, eyes: { left: { iris: { outer: "#4a2611", inner: "#4a2611" } } } } }, SIZE,
+  );
+  const eyes: string[] = ["eye.globe", "eye.globe.mirror"].map((id: string): string =>
+    drawn.model.parts.find((part): boolean => part.id === id)!.material!);
+  assert.deepEqual(eyes, ["human.eye", "human.eye.left"]);
+  const [right, left]: number[] = eyes.map((id: string): number => {
+    const pixels: Uint8Array = read(drawn, material(drawn, id).baseColorTexture);
+    const stroma: number = 3 * (512 * 1024 + 512 + 150);
+    return pixels[stroma + 2]! / pixels[stroma]!;
+  });
+  assert.ok(right! > 1.3 && left! < 0.8, `${right} ${left}`);
+});
+
 test("the film over the cornea shines as far as the limbus and the white is duller", (): void => {
   const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(fixture(true), { pigmentation: PIGMENT }, SIZE);
   const eye: IAutoMovieMaterial = material(drawn, "human.eye");

@@ -22,6 +22,23 @@ test("a skin within its ranges is drawn as it is", (): void => {
   });
 });
 
+test("each eye and its own colours are settled by themselves", (): void => {
+  const own: IAutoMovieHumanPigmentation = {
+    ...PIGMENT, epidermisMm: 0.1, oxygenation: 0.4, iris: { outer: "#305a7a", inner: "#7f4a18" },
+    eyes: { left: { iris: "brown", redness: 2, seed: 4 } },
+  };
+  assert.deepEqual(settleHumanSkinFinish(own, undefined), { pigmentation: own, finish: undefined, findings: [] });
+  const { pigmentation, findings }: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(
+    { ...PIGMENT, epidermisMm: 3, eyes: { left: { limbalWidth: 1.4 }, right: { iris: { outer: "blue", inner: "#000000" } } } }, undefined,
+  );
+  assert.deepEqual(pigmentation, {
+    ...PIGMENT, epidermisMm: 1, eyes: { left: { limbalWidth: 1 }, right: { iris: "brown" } },
+  });
+  assert.deepEqual(findings.map(({ path }): string => path).sort(), [
+    "pigmentation.epidermisMm", "pigmentation.eyes.left.limbalWidth", "pigmentation.eyes.right.iris",
+  ]);
+});
+
 test("a value outside takes the nearest one inside and is named by its path", (): void => {
   const { pigmentation, finish, findings }: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(
     { ...PIGMENT, melanin: 2, haemoglobin: NaN, iris: "red" as IAutoMovieHumanPigmentation["iris"] },

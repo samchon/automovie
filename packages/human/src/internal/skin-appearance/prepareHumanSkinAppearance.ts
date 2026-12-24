@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanIrisColor,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkinEye,
@@ -11,8 +10,8 @@ import type {
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
-import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
+import type { HumanSkinPigments } from "./HumanSkinPigments";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
@@ -23,6 +22,7 @@ import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
+import { resolveHumanIris } from "./resolveHumanIris";
 import { spreadHumanSkinMask } from "./spreadHumanSkinMask";
 import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
 
@@ -40,7 +40,7 @@ import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
  * prepared factor. The oral lining keeps its prepared drawn colour, the
  * prepared base times its prepared tint, so a darker base cannot darken the
  * mouth twice. Next to the rim it blends from the lip's colour, so parted lips
- * of any pigment show no pale line. Both globes take one iris category.
+ * of any pigment show no pale line. Each globe takes the colour of its own iris.
  *
  * A third argument gives the same skin as one mark would leave it that covered
  * all of it. That result has no globes and is not retained.
@@ -82,10 +82,10 @@ export function prepareHumanSkinAppearance(
   let seed: number = 0;
   let flush: number = USUAL;
   let shade: number = USUAL;
-  let pigment: Parameters<typeof prepareHumanSkinTone>[0] | undefined;
+  let pigment: HumanSkinPigments | undefined;
   let tone: IHumanSkinTone | undefined;
   let factors: Float32Array = EMPTY_FACTORS;
-  let iris: AutoMovieHumanIrisColor | undefined;
+  let irises: string | undefined;
   let eyes: readonly IHumanIrisPaint[] = [];
   let last: IHumanSkinPaint | undefined;
   return (
@@ -112,7 +112,9 @@ export function prepareHumanSkinAppearance(
       };
       return last;
     }
-    const { melanin, eumelaninShare, haemoglobin, iris: color }: IAutoMovieHumanPigmentation = pigmentation;
+    const {
+      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation, iris, eyes: sides,
+    }: IAutoMovieHumanPigmentation = pigmentation;
     if (melanin < 0 || melanin > 0.5)
       throw new RangeError("Melanin outside the pigmentation contract");
     if (eumelaninShare < 0 || eumelaninShare > 1)
@@ -121,8 +123,17 @@ export function prepareHumanSkinAppearance(
       haemoglobin <= 0.32;
     if (!validHaemoglobin)
       throw new RangeError("Haemoglobin outside the pigmentation contract");
-    if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
-      throw new RangeError("Iris colour outside the pigmentation contract");
+    const colors: Record<"left" | "right", typeof iris> = { left: sides?.left?.iris ?? iris, right: sides?.right?.iris ?? iris };
+    const palettes: Record<"left" | "right", IHumanIrisPalette> = {
+      left: resolveHumanIris(colors.left), right: resolveHumanIris(colors.right),
+    };
+    const input: HumanSkinPigments = {
+      melanin,
+      eumelaninShare,
+      haemoglobin,
+      ...(epidermisMm === undefined ? {} : { epidermisMm }),
+      ...(oxygenation === undefined ? {} : { oxygenation }),
+    };
     const pattern: number = appearance?.seed ?? 0;
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
@@ -141,11 +152,7 @@ export function prepareHumanSkinAppearance(
     if (change !== undefined) {
       rows ??= prepareRows(skin, profile, imaged, pattern, table);
       seed = pattern;
-      const covered: IHumanSkinTone = prepareHumanSkinTone(
-        { melanin, eumelaninShare, haemoglobin },
-        change,
-        table,
-      );
+      const covered: IHumanSkinTone = prepareHumanSkinTone(input, change, table);
       return {
         bodyMesh,
         base: covered.skin.rgb,
@@ -161,13 +168,9 @@ export function prepareHumanSkinAppearance(
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
         (melanin !== 0 &&
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
+        pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation ||
         flush !== redness || shade !== darkness) {
       rows ??= prepareRows(skin, profile, imaged, pattern, table);
-      const input: Parameters<typeof prepareHumanSkinTone>[0] = {
-        melanin,
-        eumelaninShare,
-        haemoglobin,
-      };
       const next: IHumanSkinTone = prepareHumanSkinTone(
         input,
         undefined,
@@ -181,15 +184,17 @@ export function prepareHumanSkinAppearance(
       pigment = input;
       if (profile) ++profile.tones;
     }
-    if (iris !== color) {
-      const palette: IHumanIrisPalette = HUMAN_IRIS_PALETTE[color];
+    const drawn: string = JSON.stringify(colors);
+    if (irises !== drawn) {
       eyes = skin.eyeMeshes.map((
         eye: IAutoMovieHumanPreparedSkinEye,
       ): IHumanIrisPaint => ({
         name: eye.name,
-        factors: paintHumanIris(readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palette, globe),
+        factors: paintHumanIris(
+          readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palettes[eye.bone === "leftEye" ? "left" : "right"], globe,
+        ),
       }));
-      iris = color;
+      irises = drawn;
       if (profile) ++profile.irises;
     }
     if (last?.base === tone.skin.rgb && last.factors === factors &&

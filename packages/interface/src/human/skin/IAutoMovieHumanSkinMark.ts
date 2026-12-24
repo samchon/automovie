@@ -49,5 +49,5 @@ export interface IAutoMovieHumanSkinMark {
    * Marks at stated places, beside the scattered ones and whatever `amount` is. A person
    * with one mole has an amount of 0 and one mole here.
    */
-  placed?: IAutoMovieHumanPlacedSkinMark[];
+  placed?: readonly IAutoMovieHumanPlacedSkinMark[];
 }

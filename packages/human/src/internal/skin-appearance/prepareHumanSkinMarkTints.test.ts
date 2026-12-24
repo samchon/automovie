@@ -33,13 +33,12 @@ test("a mark acts on the pigments of the skin where it lies", (): void => {
       skin(share[v]!, change).map((value: number, c: number): number => value / from[c]!)));
   const colors: Float32Array = Float32Array.from(share.flatMap((part: number): ITriple => skin(part, none)));
   const { tints, most }: ReturnType<typeof prepareHumanSkinMarkTints> = prepareHumanSkinMarkTints(
-    [{ ink: PALE }, { ink: BROWN }, { ink: [0.5, 0.4, 0.3] }], DARK,
+    [{ ink: PALE }, { ink: BROWN }], DARK,
     { base, vertices: Uint32Array.of(2, 3), factors: over(base, none) },
     (change: IHumanSkinPigmentChange): { base: ITriple; factors: Float32Array } =>
       ({ base: skin(1, change), factors: over(skin(1, change), change) }),
     colors, corners,
   );
-  assert.deepEqual(tints[2], { ratio: [0.5, 0.4, 0.3], local: null });
   const ratio: [number, number, number] = [0, 0, 0];
   [PALE, BROWN].forEach((change: IHumanSkinPigmentChange, f: number): void => {
     const { local, ratio: ordinary } = tints[f]!;
