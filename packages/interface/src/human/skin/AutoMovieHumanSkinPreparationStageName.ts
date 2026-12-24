@@ -5,10 +5,9 @@
  * - `coordinates`: normalize each vertex's station per surface owner.
  * - `weights`: join seam copies and bind the skull's own surfaces to the head.
  * - `normals`: area-weighted vertex normals of the rest skin.
- * - `bodyTransfer`: register the template and transfer the body weights,
- *   filling unmatched regions from their trusted boundaries.
- * - `bodyWeights`: pack the transferred weights into eight slots per vertex.
- * - `bodyCorrectives`: bind the template's corrective network to the skin.
+ * - `bodyWeights`: weigh the skin by the heat of each bone that it sees, and
+ *   pack the weights into eight slots per vertex.
+ * - `bodyCorrectives`: place the folds of the skin and split the mouth's lining.
  * - `eyes`: eye globe parts.
  * - `faceBinding`: bind MakeHuman's HM08 face to the skin and carry its
  *   `head` and `jaw` weights onto the face.
@@ -28,7 +27,6 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "coordinates"
   | "weights"
   | "normals"
-  | "bodyTransfer"
   | "bodyWeights"
   | "bodyCorrectives"
   | "eyes"
