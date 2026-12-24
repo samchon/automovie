@@ -3,6 +3,7 @@ import type {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsContactPlacing,
   AutoMovieKinematicsContactReading,
   AutoMovieKinematicsEasedStep,
@@ -29,7 +30,7 @@ import type {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import type { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import type { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -53,6 +54,8 @@ export interface IPasses {
   readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
   readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
   readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
+  readonly prepareClearance: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.prepare>;
+  readonly measureClearances: IPasses.IRecorded<typeof AutoMovieKinematicsClearanceMeasuring.measure>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;
   readonly writeMotion: IPasses.IRecorded<typeof AutoMovieKinematicsMotionWriting.write>;
   readonly reportStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReporting.report>;
@@ -65,6 +68,8 @@ export interface IPasses {
   readonly boundReach: typeof AutoMovieKinematicsReach.bound;
   readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;
   readonly joinPoses: typeof AutoMovieKinematicsPoseJoining.join;
+  readonly readClearances: typeof AutoMovieKinematicsClearanceMeasuring.read;
+  readonly findWay: typeof AutoMoviePhysicsWaySearch.find;
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
   readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
   readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
+import type { IKeptGap } from "./IKeptGap";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IPasses } from "./IPasses";
 
@@ -59,6 +60,18 @@ export interface IMovement {
    * of one body follow each other, a new one where its holder changes.
    */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /**
+   * Pairs of links that came too near each other in a step, with the gaps that they are asked to keep.
+   * Ways around them lie among `corrections`. Absent, no step has looked yet.
+   */
+  readonly gaps?: readonly IKeptGap[];
+
+  /**
+   * Where contacts have come to rest, by the `addressKey` of their relation and with one number for each
+   * of `DIRECTIONS`. Absent as long as the steps still work on it.
+   */
+  readonly rests?: ReadonlyMap<string, Float64Array>;
 
   /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
   readonly slips: readonly IPasses.IFinding[];

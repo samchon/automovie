@@ -8,6 +8,7 @@ import {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
   AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsContactPlacing,
   AutoMovieKinematicsContactReading,
   AutoMovieKinematicsEasedStep,
@@ -34,7 +35,7 @@ import {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
 
@@ -89,6 +90,8 @@ export function registerPasses(
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
+  const prepareClearance = keep("solids", AutoMovieKinematicsClearanceMeasuring.prepare);
+  const measureClearances = keep("clearances", AutoMovieKinematicsClearanceMeasuring.measure);
   const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
   const reportStaging = keep("report", AutoMovieKinematicsStagingReporting.report);
@@ -109,6 +112,8 @@ export function registerPasses(
     fly: fly(context),
     simulateLoose: simulateLoose(context),
     proveMass: proveMass(context),
+    prepareClearance: prepareClearance(context),
+    measureClearances: measureClearances(context),
     checkBase: checkBase(context),
     writeMotion: writeMotion(context),
     reportStaging: reportStaging(context),
@@ -121,6 +126,8 @@ export function registerPasses(
     boundReach: AutoMovieKinematicsReach.bound,
     shapeStep: AutoMovieKinematicsEasedStep.shape,
     joinPoses: AutoMovieKinematicsPoseJoining.join,
+    readClearances: AutoMovieKinematicsClearanceMeasuring.read,
+    findWay: AutoMoviePhysicsWaySearch.find,
     foldMotion: AutoMovieKinematicsMotionFolding.fold,
     sweepTree: AutoMovieKinematicsTreeSweep.sweep,
     placeFrames: AutoMovieKinematicsFrameReading.place,
