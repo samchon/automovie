@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
+import type { IRouteBorder } from "./IRouteBorder";
 import type { IRouteFoot } from "./IRouteFoot";
 
 /** Every ground of a scene, read at points and across gaps. */
@@ -24,6 +25,16 @@ export interface IRouteGround {
    * @returns Null where one side has no rim.
    */
   gap(x: number, z: number, dx: number, dz: number, near: number, reach: number): IRouteGround.IGap | null;
+
+  /**
+   * List the borders within a box on the plan, where a ground ends or its height
+   * rule bends: the rings, the lattice of a height field, and the beds of a graded
+   * ground with their margins.
+   */
+  borders(min: IAutoMovieEnvironmentPlanPoint, max: IAutoMovieEnvironmentPlanPoint): readonly IRouteBorder[];
+
+  /** Whether a ground has one height and every way open. */
+  even(ground: number): boolean;
 
   /** The unit direction of the one way over a ground, or null where every way is open. */
   onward(ground: number): IAutoMovieEnvironmentPlanPoint | null;

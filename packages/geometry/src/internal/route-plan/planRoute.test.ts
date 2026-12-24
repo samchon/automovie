@@ -241,6 +241,28 @@ describe("planRoute", () => {
     assert.equal(error.bound, 0.2);
   });
 
+  it("finds a crack, a ridge and a bank that lie between two readings", () => {
+    // Without a gap the ground is read every 0.1 m, and none of the readings meets them.
+    const props = (...scene: Shape[]): IAutoMovieRoutePlan.IProps => ({
+      scene, body: { ...walker, gap: 0 }, spacing: 0.2, most: 5_000,
+      from: { position: { x: 0, y: 0, z: -1 } }, to: { position: { x: 0, y: 0, z: 1 } },
+    });
+    const crack = refused(props(floor("near", [-1, 1], [-2, 0.04]), floor("far", [-1, 1], [0.05, 2])));
+    assert.equal(crack.limit, "gap");
+    near(crack.measured, 0.01);
+    const ridge = refused(props(floor("near", [-1, 1], [-2, 0.04]), floor("far", [-1, 1], [0.06, 2]),
+      floor("ridge", [-1, 1], [0.04, 0.06], { kind: "constant", value: 0.5 })));
+    assert.equal(ridge.limit, "step");
+    near(ridge.measured, 0.5);
+    // Rows 2 cm apart, all level but the one at 0.06 m, which is 4 cm high.
+    const bank = refused(props(floor("bank", [-1, 1], [-2, 2], {
+      kind: "heightfield", originX: -1, originZ: -3, spacingX: 2, spacingZ: 0.02, columns: 2, rows: 301,
+      samples: Array.from({ length: 602 }, (_, i) => Math.floor(i / 2) === 153 ? 0.04 : 0),
+    })));
+    assert.equal(bank.limit, "slope");
+    near(bank.measured, 2);
+  });
+
   it("walks over a sill lower than its step and around a higher one", () => {
     const props = (height: number): IAutoMovieRoutePlan.IProps => ({
       scene: [floor("floor", [-2, 2], [-2, 2]), solid("sill", [-1, 1], [0, height], [-0.1, 0.1])], body: walker, spacing: 0.1, most: 5_000,

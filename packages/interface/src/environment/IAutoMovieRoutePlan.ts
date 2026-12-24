@@ -54,9 +54,10 @@ export namespace IAutoMovieRoutePlan {
      * Distance between neighbouring placements of the search, metres.
      *
      * A passage that leaves less than half of this on each side of the body may be
-     * missed, and so may a crack or a ridge narrower than half of it. Half of it
-     * costs four times the work for a body that is round, and eight times for any
-     * other.
+     * missed. The ground is read at every border that a contact crosses, however
+     * narrow the crack or the ridge there. Only the noise of a graded ground is
+     * read no closer than half of this. Half of it costs four times the work for
+     * a body that is round, and eight times for any other.
      *
      * @exclusiveMinimum 0
      */

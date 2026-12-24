@@ -1,19 +1,43 @@
-import type { IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { collisionIndex } from "../environment-runtime/collisionIndex";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
+import type { IRouteBorder } from "./IRouteBorder";
 import type { IRouteFoot } from "./IRouteFoot";
 import type { IRouteGround } from "./IRouteGround";
 
-/** Prepare the grounds of a scene for the contacts of a body. */
+/** Metres to both sides in which a rim is looked for first. */
+const NEAR: number = 1;
+
+interface IRim extends IRouteBorder {
+  readonly ground: number;
+  readonly bounds: IAutoMovieWorldBounds;
+}
+
+/**
+ * Prepare the grounds of a scene for the contacts of a body.
+ *
+ * Both the grounds and their borders are indexed by their boxes on the plan. The
+ * index keeps the order of the scene, which decides between equals.
+ */
 export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisionShape[]): IRouteGround {
   const grounds = scene.flatMap(({ geometry }) => {
     if (geometry.kind !== "ground") return [];
     const { boundary, holes, rule, onward } = geometry;
-    const length: number = onward === undefined ? 0 : Math.hypot(onward.x, onward.z);
+    const length: number = onward === undefined ? 0 : hypotBinary64(onward.x, onward.z);
     const rings: readonly (readonly IAutoMovieEnvironmentPlanPoint[])[] = [boundary, ...holes];
+    const rim: number = placeWeldDistance(boundary);
     return [{
       rings,
+      rule,
+      rim,
+      // A point on the rim still lies on the ground.
+      bounds: boundsOf(boundary, 2 * rim),
       onward: onward === undefined || length === 0 ? null : { x: onward.x / length, z: onward.z / length },
       sample: prepareGroundRule(rule).sample,
       inside: prepareSurfaceContainsPoint(boundary),
@@ -21,6 +45,13 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
       voids: holes.map((hole) => prepareSurfaceContainsPoint(hole, false)),
     }];
   });
+
+  const under = collisionIndex(grounds.map(({ bounds }, index) => ({ bounds, index })));
+  const rims: readonly IRim[] = grounds.flatMap(({ rings, rim }, ground) => rings.flatMap((ring) =>
+    ring.map((a, i) => lineOf(a, ring[(i + 1) % ring.length]!, rim, ground))));
+  const rimsIn = collisionIndex(rims);
+  const bedsIn = collisionIndex(grounds.flatMap(({ rule, rim }, ground) => bedBorders(rule, rim, ground)));
+  const lattices = grounds.flatMap(({ rule, rim, bounds }) => rule.kind === "heightfield" ? [{ rule, rim, bounds }] : []);
 
   function read(ground: number, x: number, z: number): IRouteFoot {
     const { height, normal } = grounds[ground]!.sample(x, z);
@@ -31,12 +62,18 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
   }
 
   return {
+    even: (ground) => grounds[ground]!.rule.kind === "constant" && grounds[ground]!.onward === null,
+    borders(min, max) {
+      const box: IAutoMovieWorldBounds = { min: { ...min, y: 0 }, max: { ...max, y: 0 } };
+      return [...rimsIn(box), ...bedsIn(box), ...lattices.flatMap((lattice) => latticeBorders(lattice, box))];
+    },
     onward: (ground) => grounds[ground]!.onward,
     foot(x, z, near, reach) {
       const point = { x, y: 0, z };
       let best: IRouteFoot | null = null;
       let least: number = Infinity;
-      for (const [index, { inside, voids }] of grounds.entries()) {
+      for (const { index } of under({ min: point, max: point })) {
+        const { inside, voids } = grounds[index]!;
         if (!inside(point) || voids.some((hole) => hole(point))) continue;
         const foot: IRouteFoot = read(index, x, z);
         // All grounds within reach are equally near.
@@ -49,27 +86,29 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
     },
     gap(x, z, dx, dz, near, reach) {
       let ahead: number = Infinity, behind: number = Infinity, high: number = 0, low: number = 0;
-      for (const [index, { rings }] of grounds.entries())
-        for (const ring of rings)
-          for (const [i, a] of ring.entries()) {
-            const b: IAutoMovieEnvironmentPlanPoint = ring[(i + 1) % ring.length]!;
-            const ex: number = b.x - a.x, ez: number = b.z - a.z;
-            const cross: number = dx * ez - dz * ex;
-            if (cross === 0) continue;
-            const share: number = ((a.x - x) * dz - (a.z - z) * dx) / cross;
-            if (share < 0 || share > 1) continue;
-            const along: number = ((a.x - x) * ez - (a.z - z) * ex) / cross;
-            if (along >= 0 ? along >= ahead : -along >= behind) continue;
-            const { height } = read(index, x + along * dx, z + along * dz);
-            if (Math.abs(height - near) > reach) continue;
-            if (along >= 0) {
-              ahead = along;
-              high = height;
-            } else {
-              behind = -along;
-              low = height;
-            }
+      const far: number = grounds.reduce((most, { bounds: { min, max } }) =>
+        Math.max(most, Math.abs(min.x - x), Math.abs(max.x - x), Math.abs(min.z - z), Math.abs(max.z - z)), 0);
+      // A box twice as wide until it holds the rims of both sides, or every rim.
+      for (let within: number = NEAR; ; within *= 2) {
+        for (const a of rimsIn({ min: { x: x - within, y: 0, z: z - within }, max: { x: x + within, y: 0, z: z + within } })) {
+          const cross: number = dx * a.dz - dz * a.dx;
+          if (cross === 0) continue;
+          const share: number = ((a.x - x) * dz - (a.z - z) * dx) / cross;
+          if (share < 0 || share > 1) continue;
+          const along: number = ((a.x - x) * a.dz - (a.z - z) * a.dx) / cross;
+          if (along >= 0 ? along >= ahead : -along >= behind) continue;
+          const { height } = read(a.ground, x + along * dx, z + along * dz);
+          if (Math.abs(height - near) > reach) continue;
+          if (along >= 0) {
+            ahead = along;
+            high = height;
+          } else {
+            behind = -along;
+            low = height;
           }
+        }
+        if (ahead <= within && behind <= within || within >= far) break;
+      }
       const width: number = ahead + behind;
       if (width === Infinity) return null;
       const slope: number = width > 0 ? (high - low) / width : 0;
@@ -79,4 +118,64 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
       };
     },
   };
+}
+
+function boundsOf(points: readonly IAutoMovieEnvironmentPlanPoint[], more: number): IAutoMovieWorldBounds {
+  const min = { x: Infinity, y: 0, z: Infinity }, max = { x: -Infinity, y: 0, z: -Infinity };
+  for (const { x, z } of points) {
+    min.x = Math.min(min.x, x - more);
+    min.z = Math.min(min.z, z - more);
+    max.x = Math.max(max.x, x + more);
+    max.z = Math.max(max.z, z + more);
+  }
+  return { min, max };
+}
+
+function lineOf(
+  a: IAutoMovieEnvironmentPlanPoint, b: IAutoMovieEnvironmentPlanPoint, rim: number, ground: number,
+): IRim {
+  return { x: a.x, z: a.z, dx: b.x - a.x, dz: b.z - a.z, radius: 0, rim, ground, bounds: boundsOf([a, b], 0) };
+}
+
+/** The sides of every bed, and round each the line up to which its margin keeps the height. */
+function bedBorders(rule: IAutoMovieHeightRule, rim: number, ground: number): readonly IRim[] {
+  if (rule.kind !== "graded") return [];
+  return rule.beds.flatMap(({ polygon, margin }) => {
+    const area: number = polygon.reduce((sum, a, i) => {
+      const b = polygon[(i + 1) % polygon.length]!;
+      return sum + a.x * b.z - a.z * b.x;
+    }, 0);
+    return polygon.flatMap((a, i) => {
+      const b = polygon[(i + 1) % polygon.length]!;
+      const side: IRim = lineOf(a, b, rim, ground);
+      if (margin === 0) return [side];
+      const out: number = (area < 0 ? -margin : margin) / hypotBinary64(side.dx, side.dz);
+      const x: number = side.dz * out, z: number = -side.dx * out;
+      return [side, lineOf({ x: a.x + x, z: a.z + z }, { x: b.x + x, z: b.z + z }, rim, ground),
+        { x: a.x, z: a.z, dx: 0, dz: 0, radius: margin, rim, ground, bounds: boundsOf([a], margin) }];
+    });
+  });
+}
+
+/** The lines of a height field's lattice within a box. */
+function latticeBorders(
+  { rule, rim, bounds: { min, max } }: {
+    readonly rule: IAutoMovieHeightRule.IHeightfield; readonly rim: number; readonly bounds: IAutoMovieWorldBounds;
+  },
+  box: IAutoMovieWorldBounds,
+): readonly IRouteBorder[] {
+  const from = { x: Math.max(min.x, box.min.x), z: Math.max(min.z, box.min.z) };
+  const to = { x: Math.min(max.x, box.max.x), z: Math.min(max.z, box.max.z) };
+  if (from.x > to.x || from.z > to.z) return [];
+  const { originX, originZ, spacingX, spacingZ, columns, rows } = rule;
+  return [
+    ...knots(originX, spacingX, columns, from.x, to.x).map((x) => ({ x, z: min.z, dx: 0, dz: max.z - min.z, radius: 0, rim })),
+    ...knots(originZ, spacingZ, rows, from.z, to.z).map((z) => ({ x: min.x, z, dx: max.x - min.x, dz: 0, radius: 0, rim })),
+  ];
+}
+
+function knots(origin: number, spacing: number, count: number, from: number, to: number): readonly number[] {
+  const first: number = Math.max(0, Math.ceil((from - origin) / spacing));
+  const last: number = Math.min(count - 1, Math.floor((to - origin) / spacing));
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => origin + (first + i) * spacing);
 }

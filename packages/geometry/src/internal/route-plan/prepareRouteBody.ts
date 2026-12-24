@@ -2,6 +2,7 @@ import type {
   IAutoMovieEnvironmentPlanPoint, IAutoMovieQuaternion, IAutoMovieRoutePlan, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { acosBinary64, cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -36,8 +37,8 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
   let girth: number = 0, reach: number = 0;
   for (const { vertices, radius } of cores)
     for (let o: number = 0; o < vertices.length; o += 3) {
-      girth = Math.max(girth, Math.hypot(vertices[o]!, vertices[o + 2]!) + radius);
-      reach = Math.max(reach, Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
+      girth = Math.max(girth, hypotBinary64(vertices[o]!, vertices[o + 2]!) + radius);
+      reach = Math.max(reach, hypotBinary64(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
     }
 
   // The pseudoinverse of the contacts' spread turns heights into slopes.
@@ -45,13 +46,13 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
   const middleZ: number = contacts.reduce((sum, { z }) => sum + z, 0) / contacts.length;
   let xx: number = 0, xz: number = 0, zz: number = 0;
   for (const { x, z } of contacts) {
-    xx += (x - middleX) ** 2;
+    xx += (x - middleX) * (x - middleX);
     xz += (x - middleX) * (z - middleZ);
-    zz += (z - middleZ) ** 2;
+    zz += (z - middleZ) * (z - middleZ);
   }
   const spread: number = xx + zz, square: number = xx * zz - xz * xz;
-  const flat: boolean = square <= FLAT * spread ** 2;
-  const divisor: number = spread === 0 ? Infinity : flat ? spread ** 2 : square;
+  const flat: boolean = square <= FLAT * spread * spread;
+  const divisor: number = spread === 0 ? Infinity : flat ? spread * spread : square;
   const inverseXX: number = (flat ? xx : zz) / divisor;
   const inverseXZ: number = (flat ? xz : -xz) / divisor;
   const inverseZZ: number = (flat ? zz : xx) / divisor;
@@ -73,19 +74,19 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
   };
 
   function stand(pose: IRoutePose, from: IRouteStand | null, near: number, course: number, turn: number | null): IRouteStand {
-    const sin: number = Math.sin(pose.heading), cos: number = Math.cos(pose.heading);
+    const sin: number = sinBinary64(pose.heading), cos: number = cosBinary64(pose.heading);
     let breach: IRouteBreach | null = null;
     function miss(limit: IRouteBreach["limit"], excess: number, measured: number | null, bound: number): void {
       if (excess > (breach === null ? 0 : breach.excess)) breach = { limit, excess, measured, bound, solid: null, pose };
     }
     // A turn on the spot goes no way.
     const goes: boolean = from !== null && turn !== null;
-    const goesX: number = Math.sin(pose.heading + course), goesZ: number = Math.cos(pose.heading + course);
+    const goesX: number = sinBinary64(pose.heading + course), goesZ: number = cosBinary64(pose.heading + course);
     function follow(under: number): void {
       const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0 ? ground.onward(under) : null;
       if (onward === null) return;
       const along: number = goesX * onward.x + goesZ * onward.z;
-      miss("direction", -along * spacing, Math.acos(Math.max(-1, Math.min(1, along))) * RAD2DEG, ASIDE);
+      miss("direction", -along * spacing, acosBinary64(Math.max(-1, Math.min(1, along))) * RAD2DEG, ASIDE);
     }
     const feet: IRouteFoot[] = contacts.map((contact, index) => {
       const x: number = pose.x + contact.x * cos + contact.z * sin;
@@ -105,9 +106,9 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
       if (before !== null) {
         // The way of the contact: the body's own, and its turn about the origin.
         const way: number = turn === null ? 0 : 1, spin: number = turn === null ? 1 : turn;
-        const wayX: number = way * Math.sin(pose.heading + course) + spin * (z - pose.z);
-        const wayZ: number = way * Math.cos(pose.heading + course) - spin * (x - pose.x);
-        const speed: number = Math.hypot(wayX, wayZ);
+        const wayX: number = way * sinBinary64(pose.heading + course) + spin * (z - pose.z);
+        const wayZ: number = way * cosBinary64(pose.heading + course) - spin * (x - pose.x);
+        const speed: number = hypotBinary64(wayX, wayZ);
         const over: IRouteGround.IGap | null = speed === 0 ? null
           : ground.gap(x, z, wayX / speed, wayZ / speed, expected, step);
         if (over !== null && (found === null || over.width <= gap)) {
@@ -140,18 +141,18 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
       miss("step", off - step, off, step);
     }
     const riseX: number = leanX * cos + leanZ * sin, riseZ: number = leanZ * cos - leanX * sin;
-    const length: number = Math.hypot(riseX, 1, riseZ);
+    const length: number = hypotBinary64(riseX, 1, riseZ);
     const up: IAutoMovieVector3 = { x: -riseX / length, y: 1 / length, z: -riseZ / length };
     // The shortest turn from +Y to the normal, after the heading.
-    const size: number = Math.hypot(up.z, up.x, 1 + up.y);
+    const size: number = hypotBinary64(up.z, up.x, 1 + up.y);
     const half: number = pose.heading / 2;
     const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = multiply(
       { x: up.z / size, y: 0, z: -up.x / size, w: (1 + up.y) / size },
-      { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) });
+      { x: 0, y: sinBinary64(half), z: 0, w: cosBinary64(half) });
     return { pose, feet, y, up, placed: Float64Array.of(pose.x, y, pose.z, qx, qy, qz, qw), breach };
 
     function rest({ slopeX, slopeZ }: IRouteFoot): void {
-      const rise: number = Math.hypot(slopeX, slopeZ);
+      const rise: number = hypotBinary64(slopeX, slopeZ);
       miss("slope", (rise - slope) * spacing, rise, slope);
     }
   }
