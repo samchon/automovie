@@ -8,8 +8,6 @@ import type {
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_FORMS } from "../../internal/stage-prop-geometry/POLEARM_FORMS";
-import { POLEARM_GRIP } from "../../internal/stage-prop-geometry/POLEARM_GRIP";
-import { POLEARM_HEAD_THICKNESS } from "../../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "../../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
 import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
@@ -81,14 +79,6 @@ export namespace AutoMovieArchetypePolearm {
     /** Whether one hand has a `grip` of its own on the shaft. */
     gripped: boolean;
   }
-
-  /**
-   * Authored thickness of a head as a share of its width, where the author
-   * states no `headThickness`.
-   *
-   * The head's stated mass, not its volume, places the balance.
-   */
-  export const HEAD_THICKNESS: number = POLEARM_HEAD_THICKNESS;
 
   /**
    * The read lance's overall length, metres: the Pattern 1894's 2.76 m (Royal
@@ -189,7 +179,8 @@ export namespace AutoMovieArchetypePolearm {
    *
    * - `gripHeight`: the grip's middle above the butt; half of `length` when
    *   absent.
-   * - `gripLength`: the grip along the shaft.
+   * - `gripLength`: the grip along the shaft; as far as the nearer end both ways
+   *   when absent.
    */
   export type Dimension =
     | "length"
@@ -212,11 +203,9 @@ export namespace AutoMovieArchetypePolearm {
     Record<Dimension, AutoMovieModelUnit>
   > = POLEARM_UNITS;
 
-  /** What the head's shape and a lance's grip measure when the author is silent. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    ...POLEARM_REFERENCE,
-    ...POLEARM_GRIP,
-  };
+  /** What the head's shape measures when the author is silent. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    POLEARM_REFERENCE;
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a

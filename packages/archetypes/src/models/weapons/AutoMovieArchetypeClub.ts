@@ -5,7 +5,6 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createClubArchetype } from "../../internal/seeded-parameters/createClubArchetype";
-import { CLUB_BUILD_HANDS } from "../../internal/stage-prop-geometry/CLUB_BUILD_HANDS";
 import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
@@ -65,13 +64,6 @@ export namespace AutoMovieArchetypeClub {
 
   /** Authored length of a bat's knob along the bat, metres. */
   export const KNOB_LENGTH: number = CLUB_REFERENCE.bat.knobLength;
-
-  /**
-   * Authored run of a bat's handle two hands take, one above the other, metres.
-   *
-   * A handle shorter than this above the knob is held over all of it.
-   */
-  export const HANDS: number = CLUB_BUILD_HANDS;
 
   /**
    * The affordance ids:

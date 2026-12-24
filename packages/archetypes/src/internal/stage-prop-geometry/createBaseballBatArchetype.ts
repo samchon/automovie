@@ -12,7 +12,6 @@ import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
-import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
@@ -99,14 +98,10 @@ export function createBaseballBatArchetype(
           // Authored: the slender part of a bat ends near three tenths of it.
           handleLength: scaled(0.3, quantity<Dimension>("length")),
           tipDiameter: scaled(1, quantity<Dimension>("diameter")),
-          hands: {
-            operator: "min",
-            left: CLUB_BUILD_HANDS,
-            right: difference(
-              quantity<Dimension>("handleLength"),
-              quantity<Dimension>("knobLength"),
-            ),
-          },
+          hands: difference(
+            quantity<Dimension>("handleLength"),
+            quantity<Dimension>("knobLength"),
+          ),
         },
         constraints: [
           ...FITS,

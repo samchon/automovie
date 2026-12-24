@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArche
  * (https://www.defense-technology.com/?p=2138).
  *
  * No source states the rest, and it is authored: the knob's length, the run at
- * the tip over which a bat may narrow, and where a baton is held and strikes.
+ * the tip over which a bat may narrow, and how high a baton is held and where it strikes.
  */
 export const CLUB_REFERENCE = {
   bat: {
@@ -26,7 +26,6 @@ export const CLUB_REFERENCE = {
   baton: {
     diameter: 1.25 * AutoMovieArchetypeUnits.INCH,
     hold: 0.08,
-    gripLength: 0.12,
     sweet: 0.14,
   },
 } as const satisfies Readonly<

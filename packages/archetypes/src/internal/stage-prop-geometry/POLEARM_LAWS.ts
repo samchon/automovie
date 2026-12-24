@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
 
 type Dimension = AutoMovieArchetypePolearm.Dimension;
 
@@ -14,10 +13,7 @@ type Dimension = AutoMovieArchetypePolearm.Dimension;
 export const POLEARM_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>
 > = {
-  headThickness: scaled(
-    POLEARM_HEAD_THICKNESS,
-    quantity<Dimension>("headWidth"),
-  ),
+  headThickness: scaled(0.25, quantity<Dimension>("headWidth")),
   socketLength: scaled(0.3, quantity<Dimension>("headLength")),
   neckWidth: scaled(0.4, quantity<Dimension>("headWidth")),
   bladeWidest: scaled(0.45, quantity<Dimension>("headLength")),

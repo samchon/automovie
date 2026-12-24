@@ -39,13 +39,23 @@ export namespace AutoMovieArchetypePracticeBaton {
    *
    * - `diameter`: the shaft's.
    * - `hold`: from the butt up to the middle of the hand.
-   * - `gripLength`: the run that the hand takes.
    * - `sweet`: from the tip down to where a blow lands.
    */
-  export type Shape = "diameter" | "hold" | "gripLength" | "sweet";
+  export type Shape = "diameter" | "hold" | "sweet";
 
-  /** The dimensions: a {@link Shape}, `length`, metres, and `mass`, kilograms. */
-  export type Dimension = Shape | "length" | "mass";
+  /**
+   * The size that follows the others unless the author states it, metres:
+   *
+   * - `gripLength`: the run about `hold` that the hand may take; as far down as
+   *   the butt and as far up, or up to where the blow lands where that is nearer.
+   */
+  export type Followed = "gripLength";
+
+  /**
+   * The dimensions: a {@link Shape}, a {@link Followed}, `length`, metres, and
+   * `mass`, kilograms.
+   */
+  export type Dimension = Shape | Followed | "length" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -76,7 +86,7 @@ export namespace AutoMovieArchetypePracticeBaton {
   export type Model = "mp24" | "mp26";
 
   /** The baton's sizes and identity. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams extends Partial<Record<Shape | Followed, number>> {
     location?: IAutoMovieCompilerLocation;
     mass: number;
 

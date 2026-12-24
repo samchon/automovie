@@ -14,20 +14,31 @@ import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_FORMS } from "./POLEARM_FORMS";
-import { POLEARM_GRIP } from "./POLEARM_GRIP";
 import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
 import { POLEARM_LAWS } from "./POLEARM_LAWS";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "./POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "./POLEARM_UNITS";
 import { declarePolearm } from "./declarePolearm";
+import { difference } from "../authored-measures/difference";
 
 type Dimension = AutoMovieArchetypePolearm.Dimension;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
-/** Where one hand holds the shaft unless its author says so. */
+/**
+ * Where one hand holds the shaft unless its author says so, and all of the shaft
+ * that is free about that place.
+ */
 const GRIP_LAW = {
   gripHeight: scaled(0.5, quantity<Dimension>("length")),
+  gripLength: scaled(2, {
+    operator: "min",
+    left: quantity<Dimension>("gripHeight"),
+    right: difference(
+      quantity<Dimension>("length"),
+      quantity<Dimension>("gripHeight"),
+    ),
+  }),
 } as const;
 
 const HEAD_MASS: IAutoMovieModelLimit<Dimension> = {
@@ -98,10 +109,9 @@ export function createPolearmArchetype(
     ...(headed ? POLEARM_LAWS : {}),
     ...(gripped ? GRIP_LAW : {}),
   };
-  const reference: Partial<Record<Dimension, number>> = {
-    ...(headed ? POLEARM_REFERENCE : {}),
-    ...(gripped ? POLEARM_GRIP : {}),
-  };
+  const reference: Partial<Record<Dimension, number>> = headed
+    ? POLEARM_REFERENCE
+    : {};
   const head: Limits = headed
     ? {
         ...authoredLimits<Dimension>(POLEARM_UNITS, {

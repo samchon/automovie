@@ -9,6 +9,10 @@ import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
 import { declarePracticeBaton } from "./declarePracticeBaton";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /** Declare a practice baton. */
 export function createPracticeBatonArchetype(
@@ -29,7 +33,19 @@ export function createPracticeBatonArchetype(
         fixed,
         limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
           mass: "Weigh the actual practice baton.",
+          gripLength: "The hand takes a run of the baton.",
         }),
+        laws: {
+          // The hand's place reaches both ways to the nearer of butt and blow.
+          gripLength: scaled(2, {
+            operator: "min",
+            left: quantity<Dimension>("hold"),
+            right: difference(
+              quantity<Dimension>("length"),
+              sum(quantity<Dimension>("hold"), quantity<Dimension>("sweet")),
+            ),
+          }),
+        },
         constraints: [
           {
             terms: { hold: 1, gripLength: -0.5 },

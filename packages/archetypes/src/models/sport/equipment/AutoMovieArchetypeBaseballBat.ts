@@ -55,8 +55,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    *   tenths of the bat.
    * - `tipDiameter`: the barrel's at its tip; the full barrel's. A torpedo bat's
    *   is less.
-   * - `hands`: the run of the handle above the knob that both hands take; 0.25 m,
-   *   or the whole handle where it is shorter.
+   * - `hands`: the run of the handle above the knob that both hands take; the
+   *   whole of it.
    */
   export type Followed = "handleLength" | "tipDiameter" | "hands";
 

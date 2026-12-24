@@ -1103,7 +1103,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
     "weapon-polearm-lance-held-past-its-butt": [
-      { gripHeight: 0.05 },
+      { gripHeight: 0.05, gripLength: 0.14 },
       "The whole hand is on the shaft.",
     ],
   }),
