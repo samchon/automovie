@@ -4,7 +4,6 @@ import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
-import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 import type { IAutoMovieStagingLoad } from "./IAutoMovieStagingLoad";
 import type { IAutoMovieStagingRelationEdge } from "./IAutoMovieStagingRelationEdge";
@@ -84,26 +83,11 @@ export interface IAutoMovieStagingRelation
   readonly load?: IAutoMovieStagingLoad;
 
   /**
-   * How hard it stands against being pushed away. Absent, the strength
-   * and the mass of what bears it decide.
-   */
-  readonly stiffness?: IAutoMovieStagingStiffness;
-
-  /**
    * Coefficient of friction. Absent, the one that both sites' materials give.
    *
    * @minimum 0
    */
   readonly friction?: number;
-
-  /**
-   * Share of a common deformation that `a` takes, from 0 to 1. Absent, the
-   * materials of both decide.
-   *
-   * @minimum 0
-   * @maximum 1
-   */
-  readonly gives?: number;
 
   /**
    * Seconds in which two frames that stand apart at the begin are drawn together, such as

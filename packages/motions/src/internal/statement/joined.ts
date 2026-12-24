@@ -13,7 +13,7 @@ export function joined(
   interval: IAutoMovieStagingInterval,
   a: IAutoMovieFrameReference,
   b: IAutoMovieFrameReference,
-  { hold, begin, end, lead, load, stiffness, friction, tolerance, closes, cord }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
+  { hold, begin, end, lead, load, friction, tolerance, closes, cord }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
   meet: "frames" | "surfaces" = "frames",
 ): Omit<IAutoMovieStagingRelation, "location"> {
   return stated({
@@ -28,7 +28,6 @@ export function joined(
     end,
     lead,
     load,
-    stiffness,
     friction,
     tolerance,
     closes,

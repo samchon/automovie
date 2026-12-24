@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
-import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 
 /** A frame at a place, with an attitude or a speed. */
@@ -36,12 +35,6 @@ export interface IAutoMovieStagingAimFrame {
    * takes the shortest turn.
    */
   readonly turns?: IAutoMovieStagingAimFrame.ITurns;
-
-  /**
-   * How hard it stands against being pushed away. Absent, the strength
-   * and the mass of what bears it decide.
-   */
-  readonly stiffness?: IAutoMovieStagingStiffness;
 
   /** Its own tolerance. An absent member is the staging's. */
   readonly tolerance?: IAutoMovieStagingTolerance;

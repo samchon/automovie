@@ -19,8 +19,8 @@ export interface IAutoMovieStagingCoupling extends IAutoMovieCompilerNode {
   /** When it holds. */
   readonly during: IAutoMovieStagingInterval;
 
-  /** The tie. Its member `holds` means what it means in a rig. */
+  /** The tie, without the `holds` of a rig, which tells what a gear inside of one body bears. */
   readonly tie:
-    | Omit<IAutoMovieRigCouplingSum<IAutoMovieStagingCouplingMember>, "id">
-    | Omit<IAutoMovieRigCouplingTable<IAutoMovieStagingCouplingMember>, "id">;
+    | Omit<IAutoMovieRigCouplingSum<IAutoMovieStagingCouplingMember>, "id" | "holds">
+    | Omit<IAutoMovieRigCouplingTable<IAutoMovieStagingCouplingMember>, "id" | "holds">;
 }

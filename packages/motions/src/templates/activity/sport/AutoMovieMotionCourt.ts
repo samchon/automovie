@@ -73,7 +73,7 @@ export namespace AutoMovieMotionCourt {
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { end: guards, hold, approach, stiffness, by, rank, between, arrives, lasts: stays, steps, raises, looks, stance },
+      { end: guards, hold, approach, by, rank, between, arrives, lasts: stays, steps, raises, looks, stance },
     ) => {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
@@ -81,7 +81,7 @@ export namespace AutoMovieMotionCourt {
         lasting: borne(stance, end),
         way: [
           AutoMovieMotionReach.bring(stated({
-            id: "stays", location, from: at("begin"), end: guards, target: { type: "between" as const, members: between }, hold, approach, stiffness, by, rank,
+            id: "stays", location, from: at("begin"), end: guards, target: { type: "between" as const, members: between }, hold, approach, by, rank,
             arrives: at("arrival"), stays: end, stance: UNSTATED,
           })),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),

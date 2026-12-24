@@ -50,7 +50,7 @@ const PLACES = [{ knee: 0, pedal: 0, tilt: 0 }, { knee: 35, pedal: 100, tilt: -8
 describe("The image of a tie", (): void => {
   test("a sum has the same slack at the image of every place", (): void => {
     const sum: Tie = {
-      type: "sum", range: { least: -3, most: 40 }, holds: named("knee"), oneWay: { toward: "greater", pitch: 4 },
+      type: "sum", range: { least: -3, most: 40 }, oneWay: { toward: "greater", pitch: 4 },
       while: [{ coordinate: named("tilt"), range: { least: -10, most: 30 } }],
       terms: [
         { coordinate: named("knee"), factor: 0.5 },
@@ -61,7 +61,7 @@ describe("The image of a tie", (): void => {
     const image: Tie = mirrorTie(sum, through(FORTH));
     for (const values of PLACES) assert.ok(Math.abs(slackOf(image, imaged(values)) - slackOf(sum, values)) < 1e-9);
     assert.ok(image.type === "sum");
-    assert.deepEqual([image.range, image.oneWay, image.holds], [sum.range, sum.oneWay, named("other-knee")]);
+    assert.deepEqual([image.range, image.oneWay], [sum.range, sum.oneWay]);
     assert.deepEqual(image.while, [{ coordinate: named("tilt"), range: { least: -25, most: 15 } }]);
   });
 

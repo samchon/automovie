@@ -1,17 +1,15 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieRigCouplingSum,
-  IAutoMovieRigCouplingTable,
   IAutoMovieRigRange,
+  IAutoMovieStagingCoupling,
   IAutoMovieStagingCouplingMember,
 } from "@automovie/interface";
 
 import type { IMirroredMember } from "./IMirroredMember";
 
 type Member = IAutoMovieStagingCouplingMember;
-type Tie =
-  | Omit<IAutoMovieRigCouplingSum<Member>, "id">
-  | Omit<IAutoMovieRigCouplingTable<Member>, "id">;
+type Tie = IAutoMovieStagingCoupling["tie"];
 
 /**
  * State the same tie between the images of its members.
@@ -92,9 +90,6 @@ export function mirrorTie(
             whole,
             { ...read, factor: (-read.factor * by.offset) / by.factor },
           ];
-    }),
-    ...(tie.holds !== undefined && {
-      holds: imageOf(tie.holds, ["holds"]).member,
     }),
   };
 }

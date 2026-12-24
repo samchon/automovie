@@ -113,7 +113,6 @@ const edge: StatementField = record({
   stiff: list(coordinate),
   approach,
 });
-const stiffness: StatementField = record({ place: value, turn: value });
 const bound: StatementField = { type: "bounds" };
 const attitude: StatementField = union({
   free: {},
@@ -151,7 +150,6 @@ const tie: StatementFields = {
   while: list(record({ coordinate: tied, range: value })),
   at: value,
   oneWay: value,
-  holds: value,
 };
 
 /**
@@ -211,9 +209,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
       share: { share: scalar(share) },
       force: { normal: scalar() },
     }),
-    stiffness,
     friction: number(least0),
-    gives: number(share),
     closes: number(least0),
     cord: record({ at: scalar(least0) }),
     tolerance,
@@ -256,7 +252,6 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           axis: { type: "vector", holds: "spin", axes: "in", unit: true },
           count: number({ whole: true }),
         }),
-        stiffness,
         tolerance,
         speedTolerance: number(above0),
         turnTolerance: number(above0),

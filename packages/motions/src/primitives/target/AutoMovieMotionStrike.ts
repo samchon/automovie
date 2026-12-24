@@ -378,7 +378,7 @@ export namespace AutoMovieMotionStrike {
   }
 
   function blow(
-    { end, target, hold, speed, stiffness, windup, approach, ...stance }: Omit<IStrike, "id" | "location">,
+    { end, target, hold, speed, windup, approach, ...stance }: Omit<IStrike, "id" | "location">,
   ): readonly StatementDraft[] {
     return [
       ...(windup.type === "joints"
@@ -387,7 +387,7 @@ export namespace AutoMovieMotionStrike {
       stated({
         type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
         approach: windup.type === "joints" ? { from: at("begin"), ...approach } : (approach ?? {}),
-        aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
+        aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
       }),
       ...(speed === null ? [] : [measured(
         "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },

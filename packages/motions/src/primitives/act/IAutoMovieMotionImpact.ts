@@ -4,7 +4,6 @@ import type {
   IAutoMovieStagingMeeting,
   IAutoMovieStagingMeetingLaw,
   IAutoMovieStagingNumber,
-  IAutoMovieStagingStiffness,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,9 +32,6 @@ export interface IAutoMovieMotionImpact extends Omit<
    * it leaves; the engine then finds this one.
    */
   readonly speed: IAutoMovieMotionImpact.ISpeed | null;
-
-  /** How firm the end stands. Absent, strength and mass decide. */
-  readonly stiffness?: IAutoMovieStagingStiffness;
 
   /** Turning point and movement through the contact. */
   readonly windup: IAutoMovieMotionWindup;

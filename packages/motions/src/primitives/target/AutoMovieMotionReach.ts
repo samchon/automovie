@@ -10,7 +10,6 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
-  IAutoMovieStagingStiffness,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -61,9 +60,6 @@ export namespace AutoMovieMotionReach {
 
     /** How it comes there. Its begin is that of the act unless it states one. */
     readonly approach?: IAutoMovieStagingApproach;
-
-    /** How hard it stands there against a push. Absent, strength and mass decide. */
-    readonly stiffness?: IAutoMovieStagingStiffness;
 
     /** Coordinates that may move for it. Absent, all that move the end. */
     readonly by?: readonly IAutoMovieCoordinateReference[];
@@ -412,7 +408,7 @@ export namespace AutoMovieMotionReach {
   function wish(
     id: string,
     when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
-    { end, target, hold, approach, stiffness, by, rank }: ITarget,
+    { end, target, hold, approach, by, rank }: ITarget,
     from?: IAutoMovieInstantReference,
   ): StatementDraft {
     return stated({
@@ -422,13 +418,12 @@ export namespace AutoMovieMotionReach {
       by,
       rank,
       approach: from === undefined ? approach : { from, ...approach },
-      aim: stated({
+      aim: {
         type: "frame" as const,
         in: target,
         frame: end,
         hold: { ...OPEN_TURNS, ...hold },
-        stiffness,
-      }),
+      },
     });
   }
 }
