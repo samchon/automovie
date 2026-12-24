@@ -1,6 +1,6 @@
 /** One name under which a workspace package publishes a source. */
 export interface IWorkspaceModule {
-  /** The name an import states, such as `@automovie/gallery/compute`. */
+  /** The name an import states, such as `@automovie/host/executable`. */
   specifier: string;
 
   /** The package that publishes it. */
