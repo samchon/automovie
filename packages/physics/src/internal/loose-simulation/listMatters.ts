@@ -6,6 +6,8 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
 import { createMesh } from "./createMesh";
+import { prepareSheet } from "./prepareSheet";
+import { prepareVolume } from "./prepareVolume";
 import { weighMatter } from "./weighMatter";
 
 /** Share of the tolerance around the surface of a volume at which it is met, since its points have no size. */
@@ -52,7 +54,8 @@ export function listMatters(report: IFindingReport, { bodies, tolerance }: Pick<
       if (declared.type !== "cord") {
         // @todo Move sheets and volumes by small steps.
         report.tell("uncalculated", [body, part], "a cord", `Loose part "${declared.id}" of body ${body} is a ${declared.type}, which is not moved here yet. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Nothing in the declaration has to change.");
-        carried.push({ ...matter, first: 0 });
+        const still: ILooseMatter = { ...matter, first: 0 };
+        carried.push(declared.type === "sheet" ? prepareSheet(report, still, declared) : prepareVolume(report, still, declared));
         continue;
       }
       const flat: number = mesh.parents.length === 0 ? 0 : weighMatter(matter).findIndex((weight) => !(weight > 0 && weight < Infinity));

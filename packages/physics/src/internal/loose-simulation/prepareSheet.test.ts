@@ -1,0 +1,160 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IFindingReport } from "../findings/IFindingReport";
+import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseMatter } from "./ILooseMatter";
+import type { ILooseSheet } from "./ILooseSheet";
+import { createMesh } from "./createMesh";
+import { divideMesh } from "./divideMesh";
+import { prepareSheet } from "./prepareSheet";
+import { readFold } from "./readFold";
+import { weighMatter } from "./weighMatter";
+
+describe("A sheet without strain", (): void => {
+  const SIZE = 0.1, CELLS = 6;
+  /** A square grid of points by a place for each, two triangles for each cell. */
+  function grid(at: (x: number, y: number) => readonly [number, number, number], change: Partial<IAutoMovieRigLooseSheet> = {}): IAutoMovieRigLooseSheet {
+    const [places, triangles]: [number[], number[]] = [[], []];
+    for (let row: number = 0; row <= CELLS; ++row) for (let column: number = 0; column <= CELLS; ++column) places.push(...at(SIZE * column, SIZE * row));
+    for (let row: number = 0; row < CELLS; ++row)
+      for (let column: number = 0; column < CELLS; ++column) {
+        const [a, b, c, d] = [0, 1, CELLS + 1, CELLS + 2].map((step) => row * (CELLS + 1) + column + step);
+        triangles.push(a, b, c, b, d, c);
+      }
+    return {
+      type: "sheet", id: "cloth", material: "linen", triangles: Uint32Array.from(triangles), rest: Float64Array.from(places), fixed: [],
+      thickness: 0.001, density: 0.2, stretch: 5000, shear: 2500, bend: 1e-5, ...change,
+    };
+  }
+  /** Six numbers for each triangle of the grid in its own plane, turned and moved as one piece. */
+  function piece(sheet: IAutoMovieRigLooseSheet, turn: number): Float64Array {
+    const [sine, cosine] = [Math3.sin(turn), Math3.cos(turn)];
+    return Float64Array.from([...sheet.triangles].flatMap((point) => {
+      const [x, y] = [SIZE * (point % (CELLS + 1)), SIZE * Math.floor(point / (CELLS + 1))];
+      return [3 + cosine * x - sine * y, sine * x + cosine * y];
+    }));
+  }
+  function matterOf(declared: IAutoMovieRigLooseSheet): ILooseMatter {
+    const mesh = createMesh(declared);
+    return { index: 0, part: { body: 0, link: null, loose: 0 }, declared, material: null, first: 0, count: mesh.count, radius: declared.thickness / 2, mesh, rest: declared.rest };
+  }
+  function prepare(declared: IAutoMovieRigLooseSheet, told: readonly string[] = []): ILooseSheet {
+    const report: IFindingReport = createFindingReport("test");
+    const sheet = prepareSheet(report, matterOf(declared), declared);
+    assert.deepEqual(report.findings.map(({ kind }) => kind), told);
+    return sheet;
+  }
+  /** The curvature of each triangle when its points lie at some places. */
+  function bend({ curvatures, folds }: ILooseSheet, places: ArrayLike<number>): readonly (readonly [number, number, number])[] {
+    const read = (point: number): readonly number[] => [places[3 * point], places[3 * point + 1], places[3 * point + 2]];
+    const angles = folds.map(({ points: [a, b, c, d], angle }) => readFold(read(a), read(b), read(c), read(d)) - angle);
+    return curvatures.map((own) => own.reduce<[number, number, number]>(([xx, xy, yy], one) => [xx + one.xx * angles[one.fold], xy + one.xy * angles[one.fold], yy + one.yy * angles[one.fold]], [0, 0, 0]));
+  }
+  const even = (x: number, y: number): readonly [number, number, number] => [x, y, 0];
+
+  test("its slopes read the stretch along both threads, however it lies", (): void => {
+    const plain = grid(even);
+    const turn = 0.4;
+    const thread = Float64Array.from({ length: plain.triangles.length }, (_, k) => [Math3.cos(turn), Math3.sin(turn), 0][k % 3]);
+    for (const declared of [grid(even), { ...plain, flat: piece(plain, turn), thread }]) {
+      const { slopes, areas, mesh: { cells } } = prepare(declared);
+      assert.ok(Math.abs(areas.reduce((sum, one) => sum + one, 0) - 0.36) < 1e-12);
+      // Drawn out by a tenth along the first thread and sheared by a fifth.
+      for (let cell: number = 0; cell < areas.length; ++cell) {
+        const sums = [0, 0, 0, 0];
+        for (let corner: number = 0; corner < 3; ++corner) {
+          const point = cells[3 * cell + corner];
+          const [x, y] = [plain.rest[3 * point], plain.rest[3 * point + 1]];
+          for (const [k, value] of [1.1 * x + 0.2 * y, y].entries())
+            for (let axis: number = 0; axis < 2; ++axis) sums[2 * axis + k] += slopes[6 * cell + 2 * corner + axis] * value;
+        }
+        for (const [k, value] of [1.1, 0, 0.2, 1].entries()) assert.ok(Math.abs(sums[k] - value) < 1e-9, `${sums.join()} in ${cell}`);
+      }
+    }
+  });
+
+  test("a sheet on a drum has one curvature, up to its free sides", (): void => {
+    const radius = 10;
+    const round = grid((x, y) => [radius * Math3.sin(x / radius), y, radius * Math3.cos(x / radius)]);
+    for (const [curved, expected] of [[bend(prepare(grid(even)), round.rest), 1 / radius], [bend(prepare(round), round.rest), 0]] as const)
+      for (const [xx, xy, yy] of curved) {
+        assert.ok(Math.abs(Math.abs(xx) - expected) < 1e-3 / radius, `${xx} along`);
+        assert.ok(Math.abs(xy) < 1e-3 / radius && Math.abs(yy) < 1e-3 / radius, `${xy} mixed and ${yy} across`);
+      }
+    // The order of the corners of single triangles changes nothing but the sign of what is read there.
+    const mixed = round.triangles.slice();
+    for (let at: number = 0; at < mixed.length; at += 9) [mixed[at + 1], mixed[at + 2]] = [mixed[at + 2], mixed[at + 1]];
+    for (const [xx] of bend(prepare(grid(even, { triangles: mixed })), round.rest)) assert.ok(Math.abs(Math.abs(xx) - 1 / radius) < 1e-3 / radius);
+  });
+
+  test("a flat piece gives lengths, mass and bends, and the rest places nothing but the begin", (): void => {
+    const crumpled = grid((x, y) => [0.7 * x, 0.9 * y, 0.02 * Math3.sin(40 * x + 9 * y)]);
+    const declared = { ...crumpled, flat: piece(crumpled, 0) };
+    const sheet = prepare(declared);
+    assert.ok(sheet.folds.every(({ angle }) => angle === 0));
+    assert.ok(Math.abs(weighMatter(matterOf(declared)).reduce((sum, one) => sum + one, 0) - 0.2 * 0.36) < 1e-12);
+    for (const { points, closed, lengths, areas, across } of sheet.threads) {
+      assert.ok(!closed && points.length === CELLS + 1 && lengths.length === CELLS && areas.length === CELLS);
+      for (const [k, length] of lengths.entries()) {
+        assert.ok(Math.abs(length - SIZE) < 1e-12);
+        assert.equal(Math.abs(points[k + 1] - points[k]), across ? CELLS + 1 : 1);
+      }
+    }
+    assert.equal(sheet.threads.length, 2 * (CELLS + 1));
+    assert.deepEqual(sheet.single, [[], []]);
+    // The edges along each thread stand for the whole area once.
+    for (const across of [false, true])
+      assert.ok(Math.abs(sheet.threads.filter((one) => one.across === across).flatMap(({ areas }) => areas).reduce((sum, one) => sum + one, 0) - 0.36) < 1e-12);
+  });
+
+  test("a tube whose thread nobody states has rings that close", (): void => {
+    const around = 12;
+    const rest = Float64Array.from({ length: 3 * around * 3 }, (_, k) => {
+      const [point, axis] = [Math.floor(k / 3), k % 3];
+      const angle = (2 * Math.PI * (point % around)) / around;
+      return axis === 1 ? 0.1 * Math.floor(point / around) : 0.2 * (axis === 0 ? Math3.cos(angle) : Math3.sin(angle));
+    });
+    const cells: number[] = [];
+    for (let cell: number = 0; cell < 2 * around; ++cell) {
+      const [row, column] = [Math.floor(cell / around), cell % around];
+      const [a, b] = [row * around + column, row * around + ((column + 1) % around)];
+      cells.push(a, b, a + around, b, b + around, a + around);
+    }
+    const { threads, single } = prepare({ ...grid(even), rest, triangles: Uint32Array.from(cells) });
+    const rings = threads.filter(({ closed }) => closed);
+    assert.equal(rings.length, 3);
+    assert.ok(rings.every(({ points, lengths }) => points.length === around && lengths.length === around));
+    assert.equal(threads.length, 3 + around);
+    assert.deepEqual(single, [[], []]);
+  });
+
+  test("a cut keeps the area and the flat place of every part", (): void => {
+    const plain = grid((x, y) => [0.8 * x, y, 0]);
+    const declared = { ...plain, flat: piece(plain, 1) };
+    const matter = matterOf(declared);
+    const { mesh } = divideMesh(matter.mesh, declared.rest, [], [{ cell: 7, place: [0.8 * 0.37, 0.08, 0] }, { cell: 20, place: [0.8 * 0.43, 0.12, 0] }]);
+    assert.ok(mesh.parents.length > matter.mesh.parents.length);
+    const rest = Float64Array.from({ length: 3 * mesh.count }, (_, k) => [0, 1, 2].reduce((sum, own) => sum + mesh.weights[3 * Math.floor(k / 3) + own] * declared.rest[3 * mesh.points[3 * Math.floor(k / 3) + own] + (k % 3)], 0));
+    const report: IFindingReport = createFindingReport("test");
+    const sheet = prepareSheet(report, { ...matter, mesh, count: mesh.count, rest }, declared);
+    assert.equal(report.findings.length, 0);
+    const parts = new Float64Array(matter.mesh.parents.length);
+    for (const [cell, parent] of mesh.parents.entries()) parts[parent] += sheet.areas[cell];
+    for (const part of parts) assert.ok(Math.abs(part - (SIZE * SIZE) / 2) < 1e-15);
+  });
+
+  test("what cannot be read is told, and something is taken in its place", (): void => {
+    const plain = grid(even);
+    assert.ok(Math.abs(prepare({ ...plain, flat: Float64Array.of(1, 2) }, ["range"]).areas[0] - (SIZE * SIZE) / 2) < 1e-15);
+    const thread = Float64Array.from({ length: plain.triangles.length }, (_, k) => (k < 3 ? Number(k === 2) : Number(k % 3 === 0)));
+    const whole = prepare({ ...plain, thread: thread.map((_, k) => Number(k % 3 === 0)) }).slopes;
+    for (const [k, slope] of prepare({ ...plain, thread }, ["range"]).slopes.entries()) assert.ok(Math.abs(slope - whole[k]) < 1e-12);
+    const flat = piece(plain, 0);
+    flat.set([0, 0, 0, 0, 0, 0]);
+    const { areas, slopes, curvatures } = prepare({ ...plain, flat }, ["range"]);
+    assert.ok(areas[0] === 0 && slopes.subarray(0, 6).every((one) => one === 0) && curvatures[0].length === 0);
+  });
+});

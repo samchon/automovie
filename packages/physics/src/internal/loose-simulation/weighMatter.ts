@@ -1,12 +1,15 @@
 import type { ILooseMatter } from "./ILooseMatter";
+import { layFacets } from "./layFacets";
 
 /**
  * Read how much mass each cell of a loose part has, kilograms.
  *
  * It belongs to the shape that the rig declares, so neither a stretch nor another rest shape
- * changes it.
+ * changes it. A sheet that states its flat pieces has the mass of these.
  */
-export function weighMatter({ declared, mesh: { cells, parents }, rest }: ILooseMatter): Float64Array {
+export function weighMatter({ declared, mesh, rest }: ILooseMatter): Float64Array {
+  if (declared.type === "sheet") return Float64Array.from(layFacets(declared, { mesh, rest }), ({ area }) => declared.density * area);
+  const { cells, parents } = mesh;
   const width: number = cells.length / parents.length;
   return Float64Array.from({ length: parents.length }, (_, cell) => {
     const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = [1, 2, 3].map((corner) => {
@@ -15,6 +18,6 @@ export function weighMatter({ declared, mesh: { cells, parents }, rest }: ILoose
     });
     if (width === 2) return declared.density * Math.sqrt(ax * ax + ay * ay + az * az);
     const [nx, ny, nz]: readonly number[] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-    return width === 3 ? (declared.density * Math.sqrt(nx * nx + ny * ny + nz * nz)) / 2 : (declared.density * Math.abs(nx * cx + ny * cy + nz * cz)) / 6;
+    return (declared.density * Math.abs(nx * cx + ny * cy + nz * cz)) / 6;
   });
 }
