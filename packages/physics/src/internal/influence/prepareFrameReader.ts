@@ -2,7 +2,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import { carryFrame } from "./carryFrame";
-import { prepareMean } from "./prepareMean";
+import { prepareMade } from "./prepareMade";
 import { readMoveFrame } from "./readMoveFrame";
 import { writeStillFrame } from "./writeStillFrame";
 
@@ -20,10 +20,10 @@ export function prepareFrameReader(
   if (frame.type === "told")
     return (second, _, out): void => frame.read(second, out);
   if (frame.type === "made") {
-    const mean: ReturnType<typeof prepareMean> = prepareMean(frame, bodies);
-    return typeof mean === "number"
-      ? mean
-      : (second, links, out): void => void mean.read(second, links, out);
+    const made: ReturnType<typeof prepareMade> = prepareMade(frame, bodies);
+    return typeof made === "number"
+      ? made
+      : (second, links, out): void => void made.read(second, links, out);
   }
   const index: number = bodies.findIndex(({ body }) => body === frame.body);
   if (index < 0) return frame.body;

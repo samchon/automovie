@@ -61,11 +61,12 @@ export function prepareInfluences(
   type Fluid = AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
   const influences: IPreparedInfluence[] = [];
   const pushes: IPreparedPush[] = [];
+  /** The bodies whose movement has to be known to place some frames. */
   const list = (
     body: number,
     frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[],
   ): readonly number[] =>
-    [...new Set([body, ...frames.flatMap((frame) => carriersOf(frame, bodies))])].filter(
+    [...new Set([body, ...frames.flatMap((frame) => carriersOf(frame, bodies, false))])].filter(
       (one) => one >= 0,
     );
 
@@ -210,7 +211,7 @@ export function prepareInfluences(
         );
         continue;
       }
-      const carriers: readonly number[] = carriersOf(at, bodies);
+      const carriers: readonly number[] = carriersOf(at, bodies, true);
       if (carriers.length === 0) continue;
       const readers: readonly IFrameReader[] | null = readFrames(law, [
         at,
@@ -238,8 +239,11 @@ export function prepareInfluences(
         ...law.over,
         law.b,
       ];
-      const own: readonly number[] = list(-1, frames);
+      const own: readonly number[] = [
+        ...new Set(frames.flatMap((frame) => carriersOf(frame, bodies, true))),
+      ];
       if (own.length === 0) continue;
+      const reads: readonly number[] = list(-1, frames);
       const readers: readonly IFrameReader[] | null = readFrames(law, frames);
       if (!readers) continue;
       const shortest: number = readLeast(law.length);
@@ -257,7 +261,13 @@ export function prepareInfluences(
         continue;
       }
       for (const body of own)
-        influences.push({ body, source, reads: own, edges: [], law: prepareTieLaw(law, body, bodies, readers) });
+        influences.push({
+          body,
+          source,
+          reads,
+          edges: [],
+          law: prepareTieLaw(law, body, bodies, readers),
+        });
       continue;
     }
 

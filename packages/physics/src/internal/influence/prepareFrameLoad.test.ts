@@ -13,7 +13,12 @@ import { writeStillFrame } from "./writeStillFrame";
 
 type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
 
-describe("A frame of a law that is made of others", (): void => {
+const UNMOVED: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+describe("A frame of a law that a rule places from others", (): void => {
   let state: number = 23;
   const draw = (size: number = 1): number => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -30,7 +35,77 @@ describe("A frame of a law that is made of others", (): void => {
   const link: AutoMoviePhysicsInfluencePreparing.ILink = { mass: 1, centre: { x: 0, y: 0, z: 0 }, solids: [], flow: null, moves: null };
   const bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[] = [{ body: 4, links: [link, link] }, { body: 7, links: [link] }];
   const on = (body: number, number: number): IFrame => ({ type: "link", body, link: number, at: place() });
-  const made = (members: readonly (readonly [frame: IFrame, weight: number])[]): IFrame => ({ type: "made", at: place(), members: members.map(([frame, weight]) => ({ frame, weight })) });
+  const made = (
+    members: readonly (readonly [frame: IFrame, weight: number])[],
+    rule?: AutoMoviePhysicsInfluencePreparing.IFrameMade.Rule,
+  ): IFrame => ({
+    type: "made",
+    at: place(),
+    rule,
+    members: members.map(([frame, weight]) => ({ frame, weight })),
+  });
+  /** A frame of each rule, placed from links of both bodies. */
+  const RULES: Readonly<Record<string, () => IFrame>> = {
+    mean: () =>
+      made([
+        [on(4, 0), 1],
+        [
+          made([
+            [on(4, 1), 3],
+            [on(7, 0), 2],
+          ]),
+          4,
+        ],
+        [on(4, 1), 0],
+      ]),
+    mass: () =>
+      made(
+        [
+          [on(4, 0), 80],
+          [on(4, 1), 5],
+          [on(7, 0), 12],
+        ],
+        { type: "mass" },
+      ),
+    aimed: () =>
+      made(
+        [
+          [{ type: "link", body: 4, link: 1, at: UNMOVED }, 1],
+          [
+            {
+              type: "link",
+              body: 7,
+              link: 0,
+              at: { ...UNMOVED, position: { x: 0, y: 0, z: 8 } },
+            },
+            0,
+          ],
+        ],
+        { type: "aimed", axis: { x: 0, y: 0, z: 1 }, upright: null },
+      ),
+    projected: () =>
+      made(
+        [
+          [{ type: "link", body: 4, link: 0, at: UNMOVED }, 1],
+          [{ type: "link", body: 7, link: 0, at: UNMOVED }, 1],
+        ],
+        {
+          type: "projected",
+          along: { x: 0, y: -1, z: 0 },
+          sunk: 0.001,
+          // It is so large that every line down from the links meets its flat top.
+          onto: [
+            {
+              id: "floor",
+              kind: "box",
+              material: "wood",
+              halfExtents: { x: 100, y: 1, z: 100 },
+              transform: { ...UNMOVED, position: { x: 0, y: -7, z: 0 } },
+            },
+          ],
+        },
+      ),
+  };
 
   interface IMoved {
     readonly from: IAutoMovieRigidTransform;
@@ -57,42 +132,53 @@ describe("A frame of a law that is made of others", (): void => {
     return out;
   }
 
-  test("goes as its place and its attitude do, and its shares do the work of the push", (): void => {
-    for (let number: number = 0; number < 100; ++number) {
-      const frame: IFrame = made([[on(4, 0), 1], [made([[on(4, 1), 3], [on(7, 0), 2]]), 4], [on(4, 1), 0]]);
+  test("goes as its place and its attitude do, and its shares add up to the push", (): void => {
+    for (let number: number = 0; number < 100; ++number) for (const [name, rule] of Object.entries(RULES)) {
+      const frame: IFrame = rule();
       const moved: readonly (readonly IMoved[])[] = bodies.map(({ links }) => links.map(() => ({ from: place(), speed: vector(), spin: vector() })));
-      const [step, now]: [number, readonly Float64Array[]] = [1e-4, linksAt(moved, 0)];
+      const [step, now]: [number, readonly Float64Array[]] = [1e-5, linksAt(moved, 0)];
       const [before, after, own]: readonly Float64Array[] = [read(frame, linksAt(moved, -step)), read(frame, linksAt(moved, step)), read(frame, now)];
-      const [speed, spin]: readonly IAutoMovieVector3[] = [at(own, 12), at(own, 15)];
+      const spin: IAutoMovieVector3 = at(own, 15);
       for (let axis: number = 0; axis < 3; ++axis) {
-        near(own[12 + axis], (after[axis] - before[axis]) / (2 * step), 1e-6, `speed ${number}/${axis}`);
+        near(own[12 + axis], (after[axis] - before[axis]) / (2 * step), 1e-6, `speed of ${name} ${number}/${axis}`);
         // Each axis of the frame turns by its cross product with the spin.
         const column: IAutoMovieVector3 = { x: own[3 + axis], y: own[6 + axis], z: own[9 + axis] };
         for (const [row, wanted] of list(V.cross(spin, column)).entries())
-          near((after[3 + 3 * row + axis] - before[3 + 3 * row + axis]) / (2 * step), wanted, 1e-6, `turn ${number}/${row}/${axis}`);
+          near((after[3 + 3 * row + axis] - before[3 + 3 * row + axis]) / (2 * step), wanted, 1e-6, `turn of ${name} ${number}/${row}/${axis}`);
       }
 
       const [force, moment, lever]: readonly IAutoMovieVector3[] = [vector(), vector(), vector()];
       const spot: IAutoMovieVector3 = V.add(at(own), lever);
-      let work: number = 0;
       let push: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       let about: IAutoMovieVector3 = push;
       for (const body of bodies.keys()) {
         const load: IFrameLoad = prepareFrameLoad(frame, bodies, body);
-        assert.deepEqual([...load.links].sort((a, b) => a - b), bodies[body].links.map((_, index) => index));
         const out: Float64Array = new Float64Array(6 * bodies[body].links.length);
         load.add(0, now, list(spot), list(force), list(moment), out);
-        for (const [index, { from, speed: goes, spin: turns }] of moved[body].entries()) {
+        for (const [index, { from }] of moved[body].entries()) {
           const [own, turning]: readonly IAutoMovieVector3[] = [at(out, 6 * index), at(out, 6 * index + 3)];
-          work += V.dot(own, goes) + V.dot(turning, turns);
           push = V.add(push, own);
           about = V.add(about, V.add(turning, V.cross(from.position, own)));
         }
       }
-      near(work, V.dot(force, V.add(speed, V.cross(spin, lever))) + V.dot(moment, spin), 1e-9, `work ${number}`);
-      for (const [axis, value] of list(push).entries()) near(value, list(force)[axis], 1e-12, `force ${number}/${axis}`);
-      for (const [axis, value] of list(about).entries()) near(value, list(V.add(moment, V.cross(spot, force)))[axis], 1e-9, `moment ${number}/${axis}`);
+      for (const [axis, value] of list(push).entries()) near(value, list(force)[axis], 1e-12, `force of ${name} ${number}/${axis}`);
+      for (const [axis, value] of list(about).entries()) near(value, list(V.add(moment, V.cross(spot, force)))[axis], 1e-9, `moment of ${name} ${number}/${axis}`);
     }
+  });
+
+  test("is carried by what its rule names, and what only places it receives nothing", (): void => {
+    /** The links of both bodies that the push reaches. */
+    const carriers = (name: string): readonly (readonly number[])[] =>
+      [0, 1].map((body) =>
+        [...prepareFrameLoad(RULES[name](), bodies, body).links].sort(
+          (a, b) => a - b,
+        ),
+      );
+    assert.deepEqual(carriers("mean"), [[0, 1], [0]]);
+    assert.deepEqual(carriers("mass"), [[0, 1], [0]]);
+    assert.deepEqual(carriers("aimed"), [[1], []]);
+    // The start carries it only where the line meets nothing.
+    assert.deepEqual(carriers("projected"), [[0], [0]]);
   });
 
   test("names a body that is not there, and hands nothing on to it", (): void => {
@@ -103,14 +189,14 @@ describe("A frame of a law that is made of others", (): void => {
 
   test("tells where its members have no nearest attitude", (): void => {
     const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-    const told: number[] = [];
+    const told: (readonly [second: number, doubt: string])[] = [];
     const frame: IFrame = {
-      type: "made", at: still, undecided: (second) => told.push(second),
+      type: "made", at: still, undecided: (...one) => told.push(one),
       members: [{ x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 0, z: 0, w: 0 }].map((rotation) => ({ frame: { type: "link", body: 7, link: 0, at: { ...still, rotation } }, weight: 1 })),
     };
     const links: Float64Array = new Float64Array(FRAME);
     writeStillFrame(still, links, 0);
     read(frame, [new Float64Array(2 * FRAME), links]);
-    assert.deepEqual(told, [0]);
+    assert.deepEqual(told, [[0, "attitudes-apart"]]);
   });
 });

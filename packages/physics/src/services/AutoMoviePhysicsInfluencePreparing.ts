@@ -1,4 +1,6 @@
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieFrameAimed,
   IAutoMovieMotionInterval,
   IAutoMovieRigFlow,
   IAutoMovieRigSolid,
@@ -72,28 +74,42 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly attitude: IAutoMovieStagedCurve;
   }
 
-  /** A frame that a link carries, one that moves in the world by itself, one that is told at each call, or one made of others. */
+  /** A frame that a link carries, one that moves in the world by itself, one that is told at each call, or one placed from others. */
   export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold | IFrameMade;
 
   /**
-   * A frame that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
-   * theirs. What pushes it is shared by them so that it does the same work on all of them as on the frame.
+   * A frame that a rule places from others.
+   *
+   * A push on it acts at its origin, on each of them by its share. So the shares add
+   * up to the push.
    */
   export interface IFrameMade {
     /** The variant. */
     readonly type: "made";
 
-    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    /**
+     * What it is placed from, in the order that its rule names. At least one has a
+     * weight above 0.
+     */
     readonly members: readonly IFrameMade.IMember[];
 
-    /** The frame in that mean. */
+    /**
+     * How it is placed. Absent, at the weighted mean of its members, with the
+     * attitude nearest to theirs.
+     */
+    readonly rule?: IFrameMade.Rule;
+
+    /** The frame against the one that the rule places. */
     readonly at: IAutoMovieRigidTransform;
 
     /**
-     * Takes a second at which the members are turned so far apart that no single rotation is nearest to
-     * all, so that the one of the greatest weight counts. Absent, nobody is told.
+     * Takes a second at which the rule names no single frame, and why. The rule
+     * assumes one then. Absent, nobody is told.
      */
-    readonly undecided?: (second: number) => void;
+    readonly undecided?: (
+      second: number,
+      doubt: AutoMovieGeometryFrameRuleOperations.FrameDoubt,
+    ) => void;
   }
   export namespace IFrameMade {
     /** One of the others. */
@@ -101,8 +117,65 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       /** The frame. */
       readonly frame: IFrame;
 
-      /** Its weight. */
+      /**
+       * Its weight. In a mean and among masses only the ratios count. Beside the other
+       * rules it tells whether a push may reach this one: 0 only places the frame.
+       *
+       * @minimum 0
+       */
       readonly weight: number;
+    }
+
+    /** A rule other than the mean. */
+    export type Rule = IMass | IAimed | IProjected;
+
+    /**
+     * The common centre of masses, with world axes. Each member is the centre of one
+     * mass, and its weight the kilograms.
+     */
+    export interface IMass {
+      /** The variant. */
+      readonly type: "mass";
+    }
+
+    /**
+     * The first member, turned until an axis meets the origin of the second one. The
+     * first one carries it whole.
+     */
+    export interface IAimed {
+      /** The variant. */
+      readonly type: "aimed";
+
+      /** Unit direction in the axes of the frame. */
+      readonly axis: IAutoMovieVector3;
+
+      /** What stays upright, or `null` for the least turn. */
+      readonly upright: IAutoMovieFrameAimed.IUpright | null;
+    }
+
+    /**
+     * The first member, laid along a line onto the first solid that it meets. The link
+     * of that solid carries it whole, or the first member where it meets none.
+     */
+    export interface IProjected {
+      /** The variant. */
+      readonly type: "projected";
+
+      /** Unit direction in world axes. */
+      readonly along: IAutoMovieVector3;
+
+      /**
+       * Metres by which the first member may lie in a solid and still stand on it.
+       *
+       * @minimum 0
+       */
+      readonly sunk: number;
+
+      /**
+       * The solids, one for each member behind the first, which is the frame of its
+       * link. One that has no surface is left out.
+       */
+      readonly onto: readonly IAutoMovieRigSolid[];
     }
   }
 
