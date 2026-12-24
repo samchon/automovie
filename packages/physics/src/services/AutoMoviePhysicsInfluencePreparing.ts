@@ -211,6 +211,12 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    */
   export type Read = (second: number, state: Float64Array, out: Float64Array) => void;
 
+  /** Tell how far a state is beyond a bound: newtons or metres above 0, and not above 0 before. */
+  export type Over = (second: number, state: Float64Array) => number;
+
+  /** Give the functions as they are without one statement, such as a tie that parted. */
+  export type Release = (statement: number) => IReader;
+
   /** A bound that the body may pass on its way. */
   export interface ILimit {
     /** Number of the statement. */
@@ -223,8 +229,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
      */
     readonly type: "parts" | "inside";
 
-    /** How far a state is beyond it: newtons or metres above 0, and not above 0 before. */
-    readonly over: (second: number, state: Float64Array) => number;
+    /** How far a state is beyond it. */
+    readonly over: Over;
   }
 
   /** The forces on one body as functions of its state. */
@@ -238,8 +244,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     /** Where a law stops to hold. Whoever moves the body watches them. */
     readonly limits: readonly ILimit[];
 
-    /** Give the functions as they are without one statement, such as a tie that parted. */
-    readonly release: (statement: number) => IReader;
+    /** The functions without one statement. */
+    readonly release: Release;
 
     /** Write newtons and newton metres about the origin of the root. */
     readonly read: Read;
