@@ -31,7 +31,9 @@ import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTangents } from "./IGltfTangents";
+import type { IGltfUvBinding } from "./IGltfUvBinding";
 import type { IGltfUvMap } from "./IGltfUvMap";
+import type { IGltfUvSet } from "./IGltfUvSet";
 import { bindGltfSkin } from "./bindGltfSkin";
 import { createGltfNames } from "./createGltfNames";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
@@ -300,20 +302,21 @@ export function prepareGltfAsset(
       const surface: IGltfSurface | null = bindMaterial(
         model,
         part.material,
-        streams.attributes.TEXCOORD_0 !== undefined,
+        streams.uvs,
       );
       if (surface === null) continue;
       const material: number = surface.index;
       const rounding: IAutoMovieExportObservation[] = [...streams.evidence];
       const sets: number[] = [];
-      for (const map of surface.coordinates) {
-        if (map === null) {
-          sets.push(streams.attributes.TEXCOORD_0!);
+      for (const binding of surface.coordinates) {
+        if (binding.map === null) {
+          sets.push(streams.uvs.get(binding.set)!.accessor);
           continue;
         }
         const set: IGltfCoordinates | IAutoMovieExportError = coordinate(
           streams,
-          map,
+          binding.set,
+          binding.map,
           address,
         );
         if ("domain" in set) {
@@ -323,11 +326,14 @@ export function prepareGltfAsset(
         sets.push(set.accessor);
         rounding.push(...set.evidence);
       }
+      // A set that no texture reads yet stays with the mesh behind the ones in use.
+      for (const { accessor } of streams.uvs.values())
+        if (!sets.includes(accessor)) sets.push(accessor);
       let frame: IGltfTangents | null = null;
       if (surface.frame) {
         const result: IGltfTangents | IAutoMovieExportError = tangent(
           streams,
-          surface.frame.map,
+          surface.frame,
           address,
         );
         if ("domain" in result) {
@@ -583,17 +589,18 @@ export function prepareGltfAsset(
   /** The mapped coordinates of a mesh, written once for all materials. */
   function coordinate(
     streams: IGltfGeometry,
+    number: number,
     map: IGltfUvMap,
     address: string,
   ): IGltfCoordinates | IAutoMovieExportError {
-    const key: string = JSON.stringify(map);
+    const key: string = JSON.stringify([number, map]);
     const cached: IGltfCoordinates | undefined = streams.coordinates.get(key);
     if (cached) return cached;
     const evidence: IAutoMovieExportObservation[] = [];
     const accessor: number | IAutoMovieExportError = planGltfAttribute(
       asset.buffer,
-      "TEXCOORD_0",
-      mapGltfUvs(streams.source.uvs!, map),
+      `TEXCOORD_${number}`,
+      mapGltfUvs(streams.uvs.get(number)!.source, map),
       streams.positions.length / 3,
       address,
       evidence,
@@ -607,10 +614,11 @@ export function prepareGltfAsset(
   /** The tangents along the mapped picture, written once for all materials. */
   function tangent(
     streams: IGltfGeometry,
-    map: IGltfUvMap | null,
+    { set, map }: IGltfUvBinding,
     address: string,
   ): IGltfTangents | IAutoMovieExportError {
-    const key: string = JSON.stringify(map);
+    const key: string = JSON.stringify([set, map]);
+    const { source, packed }: IGltfUvSet = streams.uvs.get(set)!;
     const cached: IGltfTangents | undefined = streams.tangents.get(key);
     if (cached) return cached;
     const vertices: number = streams.positions.length / 3;
@@ -628,8 +636,8 @@ export function prepareGltfAsset(
         positions: streams.positions,
         normals: streams.normals,
         uvs: map
-          ? Float32Array.from(mapGltfUvs(streams.source.uvs!, map))
-          : streams.uvs!,
+          ? Float32Array.from(mapGltfUvs(source, map))
+          : packed,
         indices: streams.source.indices,
       });
     let frame: IGltfTangents;

@@ -21,10 +21,6 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
  * A sum that misses one by more than storage explains is refused, because the skin
  * then states no complete binding. `WEIGHT_STEPS` gives the allowance of each weight.
  *
- * @todo Waits for the engine to skin by any number of influences; `influences` of
- *   `IAutoMovieMeshSkin` admits only 4 and 8 until then. This function takes any
- *   number.
- *
  * @see https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skinned-mesh-attributes
  */
 export function planGltfInfluences(

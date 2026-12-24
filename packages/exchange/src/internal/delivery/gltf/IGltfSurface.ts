@@ -1,6 +1,6 @@
 import type { IAutoMovieExportOutcome } from "@automovie/interface";
 
-import type { IGltfUvMap } from "./IGltfUvMap";
+import type { IGltfUvBinding } from "./IGltfUvBinding";
 
 /** A written material and what a mesh has to supply for it. */
 export interface IGltfSurface {
@@ -8,13 +8,13 @@ export interface IGltfSurface {
   readonly index: number;
 
   /**
-   * Coordinate sets by number, each a map of the source's set or `null` for the set
-   * itself. Empty for a material without textures.
+   * What each coordinate set of the file holds, by its number. The unmapped sets come
+   * first in the order of the source. Empty for a material without textures.
    */
-  readonly coordinates: readonly (IGltfUvMap | null)[];
+  readonly coordinates: readonly IGltfUvBinding[];
 
   /** The coordinates whose axes the tangents follow, if the material needs any. */
-  readonly frame: Record<"map", IGltfUvMap | null> | null;
+  readonly frame: IGltfUvBinding | null;
 
   /** What each member became. Addresses start below the part that cites the material. */
   readonly outcomes: readonly IAutoMovieExportOutcome[];

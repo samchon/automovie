@@ -7,6 +7,7 @@ import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfMorphPlan } from "./IGltfMorphPlan";
 import type { IGltfTangents } from "./IGltfTangents";
+import type { IGltfUvSet } from "./IGltfUvSet";
 
 /** One realized attribute set may back meshes with different materials. */
 export interface IGltfGeometry {
@@ -20,13 +21,13 @@ export interface IGltfGeometry {
   /** Normal directions consumed by tangent-space bindings. */
   readonly normals: Float32Array;
 
-  /** The packed UV stream, when present. */
-  readonly uvs: Float32Array | null;
+  /** Coordinate sets of the source by number, without those it lacks. */
+  readonly uvs: ReadonlyMap<number, IGltfUvSet>;
 
-  /** Mapped coordinate sets by their map, shared by the materials that name them. */
+  /** Mapped coordinate sets by their binding, shared by the materials that name them. */
   readonly coordinates: Map<string, IGltfCoordinates>;
 
-  /** Tangent frames by the map of the coordinates they follow. */
+  /** Tangent frames by the binding of the coordinates they follow. */
   readonly tangents: Map<string, IGltfTangents>;
 
   /** Topology proof evaluated once if a volume consumes it. */
@@ -39,7 +40,10 @@ export interface IGltfGeometry {
   /** One stable target order shared by every instance of this mesh. */
   readonly morphs?: IGltfMorphPlan;
 
-  /** Attribute semantics and accessor indices. */
+  /**
+   * Attribute semantics and accessor indices, without the coordinate sets, whose
+   * numbers depend on the material.
+   */
   readonly attributes: Record<string, number>;
 
   /** Index accessor for indexed geometry. */

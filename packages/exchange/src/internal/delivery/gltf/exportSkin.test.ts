@@ -61,7 +61,7 @@ function triangle(model: IAutoMovieModel): IAutoMovieMesh {
 async function prepare(
   model: IAutoMovieModel,
   format: "glb" | "gltf",
-  influences: 4 | 8 = 8,
+  influences: number = 8,
   standalone: boolean = false,
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
   const request: IAutoMovieExportRequest = {

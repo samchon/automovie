@@ -67,8 +67,8 @@ describe("glTF joint influences", (): void => {
     const plank: IGltfBuffer = buffer(20);
     assert.ok("coefficient" in planGltfInfluences(plank, {}, { ...leg, influences: 8, boneIndices: [0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 0, 0, 0, 0] }, 1, 8, "mesh"));
     assert.equal(plank.streams.length, 2);
-    // The interface states no width above eight, so the trunk leaves it out.
     const trunk: IAutoMovieMeshSkin = {
+      influences: 12,
       joints: new Array<"hips">(12).fill("hips"),
       boneIndices: Array.from({ length: 12 }, (_: unknown, joint: number): number => joint),
       weights: Array.from({ length: 12 }, (_: unknown, joint: number): number => (joint + 1) / 78),

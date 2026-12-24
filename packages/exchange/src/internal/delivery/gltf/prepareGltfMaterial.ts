@@ -30,10 +30,17 @@ import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import type { IGltfTextureTransform } from "./IGltfTextureTransform";
+import type { IGltfUvBinding } from "./IGltfUvBinding";
 import type { IGltfUvMap } from "./IGltfUvMap";
 import { MATERIAL_FIELDS } from "./MATERIAL_FIELDS";
 import { readGltfUvMap } from "./readGltfUvMap";
 import { splitGltfUvMap } from "./splitGltfUvMap";
+
+/** A texture of a material, whose set is numbered once all of its textures are known. */
+interface IReading {
+  readonly texture: IGltfTextureInfo & { texCoord?: number };
+  readonly binding: IGltfUvBinding;
+}
 
 /**
  * Bind each material once, keeping encoding and source texture orientation explicit.
@@ -64,7 +71,7 @@ export function prepareGltfMaterial(
 ): (
   model: IAutoMovieModel,
   id: string | null,
-  hasUvs: boolean,
+  uvs: Pick<ReadonlySet<number>, "has">,
 ) => IGltfSurface | null {
   const materials: Map<IAutoMovieMaterial | null, IGltfSurface | null> =
     new Map();
@@ -78,7 +85,7 @@ export function prepareGltfMaterial(
   return function bind(
     model: IAutoMovieModel,
     id: string | null,
-    hasUvs: boolean,
+    uvs: Pick<ReadonlySet<number>, "has">,
   ): IGltfSurface | null {
     const material: IAutoMovieMaterial | null = id === null
       ? null
@@ -88,8 +95,13 @@ export function prepareGltfMaterial(
       surface = convert(model, material);
       materials.set(material, surface);
     }
-    if (surface && !hasUvs && (surface.coordinates.length || surface.frame)) {
-      refuse(id, "The selected geometry has no UV coordinates.");
+    if (!surface) return null;
+    const missing: IGltfUvBinding | undefined = [
+      ...surface.coordinates,
+      ...(surface.frame ? [surface.frame] : []),
+    ].find(({ set }: IGltfUvBinding): boolean => !uvs.has(set));
+    if (missing) {
+      refuse(id, `The selected geometry lacks UV set ${missing.set}.`);
       return null;
     }
     return surface;
@@ -100,7 +112,7 @@ export function prepareGltfMaterial(
     material: IAutoMovieMaterial | null,
   ): IGltfSurface | null {
     const before: number = errors.length;
-    const coordinates: (IGltfUvMap | null)[] = [];
+    const readings: IReading[] = [];
     const outcomes: IAutoMovieExportOutcome[] = [];
     const lobes: IGltfMaterialExtensions = {};
     // Without a normal map the detail map is the normal map.
@@ -235,6 +247,7 @@ export function prepareGltfMaterial(
       "linear",
     );
     if (errors.length !== before) return null;
+    const coordinates: IGltfUvBinding[] = numberCoordinates(readings);
     const index: number = asset.materials.length;
     asset.materials.push({
       name: material === null ? undefined : asset.name("material", material.id),
@@ -276,9 +289,12 @@ export function prepareGltfMaterial(
       coordinates,
       outcomes,
       frame: relief
-        ? { map: readMap(relief) }
+        ? {
+            set: typeof relief === "string" ? 0 : relief.texCoord,
+            map: readMap(relief),
+          }
         : lobes.KHR_materials_anisotropy
-          ? { map: null }
+          ? { set: 0, map: null }
           : null,
     };
 
@@ -349,13 +365,10 @@ export function prepareGltfMaterial(
       if (input === undefined || input === null) return undefined;
       const binding: IAutoMovieTextureReference =
         AutoMovieGeometryRenderTexture.normalizeBinding(input, space);
-      // @todo Waits for `validateTextureReference` of the geometry package to admit a
-      //   further coordinate set, which `IAutoMovieMesh` then holds. The number then goes
-      //   to `coordinates` with the map.
-      if (binding.texCoord !== 0 || binding.colorSpace !== space) {
+      if (binding.colorSpace !== space) {
         refuse(
           binding.asset,
-          "The binding requires UV0 and the color space of its glTF slot.",
+          "The binding requires the color space of its glTF slot.",
         );
         return undefined;
       }
@@ -383,21 +396,40 @@ export function prepareGltfMaterial(
           },
         ],
       });
-      const set: number = coordinate(baked ? map : null);
-      return {
+      const texture: IReading["texture"] = {
         index,
-        texCoord: set === 0 ? undefined : set,
+        texCoord: undefined,
         extensions: written ? { KHR_texture_transform: written } : undefined,
       };
+      readings.push({
+        texture,
+        binding: { set: binding.texCoord, map: baked ? map : null },
+      });
+      return texture;
     }
+  }
 
-    function coordinate(map: IGltfUvMap | null): number {
-      const key: string = JSON.stringify(map);
-      const found: number = coordinates.findIndex(
-        (entry: IGltfUvMap | null): boolean => JSON.stringify(entry) === key,
-      );
-      return found < 0 ? coordinates.push(map) - 1 : found;
+  /**
+   * Number the coordinates that the textures of one material read. A file numbers its
+   * sets without a gap, so a set that no texture reads takes no number here.
+   */
+  function numberCoordinates(readings: readonly IReading[]): IGltfUvBinding[] {
+    const coordinates: IGltfUvBinding[] = [];
+    const numbers: Map<string, number> = new Map();
+    const ordered: IReading[] = [...readings].sort(
+      ({ binding: a }: IReading, { binding: b }: IReading): number =>
+        Number(a.map !== null) - Number(b.map !== null) || a.set - b.set,
+    );
+    for (const { texture, binding } of ordered) {
+      const key: string = JSON.stringify([binding.set, binding.map]);
+      let number: number | undefined = numbers.get(key);
+      if (number === undefined) {
+        number = coordinates.push(binding) - 1;
+        numbers.set(key, number);
+      }
+      if (number > 0) texture.texCoord = number;
     }
+    return coordinates;
   }
 
   function readMap(input: AutoMovieTextureBinding): IGltfUvMap | null {

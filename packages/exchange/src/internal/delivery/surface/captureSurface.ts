@@ -66,15 +66,25 @@ export function captureSurface(
 
 /** Positions and normals may move. Every other array has to stay as it is. */
 function sameTopology(a: IAutoMovieMesh, b: IAutoMovieMesh): boolean {
-  return AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES.every((name: AutoMovieGeometryRenderInventoryOperations.MeshStreamName): boolean => {
-    const left: number[] | null = a[name] ?? null;
-    const right: number[] | null = b[name] ?? null;
-    if (left === null || right === null) return left === right;
-    return (
-      left.length === right.length &&
-      (name === "positions" ||
-        name === "normals" ||
-        left.every((value: number, i: number): boolean => value === right[i]))
-    );
-  });
+  const before: readonly ArrayLike<number>[] = a.moreUvs ?? [];
+  const after: readonly ArrayLike<number>[] = b.moreUvs ?? [];
+  return (
+    before.length === after.length &&
+    before.every((set: ArrayLike<number>, index: number): boolean => sameValues(set, after[index]!)) &&
+    AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES.every((name: AutoMovieGeometryRenderInventoryOperations.MeshStreamName): boolean => {
+      const left: ArrayLike<number> | null = a[name] ?? null;
+      const right: ArrayLike<number> | null = b[name] ?? null;
+      if (left === null || right === null) return left === right;
+      return name === "positions" || name === "normals"
+        ? left.length === right.length
+        : sameValues(left, right);
+    })
+  );
+}
+
+/** Whether two arrays hold the same numbers, whichever kind of array each is. */
+function sameValues(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
+  return true;
 }

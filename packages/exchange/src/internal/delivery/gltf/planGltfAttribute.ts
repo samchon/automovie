@@ -19,7 +19,7 @@ import { UNIT_NORMAL_MISS } from "./UNIT_NORMAL_MISS";
  */
 export function planGltfAttribute(
   buffer: IGltfBuffer,
-  semantic: "POSITION" | "NORMAL" | "TANGENT" | "TEXCOORD_0" | "COLOR_0" | "indices",
+  semantic: "POSITION" | "NORMAL" | "TANGENT" | `TEXCOORD_${number}` | "COLOR_0" | "indices",
   values: ArrayLike<number>,
   vertices: number,
   path: string,
@@ -28,9 +28,10 @@ export function planGltfAttribute(
 ): number | IAutoMovieExportError {
   const indices: boolean = semantic === "indices";
   const position: boolean = semantic === "POSITION";
+  const coordinates: boolean = semantic.startsWith("TEXCOORD_");
   const width: number = indices
     ? 1
-    : semantic === "TEXCOORD_0"
+    : coordinates
       ? 2
       : semantic === "TANGENT"
         ? 4
@@ -47,7 +48,7 @@ export function planGltfAttribute(
   if (values.length > remaining / (indices ? 1 : 4)) return capacity();
   // Surface frames and the writer must see the same rounded positions and UVs.
   const packed: Float32Array | undefined = position ||
-    (semantic === "TEXCOORD_0" && !(values instanceof Float32Array))
+    (coordinates && !(values instanceof Float32Array))
     ? new Float32Array(values.length)
     : undefined;
   const min: number[] = [Infinity, Infinity, Infinity];
