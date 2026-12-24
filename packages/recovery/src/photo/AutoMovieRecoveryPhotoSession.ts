@@ -42,6 +42,9 @@ export class AutoMovieRecoveryPhotoSession {
   /**
    * Read one image and the regions of detectors that read one.
    *
+   * While an earlier read still runs, this one fails as `busy` and the earlier
+   * one goes on.
+   *
    * @param file The local photo file.
    * @param face One region, several, or null to skip those detectors.
    * @param external Aborting closes the detectors.
@@ -53,7 +56,7 @@ export class AutoMovieRecoveryPhotoSession {
   ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
     external?.throwIfAborted();
     if (this.pending)
-      throw new Error("Await the previous photo read or close the session.");
+      return { success: false, reason: "busy", message: "Await the previous photo read or close the session." };
     if (this.budget.bytes !== undefined && file.size > this.budget.bytes)
       return { success: false, reason: "budget", message: "Choose a file within the detection byte budget." };
     if (this.backends.length === 0)

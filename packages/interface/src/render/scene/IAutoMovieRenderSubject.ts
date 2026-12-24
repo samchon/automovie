@@ -14,7 +14,10 @@ export interface IAutoMovieRenderSubject {
   /** Staged scene: ordinary nodes, lights, and the render environment. */
   scene: IAutoMovieSceneDisplay;
 
-  /** Layers of spaces over what the shot stages, if any. */
+  /**
+   * Layers of spaces over what the shot stages, if any. `environment.spaceLayers` of the
+   * compiler gives those of a place.
+   */
   environments?: readonly IAutoMovieSpaceLayer[];
 
   /**
