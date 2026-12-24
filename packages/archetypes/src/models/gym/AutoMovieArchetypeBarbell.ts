@@ -54,9 +54,10 @@ export namespace AutoMovieArchetypeBarbell {
    * - `between`: between the two inner collars.
    * - `shoulder`: the width of an inner collar, which the first disc sits against.
    * - `sleeve`: a sleeve's diameter.
+   * - `whip`: how far the inner collars go down at most against the shaft's middle.
    */
   export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc"
-    | "between" | "shoulder" | "sleeve";
+    | "between" | "shoulder" | "sleeve" | "whip";
 
   /**
    * The parameters: the kind, and any dimension of a bar of another build. The
@@ -84,6 +85,10 @@ export namespace AutoMovieArchetypeBarbell {
    * bar's axis, so a scene that rests the bar on the floor places it a loaded
    * disc's radius up. `gripLeft` (on `+X`) and `gripRight` are where the two
    * hands hold it, taken from the `-Z` side, `grip` apart.
+   *
+   * A shaft with a stated `whip` bends. The channel `whip` says how many metres the
+   * inner collars lie below the shaft's middle, negative where they lie above it. The
+   * staging sets it, since the load does not bend the shaft by itself.
    *
    * @param params The kind, any dimension the author fixes, and the load.
    * @param seed Selects any free catalogue dimensions.

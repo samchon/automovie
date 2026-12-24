@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 
 /**
  * An upright trunk with two upper arms, a middle arm below them and one leg
@@ -22,7 +23,8 @@ import { touching } from "../contact-surfaces/touching";
  * A mount carries the trunk on two slats through it, from post to post. Arms
  * with play turn a little about their roots.
  *
- * The slats do not give when the trunk is struck.
+ * On slats that give, the trunk slides back with its arms and its leg, and both slats
+ * bend by as much between the posts. The staging moves it.
  */
 export function declareWoodenDummy(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWoodenDummy.Dimension>,
@@ -53,6 +55,9 @@ export function declareWoodenDummy(
   const bend = { operator: "+", left: radius, right: kneeReach } as const;
   const along = { x: 1, y: 0, z: 0 };
   const { mount, play } = params;
+  const gives: boolean = mount?.give !== undefined;
+  /** What stands on the trunk: it rides the slide where the slats give. */
+  const rides = gives ? "trunkGive" : null;
   type Dimension = AutoMovieArchetypeWoodenDummy.Dimension;
   type Affordance = AutoMovieArchetypeWoodenDummy.Affordance;
   type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -147,15 +152,36 @@ export function declareWoodenDummy(
       },
       ...mounting,
     ],
-    // Each arm turns a little to either side, then up and down, about its root.
-    joints: play === undefined ? [] : arms.flatMap((
+    ...(gives && {
+      bends: slats.map(([id]) => saggingBar<Dimension>({
+        part: id, span: sum(span, post), sag: quantity<Dimension>("give"),
+        // This way about, the middle of the slat goes toward -Z.
+        about: { x: 0, y: 1, z: 0 },
+        by: "trunkGive",
+      }).bend),
+    }),
+    joints: [
+      ...(gives
+        ? [{
+            id: "trunkGive" as const, kind: "slider" as const,
+            at: {
+              part: null, offset: { y: shoulder },
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+            },
+            travel: quantity<Dimension>("give"),
+            carries: ["trunk", "legUpper", "legLower", ...(play === undefined ? arms.map(({ name }) => name) : [])],
+            rides: null,
+          }]
+        : []),
+      // Each arm turns a little to either side, then up and down, about its root.
+      ...(play === undefined ? [] : arms.flatMap((
       { name, from, y },
     ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       {
         id: `${name}Sway`, kind: "hinge",
         at: { part: null, offset: { x: from, y }, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
         travel: quantity<Dimension>("play"), reverse: quantity<Dimension>("play"),
-        carries: [], rides: null,
+        carries: [], rides,
       },
       {
         id: `${name}Lift`, kind: "hinge",
@@ -163,7 +189,8 @@ export function declareWoodenDummy(
         travel: quantity<Dimension>("play"), reverse: quantity<Dimension>("play"),
         carries: [name], rides: `${name}Sway`,
       },
-    ]),
+    ])),
+    ],
     connections: [
       ...mounted,
       {
@@ -186,6 +213,7 @@ export function declareWoodenDummy(
         },
         width: diameter,
         depth: diameter,
+        rides,
       },
       ...arms.map(
         ({
@@ -216,6 +244,7 @@ export function declareWoodenDummy(
         },
         width: { operator: "*", left: 2, right: legRadius },
         depth: { operator: "*", left: 2, right: legRadius },
+        rides,
       },
     ]),
     // Arms with play are read at both ends of it.

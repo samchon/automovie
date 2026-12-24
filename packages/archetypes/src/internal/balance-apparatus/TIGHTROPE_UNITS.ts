@@ -12,4 +12,5 @@ export const TIGHTROPE_UNITS: Readonly<
   postRadius: "m",
   overhang: "m",
   mass: "kg",
+  sag: "m",
 };

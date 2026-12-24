@@ -23,12 +23,13 @@ export function createWoodenDummyArchetype(
     fixed: {
       ...sizes, play,
       mountSpan: mount?.span, mountUpper: mount?.upper, mountLower: mount?.lower,
-      slat: mount?.slat, slatDepth: mount?.slatDepth, post: mount?.post,
+      slat: mount?.slat, slatDepth: mount?.slatDepth, post: mount?.post, give: mount?.give,
     },
     limits: {
       ...authoredLimits<AutoMovieArchetypeWoodenDummy.Dimension>(WOODEN_DUMMY_UNITS, {
         ...(play === undefined ? {} : { play: "An arm turns a little in its mortise." }),
         ...(sizes.below === undefined ? {} : { below: "The trunk reaches below its leg." }),
+        ...(mount?.give === undefined ? {} : { give: "The slats bend under a blow." }),
         ...(mount === undefined ? {} : {
           mountSpan: "The trunk hangs between two posts.",
           mountUpper: "The upper slat lies above the floor.",

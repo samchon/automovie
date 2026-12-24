@@ -17,4 +17,5 @@ export const BARBELL_UNITS: Readonly<
   between: "m",
   shoulder: "m",
   sleeve: "m",
+  whip: "m",
 };

@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 import type { IParallelBarsForm } from "./IParallelBarsForm";
 
 /**
@@ -19,12 +20,13 @@ import type { IParallelBarsForm } from "./IParallelBarsForm";
  * The two girders are joined at both ends to one frame, or have a foot outward
  * under each upright, which leaves the way in open.
  *
- * The rails stay straight under a swing.
+ * Rails with a sag give between their posts, each as far as its own channel says.
  */
 export function declareParallelBars(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeParallelBars.IParams,
   form: IParallelBarsForm,
+  sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
@@ -41,6 +43,17 @@ export function declareParallelBars(
     { name: "front", ahead: 1 },
     { name: "back", ahead: -1 },
   ] as const;
+  const give = sags
+    ? sides.map(({ name, bar }) => saggingBar<Dimension>({
+        part: `bar-${name}`,
+        name: bar,
+        start: scaled(0.5, difference(length, posts)),
+        span: posts,
+        sag: quantity<Dimension>("sag"),
+        // An oval has the model's X as its own.
+        ...(form.oval && { about: { x: 1, y: 0, z: 0 } }),
+      }))
+    : null;
   const across = scaled(0.5, diameter);
   const along = scaled(0.5, quantity<Dimension>("rise"));
   const under = scaled(-0.5, quantity<Dimension>("rise"));
@@ -48,6 +61,10 @@ export function declareParallelBars(
     type: "model", location: params.location, id: params.id ?? "parallelBars",
     name: form.name,
     draw,
+    ...(give && {
+      bends: give.map(({ bend }) => bend),
+      rig: { channels: give.flatMap(({ channels }) => channels) },
+    }),
     parts: [
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
         const x = scaled(side * 0.5, spacing);

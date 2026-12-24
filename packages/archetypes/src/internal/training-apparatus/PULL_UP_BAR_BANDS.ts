@@ -24,5 +24,10 @@ export const PULL_UP_BAR_BANDS: Readonly<
     guyDepth: AutoMovieArchetypeBand.metres(3.95, 4.05, PULL_UP_BAR_FIG_SOURCE),
     // The norm gives the greatest thickness alone.
     guyDiameter: AutoMovieArchetypeBand.metres(0.01, 0.01, PULL_UP_BAR_FIG_SOURCE),
+    sag: AutoMovieArchetypeBand.metres(
+      0.08,
+      0.1,
+      "FIG Apparatus Norms IV, MAG 6, 5.1 and 9.2.1: the middle of the bar goes down 80 to 100 mm under a static pull of 2200 N (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms%20IV%20.pdf#page=27)",
+    ),
   },
 };

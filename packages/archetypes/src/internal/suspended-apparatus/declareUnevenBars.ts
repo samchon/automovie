@@ -7,9 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 
 /**
  * A low and a high bar whose inner diagonal decides how far apart they stand.
@@ -17,7 +19,7 @@ import { touching } from "../contact-surfaces/touching";
  * Two feet each carry a post of either bar. A cable holds the head of every post
  * to an anchor in the floor, outward from the apparatus.
  *
- * The rails stay straight under a swing.
+ * Each rail gives between its posts as far as its channel says.
  */
 export function declareUnevenBars(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeUnevenBars.Dimension>,
@@ -69,6 +71,12 @@ export function declareUnevenBars(
     { id: "lowBar", axis: low, ahead: -1 },
     { id: "highBar", axis: high, ahead: 1 },
   ] as const;
+  const give = bars.map(({ id }) => saggingBar<AutoMovieArchetypeUnevenBars.Dimension>({
+    part: id,
+    start: scaled(0.5, difference(length, between)),
+    span: between,
+    sag: quantity<AutoMovieArchetypeUnevenBars.Dimension>("sag"),
+  }));
   /** The bar's axis at one end's post, level with the bar. */
   const at = (axis: Anchor, x: Measure): Anchor => ({
     ...axis,
@@ -104,6 +112,8 @@ export function declareUnevenBars(
     type: "model", location: params.location, id: params.id ?? "unevenBars",
     name: "uneven bars",
     draw,
+    bends: give.map(({ bend }) => bend),
+    rig: { channels: give.flatMap(({ channels }) => channels) },
     origin: {
       part: "highBar",
       spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" },

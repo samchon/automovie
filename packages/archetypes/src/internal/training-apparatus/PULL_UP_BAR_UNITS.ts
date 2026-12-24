@@ -17,4 +17,5 @@ export const PULL_UP_BAR_UNITS: Readonly<
   guySpan: "m",
   guyDepth: "m",
   guyDiameter: "m",
+  sag: "m",
 };

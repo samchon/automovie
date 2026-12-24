@@ -27,4 +27,5 @@ export const WOODEN_DUMMY_UNITS: Readonly<
   slatDepth: "m",
   post: "m",
   play: "degrees",
+  give: "m",
 };

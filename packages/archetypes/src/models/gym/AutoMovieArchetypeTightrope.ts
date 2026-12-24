@@ -17,6 +17,10 @@ export namespace AutoMovieArchetypeTightrope {
    * stands on it anywhere along its length (`lineWalk`, which also takes the
    * sag its load gives it).
    *
+   * With a stated `sag`, the channel `wireSag` says how many metres the middle of
+   * the wire lies below its place at rest. The staging sets it. The lowest place is
+   * always the middle, wherever the walker stands.
+   *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -46,8 +50,9 @@ export namespace AutoMovieArchetypeTightrope {
    * - `postRadius`: a post's radius.
    * - `overhang`: a post's head above the wire.
    * - `mass`: kilograms.
+   * - `sag`: how far the wire's middle goes down at most under its walker.
    */
-  export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass";
+  export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass" | "sag";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -55,8 +60,10 @@ export namespace AutoMovieArchetypeTightrope {
   > = TIGHTROPE_UNITS;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Exclude<Dimension, "sag">, number> {
     location: IAutoMovieCompilerLocation;
+    /** Greatest sag of the wire's middle, metres; absent, the wire stays straight. */
+    sag?: number;
     /** The model's id, unique in a scene; `tightrope` when absent. */
     id?: string;
   }

@@ -138,25 +138,25 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeBarbell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 109, column: 40 }, ...GYM_INPUTS.barbell, kind: "mens", grip: 0.8 }, 3),
     promises: [
       {
-        name: "the shaft piece the left hand closes on is centred on that hand",
+        name: "the left hand is half of the grip from the shaft's middle",
         read: {
           type: "distance",
-          from: { site: "gripLeft" },
-          to: { parts: ["shaft-grip-left"] },
+          from: { parts: ["shaft"] },
+          to: { site: "gripLeft" },
           along: "x",
         },
-        equals: 0,
+        equals: 0.4,
         within: 1e-12,
       },
       {
-        name: "the shaft piece the right hand closes on is centred on that hand",
+        name: "the right hand is half of the grip from the shaft's middle",
         read: {
           type: "distance",
           from: { site: "gripRight" },
-          to: { parts: ["shaft-grip-right"] },
+          to: { parts: ["shaft"] },
           along: "x",
         },
-        equals: 0,
+        equals: 0.4,
         within: 1e-12,
       },
     ],

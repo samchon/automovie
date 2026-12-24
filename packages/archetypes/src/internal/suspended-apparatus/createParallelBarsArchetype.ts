@@ -52,6 +52,7 @@ export function createParallelBarsArchetype(
         upright: measured, spacing: measured, mass: "Weighed apparatus.",
         ...(stated.girder === undefined ? {} : { girder: measured }),
         ...(form.feet && stated.foot !== undefined ? { foot: measured } : {}),
+        ...(edged || stated.sag === undefined ? {} : { sag: "The rails give under a load." }),
         ...(edged ? {} : { length: measured, diameter: measured, height: measured, posts: measured }),
       }),
       ...published.limits,
@@ -74,7 +75,7 @@ export function createParallelBarsArchetype(
         ),
       },
     },
-  }, params, form);
+  }, params, form, stated.sag !== undefined || bands.sag !== undefined);
 }
 
 type Dimension = AutoMovieArchetypeParallelBars.Dimension;

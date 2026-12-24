@@ -39,10 +39,11 @@ export namespace AutoMovieArchetypeParallelBars {
    * - `posts`, `upright`: between a bar's two posts, and a post's radius.
    * - `girder`: the side of the base's square girders.
    * - `foot`: how far a dip station's feet reach outward from their girder.
+   * - `sag`: how far the middle of a rail goes down at most.
    */
   export type Dimension =
     | "height" | "length" | "spacing" | "diameter" | "mass"
-    | "rise" | "posts" | "upright" | "top" | "girder" | "foot";
+    | "rise" | "posts" | "upright" | "top" | "girder" | "foot" | "sag";
 
   /**
    * The parameters: the kind and its dimensions. The norm's measure holds for each
@@ -60,8 +61,8 @@ export namespace AutoMovieArchetypeParallelBars {
   } & (
     | ({
         kind: "parallelBars";
-        /** Upper edge, length, lateral and vertical section and post distance in metres. */
-      } & Partial<Record<"top" | "length" | "diameter" | "rise" | "posts", number>>)
+        /** Upper edge, length, lateral and vertical section, post distance and sag in metres. */
+      } & Partial<Record<"top" | "length" | "diameter" | "rise" | "posts" | "sag", number>>)
     | {
         kind: "dipStation";
         /** Round rail diameter, axis height, length and post centre distance in metres. */
@@ -71,6 +72,8 @@ export namespace AutoMovieArchetypeParallelBars {
         posts: number;
         /** Reach of each foot outward in metres; a share of the posts when absent. */
         foot?: number;
+        /** Greatest sag of a rail's middle in metres; stiff when absent. */
+        sag?: number;
       }
   );
 
@@ -83,6 +86,10 @@ export namespace AutoMovieArchetypeParallelBars {
    * `barRight` are the bars' middles, on their axes, with `+Y` up. The posts of
    * each bar stand on a girder. Crossbars join the girders of gymnastics' bars at
    * both ends; a dip station's have feet outward instead.
+   *
+   * The rails of gymnastics' bars give under a gymnast, and a dip station's too when
+   * their `sag` is stated. The channels `barLeftSag` and `barRightSag` say how many
+   * metres the middle of each then lies below its place at rest. The staging sets them.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.

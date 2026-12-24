@@ -17,14 +17,13 @@ import { BARBELL_NAMES } from "./BARBELL_NAMES";
 /**
  * A steel bar with a sleeve at each end and the discs loaded on them.
  *
- * The shaft is in pieces, one centred on each hand, so that the collider
- * nearest a grip is the shaft the hand closes on and never a disc.
- *
- * The bar's pieces weigh `mass` together and each side's discs weigh `load`, so
- * the whole weighs their sum, which the compiler reports as the `mass`
+ * The shaft and the sleeves weigh `mass` together and each side's discs weigh
+ * `load`, so the whole weighs their sum, which the compiler reports as the `mass`
  * dimension.
  *
- * The shaft stays straight under its load.
+ * A bar with a whip bends as far as its channel says. It is held by the hands and
+ * loaded beyond them, so its curvature is even between the hands and falls straight
+ * to nothing at each inner collar. The sleeves go along with the ends of the shaft.
  */
 export function declareBarbell(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBarbell.Dimension>,
@@ -70,38 +69,33 @@ export function declareBarbell(
       side: -1,
     },
   ] as const;
-  const edge = (side: number, end: number): Anchor => ({
-    part: null,
-    offset: { x: { operator: "*", left: side * 0.5, right: grip } },
-    reach: { x: { operator: "*", left: side * end * 0.5, right: hand } },
+  /** A place on the shaft, from its middle toward `+X`. */
+  const along = (x: IAutoMovieModelDeclaration.IBind<number, Dimension>): Anchor => ({
+    part: "shaft", axes: "model", offset: { x },
   });
   const pieces: Part[] = [
     {
-      id: "shaft-middle", color: "#b8bcc2",
-      shape: { type: "strut", radius, from: edge(-1, -1), to: edge(1, -1) },
+      id: "shaft", color: "#b8bcc2",
+      shape: {
+        type: "strut", radius,
+        from: { part: null, offset: { x: scaled(-0.5, between) } },
+        to: { part: null, offset: { x: scaled(0.5, between) } },
+      },
     },
-    ...sides.flatMap(({ name, side }): Part[] => [
-      {
-        id: `shaft-grip-${name}`, color: "#b8bcc2",
-        shape: { type: "strut", radius, from: edge(side, -1), to: edge(side, 1) },
+    ...sides.map(({ name, side }): Part => ({
+      id: `sleeve-${name}`, color: "#b8bcc2",
+      shape: {
+        type: "strut", radius: sleeveRadius,
+        from: { part: null, offset: { x: scaled(side * 0.5, between) } },
+        to: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length } } },
       },
-      {
-        id: `shaft-end-${name}`, color: "#b8bcc2",
-        shape: {
-          type: "strut", radius, from: edge(side, 1), vanish: true,
-          to: { part: null, offset: { x: scaled(side * 0.5, between) } },
-        },
-      },
-      {
-        id: `sleeve-${name}`, color: "#b8bcc2",
-        shape: {
-          type: "strut", radius: sleeveRadius,
-          from: { part: null, offset: { x: scaled(side * 0.5, between) } },
-          to: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length } } },
-        },
-      },
-    ]),
+    })),
   ];
+  /** Where on the shaft a place from its middle toward `+X` lies, as a share. */
+  const shareAt = (side: number): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+    operator: "/", left: scaled(0.5, sum(between, scaled(side, grip))), right: between,
+  });
+  const whip = quantity<Dimension>("whip");
   const rim = {
     inner: sleeveRadius,
     outer: { operator: "*", left: 0.5, right: disc },
@@ -113,6 +107,28 @@ export function declareBarbell(
     type: "model", location: params.location, id: params.id ?? "barbell",
     name: BARBELL_NAMES[params.kind],
     draw,
+    ...(params.whip !== undefined && {
+      bends: [{
+        id: "whipBend",
+        part: "shaft",
+        // A level round bar has its own X upward, so this lowers its two ends.
+        about: { x: 0, y: 0, z: -1 },
+        sag: whip,
+        longest: scaled(1 / 8, between),
+        halvings: 3,
+        held: 0.5,
+        form: [
+          { at: 0, bend: 0 },
+          { at: shareAt(-1), bend: 1 },
+          { at: shareAt(1), bend: 1 },
+          { at: 1, bend: 0 },
+        ],
+        by: { coordinate: { of: "whip" }, full: whip },
+      }],
+      rig: {
+        channels: [{ id: "whip", unit: "m" as const, range: { least: scaled(-1, whip), most: whip }, rest: 0 }],
+      },
+    }),
     parts: [
       ...pieces,
       ...loaded.map(({ name }): Part => ({
@@ -133,21 +149,18 @@ export function declareBarbell(
     joints: sides.map(({ name, spin, side }) => ({
       id: spin, kind: "crank" as const,
       at: {
-        part: null,
-        offset: { x: scaled(side * 0.5, between) },
+        ...along(scaled(side * 0.5, between)),
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       radius: sleeveRadius,
       strength: FREE_AXLE,
       carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
-      rides: null,
     })),
     sites: touching(sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
       {
         id: site, kind: "handle", symmetry: "round",
         at: {
-          part: null,
-          offset: { x: { operator: "*", left: 0.5 * side, right: grip } },
+          ...along(scaled(0.5 * side, grip)),
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power", aperture: diameter, length: hand,
@@ -173,11 +186,9 @@ export function declareBarbell(
         rides: null,
       },
     ])),
-    relations: sides.flatMap(({ name, sleeve }) => [
-      // A hand's piece of the shaft ends before the sleeve, and a stack on it.
-      { type: "apart" as const, things: [`shaft-grip-${name}`], from: [`sleeve-${name}`] },
-      { type: "inside" as const, things: [{ site: sleeve }], of: `sleeve-${name}` },
-    ]),
+    relations: sides.map(({ name, sleeve }) => ({
+      type: "inside" as const, things: [{ site: sleeve }], of: `sleeve-${name}`,
+    })),
     physics: { shares: [{ parts: pieces.map(({ id }) => id), mass }], material: "steel" },
   };
 }

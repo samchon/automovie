@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
@@ -27,12 +28,13 @@ export function createBarbellArchetype(
     fixed: {
       length: params.length, diameter: params.diameter, mass: params.mass,
       hand: params.hand, load: params.load, grip: params.grip, stack: params.stack, disc: params.disc,
-      between: params.between, shoulder: params.shoulder, sleeve: params.sleeve,
+      between: params.between, shoulder: params.shoulder, sleeve: params.sleeve, whip: params.whip,
     },
     limits: {
       grip: { minimum: 0, maximum: "between", open: "both", required: true, unit: "m", source: "Grip centres between the collars." },
       hand: { minimum: 0, maximum: "grip", open: "both", required: true, unit: "m", source: "Two separate hand spans." },
       load: { minimum: 0, maximum: null, required: true, unit: "kg", source: "Weighed load per sleeve." },
+      ...(params.whip === undefined ? {} : { whip: authoredLimit("m", "The shaft gives under its load.") }),
       ...(params.load === 0 ? {
         stack: { minimum: 0, maximum: 0, unit: "m", source: "Empty sleeve." },
         disc: { minimum: 0, maximum: 0, unit: "m", source: "Empty sleeve." },
@@ -41,6 +43,9 @@ export function createBarbellArchetype(
         disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "Disc spanning the sleeve." },
       } as const),
     },
+    constraints: [
+      { terms: { between: 1, grip: -1, hand: -1 }, minimum: 0, reason: "Each hand closes on the shaft and not on a sleeve." },
+    ],
     choices: {
       kind: {
         value: params.kind,

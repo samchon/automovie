@@ -21,4 +21,9 @@ export const UNEVEN_BARS_BANDS: Readonly<
     UNEVEN_BARS_NORMS_SOURCE,
   ),
   diagonal: AutoMovieArchetypeBand.metres(1.3, 1.81, UNEVEN_BARS_NORMS_SOURCE),
+  sag: AutoMovieArchetypeBand.metres(
+    0.07,
+    0.1,
+    "FIG Apparatus Norms IV, WAG 2, 5.1 and 9.2.1: the middle of either bar goes down 70 to 100 mm under a static load of 1350 N (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms%20IV%20.pdf#page=54)",
+  ),
 };

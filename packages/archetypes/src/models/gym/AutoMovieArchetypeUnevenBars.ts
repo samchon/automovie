@@ -17,6 +17,9 @@ export namespace AutoMovieArchetypeUnevenBars {
    * them. A cable holds each post to the floor. `lowBar` and `highBar` mark the centres of their respective grip
    * axes.
    *
+   * The channels `lowBarSag` and `highBarSag` say how many metres the middle of each
+   * rail lies below its place at rest, up to `sag`. The staging sets them.
+   *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
    * @returns A model declaration for the compiler.
@@ -58,6 +61,7 @@ export namespace AutoMovieArchetypeUnevenBars {
    * - `overhang`: how far a foot reaches beyond each rail.
    * - `guySpan`, `guyDepth`: between the floor anchors along the rails and across.
    * - `guyDiameter`: a cable's thickness.
+   * - `sag`: how far the middle of a rail goes down at most.
    */
   export type Dimension =
     | "length"
@@ -67,7 +71,7 @@ export namespace AutoMovieArchetypeUnevenBars {
     | "diagonal"
     | "mass"
     | "between" | "post" | "foot" | "footWidth" | "overhang"
-    | "guySpan" | "guyDepth" | "guyDiameter";
+    | "guySpan" | "guyDepth" | "guyDiameter" | "sag";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {

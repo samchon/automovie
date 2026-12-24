@@ -24,5 +24,10 @@ export const PARALLEL_BARS_BANDS: Readonly<
     ),
     rise: AutoMovieArchetypeBand.metres(0.049, 0.051, PARALLEL_BARS_FIG_SOURCE),
     posts: AutoMovieArchetypeBand.metres(2.29, 2.31, PARALLEL_BARS_FIG_SOURCE),
+    sag: AutoMovieArchetypeBand.metres(
+      0.05,
+      0.07,
+      "FIG Apparatus Norms IV, MAG 5, 5.1 and 9.2.2: the middle of a rail goes down 50 to 70 mm under a static load of 1350 N (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms%20IV%20.pdf#page=22)",
+    ),
   },
 };

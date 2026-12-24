@@ -8,15 +8,17 @@ import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArch
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 
 /**
  * A level wire along X between two posts that stand just outside its span.
  *
- * The wire runs on into each post as far as the post's axis.
+ * The wire runs on into each post as far as the post's axis. One with a sag gives in
+ * its middle as far as its channel says.
  */
 export function declareTightrope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTightrope.Dimension>,
-  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id" | "sag">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
@@ -33,13 +35,18 @@ export function declareTightrope(
     { id: "post-left", side: 1, end: "y-max" },
     { id: "post-right", side: -1, end: "y-min" },
   ] as const;
+  const give = params.sag === undefined
+    ? null
+    : saggingBar<AutoMovieArchetypeTightrope.Dimension>({
+        part: "wire", span: scaled(2, axis), sag: { dimension: "sag" }, wire: true,
+      });
   return {
     type: "model", location: params.location, id: params.id ?? "tightrope",
     name: "tightrope",
     draw,
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     parts: [
       {
-        // The wire is straight and does not give under its walker.
         id: "wire",
         color: "#c8c3b8",
         shape: {

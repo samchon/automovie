@@ -22,6 +22,10 @@ export namespace AutoMovieArchetypePullUpBar {
    * floor plate. The horizontal bar is held by four cables to the floor, and a
    * gym's bar too when its cables are stated.
    *
+   * The horizontal bar gives under a gymnast, and a gym's bar too when its `sag` is
+   * stated. The channel `barSag` says how many metres the middle then lies below its
+   * place at rest, up to `sag`. The staging sets it.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
@@ -68,11 +72,12 @@ export namespace AutoMovieArchetypePullUpBar {
    * - `plate`, `plateThickness`: the side and the thickness of a floor plate.
    * - `guySpan`, `guyDepth`: between the floor anchors along the bar and across it.
    * - `guyDiameter`: a cable's thickness.
+   * - `sag`: how far the bar's middle goes down at most.
    */
   export type Dimension =
     | "height" | "length" | "diameter" | "mass" | "upright"
     | "top" | "plate" | "plateThickness"
-    | "guySpan" | "guyDepth" | "guyDiameter";
+    | "guySpan" | "guyDepth" | "guyDiameter" | "sag";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

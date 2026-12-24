@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
 
 /**
@@ -16,7 +17,8 @@ import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
  * contacts mark the underside of the ribbon at the frog and tip, with outward
  * normals facing the string.
  *
- * The stick and the hair do not give where the bow presses a string.
+ * A stick with a stated give bends toward the hair as far as its channel says. The
+ * hair stays straight.
  *
  * @reference Birmingham City University, James Tubbs bow, catalogue 10.31,
  *   https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31:
@@ -44,12 +46,16 @@ export function createViolinBow(
       facing: { out: { x: 0, y: -1, z: 0 }, along: "x" },
     },
   });
+  const give = params.give === undefined
+    ? null
+    : saggingBar<never>({ part: "stick", span: overall, sag: params.give });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "violin bow",
     name: "violin bow",
     draw: { family: "violin bow", units: {} },
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     parts: [
       {
         id: "stick",

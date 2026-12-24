@@ -72,6 +72,22 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
     })).model.spans.length, 4);
   });
 
+  test("lets the middle of a bar with a sag go down as far as its channel says", (): void => {
+    for (const params of [horizontalBar, { ...gym, sag: 0.02 }]) {
+      const declaration = AutoMovieArchetypePullUpBar.create({ location, ...params }, 1);
+      const { model, site, reader } = prepareArchetype(declaration);
+      const sag = model.dimensions.sag!;
+      if ("sag" in params) assertNear(sag, params.sag, "the author's sag");
+      else assert.ok(sag >= 0.08 && sag <= 0.1, `${sag}`);
+      assert.deepEqual(declaration.rig!.channels, [
+        { id: "barSag", unit: "m", range: { least: 0, most: { dimension: "sag" } }, rest: 0 },
+      ]);
+      // The bar is level until the channel moves.
+      assertNear(archetypeExtent(reader, "y", ["bar"]).high - site("bar").y, model.dimensions.diameter! / 2, "level at rest");
+    }
+    assert.equal(AutoMovieArchetypePullUpBar.create({ location, ...gym }).bends, undefined, "a gym's bar of no stated sag");
+  });
+
   test("takes a horizontal bar of an author's own height, by its axis or by its edge", (): void => {
     const byAxis = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...horizontalBar, height: 2.2 }, 1));
     assertNear(byAxis.site("bar").y, 2.2, "axis");

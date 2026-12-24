@@ -17,7 +17,7 @@ export function createPullUpBarArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePullUpBar.Affordance, Dimension> {
   const {
     height, top, length, diameter, upright, mass, plate, plateThickness = PLATE_THICKNESS,
-    guySpan, guyDepth, guyDiameter,
+    guySpan, guyDepth, guyDiameter, sag,
   } = params;
   const bands = PULL_UP_BAR_BANDS[params.kind];
   const guyed = [guySpan ?? bands.guySpan, guyDepth ?? bands.guyDepth, guyDiameter ?? bands.guyDiameter]
@@ -42,7 +42,7 @@ export function createPullUpBarArchetype(
     units: PULL_UP_BAR_UNITS,
     seed,
     fixed: {
-      height, top, length, diameter, upright, mass, plate, plateThickness, guySpan, guyDepth, guyDiameter,
+      height, top, length, diameter, upright, mass, plate, plateThickness, guySpan, guyDepth, guyDiameter, sag,
     },
     bands: published.bands,
     limits: {
@@ -55,6 +55,7 @@ export function createPullUpBarArchetype(
         diameter: unlessNormed("diameter", "A hand closes round the bar."),
         ...(edged ? {} : { height: "The bar hangs over the floor." }),
         ...(plate === undefined ? {} : { plate: "A floor plate spreads the load." }),
+        ...(sag === undefined ? {} : { sag: "The bar gives under its load." }),
         ...(guyed
           ? {
               guySpan: unlessNormed("guySpan", "The floor anchors stand apart along the bar."),
@@ -71,7 +72,7 @@ export function createPullUpBarArchetype(
         : {}),
     },
     choices: { kind: { value: params.kind, options: { gym: {}, horizontalBar: {} } } },
-  }, params, guyed);
+  }, params, guyed, sag !== undefined || bands.sag !== undefined);
 }
 
 type Dimension = AutoMovieArchetypePullUpBar.Dimension;

@@ -1,10 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
 import { declareTightrope } from "./declareTightrope";
 
-/** Declare a tightrope or slackline between two posts; its wire does not sag. */
+/** Declare a tightrope or slackline between two posts. */
 export function createTightrope(
   params: AutoMovieArchetypeTightrope.IParams,
   seed?: number,
@@ -20,6 +21,7 @@ export function createTightrope(
       seed,
       fixed,
       limits: {
+        ...(params.sag === undefined ? {} : { sag: authoredLimit("m", "The wire gives under its walker.") }),
         height: {
           required: true,
           minimum: 0,

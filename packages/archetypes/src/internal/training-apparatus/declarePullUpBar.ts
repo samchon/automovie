@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
 
 /**
@@ -21,11 +22,14 @@ import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
  *
  * Each upright stands on a floor plate. With guys, two cables hold the head of
  * each to anchors in the floor, one ahead of the bar and one behind.
+ *
+ * A bar with a sag gives between its uprights as far as its channel says.
  */
 export function declarePullUpBar(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePullUpBar.IParams,
   guyed: boolean,
+  sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePullUpBar.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
@@ -48,13 +52,19 @@ export function declarePullUpBar(
     offset: { x: scaled(side * 0.5, length), y },
     reach: { x: scaled(side, upright) },
   });
+  const give = sags
+    ? saggingBar<Dimension>({
+        part: "bar",
+        span: sum(length, scaled(2, upright)),
+        sag: quantity<Dimension>("sag"),
+      })
+    : null;
   return {
     type: "model", location: params.location, id: params.id ?? "pullUpBar",
     name: PULL_UP_BAR_NAMES[params.kind],
     draw,
     parts: [
       {
-        // The bar stays straight under a swing.
         id: "bar",
         color: "#b8bcc2",
         shape: {
@@ -86,6 +96,7 @@ export function declarePullUpBar(
       parent: axis(side, 0),
       child: { part: `plate-${name}`, align: { y: "min" as const } },
     })),
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     lines: guyed
       ? uprights.flatMap(({ name, side }) =>
           ([["front", 1], ["rear", -1]] as const).map((

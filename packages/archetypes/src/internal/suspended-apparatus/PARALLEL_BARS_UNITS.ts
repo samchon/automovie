@@ -17,4 +17,5 @@ export const PARALLEL_BARS_UNITS: Readonly<
   mass: "kg",
   girder: "m",
   foot: "m",
+  sag: "m",
 };

@@ -46,6 +46,8 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * - `leg`: the leg's knee, facing up and forward.
    * - `armLeftSway` and its like: an arm turning toward `+X` about its root, or
    *   toward `-X` by a negative travel, when the arms have play.
+   * - `trunkGive`: the trunk with its arms and leg going back toward `-Z` on slats
+   *   that give.
    * - `armLeftLift` and its like: the same arm turning up, or down.
    */
   export type Affordance =
@@ -54,6 +56,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "armRight"
     | "armMiddle"
     | "leg"
+    | "trunkGive"
     | `${"armLeft" | "armRight" | "armMiddle"}${"Sway" | "Lift"}`;
 
   /**
@@ -71,6 +74,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * - `below`: how far the trunk reaches below the leg's axis.
    * - `mountSpan`, `mountUpper`, `mountLower`, `slat`, `slatDepth`, `post`: the
    *   mount's, as `IMount` names them.
+   * - `give`: how far the slats let the trunk go back at most, as `IMount` names it.
    * - `play`: an arm's turn in its root to either side, degrees.
    * - `mass`: everything's, the mount's too, kilograms.
    */
@@ -81,7 +85,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "leg"
     | "shoulder"
     | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "below" | "mass"
-    | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play";
+    | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "give" | "play";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -91,7 +95,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
   /** Measurements of the installed apparatus. */
   export interface IParams
     extends Record<
-      Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play">, number
+      Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "give" | "play">, number
     > {
     location: IAutoMovieCompilerLocation;
 
@@ -127,6 +131,9 @@ export namespace AutoMovieArchetypeWoodenDummy {
 
     /** Side of a square post. */
     post: number;
+
+    /** How far the slats let the struck trunk go back at most; stiff when absent. */
+    give?: number;
   }
 
   /** The band of each free dimension. */
