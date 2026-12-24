@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelAnchor,
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
@@ -8,21 +7,29 @@ import type {
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
 
-/** Fixed plates, step runs and rail centre lines for a storey. */
+/**
+ * Steps that climb a storey between two landings and come back below, with a
+ * handrail and a skirt on each side.
+ */
 export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
   const { incline, transition, plate, landing, railOffset, railDiameter } = params;
+  const { turn, skirt } = { ...ESCALATOR_BUILD, ...params.build };
   const slope: number = (incline * Math.PI) / 180;
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
@@ -32,12 +39,9 @@ export function createEscalatorArchetype(
   const otherSide: Value = { operator: "*", left: -0.5, right: width };
   const rail: Value = { operator: "+", left: side, right: railOffset };
   const across: Value = { operator: "*", left: 2, right: rail };
-  // Below a level step: its plate, and half its depth, which outdoes the rise of an
-  // incline up to 45 degrees over the half of the step that lies downhill of its middle.
-  const drop: number =
-    params.moving === true
-      ? plate + (ESCALATOR_PITCH / 2) * Math.max(1, Math.tan(slope))
-      : 0;
+  // The steps come back below by this much, and hang no deeper than they are long.
+  const drop: number = 2 * turn + ESCALATOR_PITCH;
+  const handrail = { dimension: "handrail" } as const;
 
   // The ray tangent to both transitions meets the upper centre's height.
   const centre: Anchor = {
@@ -59,19 +63,34 @@ export function createEscalatorArchetype(
       },
     },
   };
-  const low = (z: Value): Place => (x, y) => ({
+  const low = (z: Value, lift: Value = 0): Place => (x, y) => ({
     part: null,
-    offset: { x, y, z },
+    offset: { x, y: sum(lift, y), z },
   });
-  const high = (z: Value): Place => (x, y) => ({
+  const high = (z: Value, below: Value = 0): Place => (x, y) => ({
     ...centre,
-    offset: { x, y: { operator: "+", left: upper, right: y }, z },
+    offset: { x, y: sum(difference(upper, below), y), z },
   });
-  const runs = [
-    { run: "lower", from: low(0), to: low(flat) },
-    { run: "incline", from: low(flat), to: high(0) },
-    { run: "upper", from: high(0), to: high(flat) },
+  // A share of the climb on the curve from level to the incline.
+  const curve = (share: number, radius: Value) => ({
+    along: scaled(Math.sin(share * slope), radius),
+    lift: scaled(1 - Math.cos(share * slope), radius),
+  });
+  const [leaving, climbing] = [curve(0.5, lower), curve(1, lower)];
+  const [easing, levelling] = [curve(1, upper), curve(0.5, upper)];
+  const places: readonly (readonly [run: string, Place])[] = [
+    ["lower", low(0)],
+    ["lowerCurve", low(flat)],
+    ["lowerRise", low(sum(flat, leaving.along), leaving.lift)],
+    ["incline", low(sum(flat, climbing.along), climbing.lift)],
+    ["upperRise", high(scaled(-1, easing.along), easing.lift)],
+    ["upperCurve", high(scaled(-1, levelling.along), levelling.lift)],
+    ["upper", high(0)],
+    ["end", high(flat)],
   ];
+  const runs = places
+    .slice(1)
+    .map(([, to], i) => ({ run: places[i]![0], from: places[i]![1], to }));
   const landings = declareBoxes<Dimension>(
     (
       [
@@ -90,6 +109,15 @@ export function createEscalatorArchetype(
     ["left", 1],
     ["right", -1],
   ] as const;
+  // A step touches each comb where it begins to turn down.
+  const level = { length: difference(flat, ESCALATOR_PITCH / 2) };
+  const climb: Value = scaled(
+    1 / Math.sin(slope),
+    difference(
+      { dimension: "rise" },
+      scaled(1 - Math.cos(slope), sum(lower, upper)),
+    ),
+  );
   return {
     type: "model",
     location: params.location,
@@ -139,25 +167,54 @@ export function createEscalatorArchetype(
     }),
     parts: [
       ...landings.parts,
-      ...runs.map(
-        (
-          { run, from, to },
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
-          id: `${run}Steps`,
-          // The incline meets the level runs vertically, not square to the slope.
-          shape: run === "incline"
-            ? {
-                type: "loft",
-                outer: [from, to].map((at) => [
-                  at(otherSide, -drop),
-                  at(side, -drop),
-                  at(side, -drop - plate),
-                  at(otherSide, -drop - plate),
-                ]),
-              }
-            : { type: "box", width, height: plate, depth: flat },
-          color: "#4b5058",
-        }),
+      {
+        // One step under the middle of its tread, in the frame of its place on the band,
+        // whose +X lies down and whose +Y lies along the model's +X. Its riser is the
+        // round on which the edge of the step below comes up to level, so that no gap
+        // opens where the band bends.
+        id: "step",
+        shape: {
+          type: "convex",
+          points: [otherSide, side].flatMap((y) => [
+            ...RISER.map((share) => ({
+              x: ESCALATOR_PITCH * Math.sin(share * slope),
+              y,
+              z: ESCALATOR_PITCH * (0.5 - Math.cos(share * slope)),
+            })),
+            { x: 0, y, z: ESCALATOR_PITCH / 2 },
+            { x: plate, y, z: ESCALATOR_PITCH / 2 },
+          ]),
+        },
+        color: "#3a3f46",
+      },
+      ...sides.flatMap(([name, sign]) =>
+        [
+          { run: "lowerPit", from: low(-landing), to: low(0), above: -plate },
+          ...runs.map((row) => ({ ...row, above: skirt.above })),
+          {
+            run: "upperPit",
+            from: high(flat),
+            to: high(sum(flat, landing)),
+            above: -plate,
+          },
+        ].map(
+          ({ run, from, to, above }): IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelElement,
+            Dimension
+          > => ({
+            id: `${name}${run}Skirt`,
+            shape: {
+              type: "convex",
+              points: [from, to].flatMap((at) =>
+                [skirt.gap, skirt.gap + skirt.thickness].flatMap((out) => {
+                  const x: Value = scaled(sign, sum(side, out));
+                  return [at(x, above), at(x, -drop)];
+                }),
+              ),
+            },
+            color: "#a7abb0",
+          }),
+        ),
       ),
       ...declareBars<Dimension>(
         sides.flatMap(([side, sign]) => {
@@ -165,8 +222,8 @@ export function createEscalatorArchetype(
           return runs.map(({ run, from, to }) => ({
             id: `${side}${run}Rail`,
             radius: railDiameter / 2,
-            from: from(x, { dimension: "handrail" }),
-            to: to(x, { dimension: "handrail" }),
+            from: from(x, handrail),
+            to: to(x, handrail),
             color: "#111111",
           }));
         }),
@@ -174,14 +231,74 @@ export function createEscalatorArchetype(
     ],
     connections: [
       ...landings.connections,
-      ...runs.filter(({ run }) => run !== "incline").map(
-        (
-          { run, from },
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
-          parent: from(0, -drop),
-          child: { part: `${run}Steps`, align: { y: "max", z: "min" } },
-        }),
-      ),
+      { parent: { part: null }, child: { part: "step" } },
+    ],
+    repeats: [
+      {
+        parts: ["step"],
+        at: {
+          part: null,
+          offset: { z: ESCALATOR_PITCH / 2 },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        // The way back lies straight below the way up.
+        course: {
+          type: "path",
+          closed: true,
+          turns: false,
+          pieces: [
+            level,
+            { radius: lower, turn: -incline },
+            { length: climb },
+            { radius: upper, turn: incline },
+            level,
+            { radius: turn, turn: 180 },
+            level,
+            { radius: upper, turn: -incline },
+            { length: climb },
+            { radius: lower, turn: incline },
+            level,
+            { radius: turn, turn: 180 },
+          ],
+        },
+        spacing: ESCALATOR_PITCH,
+        travels: { id: "band", by: { of: "run" }, step: ESCALATOR_PITCH },
+        sites: [
+          {
+            id: "step",
+            at: {
+              part: null,
+              facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+            },
+            surface: { type: "rectangle", width, depth: ESCALATOR_PITCH },
+          },
+          // The handrails run at the band's speed (EN 115-1), so the grip above a
+          // step keeps its place beside it.
+          ...(
+            [
+              ["leftGrip", rail],
+              ["rightGrip", scaled(-1, rail)],
+            ] as const
+          ).map(
+            ([id, y]) =>
+              ({
+                id,
+                grip: "power",
+                at: {
+                  part: null,
+                  offset: { x: scaled(-1, handrail), y },
+                  facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+                },
+                surface: {
+                  type: "span",
+                  length: ESCALATOR_PITCH,
+                  radius: railDiameter / 2,
+                },
+                holds: { turnX: { type: "open" } },
+              }) as const,
+          ),
+        ],
+      },
     ],
     sites: touching([
       ...(["lowerLanding", "upperLanding"] as const).map(
@@ -214,9 +331,14 @@ export function createEscalatorArchetype(
           }) as const,
       ),
     ]),
+    rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+
+/** Shares of the climb at which the corners of a step's round riser lie. */
+const RISER = [0, 0.25, 0.5, 0.75, 1] as const;
+
 type Dimension = AutoMovieArchetypeEscalator.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

@@ -51,8 +51,8 @@ export namespace AutoMovieArchetypeMovingWalkway {
    *   deep. It stays where it is while the pallets run through it.
    * - `pallet0`, `pallet1` and so on: the tops of the pallets, numbered from the
    *   entry comb along the way they run, each one `pitch` deep. A rider stands on
-   *   one and is carried. At rest the first ones lie level and the last ones hang
-   *   below.
+   *   one and is carried. At rest `pallet0` comes up at the comb, the next ones
+   *   lie level and the last ones hang below.
    * - `leftGrip0`, `rightGrip0` and so on: the stretch of each handrail beside the
    *   pallet of that number, one `pitch` long, which runs with it. It is taken as
    *   the handrails are.

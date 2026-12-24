@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
@@ -108,11 +107,12 @@ export function createMovingWalkwayArchetype(
           offset: { y: -turn, z: scaled(0.5, length) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
-        // A pallet touches each comb where it begins to turn down.
+        // Both ends of a pallet lie on the course, which turns down at each comb.
         course: {
           type: "oval",
           radius: turn,
-          lap: sum(scaled(2, difference(length, pitch)), 2 * Math.PI * turn),
+          lap: sum(scaled(2, length), 2 * Math.PI * turn),
+          link: pitch,
         },
         spacing: pitch,
         travels: { id: "band", by: { of: "run" }, step: pitch },
