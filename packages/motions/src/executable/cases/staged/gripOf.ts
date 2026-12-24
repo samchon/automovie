@@ -4,13 +4,14 @@ import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, I
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/test/staging/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import { sized } from "./sized";
 
 /**
  * The pads of the thumb, the index and the middle finger that hold something thin, or a palm that
  * lies on a face of it. The hand is `a`. A bar and a handle are `barGrip`.
  */
 export function gripOf({
-  person = "a", side = "right", on, out = Y, fingers = Z, at = { x: 0, y: 0, z: 0 }, before = gripOf.PINCH, hold = gripOf.FIRM,
+  person = "a", side = "right", on, out = Y, fingers = Z, at = { x: 0, y: 0, z: 0 }, before = gripOf.pinch(person, side), hold = gripOf.FIRM,
 }: gripOf.IHand): IAutoMovieMotionJoin {
   // The palm looks against the normal of the place that it holds.
   const palm: IAutoMovieVector3 = { x: -out.x, y: -out.y, z: -out.z };
@@ -50,8 +51,13 @@ export namespace gripOf {
   /** Nothing gives way. */
   export const FIRM: IAutoMovieDirections = {};
 
-  /** Between the pads. It is chosen for the hand of an average man with the digits bent as `FINGERS.pinched` says. */
-  export const PINCH: IAutoMovieFrameOffset.IShift = { y: 0.045, z: 0.08 };
+  /** Between the pads of a hand whose digits are bent as `FINGERS.pinched` says, in shares of the way from its palm to the pad of its index finger. */
+  export function pinch(person: string, side: AutoMovieHumanSide): IAutoMovieFrameOffset.IShift {
+    return sized.place({ body: person, from: `${side}Palm`, to: `${side}IndexPad` }, { y: 0.4, z: 0.72 });
+  }
+
+  /** That of the right hand of the person `a`. */
+  export const PINCH: IAutoMovieFrameOffset.IShift = pinch("a", "right");
 }
 
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -1,8 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
-
-
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
@@ -16,6 +15,7 @@ import { beat } from "./beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -31,7 +31,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 export namespace airWay {
   /** A jump. */
   export interface IFlight {
-    /** Metres by which the hips sink before, 0.2 when absent, and seconds of it. */
+    /** Legs by which the hips sink before, 0.22 when absent, and seconds of it. */
     readonly dips?: number;
     readonly sinks?: number;
 
@@ -54,7 +54,7 @@ export namespace airWay {
     /** The turn in the air. */
     readonly turns?: ITurned;
 
-    /** Metres by which the hips give after the landing, 0.2 when absent, and seconds until it stands. */
+    /** Legs by which the hips give after the landing, 0.22 when absent, and seconds until it stands. */
     readonly gives?: number;
     readonly settles?: number;
   }
@@ -82,13 +82,15 @@ export namespace airWay {
 
   /** The jump, and what is promised of every jump. */
   export function goes(flight: IFlight): readonly IAutoMovieStagingStatement[] {
-    const { dips = 0.2, sinks = SINKS, apex, ahead = 0, up = 0, on, feet = SIDES, arms = SWINGS, turns, gives = 0.2, settles = SETTLES } = flight;
+    const { dips = 0.22, sinks = SINKS, apex, ahead = 0, up = 0, on, feet = SIDES, arms = SWINGS, turns, gives = 0.22, settles = SETTLES } = flight;
     const [rises, falls] = times(flight);
     const total: number = rises + falls;
     const free = SIDES.filter((side) => !feet.includes(side));
     /** The hips stand over the foot that landed alone. */
-    const aside: number = free.length === 0 ? 0 : free[0] === "right" ? 0.08 : -0.08;
-    const kept: readonly IAutoMovieMotionPlacing[] = free.map((side) => footRaised(side, { y: up + 0.14, z: ahead - 0.16 }));
+    const over = free.length === 0 ? {} : { x: limbs.stance(free[0] === "right" ? 0.4 : -0.4) };
+    /** The same place of the body where it lands. */
+    const there = (placing: IAutoMovieMotionPlacing): IAutoMovieMotionPlacing => ({ ...placing, in: shifted(placing.in, { y: up, z: ahead }) });
+    const kept: readonly IAutoMovieMotionPlacing[] = free.map((side) => there(footRaised(side, limbs.legs({ y: 0.15, z: -0.17 }))));
     // The feet of a body that turns set out for the ground when it has opened.
     const sets: string = turns === undefined ? "takeoff" : "opened";
     const [closes, keeps, opens] = [0.3 * total, 0.6 * total, 0.78 * total];
@@ -96,13 +98,13 @@ export namespace airWay {
       AutoMovieMotionPassage.course({
         id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "stood", to: null }],
         beats: [
-          beat("still", STILL), beat("low", sinks, { root: setCase.hipsAt({ y: -dips, z: -0.8 * dips }), named: [setCase.chestAt({ z: 0.1 - 0.3 * dips })], sets: "still" }), beat("takeoff", PUSHES),
+          beat("still", STILL), beat("low", sinks, { root: setCase.hipsAt(limbs.legs({ y: -dips, z: -0.8 * dips })), named: [setCase.chestAt(limbs.legs({ z: 0.11 - 0.3 * dips }))], sets: "still" }), beat("takeoff", PUSHES),
           ...(turns === undefined ? [beat("land", total)] : [
             beat("closed", closes), beat("kept", keeps - closes), beat("opened", opens - keeps),
             beat("land", total - opens, { turns: { from: "takeoff", frame: onPart("a"), in: { type: "world" }, axis: turns.axis, count: turns.count, hold: propAct.within(12) } }),
           ]),
-          beat("absorbed", settles / 2, { root: setCase.hipsAt({ x: aside, y: up - gives, z: ahead - 0.7 * gives }), named: [setCase.chestAt({ x: aside, z: ahead + 0.03 }), ...kept], sets: "land" }),
-          beat("stood", settles / 2, { root: setCase.hipsAt({ x: aside, y: up, z: ahead }), named: kept }),
+          beat("absorbed", settles / 2, { root: there(setCase.hipsAt({ ...over, ...limbs.legs({ y: -gives, z: -0.7 * gives }) })), named: [there(setCase.chestAt({ ...over, z: limbs.leg(0.03) })), ...kept], sets: "land" }),
+          beat("stood", settles / 2, { root: there(setCase.hipsAt(over)), named: kept }),
         ],
         contacts: [
           ...SIDES.flatMap((side): readonly IContact[] => [footing(`${side}Heel`, {}, { from: "begin", to: "low", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "takeoff", sets: null })]),
@@ -152,7 +154,5 @@ const STILL: number = 0.3;
 const SINKS: number = 0.45;
 const PUSHES: number = 0.3;
 const SETTLES: number = 0.7;
-
-
 /** Back in the dip, up with the push, and ahead at the landing. */
 const SWINGS = [[-35, 10], [150, 10], [115, 10], [70, 10]] as const;

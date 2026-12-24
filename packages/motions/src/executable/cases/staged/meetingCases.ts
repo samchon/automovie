@@ -93,7 +93,7 @@ function meetOf(kind: IKind, one: string, other: string): IAutoMovieMotionJoin {
 /** The palm of the person who faces ahead: ahead with the fingers up, up, or down in a fist. */
 function offerOf(kind: IKind, person: string, { x, y, z }: IAutoMovieVector3): Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives"> {
   const lies = { high: { out: AXES.back, fingers: AXES.up }, low: { out: AXES.down, fingers: AXES.ahead }, fist: { out: AXES.up, fingers: AXES.ahead } }[kind];
-  return { end: onPart(person, "rightPalm"), target: gripOf({ on: worldAt({ x, y, z: kind === "fist" ? z - knucklesOf.AHEAD : z }), ...lies }).b, hold: tilted(20), stance: UNSTATED };
+  return { end: onPart(person, "rightPalm"), target: gripOf({ on: shifted(worldAt({ x, y, z }), kind === "fist" ? { z: knucklesOf.ahead(person, "right", -1) } : undefined), ...lies }).b, hold: tilted(20), stance: UNSTATED };
 }
 
 /** Each holds a wine glass round its body from the begin, and the two rims touch between the hips and the shoulders. */

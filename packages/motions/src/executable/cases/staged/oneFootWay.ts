@@ -5,6 +5,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
 import { footing } from "./footing";
+import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 
 /**
@@ -14,7 +15,7 @@ import { setCase } from "./setCase";
  */
 export function oneFootWay({ side, still = 0.3, loads = 0.4, lasts, lands = 0.4, sinks = 0.03, back = 0 }: oneFootWay.IWay): IAutoMovieStagingGroup {
   const [other, out] = side === "left" ? (["right", -1] as const) : (["left", 1] as const);
-  const over = setCase.hipsAt({ x: 0.08 * out, y: -sinks, z: -back });
+  const over = setCase.hipsAt({ x: limbs.stance(0.4 * out), ...limbs.legs({ y: -sinks, z: -back }) });
   const parts = ["Heel", "ToePads"] as const;
   return AutoMovieMotionPassage.course({
     id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
@@ -41,7 +42,7 @@ export namespace oneFootWay {
     readonly lasts: number;
     readonly lands?: number;
 
-    /** Metres by which the hips sink and go back over the foot that stands. */
+    /** Legs by which the hips sink and go back over the foot that stands. */
     readonly sinks?: number;
     readonly back?: number;
   }

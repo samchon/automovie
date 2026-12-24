@@ -18,9 +18,11 @@ import { companyCase } from "./companyCase";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
 import { legSeen } from "./legSeen";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
+import type { sized } from "./sized";
 import { tumbleWay } from "./tumbleWay";
 
 /**
@@ -72,13 +74,13 @@ function handstand(): IStagedCase {
 function salto(way: "front" | "back", ahead: number): IStagedCase {
   const sign: 1 | -1 = way === "front" ? 1 : -1;
   const shape = Object.fromEntries(SIDES.flatMap((side) => [[`${side}UpperLeg.flexion`, 115], [`${side}LowerLeg.flexion`, 120]]));
-  const flight: airWay.IFlight = { apex: 0.7, dips: 0.3, ahead, gives: 0.28, arms: [[-35, 10], [165, 5], [75, 50], [60, 20]], turns: { axis: AXES.left, count: sign, shape } };
+  const flight: airWay.IFlight = { apex: 0.7, dips: 0.32, ahead, gives: 0.3, arms: [[-35, 10], [165, 5], [75, 50], [60, 20]], turns: { axis: AXES.left, count: sign, shape } };
   return companyCase(`gymnastics-salto-${way}`, {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
     does: () => [
       ...airWay.goes(flight), seen.moved("hips", STAGE_START.id, "goes/stood", { least: Math.abs(ahead) - 0.05, most: Math.abs(ahead) + 0.05 }, way === "front" ? AXES.ahead : AXES.back),
-      airWay.sees("the head goes first", 0.25, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: way === "front" ? AXES.ahead : AXES.back }, { least: 0.15 }),
-      airWay.sees("the head is below", 0.5, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: AXES.down }, { least: 0.15 }), ...SIDES.map((side) => legSeen.bent(side, "goes/closed", 105, 135)),
+      airWay.sees("the head goes first", 0.25, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: way === "front" ? AXES.ahead : AXES.back }, { least: limbs.leg(0.16) }),
+      airWay.sees("the head is below", 0.5, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: AXES.down }, { least: limbs.leg(0.16) }), ...SIDES.map((side) => legSeen.bent(side, "goes/closed", 105, 135)),
     ],
   });
 }
@@ -89,12 +91,12 @@ function dive(): IStagedCase {
   const [water, platform] = [5, 10] as const;
   const surface = worldAt({ x: 0, y: water, z: 0 });
   const [still, sinks, pushes, turns, stops] = [0.3, 0.5, 0.32, 1.5, 1.7] as const;
-  const [low, over] = [armAt(-30, 10), { out: 0.07, up: 0.76, ahead: 0.05, fingers: AXES.up, palm: { x: -0.4, y: 0, z: 1 } }] as const;
+  const [low, over] = [armAt(-30, 10), { ...limbs.reach(0.12, 1.31, 0.09), fingers: AXES.up, palm: { x: -0.4, y: 0, z: 1 } }] as const;
   /** The first moment at which a hand meets the water. */
   const enters: IAutoMovieStagingInstant = {
     type: "instant", id: "enters", location: here(), at: { type: "event", that: { type: "within", measure: { type: "distance", from: surface, to: onPart("a", "leftPalm"), along: AXES.up }, within: { most: 0 } } },
   };
-  const above = (id: string, from: string, to: string, when: string, least: number) => promised(id, here(), at(when), { type: "distance", from: onPart("a", from), to: onPart("a", to), along: AXES.up }, { least });
+  const above = (id: string, from: string, to: string, when: string, least: sized.ILength) => promised(id, here(), at(when), { type: "distance", from: onPart("a", from), to: onPart("a", to), along: AXES.up }, { least });
   return companyCase("gymnastics-platform-dive", {
     seconds: still + sinks + pushes + turns + stops, persons: [{ id: "a", at: { x: 0, y: water + platform, z: 0 }, moves: true }],
     // Its edge is under the balls of the feet.
@@ -104,7 +106,7 @@ function dive(): IStagedCase {
       AutoMovieMotionPassage.course({
         id: "dives", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "low" }],
         beats: [
-          beat("still", still), beat("low", sinks, { root: setCase.hipsAt({ y: -0.25, z: -0.18 }), named: [setCase.chestAt({ z: 0.03 })], sets: "still" }), beat("takeoff", pushes, { root: setCase.hipsAt({ y: 0.03, z: 0.12 }) }),
+          beat("still", still), beat("low", sinks, { root: setCase.hipsAt(limbs.legs({ y: -0.27, z: -0.19 })), named: [setCase.chestAt(limbs.legs({ z: 0.03 }))], sets: "still" }), beat("takeoff", pushes, { root: setCase.hipsAt(limbs.legs({ y: 0.03, z: 0.13 })) }),
           // It goes over by its own swing, a little less than half round, and the rest comes with the fall.
           beat("lined", turns, { root: { ...tumbleWay.rootAt({ x: 0, z: 1.9 }, 0, 0.25), place: { x: 0, z: 1.9 } }, turns: tumbleWay.tips("takeoff", "x", 174) }),
         ],
@@ -112,7 +114,7 @@ function dive(): IStagedCase {
       }),
       ...SIDES.map((side) => propAct.brings(`${side} arm goes up`, at(STAGE_START.id, still), [propAct.comes(onPart("a", `${side}Palm`), handAt(side, low), sinks, propAct.nearly(35))], 0)),
       ...SIDES.map((side) => propAct.keeps(`${side} arm stays up`, at("dives/low"), propAct.comes(onPart("a", `${side}Palm`), handAt(side, over), pushes + 0.3, propAct.nearly(35)))),
-      seen.moved("hips", "dives/takeoff", "enters", { least: 8 }, AXES.down), above("the hips are over the head", "crown", "hips", "enters", 0.4), above("the feet are over the hips", "hips", "leftFoot", "enters", 0.5), above("the head is over the hands", "leftPalm", "crown", "enters", 0.1),
+      seen.moved("hips", "dives/takeoff", "enters", { least: 8 }, AXES.down), above("the hips are over the head", "crown", "hips", "enters", limbs.leg(0.43)), above("the feet are over the hips", "hips", "leftFoot", "enters", limbs.leg(0.54)), above("the head is over the hands", "leftPalm", "crown", "enters", limbs.arm(0.17)),
       promised("the water stops it below the surface", here(), at(STAGE_START.id, still + sinks + pushes + turns + stops), { type: "distance", from: surface, to: onPart("a"), along: AXES.up }, { least: -water, most: 0 }),
     ],
   });

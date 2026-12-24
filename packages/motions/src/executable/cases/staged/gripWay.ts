@@ -1,10 +1,11 @@
-import type { IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
+import type { sized } from "./sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -15,8 +16,11 @@ export namespace gripWay {
   /** What a limb bears on. Its span is that of the move. `null`, it is free. */
   export type IHold = readonly IContact[] | null;
 
+  /** Where the hips are: beside a frame of the thing that is climbed, metres of the scene or lengths of the body. */
+  export type IHips = readonly [beside: IAutoMovieFrameReference, by: sized.IShift];
+
   /** A limb takes its next hold, the seconds of it, and where the hips are then. Without a limb the hips alone move. */
-  export type IMove = readonly [limb: Limb | null, hold: IHold, seconds: number, hips: IAutoMovieVector3];
+  export type IMove = readonly [limb: Limb | null, hold: IHold, seconds: number, hips: IHips];
 
   /** A climb. */
   export interface IClimb {
@@ -45,7 +49,7 @@ export namespace gripWay {
       id: "climbs", location: here(), from: STAGE_START, contacts, balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, ...(stands === undefined ? [] : [{ bodies: ["a"], from: nameOf(stands), to: null } as const])],
       beats: [
         beat("ready", READY),
-        ...moves.map(([, , seconds, place], index) => beat(nameOf(index + 1), seconds, { root: { frame: onPart("a"), in: { type: "world" }, place, facing, spread: { distance: 0.08, angle: 25 } }, sets: index === 0 ? "ready" : null })),
+        ...moves.map(([, , seconds, [beside, place]], index) => beat(nameOf(index + 1), seconds, { root: { frame: onPart("a"), in: beside, place, facing, spread: { distance: 0.08, angle: 25 } }, sets: index === 0 ? "ready" : null })),
         beat("rested", RESTS),
       ],
     });
