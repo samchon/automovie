@@ -6,5 +6,4 @@ export type * from "./IAutoMovieHumanAnatomicalChainSided";
 export type * from "./IAutoMovieHumanChainRings";
 export type * from "./IAutoMovieHumanGenerated";
 export type * from "./IAutoMovieHumanPair";
-export type * from "./IAutoMovieHumanPreparedKinematics";
 export type * from "./IAutoMovieHumanSegmentFrame";

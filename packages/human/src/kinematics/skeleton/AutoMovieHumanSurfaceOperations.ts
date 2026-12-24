@@ -5,7 +5,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { bodyRegionBones as regionBones } from "../../internal/actor-targets/bodyRegionBones";
 import type { IHumanoidNeutralBounds as INeutral } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
 import type { IMeasuredBody as IMeasured } from "../../internal/humanoid-body-measure/IMeasuredBody";
 import { measureHumanoidBody as measure } from "../../internal/humanoid-body-measure/measureHumanoidBody";
@@ -33,7 +32,6 @@ export namespace AutoMovieHumanSurfaceOperations {
   export type IMeasuredBody = IMeasured;
   export const HUMANOID_SKIN_GIVE = give;
   export const HUMANOID_GRIP_RADIUS = GRIP_RADIUS;
-  export const bodyRegionBones = regionBones;
   export const humanoidDigitBones = digitBones;
   export const humanoidDigitSurfaces = digitSurfaces;
   export const humanoidSurfaceExtents = extents;

@@ -12,7 +12,7 @@ import { range } from "./range";
  * the thumb out of the palm's plane toward the palm: anatomical palmar
  * abduction, the 42-degree arc, from the rest (0) to 42. The rig's rest thumb
  * does not lie in the palm's plane: its neutral stops where its skin clears the
- * hand's (`AutoMovieHumanNeutralThumbCmc`), which leaves its tip about 20
+ * hand's, which leaves its tip about 20
  * degrees palmar of the knuckles' plane, so a palm laid flat on a floor would
  * sink the thumb. The joint's retroposition, the thumb carried back behind the
  * palm's plane (25 to 38 degrees, 31 ± 4, in 100 asymptomatic adults: Barakat,
