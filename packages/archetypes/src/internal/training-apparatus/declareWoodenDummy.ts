@@ -16,6 +16,8 @@ import { sum } from "../authored-measures/sum";
  * An upright trunk with two upper arms, a middle arm below them and one leg
  * that leaves the trunk level and bends down to the floor, all toward `+Z`.
  *
+ * Arms and leg are rooted in the trunk, which reaches below the leg.
+ *
  * A mount carries the trunk on two slats through it, from post to post. Arms
  * with play turn a little about their roots.
  *
@@ -150,8 +152,8 @@ export function declareWoodenDummy(
     connections: [
       ...mounted,
       {
-        // The trunk rises from the level of the leg, past the upper arms.
-        parent: { part: null, offset: { y: knee } },
+        // The trunk rises from below the leg, past the upper arms.
+        parent: { part: null, offset: { y: { operator: "-", left: knee, right: quantity<Dimension>("below") } } },
         child: { part: "trunk", align: { y: "min" } },
       },
     ],
@@ -206,8 +208,12 @@ export function declareWoodenDummy(
     relations: [
       { type: "apart", things: arms.map(({ name }) => name), from: arms.map(({ name }) => name) },
       { type: "apart", things: ["armMiddle"], from: ["legUpper"] },
-      { type: "above", things: ["legUpper"] },
-      ...(mount === undefined ? [] : [{ type: "apart", things: ["trunk"], from: posts.map(([id]) => id) } as const]),
+      { type: "above", things: ["legUpper", "trunk"] },
+      { type: "inside", things: [...arms.map(({ name }) => name), "legUpper"].map((part) => ({ part, end: "y-min" } as const)), of: "trunk" },
+      ...(mount === undefined ? [] : [
+        { type: "apart", things: ["trunk"], from: posts.map(([id]) => id) },
+        { type: "apart", things: ["slat-upper"], from: ["slat-lower"] },
+      ] as const),
     ],
     physics: { mass, material: "wood" },
   };

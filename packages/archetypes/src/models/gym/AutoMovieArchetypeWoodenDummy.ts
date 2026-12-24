@@ -68,6 +68,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
    *   below the middle arm.
    * - `root`, `tip`: an upper arm's root and tip beside the trunk's middle.
    * - `kneeReach`: the leg's knee ahead of the trunk.
+   * - `below`: how far the trunk reaches below the leg's axis.
    * - `mountSpan`, `mountUpper`, `mountLower`, `slat`, `slatDepth`, `post`: the
    *   mount's, as `IMount` names them.
    * - `play`: an arm's turn in its root to either side, degrees.
@@ -79,7 +80,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "arm"
     | "leg"
     | "shoulder"
-    | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "mass"
+    | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "below" | "mass"
     | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -90,9 +91,12 @@ export namespace AutoMovieArchetypeWoodenDummy {
   /** Measurements of the installed apparatus. */
   export interface IParams
     extends Record<
-      Exclude<Dimension, "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play">, number
+      Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play">, number
     > {
     location: IAutoMovieCompilerLocation;
+
+    /** How far the trunk reaches below the leg's axis, metres; the leg's radius when absent. */
+    below?: number;
 
     /** What carries the trunk; not shown when absent. */
     mount?: IMount;

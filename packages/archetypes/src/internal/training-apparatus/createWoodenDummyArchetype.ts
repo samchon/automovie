@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
 import { declareWoodenDummy } from "./declareWoodenDummy";
 
@@ -25,6 +27,7 @@ export function createWoodenDummyArchetype(
     limits: {
       ...authoredLimits<AutoMovieArchetypeWoodenDummy.Dimension>(WOODEN_DUMMY_UNITS, {
         ...(play === undefined ? {} : { play: "An arm turns a little in its mortise." }),
+        ...(sizes.below === undefined ? {} : { below: "The trunk reaches below its leg." }),
         ...(mount === undefined ? {} : {
           mountSpan: "The trunk hangs between two posts.",
           mountUpper: "The upper slat lies above the floor.",
@@ -48,22 +51,21 @@ export function createWoodenDummyArchetype(
       tip: { required: true, minimum: "root", maximum: null, open: "minimum", unit: "m", source: "Measured tip of the apparatus." },
       kneeReach: { required: true, minimum: 0, maximum: "leg", open: "minimum", unit: "m", source: "Measured kneeReach of the apparatus." },
     },
-    // @todo The arms' roots must lie in the trunk, and the slats pass through it. It
-    // waits for geometry's relation of one end of a part to another part.
-    constraints: [
-      { terms: { height: 1, upperDrop: -1, lowerDrop: -1, armRadius: -1 }, minimum: 0, reason: "The upper arms fit inside the top of the trunk." },
-      { terms: { diameter: 1, root: -2, armRadius: -2 }, minimum: 0, reason: "Both upper arm roots lie inside the trunk." },
-      ...(mount === undefined ? [] : [
-        { terms: { mountUpper: 1, mountLower: -1, slat: -1 }, minimum: 0, reason: "The two slats lie apart." },
-        {
-          terms: { mountLower: 1, slat: -0.5, shoulder: -1, upperDrop: 1, lowerDrop: 1 }, minimum: 0,
-          reason: "The lower slat passes through the trunk.",
-        },
-        {
-          terms: { mountUpper: -1, slat: -0.5, shoulder: 1, upperDrop: -1, lowerDrop: -1, height: 1 }, minimum: 0,
-          reason: "The upper slat passes through the trunk.",
-        },
-      ]),
+    // The trunk ends with the leg's root where its author states no more.
+    laws: sizes.below === undefined
+      ? { below: scaled(1, quantity<AutoMovieArchetypeWoodenDummy.Dimension>("legRadius")) }
+      : {},
+    // @todo Each slat must pass through the trunk within its height. It waits for
+    // geometry's relation of a part that crosses another and shows on both its sides.
+    constraints: mount === undefined ? [] : [
+      {
+        terms: { mountLower: 1, slat: -0.5, shoulder: -1, upperDrop: 1, lowerDrop: 1, below: 1 }, minimum: 0,
+        reason: "The lower slat passes through the trunk.",
+      },
+      {
+        terms: { mountUpper: -1, slat: -0.5, shoulder: 1, upperDrop: -1, lowerDrop: -1, below: -1, height: 1 }, minimum: 0,
+        reason: "The upper slat passes through the trunk.",
+      },
     ],
   }, { id, location, mount, play });
 }

@@ -18,6 +18,7 @@ export const WOODEN_DUMMY_UNITS: Readonly<
   root: "m",
   tip: "m",
   kneeReach: "m",
+  below: "m",
   mass: "kg",
   mountSpan: "m",
   mountUpper: "m",
