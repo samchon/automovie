@@ -6,7 +6,7 @@ Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic
 
 Use one definition per subject or action, and vary it through parameters or a seed. A catalog case uses the same definition and parameters as the scene it verifies.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, and give any state outside motion an explicit owner. Start a continuation from the prior film's final state snapshots.
+Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, and give any state outside motion an explicit owner. Continue an earlier passage through `continues` of `compiler.staging.compile`.
 
 ## Places
 
@@ -14,7 +14,7 @@ Build a place as [environments](../3d-modeling/environments.md) sets out. A piec
 
 Merge the views its spaces publish before the production's own, so a production view of the same name replaces the published one.
 
-Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in their staged support windows.
+Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in the statements that bear them.
 
 ## Shots and films
 

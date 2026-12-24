@@ -14,7 +14,7 @@ Cover only commissioned topics, and link to creative instructions, canon and rev
 
 - Overview and look: the audience, the intended experience and, for a generated or direct 3D film, the look. Choose between looks on the same subject and action, with the camera fixed when judging light and color.
 - Representation: polygon men, coarse forms and any detail option selected for delivery.
-- Approach: the story route, control channels, endpoint inputs and default controls, handle length at cuts, simulation windows and sound production method, with their reasons.
+- Approach: the story route, control channels, endpoint inputs and default controls, handle length at cuts, simulated parts and sound production method, with their reasons.
 - Finishing: the frame-rate conform and working color space of a generated film, or the tone curve and metering rule of a direct 3D film.
 - Tools: providers or local tools, approved setup, model and endpoint for each generation, takes per video request, and limits of runtime, hardware, time, cost and rights.
 

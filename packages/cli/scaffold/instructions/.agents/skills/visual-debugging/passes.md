@@ -36,4 +36,4 @@ Measure startup, motion evaluation, transform updates, drawing, capture and enco
 
 Test the lowest-spec host the delivery must support, or report it as untested. Record accepted compromises in the project's decisions.
 
-`pnpm exec automovie doctor --subject <name>` prints the time of each action it prepares. When a page is slow because of them, [prepare the performance](../motion/playback.md#before-capture).
+`pnpm exec automovie doctor --subject <name>` prints the time of each action it prepares. When a page is slow because of them, [prepare the staging](../motion/playback.md#before-capture).

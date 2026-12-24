@@ -49,13 +49,14 @@ A compilation returns its motion beside its findings. When a beat misses its tar
 
 ## Physical response
 
-<!-- @reference Installed motion simulation window contract. -->
+<!-- @reference `IAutoMovieStagingBody.simulates` in `@automovie/interface`. -->
 
 Take the first of these that shows the response the beat needs:
 
 1. an installed act or effect
 2. a path or a cycle, such as a wing beat along a path or a swaying branch
 3. a constraint, such as a hand that stays on a moving rail
-4. a simulation of only the affected performers, parts and interval, or of the final rest when nothing else is read
+4. the lag by which a loose part, such as hair or a hem, follows what carries it without any statement
+5. a simulation of only the affected loose parts, by their ids in `simulates` of their body
 
-Play a simulated performance through both of its boundaries.
+Play a simulated part through the whole time its body exists.
