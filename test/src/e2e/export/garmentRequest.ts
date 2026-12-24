@@ -1,4 +1,5 @@
 import type { IAutoMovieExportModel } from "@automovie/interface";
+import { REVISION } from "three";
 
 /** Snapshot the panels with explicit animation and physics losses. */
 export const garmentRequest: IAutoMovieExportModel = {
@@ -8,7 +9,7 @@ export const garmentRequest: IAutoMovieExportModel = {
   evaluation: { type: "rest" },
   target: {
     format: "glb",
-    recipient: "Three r187",
+    recipient: `Three r${REVISION}`,
     extensions: [],
     influences: 4,
   },

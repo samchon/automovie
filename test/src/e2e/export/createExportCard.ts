@@ -1,11 +1,11 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportFile,
-  IAutoMovieExportSource,
   IAutoMovieModel,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
+
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
+import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 
 /** A two-sided metre-scale square carrying the same image as color and packed data. */
 export async function createExportCard(
@@ -109,41 +109,6 @@ export async function createExportCard(
     model.materials[0]!.normalTexture = "tilt";
     model.materials[0]!.normalScale = 0.75;
   }
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
-    {
-      request: {
-        type: "model",
-        model: model.id,
-        revision: "card-v1",
-        evaluation: { type: "rest" },
-        target: { format, recipient, extensions: [], influences: 4 },
-        required: ["geometry", "material", "texture"],
-        allow: [],
-        budgets: [],
-        limits: { captureBytes: 4096, outputBytes: 65536, samples: 1 },
-      },
-      source: {
-        acquire: (): IAutoMovieExportSource.IGeneration => ({
-          revision: "card-v1",
-          basis: "right-handed-y-up",
-          metersPerUnit: 1,
-          captureBytes: 0,
-          models: [model],
-          clips: [],
-          scenes: [],
-          production: null,
-          resources: [],
-          outcomes: [],
-          release(): void {},
-        }),
-      },
-    },
-  );
-  assert.ok(admitted.success);
-  const prepared: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(prepared.success);
-  const written: ReturnType<typeof prepared.value.write> = prepared.value.write();
-  assert.ok(written.success);
-  assert.equal(written.value.cleanupError, undefined);
-  return written.value.files;
+  // Every coordinate and every pixel is exact in the file, so no loss is allowed.
+  return (await deliverExport(modelExport({ model, format, recipient, request: { allow: [], budgets: [] } }))).files;
 }

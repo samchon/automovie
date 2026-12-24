@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieExportFile } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
@@ -13,15 +14,17 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
+import { REVISION } from "three";
 
-import { checkWalkContributions } from "./checkWalkContributions";
+import type { IExportPlay } from "./IExportPlay";
+import { checkExportPlay } from "./checkExportPlay";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
 import { createExportFollowedGarment } from "./createExportFollowedGarment";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
-import type { readExportWalk } from "./readExportWalk";
+import type { IReceivedPlay } from "./readExportPlay";
 import { writeExportSubject } from "./writeExportSubject";
 
 /** Import both relocated file sets in Chromium with the actual Three.js loader. */
@@ -34,6 +37,8 @@ export async function test_e2e_export_browser(): Promise<void> {
     bundle: true,
     write: false,
   })).outputFiles[0]!.text;
+  const recipient: string = `Three r${REVISION}`;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const browser: Browser = await chromium.launch({
     args: ["--enable-unsafe-swiftshader"],
   });
@@ -61,13 +66,13 @@ export async function test_e2e_export_browser(): Promise<void> {
       bundle: true,
       write: false,
     })).outputFiles[0]!.contents;
-    const followed = createExportFollowedGarment();
-    const coat = createExportCoat();
-    const walker = createExportWalker();
+    const followed = createExportFollowedGarment(compiler, recipient);
+    const coat = createExportCoat(compiler, recipient);
+    const walker: IExportPlay = createExportWalker(compiler, recipient);
     for (const format of ["glb", "gltf"] as const) {
       const card: readonly IAutoMovieExportFile[] = await createExportCard(
         format,
-        "Three r187",
+        recipient,
         true,
       );
       let files: readonly IReceived[] = card;
@@ -180,7 +185,7 @@ export async function test_e2e_export_browser(): Promise<void> {
           JSON.stringify({ time, pose }),
         );
       }
-      const bound = await coat.deliver(format, false);
+      const bound: readonly IAutoMovieExportFile[] = await coat.deliver(format);
       files = bound;
       const read: string = `Reader.readExportSkin("moved/scene.${format}")`;
       const error: number = skinError(
@@ -201,49 +206,16 @@ export async function test_e2e_export_browser(): Promise<void> {
         error,
         damaged,
       });
-      files = await coat.deliver(format, true);
-      const moving = await page.evaluate<number[]>(
-        `Reader.readExportSkin("moved/scene.${format}", ${JSON.stringify(coat.probes)})`,
-      );
-      const deviation = skinError(coat.moving, moving);
-      // Test deformed vertices independently of local channel budgets.
-      // Half a millimetre is less than 1/1000 of the dog's body length.
-      assert.ok(deviation <= 0.0005, JSON.stringify({ format, deviation }));
-      assert.deepEqual(
-        moving.slice(0, coat.vertices.length),
-        moving.slice(-coat.vertices.length),
-      );
-      console.log({ format, probes: coat.probes, deviation });
-      const walk = await walker.deliver(format);
-      files = walk.files;
-      const binding = { ...walker.walk, pointers: walk.pointers };
-      const receipt = await page.evaluate<Awaited<ReturnType<typeof readExportWalk>>>(
-        `Reader.readExportWalk("moved/scene.${format}", ${JSON.stringify(walker.probes)}, ${JSON.stringify(binding)})`,
-      );
-      const contribution = checkWalkContributions(walker, receipt);
-      const received = receipt.vertices;
-      const surface = skinError(walker.reference, received);
-      // Retain the same half-millimetre world-space screen through the
-      // long arm and finger chains, including seeks between contact events.
-      assert.ok(surface <= 0.0005, JSON.stringify({ format, surface }));
-      assert.deepEqual(
-        received.slice(0, walker.width),
-        received.slice(-walker.width),
-      );
-      const terminal = walker.reference.slice(0, walker.width);
-      const loss = skinError(terminal, receipt.omitted);
-      assert.ok(loss > 0.0005, "Omitting the upper arm went undetected.");
-      const drift = skinError(terminal, receipt.perturbed);
-      assert.ok(Math.abs(drift - 0.001) <= 1e-6, JSON.stringify({ drift }));
-      console.log({
-        format,
-        walkSeeks: walker.probes.length,
-        contribution,
-        surface,
-        loss,
-        drift,
-      });
-      files = await createExportTimeline(format, "Three r187");
+      for (const play of [coat.play, walker]) {
+        const { files: moving, pointers } = await play.deliver(format);
+        files = moving;
+        const { times, tracks }: IExportPlay = play;
+        const received: IReceivedPlay = await page.evaluate<IReceivedPlay>(
+          `Reader.readExportPlay("moved/scene.${format}", ${JSON.stringify(play.probes)}, ${JSON.stringify({ times, tracks, pointers })})`,
+        );
+        console.log({ format, subject: play.name, ...checkExportPlay(play, received) });
+      }
+      files = await createExportTimeline(format, recipient);
       for (const [shot, x] of [
         [1, 3],
         [5, 7],
@@ -271,6 +243,7 @@ export async function test_e2e_export_browser(): Promise<void> {
       await page.close();
     }
   } finally {
+    compiler.close();
     await browser.close();
   }
 }
@@ -285,7 +258,7 @@ interface IExecutable {
 
 type IReceived = Pick<IAutoMovieExportFile, "name" | "bytes">;
 
-function skinError(source: number[], imported: number[]): number {
+function skinError(source: readonly number[], imported: readonly number[]): number {
   assert.equal(imported.length, source.length);
   let maximum: number = 0;
   for (let i: number = 0; i < source.length; i += 3)

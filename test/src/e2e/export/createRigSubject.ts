@@ -9,10 +9,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
+
 /** Bind each synthetic rig to the same generation for browser, CLI and native delivery. */
 export function createRigSubject(
   format: "glb" | "gltf",
   kind: "part" | "skeleton" | "eight" | "turn" | "expression",
+  recipient: string,
 ): IRigSubject {
   const rest: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: 0 },
@@ -139,7 +142,7 @@ export function createRigSubject(
       evaluation: { type: "clips", clips: [{ id: "slide", start: 0, end: 1 }] },
       target: {
         format,
-        recipient: "Blender 5.2.6 and Godot 4.8",
+        recipient,
         extensions: [],
         influences: kind === "eight" ? 8 : 4,
       },
@@ -161,72 +164,64 @@ export function createRigSubject(
           ],
       limits: { captureBytes: 4096, outputBytes: 65536, samples: 4 },
     },
-    exportSource: {
-      acquire(): IAutoMovieExportSource.IGeneration {
-        const generation: IAutoMovieExportSource.IGeneration = {
-          revision: "rig-v1",
-          basis: "right-handed-y-up",
-          metersPerUnit: 1,
-          captureBytes: 0,
-          models: [model],
-          clips: [clip],
-          production: null,
-          resources: [],
-          outcomes: [],
-          scenes: [
+    exportSource: exportSource({
+      revision: "rig-v1",
+      models: [model],
+      clips: [clip],
+      scenes: [
+        {
+          id: "stage",
+          name: null,
+          cameras: [],
+          lights: [],
+          nodes: [
             {
-              id: "stage",
-              name: null,
-              cameras: [],
-              lights: [],
-              nodes: [
-                {
-                  id: "actor",
-                  model: "prop",
-                  transform: { ...rest, translation: { x: 0, y: 0, z: 0 } },
-                  pose: null,
-                  motion: null,
-                },
-              ],
+              id: "actor",
+              model: "prop",
+              transform: { ...rest, translation: { x: 0, y: 0, z: 0 } },
+              pose: null,
+              motion: null,
             },
           ],
-          release(): void {},
-        };
-        if (kind !== "expression") return generation;
-        const edit: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(
-          {
-            revision: generation.revision,
-            model,
-            parts: [{ id: "surface", vertices: null }],
-            weights: Float64Array.of(0.75),
-            captureBytes: 4096,
-            frame: {
-              positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
-              normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
-              restTransforms: {
-                spine: { ...rest, translation: { x: 0, y: 1, z: 0 } },
-              },
-              morphDeltas: [
-                {
-                  name: "lift",
-                  indices: Uint32Array.of(1),
-                  positions: Float32Array.of(0.5, 0, 0),
-                  normals: null,
-                },
-              ],
-            },
-          },
-        );
-        if (!edit.success) throw new Error(JSON.stringify(edit));
-        return {
-          ...generation,
-          models: [edit.value.model],
-          captureBytes: edit.value.captureBytes,
-          morphWeights: (): Float64Array => edit.value.weights,
-        };
-      },
-    },
+        },
+      ],
+      ...(kind === "expression" ? captureLift(model) : {}),
+    }),
   };
+
+  /** Edit the shape with one control that lifts the outermost vertex, at three quarters. */
+  function captureLift(model: IAutoMovieModel): Partial<IAutoMovieExportSource.IGeneration> {
+    const edit: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(
+      {
+        revision: "rig-v1",
+        model,
+        parts: [{ id: "surface", vertices: null }],
+        weights: Float64Array.of(0.75),
+        captureBytes: 4096,
+        frame: {
+          positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+          normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+          restTransforms: {
+            spine: { ...rest, translation: { x: 0, y: 1, z: 0 } },
+          },
+          morphDeltas: [
+            {
+              name: "lift",
+              indices: Uint32Array.of(1),
+              positions: Float32Array.of(0.5, 0, 0),
+              normals: null,
+            },
+          ],
+        },
+      },
+    );
+    if (!edit.success) throw new Error(JSON.stringify(edit));
+    return {
+      models: [edit.value.model],
+      captureBytes: edit.value.captureBytes,
+      morphWeights: (): Float64Array => edit.value.weights,
+    };
+  }
 }
 
 interface IRigSubject {

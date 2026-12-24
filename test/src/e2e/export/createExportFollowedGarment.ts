@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportFile,
@@ -13,6 +13,7 @@ import {
 import { AutoMovieRenderGarment } from "@automovie/render";
 import assert from "node:assert/strict";
 
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 
 /**
@@ -31,9 +32,8 @@ const SECOND: number = 0.5;
  * @returns The displayed neck and the recorded cape at {@link SECOND}, which
  *   the recipient's vertices must match, and a writer per format.
  */
-export function createExportFollowedGarment() {
+export function createExportFollowedGarment(compiler: AutoMovieCompiler, recipient: string) {
   const subject: string = "ann";
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const human = sdkBody(subject);
   const { location } = human;
   const cloth: IAutoMovieIndexedSoftCloth = cape(subject);
@@ -59,7 +59,6 @@ export function createExportFollowedGarment() {
       soft: { type: "clothFollow", cloth, wearer: subject },
     }],
   }, { frames: [{ type: "joint", performer: subject, path: ["neck"] }] });
-  compiler.close();
   if (!performance.success) assert.fail(JSON.stringify(performance.errors));
   assert.ok(performance.value.interval.end > SECOND);
   const recorded = performance.value.garment({
@@ -93,7 +92,7 @@ export function createExportFollowedGarment() {
     neck: [x, y, z],
     vertices: Array.from(frame.surface.mesh.positions),
     deliver: (format: "glb" | "gltf"): Promise<readonly IAutoMovieExportFile[]> =>
-      deliver(layer, format),
+      deliver(layer, format, recipient),
   };
 }
 
@@ -132,15 +131,20 @@ function cape(actor: string): IAutoMovieIndexedSoftCloth {
 async function deliver(
   layer: IAutoMovieGarmentLayer,
   format: "glb" | "gltf",
+  recipient: string,
 ): Promise<readonly IAutoMovieExportFile[]> {
   const request = { model: "cape", revision: "followed-midpoint" };
-  const admitted = AutoMovieExport.admit({
+  return (await deliverExport({
     request: {
       type: "model",
       ...request,
       evaluation: { type: "rest" },
-      target: { format, recipient: "Three r187", extensions: [], influences: 4 },
-      limits: { captureBytes: 4096, outputBytes: 65536, samples: 8 },
+      target: { format, recipient, extensions: [], influences: 4 },
+      limits: {
+        captureBytes: Number.MAX_SAFE_INTEGER,
+        outputBytes: Number.MAX_SAFE_INTEGER,
+        samples: Number.MAX_SAFE_INTEGER,
+      },
       required: ["geometry"],
       budgets: [{ feature: "geometry", metric: "position-m", maximum: 1e-6, coverage: "sampled" }],
       allow: [
@@ -150,12 +154,5 @@ async function deliver(
       ],
     },
     source: AutoMovieExport.garmentSource(request, [layer], SECOND),
-  });
-  if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
-  const plan = await admitted.value.prepare();
-  if (!plan.success) assert.fail(JSON.stringify(plan.errors));
-  const result = plan.value.write();
-  if (!result.success) assert.fail(JSON.stringify(result.errors));
-  assert.ok(!result.value.cleanupError);
-  return result.value.files;
+  })).files;
 }

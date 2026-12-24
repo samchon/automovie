@@ -7,10 +7,13 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
+import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
+
 /** Two NTSC holds on one stage, trimmed two frames into its first occurrence. */
 export async function createExportTimeline(
   format: "glb" | "gltf",
-  recipient: string = "Blender 5.2.6 and Godot 4.8",
+  recipient: string,
 ): Promise<readonly IAutoMovieExportFile[]> {
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 2 },
@@ -60,105 +63,95 @@ export async function createExportTimeline(
       ],
       limits: { outputBytes: 65536, captureBytes: 4096, samples: 8 },
     },
-    source: {
-      acquire(): IAutoMovieExportSource.IGeneration {
-        return {
-          revision: "cut-v1",
-          captureBytes: 0,
-          basis: "right-handed-y-up",
-          metersPerUnit: 1,
-          clips,
-          resources: [],
-          outcomes: [],
-          release(): void {},
-          models: [
+    source: exportSource({
+      revision: "cut-v1",
+      clips,
+      models: [
+        {
+          id: "cube",
+          name: null,
+          origin: "generated",
+          body: null,
+          skeleton: null,
+          asset: null,
+          materials: [],
+          parts: [
             {
-              id: "cube",
+              id: "body",
               name: null,
-              origin: "generated",
-              body: null,
-              skeleton: null,
-              asset: null,
-              materials: [],
-              parts: [
-                {
-                  id: "body",
-                  name: null,
-                  attachedBone: null,
-                  material: null,
-                  transform: null,
-                  geometry: {
-                    type: "primitive",
-                    shape: { type: "box", width: 1, height: 1, depth: 1 },
-                  },
-                },
-              ],
+              attachedBone: null,
+              material: null,
+              transform: null,
+              geometry: {
+                type: "primitive",
+                shape: { type: "box", width: 1, height: 1, depth: 1 },
+              },
             },
           ],
-          production: {
-            id: "cut",
-            frames: 7,
-            frameRate: { numerator: 24000, denominator: 1001 },
-            segments: clips.map(
-              (
-                clip: IAutoMovieExportSource.IClip,
-                i: number,
-              ): IAutoMovieExportSource.ISegment => ({
-                start: i ? 5 : 3,
-                end: i ? 7 : 5,
-                scene: "stage",
-                binding: {
-                  origin: i ? 5 : 1,
-                  camera: "eye",
-                  aspectRatio: 2,
-                  topology: "constant",
-                  shot: "hold",
-                  clip: clip.id,
-                },
-              }),
-            ),
-          },
-          scenes: [
-            {
-              id: "stage",
-              name: null,
-              lights: [
-                {
-                  id: "key",
-                  type: "point",
-                  intensity: 30,
-                  range: 0,
-                  transform,
-                  color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null },
-                },
-              ],
-              nodes: [
-                {
-                  id: "marker",
-                  model: "cube",
-                  transform,
-                  motion: null,
-                  pose: null,
-                },
-              ],
-              cameras: [
-                {
-                  id: "eye",
-                  transform,
-                  fovY: 60,
-                  near: 0.1,
-                  far: 100,
-                  depthPrecision: {
-                    minimumDepthBits: 24,
-                    maximumStepMeters: 0.1,
-                  },
-                },
-              ],
+        },
+      ],
+      production: {
+        id: "cut",
+        frames: 7,
+        frameRate: { numerator: 24000, denominator: 1001 },
+        segments: clips.map(
+          (
+            clip: IAutoMovieExportSource.IClip,
+            i: number,
+          ): IAutoMovieExportSource.ISegment => ({
+            start: i ? 5 : 3,
+            end: i ? 7 : 5,
+            scene: "stage",
+            binding: {
+              origin: i ? 5 : 1,
+              camera: "eye",
+              aspectRatio: 2,
+              topology: "constant",
+              shot: "hold",
+              clip: clip.id,
             },
-          ],
-        };
+          }),
+        ),
       },
-    },
+      scenes: [
+        {
+          id: "stage",
+          name: null,
+          lights: [
+            {
+              id: "key",
+              type: "point",
+              intensity: 30,
+              range: 0,
+              transform,
+              color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null },
+            },
+          ],
+          nodes: [
+            {
+              id: "marker",
+              model: "cube",
+              transform,
+              motion: null,
+              pose: null,
+            },
+          ],
+          cameras: [
+            {
+              id: "eye",
+              transform,
+              fovY: 60,
+              near: 0.1,
+              far: 100,
+              depthPrecision: {
+                minimumDepthBits: 24,
+                maximumStepMeters: 0.1,
+              },
+            },
+          ],
+        },
+      ],
+    }),
   };
   const strict: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
     {
@@ -180,13 +173,5 @@ export async function createExportTimeline(
       ["loss", '["shot","5","scene","stage","light","key"]', "light"],
     ],
   );
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
-    subject,
-  );
-  assert.ok(admitted.success, JSON.stringify(admitted));
-  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(plan.success, JSON.stringify(plan));
-  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
-  assert.ok(delivery.success && !delivery.value.cleanupError);
-  return delivery.value.files;
+  return (await deliverExport(subject)).files;
 }

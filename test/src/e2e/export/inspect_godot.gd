@@ -15,7 +15,7 @@ func _observe() -> void:
 		return
 	var arguments := OS.get_cmdline_user_args()
 	var timeline := arguments.size() > 1 and arguments[1] == "timeline"
-	var vehicle := arguments.size() > 1 and arguments[1] == "vehicle"
+	var articulated := arguments.size() > 1 and arguments[1] == "parts"
 	var rest := arguments.size() > 1 and arguments[1] == "rest"
 	var scene := document.generate_scene(state, 30.0, false, false) if timeline else document.generate_scene(state)
 	var optics := []
@@ -46,9 +46,9 @@ func _observe() -> void:
 				node.set_blend_shape_value(0, arguments[2].to_float())
 				readings.append({"weight": initial, "vertices": imported, "restored": _bake_positions(node)})
 				continue
-			if vehicle:
+			if articulated:
 				parts.append(node)
-				readings.append([])
+				readings.append({"name": str(node.name), "samples": []})
 				continue
 			var mesh: Mesh = node.mesh
 			var arrays := mesh.surface_get_arrays(0)
@@ -64,7 +64,7 @@ func _observe() -> void:
 				var camera := cameras[0] as Camera3D
 				var light := lights[0] as OmniLight3D
 				var centers := []
-				player.play("take")
+				player.play(player.get_animation_list()[0])
 				for index in range(2, arguments.size()):
 					player.seek(arguments[index].to_float(), true)
 					var low := INF
@@ -96,7 +96,7 @@ func _observe() -> void:
 				var skin: Skin = node.skin
 				var palettes := []
 				var mixes := []
-				player.play("slide")
+				player.play(player.get_animation_list()[0])
 				for seconds in [0.0, 0.5, 1.0]:
 					player.seek(seconds, true)
 					if node.get_blend_shape_count():
@@ -156,22 +156,21 @@ func _observe() -> void:
 			return
 		# The first reading is the static import before playback starts.
 		optics.append(_read_optics(cameras[0], spots[0], suns[0], bulbs[0]))
-		player.play("take")
+		player.play(player.get_animation_list()[0])
 		for index in range(2, arguments.size()):
 			player.seek(arguments[index].to_float(), true)
 			optics.append(_read_optics(cameras[0], spots[0], suns[0], bulbs[0]))
-	if vehicle:
-		player.play("roll")
-		for seconds in [0.0, 0.5, 1.0]:
-			player.seek(seconds, true)
+	if articulated:
+		player.play(player.get_animation_list()[0])
+		for index in range(2, arguments.size()):
+			player.seek(arguments[index].to_float(), true)
 			for i in range(parts.size()):
 				var world := parts[i].global_transform
 				var sample := []
 				for axis in [world.origin, world.basis.x, world.basis.y]:
 					sample.append_array([axis.x, axis.y, axis.z])
-				readings[i].append(sample)
+				readings[i].samples.append(sample)
 	print("AUTOMOVIE_OBSERVATION " + JSON.stringify({
-		"version": Engine.get_version_info().string,
 		"editor": Engine.is_editor_hint(),
 		"parsedMeshes": state.get_meshes().size(),
 		"classes": classes,

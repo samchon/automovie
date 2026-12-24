@@ -65,50 +65,44 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $ProgressPreference = "SilentlyContinue"
-          $blender = "blender-5.2.6-linux-x64"
-          $godot = "Godot_v4.8-stable_linux.x86_64"
-          # Publisher SHA256 manifest and GitHub release asset digest.
-          $blenderHash = "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e"
-          $blenderArchive = $null
-          foreach ($mirror in @(
-            "https://download.blender.org",
-            "https://mirrors.ocf.berkeley.edu/blender",
-            "https://ftp.halifax.rwth-aachen.de/blender"
-          )) {
-            $candidate = "$blender-$(([uri]$mirror).Host).tar.xz"
-            try {
-              Invoke-WebRequest -Uri "$mirror/release/Blender5.2/$blender.tar.xz" -OutFile $candidate -MaximumRedirection 0 -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
-            } catch {
-              Write-Warning "Blender download failed at $mirror ($($_.Exception.GetType().Name) $($_.Exception.Response.StatusCode))"
-              continue
+          # The scenario starts the programs that this file names and checks their versions.
+          $list = Join-Path $env:GITHUB_WORKSPACE "test/src/e2e/export/readers.json"
+          foreach ($reader in (Get-Content -Raw -LiteralPath $list | ConvertFrom-Json)) {
+            $archive = $null
+            foreach ($address in $reader.addresses) {
+              $source = ([uri]$address).Host
+              $candidate = "$source-$($reader.archive)"
+              # A mirror must serve the file itself. A release asset is stored behind redirects.
+              $redirects = if ($reader.addresses.Count -gt 1) { 0 } else { 5 }
+              try {
+                Invoke-WebRequest -Uri $address -OutFile $candidate -MaximumRedirection $redirects -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
+              } catch {
+                Write-Warning "$($reader.name) download failed at $source ($($_.Exception.GetType().Name) $($_.Exception.Response.StatusCode))"
+                continue
+              }
+              $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash
+              if ($digest -ne $reader.sha256) {
+                Write-Warning "Rejected $($reader.name) archive from $source (SHA256 $digest)"
+                continue
+              }
+              $archive = $candidate
+              Write-Host "Verified $($reader.archive) from $source"
+              break
             }
-            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash
-            if ($digest -ne $blenderHash) {
-              Write-Warning "Rejected Blender archive from $mirror (SHA256 $digest)"
-              continue
+            if (!$archive) { throw "No source supplied $($reader.archive) with SHA256 $($reader.sha256)" }
+            New-Item -ItemType Directory -Path $reader.name | Out-Null
+            if ($archive.EndsWith(".zip")) { Expand-Archive -LiteralPath $archive -DestinationPath $reader.name }
+            else {
+              tar -xJf $archive -C $reader.name
+              if ($LASTEXITCODE -ne 0) { throw "$($reader.name) extraction failed" }
             }
-            $blenderArchive = $candidate
-            Write-Host "Verified $blender.tar.xz from $mirror"
-            break
+            $program = (Resolve-Path -LiteralPath (Join-Path $reader.name $reader.executable)).Path
+            chmod +x $program
+            if ($LASTEXITCODE -ne 0) { throw "$($reader.name) executable unavailable" }
+            & $program $reader.versionArguments
+            if ($LASTEXITCODE -ne 0) { throw "$($reader.name) startup failed" }
+            Add-Content -LiteralPath $env:GITHUB_ENV -Value "$($reader.variable)=$program"
           }
-          if (!$blenderArchive) { throw "No source supplied $blender.tar.xz with SHA256 $blenderHash" }
-          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.8-stable/$godot.zip" -OutFile "$godot.zip"
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$godot.zip").Hash -ne "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893") {
-            throw "Godot distribution checksum mismatch"
-          }
-          tar -xJf $blenderArchive
-          if ($LASTEXITCODE -ne 0) { throw "Blender extraction failed" }
-          Expand-Archive -LiteralPath "$godot.zip" -DestinationPath "godot"
-          chmod +x "godot/$godot"
-          if ($LASTEXITCODE -ne 0) { throw "Godot executable unavailable" }
-          $blenderPath = (Resolve-Path -LiteralPath "$blender/blender").Path
-          $godotPath = (Resolve-Path -LiteralPath "godot/$godot").Path
-          & $blenderPath --version
-          if ($LASTEXITCODE -ne 0) { throw "Blender startup failed" }
-          & $godotPath --headless --version
-          if ($LASTEXITCODE -ne 0) { throw "Godot startup failed" }
-          Add-Content -LiteralPath $env:GITHUB_ENV -Value "AUTOMOVIE_BLENDER=$blenderPath"
-          Add-Content -LiteralPath $env:GITHUB_ENV -Value "AUTOMOVIE_GODOT=$godotPath"
       - name: Validate and import relocated glTF and GLB assets
         run: pnpm --filter @automovie/test test --include test_e2e_export_native
   host:

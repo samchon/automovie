@@ -1,4 +1,3 @@
-import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieColor,
   IAutoMovieExportFile,
@@ -7,7 +6,9 @@ import type {
   IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
+
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
+import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
 
 /**
  * One second of linear camera and light pointer streams on a stage with
@@ -16,6 +17,7 @@ import assert from "node:assert/strict";
  */
 export async function createExportOptics(
   format: "glb" | "gltf",
+  recipient: string,
 ): Promise<readonly IAutoMovieExportFile[]> {
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 1, z: 2 },
@@ -79,7 +81,7 @@ export async function createExportOptics(
     evaluation: { type: "clips", clips: [{ id: "take", start: 0, end: 1 }] },
     target: {
       format,
-      recipient: "Blender 5.2.6 and Godot 4.8",
+      recipient,
       extensions: ["KHR_lights_punctual", "KHR_animation_pointer"],
       influences: 4,
       spotPenumbra: 0.25,
@@ -118,11 +120,11 @@ export async function createExportOptics(
       { source: null, feature: "animation", loss: "baked" },
     ],
   };
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+  return (await deliverExport({
     request,
-    source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
-      revision: "pin", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
-      models: [], scenes: [scene], resources: [], production: null, outcomes: [], release(): void {},
+    source: exportSource({
+      revision: request.revision,
+      scenes: [scene],
       clips: [{
         id: "take", duration: 1,
         channels: [
@@ -135,12 +137,6 @@ export async function createExportOptics(
           [2 + 6 * t], [10 - 8 * t], [30 + 30 * t], [1 + 2 * t],
         ],
       }],
-    }) },
-  });
-  assert.ok(admitted.success, JSON.stringify(admitted));
-  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(plan.success, JSON.stringify(plan));
-  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
-  assert.ok(delivery.success && !delivery.value.cleanupError);
-  return delivery.value.files;
+    }),
+  })).files;
 }
