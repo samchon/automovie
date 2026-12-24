@@ -1,12 +1,16 @@
+import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
+import type { IRest } from "./IRest";
 import type { ITimed } from "./ITimed";
 import { addressKey } from "./addressKey";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { holdRest } from "./holdRest";
 
 /**
- * Let every contact that stood before a leg rest where it has rested.
+ * Let every contact that stood before a leg rest where it has rested, and keep the turn that its sites
+ * have taken.
  *
  * One that sets in later is chosen anew when one of its bodies begins in the leg, because that body
  * may come there another way.
@@ -21,11 +25,24 @@ export function keepRests(timed: ITimed, { bodies, finished }: Pick<IOpenedLeg, 
     staging: {
       ...staging,
       statements: staging.statements.map((one) => {
-        const values: Float64Array | undefined = rests.get(addressKey(one.address));
-        if (values === undefined) return one;
+        const rest: IRest | undefined = rests.get(addressKey(one.address));
+        if (rest === undefined) return one;
         const stands: boolean = schedule.seconds[one.from]! < second || !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((body) => bodies.has(body));
-        return stands ? holdRest(one, values) : one;
+        if (!stands) return one;
+        const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
+        return rest.values === null ? turned : holdRest(turned, rest.values);
       }),
     },
+  };
+}
+
+function keepTurns(resolved: IAutoMovieResolvedStatement, { turned }: IRest): IAutoMovieResolvedStatement {
+  if (turned[0] === null && turned[1] === null) return resolved;
+  return {
+    ...resolved,
+    frames: resolved.frames.map((frame, side) => {
+      const transform = turned[side] ?? null;
+      return transform === null || frame.type === "derived" ? frame : { ...frame, transform };
+    }),
   };
 }

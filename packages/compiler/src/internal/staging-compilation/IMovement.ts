@@ -10,6 +10,7 @@ import type { ILaidRun } from "./ILaidRun";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IOutside } from "./IOutside";
 import type { IPasses } from "./IPasses";
+import type { IRest } from "./IRest";
 
 /** The movement of all bodies as far as it is worked out. */
 export interface IMovement {
@@ -76,10 +77,10 @@ export interface IMovement {
   readonly gaps?: readonly IKeptGap[];
 
   /**
-   * Where contacts have come to rest, by the `addressKey` of their relation and with one number for each
-   * of `DIRECTIONS`. Absent as long as the steps still work on it.
+   * Where contacts have come to rest and which turn their sites have taken, by the `addressKey` of their
+   * relation. Absent as long as the steps still work on it.
    */
-  readonly rests?: ReadonlyMap<string, Float64Array>;
+  readonly rests?: ReadonlyMap<string, IRest>;
 
   /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
   readonly slips: readonly IPasses.IFinding[];
