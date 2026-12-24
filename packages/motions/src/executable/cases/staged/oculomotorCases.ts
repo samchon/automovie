@@ -1,21 +1,18 @@
-import type { IAutoMovieStagingCondition, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieStagingCondition, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
-import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
-import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { eyesOn } from "./eyesOn";
 import { promised } from "./promised";
-import { standsStill } from "./standsStill";
+import { standingCase } from "./standingCase";
 
 /**
  * A blink closes both lids and opens them, a double blink and a flutter close them again, a
@@ -24,11 +21,11 @@ import { standsStill } from "./standsStill";
  */
 export function oculomotorCases(): readonly IStagedCase[] {
   return [
-    acting("blink-natural", 1, () => [
+    standingCase("oculomotor-blink-natural", 1, () => [
       blink(NATURAL), shows("eyeBlinkLeft", 1, { least: 0.9 }), shows("eyeBlinkRight", 1, { least: 0.9 }), shows("eyeBlinkLeft", 3, { most: 0 }),
     ]),
     // A blink that is meant, over eyes that blink on their own 15 times a minute.
-    acting("blink-living", 8, () => [
+    standingCase("oculomotor-blink-living", 8, () => [
       AutoMovieMotionPosture.groove({
         id: "lives", location: here(), from: STAGE_START, period: { least: 4, most: 4 }, count: 2,
         voices: [{
@@ -38,33 +35,33 @@ export function oculomotorCases(): readonly IStagedCase[] {
       }),
       blink(NATURAL, 2), shows("eyeBlinkLeft", 1, { least: 0.9 }),
     ]),
-    acting("blink-slow", 1.4, () => [
+    standingCase("oculomotor-blink-slow", 1.4, () => [
       blink({ ...NATURAL, close: 0.18, dwell: 0.3, open: 0.26 }), shows("eyeBlinkLeft", 2, { least: 0.9 }), shows("eyeBlinkLeft", 3, { most: 0 }),
     ]),
-    acting("blink-double", 1.4, () => [
+    standingCase("oculomotor-blink-double", 1.4, () => [
       blink({ ...NATURAL, count: 2, gap: 0.22 }), shows("eyeBlinkLeft", 5, { least: 0.9 }), shows("eyeBlinkLeft", 4, { most: 0 }), shows("eyeBlinkLeft", 7, { most: 0 }),
     ]),
     // The lids do not quite meet.
-    acting("blink-flutter", 1.2, () => [
+    standingCase("oculomotor-blink-flutter", 1.2, () => [
       blink({
         close: 0.05, dwell: 0.01, open: 0.08, count: 3, gap: 0.05,
         shut: [{ of: "eyeBlinkLeft", value: 0.7 }, { of: "eyeBlinkRight", value: 0.7 }, { of: "eyeSquintLeft", value: 0.1 }, { of: "eyeSquintRight", value: 0.1 }],
       }),
       shows("eyeBlinkLeft", 9, { least: 0.6 }), shows("eyeBlinkLeft", 1, { most: 0.75 }), shows("eyeBlinkLeft", 11, { most: 0 }),
     ]),
-    acting("wink", 1.2, () => [
+    standingCase("oculomotor-wink", 1.2, () => [
       blink({
         close: 0.1, dwell: 0.12, open: 0.18, count: 1, gap: 0,
         shut: [{ of: "eyeBlinkLeft", value: 1 }, { of: "cheekSquintLeft", value: 0.5 }, { of: "eyeSquintLeft", value: 0.3 }, { of: "eyeBlinkRight", value: 0.12 }],
       }),
       shows("eyeBlinkLeft", 1, { least: 0.9 }), shows("cheekSquintLeft", 1, { least: 0.4 }), shows("eyeBlinkRight", 1, { most: 0.2 }), shows("cheekSquintRight", 1, { most: 0 }),
     ]),
-    acting("saccade-eye-only", 2, () => [
+    standingCase("oculomotor-saccade-eye-only", 2, () => [
       ...jumps(1), promised("the head keeps still", here(), during(STAGE_START, null), {
         type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD,
       }, { most: 1 }),
     ]),
-    acting("saccade-eye-lead-head", 2.8, () => {
+    standingCase("oculomotor-saccade-eye-lead-head", 2.8, () => {
       const turns = (id: string) => ({
         id, location: here(), frame: onPart("a", "head"), axis: AHEAD,
         by: ["neck", "head"].flatMap((of) => ["flexion", "abduction", "twist"].map((axis) => ({ body: "a", of, axis }))),
@@ -75,7 +72,7 @@ export function oculomotorCases(): readonly IStagedCase[] {
         AutoMovieMotionReach.look({ ...turns("headBack"), from: at("eyesLeft/end"), toward: worldAt(STRAIGHT), within: 3, arrives: 0.6, lasts: 0 }),
       ];
     }),
-    acting("saccade-glimpse", 2.1, () => jumps(0.6)),
+    standingCase("oculomotor-saccade-glimpse", 2.1, () => jumps(0.6)),
   ];
 }
 
@@ -98,17 +95,6 @@ interface IBlink {
 
   /** What the face shows while they are shut. */
   readonly shut: Values;
-}
-
-/** One performer who stands and does something with the eyes. */
-function acting(name: string, seconds: number, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
-  return {
-    name: `oculomotor-${name}`,
-    stage: () => {
-      const placed: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
-      return { seconds, bodies: [GROUND, placed.body], declarations: [placed.declaration], statements: [standsStill("a", here()), ...does()] };
-    },
-  };
 }
 
 /** The act `blink`. Each closure has four postures: shut, still shut, open, and open until the next one. */
