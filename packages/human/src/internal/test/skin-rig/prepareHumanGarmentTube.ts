@@ -85,5 +85,11 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
     skin.weights.fill(0, start, start + stride);
     skin.weights[start] = 1;
   }
+  // The roots of the limbs have charts of their own here, and belong to the envelope of the trunk.
+  const names: string[] = prepared.owners as string[];
+  names.forEach((name, owner): void => {
+    const [, part, mirror] = /^(?:band\.)?(leg|root\.arm)(\.mirror)?$/u.exec(name) ?? [];
+    if (part) names[owner] = part === "leg" ? `leg.${mirror ? "left" : "right"}` : "trunk";
+  });
   return prepared;
 }

@@ -41,16 +41,15 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(instances[1]!.disposed);
 });
 
-it("keeps the leg and seat in a paired loft's envelope through the root blend", () => {
+it("measures the trunk and the legs, and no arm or foot", () => {
   const skin = prepareHumanGarmentTube();
-  const names = ["leg.left", "leg.right", "blend.leg.left.trunk", "blend.leg.right.trunk",
-    "gluteal.left", "blend.gluteal.right.leg.right", "breast.left", "arm.right", "foot.left"];
+  const names = ["trunk", "leg.left", "leg.right", "arm.right", "leg.left.foot", "tail"];
   const coordinates = skin.coordinates.slice();
   for (let i: number = 0; i < names.length; ++i) coordinates[i*3] = i;
   const bound = Wearer.prepare({ ...skin, coordinates, owners: names });
   if (!bound.success) assert.fail(JSON.stringify(bound.errors));
   assert.deepEqual(names.map((_, i) => bound.value.neutral.accepts!(i)),
-    [true, true, true, true, true, true, true, false, false]);
+    [true, true, true, false, false, false]);
 });
 
 it("splits an asymmetric rectangular torso at anatomical planes", () => {

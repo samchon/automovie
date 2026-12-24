@@ -3,7 +3,6 @@ export type * from "./IAutoMovieHumanArmPrior";
 export type * from "./IAutoMovieHumanExtremityDimensions";
 export type * from "./IAutoMovieHumanFingerLengths";
 export type * from "./IAutoMovieHumanFootFrame";
-export type * from "./IAutoMovieHumanFootPlaces";
 export type * from "./IAutoMovieHumanFootPrior";
 export type * from "./IAutoMovieHumanFootToeLines";
 export type * from "./IAutoMovieHumanLegCrotchHeight";

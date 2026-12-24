@@ -115,12 +115,15 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     assert.ok(Math.abs((Math.max(...height) + Math.min(...height)) / 2 - y / 1000) < 1e-9);
     assert.ok(Math.max(...eyePieces![i]!.positions.filter((_, k) => k % 3 === 0)) > z / 1000);
   }
-  // The teeth, the gums and the tongue lie behind the lips, in the surface's metres.
+  // The teeth, the gums and the tongue lie in the head behind the lips: ahead of the ears,
+  // between the root of the nose and the chin, and between both angles of the jaw.
   assert.equal(built.options.mouthPieces!.length, 5);
+  const { labraleSuperius, tragion, nasion, menton, gonion } = landmarks;
   for (const { name, positions: places } of built.options.mouthPieces!)
     for (let i = 0; i < places.length; i += 3) {
-      const [ahead, above] = [1000 * places[i]! - forward - 23, 1000 * places[i + 1]! - up + 65];
-      assert.ok(ahead < 4 && ahead > -110 && Math.abs(above) < 45, `${name}: ${ahead}, ${above} mm from the stomion`);
+      const [ahead, above, aside] = [places[i]!, places[i + 1]!, places[i + 2]!].map((v) => 1000 * v) as AutoMovieVector3Tuple;
+      assert.ok(ahead < labraleSuperius[2] && ahead > tragion[2] && above < nasion[1] && above > menton[1] && Math.abs(aside) < gonion[0],
+        `${name}: ${ahead}, ${above}, ${aside} mm`);
     }
   assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0]);
   // The borders of the lips run from the left corner to the right one.

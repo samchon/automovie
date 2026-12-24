@@ -82,14 +82,6 @@ function constantsOf(
       "The ankle's joint centre ahead of the heel along the foot's axis, per foot length.",
       mean("foot", "ankle", "along")),
     {
-      folder: "foot/foot-places",
-      name: "HUMAN_FOOT_PLACES_TOES",
-      doc: "The toes, hallux first: each foremost skin point ahead of the heel along the foot's axis and its end joint across that axis toward the little toe, per foot length.",
-      type: "IAutoMovieHumanFootPlaces.Toes",
-      value: toes.map((index): Literal =>
-        ({ tip: toe(index, "tip"), across: toe(index, "end", "across") })),
-    },
-    {
       folder: "foot/foot-prior",
       name: "HUMAN_FOOT_PRIOR_PRIOR",
       doc: "The foot's places and toes in normalized foot coordinates. `first` is ANSUR II's and `cascade` Maestro's.",

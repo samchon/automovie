@@ -7,10 +7,11 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-import { humanFootToeSourcesNames } from "../digit/foot-toe-sources/humanFootToeSourcesNames";
+import { HUMAN_SURFACE_PARTS } from "./HUMAN_SURFACE_PARTS";
+import { humanNailOwner } from "./humanNailOwner";
 
 /**
- * Divide the donor ToeBase share between the web and the exposed digit.
+ * Divide the share of a digit's common carrier between the web and the exposed digit.
  * A nail turns with its digit entirely. Call once at binding. The normalized
  * drawing keeps both slots on the same carrier and shares its weights with
  * the anatomical palette. A vertex whose influences are all taken cannot hold
@@ -32,36 +33,22 @@ export function registeredToePalette(
   const source: Int32Array = new Int32Array(owners.length).fill(-1);
   const target: Int32Array = new Int32Array(owners.length).fill(-1);
   const nail: Uint8Array = new Uint8Array(owners.length);
-  const digits = ["big", "index", "middle", "ring", "little"];
-  for (const side of ["left", "right"] as const) {
-    const slot: number = joints.indexOf(`${side}Toes`);
-    const names: readonly string[] = humanFootToeSourcesNames(side);
-    const roots: AutoMovieHumanJointName[] = [
-      `${side}HalluxProximal`,
-      `${side}Toe2Proximal`,
-      `${side}Toe3Proximal`,
-      `${side}Toe4Proximal`,
-      `${side}Toe5Proximal`,
-    ];
-    for (const [index, root] of roots.entries()) {
-      // Paired lofts author the +Z (right) half and reflect it across the midline.
-      const paired = `toe.${digits[index]}${side === "left" ? ".mirror" : ""}`;
-      const plate: number = owners.indexOf(`${names[index]!}.nail`);
+  for (const side of [0, 1] as const)
+    for (const { owners: names, turn } of Object.values(HUMAN_SURFACE_PARTS)) {
+      if (!turn) continue;
+      const plate: number = owners.indexOf(humanNailOwner(names[side]!));
       if (plate >= 0) nail[plate] = 1;
-      const charts = [
-        owners.indexOf(names[index]!),
-        owners.indexOf(paired),
-        plate,
-      ];
-      if (charts.every((owner) => owner < 0)) continue;
+      const charts: number[] = [owners.indexOf(names[side]!), plate].filter((owner) => owner >= 0);
+      if (!charts.length) continue;
+      const root: AutoMovieHumanJointName = turn.root[side];
+      const slot: number = joints.indexOf(turn.carrier[side]);
       if (slot < 0) throw new Error(`Missing toe carrier for ${root}.`);
-      const pivot = joints.push(root) - 1;
-      for (const owner of charts) if (owner >= 0) {
+      const pivot: number = joints.push(root) - 1;
+      for (const owner of charts) {
         source[owner] = slot;
         target[owner] = pivot;
       }
     }
-  }
   // prepareHumanPhysicalVertices assigns one source index per weld. A web
   // and its digit may emit separate rows for that same material point.
   const physical = chart.bodyMesh?.physicalVertices;

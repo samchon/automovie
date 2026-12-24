@@ -1,5 +1,6 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
+import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanFaceUnitTargetInput } from "./IHumanFaceUnitTargetInput";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
@@ -27,7 +28,7 @@ export function prepareHumanFaceUnitTargets(
   // The pocket of the eye stands still, and the lids keep what their own rig
   // leaves to the target.
   const pockets: ReadonlySet<number> = new Set(
-    ["eye.pocket", "eye.pocket.mirror"].map((name: string): number => owners.indexOf(name)),
+    [...HUMAN_EYE_POCKET_OWNERS].map((name: string): number => owners.indexOf(name)),
   );
   const binding: IHumanFaceUnitsBinding = {
     ...region.binding,

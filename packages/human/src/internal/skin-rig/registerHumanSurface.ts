@@ -9,6 +9,7 @@ import type {
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SURFACE_PARTS } from "./HUMAN_SURFACE_PARTS";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanMalleolarLine } from "./humanMalleolarLine";
@@ -95,8 +96,7 @@ export function registerHumanSurface(input: {
   };
 }
 
-/** The globe that each eye pocket holds. */
-const POCKETS: ReadonlyMap<string, string> = new Map([
-  ["eye.pocket.mirror", "eye.globe.mirror"],
-  ["eye.pocket", "eye.globe"],
-]);
+/** The globe that each eye pocket holds, left and right. */
+const POCKETS: ReadonlyMap<string, string> = new Map(
+  ["eye.globe.mirror", "eye.globe"].map((globe, side) => [HUMAN_SURFACE_PARTS.globe!.owners[side]!, globe]),
+);

@@ -34,6 +34,7 @@ import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRe
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
@@ -618,7 +619,7 @@ export function prepareHumanFaceSkin(
   // A pair of expressions can fold skin that neither folds alone.
   const tMix: number = emitSubStage === undefined ? 0 : performance.now();
   const hidden: boolean[] = mesh.owners.map((name: string): boolean =>
-    name.startsWith("eye.pocket"),
+    HUMAN_EYE_POCKET_OWNERS.has(name),
   );
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []

@@ -14,8 +14,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
-import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
@@ -82,8 +80,7 @@ test("a rotated T station carries the same point through a limb and its twist he
 });
 
 test("paired toe charts bind both copies of each web seam to the digit pivot", (): void => {
-  const owners = ["foot", "toe.big", "toe.index", "toe.middle", "toe.ring", "toe.little"];
-  owners.push(...owners.slice(1).map((name) => name + ".mirror"));
+  const owners: string[] = ["foot", ...["right", "left"].flatMap((side) => [1, 2, 3, 4, 5].map((toe) => `toe.${side}.${toe}`))];
   const coordinates: number[] = [];
   const boneIndices: number[] = [];
   const expected: string[] = [];
@@ -119,7 +116,7 @@ test("the last web station anchors the toe and both palettes share the free pad 
   };
   const indices = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5];
   const palette = registeredToePalette(skin, {
-    owners: ["root.toe.index", "toe.index"],
+    owners: ["leg.right", "toe.right.2"],
     coordinates: new Float64Array([0, 0, 0, 1, 1, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 7, 0, 0, 0, 0]),
     bodyMesh: { indices, physicalVertices: {
       vertices: [null, null, null, 0, null, null, 0],
@@ -248,16 +245,15 @@ test("compaction preserves shared rows while touching sheets remain independent"
   assert.throws(() => registeredSkinMesh("body", mesh, null), /physical source/u);
 });
 
-test("a registered palette shares packed geometry until each view asks for its own array", (): void => {
+test("a registered palette shares the arrays of the mesh that it binds", (): void => {
   const positions: Float32Array = Float32Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1);
   const indices: Uint16Array = Uint16Array.of(0, 1, 2);
   const mesh: IAutoMovieMesh = {
-    positions: [], indices: [], normals: null, uvs: null, skin: null,
+    positions, indices, normals: null, uvs: null, skin: null,
     physicalVertices: {
       sources: [{ domain: "toe", id: 0 }], vertices: [0, null, null],
     },
   };
-  attachPreparedMeshBuffers(mesh, { positions, indices });
   const palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices"> = {
     joints: ["leftToes", "leftToe2Proximal"],
     boneIndices: Uint16Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
@@ -272,13 +268,6 @@ test("a registered palette shares packed geometry until each view asks for its o
   assert.equal(bound.skin!.weights, mesh.skin.weights);
   assert.equal(bound.physicalVertices, mesh.physicalVertices);
   assert.equal(mesh.skin.boneIndices[0], 0);
-  for (const view of [mesh, bound]) {
-    assert.equal(readPreparedMeshBuffers(view)!.positions, positions);
-    assert.equal(readPreparedMeshBuffers(view)!.indices, indices);
-  }
-  bound.positions[0] = 1;
-  assert.equal(readPreparedMeshBuffers(bound)!.positions, undefined);
-  assert.equal(readPreparedMeshBuffers(mesh)!.positions, positions);
-  assert.equal(mesh.positions[0], 0);
-  assert.equal(readPreparedMeshBuffers(bound)!.indices, indices);
+  assert.equal(bound.positions, positions);
+  assert.equal(bound.indices, indices);
 });
