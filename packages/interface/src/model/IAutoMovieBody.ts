@@ -25,15 +25,20 @@ export interface IAutoMovieBody {
   centerOfMass: IAutoMovieVector3 | null;
 
   /**
-   * Static Coulomb friction coefficient, dimensionless, `0` (frictionless) to
-   * `1` (high grip). Absent when no source measured the contact pair.
+   * Static Coulomb friction coefficient, dimensionless, from `0`
+   * (frictionless) up; rubber on a dry road exceeds `1`. Absent when no source
+   * measured the contact pair.
+   *
+   * @minimum 0
    */
   friction?: number;
 
   /**
-   * Kinetic Coulomb friction coefficient, dimensionless, `0` to `1`, no greater
-   * than `friction`; present only with it. Absent when no measured pair gives
-   * it.
+   * Kinetic Coulomb friction coefficient, dimensionless, from `0` up, no
+   * greater than `friction`; present only with it. Absent when no measured pair
+   * gives it.
+   *
+   * @minimum 0
    */
   kineticFriction?: number;
 

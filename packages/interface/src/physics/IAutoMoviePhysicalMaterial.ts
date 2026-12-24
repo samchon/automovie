@@ -1,8 +1,8 @@
 /**
  * Physical surface response addressed by profile collision shapes.
  *
- * Friction and restitution are unitless coefficients in [0, 1]; the pair
- * response uses their arithmetic means. Compliance is nonnegative metres per
+ * Friction from zero up and restitution in [0, 1] are unitless coefficients;
+ * the pair response uses their arithmetic means. Compliance is nonnegative metres per
  * newton and damping a nonnegative dissipative time constant in seconds.
  * Nonzero compliance requires a positive maximumCompression smaller than each
  * referencing shape's solid core extent; a rigid material needs no soft depth.
@@ -14,10 +14,9 @@ export interface IAutoMoviePhysicalMaterial {
   id: string;
 
   /**
-   * Coulomb coefficient in [0,1].
+   * Coulomb coefficient, from zero up.
    *
    * @minimum 0
-   * @maximum 1
    */
   friction: number;
 

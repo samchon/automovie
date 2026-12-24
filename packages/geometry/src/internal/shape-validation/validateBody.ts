@@ -4,9 +4,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Require positive mass, declared restitution in inclusive [0,1], optional
- * static and kinetic friction, optional center-of-mass coordinates and the
- * declared drag and contact ranges. A missing restitution remains unknown and
+ * Require positive mass, declared restitution in inclusive [0,1], static and
+ * kinetic friction from zero up, and the declared drag and contact ranges. A missing restitution remains unknown and
  * does not invalidate kinematic model construction.
  */
 export function validateBody(
@@ -22,13 +21,13 @@ export function validateBody(
       body.mass,
     );
   if (body.friction !== undefined)
-    collector.range(`${path}.friction`, body.friction, 0, 1, "friction");
+    collector.range(`${path}.friction`, body.friction, 0, Infinity, "friction");
   if (body.kineticFriction !== undefined) {
     collector.range(
       `${path}.kineticFriction`,
       body.kineticFriction,
       0,
-      1,
+      Infinity,
       "kinetic friction",
     );
     if (body.friction === undefined)
