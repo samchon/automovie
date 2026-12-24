@@ -267,19 +267,6 @@ export namespace AutoMovieGeometrySpace {
   }
 
   /**
-   * Prepare a space once and expose its walking height as a ground callback, with the
-   * height that the caller takes where there is no ground to walk on.
-   */
-  export function spaceGround(
-    space: IAutoMovieSpace,
-    fallback: number,
-  ): (x: number, z: number, below?: number) => number {
-    const height = prepareHeightAt(space);
-    return (x: number, z: number, below?: number): number =>
-      height(x, z, below) ?? fallback;
-  }
-
-  /**
    * Prepare the projection of footprint points straight down onto the ground of a
    * space. A point states the height from which it asks as `below`, and without one it
    * meets the topmost surface.

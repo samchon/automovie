@@ -5,7 +5,7 @@ import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
  * One closed ring of a footprint, with the plan projection and the signed area
  * the queries read.
  *
- * The planar copy is kept rather than derived per call: `spaceGround` is asked
+ * The planar copy is kept rather than derived per call: the ground is asked
  * per contact per frame, and mapping `(x, z)` to `(x, y)` inside that loop
  * would build one array per containment test.
  */

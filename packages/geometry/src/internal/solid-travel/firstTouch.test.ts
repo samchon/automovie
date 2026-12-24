@@ -96,6 +96,40 @@ test("what cannot be read is told, and the rest is measured", (): void => {
   assert.equal(firstTouch({ body: goes("cart", wall), others: [goes("wall", wall, [0, at(0, 0, 0)])] }, () => {}), null);
 });
 
+test("a foot that goes down finds the floor on which it is, and none over a shaft", (): void => {
+  /** A floor of eight metres that ends at a shaft of one metre in its middle. */
+  const storey = (id: string, top: number): Traveller =>
+    goes(id, [box("left", at(2, 0.1, 4), at(-2.5, -0.1, 0)), box("right", at(2, 0.1, 4), at(2.5, -0.1, 0))], [0, at(0, top, 0)]);
+  const ladder = goes("ladder", [box("rung", at(0.5, 0.02, 4), at(0, -0.02, 0))], [0, at(0, 0, 0)]);
+  const under = (x: number, height: number, ...floors: readonly Traveller[]) =>
+    touch(goes("foot", [ball("sole", 0.05)], [0, at(x, height, 0)], [1, at(x, height - 9, 0)]), floors);
+  // The order of the floors decides nothing.
+  for (const floors of [[storey("low", 0), storey("high", 3)], [storey("high", 3), storey("low", 0)]]) {
+    assert.deepEqual([1, 4].map((height) => under(2, height, ...floors)?.id), ["low", "high"]);
+    assert.ok(Math.abs(under(2, 1, ...floors)!.at.y) < 1e-9 && Math.abs(under(2, 4, ...floors)!.at.y - 3) < 1e-9);
+    assert.equal(under(0, 4, ...floors), null);
+    assert.equal(under(0, 4, ...floors, ladder)?.id, "ladder");
+  }
+});
+
+test("each of four feet on a slope finds its own place and the normal of the slope", (): void => {
+  const [angle, radius, height]: readonly [number, number, number] = [20 * Math.PI / 180, 0.05, 1.5];
+  const up: IAutoMovieVector3 = at(-Math.sin(angle), Math.cos(angle), 0);
+  // The upper side of the hill goes through the origin and rises along x.
+  const hill = goes("hill", [box("side", at(5, 0.5, 5))],
+    [0, at(-0.5 * up.x, -0.5 * up.y, 0), Q.prepareAxisAngle(at(0, 0, 1))(20)]);
+  for (const x of [-0.8, 0.8])
+    for (const z of [-0.2, 0.2]) {
+      const found = touch(goes("hoof", [ball("sole", radius)], [0, at(x, height, z)], [1, at(x, height - 3, z)]), [hill]);
+      // Its middle stands one radius off the slope when it touches.
+      assert.ok(meets(found, (height - x * Math.tan(angle) - radius / Math.cos(angle)) / 3, 3 * Math.cos(angle)));
+      const { at: place, normal } = found!;
+      assert.ok(Math.abs(place.x * up.x + place.y * up.y) < 1e-9 && Math.abs(place.z - z) < 1e-9);
+      // It leads from the foot into the hill.
+      assert.ok(Math.hypot(normal.x + up.x, normal.y + up.y, normal.z) < 1e-9);
+    }
+});
+
 test("two bodies that overlap from the first second on touch there, by the depth of their overlap", (): void => {
   const found = touch(goes("a", [ball("a", 1)], [2, at(0, 0, 0)], [3, at(9, 0, 0)]), [goes("b", [ball("b", 1)], [0, at(1.5, 0, 0)])]);
   assert.equal(found!.time, 2);
