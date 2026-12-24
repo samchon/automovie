@@ -4,6 +4,8 @@ import type {
   IAutoMovieResolvedFrameDerived,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+
 /**
  * Tell when a frame with a delay is read.
  *
@@ -19,7 +21,7 @@ export function delayedSecond(
   side: AutoMovieCompilerSide,
   begin: number,
   firstOf: (body: number) => number,
-): IDelayed {
+): AutoMovieKinematicsFrameReading.IDelayed {
   const { rule } = frame;
   const then: number = second - (rule.type === "delayed" ? rule.seconds : 0);
   const first: number = Math.max(begin, ...placersOf(frame).map(firstOf));
@@ -27,18 +29,6 @@ export function delayedSecond(
   return stands
     ? { second: first, side: "right", stands }
     : { second: then, side, stands };
-}
-
-/** When a frame with a delay is read. */
-interface IDelayed {
-  /** The second. */
-  readonly second: number;
-
-  /** The side from which it is read there. */
-  readonly side: AutoMovieCompilerSide;
-
-  /** Whether the frame still waits where its bodies began. */
-  readonly stands: boolean;
 }
 
 /** Bodies that place a frame, without those of a frame that stays from another moment. */

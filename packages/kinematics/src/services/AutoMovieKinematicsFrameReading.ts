@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
 
+import { delayedSecond } from "../internal/frame-reading/delayedSecond";
 import { placeFrames } from "../internal/frame-reading/placeFrames";
 import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
@@ -124,6 +126,38 @@ export namespace AutoMovieKinematicsFrameReading {
      * against the link that it lies on.
      */
     readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+  }
+
+  /** When a frame with a delay is read. */
+  export interface IDelayed {
+    /** The second. */
+    readonly second: number;
+
+    /** The side from which it is read there. */
+    readonly side: AutoMovieCompilerSide;
+
+    /** Whether the frame still waits where its bodies began. */
+    readonly stands: boolean;
+  }
+
+  /**
+   * Tell at which second a frame that follows another one later is read, and any other frame at
+   * the asked one.
+   *
+   * Before all bodies that place it have begun, it stands where the last of them began.
+   *
+   * @param second Second at which the frame is asked.
+   * @param begin First second of the movement.
+   * @param firstOf Gives the first second of a body.
+   */
+  export function delay(
+    frame: IAutoMovieResolvedFrameDerived,
+    second: number,
+    side: AutoMovieCompilerSide,
+    begin: number,
+    firstOf: (body: number) => number,
+  ): IDelayed {
+    return delayedSecond(frame, second, side, begin, firstOf);
   }
 
   /**
