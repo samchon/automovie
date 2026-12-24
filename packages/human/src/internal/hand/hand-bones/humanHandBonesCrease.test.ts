@@ -5,15 +5,15 @@ import { test } from "vitest";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanHandBonesCrease } from "./humanHandBonesCrease";
-import { humanHandBonesOf } from "./humanHandBonesOf";
 
 test.each(Object.entries(HUMAN_TEST_PEOPLE))("the palm of the %s ends at its crease on the first phalanx", (_name, { params }): void => {
   const { limbs: { arms }, measures: { sex } } = humanBodyLawPrepareSources(params);
   const wrist: AutoMovieVector3Tuple = [0, 0, 0];
   for (const side of ["left", "right"] as const) {
-    const [mcp, pip] = humanHandBonesOf(wrist, arms[side], sex).fingers.Middle.centres;
+    const [mcp, pip] = placeHumanTestHand(wrist, arms[side], sex).fingers.Middle.centres;
     assert.ok(mcp && pip);
     const crease: AutoMovieVector3Tuple = humanHandBonesCrease(wrist, mcp, pip, arms[side].palm);
     // The palm is taken from stylion along the straightened path.

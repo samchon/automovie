@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import type { IHumanHandBones } from "../IHumanHandBones";
-import { humanHandBonesOf } from "./humanHandBonesOf";
 import { humanHandBonesSided } from "./humanHandBonesSided";
 
 describe("humanHandBonesSided", () => {
-  const left: IHumanHandBones.IOutput = humanHandBonesOf(
+  const left: IHumanHandBones.IOutput = placeHumanTestHand(
     [12, 840, 230],
     { length: 190, palm: 108, breadth: 95, thumb: 60 },
     "male",

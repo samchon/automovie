@@ -4,7 +4,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanBodySources } from "../../body-anatomy/IHumanBodySources";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
-import { HUMAN_LEG_BONES_FORWARD } from "../../leg/leg-bones/HUMAN_LEG_BONES_FORWARD";
+import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
+import { resolveHumanPosture } from "../../body-anatomy/posture/resolveHumanPosture";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanLimbRestCreate } from "./humanLimbRestCreate";
@@ -20,6 +21,8 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
     feet: ORIGINAL.limbs.feet,
     sex: ORIGINAL.measures.sex,
     shoulder: ORIGINAL.shoulder,
+    hipForward: ORIGINAL.measures.hipForward,
+    posture: HUMAN_POSTURE_A,
   };
   const rest: IHumanLimbRest.IOutput = humanLimbRestCreate(INPUT);
 
@@ -81,8 +84,27 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);
   });
 
-  test("stands both hips at an observed forward place, else at the measured one", () => {
-    assert.equal(rest.leg("left").hip[0], HUMAN_LEG_BONES_FORWARD * ORIGINAL.stature);
+  test("turns the same bones in every posture and leaves the shoulders and hips where they are", () => {
+    const lengths = (limbs: IHumanLimbRest.IOutput): number[] => (["left", "right"] as const).flatMap((side) => {
+      const { bones: { shoulder, elbow, wrist }, hand } = limbs.arm(side);
+      const { hip, knee, ankle } = limbs.leg(side);
+      return [
+        [shoulder, elbow, wrist], [hip, knee, ankle],
+        ...[hand.thumb, ...Object.values(hand.fingers)].map(({ centres }) => centres),
+      ].flatMap((chain) => chain.slice(1).map((p, i) => Math.hypot(...p.map((v, k) => v - chain[i]![k]!))));
+    });
+    const drawn: number[] = lengths(rest);
+    for (const base of ["t", "anatomical"] as const) {
+      const other: IHumanLimbRest.IOutput = humanLimbRestCreate({ ...INPUT, posture: resolveHumanPosture({ base }) });
+      // A nanometre in millimetres.
+      lengths(other).forEach((value, i) => assert.ok(Math.abs(value - drawn[i]!) <= 1e-6, `${base} ${i}`));
+      assert.deepEqual(other.arm("left").bones.shoulder, rest.arm("left").bones.shoulder);
+      assert.deepEqual(other.leg("right").hip, rest.leg("right").hip);
+      assert.ok(Math.abs(other.leg("left").ankle[2] - other.leg("left").hip[2]) <= 1e-9);
+    }
+  });
+
+  test("stands both hips at the stated forward place", () => {
     const observed = humanLimbRestCreate({ ...INPUT, hipForward: 25 });
     for (const side of ["left", "right"] as const) {
       assert.equal(observed.leg(side).hip[0], 25);

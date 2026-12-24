@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
@@ -91,7 +90,7 @@ export function humanHeadJointsOf(
   head: IAutoMovieHumanHeadIdentity,
 ): IHumanSkeletonLaw.IHead {
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
-  const cervicale: number = humanBodyPlacesCervicale(measures);
+  const cervicale: number = measures.cervicaleForward;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   const size: number = head.length / mean.headLength;
 

@@ -1,33 +1,30 @@
-import {
-  AutoMovieGeometrySolidVector,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple } from "@automovie/interface";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanPosture } from "@automovie/interface";
 
-import type { IHumanArmPrior } from "../../arm/IHumanArmPrior";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
+import type { IHumanPosture } from "../../body-anatomy/posture/IHumanPosture";
 import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
 import { HAND_DIGIT_JOINTS } from "../../hand-anthropometry/HAND_DIGIT_JOINTS";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { IHumanHandBones } from "../IHumanHandBones";
 import type { IHumanHandFrame } from "../IHumanHandFrame";
-import type { IHumanHandThumbPosture } from "../IHumanHandThumbPosture";
-import { humanHandJointsProximal } from "../hand-joints/humanHandJointsProximal";
 import { humanHandJointsToward } from "../hand-joints/humanHandJointsToward";
-import { humanHandVectorAcross } from "../hand-vector/humanHandVectorAcross";
+import { HUMAN_HAND_KNUCKLES } from "../hand-proportions/HUMAN_HAND_KNUCKLES";
+import { HUMAN_HAND_PROPORTIONS } from "../hand-proportions/HUMAN_HAND_PROPORTIONS";
 import { humanHandBonesCrease } from "./humanHandBonesCrease";
 
 /**
  * Place a hand without constructing or measuring a palm, digit or mesh.
- * Public lengths are measured in the straightened measuring pose; shared bind
- * flexions turn the phalanges while keeping each segment's length.
+ * Public lengths are measured in the straightened measuring pose; the drawn
+ * posture turns the phalanges while keeping each segment's length.
  */
 export function humanHandBonesOf(
   wrist: AutoMovieVector3Tuple,
   given: IHumanHandMeasures,
   sex: AutoMovieHumanSex,
+  frame: IHumanHandFrame,
+  posture: Pick<IHumanPosture, "fingers" | "thumb">,
 ): IHumanHandBones.IOutput {
   if (
     given.length <= given.palm ||
@@ -38,27 +35,7 @@ export function humanHandBonesOf(
     throw new Error(
       "A hand needs positive dimensions with hand length beyond its palm",
     );
-  const prior: IHumanArmPrior.IHandPrior =
-    HUMAN_ARM_PRIOR_PRIOR.hand;
-  const along: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple([
-    ...prior.along,
-  ]);
-  const across: AutoMovieVector3Tuple = humanHandVectorAcross(
-    [...prior.across],
-    along,
-  );
-  const palmar: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
-    across,
-    along,
-  );
-  const frame: IHumanHandFrame = {
-    along,
-    across,
-    palmar:
-      AutoMovieGeometrySolidVector.dot(palmar, [...prior.through]) >= 0
-        ? palmar
-        : AutoMovieGeometrySolidVector.scale(palmar, -1),
-  };
+  const { along, across }: IHumanHandFrame = frame;
   const dorsal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     frame.palmar,
     -1,
@@ -101,7 +78,7 @@ export function humanHandBonesOf(
       point(
         reach - third + METACARPALS[index + 1]! * third,
         b - centres[1]!,
-        prior.posture.arch[index]! * reach,
+        HUMAN_HAND_KNUCKLES.arch[index]! * reach,
       ),
   );
   const fingers: Record<
@@ -118,23 +95,22 @@ export function humanHandBonesOf(
     given.little,
   ];
   for (let index: number = 0; index < NAMES.length; index++) {
-    const length: number = taken[index] ?? external * prior.external[index]!;
+    const length: number = taken[index] ?? external * HUMAN_HAND_PROPORTIONS.external[index]!;
     const web: number = WEB[index]! * length;
-    const first: number = web + prior.joints[index]![0]! * length;
-    const second: number = web + prior.joints[index]![1]! * length;
-    const proximal: AutoMovieVector3Tuple = humanHandJointsProximal(
-      index + 1,
-      frame,
-    );
+    const first: number = web + HUMAN_HAND_PROPORTIONS.joints[index]![0] * length;
+    const second: number = web + HUMAN_HAND_PROPORTIONS.joints[index]![1] * length;
+    const { spread, flexion, pip: middleBend, dip: distalBend }: IAutoMovieHumanPosture.IFinger =
+      posture.fingers[KEYS[index]!];
+    const proximal: AutoMovieVector3Tuple = humanHandJointsToward(frame, spread, flexion);
     const middle: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
       proximal,
       frame.palmar,
-      prior.posture.pip[index]!,
+      middleBend,
     );
     const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
       middle,
       frame.palmar,
-      prior.posture.dip[index]!,
+      distalBend,
     );
     const mcp: AutoMovieVector3Tuple = mcps[index]!;
     const pip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
@@ -158,22 +134,21 @@ export function humanHandBonesOf(
   // The thumb's CMC stands from the index finger's knuckle where SOMA-X's
   // template rig holds it, scaled by the wrist-to-knuckle III reach; the
   // measured metacarpal and thumb lengths run along its bones' directions.
-  const thumb: IHumanHandThumbPosture = prior.thumb;
   const cmc: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcps[0]!,
     AutoMovieGeometrySolidVector.sub(
       point(
-        thumb.base[0]! * reach,
-        thumb.base[1]! * reach,
-        thumb.base[2]! * reach,
+        HUMAN_HAND_KNUCKLES.thumb[0] * reach,
+        HUMAN_HAND_KNUCKLES.thumb[1] * reach,
+        HUMAN_HAND_KNUCKLES.thumb[2] * reach,
       ),
       wrist,
     ),
   );
   const metacarpal: AutoMovieVector3Tuple = humanHandJointsToward(
     frame,
-    thumb.metacarpal[0]!,
-    thumb.metacarpal[1]!,
+    posture.thumb.metacarpal.spread,
+    posture.thumb.metacarpal.flexion,
   );
   const mcp: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     cmc,
@@ -181,26 +156,26 @@ export function humanHandBonesOf(
   );
   const proximal: AutoMovieVector3Tuple = humanHandJointsToward(
     frame,
-    thumb.proximal[0]!,
-    thumb.proximal[1]!,
+    posture.thumb.proximal.spread,
+    posture.thumb.proximal.flexion,
   );
   const distal: AutoMovieVector3Tuple = humanHandJointsToward(
     frame,
-    thumb.distal[0]!,
-    thumb.distal[1]!,
+    posture.thumb.distal.spread,
+    posture.thumb.distal.flexion,
   );
   const ip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcp,
     AutoMovieGeometrySolidVector.scale(
       proximal,
-      prior.thumbProximal * given.thumb,
+      HUMAN_HAND_PROPORTIONS.thumbProximal * given.thumb,
     ),
   );
   const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     ip,
     AutoMovieGeometrySolidVector.scale(
       distal,
-      (1 - prior.thumbProximal) * given.thumb,
+      (1 - HUMAN_HAND_PROPORTIONS.thumbProximal) * given.thumb,
     ),
   );
   return {
@@ -227,6 +202,9 @@ const NAMES: readonly IHumanHandBones.Finger[] = [
   "Ring",
   "Little",
 ];
+
+/** The same fingers in the posture. */
+const KEYS: readonly (keyof IHumanPosture["fingers"])[] = ["index", "middle", "ring", "little"];
 
 /**
  * Reddy 2024 total metacarpal lengths over the third, thumb first.

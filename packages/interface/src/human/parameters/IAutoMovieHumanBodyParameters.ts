@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanPosture } from "../body/IAutoMovieHumanPosture";
 
 /**
  * Primary body parameter record. Lengths use mm; each field keeps the unit and
@@ -10,4 +11,7 @@ export interface IAutoMovieHumanBodyParameters {
    * fat percentage; each omitted measure takes its survey default.
    */
   anatomy: IAutoMovieHumanBodyAnatomy;
+
+  /** The posture in which the body is drawn. Omitted, arms and legs stand a little apart. */
+  posture?: IAutoMovieHumanPosture;
 }

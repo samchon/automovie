@@ -11,6 +11,7 @@ import type { IHumanBodySources } from "../IHumanBodySources";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 import { humanBodyBoxDiagnose } from "../body-box/humanBodyBoxDiagnose";
 import { humanBodyLawLimbInputs } from "../body-law/humanBodyLawLimbInputs";
+import { resolveHumanPosture } from "../posture/resolveHumanPosture";
 
 /**
  * Resolve one person's body, head and limb measurements, with the placements
@@ -46,6 +47,8 @@ export function humanBodySourcesCreate(
       feet: limbs.feet,
       sex: measures.sex,
       shoulder,
+      hipForward: measures.hipForward,
+      posture: resolveHumanPosture(params.body.posture),
     }));
   }
 

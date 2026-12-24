@@ -40,24 +40,16 @@ export namespace IHumanLegBones {
      */
     kneeHeight?: number;
 
-    /**
-     * Distance between ankle centres in mm.
-     *
-     * @exclusiveMinimum 0
-     */
-    stanceBreadth?: number;
-
     /** Stature, mm. */
     stature: number;
 
     /** Lateral malleolus height, mm: the foot's `ankleHeight` input. */
     ankleHeight: number;
 
-    /**
-     * Observed hip centre forward of the ankles' midpoint, mm.
-     * Absent, the hip stands at `AutoMovieHumanLegBones.FORWARD` of stature,
-     * where the thigh's sections were measured about.
-     */
-    hipForward?: number;
+    /** The hip's centre forward of the ankles' midpoint, mm. */
+    hipForward: number;
+
+    /** Lean of the line from the hip to the ankle outward from the plumb, degrees. */
+    hipAbduction: number;
   }
 }

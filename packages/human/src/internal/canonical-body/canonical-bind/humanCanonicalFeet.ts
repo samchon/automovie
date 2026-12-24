@@ -24,7 +24,7 @@ export function humanCanonicalFeet(
       original.limbs.feet[side],
     );
     const [x, , z]: AutoMovieVector3Tuple = frame.at(a, u, 0);
-    return [leg.shift[0] + x, 0, leg.shift[1] + (side === "left" ? z : -z)];
+    return [leg.shift[0] + x, leg.shift[1], leg.shift[2] + (side === "left" ? z : -z)];
   }
   /** A point on the heel's rear plane at `u` across the foot. */
   function heel(side: "left" | "right", u: number): AutoMovieVector3Tuple {

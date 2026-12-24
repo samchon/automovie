@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { HUMAN_HAND_PROPORTIONS } from "../../hand/hand-proportions/HUMAN_HAND_PROPORTIONS";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
@@ -59,7 +59,7 @@ export function createHumanTestPerson({ sex, measures, percentiles, apart = 0 }:
           handLength: likely("handLength"),
           palmLength: likely("palmLength"),
           handBreadth: likely("handBreadth"),
-          thumbLength: HUMAN_ARM_PRIOR_PRIOR.thumb[sex === "female" ? 0 : 1] * likely("handLength"),
+          thumbLength: HUMAN_HAND_PROPORTIONS.thumb[sex === "female" ? 0 : 1] * likely("handLength"),
         }),
         feet: pair({
           footLength: likely("footLength"),

@@ -174,6 +174,8 @@ export function readHumanSkinMeasures(input: {
     kyphoticAngle: ANGLE,
     lordoticAngle: ANGLE,
     craniovertebralAngle: ANGLE,
+    hipForward: NO_BONE,
+    cervicaleForward: NO_MARK,
     bodyFatPercentage: ANGLE,
   };
 }

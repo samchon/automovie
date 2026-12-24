@@ -7,7 +7,6 @@ import type {
 import { describe, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
@@ -40,7 +39,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   const place = (change: Partial<IAutoMovieHumanHeadIdentity> = {}): IHumanSkeletonLaw.IHead =>
     humanHeadJointsOf(measures, { ...head, ...change });
   const joints: IHumanSkeletonLaw.IHead = place();
-  const cervicale: AutoMovieVector3Tuple = [humanBodyPlacesCervicale(measures), measures.cervicaleHeight, 0];
+  const cervicale: AutoMovieVector3Tuple = [measures.cervicaleForward, measures.cervicaleHeight, 0];
 
   test("reaches the neck's joint 0.55 of the way to the breastbone's notch, turned up 8 degrees", () => {
     const notch: AutoMovieVector3Tuple = [

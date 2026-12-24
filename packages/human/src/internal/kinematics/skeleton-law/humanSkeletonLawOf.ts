@@ -86,7 +86,7 @@ export function humanSkeletonLawOf(
       side,
     );
     function moved(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [p[0] + shift[0], p[1], p[2] + shift[1]];
+      return [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]];
     }
     const ball: AutoMovieVector3Tuple = moved(foot.ball);
     const transverse: AutoMovieVector3Tuple = moved(foot.transverse);

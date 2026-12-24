@@ -8,6 +8,7 @@ import { HUMAN_PARAMETER_DENTITION } from "./HUMAN_PARAMETER_DENTITION";
 import { HUMAN_PARAMETER_EYE } from "./HUMAN_PARAMETER_EYE";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 import { HUMAN_PARAMETER_IRIS } from "./HUMAN_PARAMETER_IRIS";
+import { HUMAN_PARAMETER_POSTURE } from "./HUMAN_PARAMETER_POSTURE";
 import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import { HUMAN_SKIN_MARK_FORMS } from "./HUMAN_SKIN_MARK_FORMS";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
@@ -96,10 +97,13 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           kyphoticAngle: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
           lordoticAngle: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
           craniovertebralAngle: { type: "range", min: 0, max: 180, unit: "degree", optional: true },
+          hipForward: { type: "measure", sign: "signed", optional: true },
+          cervicaleForward: { type: "measure", sign: "signed", optional: true },
           thumbBreadth: { type: "measure", sign: "positive", optional: true },
           bodyFatPercentage: { type: "range", min: 0, max: 100, unit: "percent", optional: true },
         },
       },
+      posture: HUMAN_PARAMETER_POSTURE,
     },
   },
   head: {

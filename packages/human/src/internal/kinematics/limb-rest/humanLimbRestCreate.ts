@@ -1,10 +1,8 @@
 import type { AutoMovieBodySide, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanArmBones } from "../../arm/IHumanArmBones";
-import type { IHumanArmPrior } from "../../arm/IHumanArmPrior";
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
-import { humanArmLawDirection } from "../../arm/arm-law/humanArmLawDirection";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanArmPostureOf } from "../../arm/arm-law/humanArmPostureOf";
 import type { IHumanFootBones } from "../../foot/IHumanFootBones";
 import { humanFootBonesOf } from "../../foot/foot-bones/humanFootBonesOf";
 import type { IHumanHandBones } from "../../hand/IHumanHandBones";
@@ -36,13 +34,13 @@ export function humanLimbRestCreate(
       const { shoulder, glenohumeral } = input.shoulder;
       const projection: number = shoulder[1] - glenohumeral[1];
       const sign: 1 | -1 = side === "left" ? 1 : -1;
-      const prior: IHumanArmPrior.IArm =
-        HUMAN_ARM_PRIOR_PRIOR.arm;
+      const { upper, hand: frame }: ReturnType<typeof humanArmPostureOf> =
+        humanArmPostureOf(input.posture);
       const original: IHumanArmBones.IBones =
         humanArmBonesPlace(
           glenohumeral,
-          humanArmLawDirection(prior.upper),
-          humanArmLawDirection(prior.lower),
+          upper,
+          frame.along,
           input.arms.upper,
           input.arms.lower,
           projection,
@@ -53,6 +51,8 @@ export function humanLimbRestCreate(
             original.wrist,
             input.arms[side],
             input.sex,
+            frame,
+            input.posture,
           ),
           sign,
         );
@@ -85,12 +85,7 @@ export function humanLimbRestCreate(
           input.sex,
         ).bones;
       const actual: IHumanLimbRest.ILeg = {
-        ...leg(
-          input.stature,
-          side,
-          foot.ankle[1],
-          input.hipForward,
-        ),
+        ...leg(input, side, foot.ankle[1]),
         foot,
       };
       legs.set(side, actual);
@@ -103,16 +98,16 @@ export function humanLimbRestCreate(
  * Place one leg from public dimensions and its common frame datum.
  */
 function leg(
-  stature: number,
+  { stature, hipForward, posture }: IHumanLimbRest.IInput,
   side: "left" | "right",
   ankleHeight: number,
-  hipForward: number | undefined,
 ): IHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
   const joints: IHumanLegBones.IBones = humanLegBonesOf({
     stature,
     ankleHeight,
-    ...(hipForward === undefined ? {} : { hipForward }),
+    hipForward,
+    hipAbduction: posture.hipAbduction,
   });
   function reflect(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [point[0], point[1], sign * point[2]];
@@ -121,6 +116,6 @@ function leg(
     hip: reflect(joints.hip),
     knee: reflect(joints.knee),
     ankle: reflect(joints.ankle),
-    shift: [joints.ankle[0], sign * joints.ankle[2]],
+    shift: [joints.ankle[0], joints.ankle[1] - ankleHeight, sign * joints.ankle[2]],
   };
 }

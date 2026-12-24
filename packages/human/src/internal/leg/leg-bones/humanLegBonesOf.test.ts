@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanLegBones } from "../IHumanLegBones";
 import { HUMAN_LEG_BONES_HARA_LATERAL_SLOPE } from "./HUMAN_LEG_BONES_HARA_LATERAL_SLOPE";
@@ -11,8 +12,9 @@ import { humanLegBonesOf } from "./humanLegBonesOf";
 const TOLERANCE: number = 1e-9;
 const PEOPLE: readonly (readonly [string, IHumanLegBones.IInput])[] = Object.entries(HUMAN_TEST_PEOPLE)
   .map(([name, { params }]) => {
-    const { stature, limbs: { feet } } = humanBodyLawPrepareSources(params);
-    return [name, { stature, ankleHeight: feet.left.ankle }] as const;
+    const { stature, measures: { hipForward }, limbs: { feet } } = humanBodyLawPrepareSources(params);
+    const { hipAbduction } = HUMAN_POSTURE_A;
+    return [name, { stature, ankleHeight: feet.left.ankle, hipForward, hipAbduction }] as const;
   });
 
 describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
@@ -20,14 +22,13 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
 
   test("two limb proportions at one stature recover their measured long-bone ratios", (): void => {
     const cases: readonly IHumanLegBones.IInput[] = [
-      { ...INPUT, hipHeight: 0.485 * INPUT.stature, kneeHeight: 0.253 * INPUT.stature, stanceBreadth: 0.1 * INPUT.stature },
-      { ...INPUT, hipHeight: 0.555 * INPUT.stature, kneeHeight: 0.317 * INPUT.stature, stanceBreadth: 0.068 * INPUT.stature },
+      { ...INPUT, hipHeight: 0.485 * INPUT.stature, kneeHeight: 0.253 * INPUT.stature },
+      { ...INPUT, hipHeight: 0.555 * INPUT.stature, kneeHeight: 0.317 * INPUT.stature },
     ];
     for (const input of cases) {
       const bones: IHumanLegBones.IBones = humanLegBonesOf(input);
       assert.equal(bones.hip[1], input.hipHeight);
       assert.equal(bones.knee[1], input.kneeHeight);
-      assert.equal(2 * bones.ankle[2], input.stanceBreadth);
       // Projecting two collinear segments onto the vertical preserves their ratio.
       const ratio: number = (input.hipHeight! - input.kneeHeight!) /
         (input.kneeHeight! - input.ankleHeight);
@@ -36,15 +37,15 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
   });
 
   test("observations change the split without changing the neutral hip-to-ankle length", (): void => {
-    const [hipHeight, stanceBreadth]: [number, number] = [0.53 * INPUT.stature, 0.12 * INPUT.stature];
+    const hipHeight: number = 0.53 * INPUT.stature;
     const observed: IHumanLegBones.IInput = {
-      ...INPUT, hipHeight, kneeHeight: (hipHeight + INPUT.ankleHeight) / 2, stanceBreadth,
+      ...INPUT, hipHeight, kneeHeight: (hipHeight + INPUT.ankleHeight) / 2,
     };
     const a: IHumanLegBones.IBones = humanLegBonesOf(observed);
     const b: IHumanLegBones.IBones =
       humanLegBonesOf({ ...observed, kneeHeight: 1.05 * observed.kneeHeight! });
     assert.equal(a.hip[1], hipHeight);
-    assert.deepEqual(a.ankle, [0, INPUT.ankleHeight, stanceBreadth / 2]);
+    assert.deepEqual([a.ankle[0], a.ankle[1]], [0, INPUT.ankleHeight]);
     assert.equal(b.knee[1], 1.05 * observed.kneeHeight!);
     assert.deepEqual(a.hip, b.hip);
     assert.deepEqual(a.ankle, b.ankle);
@@ -52,20 +53,29 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
     assert.ok(b.femur < a.femur && b.tibia > a.tibia);
     assert.ok(Math.abs(b.femur + b.tibia - a.femur - a.tibia) <= TOLERANCE);
     assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: hipHeight }));
-    assert.throws(() => humanLegBonesOf({ ...observed, stanceBreadth: 0 }));
   });
 
-  test("sets the heights of the hip and the knee and the hip's forward place in proportion to the stature", () => {
+  test("sets the heights of the hip and the knee in proportion to the stature", () => {
     assert.equal(estimated.ankle[1], INPUT.ankleHeight);
     assert.equal(estimated.ankle[0], 0);
     const taller: IHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, stature: 1.1 * INPUT.stature });
-    assert.ok(nclose(taller.hip[0] / estimated.hip[0], 1.1, 1e-12));
     assert.ok(nclose(taller.hip[1] / estimated.hip[1], 1.1, 1e-12));
     assert.ok(nclose(taller.knee[1] / estimated.knee[1], 1.1, 1e-12));
     assert.equal(taller.ankle[1], estimated.ankle[1]);
   });
 
-  test("an observed hip place replaces only the forward estimate, the knee on the new chord", () => {
+  test("another lean turns the same bones about the hip", () => {
+    for (const hipAbduction of [0, 20]) {
+      const { hip, knee, ankle, femur, tibia } = humanLegBonesOf({ ...INPUT, hipAbduction });
+      assert.deepEqual(hip, estimated.hip);
+      assert.ok(nclose(Math.atan2(ankle[2] - hip[2], hip[1] - ankle[1]) * 180 / Math.PI, hipAbduction, TOLERANCE));
+      assert.ok(nclose(femur, estimated.femur, TOLERANCE) && nclose(tibia, estimated.tibia, TOLERANCE));
+      assert.ok(nclose(Math.hypot(...knee.map((v, k) => v - hip[k]!)), estimated.femur, TOLERANCE));
+      assert.ok(nclose(Math.hypot(...ankle.map((v, k) => v - knee[k]!)), estimated.tibia, TOLERANCE));
+    }
+  });
+
+  test("another place of the hip forward moves only the hip and the knee on the new chord", () => {
     const observed: IHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, hipForward: 10 });
     assert.deepEqual(observed.hip, [10, estimated.hip[1], estimated.hip[2]]);
     assert.deepEqual(observed.ankle, estimated.ankle);

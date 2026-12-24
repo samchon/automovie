@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanArmBones } from "../arm/IHumanArmBones";
+import type { IHumanPosture } from "../body-anatomy/posture/IHumanPosture";
 import type { IHumanFootBones } from "../foot/IHumanFootBones";
 import type { IHumanHandBones } from "../hand/IHumanHandBones";
 import type { IHumanLegBones } from "../leg/IHumanLegBones";
@@ -27,8 +28,8 @@ export namespace IHumanLimbRest {
     IHumanLegBones.IBones,
     "hip" | "knee" | "ankle"
   > {
-    /** Translation of the foot's own XZ origin under the ankle. */
-    shift: [number, number];
+    /** Way of the foot's own origin on the floor to its place under the ankle. */
+    shift: AutoMovieVector3Tuple;
   }
 
   /**
@@ -81,10 +82,10 @@ export namespace IHumanLimbRest {
     /** The common shoulder from which both arms hang. */
     shoulder: IShoulder;
 
-    /**
-     * Observed hip centre forward of the ankles' midpoint, calibration mm,
-     * for both legs. Absent, the legs' measured default places it.
-     */
-    hipForward?: number;
+    /** The hips' centre forward of the ankles' midpoint, calibration mm, for both legs. */
+    hipForward: number;
+
+    /** The posture in which the limbs are drawn. */
+    posture: IHumanPosture;
   }
 }

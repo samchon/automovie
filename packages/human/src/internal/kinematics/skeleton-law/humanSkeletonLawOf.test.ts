@@ -98,7 +98,7 @@ describe("humanSkeletonLawOf", () => {
   test("stands each leg on its hip, knee and ankle and moves the foot under the stance", () => {
     for (const [side, s] of SIDES) {
       const l: IHumanLimbRest.ILeg = leg(side);
-      // The foot's centres move by the stance shift (5, 7 s) in x and z.
+      // The foot's centres move by the stance shift (5, 0, 7 s).
       const moved = (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0] + 5, p[1], p[2] + 7 * s];
       const ball: AutoMovieVector3Tuple = moved(l.foot.ball);
       const transverse: AutoMovieVector3Tuple = moved(l.foot.transverse);
@@ -147,7 +147,7 @@ function leg(side: AutoMovieBodySide): IHumanLimbRest.ILeg {
     hip: [0, 880, s * 90],
     knee: [10, 470, s * 95],
     ankle: [-5, 80, s * 100],
-    shift: [5, 7 * s],
+    shift: [5, 0, 7 * s],
     foot: {
       ankle: [-5, 80, s * 100],
       malleoli: { lateral: [-5, 80, s * 130], medial: [-5, 90, s * 70] },

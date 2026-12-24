@@ -69,6 +69,8 @@ export const RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS: readonly (keyof IAutoMovieHuma
     kyphoticAngle: null,
     lordoticAngle: null,
     craniovertebralAngle: null,
+    hipForward: null,
+    cervicaleForward: null,
     thumbBreadth: null,
     bodyFatPercentage: null,
   } satisfies Record<keyof IAutoMovieHumanBodyAnatomy, null>) as (keyof IAutoMovieHumanBodyAnatomy)[];

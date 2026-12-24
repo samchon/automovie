@@ -629,6 +629,18 @@ export interface IAutoMovieHumanBodyAnatomy {
   craniovertebralAngle?: number;
 
   /**
+   * The hip joints' centre forward of the midpoint of the ankles, standing, mm: negative behind it.
+   * Absent: a share of the stature that puts it a little behind.
+   */
+  hipForward?: number;
+
+  /**
+   * Cervicale's skin forward of the midpoint of the ankles, standing, mm: negative behind it.
+   * Absent: a share of the stature that puts it behind.
+   */
+  cervicaleForward?: number;
+
+  /**
    * Thumb breadth: the maximum breadth of the thumb at its interphalangeal
    * joint (ISO 7250-1 6.3.16; ANSUR 1988 thumb breadth). ANSUR 1988: 20.7 (1.3)
    * and 24.1 (1.4).

@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { HUMAN_HAND_PROPORTIONS } from "../../hand/hand-proportions/HUMAN_HAND_PROPORTIONS";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
@@ -17,7 +17,9 @@ import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
 import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
 import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
 import { humanMassOfFat } from "../body-fat/humanMassOfFat";
+import { HUMAN_BODY_ANATOMY_CERVICALE_FORWARD } from "./HUMAN_BODY_ANATOMY_CERVICALE_FORWARD";
 import { HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE } from "./HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE";
+import { HUMAN_BODY_ANATOMY_HIP_FORWARD } from "./HUMAN_BODY_ANATOMY_HIP_FORWARD";
 import { HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE } from "./HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE";
 import { HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE } from "./HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE";
 import { HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM } from "./HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM";
@@ -155,6 +157,8 @@ export function humanBodyAnatomyPrepare(
     lordoticAngle: given.lordoticAngle ?? HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE[k],
     craniovertebralAngle:
       given.craniovertebralAngle ?? HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE,
+    hipForward: given.hipForward ?? HUMAN_BODY_ANATOMY_HIP_FORWARD * likely("stature"),
+    cervicaleForward: given.cervicaleForward ?? HUMAN_BODY_ANATOMY_CERVICALE_FORWARD * likely("stature"),
     thumbBreadth: likely("thumbBreadth"),
     bodyFatPercentage:
       given.bodyFatPercentage ??
@@ -180,7 +184,7 @@ export function humanBodyAnatomyPrepare(
       length,
       palm: own?.palmLength ?? likely("palmLength"),
       breadth: own?.handBreadth ?? likely("handBreadth"),
-      thumb: own?.thumbLength ?? HUMAN_ARM_PRIOR_PRIOR.thumb[k] * length,
+      thumb: own?.thumbLength ?? HUMAN_HAND_PROPORTIONS.thumb[k] * length,
       ...(own?.indexFingerLength !== undefined && { index: own.indexFingerLength }),
       ...(own?.ringFingerLength !== undefined && { ring: own.ringFingerLength }),
       ...(own?.littleFingerLength !== undefined && { little: own.littleFingerLength }),
