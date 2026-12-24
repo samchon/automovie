@@ -20,7 +20,6 @@ import { modelTangents } from "../model-tangents/modelTangents";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
-import { prepareSkinContact } from "../skinning/prepareSkinContact";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import type { ContentDemand } from "./ContentDemand";
@@ -306,7 +305,6 @@ export function installModel(
       polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
-      prepareSkinContact,
     };
     return view;
 

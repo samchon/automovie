@@ -44,8 +44,4 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
   public get prepare(): IAutoMovieCompilerModel["prepare"] {
     return this.services.model.prepare;
   }
-
-  public get prepareSkinContact(): IAutoMovieCompilerModel["prepareSkinContact"] {
-    return this.services.model.prepareSkinContact;
-  }
 }

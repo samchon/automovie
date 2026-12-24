@@ -3,7 +3,6 @@ import {
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { statelessModel } from "../compiler-services/statelessModel";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
@@ -120,7 +119,7 @@ export function prepareRenderContact(
             : { physicalVertices: source.physicalVertices }),
         } as unknown as IAutoMovieMesh);
   const rest: readonly IAutoMovieResolvedBone[] =
-    statelessModel().prepareSkinContact({
+    AutoMovieGeometrySkinning.prepareSkinContact({
       mesh: contactSource,
       skeleton,
     }).restBones;
@@ -572,7 +571,7 @@ export function prepareRenderContact(
     /** The rest bones of the current shape. */
     function readRest(): readonly IAutoMovieResolvedBone[] {
       if (dirtyRest) {
-        currentRest = statelessModel().prepareSkinContact({
+        currentRest = AutoMovieGeometrySkinning.prepareSkinContact({
           mesh: contactSource,
           skeleton: currentSkeleton,
         }).restBones;

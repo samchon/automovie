@@ -2,21 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { statelessFilm } from "./statelessFilm";
-import { statelessModel } from "./statelessModel";
 import { statelessMotion } from "./statelessMotion";
 
-test("reuses one zero-capacity stateless compiler across repeated film, model and motion reads", (): void => {
+test("reuses one zero-capacity stateless compiler across repeated film and motion reads", (): void => {
   const filmA = statelessFilm();
   const filmB = statelessFilm();
-  const modelA = statelessModel();
-  const modelB = statelessModel();
   const motionA = statelessMotion();
   const motionB = statelessMotion();
 
   assert.equal(filmA, filmB);
-  assert.equal(modelA, modelB);
   assert.equal(motionA, motionB);
-  assert.equal(typeof modelA.prepareSkinContact, "function");
 
   const rate24 = filmA.clock.rate(24);
   const rateNtsc = filmB.clock.rate([24000, 1001]);
