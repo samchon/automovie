@@ -13,6 +13,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
@@ -145,6 +146,33 @@ describe("Something that is met with speed", (): void => {
     assertNear(half.y, (from.y + target.y) / 2 + (9.81 * 0.6 ** 2) / 8, "height");
     assertNear(half.x, (from.x + target.x) / 2, "aside");
     assertNear(half.z, (from.z + target.z) / 2, "ahead");
+  });
+
+  test("a thing leaves what has struck it with the stated speed", (): void => {
+    const middle: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const played = playActs({
+      seconds: 1.4,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", location, from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
+        AutoMovieMotionStrike.strike({
+          id: "blow", location, from: STAGE_START, end: tip, target: worldAt({ ...middle, z: middle.z - small.z }), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+        AutoMovieMotionStrike.send({
+          id: "flies", location, from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1.5 } }, speedTolerance: 0.05 },
+        }),
+      ],
+    });
+    assertNear(played.second("flies/end"), 1, "it leaves with the touch");
+    assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, middle), 0, "it lies until then");
+    const { y, z } = played.frame("ball", "middle", 1.2).position;
+    assertNear(z, middle.z + 1.5 * 0.2, "ahead", 0.011);
+    assertNear(y, middle.y - (9.81 * 0.2 ** 2) / 2, "height", 0.011);
   });
 
   test("the first touch decides what follows, and a miss is one of the answers", (): void => {

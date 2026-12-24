@@ -6,6 +6,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieStagingAimFrame,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingGoal,
   IAutoMovieStagingGroup,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
@@ -41,8 +42,8 @@ import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindup
 import type { IAutoMovieMotionWindupPlace } from "../act/IAutoMovieMotionWindupPlace";
 
 /**
- * Something that is met or let go with speed: a blow, a swing of a tool, a throw, and what
- * follows from what was met.
+ * Something that is met or let go with speed: a blow, a swing of a tool, a throw, how what was
+ * met leaves, and what follows from it.
  *
  * What two things do to each other when they meet is never decided here. It is the `law`
  * of the pair, which the author states.
@@ -196,11 +197,35 @@ export namespace AutoMovieMotionStrike {
             ? wound(windup.joints, "release")
             : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
           ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
-          leaves.type === "speed" ? leaving(thrown, leaves, approach) : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
+          leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
           ...posed(at("release"), given, "", at("begin")),
         ],
       };
     });
+  }
+
+  /** A thing that goes on after something has met it. It begins with the touch. */
+  export interface ISend extends IAutoMovieMotionStart {
+    /** The frame of the thing that flies, such as its middle. */
+    readonly thing: IAutoMovieFrameReference;
+
+    /** How it leaves. */
+    readonly leaves: ILeavesSpeed | ILeavesPlace;
+  }
+
+  /**
+   * Say with which speed, or to which place, a thing leaves what has met it.
+   *
+   * What strikes it then gets the speed that this needs, so its own act states `speed: null`.
+   * A ball that is stopped dead leaves with the speed 0.
+   *
+   * @returns The act with the moments `begin` and `end`, which comes with the arrival where the
+   *   thing reaches a place and with the touch where it leaves with a speed.
+   */
+  export function send(props: ISend): IAutoMovieStagingGroup {
+    return act(props, ({ thing, leaves }) => (leaves.type === "speed"
+      ? { moments: [after("end", at("begin"), 0)], way: [leaving(thing, at("begin"), leaves)] }
+      : { moments: [comes("end", at("begin"), leaves.arrives)], way: [placed("arrives", at("end"), thing, leaves.target, leaves.hold)] }));
   }
 
   /** What may be met, and what then happens. */
@@ -323,9 +348,9 @@ export namespace AutoMovieMotionStrike {
     ];
   }
 
-  function leaving(thrown: IAutoMovieFrameReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed, approach: IAutoMovieStagingApproach): StatementDraft {
+  function leaving(thrown: IAutoMovieFrameReference, moment: IAutoMovieInstantReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed): Omit<IAutoMovieStagingGoal, "location"> {
     return {
-      type: "goal", id: "leavesWith", when: { type: "moment", at: at("release") }, approach,
+      type: "goal", id: "leavesWith", when: { type: "moment", at: moment },
       aim: stated({
         type: "frame" as const, in: carrier, frame: thrown, velocity, speedTolerance, turnTolerance,
         hold: { x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const }, ...OPEN_TURNS },

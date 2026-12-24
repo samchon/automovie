@@ -58,6 +58,26 @@ A thrown block is in the grip at the release, at its place at the arrival, and b
 
 - satisfied: false
 
+# src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.send
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+One goal on a thing that nothing leads after a touch: its speed at the touch or a later place. The compiler finds the flight and the speed of what strikes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The touch, the thing and what is wanted of its flight are parameters. Speed and place cannot both be stated.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+A block lies on a post until an end strikes it, and then flies with the stated speed under its weight. A later place is tested with `AutoMovieMotionSport.implementHit`. A turning speed is not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false
+
 # src/primitives/target/AutoMovieMotionStrike.ts#AutoMovieMotionStrike.outcomes
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
