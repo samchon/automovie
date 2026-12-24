@@ -9,9 +9,9 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -19,7 +19,7 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
@@ -44,10 +44,8 @@ import { upright } from "./upright";
  *
  * All places, degrees and seconds are chosen, and so is the speed of the bolt.
  *
- * @todo The nut and the trigger hold nothing. It waits for a joint that holds another one until it
- *   moves. The trigger then frees the string, and a spring takes it back.
- * @todo The speed of the string is stated. It waits for rods that bend, with which the bow drives
- *   the string.
+ * The string stays back until the case lets it go at the pull of the trigger, and it goes home at a
+ * stated speed.
  */
 export function crossbowCases(): readonly IStagedCase[] {
   return [aimed(), shot(), spannedByHand("crossbow-span-stirrup", false), spannedByHand("crossbow-span-stirrup-both", true), cranked(), loaded()];

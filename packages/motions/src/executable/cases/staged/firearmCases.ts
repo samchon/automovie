@@ -8,8 +8,8 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -18,7 +18,7 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
@@ -41,9 +41,8 @@ import { triggerPulled } from "./triggerPulled";
  * All places, degrees and seconds are chosen, and so are the way of the slide and the speed of
  * the bullet.
  *
- * @todo The slide goes back by stated values, the trigger frees nothing and nothing springs back.
- *   It waits for joints that hold another one and for springs. The charge then drives the slide.
- * @todo The bullet is not fed from the magazine. It waits for a joint that carries a loose thing.
+ * The slide goes back and home by stated values from the pull of the trigger on. No bullet is shown
+ * on its way out of the magazine.
  */
 export function firearmCases(): readonly IStagedCase[] {
   return [

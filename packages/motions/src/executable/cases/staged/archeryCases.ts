@@ -9,15 +9,15 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
@@ -37,8 +37,7 @@ import { propAct } from "./propAct";
  *
  * All places, degrees and seconds are chosen, and the speed of the arrow is measured.
  *
- * @todo The speed of the string is stated. It waits for rods that bend, with which the limbs drive
- *   the string and stop it.
+ * The string goes home at a stated speed, and the limbs follow it.
  */
 export function archeryCases(): readonly IStagedCase[] {
   return [takesArrow(), nocked(), drawn("archery-draw", "rightJaw", 0.5), drawn("archery-draw-ear", "rightEar", 0.56), loosed()];

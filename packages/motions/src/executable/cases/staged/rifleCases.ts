@@ -9,8 +9,8 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -38,8 +38,7 @@ import { triggerPulled } from "./triggerPulled";
  *
  * All places, degrees and seconds are chosen, and so is the speed of the ball.
  *
- * @todo The trigger frees nothing, and the cock falls by stated values. It waits for joints that
- *   hold another one and for springs, with which the trigger lets the cock go.
+ * The cock falls by stated values from the pull of the trigger on.
  */
 export function rifleCases(): readonly IStagedCase[] {
   return [

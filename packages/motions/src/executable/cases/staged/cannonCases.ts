@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
+import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -10,8 +10,8 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -19,7 +19,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barGrip } from "./barGrip";
@@ -41,14 +41,11 @@ import { upright } from "./upright";
  * The gun stands with its muzzle toward `+Z`. All posts, degrees and seconds are chosen. The gun
  * and its tools have the measures of the Ordnance Manual of 1862.
  *
- * @todo The lanyard frees nothing, and no charge drives the shot and the gun apart. It waits for a
- *   joint that is held until another one has moved, with which the pulled wire fires the gun.
- * @todo The charge of powder is not shown. It waits for bags that give way. The shot is loaded and
- *   rammed, and the wire pricks the vent.
+ * The drill ends with the pulled lanyard: the gun does not fire, and no charge of powder is loaded.
  */
 export function cannonCases(): readonly IStagedCase[] {
   return [
-    sponged("f-small"), sponged("m-tall"), rammed(), loaded(), pricked(), covered(), elevated("raise", 90), elevated("lower", -90), traversed(), pulled(), crew(), drill("cannon-drill", null), drill("cannon-drill-command", 14),
+    sponged("f-small"), sponged("m-tall"), rammed(), loaded(), pricked(), primed(), covered(), elevated("raise", 90), elevated("lower", -90), traversed(), pulled(), crew(), drill("cannon-drill", null), drill("cannon-drill-command", 14),
   ];
 }
 
@@ -92,18 +89,29 @@ function loaded(): IStagedCase {
   });
 }
 
-/**
- * The wire goes down the vent as far as the bore and comes out again.
- *
- * @todo `cannon-prime-seat`, the duty after this one, has no case: two fingers set a friction primer
- *   into the vent and hook the lanyard to it. It waits for a model of the primer, which no archetype
- *   declares: a tube that fits the vent, a nib with the roughened wire through it, and the wire's
- *   loop as the place of the hook. The case then seats the tube down to its nib and pulls the wire.
- */
+/** The wire goes down the vent as far as the bore and comes out again. */
 function pricked(): IStagedCase {
   return companyCase("cannon-prime-prick", {
     seconds: 3.2, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), wire()],
     does: () => [...stands(), ...hasWire("a"), ...pricks({ person: "a", id: "pricks", from: BEGIN }), ...inAndOut("pricks", onPart("wire", "face"), 0.065, seen.UP)],
+  });
+}
+
+/**
+ * Two fingers set the tube of a friction primer into the vent and leave its head on it.
+ *
+ * The primer is a plain tube. Its wire and the hook of the lanyard are not shown.
+ */
+function primed(): IStagedCase {
+  const head = onPart("primer", "end");
+  const { a, b } = gripOf({ on: head, at: { x: 0, y: -0.003, z: 0 } });
+  return companyCase("cannon-prime-seat", {
+    seconds: 2.8, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), primer()],
+    does: () => [
+      ...stands(), inHand.holds("primer", { a: b, b: a }, at("seats/leaves")), closes("primer closes", "a", "right", "pinched", STAGE_START, at("seats/leaves")),
+      propAct.puts({ id: "seats", from: BEGIN, thing: "primer", on: shifted(VENT, { y: HEAD - TUBE.length }), hold: { turnY: { type: "open" } }, arrives: 1.2, clear: TUBE.length }),
+      seen.apart(head, VENT, "seats/end", { most: HEAD + 0.002 }), seen.apart("rightPalm", VENT, "seats/end", { least: 0.15 }),
+    ],
   });
 }
 
@@ -305,6 +313,9 @@ function staff(): IPlacedModel {
 function wire(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStagePrimingWire.create({ location: here(), id: "wire", mass: 0.025 }, 1));
 }
+function primer(): IPlacedModel {
+  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "primer", sizes: "specimen", ...TUBE }, 1));
+}
 function roundShot(): ReturnType<typeof AutoMovieArchetypeProjectile.create> {
   return AutoMovieArchetypeProjectile.create({ location: here(), id: "shot", kind: "roundShot", model: "sixPounder" }, 1);
 }
@@ -333,6 +344,10 @@ const JOINTS = ["recoil", "screw", "leftSpin", "rightSpin", "lanyard"] as const;
 
 /** A tool in a bore or in the vent goes along it and may turn about it. */
 const ALONG = { y: { type: "open" }, turnY: { type: "open" } } as const;
+
+/** The primer: its long tube of 1.75 in, a width and a mass that are chosen, and metres of it that stay above the vent. */
+const TUBE = { length: 1.75 * 0.0254, diameter: 0.0048, mass: 0.004 } as const;
+const HEAD: number = 0.006;
 
 /** Metres of the staff in the bore, between both hands, and from its middle line to its surface. */
 const DEPTH: number = 0.6;
