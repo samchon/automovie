@@ -2,8 +2,6 @@
 
 ## Measures
 
-<!-- @reference [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters). -->
-
 Settle these by measurement before looking, through the compiler's form expectation check. Write what has a field into the form's `IAutoMovieFormExpectation` first:
 
 - overall dimensions against the real ones, as its `size`
@@ -35,8 +33,6 @@ Remove temporary supports before claiming that an item stays in place.
 
 ## Coverage
 
-<!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
-
 Inspect and correct the form in [correction rounds](../visual-debugging/correction-rounds.md). Look along every silhouette, join, edge and opening for gaps, dents, ridges, steps, jagged edges and thin parts that vanished or merged. Compare curves and parts with the reference, and cut sections through obscured joins and cavities. When several comparison landmarks shift together, match the camera and placement before changing the form.
 
 Then inspect the assembled form in its final appearance at the distance it is used, in its rest, intermediate, supported extreme and return states and combinations of shape and motion.
@@ -56,8 +52,6 @@ A mesh without a generating definition takes these passes instead:
 From one camera, draw the construction or each pass alone and over the shaded surface, then the surface alone, with joins visible. Distinguish original 2D curves, derived 3D curves, unconnected studies, operands and joins.
 
 ## Export
-
-<!-- @reference AutoMovieExport.admit, IAutoMovieExportReport and [Humanoit's assembly notes](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/app/export.js#L95-L111). -->
 
 Include a loss report with each export: what was baked, what was omitted and why, and what works only in the editor. Verify it against the file in the recipient's tool. Withhold delivery for any loss the user has not authorized.
 

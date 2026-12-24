@@ -1,7 +1,5 @@
 # Metaballs
 
-<!-- @reference [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
-
 Choose metaballs when moving a rounded mass should reshape its neighbours. [Loft](crafting/lofting.md) the part when a section must keep its profile, and keep a fixed mesh when deformation needs stable vertex identities.
 
 ## Author a field
@@ -13,8 +11,6 @@ Extract each resolution from the same prepared field. At each delivery resolutio
 Apply [form inspection](inspection.md#measures) to the assembled parts.
 
 ## Fit a mesh
-
-<!-- @reference AutoMovieRecoveryObservation.observeMetaballs, AutoMovieRecoveryObservation.metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and AutoMovieRecoveryReconstruction.compareMetaballs. -->
 
 Fit metaballs when a closed form needs local volume edits. Supply one consistently oriented shell per component. The fitted balls are one possible decomposition, and their IDs do not identify functional controls.
 

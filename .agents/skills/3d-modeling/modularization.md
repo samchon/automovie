@@ -12,8 +12,6 @@ Define each shared connection with its continuity, contact or clearance once, an
 
 ## Surface correspondence
 
-<!-- @reference AutoMovieExport.IShapePart and the [glTF winding rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes). -->
-
 Keep source locations, physical connections and display vertices distinct. Map duplicates at UV or normal splits to the same physical vertex so they share its motion and count its mass once.
 
 Carry source coordinates and winding through cuts, reflection and reindexing. After reflection, check that face winding and transformed normals still point to the intended side.
