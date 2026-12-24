@@ -3,14 +3,22 @@ import type { IAutoMovieModelJoint, IAutoMovieModelLine } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { modelForms } from "../model-form/modelForms";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
+import { digestTestContent } from "../test/model/digestTestContent";
+import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { ModelIssues } from "./ModelIssues";
+import { assembleModel } from "./assembleModel";
 import { modelReader } from "./modelReader";
 
 /** Small bodies at places of the XY plane, and joints that move them. */
-function linkage(places: Record<string, readonly [number, number]>, joints: readonly IAutoMovieModelJoint[]): IModelRecord {
-  return assembleTestModel({
+function linkage(
+  places: Record<string, readonly [number, number]>, joints: readonly IAutoMovieModelJoint[],
+  assemble: (input: IModelInput) => IModelRecord = assembleTestModel,
+): IModelRecord {
+  return assemble({
     id: "linkage", name: "linkage", family: "case", dimensions: {}, stands: false,
     provenance: { bands: {}, models: {}, figures: {}, units: {} },
     parts: Object.keys(places).map((id) => ({ id, shape: { type: "sphere", radius: 0.005 } })),
@@ -105,6 +113,26 @@ test("a loop is refused where it cannot go on, where nothing leads it and where 
   // A crank that is longer than its rod can only turn until the rod stands square to the slider's way.
   assert.throws(() => linkage({ pin: [0.15, 0], block: [0.2, 0] }, [slider(), crank({}, 90)]),
     /crank cannot lead stroke beyond 19\.4/);
+});
+
+test("a linkage keeps what it reaches, and its follower stands still beyond a dead centre", (): void => {
+  const issues: ModelIssues = new ModelIssues();
+  const record: IModelRecord = linkage({ pin: [0.15, 0], block: [0.2, 0] }, [
+    { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
+    hinge("crank", [0, 0], ["pin"], { travel: 90,
+      follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, reversible: true } }),
+  ], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), digestTestContent, issues));
+  assert.match(issues.errors.map(({ reason }) => reason).join(" / "), /crank cannot lead stroke beyond 19\.4/);
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const stroke = (angle: number): number => {
+    const read = reader.read({ type: "state", state: { crank: [angle] } });
+    assert.ok(read.success);
+    return read.value.state.stroke![0]!;
+  };
+  // The rod of 0.05 m stands square to the slider's way where the crank's sine is a third.
+  assert.ok(nclose(0.2 - stroke(90), Math.sqrt(0.15 ** 2 - 0.05 ** 2), 1e-6));
+  assert.equal(stroke(60), stroke(90));
+  assert.ok(stroke(10) > 0 && stroke(10) < stroke(90));
 });
 
 /** A hook on a rope between a fixed end and a winch, 5 m up, over a sheave of 0.1 m. */

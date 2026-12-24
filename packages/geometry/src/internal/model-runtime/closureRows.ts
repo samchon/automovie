@@ -6,23 +6,26 @@ import { restsDead } from "./restsDead";
  * Newton's method finds the followed joint in small steps, each from where the one before
  * points, so it stays on the side on which it rests. A step is halved while the search does
  * not close in, the joint goes farther than `most`, or the straight way between the two rows
- * leaves the loop open by more than `within`.
- *
- * @returns Places of the driving and of the followed joint, the driving one's rising.
+ * leaves the loop open by more than `within`. Where no small step closes in either, the
+ * loop stands at a dead centre or out of reach, and the rows of that side end.
  */
-export function closureRows(loop: IClosure): readonly IClosure.Row[] {
+export function closureRows(loop: IClosure): IClosure.IResult {
   const { miss, ends, within, met, most, probe } = loop;
-  if (restsDead(loop)) dead(0);
+  if (restsDead(loop)) return { rows: [[0, 0]], stops: [0] };
   const rows: IClosure.Row[] = [];
+  const stops: number[] = [];
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
-    for (let i: number = 1; end && i <= STEPS; ++i) go(way, end * (i / STEPS), HALVINGS);
+    let on: boolean = true;
+    for (let i: number = 1; on && end && i <= STEPS; ++i) on = go(way, end * (i / STEPS), HALVINGS);
+    if (!on) stops.push(way.at(-1)![0]);
     if (side) rows.push(...way.slice(1));
     else rows.push(...way.reverse());
   }
-  return rows;
+  return { rows, stops };
 
-  function go(way: IClosure.Row[], to: number, halvings: number): void {
+  /** Go on to a place, and tell whether the loop could be closed as far as that. */
+  function go(way: IClosure.Row[], to: number, halvings: number): boolean {
     const [from, start] = way.at(-1)!;
     const last: IClosure.Row | undefined = way.at(-2);
     const rate: number = last ? (start - last[1]) / (from - last[0]) : 0;
@@ -30,11 +33,9 @@ export function closureRows(loop: IClosure): readonly IClosure.Row[] {
     if (found !== null && Math.abs(found - start) <= most && [0.25, 0.5, 0.75].every((part) =>
       Math.abs(miss(from + part * (to - from), start + part * (found - start))) <= within)) {
       way.push([to, found]);
-      return;
+      return true;
     }
-    if (!halvings) dead(from);
-    go(way, from + (to - from) / 2, halvings - 1);
-    go(way, to, halvings - 1);
+    return halvings > 0 && go(way, from + (to - from) / 2, halvings - 1) && go(way, to, halvings - 1);
   }
 
   /** Where the followed joint closes the loop, or null where the search does not close in. */
@@ -51,20 +52,10 @@ export function closureRows(loop: IClosure): readonly IClosure.Row[] {
     }
     return Math.abs(wrong) <= met ? followed : null;
   }
-
-  function dead(at: number): never {
-    throw new RangeError(`${loop.driver} cannot lead ${loop.followed} beyond ${at}, where the two stand at a dead centre or out of reach`);
-  }
 }
 
 /** What closes a loop of two joints, and how closely it is followed. Travels are in the unit of each joint. */
 export interface IClosure {
-  /** Name of the joint whose range is followed. */
-  readonly driver: string;
-
-  /** Name of the joint that is followed. */
-  readonly followed: string;
-
   /** How far the loop is open, metres, where both joints are given. At rest it is closed. */
   readonly miss: (driver: number, followed: number) => number;
 
@@ -86,6 +77,15 @@ export interface IClosure {
 export namespace IClosure {
   /** Places of the driving and of the followed joint. */
   export type Row = readonly [driver: number, followed: number];
+
+  /** How far a loop can be followed. */
+  export interface IResult {
+    /** The rows, the driving joint's places rising, with rest among them. */
+    readonly rows: readonly Row[];
+
+    /** Places of the driving joint beyond which the loop cannot be closed. */
+    readonly stops: readonly number[];
+  }
 }
 
 /** Steps from rest to one end, and at most of the search in each. */

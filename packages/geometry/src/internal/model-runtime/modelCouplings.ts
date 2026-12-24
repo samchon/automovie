@@ -13,6 +13,7 @@ import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64"
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
+import { fitRows } from "./fitRows";
 import { mechanismRows } from "./mechanismRows";
 import { pickupRows } from "./pickupRows";
 import type { placeModel } from "./placeModel";
@@ -78,7 +79,7 @@ export function modelCouplings(
         });
       else transmit(spec, leader, follower,
         spec.type === "table" ? spec.table : mechanismRows(
-          spec, leader, follower, layout, owners, (id) => parents.get(id), drives));
+          spec, leader, follower, layout, owners, (id) => parents.get(id), drives, (reason) => note(follower, reason)));
     });
   }
 
@@ -122,7 +123,9 @@ export function modelCouplings(
       } else {
         const a = low(leader) * edge.ratio;
         const b = leader.travel * edge.ratio;
-        assign(member, Math.min(a, b), Math.max(a, b), false);
+        if (Math.min(a, b) >= low(member) && Math.max(a, b) <= member.travel) return;
+        transmit(edge, leader, member, [...new Set([low(leader), 0, leader.travel])].map((at) =>
+          ({ leader: at || 0, follower: at * edge.ratio || 0 })));
       }
     })) return;
     for (const { id } of couplingTerms(edge)) settle(byId.get(id)!, [...path, member.id]);
@@ -146,13 +149,19 @@ export function modelCouplings(
     let min = 0;
     let max = 0;
     let endless = false;
+    const kept: IAutoMovieAffordanceCoupling.ITerm[] = [];
     for (const { term, leader } of terms) {
       if (term.type === "table") {
-        const way = span(term.table, follower, false);
-        assign(leader, way.first, way.last, true);
-        min += way.min;
-        max += way.max;
-      } else if (leader.travel === undefined) {
+        const { table } = fit(term.table, leader, follower, null);
+        const ways = table.map((row) => row.follower);
+        assign(leader, table[0]!.leader, table.at(-1)!.leader, true);
+        min += Math.min(...ways);
+        max += Math.max(...ways);
+        kept.push({ ...term, table });
+        continue;
+      }
+      kept.push(term);
+      if (leader.travel === undefined) {
         if (!JOINT_TRAITS[leader.kind].endless || waiting.some((other) => other.follower === leader)) return null;
         endless ||= term.ratio !== 0;
       } else {
@@ -164,19 +173,24 @@ export function modelCouplings(
     }
     if (endless && follower.travel === undefined && !JOINT_TRAITS[follower.kind].endless)
       throw new RangeError(`Missing travel on transmission ${follower.id}`);
-    follower.follows = spec;
+    follower.follows = { ...spec, terms: kept };
     // A stated range may end within the sum. A state that goes past it is told.
     if (!endless && follower.travel === undefined) assign(follower, min, max, false);
     return [...terms.map(({ leader }) => leader).filter(({ travel }) => travel !== undefined), ...(endless ? [] : [follower])];
   }
 
+  function pathOf(follower: IAutoMovieAffordanceJoint): (string | number)[] {
+    return [...layout.path(sources.get(follower.id) ?? follower), "follows"];
+  }
+
+  /** Tell what a transmission does not give, and keep what it gives. */
+  function note(follower: IAutoMovieAffordanceJoint, reason: string): void {
+    issues.tell("model.assembly", "range", pathOf(follower), reason, follower.id);
+  }
+
   /** Take one step for a follower. What stops it is told, and the follower is released. */
   function trial(follower: IAutoMovieAffordanceJoint, step: () => void): boolean {
-    const path = [
-      ...layout.path(sources.get(follower.id) ?? follower),
-      "follows",
-    ];
-    if (issues.attempt("model.assembly", path, () => { step(); return true; }))
+    if (issues.attempt("model.assembly", pathOf(follower), () => { step(); return true; }))
       return true;
     delete follower.follows;
     drives.delete(follower.id);
@@ -190,52 +204,62 @@ export function modelCouplings(
     return false;
   }
 
-  /** Publish a table and give the ranges its rows span. */
+  /** Check a table and keep what its joints can follow of it. The range of the follower counts where it is bound to it. */
+  function fit(
+    rows: IAutoMovieAffordanceCoupling.IPoint[], leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
+    bound: IAutoMovieAffordanceJoint | null,
+  ): { table: IAutoMovieAffordanceCoupling.IPoint[]; whole: boolean } {
+    check(rows, follower);
+    const range = (site: IAutoMovieAffordanceJoint | null) =>
+      site?.travel === undefined ? null : [low(site), site.travel] as const;
+    const { rows: table, faults } = fitRows(rows, range(leader), range(bound));
+    for (const fault of faults) note(follower, fault === "leader"
+      ? `Transmission of ${follower.id} goes from ${rows[0]!.leader} to ${rows.at(-1)!.leader}, other than the declared range of ${leader.id}`
+      : `Transmission outside declared range of ${follower.id}, which stands at its stop there`);
+    return { table, whole: !faults.length };
+  }
+
+  /** Publish a table as far as both joints can follow it, and give the ranges its rows span. */
   function transmit(
     spec: { id: string; reversible?: boolean }, leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint,
-    table: IAutoMovieAffordanceCoupling.IPoint[],
+    rows: IAutoMovieAffordanceCoupling.IPoint[],
   ): void {
-    const { first, last, min, max } = span(table, follower, spec.reversible === true);
+    const { table, whole } = fit(rows, leader, follower, follower);
+    // The exact answer of a line knows no stop.
+    if (!whole) drives.delete(follower.id);
+    const [first, last] = [table[0]!.leader, table.at(-1)!.leader];
+    const ways = table.map((row) => row.follower);
+    const [min, max] = [Math.min(...ways), Math.max(...ways)];
+    const steps = table.slice(1).map((row, i) => Math.sign(row.follower - table[i]!.follower));
+    const single = steps.every((step) => step && step === steps[0]);
+    if (spec.reversible && !single)
+      note(follower, `${follower.id} stands at one place for several of ${leader.id}, so it cannot lead back`);
     // Neither takes a range from a table that the other cannot follow.
     admit(leader, first, last, true);
     admit(follower, min, max, false);
     assign(leader, first, last, true);
     assign(follower, min, max, false);
     follower.follows = { type: "table", id: spec.id, table,
-      ...(spec.reversible !== undefined && { reversible: spec.reversible }) };
+      ...(spec.reversible !== undefined && { reversible: spec.reversible && single }) };
   }
 
-  /** Check the rows of a table, and measure the way of the leader and that of the follower. */
-  function span(
-    table: readonly IAutoMovieAffordanceCoupling.IPoint[], follower: IAutoMovieAffordanceJoint, reversible: boolean,
-  ): { first: number; last: number; min: number; max: number } {
+  /** Check that the leader's places rise from row to row and that both joints rest together. */
+  function check(table: readonly IAutoMovieAffordanceCoupling.IPoint[], follower: IAutoMovieAffordanceJoint): void {
     const first = table[0];
     if (!first || table.length < 2)
       throw new RangeError(`Missing transmission intervals at ${follower.id}`);
-    const sign = Math.sign(table[1]!.follower - first.follower);
-    let min = Infinity;
-    let max = -Infinity;
     let resting = false;
     for (const [i, row] of table.entries()) {
       const last = table[i - 1];
-      if (
-        last &&
-        (last.leader >= row.leader ||
-        (reversible &&
-        sign * (row.follower -
-        last.follower) <= 0))
-      )
+      if (last && last.leader >= row.leader)
         throw new RangeError(`Invalid transmission interval at ${follower.id} row ${i}`);
       if (!row.leader && !row.follower) resting = true;
       if (last && last.leader < 0 && row.leader > 0 &&
         last.follower * row.leader === row.follower * last.leader) resting =
           true;
-      min = Math.min(min, row.follower);
-      max = Math.max(max, row.follower);
     }
     if (!resting)
       throw new RangeError(`Transmission on ${follower.id} does not preserve rest`);
-    return { first: first.leader, last: table.at(-1)!.leader, min, max };
   }
 
   /** Pass the ranges of these joints along every ratio they drive or are driven by. */

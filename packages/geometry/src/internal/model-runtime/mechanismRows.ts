@@ -7,7 +7,6 @@ import type {
   IAutoMovieModelCouplingPassing,
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelCouplingStroke,
-  IAutoMovieModelLine,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,13 +26,16 @@ import { mechanismMoves } from "./mechanismMoves";
 import type { placeModel } from "./placeModel";
 import { restsDead } from "./restsDead";
 
-/** Measure where a follower stands over the range of its leader, or the leader over the follower's. */
+/**
+ * Measure where a follower stands over the range of its leader, or the leader over the follower's.
+ * What a mechanism cannot reach of a range is told, and the rows are as far as it goes.
+ */
 export function mechanismRows(
   spec: Exclude<IAutoMovieModelCoupling,
     IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
   leader: IAutoMovieAffordanceJoint, follower: IAutoMovieAffordanceJoint, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, carrier: (joint: string) => string | null | undefined,
-  drives: Map<string, ILineDrive>,
+  drives: Map<string, ILineDrive>, tell: (reason: string) => void,
 ): IAutoMovieAffordanceCoupling.IPoint[] {
   const { anchor } = layout;
   const moved = mechanismMoves(leader, follower, owners, carrier);
@@ -156,9 +158,7 @@ export function mechanismRows(
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = JOINT_TRAITS[followed.kind].turns;
-    const rows: readonly IClosure.Row[] = closureRows({
-      driver: driver.id,
-      followed: followed.id,
+    const { rows, stops }: IClosure.IResult = closureRows({
       miss: leads ? miss : (lead, follow) => miss(follow, lead),
       ends: [minimum, maximum],
       within,
@@ -166,6 +166,10 @@ export function mechanismRows(
       most: turns ? TURN * (180 / Math.PI) : Infinity,
       probe: PROBE,
     });
+    const dead = (at: number): string =>
+      `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;
+    if (rows.length < 2) throw new RangeError(dead(0));
+    for (const at of stops) tell(dead(at));
     const stated: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(followed);
     const points = rows.map(([a, b], i) => {
       // An end that the followed joint has already is met where it closes the loop as well as the end found here.
@@ -176,11 +180,23 @@ export function mechanismRows(
       const at: number = a && stop !== undefined ? stop : b;
       return leads ? { leader: a, follower: at } : { leader: at, follower: a };
     });
-    if (points[0]!.leader > points.at(-1)!.leader) points.reverse();
-    const back: number = points.findIndex(({ leader: at }, i) => i > 0 && at <= points[i - 1]!.leader);
-    if (back > 0)
-      throw new RangeError(`${leader.id} turns back at ${points[back - 1]!.leader}, so ${follower.id} has two places there and must lead`);
-    return points;
+    if (leads) {
+      // Beyond a dead centre the follower stands where the leader left it.
+      if (points[0]!.leader > minimum) points.unshift({ ...points[0]!, leader: minimum });
+      if (points.at(-1)!.leader < maximum) points.push({ ...points.at(-1)!, leader: maximum });
+      return points;
+    }
+    // Where the leader turns back, one place of it would be two of its follower.
+    const rest: number = rows.findIndex(([at]) => at === 0);
+    const sense: number = Math.sign((points[rest + 1] ?? points[rest]!).leader - points[points[rest + 1] ? rest : rest - 1]!.leader);
+    const rises = (i: number): boolean => sense * (points[i]!.leader - points[i - 1]!.leader) > 0;
+    let [from, to] = [rest, rest];
+    while (from > 0 && rises(from)) --from;
+    while (to < points.length - 1 && rises(to + 1)) ++to;
+    const kept: IAutoMovieAffordanceCoupling.IPoint[] = points.slice(from, to + 1);
+    for (const at of [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])])
+      tell(`${leader.id} turns back at ${at.leader}, so it leads ${follower.id} no farther than ${at.follower}, and ${follower.id} must lead`);
+    return sense < 0 ? kept.reverse() : kept;
   }
 
   /** Check that both joints move what a mechanism joins, and no other joint moves a part of it alone. */
