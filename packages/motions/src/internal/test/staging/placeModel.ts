@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
+import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 
 /**
@@ -25,7 +25,7 @@ export function placeModel(props: {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const entity = compiler.model.product(declaration, { type: "entity" });
   compiler.close();
-  assert.ok(entity.success, JSON.stringify(entity));
+  assure(entity.success, JSON.stringify(entity));
   // A model without joints has no entity, and its root is its origin.
   const rest = entity.value?.rig.bones.find((bone) => bone.parent === null)?.rest;
   const root: IAutoMovieRigidTransform = rest === undefined

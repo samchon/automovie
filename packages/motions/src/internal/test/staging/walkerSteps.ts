@@ -1,10 +1,10 @@
 import type { IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { onPart } from "../../statement/onPart";
 import { STAGE_START } from "./STAGE_START";
+import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 import { walkerHips } from "./walkerHips";
 
@@ -33,7 +33,7 @@ export function walkerSteps(props: { readonly legs: number; readonly height: num
     id: `leg${leg}`, phase: leg / legs, limb: null, hangs: leg > 0 && leg / legs + STANCE <= 1,
     contacts: [{ a: spot(hip, leg, 0), b: onPart("walker", `foot${leg}`), from: 0, to: STANCE, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }],
   }));
-  assert.ok(first);
+  assure(first, "a walker has legs");
   const seconds: number = passes + (legs - 1) / legs;
   return {
     seconds,

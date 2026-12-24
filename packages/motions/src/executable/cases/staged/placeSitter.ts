@@ -1,9 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieHumanInput, IAutoMovieRig, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { assure } from "../../../internal/test/staging/assure";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 
@@ -27,12 +27,12 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const read = compiler.model.product(placed.declaration as IAutoMovieHumanInput, { type: "rig" });
   compiler.close();
-  assert.ok(read.success, JSON.stringify(read));
+  assure(read.success, JSON.stringify(read));
   const rig: Omit<IAutoMovieRig, "location"> = read.value;
   const seat = rig.sites?.find((site) => site.id === "seat")?.on;
   const heel = rig.ends?.find((end) => end.id === "leftHeel")?.rest.position;
   const [hip, knee, ankle] = ["leftUpperLeg", "leftLowerLeg", "leftFoot"].map((joint) => rig.joints?.find((one) => one.id === joint)?.frame.position);
-  assert.ok(seat?.type === "link" && heel !== undefined && hip !== undefined && knee !== undefined && ankle !== undefined, `${person} cannot sit`);
+  assure(seat?.type === "link" && heel !== undefined && hip !== undefined && knee !== undefined && ankle !== undefined, `${person} cannot sit`);
   const under: IAutoMovieVector3 = seat.frame.position;
   const thigh: number = Math.hypot(knee.x, knee.y, knee.z);
   // The joint of the hip and the heel at rest are both stated in the hips.
@@ -40,7 +40,7 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
   const shank: number = hip.y - heel.y - thigh + ankle.y * (1 - Math.cos(lean)) - ankle.z * Math.sin(lean);
   /** Metres from the joint of the hip up to the knee. */
   const rises: number = sole + shank - (on.y - under.y + hip.y);
-  assert.ok(Math.abs(rises) < thigh, `the feet of ${person} do not come to ${sole} m from a seat at ${on.y} m`);
+  assure(Math.abs(rises) < thigh, `the feet of ${person} do not come to ${sole} m from a seat at ${on.y} m`);
   const flexion: number = (Math.acos(-rises / thigh) * 180) / Math.PI;
   const bent: readonly IAutoMovieStagingValue[] = (["left", "right"] as const).flatMap((side) => [
     // The feet turn back by the lean of the shanks, so the soles are level.

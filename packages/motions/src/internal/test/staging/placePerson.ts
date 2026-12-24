@@ -1,10 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
 import { captureBody } from "../../../executable/cases/captureBody";
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
+import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 
 /**
@@ -27,10 +27,10 @@ export function placePerson(props: {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const rig = compiler.model.product(declaration, { type: "rig" });
   compiler.close();
-  assert.ok(rig.success, JSON.stringify(rig));
+  assure(rig.success, JSON.stringify(rig));
   // The heel rests below the hips, in whose frame its place is stated.
   const heel = rig.value.ends?.find((end) => end.id === "leftHeel");
-  assert.ok(heel !== undefined, `${person} has no heel`);
+  assure(heel !== undefined, `${person} has no heel`);
   const height: number = -heel.rest.position.y;
   return {
     declaration, height,
