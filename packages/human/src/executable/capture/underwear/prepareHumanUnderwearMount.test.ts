@@ -173,11 +173,11 @@ function refuse(
 
 it("draws nothing on a body whose pelvis is open", (): void => {
   refuse(prepareHumanSkinTube(false).skin, CHOICE,
-    /Cannot (?:measure the wearer|fit the sports set)|Garment coverage failed/u);
+    /Cannot (?:measure the wearer|resolve the fitted sports set)|Garment coverage failed/u);
 }, 900_000);
 
 it("refuses a set that leaves a region bare or has no colour", (): void => {
   const skin = prepareHumanGarmentTube();
   refuse(skin, { top: "none", bottom: "none", color: "#183046" }, /chest: No layer .*pelvis: No layer/u);
-  refuse(skin, { ...CHOICE, color: "red" }, /Cannot fit the sports set: .*color/u);
+  refuse(skin, { ...CHOICE, color: "red" }, /Cannot resolve the fitted sports set: .*color/u);
 }, 900_000);

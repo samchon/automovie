@@ -14,7 +14,7 @@ export function takeHumanProduct<T, E extends IAutoMovieError>(
   subject: string, answer: IAutoMovieResult<T, E, T | null>,
 ): T {
   const errors: readonly E[] = answer.success ? [] : answer.errors;
-  const reasons: string = errors.map(({ reason }): string => reason).join("\n");
+  const reasons: string = errors.map(({ path, reason }): string => `${path}: ${reason}`).join(" ");
   if (answer.value === null) throw new Error(`Cannot resolve ${subject}: ${reasons}`, { cause: errors });
   if (errors.length) console.error(`${subject} is drawn with errors: ${reasons}`);
   return answer.value;
