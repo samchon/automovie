@@ -1,11 +1,4 @@
-import type {
-  IAutoMovieCompilerLocated,
-  IAutoMovieCompilerMotion,
-  IAutoMoviePhysicalPlaybackError,
-  IAutoMoviePhysicalSimulation,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
+import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import type { IHostCommand } from "../command/IHostCommand";
 import type { IHostCommandContext } from "../command/IHostCommandContext";
@@ -19,27 +12,23 @@ export const PHYSICS_COMMAND: IHostCommand = {
   options: [],
   async run({ root, args }: IHostCommandContext): Promise<number> {
     const { runPhysicsCommand } = await import("./runPhysicsCommand");
-    const result: IAutoMovieResult<
-      string,
-      | IAutoMovieCompilerMotion.IFinding
-      | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
-      IAutoMoviePhysicalSimulation.IPrefix | null
-    > = await runPhysicsCommand(root, args);
+    const result: AutoMovieHostPhysics.IResult = await runPhysicsCommand(root, args);
+    for (const warning of result.warnings ?? []) console.error(JSON.stringify(warning));
     if (result.success) {
       console.log(result.value);
       return 0;
     }
+    const { value } = result;
+    // Written, though not all is as declared.
+    if (typeof value === "string") console.log(value);
+    const isUnwritten: boolean = value !== null && typeof value !== "string" && "motion" in value;
     console.error(
       JSON.stringify(
         {
           errors: result.errors,
           ...(result.errors.some(
-            (
-              error:
-                | IAutoMovieCompilerMotion.IFinding
-                | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
-            ): boolean =>
-              error.domain === "physical-playback" && error.kind === "budget",
+            (error: AutoMovieHostPhysics.IFinding): boolean =>
+              (isUnwritten || error.domain === "physical-playback") && error.kind === "budget",
           )
             ? {
                 budget: {
@@ -49,13 +38,11 @@ export const PHYSICS_COMMAND: IHostCommand = {
               }
             : {}),
           completed:
-            result.value === null
+            value === null || typeof value === "string"
               ? null
-              : {
-                  end: result.value.end,
-                  rate: result.value.rate,
-                  frames: result.value.frames.length,
-                },
+              : "motion" in value
+                ? value.motion.interval
+                : { end: value.end, rate: value.rate, frames: value.frames.length },
         },
         null,
         2,
