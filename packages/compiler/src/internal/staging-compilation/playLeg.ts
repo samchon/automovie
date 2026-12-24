@@ -209,6 +209,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
         played: open.length === 0
           ? played
           : { ...played, rounds: [...played.rounds, ...open] },
+        measured: distances.measured,
         loose: played.loose,
         done: played.done,
         told: [

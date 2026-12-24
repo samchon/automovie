@@ -1,3 +1,5 @@
+import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
+
 import type { ILooseLeg } from "./ILooseLeg";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
@@ -18,6 +20,9 @@ export interface ILegPlayed {
    * that second or later. The runs of loose things are laid in its `pieces`, by `layRuns`.
    */
   readonly played: IPlayed;
+
+  /** The distances that the last look at the movement has read. */
+  readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
   /** Every request of the plan, in the order in which the steps name them, with its runs in this leg. */
   readonly loose: readonly ILooseLeg[];

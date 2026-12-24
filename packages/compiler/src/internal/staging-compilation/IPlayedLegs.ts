@@ -1,4 +1,5 @@
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
+import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
 
 import type { ILooseRun } from "./ILooseRun";
 import type { IPasses } from "./IPasses";
@@ -12,6 +13,12 @@ export interface IPlayedLegs {
 
   /** The whole movement. `checked` is that of the last leg, but for what could not be tested. */
   readonly played: IPlayed;
+
+  /**
+   * The distances that were read in this very movement, none when it was joined out of several legs
+   * or when something moved by itself in it.
+   */
+  readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
   /** Everything that moved by itself, in order of time for each request. */
   readonly loose: readonly ILooseRun[];

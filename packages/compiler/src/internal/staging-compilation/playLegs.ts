@@ -199,6 +199,9 @@ export function playLegs(props: {
         ({ finding }) => finding,
       );
       const { movement, held, rounds, assumed, untested } = whole;
+      const runs: readonly ILooseRun[] = whole.loose.flatMap(
+        (course) => course.runs,
+      );
       return {
         success: true,
         value: {
@@ -212,7 +215,10 @@ export function playLegs(props: {
             rounds,
             assumed,
           },
-          loose: whole.loose.flatMap(({ runs }) => runs),
+          measured: last === null && runs.length === 0
+            ? answer.value.measured
+            : [],
+          loose: runs,
           motion: written.value,
           findings: distinctFindings([
             ...findingsOf(got),

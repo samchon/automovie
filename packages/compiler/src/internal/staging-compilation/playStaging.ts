@@ -57,12 +57,19 @@ export function playStaging(
       }),
   });
   if (!legs.success) return legs;
-  const { played, motion } = legs.value;
+  const { played, motion, measured, loose } = legs.value;
   const timed: ITimed = { ...legs.value.timed, passes };
   const { staging, schedule } = timed;
   findings.push(...measureStruts(timed, played.movement));
 
-  const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
+  const isLaid: boolean = loose.length === 0 &&
+    played.movement.corrections.length === 0 &&
+    played.movement.raised.length === 0;
+  const bare: ReturnType<typeof writeLaid> = isLaid
+    ? { success: true, value: motion }
+    : isLaidRead(staging)
+      ? writeLaid(timed, played.movement)
+      : { success: true, value: null };
   findings.push(...findingsOf(bare));
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
     // What was left out for its times has no entry, only its finding.
@@ -76,6 +83,7 @@ export function playStaging(
     wanted: played.movement.moved.flatMap(({ wanted }) => wanted),
     held: played.held,
     rounds: played.rounds,
+    measured,
     untested: played.checked.untested,
     assumed: [
       ...timed.hurried.map((statement) => ({ statement, what: { type: "duration" as const } })),
@@ -101,6 +109,17 @@ export function playStaging(
       ],
     },
   };
+}
+
+/**
+ * Whether the report reads the motion before its corrections: for how far something left the way that is
+ * stated for it, and for the parts that only a request asks for.
+ */
+function isLaidRead({ staging, statements }: ILegRead["staging"]): boolean {
+  return statements.some(({ statement }) => statement.type === "path") ||
+    (staging.report ?? []).some(
+      (part) => part === "corrections" || part === "comfort" || part === "removed",
+    );
 }
 
 /** The motion before anything was corrected, or `null` where nothing states one. */
