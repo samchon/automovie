@@ -268,7 +268,7 @@ export namespace AutoMovieArchetypeShield {
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
 
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    /** What differs from {@link COLORS} and from the board's in `FORMS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
@@ -278,8 +278,9 @@ export namespace AutoMovieArchetypeShield {
   > = SHIELD_BANDS;
 
   /** What has a colour of its own. */
-  export type Colored = "boss" | "grip" | "binding" | "straps";
+  export type Colored = "board" | "boss" | "grip" | "binding" | "straps";
 
   /** The authored colours of what stands on a shield's board whose author states none. */
-  export const COLORS: Readonly<Record<Colored, string>> = SHIELD_COLORS;
+  export const COLORS: Readonly<Record<Exclude<Colored, "board">, string>> =
+    SHIELD_COLORS;
 }

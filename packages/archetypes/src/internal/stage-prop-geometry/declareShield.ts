@@ -33,8 +33,8 @@ export function declareShield(
   params: AutoMovieArchetypeShield.IParams,
   form: AutoMovieArchetypeShield.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { color, density } = form;
-  const colors = { ...SHIELD_COLORS, ...params.colors };
+  const { density } = form;
+  const colors = { board: form.color, ...SHIELD_COLORS, ...params.colors };
   const strapped: boolean = form.hold === "strapped";
   const bound: boolean = form.edge === "bound";
   const padded: boolean = form.material === "foam";
@@ -76,7 +76,7 @@ export function declareShield(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "board",
-      color,
+      color: colors.board,
       density,
       shape: ring(scaled(0.5, thickness), outer, strapped ? undefined : hole),
     },

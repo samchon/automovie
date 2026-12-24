@@ -24,11 +24,11 @@ describe("colors of stage props and weapons", () => {
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
     bolt: AutoMovieArchetypeProjectile.create({ kind: "bolt", ...PROJECTILE_INPUTS.boltSpecimen, colors: all(AutoMovieArchetypeProjectile.COLORS) }, 1),
     club: AutoMovieArchetypeClub.create({ kind: "baton", mass: 0.61, colors: all(AutoMovieArchetypePracticeBaton.COLORS) }, 1),
-    shield: AutoMovieArchetypeShield.create({ ...BLADE_PROP_INPUTS.shield.strapped, form: { color: OWN, edge: "bound" }, colors: all(AutoMovieArchetypeShield.COLORS) }, 1),
+    shield: AutoMovieArchetypeShield.create({ ...BLADE_PROP_INPUTS.shield.strapped, form: { edge: "bound" }, colors: { board: OWN, ...all(AutoMovieArchetypeShield.COLORS) } }, 1),
     ...Object.fromEntries(
       (["mace", "halberd", "sideBlade", "offsetHammer", "linked"] as const).map((kind) => [
         kind,
-        AutoMovieArchetypeStageWeaponProp.create({ kind, height: 1.8, mass: 0.5, form: { color: OWN }, colors: all(AutoMovieArchetypeStageWeaponProp.COLORS) }),
+        AutoMovieArchetypeStageWeaponProp.create({ kind, height: 1.8, mass: 0.5, colors: { shaft: OWN, ...all(AutoMovieArchetypeStageWeaponProp.COLORS) } }),
       ]),
     ),
   };

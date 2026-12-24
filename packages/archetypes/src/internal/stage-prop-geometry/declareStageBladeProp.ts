@@ -35,7 +35,7 @@ export function declareStageBladeProp(
   { guard, color, cuts, bow, binding }: AutoMovieArchetypeStageBladeProp.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
-  const colors = { ...STAGE_BLADE_COLORS, ...params.colors };
+  const colors = { blade: color, ...STAGE_BLADE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const gripLength = quantity<Dimension>("gripLength");
   const gripDiameter = quantity<Dimension>("gripDiameter");
@@ -68,7 +68,7 @@ export function declareStageBladeProp(
     },
     {
       id: "shaft",
-      color,
+      color: colors.blade,
       shape: {
         type: "loft",
         outer: [

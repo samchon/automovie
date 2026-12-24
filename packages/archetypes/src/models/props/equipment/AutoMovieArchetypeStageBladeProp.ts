@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
     /** Scene-unique model id. */
     id?: string;
 
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    /** What differs from {@link COLORS} and from the blade's in `FORMS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Overall length in metres. */
@@ -187,8 +187,9 @@ export namespace AutoMovieArchetypeStageBladeProp {
   }
 
   /** What has a colour of its own. */
-  export type Colored = "grip" | "guard" | "cap" | "binding";
+  export type Colored = "blade" | "grip" | "guard" | "cap" | "binding";
 
   /** The authored colours of what stands beside a padded blade whose author states none. */
-  export const COLORS: Readonly<Record<Colored, string>> = STAGE_BLADE_COLORS;
+  export const COLORS: Readonly<Record<Exclude<Colored, "blade">, string>> =
+    STAGE_BLADE_COLORS;
 }

@@ -29,12 +29,12 @@ export function declareStageWeaponProp(
 > {
   const { kind } = params;
   const dim = quantity<Dimension>;
-  const head = headOf(
-    kind,
-    form,
-    { ...STAGE_WEAPON_COLORS, ...params.colors },
-    axe,
-  );
+  const colors = {
+    shaft: form.color,
+    ...STAGE_WEAPON_COLORS,
+    ...params.colors,
+  };
+  const head = headOf(kind, form, colors, axe);
   return {
     type: "model",
     location: params.location,
@@ -44,7 +44,7 @@ export function declareStageWeaponProp(
     parts: [
       {
         id: "shaft",
-        color: form.color,
+        color: colors.shaft,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, dim("shaftDiameter")),
