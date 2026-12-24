@@ -1,11 +1,8 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieCompilerMotion,
-  IAutoMovieCompilerRequest, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera,
-  IAutoMovieRigidTransform, IAutoMovieVector3,
+  AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest, IAutoMovieEnvironment, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -17,21 +14,25 @@ import { placeCamera } from "../camera/placeCamera";
 import { placementStations } from "../camera/placementStations";
 import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
+import { preparePlacementWay } from "../camera/preparePlacementWay";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import { refuse } from "../diagnostics/refuse";
 import { displayTime } from "../edit-clock/displayTime";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
+import type { IStagedScene } from "../staged/IStagedScene";
+import { prepareStagedScene } from "../staged/prepareStagedScene";
+import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
-import { eventFrames } from "./eventFrames";
-import { candidates } from "./candidates";
 import { contactParticipants } from "./contactParticipants";
 import { footfallContacts } from "./footfallContacts";
+import { performedScene } from "./performedScene";
 import { placedSubjects } from "./placedSubjects";
 import { practicalMaterials } from "./practicalMaterials";
 import { restObstacles } from "./restObstacles";
+import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
 
 export function prepareShot(
@@ -44,7 +45,7 @@ export function prepareShot(
   retainSource: boolean = false,
   collision: boolean = true,
 ): IFilmResult<IShotReader> {
-  const { shot, performance, environment, performers, range } = binding;
+  const { shot, performance, staging, environment, range } = binding;
   const { lens, exposure: settings, clearance, placement, solve } = shot;
   const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
@@ -53,12 +54,6 @@ export function prepareShot(
     return refuse("film.prepare", field === "lens" || field === "exposure" || field === "focus" ? "optics" :
       field === "clearance" ? "clearance" : "framing", [field], shot.id,
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
-  }
-  if (!performance) {
-    // @todo Prepare the bodies of a staging in place of a performance. Every view,
-    // check, event and sound of a staged scene waits for it.
-    const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.prepare of a staged scene", { shot: shot.id }).errors;
-    return { success: false, value: null, errors: [{ ...error!, kind: "service", segments: ["scene", "staging"] }] };
   }
   if (clearance.radius <= 0) return fault("clearance", "Invalid camera radius.");
   const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
@@ -80,25 +75,15 @@ export function prepareShot(
   if (!focusPlan) return fault("focus", "The focus keys do not increase in time, or an easing leaves the range from 0 to 1.");
   const focusAt: NonNullable<typeof focusPlan> = focusPlan;
   const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
-  const source: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = request.motion.author.prepare(performance, {
-    ...(retainSource ? {} : { interval: window }),
-    // @todo `keypoints` of the performance reader serves the joints of a
-    // skeleton. Once it serves every joint of a model, a body without a
-    // skeleton gives pose hints here as well.
-    frames: [...inputs.frames, ...eventFrames(shot.events)], display: display ? performers : [], keypoints: display ? performers : [],
-    // Motion publishes no shape of a prop and refuses such a request.
-    shapes: physical ? performers : [],
-  });
-  const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = source.success && retainSource ?
-    request.motion.author.prepare(source.value, { interval: window }) : source;
-  if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((error) => ({
-    ...refuse("film.window", "service", ["scene", "performance"], error.value,
-      error.expected, error.reason, error.fix).errors[0]!,
-    ...(error.location ? { location: error.location } : {}),
-  })) };
-  const reader: IAutoMoviePerformanceReader = prepared.value;
   const stage: IAutoMovieFilmView["environment"] = environment && request.environment.compile(environment).value;
   if (environment && !stage) return fault("scene", "The environment could not be compiled.");
+  const played: IFilmResult<IStagedScene> | null = staging && prepareStagedScene(request, { shot, staging }, inputs,
+    stage?.placements ?? [], physical ? clearance.radius : null);
+  if (played && !played.success) return played;
+  const performed: ReturnType<typeof performedScene> | null = performance && performedScene(request, queries, binding, performance,
+    inputs, window, { display, physical, retain: retainSource });
+  if (performed && !performed.success) return performed;
+  const scene: ISceneReader = played ? stagedScene(request, queries, played.value) : performed!.value;
   let lighting: IAutoMovieFilmView["lighting"] = null;
   let draws: IAutoMovieFilmView["draws"] = [];
   if (stage && display) {
@@ -143,16 +128,17 @@ export function prepareShot(
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor" ?
     anchor(clearance.safe.anchor) : null;
 
-  function desired(sample: IAutoMoviePerformanceReader.ISample): IAutoMovieResolvedCamera | null {
-    return evaluate(sample, parents, (key) => queries.placement(request, key).value);
+  function desired(sample: ISceneReader.ISample): IAutoMovieResolvedCamera | null {
+    return evaluate(sample.camera, parents, (key) => queries.placement(request, key).value);
   }
-  const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
-  if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
-  const placed: ReturnType<typeof placedSubjects> = stage && (world || retainSource) ?
-    placedSubjects(stage.placements, opening.value.performers) : new Map();
+  const opening: ISceneReader.ISample | null = scene.read(held ?? interval[0]);
+  if (!opening) return fault("source", "The opening or held pose is unavailable.");
+  const placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> = played ? played.value.placed :
+    stage && (world || retainSource) && "performers" in opening.camera ?
+      placedSubjects(stage.placements, opening.camera.performers) : new Map();
   const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world ? restObstacles(world.value, placed) : [];
-  const openingSecond: number = opening.value.filmSecond;
-  const initial: IAutoMovieResolvedCamera | null = desired(opening.value);
+  const openingSecond: number = opening.second;
+  const initial: IAutoMovieResolvedCamera | null = desired(opening);
   if (!initial) return fault("placement", placement.type === "single" ?
     "The region has no height, or it reaches outside the clipping planes at the requested edges." :
     placement.type === "pair" ? "The regions have one centre, lie along the up guide or leave the clipping planes." :
@@ -163,18 +149,15 @@ export function prepareShot(
     if (!samples.length) return fault("clearance", "Push requires a production grid or a standalone grid.");
     const safe: typeof clearance.safe = clearance.safe;
     for (const second of samples) {
-      const sample: ReturnType<typeof reader.read> = second === openingSecond ? opening : reader.read({ filmSecond: second });
-      if (!sample.success) return fault("clearance", "A required push pose is unavailable.");
-      const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value));
+      const sample: ISceneReader.ISample | null = second === openingSecond ? opening : scene.read(second);
+      if (!sample) return fault("clearance", "A required push pose is unavailable.");
+      const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample));
       const from: IAutoMovieVector3 | null = safe.type === "anchor" ? safeAnchor?.position ?? null :
-        targetPoint(inputs, sample.value, safe);
+        targetPoint(inputs, sample.camera, safe);
       if (!pose) return fault("placement", "The intended camera is unavailable at a push sample.");
       if (!from) return fault("clearance", "The safe point is unavailable.");
-      const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
-        obstacles, from, pose.position, clearance.radius, sample.value.shapes,
-        "performer" in safe ? safe.performer : undefined,
-      );
-      const sweep: ReturnType<typeof queries.push> = queries.push(request, { from, to: pose.position, radius: clearance.radius, shapes });
+      const sweep: IFilmResult<IAutoMovieCompilerFilm.ISweep> = sample.sweep({ from, to: pose.position, radius: clearance.radius,
+        obstacles, excluded: "performer" in safe ? safe.performer : undefined });
       if (!sweep.success) return sweep;
       const position: IAutoMovieVector3 | null = pushPosition(from, pose.position, sweep.value);
       if (!position) return fault("clearance", sweep.value.type === "uncertain" ? sweep.value.reason : "The safe point is blocked.");
@@ -187,7 +170,7 @@ export function prepareShot(
   }
   function place(sample: ICameraSample, second: number, side?: AutoMovieCompilerSide): IAutoMovieResolvedCamera | null {
     let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
-    if (!pose) pose = evaluate(side ? { ...sample, side } : sample, parents, placeCamera);
+    if (!pose) pose = evaluate(sample, parents, placeCamera);
     if (!pose) return null;
     let lo: number = 0;
     let hi: number = pushes.length;
@@ -200,11 +183,11 @@ export function prepareShot(
   }
   function camera(second: number, side?: AutoMovieCompilerSide): ReturnType<IShotReader["camera"]> {
     if (!covers(second)) return fault("source", "The requested pose lies outside the source.");
-    let sample: ICameraSample = { filmSecond: second, performers: [] };
+    let sample: ICameraSample = { filmSecond: second, ...(side ? { side } : {}), performers: [] };
     if (follows) {
-      const posed: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
-      if (!posed.success) return fault("source", "The requested performance pose or limit is unavailable.");
-      sample = posed.value;
+      const posed: ISceneReader.ISample | null = scene.read(second, side);
+      if (!posed) return fault("source", "The requested pose or limit is unavailable.");
+      sample = posed.camera;
     }
     const pose: IAutoMovieResolvedCamera | null = place(sample, second, side);
     return pose ? { success: true, value: { camera: pose, projection: gate } } :
@@ -212,22 +195,31 @@ export function prepareShot(
   }
   function read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView> {
     if (!covers(second)) return fault("source", "The requested pose lies outside the source.");
-    const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
-    if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
-    const camera: IAutoMovieResolvedCamera | null = place(sample.value, second, side);
+    const sample: ISceneReader.ISample | null = scene.read(second, side);
+    if (!sample) return fault("source", "The requested pose or limit is unavailable.");
+    const camera: IAutoMovieResolvedCamera | null = place(sample.camera, second, side);
     if (!camera) return fault("placement", "The camera placement is unresolved at this time.");
-    const focused: ReturnType<typeof focusAt> = focusAt(side ? { ...sample.value, side } : sample.value, camera, second - start);
+    const focused: ReturnType<typeof focusAt> = focusAt(sample.camera, camera, second - start);
     if (!focused || focused.depth <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
+    const moving: ReturnType<typeof sample.view> = sample.view();
+    if (!moving.success) return moving;
     return { success: true, value: {
-      shotId: shot.id, shotSecond: second - start, performance: sample.value,
+      shotId: shot.id, shotSecond: second - start, ...moving.value,
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
       environment: stage, draws, camera, projection: gate, focus: focused.depth, focusPoint: focused.point, lens, settings, ...optics,
-      ...burn(second - start, side, sample.value.performers),
+      ...burn(second - start, side, sample.moved),
     } };
   }
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed) : new Map();
-  const footfalls: IShotReader["footfalls"] = retainSource && reader.footfalls.length ?
+  const common: IShotReader.IShot = { binding, stage, inputs, obstacles, pushes, contacts, read, camera };
+  if (played) return { success: true, value: {
+    ...common, staged: played.value, rests: fixed !== null,
+    pose: (sample): IAutoMovieVector3 | null => (fixed ?? evaluate(sample, parents, placeCamera))?.position ?? null,
+    course: fixed ? null : preparePlacementWay(placement, inputs, gate, start, parents),
+  } };
+  const { original, reader } = performed!.value;
+  const footfalls: IShotReader.IPerformed["footfalls"] = retainSource && reader.footfalls.length ?
     footfallContacts(request, binding, reader, stage, draws, placed) : new Map();
-  return { success: true, value: { binding, reader, original: source.value!, stage, inputs, obstacles, pushes, contacts, footfalls, read, camera } };
+  return { success: true, value: { ...common, staged: null, reader, original, footfalls } };
 }

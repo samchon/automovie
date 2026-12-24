@@ -1,0 +1,133 @@
+import type {
+  IAutoMovieCompilerFilm, IAutoMovieFilmView, IAutoMovieSequenceShot, IAutoMovieShotPredicate, IAutoMovieStagedMotion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IStagedScene } from "../staged/IStagedScene";
+import { postMotion } from "../test/staged/postMotion";
+import { prepareTestScene } from "../test/staged/prepareTestScene";
+import { eventFact } from "./eventFact";
+import type { IEventMeasure } from "./IEventMeasure";
+import { stagedContinuity } from "./stagedContinuity";
+import { stagedFacts } from "./stagedFacts";
+import { stagedOccurrence } from "./stagedOccurrence";
+
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+function scene(motion: IAutoMovieStagedMotion, options: Parameters<typeof prepareTestScene>[1] = {}): IStagedScene {
+  const prepared: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, options);
+  assert.ok(prepared.success);
+  return prepared.value;
+}
+
+/** The motion with fields of its first body replaced. */
+function changed(motion: IAutoMovieStagedMotion, fields: Partial<IAutoMovieStagedMotion["bodies"][number]>): IAutoMovieStagedMotion {
+  return { ...motion, bodies: motion.bodies.map((body, i) => i ? body : { ...body, ...fields }) };
+}
+
+/** A post that begins to exist at 2 s. */
+function late(): IAutoMovieStagedMotion {
+  const interval = { start: 2, end: 4 };
+  return changed(postMotion(ORIGIN, ORIGIN), { exists: [interval], placements: [{ type: "free", interval, place: 0, attitude: 1 }] });
+}
+
+test("a fact of a staging is measured at any joint and any place of any body", (): void => {
+  const flag = { kind: "feature", frame: { type: "site", performer: "post", path: ["flag"] } };
+  const events: readonly unknown[] = [{ id: "e", predicates: [{ kind: "position", subject: flag }] }];
+  const environment: IAutoMovieFilmView["environment"] = { placements: [{ id: "rock", frame: {
+    position: { x: 3, y: 4, z: 0 }, rotation: { ...ORIGIN, w: 1 } } }] } as unknown as IAutoMovieFilmView["environment"];
+  function measure(motion: IAutoMovieStagedMotion, fact: object): IEventMeasure {
+    const staged: IStagedScene = scene(motion, { events });
+    return eventFact(stagedFacts(staged, staged.read(1), environment), { operator: "==", value: 0, tolerance: 0, ...fact } as unknown as IAutoMovieShotPredicate);
+  }
+  const post: IAutoMovieStagedMotion = postMotion(ORIGIN, ORIGIN);
+  const turn = { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", value: 30 };
+  assert.deepEqual(measure(post, turn), { holds: true, value: 30, reason: "" });
+  assert.equal(measure(post, { ...turn, value: 31 }).holds, false);
+  // The arm of one metre stands at 30 degrees about the up axis, and the rock is 5 m away.
+  const depth: IEventMeasure = measure(post, { kind: "position", subject: flag, axis: "z", value: -0.5, tolerance: 1e-12 });
+  assert.ok(depth.holds, depth.reason);
+  assert.equal(measure(post, { kind: "distance", from: { kind: "node", id: "post" }, to: { kind: "node", id: "rock" }, value: 5 }).value, 5);
+  for (const [motion, fact, reason] of [
+    [post, { ...turn, axis: "lift" }, /It has turn/u],
+    [post, { ...turn, bone: "leg" }, /no axis/u],
+    [post, { ...turn, actor: "cart" }, /no body/u],
+    [post, { kind: "position", subject: { kind: "node", id: "cart" }, axis: "x" }, /neither/u],
+    [late(), turn, /does not exist at 1 s/u],
+    [late(), { kind: "position", subject: flag, axis: "x" }, /does not exist at 1 s/u],
+  ] as const) {
+    const missing: IEventMeasure = measure(motion, fact);
+    assert.equal(missing.value, null);
+    assert.equal(missing.holds, false);
+    assert.match(missing.reason, reason);
+  }
+});
+
+test("a limb that jumps over a cut is found although the root stays", (): void => {
+  function compare(after: IAutoMovieStagedMotion, component: IAutoMovieSequenceShot.IContinuity["component"], tolerance: number): ReturnType<typeof stagedContinuity> {
+    return stagedContinuity(scene(postMotion(ORIGIN, ORIGIN)), scene(after), 1, 1, { node: "post", component, tolerance });
+  }
+  // The arm turns from 30 to 90 degrees, which is a third of pi.
+  const raised: IAutoMovieStagedMotion = changed(postMotion(ORIGIN, ORIGIN), { still: Float64Array.of(90) });
+  const jump: ReturnType<typeof stagedContinuity> = compare(raised, "rotation", 1.04);
+  assert.ok(typeof jump === "string" && jump.includes("post/arm") && jump.includes("1.047"), String(jump));
+  assert.deepEqual(compare(raised, "rotation", 1.05), { compared: "root", change: 0 });
+  assert.deepEqual(compare(raised, "translation", 0), { compared: "root", change: 0 });
+  assert.deepEqual(compare(postMotion({ x: 0.25, y: 0, z: 0 }, ORIGIN), "translation", 0.25), { compared: "root", change: 0.25 });
+  const [{ rig }] = raised.bodies as readonly [IAutoMovieStagedMotion["bodies"][number]];
+  for (const [answer, reason] of [
+    [compare(changed(raised, { rig: { ...rig, digest: "another" } }), "rotation", 9), /another rig/u],
+    [compare(late(), "rotation", 9), /does not exist at 1 s after/u],
+    [compare(changed(raised, { id: "pole" }), "rotation", 9), /no body of the staging after/u],
+    [compare(raised, "scale", 9), /has a scale/u],
+  ] as const) {
+    assert.ok(typeof answer === "string");
+    assert.match(answer, reason);
+  }
+});
+
+/** Two posts whose knobs of 0.2 m touch at 1.8 s, when the first has come from -4 m to -0.4 m with 2 m/s. */
+function knock(): IAutoMovieStagedMotion {
+  const [first, second]: readonly IAutoMovieStagedMotion[] =
+    [postMotion({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }), postMotion(ORIGIN, ORIGIN)];
+  const { interval } = first!;
+  function side(body: number, x: number): IAutoMovieStagedMotion["relations"][number]["a"] {
+    return { type: "fixed", body, link: 0, site: -1, transform: { position: { x, y: 0, z: 0 }, rotation: { ...ORIGIN, w: 1 } } };
+  }
+  return {
+    ...first!, curves: [...first!.curves, ...second!.curves], orders: [{ interval, bodies: Int32Array.of(0, 1) }],
+    bodies: [first!.bodies[0]!, { ...second!.bodies[0]!, id: "wall", placements: [{ type: "free", interval, place: 2, attitude: 3 }] }],
+    relations: [{ statement: { path: ["knock"], passes: [] }, interval: { start: 1.8, end: 4 }, a: side(0, 0.2), b: side(1, -0.2),
+      lead: -1, point: -1, force: -1, moment: -1 }],
+    events: [{ kind: "begin", second: 1.8, statement: { path: ["knock"], passes: [] }, bodies: Int32Array.of(0, 1), relation: 0,
+      normal: null, point: null, impulse: null, speed: null }],
+  };
+}
+
+test("a declared contact sounds when and where the bodies meet, as fast as they do", (): void => {
+  function sound(event: object): ReturnType<typeof stagedOccurrence> {
+    const prepared: Parameters<typeof stagedOccurrence>[0] = {
+      binding: { shot: { id: "shot", events: [{ id: "bang", ...event }] }, range: { start: { n: 1n, d: 1n } } }, stage: null,
+      staged: scene(knock()), contacts: new Map(),
+      camera: () => ({ success: true, value: { camera: { position: { x: -0.2, y: 0, z: 3 }, rotation: { ...ORIGIN, w: 1 } } } }),
+    } as unknown as Parameters<typeof stagedOccurrence>[0];
+    return stagedOccurrence(prepared, { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent, "events.bang");
+  }
+  // The shot starts at 1 s of the film, so this window holds 1.5 to 2 s.
+  const hit: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0.5, to: 1 } });
+  assert.ok(hit.success);
+  assert.equal(hit.value.filmSecond, 1.8);
+  assert.ok(Math.abs(hit.value.contact!.impactSpeed - 2) < 1e-9);
+  assert.ok(Math.abs(hit.value.distanceMeters - 3) < 1e-9);
+  const early: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0, to: 0.5 } });
+  assert.ok(!early.success && early.errors[0]!.reason.includes("1.8 s"));
+  // Any other event sounds from the place of its subject at its own second.
+  const arrival: ReturnType<typeof stagedOccurrence> = sound({ kind: "arrival", subjects: ["post"], window: { from: 0.5, to: 1 } });
+  assert.ok(arrival.success);
+  assert.equal(arrival.value.filmSecond, 1.7);
+  assert.ok(Math.abs(arrival.value.emitter.x + 0.6) < 1e-9);
+  const unknown: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "rain"], window: { from: 0, to: 1 } });
+  assert.ok(!unknown.success && unknown.errors[0]!.reason.includes("rain"));
+});

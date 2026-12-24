@@ -1,26 +1,21 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide, IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape, IAutoMovieMotionInterval,
-  IAutoMovieRigSolid, IAutoMovieStagedBound, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieStagingResult,
-  IAutoMovieTolerance, IAutoMovieVector3,
+  IAutoMovieStagedBound, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieTolerance, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionBounding } from "@automovie/kinematics";
-import {
-  AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof,
-} from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { IFeatureTravel } from "../camera/IFeatureTravel";
 import type { preparePlacementWay } from "../camera/preparePlacementWay";
+import type { ICameraLinks } from "../staged/ICameraLinks";
 import type { IStagedFeature } from "../staged/IStagedFeature";
+import { placeCameraLinks } from "../staged/placeCameraLinks";
 import { stagedPieces } from "../staged/stagedPieces";
 
 /** Poses that a proof may place before it gives up. */
 const MOST_POSES: number = 100_000;
-
-/** The links of the proof that are no links of a body: the camera's ball and the still world. */
-const CAMERA: number = 0;
-const WORLD: number = 1;
 
 /**
  * Check that nothing enters the ball of a camera at any instant of an interval.
@@ -37,10 +32,10 @@ const WORLD: number = 1;
  */
 export function certifyStagedCamera(input: {
   readonly motion: IAutoMovieStagedMotion;
+  readonly links: ICameraLinks;
   readonly tolerance: IAutoMovieTolerance;
   /** What stands still and is no body of the staging. */
   readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
-  readonly radius: number;
   readonly interval: IAutoMovieMotionInterval;
   /** Whether the pose at the last second itself is seen. */
   readonly terminal: boolean;
@@ -50,37 +45,13 @@ export function certifyStagedCamera(input: {
   /** The bound of its way, or null for a camera that rests. */
   readonly course: ReturnType<typeof preparePlacementWay>;
 }): readonly { readonly id: string; readonly domain: IAutoMovieMotionInterval; readonly verdict: IAutoMovieCompilerVerdict }[] {
-  const { motion, tolerance, obstacles, radius, interval, terminal, features, sample: read, camera, course } = input;
+  const { motion, links, tolerance, obstacles, interval, terminal, features, sample: read, camera, course } = input;
   const { start, end } = interval;
-  const slack: number = tolerance.distance / 2;
+  const { reach, slack, first, solids } = links;
   const verdicts: ReturnType<typeof certifyStagedCamera>[number][] = [];
   function undecided(reason: string): IAutoMovieCompilerVerdict {
     return { type: "undecided", representation: "proxy", reason };
   }
-
-  /** Every link of every body, in one list behind the camera and the world. */
-  const links: readonly { readonly body: number; readonly id: string; readonly solids: readonly IAutoMovieRigSolid[] }[] =
-    motion.bodies.flatMap(({ id, rig }, body) => rig.links.map((link) => ({
-      body, id: `${id}/${link.id}`,
-      solids: rig.rig.links.find((declared): boolean => declared.id === link.id)!.solids,
-    })));
-  const first: number[] = [];
-  let count: number = WORLD + 1;
-  for (const { rig } of motion.bodies) {
-    first.push(count);
-    count += rig.links.length;
-  }
-  const prepared: IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> =
-    AutoMoviePhysicsClearancePreparing.prepare({ links: [
-      { parent: -1, line: null, solids: [{
-        kind: "sphere", id: "camera", material: "camera", radius,
-        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      }] },
-      { parent: -1, line: null, solids: [] },
-      ...links.map(({ solids }) => ({ parent: -1, line: null, solids })),
-    ] });
-  if (!prepared.success) return [{ id: motion.staging, domain: interval, verdict: undecided(prepared.errors[0]!.reason) }];
-  const { value: bodies } = prepared;
 
   const lives: readonly (readonly IAutoMovieMotionInterval[])[] =
     motion.bodies.map((_, body) => stagedPieces(motion, body, interval));
@@ -137,10 +108,12 @@ export function certifyStagedCamera(input: {
     if (!course && from < to)
       for (const { body, least, most } of boundsOf(from, to, false).values()) {
         if ((["x", "y", "z"] as const).every((axis): boolean =>
-          eye[axis] + radius >= least[axis] && eye[axis] - radius <= most[axis])) continue;
+          eye[axis] + reach >= least[axis] && eye[axis] - reach <= most[axis])) continue;
         reached.delete(body);
         verdicts.push({ id: motion.bodies[body]!.id, domain, verdict: { type: "proof", representation: "proxy" } });
       }
+    /** Where the place of the camera stands among the places of all links. */
+    const at: number = 7 * links.camera;
     const pairs: { readonly id: string; readonly pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured }[] = [];
     for (const shape of obstacles) {
       if (AutoMoviePhysicsClearance.point(eye, shape) === null) {
@@ -148,39 +121,35 @@ export function certifyStagedCamera(input: {
         continue;
       }
       pairs.push({ id: shape.id, pair: {
-        type: "measured", a: CAMERA, b: WORLD, gap: slack,
-        ballA: { centre: { x: 0, y: 0, z: 0 }, radius },
+        type: "measured", a: links.camera, b: links.world, gap: 0,
+        ballA: { centre: { x: 0, y: 0, z: 0 }, radius: reach },
         // The world never moves, so the size of what is read in it counts for nothing.
         ballB: { centre: { x: 0, y: 0, z: 0 }, radius: 0 },
         read: (places): number =>
-          AutoMoviePhysicsClearance.point({ x: places[0]!, y: places[1]!, z: places[2]! }, shape)! - radius,
+          AutoMoviePhysicsClearance.point({ x: places[at]!, y: places[at + 1]!, z: places[at + 2]! }, shape)! - reach,
       } });
     }
-    for (const [i, { body, id, solids }] of links.entries())
-      if (reached.has(body) && solids.length) pairs.push({ id, pair: { type: "apart", a: CAMERA, b: WORLD + 1 + i, gap: slack } });
+    for (const { body, id, link } of solids)
+      if (reached.has(body)) pairs.push({ id, pair: { type: "apart", a: links.camera, b: link, gap: 0 } });
     if (!pairs.length) return;
 
     const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
-      bodies, pairs: pairs.map(({ pair }) => pair), domain: [{ from, to }],
-      // The proof lets go of the slack, so the gap asks for it once more. Nothing then enters the ball.
+      bodies: links.bodies, pairs: pairs.map(({ pair }) => pair), domain: [{ from, to }],
       slack, resolution: Float64Array.of(tolerance.time), until: "whole", most: MOST_POSES,
-      place: (at, out): void => {
-        const sample: IAutoMovieStagedSample | null = sampleAt(at[0]!);
+      place: ([second], out): void => {
+        const sample: IAutoMovieStagedSample | null = sampleAt(second!);
         const position: IAutoMovieVector3 | null = sample && placeOf(sample);
         lost ||= position === null;
-        for (let link: number = 0; link < count; ++link) out.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
-        if (position) out.set([position.x, position.y, position.z]);
-        for (const [number, body] of (sample?.bodies ?? []).entries())
-          if (body.type === "present") out.set(body.frames, 7 * first[number]!);
+        placeCameraLinks(links, position ?? { x: 0, y: 0, z: 0 }, sample?.bodies ?? [], out);
       },
       vary: ([lo], [hi], out): void => {
         const [begin, finish]: readonly [number, number] = [lo!, hi!];
         const bounds: ReadonlyMap<number, IAutoMovieStagedBound> = boundsOf(begin, finish, true);
         out.fill(0);
-        out[3 * CAMERA] = wayOf(begin, finish, bounds);
+        out[3 * links.camera] = wayOf(begin, finish, bounds);
         // The speed covers every point of the solids, so their turns are in it.
-        for (const [i, { body }] of links.entries())
-          if (reached.has(body)) out[3 * (WORLD + 1 + i)] = (bounds.get(WORLD + 1 + i)?.speed ?? Infinity) * (finish - begin);
+        for (const { body, link } of solids)
+          if (reached.has(body)) out[3 * link] = (bounds.get(link)?.speed ?? Infinity) * (finish - begin);
       },
     });
     const failure: string | null = lost ? "The camera has no place at an instant of this interval." :

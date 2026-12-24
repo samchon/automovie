@@ -1,7 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide, IAutoMovieAffordance, IAutoMovieCompilerEnvironment, IAutoMovieEnvironment,
-  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMovieFlameCue, IAutoMoviePerformanceReader,
+  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMovieFlameCue, IAutoMovieMotionPlacement,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -27,7 +27,10 @@ export function prepareFlames(
 ): (
   second: number,
   side: AutoMovieCompilerSide | undefined,
-  subjects: readonly Pick<IAutoMoviePerformanceReader.ISubject, "placement" | "root">[],
+  moved: readonly {
+    readonly placement: IAutoMovieMotionPlacement | null;
+    readonly root: IAutoMovieRigidTransform;
+  }[],
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
   const prepared = cues.map((cue) => {
     const surface: IFlameSurface = prepareFlameSurface(cue);
@@ -40,7 +43,7 @@ export function prepareFlames(
     return { cue, surface, site, light, emission,
       placement: placements.find((item): boolean => item.id === cue.node) };
   });
-  return (second, side, subjects) => {
+  return (second, side, moved) => {
     const intensities: Map<string, number> = new Map();
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map(({ cue, surface, site, light, emission, placement }) => {
       const { mesh, area } = surface.read(second);
@@ -48,7 +51,7 @@ export function prepareFlames(
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
       if (light) intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
       const root: IAutoMovieRigidTransform | undefined = placement &&
-        (subjects.find((subject): boolean => placementMatches(placement, subject.placement))?.root ?? placement.frame);
+        (moved.find((item): boolean => placementMatches(placement, item.placement))?.root ?? placement.frame);
       return {
         id: cue.id, node: cue.node, visible, mesh,
         frame: { position: site.translation, rotation: surface.rise && root ?

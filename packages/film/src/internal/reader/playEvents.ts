@@ -1,6 +1,6 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
-
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieMotionInterval, IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -14,30 +14,47 @@ import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameIndex } from "../edit-clock/frameIndex";
 import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
+import type { IStagedScene } from "../staged/IStagedScene";
+import { prepareStagedScene } from "../staged/prepareStagedScene";
 import { filmInterval } from "./filmInterval";
 import { eventFact } from "./eventFact";
 import { eventFrames } from "./eventFrames";
 import type { IShotReader } from "./IShotReader";
+import { stagedFacts } from "./stagedFacts";
 
 export function playEvents(
   request: IAutoMovieCompilerRequest, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
 ): IFilmResult<IAutoMovieCompilerFilm.IEvent[]> {
   const [start, end] = filmInterval(span);
   const interval: IAutoMovieMotionInterval = { start, end };
-  let reader: IAutoMoviePerformanceReader;
-  if (prepared) reader = prepared.reader;
-  else if (!binding.performance) {
-    // @todo Read the events of a staging without preparing its picture. A list of
-    // the events of a sequence with a staged scene waits for it.
-    const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.events of a staged scene", { shot: binding.shot.id }).errors;
-    return { success: false, value: null, errors: [{ ...error!, kind: "service", segments: ["scene", "staging"] }] };
-  } else {
+  const { shot, performance, staging } = binding;
+  let environment: IShotReader["stage"] | undefined = prepared?.stage;
+  function stageOf(segments: readonly (string | number)[], id: string): IFilmResult<IShotReader["stage"]> {
+    if (environment === undefined && binding.environment) {
+      const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(binding.environment);
+      if (!stage.success) return refuse("film.events", "service", segments, id,
+        "A resolved stage", stage.errors[0]!.reason, stage.errors[0]!.fix);
+      environment = stage.value;
+    }
+    return { success: true, value: environment ?? null };
+  }
+  let staged: IStagedScene | null = prepared?.staged ?? null;
+  let reader: IAutoMoviePerformanceReader | null = prepared && !prepared.staged ? prepared.reader : null;
+  if (!prepared && staging) {
+    const stage: ReturnType<typeof stageOf> = stageOf(["scene", "environment"], binding.scene.id);
+    if (!stage.success) return stage;
+    // Only the facts of the events are asked, so no feature of the camera is looked up.
+    const played: IFilmResult<IStagedScene> = prepareStagedScene(request, { shot, staging },
+      { points: new Map(), regions: new Map() }, stage.value?.placements ?? [], null);
+    if (!played.success) return played;
+    staged = played.value;
+  } else if (!prepared) {
     const joints: Set<string> = new Set();
-    for (const event of binding.shot.events ?? [])
+    for (const event of shot.events ?? [])
       for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);
-    const projected: ReturnType<typeof request.motion.author.prepare> = request.motion.author.prepare(binding.performance,
-      { interval, keypoints: [...joints], frames: eventFrames(binding.shot.events) });
-    if (!projected.success) return refuse("film.events", "service", ["scene", "performance"], binding.performance.id,
+    const projected: ReturnType<typeof request.motion.author.prepare> = request.motion.author.prepare(performance!,
+      { interval, keypoints: [...joints], frames: eventFrames(shot.events) });
+    if (!projected.success) return refuse("film.events", "service", ["scene", "performance"], performance!.id,
       "A performance event window", projected.errors[0]!.reason, projected.errors[0]!.fix);
     reader = projected.value;
   }
@@ -52,35 +69,35 @@ export function playEvents(
     const filmSecond: number = displayTime(addTime(span.origin, local));
     events.push({
       id, action, cue, interaction, footfall, productionSecond: displayTime(time), frame,
-      entryId: span.entry.entryId, shotId: binding.shot.id, shotSecond: displayTime(local),
+      entryId: span.entry.entryId, shotId: shot.id, shotSecond: displayTime(local),
       filmSecond,
     });
   }
-  let environment: IShotReader["stage"] | undefined = prepared?.stage;
   for (const [i, event] of binding.range.events.entries()) {
     const before: number = events.length;
     add(event.id, event.second, null, null, null);
-    const predicates = binding.shot.events?.[i]?.predicates;
+    const predicates = shot.events?.[i]?.predicates;
     if (events.length === before || !predicates?.length) continue;
-    const pose = reader.read({ filmSecond: events[before]!.filmSecond });
-    if (environment === undefined && binding.environment) {
-      const stage = request.environment.compile(binding.environment);
-      if (!stage.success) return refuse("film.events", "service", ["events", i], event.id,
-        "A resolved stage", stage.errors[0]!.reason, stage.errors[0]!.fix);
-      environment = stage.value;
-    }
-    if (!pose.success)
+    const { filmSecond } = events[before]!;
+    const pose: ReturnType<IAutoMoviePerformanceReader["read"]> | null = reader && reader.read({ filmSecond });
+    const stage: ReturnType<typeof stageOf> = stageOf(["events", i], event.id);
+    if (!stage.success) return stage;
+    if (pose && !pose.success)
       return refuse("film.events", "service", ["events", i], event.id, "A measured performance and stage",
         "The event pose cannot be read.", "Review the performance and declared stage.");
-    const view = { performance: pose.value, environment: environment ?? null };
+    const source: Parameters<typeof eventFact>[0] = pose ? { performance: pose.value, environment: stage.value } :
+      stagedFacts(staged!, staged!.read(filmSecond), stage.value);
     for (const [j, predicate] of predicates.entries()) {
-      const fact: ReturnType<typeof eventFact> = eventFact(view, predicate);
+      const fact: ReturnType<typeof eventFact> = eventFact(source, predicate);
       if (!fact.holds)
         return refuse("film.events", "edit", ["events", i, "predicates", j], predicate,
           "A measured fact at the event instant", fact.reason, fact.value === null ?
-            "Name a subject and a channel that the scene contains." : "Correct the performance, or the value the event declares.");
+            "Name a subject and a channel that the scene contains." : "Correct the motion, or the value the event declares.");
     }
   }
+  // @todo A published event has no field for an event of a staging. Every begin,
+  // end, impact and instant of a staged scene is listed once it has one.
+  if (!reader) return { success: true, value: events };
   for (const event of reader.events) add(event.name, subtractTime(exactSeconds(event.filmSecond), span.origin), event, null, null);
   for (const cue of reader.cues) add(cue.event, subtractTime(exactSeconds(cue.filmSecond), span.origin), null, cue, null);
   for (const hit of reader.interactions) add(hit.id, subtractTime(exactSeconds(hit.filmSecond), span.origin), null, null, hit);

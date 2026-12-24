@@ -17,7 +17,7 @@ export function footfallContacts(
   request: IAutoMovieCompilerRequest, binding: IBinding, reader: IAutoMoviePerformanceReader,
   stage: IAutoMovieFilmView["environment"], draws: IAutoMovieFilmView["draws"],
   placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>,
-): IShotReader["footfalls"] {
+): IShotReader.IPerformed["footfalls"] {
   const contacts: Map<string, IAutoMovieProductionSoundEvent.IContact> = new Map();
   const footwear: Map<string, AutoMovieAcousticMaterial> = new Map();
   for (const step of reader.footfalls) {

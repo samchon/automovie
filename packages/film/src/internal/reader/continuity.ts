@@ -3,6 +3,7 @@ import type { IAutoMoviePerformanceReader, IAutoMovieProductionReader, IAutoMovi
 
 import type { IShotReader } from "./IShotReader";
 import { eventSubject } from "./eventSubject";
+import { stagedContinuity } from "./stagedContinuity";
 
 /** Compare one channel across a hard cut. A text says why it does not continue. */
 export function continuity(
@@ -18,7 +19,9 @@ export function continuity(
     const next: typeof owner | undefined = current.binding.scene.scope?.[i];
     if (owner.type !== next?.type || owner.id !== next.id) return "The two plays show different scenes.";
   }
-  function select(reader: IShotReader, filmSecond: number, left: boolean): IAutoMoviePerformanceReader.ISubject | null {
+  if (previous.staged && current.staged) return stagedContinuity(previous.staged, current.staged, before, after, requirement);
+  if (previous.staged || current.staged) return "Only one of the two plays has a staging, so they do not show one motion.";
+  function select(reader: IShotReader.IShot & IShotReader.IPerformed, filmSecond: number, left: boolean): IAutoMoviePerformanceReader.ISubject | null {
     const sample: ReturnType<typeof reader.reader.read> = reader.reader.read(
       left ? { filmSecond, side: "left" } : { filmSecond });
     if (!sample.success) return null;

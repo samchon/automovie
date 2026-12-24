@@ -78,6 +78,9 @@ export class ProductionReader implements IAutoMovieProductionReader {
     if (!play) return refuse("film.performance", "edit", ["entryId"], entryId,
       "A retained play", "The selected entry has no bound performance.",
       "Choose a play entry from this production.");
+    if (play.staged) return refuse("film.performance", "edit", ["entryId"], entryId,
+      "A play whose scene names a performance", "The scene of this play names a staging, which has no performance.",
+      "Choose a play of a performed scene, or read the motion of the staging.");
     return { success: true, value: play.original };
   }
 

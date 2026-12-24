@@ -2,7 +2,7 @@ import type {
   IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape, IAutoMovieFilmView, IAutoMovieRigidTransform,
   IAutoMovieStagedMotion, IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,7 +11,9 @@ import { placeCamera } from "../camera/placeCamera";
 import { preparePlacement } from "../camera/preparePlacement";
 import { preparePlacementWay } from "../camera/preparePlacementWay";
 import type { IStagedFeature } from "../staged/IStagedFeature";
+import { prepareCameraLinks } from "../staged/prepareCameraLinks";
 import { resolveFeature } from "../staged/resolveFeature";
+import { postMotion } from "../test/staged/postMotion";
 import { certifyStagedCamera } from "./certifyStagedCamera";
 
 type IShot = Parameters<typeof frameInputs>[0];
@@ -30,28 +32,6 @@ function ball(position: IAutoMovieVector3, radius: number): IAutoMovieEnvironmen
   };
 }
 
-/** A post of two sites one metre apart whose ball of 0.2 m starts at a place and keeps one velocity for 4 s. */
-function post(start: IAutoMovieVector3, velocity: IAutoMovieVector3): IAutoMovieStagedMotion {
-  const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-    type: "rig", id: "post", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "wood" }],
-    links: [{ id: "post", mass: null, solids: [{ kind: "sphere", id: "knob", material: "wood", radius: 0.2, transform: UNTURNED }] }],
-    sites: ([["top", 0.5], ["base", -0.5]] as const).map(([id, y]) =>
-      ({ id, on: { type: "link", id: "post", frame: { ...UNTURNED, position: { x: 0, y, z: 0 } } }, surface: { type: "point" } })),
-  } });
-  assert.ok(rig.success);
-  const times: Float64Array = Float64Array.of(0, 4);
-  const interval = { start: 0, end: 4 };
-  return {
-    type: "staged-motion", staging: "test", digest: "", interval, relations: [], events: [], instants: [],
-    curves: [
-      { kind: "place", width: 3, times, coefficients: Float64Array.of(start.x, velocity.x, 0, 0, start.y, velocity.y, 0, 0, start.z, velocity.z, 0, 0) },
-      { kind: "attitude", width: 4, times, coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
-    ],
-    orders: [{ interval, bodies: Int32Array.of(0) }],
-    bodies: [{ id: "post", rig: rig.value, exists: [interval], coordinates: new Int32Array(), still: new Float64Array(),
-      placements: [{ type: "free", interval, place: 0, attitude: 1 }], loose: [] }],
-  };
-}
 
 const EMPTY: IAutoMovieStagedMotion = {
   type: "staged-motion", staging: "test", digest: "", interval: { start: 0, end: 4 },
@@ -75,7 +55,8 @@ function certify(placement: IShot["placement"], options: {
   const player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   const plan: ReturnType<typeof preparePlacement> = preparePlacement(placement, inputs, GATE, 1, [interval.start, interval.end]);
   const course: ReturnType<typeof preparePlacementWay> = preparePlacementWay(placement, inputs, GATE, 1, new Map());
-  assert.ok(names.success && player.success && plan.success && course);
+  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(motion, 0.1, TOLERANCE);
+  assert.ok(names.success && player.success && plan.success && course && links.success);
   const features: Map<object, IStagedFeature> = new Map();
   if (motion.bodies.length) for (const [key, { frame, offset }] of inputs.points) {
     const feature: ReturnType<typeof resolveFeature> = resolveFeature(motion, names.value, frame, offset);
@@ -83,7 +64,7 @@ function certify(placement: IShot["placement"], options: {
     features.set(key, feature.value);
   }
   const verdicts: ReturnType<typeof certifyStagedCamera> = certifyStagedCamera({
-    motion, tolerance: TOLERANCE, obstacles: obstacle ? [obstacle] : [], radius: 0.1, interval, terminal, features,
+    motion, links: links.value, tolerance: TOLERANCE, obstacles: obstacle ? [obstacle] : [], interval, terminal, features,
     course: placement.type === "fixed" ? null : course,
     sample: (second, side) => player.value.read({ second, side }),
     camera: (sample): IAutoMovieVector3 | null => plan.value(sample, new Map(), placeCamera)?.position ?? null,
@@ -149,9 +130,9 @@ test("a camera without a place at an instant is never called clear", (): void =>
 // distance, so the gap is this distance less 0.3 m.
 test("a body that passes a resting camera is judged by its least distance", (): void => {
   for (const [side, expected] of [[0.31, "proof"], [0.29, "violation"]] as const)
-    assert.equal(certify(stand(0), { motion: post({ x: -4, y: side, z: 0 }, { x: 2, y: 0, z: 0 }), interval: { start: 1, end: 3 } }), expected);
+    assert.equal(certify(stand(0), { motion: postMotion({ x: -4, y: side, z: 0 }, { x: 2, y: 0, z: 0 }), interval: { start: 1, end: 3 } }), expected);
   // At 200 m/s it is within reach for 3 ms, which no picture shows.
-  assert.equal(certify(stand(0), { motion: post({ x: -401, y: 0, z: 0 }, { x: 200, y: 0, z: 0 }), interval: { start: 1, end: 3 } }), "violation");
+  assert.equal(certify(stand(0), { motion: postMotion({ x: -401, y: 0, z: 0 }, { x: 200, y: 0, z: 0 }), interval: { start: 1, end: 3 } }), "violation");
 });
 
 // The post is one metre high and fills half of the gate's height, so the camera stays
@@ -160,7 +141,7 @@ test("a camera that follows a body is judged over its whole way", (): void => {
   const follow = { type: "single", region: "post", bearing: { x: 0, y: 0, z: 1 },
     point: { x: 0.5, y: 0.5 }, top: 0.25, bottom: 0.75 } as unknown as IShot["placement"];
   // The slopes of both edges are 2.5 and -2.5 at a near plane of 0.1 m, so the distance is 0.2 m.
-  const motion: IAutoMovieStagedMotion = post({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 });
+  const motion: IAutoMovieStagedMotion = postMotion({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 });
   const plane: number = 0.2;
   assert.equal(certify(follow, { motion, obstacle: ball({ x: 0.3, y: 0.25, z: plane }, 0.1), interval: { start: 1, end: 3 } }), "violation");
   const far: IAutoMovieStagedMotion = { ...motion, bodies: motion.bodies.map((body) => ({ ...body, rig: { ...body.rig,

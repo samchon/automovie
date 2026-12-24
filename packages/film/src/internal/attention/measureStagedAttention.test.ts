@@ -1,0 +1,85 @@
+import type { IAutoMovieRigMass, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { postMotion } from "../test/staged/postMotion";
+import { measureStagedAttention } from "./measureStagedAttention";
+
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** Diagonal of the box around the knob of 0.2 m and the origin of the arm in its middle. */
+const SIZE: number = 0.4 * Math.sqrt(3);
+
+/** A post that moves along x with a speed, with or without its masses. */
+function post(speed: number, known: boolean = true): IAutoMovieStagedMotion {
+  const motion: IAutoMovieStagedMotion = postMotion(ORIGIN, { x: speed, y: 0, z: 0 });
+  const mass: IAutoMovieRigMass | null = known ? { mass: 2, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN } : null;
+  return { ...motion, bodies: motion.bodies.map((body) => ({ ...body, rig: { ...body.rig,
+    rig: { ...body.rig.rig, links: body.rig.rig.links.map((link) => ({ ...link, mass })) } } })) };
+}
+
+function observe(motion: IAutoMovieStagedMotion, fields: Partial<Parameters<typeof measureStagedAttention>[0]> = {}): ReturnType<typeof measureStagedAttention> {
+  return measureStagedAttention({ motion, subjects: ["post"], interval: { start: 0, end: 4 }, ...fields });
+}
+
+test("a body is still up to the declared share of its own size", (): void => {
+  for (const [share, count] of [[0.99, 1], [1.01, 0]] as const) {
+    const found: ReturnType<typeof observe> = observe(post(share * 0.05 * SIZE), { relativeSpeed: 0.05 });
+    assert.ok(found.success);
+    assert.deepEqual(found.value.map(({ subject, start, end, duration, limit }) => [subject, start, end, duration, limit]),
+      count ? [["post", 0, 4, 4, 1.5]] : []);
+  }
+});
+
+test("a declared hold is left out, and both thresholds count", (): void => {
+  const found: ReturnType<typeof observe> = observe(post(0), {
+    holds: [{ subject: "post", start: 1.5, end: 2.5 }, { subject: "other", start: 0, end: 4 }] });
+  assert.ok(found.success);
+  assert.deepEqual(found.value.map(({ start, end }) => [start, end]), [[0, 1.5], [2.5, 4]]);
+  for (const { point } of found.value) assert.ok(Math.hypot(point.x, point.y, point.z) < 1e-9);
+});
+
+test("a body is judged only while it exists", (): void => {
+  const motion: IAutoMovieStagedMotion = post(0);
+  const interval = { start: 2, end: 4 };
+  const late: IAutoMovieStagedMotion = { ...motion, bodies: motion.bodies.map((body) =>
+    ({ ...body, exists: [interval], placements: [{ type: "free", interval, place: 0, attitude: 1 }] })) };
+  const found: ReturnType<typeof observe> = observe(late);
+  assert.ok(found.success);
+  assert.deepEqual(found.value.map(({ start, end }) => [start, end]), [[2, 4]]);
+  const gone: ReturnType<typeof observe> = observe(late, { interval: { start: 0, end: 2 } });
+  assert.ok(!gone.success && gone.errors[0]!.reason.includes("does not exist"));
+});
+
+test("cloth that moves on a still body is not still", (): void => {
+  const motion: IAutoMovieStagedMotion = post(0);
+  function draped(speed: number): IAutoMovieStagedMotion {
+    return { ...motion, bodies: motion.bodies.map((body) => ({ ...body, loose: [{
+      part: 0, interval: { start: 0, end: 4 }, step: 4, points: 1, link: 0, error: 0, depth: null,
+      places: Float32Array.of(0, 0, 0, 4 * speed, 0, 0), speeds: Float32Array.of(speed, 0, 0, speed, 0, 0) }] })) };
+  }
+  for (const [speed, count] of [[0.001, 1], [0.5, 0]] as const) {
+    const found: ReturnType<typeof observe> = observe(draped(speed));
+    assert.ok(found.success);
+    assert.equal(found.value.length, count);
+  }
+});
+
+test("a body without masses is still when nothing of it moves, and else cannot be judged", (): void => {
+  const still: ReturnType<typeof observe> = observe(post(0, false));
+  assert.ok(still.success && still.value.length === 1);
+  const moving: ReturnType<typeof observe> = observe(post(1, false));
+  assert.ok(!moving.success && moving.errors[0]!.reason.includes("masses"));
+});
+
+test("a question that has no answer is refused at its own field", (): void => {
+  for (const [fields, path] of [
+    [{ shortest: 0 }, "$input.shortest"], [{ relativeSpeed: -1 }, "$input.relativeSpeed"],
+    [{ interval: { start: 0, end: 1 } }, "$input.interval"], [{ interval: { start: 1, end: 5 } }, "$input.interval"],
+    [{ holds: [{ subject: "post", start: 2, end: 2 }] }, "$input.holds[0]"], [{ subjects: ["post", "cart"] }, "$input.subjects[1]"],
+  ] as const) {
+    const refused: ReturnType<typeof observe> = observe(post(0), fields);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.path), [path]);
+  }
+});

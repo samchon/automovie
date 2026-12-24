@@ -11,6 +11,7 @@ import type { IShotReader } from "../reader/IShotReader";
 import type { ICameraLeg } from "./ICameraLeg";
 import { cameraLegs } from "./cameraLegs";
 import { certifyLegs } from "./certifyLegs";
+import { certifyStagedShot } from "./certifyStagedShot";
 
 export function certifyCamera(
   request: IAutoMovieCompilerRequest,
@@ -21,6 +22,7 @@ export function certifyCamera(
   terminal: boolean,
   evidence: IAutoMoviePerformanceReader.IEvidence[],
 ): IAutoMovieCompilerVerdict {
+  if (reader.staged) return certifyStagedShot(reader, start, end, terminal, evidence);
   const { binding } = reader;
   const { query } = request.motion;
   const { shot } = binding;
