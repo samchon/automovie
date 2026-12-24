@@ -11,7 +11,7 @@ import { representableVector } from "../geometry-admission/representableVector";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { rotateVector } from "../rotation/quaternion";
-import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { normalize } from "../vectors/vector3";
 import { extremeScale } from "../vectors/vector3/extremeScale";
 import { allocateStream } from "./allocateStream";
@@ -59,7 +59,7 @@ export function transformMesh(
   const qz: number = rotation.z;
   const qw: number = rotation.w;
   const rotationLength: number = Math.hypot(qx, qy, qz, qw);
-  if (Math.abs(rotationLength - 1) > UNIT_QUATERNION_EPSILON)
+  if (Math.abs(rotationLength - 1) > UNIT_TOLERANCE)
     throw new Error("mesh transform rotation must be a unit quaternion");
   const scale: IAutoMovieVector3 = transform.scale ?? { x: 1, y: 1, z: 1 };
   const scx: number = scale.x;

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { directionLength } from "../internal/direction-admission/directionLength";
-import { UNIT_QUATERNION_EPSILON } from "../internal/validation-diagnostics/UNIT_QUATERNION_EPSILON";
+import { UNIT_TOLERANCE } from "../internal/rig-reading/UNIT_TOLERANCE";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { violation } from "../internal/validation-diagnostics/violation";
 import { toValidation } from "../internal/validation-shared/toValidation";
@@ -152,7 +152,7 @@ export class AutoMovieGeometryViolationCollector
     label: string,
   ): void {
     const norm: number = Math.hypot(value.x, value.y, value.z, value.w);
-    if (Math.abs(norm - 1) > UNIT_QUATERNION_EPSILON)
+    if (Math.abs(norm - 1) > UNIT_TOLERANCE)
       this.push(
         "range",
         path,

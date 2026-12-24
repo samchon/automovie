@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
-import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 import { positiveMoments } from "./positiveMoments";
 
@@ -39,7 +39,7 @@ export function combineMassProperties(
           part.inertiaRotation.z,
           part.inertiaRotation.w,
         ) - 1,
-      ) > UNIT_QUATERNION_EPSILON
+      ) > UNIT_TOLERANCE
     )
       throw new Error("Invalid component mass properties");
   }

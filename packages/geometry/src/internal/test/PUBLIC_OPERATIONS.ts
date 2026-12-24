@@ -708,7 +708,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "smoothstepBetween",
   ],
   AutoMovieGeometryValidationDiagnosticsOperations: [
-    "UNIT_QUATERNION_EPSILON",
     "validateColor",
     "validateRange",
     "validateUniqueBy",
