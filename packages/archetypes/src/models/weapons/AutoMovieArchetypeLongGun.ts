@@ -199,7 +199,8 @@ export namespace AutoMovieArchetypeLongGun {
    *   sight height above the barrel's line, over the breech and over the
    *   muzzle, so a long gun's line of aim runs from `sight` to `frontSight` as
    *   a handgun's does.
-   * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull.
+   * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull. It is
+   *   held where it is while the channel `stockRelease` is 0.
    * - `pump`: a shotgun's fore-end slide, drawn back.
    * - `cock`, `spur`, `frizzen`, `pan`, `ramrod`, `pipe`, `bayonet`: a musket's
    *   lock, the cock's thumb piece riding it, its rod and their sockets; a
@@ -207,7 +208,8 @@ export namespace AutoMovieArchetypeLongGun {
    *   socket's attitude ahead of the muzzle, where a socket bayonet starts its
    *   slide on.
    * - `bolt`, `boltSlide`, `magazine`: a bolt action's lift, its draw and its
-   *   magazine.
+   *   magazine. The bolt draws only with its handle all the way up, and the
+   *   handle turns only with the bolt home.
    * - `lever`, `hammer`: a lever action's lever and the hammer that follows it.
    * - `action`: the breech block of a carbine, a shotgun or a lever action, a
    *   slider that opens the ejection port; it follows the pump or the lever.

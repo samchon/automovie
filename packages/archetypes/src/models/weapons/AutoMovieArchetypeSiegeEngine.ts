@@ -26,9 +26,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * on the arm's tip and turns with it; hung, it lies `slingLength` beyond the
    * tip in line with the arm and turns about the tip on the `sling` hinge.
    * `pin` is the release rod, whose drawbar reaches the tip of the cocked arm,
-   * sliding on a trestle.
-   * `winch` is the windlass between the posts with its crank and grip, turning
-   * by its ratio as the arm is wound. `frame` is the base the crew stands on.
+   * sliding on a trestle. It holds the cocked arm until it is drawn.
+   * `winch` is the windlass between the posts with its crank and grip, which winds
+   * the arm by its ratio and lets it go with the pin. `frame` is the base the crew stands on.
    * The arm weighs `armMass` and a trebuchet's box `counterweight`; the rest of
    * `mass` is the frame's.
    *
@@ -69,9 +69,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    *   raising the pouch and a reverse letting it down.
    * - `pouch`: where the stone sits, facing up; it rides the arm, or the sling
    *   where it hangs.
-   * - `pin`: the release pin the crew pulls.
+   * - `pin`: the release pin the crew pulls; home, it holds the cocked arm.
    * - `winch`: the windlass at the posts' foot, turning by its ratio as the arm
-   *   is wound down.
+   *   is wound down, and at rest once the pin is drawn.
    * - `frame`: the base the crew stands on.
    */
   export type Affordance =

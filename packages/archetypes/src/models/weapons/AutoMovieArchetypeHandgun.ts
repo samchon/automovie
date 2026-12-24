@@ -201,12 +201,14 @@ export namespace AutoMovieArchetypeHandgun {
    *
    * - `grip`: the grip, taken from behind.
    * - `trigger`: the trigger's face, pulled back by its travel.
-   * - `slide`: the rear of the slide, a slider drawn back.
+   * - `slide`: the rear of the slide, a slider drawn back. The channel `slideStop`
+   *   at 1 keeps it there once it is all the way back, as after the last round.
    * - `sight`, `frontSight`: the tops of the rear and front sights, which ride
    *   the slide.
    * - `muzzle`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
-   * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well.
+   * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well once
+   *   the channel `magazineRelease` is above 0.
    * - `ejection`: the port in the slide's right wall over the breech, a socket
    *   facing `-X`, where a spent case leaves once the slide is back.
    * - `hammer`: a revolver's hammer, a hinge at the bore's height whose travel

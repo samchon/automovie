@@ -1,11 +1,13 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
+import { releaseChannel } from "../rig-ties/releaseChannel";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBreechBlock } from "./declareBreechBlock";
 
 /**
- * A carbine's stock, which slides back along its tube to lengthen the pull, or
- * a pump shotgun's fore-end, which slides back and draws the breech block.
+ * A carbine's stock, which slides back along its tube to lengthen the pull and
+ * stays where its undrawn lever is let go, or a pump shotgun's fore-end, which
+ * slides back and draws the breech block.
  */
 export function declareSlidingAction(
   kind: "carbine" | "shotgun",
@@ -59,5 +61,26 @@ export function declareSlidingAction(
       ...block.joints,
     ],
     sites: [],
+    rig:
+      kind === "carbine"
+        ? {
+            channels: [releaseChannel("stockRelease")],
+            couplings: [
+              {
+                type: "sum",
+                id: "stockCatch",
+                terms: [{ coordinate: { of: "stock" }, factor: 1 }],
+                range: { least: 0, most: 0 },
+                while: [
+                  {
+                    coordinate: { of: "stockRelease" },
+                    range: { least: 0, most: 0 },
+                  },
+                ],
+                at: "engaged",
+              },
+            ],
+          }
+        : undefined,
   };
 }

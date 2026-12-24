@@ -5,7 +5,8 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
 /**
  * A bolt action's bolt behind the breech and the magazine's opening in the
  * receiver's top. The handle lifts about the bore's axis, and the bolt then
- * draws back by its stroke.
+ * draws back by its stroke. Its lugs lock it in until the handle is all the way
+ * up, and the handle comes down again only with the bolt home.
  */
 export function declareBoltAction(
   bolt: ILongGunLockSizesBolt,
@@ -80,5 +81,23 @@ export function declareBoltAction(
         depth: well + floor,
       },
     ],
+    rig: {
+      couplings: [
+        {
+          type: "latch",
+          id: "boltLugs",
+          locked: { of: "boltSlide" },
+          by: { of: "bolt" },
+          free: { least: lift, most: lift },
+        },
+        {
+          type: "latch",
+          id: "boltRaceway",
+          locked: { of: "bolt" },
+          by: { of: "boltSlide" },
+          free: { least: 0, most: 0 },
+        },
+      ],
+    },
   };
 }

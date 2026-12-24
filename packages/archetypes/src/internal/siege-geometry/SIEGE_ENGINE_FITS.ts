@@ -31,6 +31,11 @@ const SHARED: readonly Constraint[] = [
     reason: "The release rod is thinner than the timber that bears it.",
   },
   {
+    terms: { pinTravel: 1, pinDiameter: -0.5 },
+    minimum: 0,
+    reason: "The drawn release rod lets the arm go.",
+  },
+  {
     terms: { pouchWidth: 1, pouchWall: -2 },
     minimum: 0,
     reason: "The stone lies between the pouch's sides.",

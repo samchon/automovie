@@ -31,6 +31,10 @@ const dim = quantity<Dimension>;
  * stands out. The release pin slides along a trestle joined to the base, and the
  * windlass passes through the posts.
  *
+ * While the pin is home its rod holds the cocked arm, and the windlass winds the
+ * arm by its ropes. Drawn by half its thickness, the pin frees the arm, whose
+ * ropes are then off the windlass.
+ *
  * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
  *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
@@ -73,6 +77,12 @@ export function declareSiegeEngine(
   const guide: Quantity = sum(pinLength, pinTravel);
   const halfBeam: Quantity = scaled(0.5, beam);
   const rail: Quantity = difference(halfBeam, stock);
+  /** The arm wound down to its catch, and the pin while its rod holds. */
+  const down: Quantity = hasReverse ? scaled(-1, cocked) : 0;
+  const home = {
+    coordinate: { of: "pin" },
+    range: { least: 0, most: stock },
+  } as const;
   const cradle: string[] = ["pouch", "pouch-left", "pouch-right", "pouch-back"];
   const sides = [
     { side: "left", sign: 1, end: "max" },
@@ -590,7 +600,6 @@ export function declareSiegeEngine(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: winchRadius,
-        follows: { type: "ratio", id: "arm", ratio: scaled(-1, winchRatio) },
         carries: ["winch-shaft", "winch-drum", "winch-crank", "winch-grip"],
         rides: null,
       },
@@ -624,24 +633,43 @@ export function declareSiegeEngine(
         align: { x: end, y: "max", ...(slung ? { z: "min" as const } : {}) },
       },
     })),
-    ...(slung
-      ? {
-          rig: {
-            // Cords about a tip resist no turn.
-            coordinates: [
-              {
-                coordinate: { of: "sling" },
-                stiffness: 0,
-                damping: 0,
-                friction: 0,
-              },
-            ],
-            loose: [
-              { type: "joints" as const, id: "slingSwing", joints: ["sling"] },
-            ],
+    rig: {
+      couplings: [
+        {
+          type: "sum",
+          id: "releaseCatch",
+          terms: [{ coordinate: { of: "arm" }, factor: 1 }],
+          range: { least: down, most: down },
+          while: [
+            { coordinate: { of: "arm" }, range: { least: down, most: down } },
+            home,
+          ],
+        },
+        {
+          type: "sum",
+          id: "windlassRopes",
+          terms: [
+            { coordinate: { of: "arm" }, factor: winchRatio },
+            { coordinate: { of: "winch" }, factor: 1 },
+          ],
+          range: { least: 0, most: 0 },
+          while: [home],
+          at: "engaged",
+        },
+      ],
+      ...(slung && {
+        // Cords about a tip resist no turn.
+        coordinates: [
+          {
+            coordinate: { of: "sling" },
+            stiffness: 0,
+            damping: 0,
+            friction: 0,
           },
-        }
-      : {}),
+        ],
+        loose: [{ type: "joints" as const, id: "slingSwing", joints: ["sling"] }],
+      }),
+    },
     physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
 }

@@ -119,6 +119,18 @@ test("draws a musket's ramrod out of its front pipe", (): void => {
   assert.ok(nclose(tail, pipe.frame.translation.z, 1e-9));
 });
 
+test("lets a bolt draw only with its handle all the way up", (): void => {
+  const { joints, rig } = AutoMovieArchetypeLongGun.create(
+    { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.rifle },
+    3,
+  );
+  const lift = joints!.find(({ id }) => id === "bolt")!;
+  const lugs = rig!.couplings!.find((tie) => tie.type === "latch" && tie.locked.of === "boltSlide")!;
+  assert.ok("travel" in lift && lugs.type === "latch");
+  assert.equal(lugs.by.of, "bolt");
+  assert.deepEqual(lugs.free, { least: lift.travel, most: lift.travel });
+});
+
 test("carries a carbine's butt and a shotgun's fore-end on their slides", (): void => {
   for (const [kind, slide, carried] of [
     ["carbine", "stock", "butt"],

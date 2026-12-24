@@ -10,6 +10,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntil } from "../rig-ties/shutUntil";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareOpenBarrel } from "./declareOpenBarrel";
@@ -21,6 +23,10 @@ import { placeAlongGun } from "./placeAlongGun";
  * reaching behind the backstrap, with both sights on its top. The barrel lies
  * open under the slide's ejection port once the slide is back, and the magazine
  * draws out of the grip by its base.
+ *
+ * Its two catches are channels, since neither is drawn: the magazine stays in the
+ * grip until its release is pressed, and the raised stop holds a slide that is
+ * all the way back.
  */
 export function declarePistol(
   location: IAutoMovieCompilerLocation | undefined,
@@ -224,6 +230,25 @@ export function declarePistol(
         },
       },
     ]),
+    rig: {
+      channels: [releaseChannel("magazineRelease"), releaseChannel("slideStop")],
+      couplings: [
+        shutUntil<Dimension>("magazineDrop", "magazineRelease", 0),
+        {
+          type: "sum",
+          id: "slideStopCatch",
+          terms: [{ coordinate: { of: "slide" }, factor: 1 }],
+          range: { least: slide.rack, most: slide.rack },
+          while: [
+            {
+              coordinate: { of: "slide" },
+              range: { least: slide.rack, most: slide.rack },
+            },
+            { coordinate: { of: "slideStop" }, range: { least: 1, most: 1 } },
+          ],
+        },
+      ],
+    },
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
