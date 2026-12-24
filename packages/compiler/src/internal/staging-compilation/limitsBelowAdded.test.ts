@@ -11,6 +11,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import type { ITimed } from "./ITimed";
 import { chainCurves } from "./chainCurves";
 import { limitsBelowAdded } from "./limitsBelowAdded";
 import { lineCurve } from "./lineCurve";
@@ -21,7 +22,7 @@ const { angle } = TRIAL_SETTING.tolerance;
 const LIMITS = { speed: 10, acceleration: 6 } as const;
 
 /** A row of two hinges. The third statement, number 2, adds to the low one. */
-const { staging } = timeStaging({
+const timed: ITimed = timeStaging({
   ...TRIAL_SETTING, id: "row", end: atMoment("end"),
   bodies: [placeBody("row", createRowRig("row", ["low", "high"], LIMITS), {}, true)],
   statements: [
@@ -50,25 +51,30 @@ const passed = (part: string, field: string, value: number, start: number, end: 
 describe("Limits of a movement with additions", (): void => {
   test("one that the movement below keeps asks for no time and names the addition", (): void => {
     for (const [start, end] of [[1, 2], [1.5, 1.5]] as const) {
-      const { violations, findings } = limitsBelowAdded(staging, movement(evenly(8)), [passed("low", "speed", 3, start, end)]);
+      const { violations, findings } = limitsBelowAdded(timed, movement(evenly(8)), [passed("low", "speed", 3, start, end)]);
       assert.deepEqual(violations, []);
       assert.deepEqual(findings.map(({ segments, severity }) => [segments, severity]), [[["statements", 2], "warning"]]);
     }
   });
 
-  test("a movement that is as fast as it may be keeps its limit", (): void => {
-    assert.deepEqual(limitsBelowAdded(staging, movement(evenly(10)), [passed("low", "speed", 5, 1, 2)]).violations, []);
+  test("a movement keeps its limit while it lacks no more than the tolerance of time", (): void => {
+    // One phase lasts all 4 seconds.
+    const { time } = TRIAL_SETTING.tolerance;
+    for (const [lacks, left] of [[0, 0], [time / 2, 0], [2 * time, 1]] as const) {
+      const { violations } = limitsBelowAdded(timed, movement(evenly(10 * (1 + lacks / 4))), [passed("low", "speed", 5, 1, 2)]);
+      assert.equal(violations.length, left);
+    }
   });
 
   test("one that the movement below passes too stays with what is missing without the addition", (): void => {
-    const { violations, findings } = limitsBelowAdded(staging, movement(evenly(12)), [passed("low", "speed", 7, 1, 2)]);
+    const { violations, findings } = limitsBelowAdded(timed, movement(evenly(12)), [passed("low", "speed", 7, 1, 2)]);
     near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
     assert.deepEqual([violations.length, findings], [1, []]);
   });
 
   test("what no addition touches stays as it is", (): void => {
     const others = [passed("high", "speed", 3, 1, 2), passed("low", "speed", 3, 2.5, 3), passed("low", "range", 3, 1, 2)];
-    const { violations, findings } = limitsBelowAdded(staging, movement(evenly(8)), others);
+    const { violations, findings } = limitsBelowAdded(timed, movement(evenly(8)), others);
     violations.forEach((one, index) => assert.equal(one, others[index]));
     assert.deepEqual([violations.length, findings], [3, []]);
   });
@@ -77,7 +83,7 @@ describe("Limits of a movement with additions", (): void => {
     // 4 degrees per second squared of the way, over the whole time.
     const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 4), coefficients: Float64Array.of(0, 0, 2, 0) };
     const shaken = { ...movement(curve), added: { parts: [{ statement: 2, body: 0, coordinate: 0, curve: { ...curve, coefficients: Float64Array.of(0, 0, -2, 0) } }] } };
-    const { violations } = limitsBelowAdded(staging, shaken, [passed("low", "acceleration", 1, 0, 4)]);
+    const { violations } = limitsBelowAdded(timed, shaken, [passed("low", "acceleration", 1, 0, 4)]);
     near(violations[0]!.remains.value, 2, angle / 8, "what is missing");
   });
 });

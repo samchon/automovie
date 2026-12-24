@@ -115,7 +115,7 @@ export function settleStep(
     });
     if (!corrected.success) return corrected;
     const { movement, look: { checked }, larger, grown } = corrected.value;
-    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(timed.staging, movement, checked.violations);
+    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(timed, movement, checked.violations);
     const stretched: IRetiming = stretch(below.violations);
     if (stretched.next !== null) return { success: true, value: stretched.next };
     below.findings.forEach(timed.passes.tell);

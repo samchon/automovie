@@ -42,7 +42,8 @@ export function trackWorlds(declared: ITimed, worlds: IWorlds): IAutoMovieStagin
     const names: string = rule.without.join(", ");
     tell(
       stagingFinding({
-        kind: "uncalculated",
+        // What stops that movement is what is wrong with the frame.
+        kind: world.errors[0]!.kind,
         segments: read.segments,
         value: names,
         expected: "A movement without these statements",

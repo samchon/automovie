@@ -3,7 +3,6 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
-  IAutoMovieResolvedStaging,
   IAutoMovieResolvedViolation,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -11,15 +10,11 @@ import type { AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IPasses } from "./IPasses";
+import type { ITimed } from "./ITimed";
 import { coordinateLimits } from "./coordinateLimits";
 import { locateStatement } from "./locateStatement";
+import { missingTime } from "./missingTime";
 import { stagingFinding } from "./stagingFinding";
-
-/**
- * The check of the limits forgives rounding alone, so this does too. The difference of two sums
- * of cubics keeps some of theirs, and this share of a limit is far above it.
- */
-const ROUNDING: number = 1e-9;
 
 /** The limits for which more time is asked, and those that no time would keep. */
 interface IBelow {
@@ -34,9 +29,13 @@ interface IBelow {
  * more time answers only for the movement below. A limit that this one keeps leaves the list and
  * is told at the additions that lie there. One that it passes stays with what is missing without
  * them, which is what the factor of the time follows from.
+ *
+ * The movement below keeps a limit when it lacks no more than the tolerance of time in the longest
+ * phase that the violation touches, as `stretchPhases` counts it. So nothing stays in the list for
+ * which no time is asked.
  */
 export function limitsBelowAdded(
-  staging: IAutoMovieResolvedStaging,
+  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
   movement: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly added: Pick<IAddedLayer, "parts"> },
   violations: readonly IAutoMovieResolvedViolation[],
 ): IBelow {
@@ -53,9 +52,11 @@ export function limitsBelowAdded(
         other === body && own === coordinate && times[0]! <= interval.end && interval.start <= times.at(-1)!,
     );
     if (parts.length === 0) return [violation];
-    const greatest: number = greatestBelow(movement.pieces, parts, interval, field === "speed" ? 1 : 2);
-    const over: number = greatest - limit.value;
-    if (over > ROUNDING * limit.value) return [{ ...violation, remains: { ...remains, value: over } }];
+    const power: 1 | 2 = field === "speed" ? 1 : 2;
+    const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
+    const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map(({ interval: { start, end } }) => end - start));
+    if (missingTime(greatest, limit.value, power, longest) > staging.staging.tolerance.time)
+      return [{ ...violation, remains: { ...remains, value: greatest - limit.value } }];
     for (const statement of new Set(parts.map((one) => one.statement)))
       findings.push(
         stagingFinding({
@@ -71,6 +72,11 @@ export function limitsBelowAdded(
     return [];
   });
   return { violations: kept, findings };
+}
+
+/** Whether a phase and the time of a violation have more than one second in common, or the one second of a violation. */
+function touches(phase: IAutoMovieMotionInterval, { start, end }: IAutoMovieMotionInterval): boolean {
+  return start === end ? phase.start <= start && end <= phase.end : phase.start < end && start < phase.end;
 }
 
 /** The greatest rate or acceleration of a coordinate over a time, without its additions. */
