@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 
 import type { IAutoMovieDressing, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
-import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { declareHumanUnderwear } from "./declareHumanUnderwear";
 
+let skin: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+}, 900_000);
+
 test("capture declares the selected lower and upper garments over the original skin rows", (): void => {
-  const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
   const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, {
     top: "bra", bottom: "boxerBriefs", color: "#124155",
   });
@@ -21,7 +26,6 @@ test("capture declares the selected lower and upper garments over the original s
 });
 
 test("a garment that is left out has nothing to cover", (): void => {
-  const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
   for (const [top, bottom, regions] of [
     ["bra", "briefs", ["chest", "pelvis"]], ["bra", "none", ["chest"]], ["none", "boxerBriefs", ["pelvis"]],
   ] as const)

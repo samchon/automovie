@@ -12,14 +12,14 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
 import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
-import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
@@ -84,36 +84,35 @@ const PROFILE: IHumanAppearanceProfile = {
   brow: { margins: 0, lines: 0, hairs: 0 },
 };
 
-let garmentTube: IAutoMovieHumanPreparedSkin | undefined;
-
-/** The continuous garment test surface, shared read-only across tests. */
-function wearer(): IAutoMovieHumanPreparedSkin {
-  garmentTube ??= prepareHumanGarmentTube();
-  return garmentTube;
-}
+/** A finished person, shared read-only across tests. */
+let wearer: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+}, 900_000);
 
 /**
- * A prepared wearer with unit linear RGB factors on its body and one globe on
- * the right eye, so the skin and iris painters have buffers to write.
+ * A prepared wearer with unit linear RGB factors on its body and a single small
+ * globe for its eyes, so the skin and iris painters have buffers to write.
  */
-function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
-  const count: number = tube.bodyMesh.positions.length / 3;
-  const bodyMesh: IAutoMovieMesh = { ...tube.bodyMesh, colors: new Array<number>(3 * count).fill(1) };
+function figure(person: IAutoMovieHumanPreparedSkin): IFigure {
+  const count: number = person.bodyMesh.positions.length / 3;
+  const bodyMesh: IAutoMovieMesh = { ...person.bodyMesh, colors: new Array<number>(3 * count).fill(1) };
   const globe: IAutoMovieMesh = {
     positions: [0.012, 0, 0, 0, 0.012, 0, 0, 0, 0.012], indices: [0, 1, 2],
     normals: null, uvs: null, colors: [0.2, 0.1, 0.05, 1, 1, 1, 1, 1, 1], skin: null,
   };
-  const parts: IAutoMovieModelPart[] = tube.model.parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart =>
+  const parts: IAutoMovieModelPart[] = person.model.parts
+    .filter(({ id }: IAutoMovieModelPart): boolean => person.eyeMeshes.every(({ name }) => name !== id))
+    .map((part: IAutoMovieModelPart): IAutoMovieModelPart =>
       part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part,
-  );
+    );
   parts.push({
     id: "eye.globe", name: "eye.globe", material: "human.eye", attachedBone: "rightEye",
     transform: null, geometry: { type: "mesh", mesh: globe },
   });
   const prepared: IAutoMovieHumanPreparedSkin = {
-    ...tube, bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
-    model: { ...tube.model, parts },
+    ...person, bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
+    model: { ...person.model, parts },
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
@@ -212,8 +211,7 @@ function placements(count: number): [string, boolean][] {
 
 /**
  * The actual skin and garment layers, recorded, with a box standing in for the
- * scalp hair and brows and an empty mesh per side for the lashes, which need
- * lid margins the tube lacks.
+ * scalp hair and brows and an empty mesh per side for the lashes.
  */
 function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
   return {
@@ -318,7 +316,7 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
 }
 
 test("dressing composes pigment, hair, brows and lashes in order, keeps each layer's material and releases them before the instance", async (): Promise<void> => {
-  const subject: IFigure = figure(wearer());
+  const subject: IFigure = figure(wearer);
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
   const before: ITemplateState = capture(instance);
@@ -409,7 +407,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
 });
 
 test("an unpigmented commission inherits none of the inspection layers", (): void => {
-  const subject = figure(wearer());
+  const subject = figure(wearer);
   const record = blank();
   let matrix: IHumanCaptureActionScene | undefined;
   try {
@@ -428,7 +426,7 @@ test("an unpigmented commission inherits none of the inspection layers", (): voi
 });
 
 test("prepainted skin keeps its material while the garment tracks prepared vertices", async () => {
-  const subject = figure(wearer());
+  const subject = figure(wearer);
   const record = blank();
   const before = capture(subject.instance);
   const count = subject.prepared.bodyMesh.positions.length / 3;
@@ -497,7 +495,8 @@ test.each([
 ] as const)(
   "%s leaves the figure hidden and releases the dressing in reverse",
   (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
-    const subject: IFigure = figure(wearer());
+    // The tube has no lids. Every stage here fails before a garment is measured.
+    const subject: IFigure = figure(prepareHumanSkinTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
     const before: ITemplateState = capture(instance);
@@ -555,7 +554,7 @@ test("an open pelvis refuses measurement and releases the previous layers", () =
 test("a wearer the garment cannot cover is drawn as it is and releases the dressing", async (): Promise<void> => {
   // A plain open tube is already refused during measurement. Use a
   // measurable rest shape and expose a pelvic ridge only after mounting.
-  const subject: IFigure = figure(wearer());
+  const subject: IFigure = figure(wearer);
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
   const before: ITemplateState = capture(instance);
@@ -567,12 +566,13 @@ test("a wearer the garment cannot cover is drawn as it is and releases the dress
     );
     const body = instance.model.parts.get("body");
     assert.ok(body instanceof THREE.SkinnedMesh);
+    const hip: number = wearer.restBones.find(({ bone }) => bone === "leftUpperLeg")!.worldPosition.y;
     for (const part of [body, ...body.children]) {
       if (!(part instanceof THREE.SkinnedMesh)) continue;
       const read = part.getVertexPosition.bind(part);
       part.getVertexPosition = (index: number, target: THREE.Vector3): THREE.Vector3 => {
         read(index, target);
-        if (target.y > 0.91 && target.y < 0.95 && Math.abs(target.z) < 0.01 && target.x > 0)
+        if (target.y > hip && target.y < hip + 0.03 && Math.abs(target.z) < 0.02 && target.x > 0)
           target.x += 0.1;
         return target;
       };

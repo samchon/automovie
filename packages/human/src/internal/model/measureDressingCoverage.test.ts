@@ -86,3 +86,56 @@ test("each cloth face is read once across regions and distant branches stay clea
   assert.ok(result.success);
   assert.equal(reads, data.length);
 });
+
+/** Columns round an upright tube, 10 degrees apart. The groove takes the two on each side of the first. */
+const COLUMNS: number = 36;
+
+/** An upright tube 400 mm tall, outward, whose wall stands at `radius` of the steps from the first column. */
+function tube(radius: (steps: number) => number): { positions: number[]; indices: number[] } {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let row: number = 0; row <= 8; ++row)
+    for (let i: number = 0; i < COLUMNS; ++i) {
+      const angle: number = 2 * Math.PI * i / COLUMNS;
+      const wall: number = radius(Math.min(i, COLUMNS - i));
+      positions.push(wall * Math.cos(angle), 0.05 * row, wall * Math.sin(angle));
+      if (row === 8) continue;
+      const [a, b]: [number, number] = [row * COLUMNS + i, row * COLUMNS + (i + 1) % COLUMNS];
+      indices.push(a, a + COLUMNS, b, b, a + COLUMNS, b + COLUMNS);
+    }
+  return { positions, indices };
+}
+
+/** The convex outline of the grooved tube: a chord from one edge of the groove to the other. */
+function outline(steps: number): number {
+  const step: number = 2 * Math.PI / COLUMNS;
+  return steps < 2 ? 0.1 * Math.cos(2 * step) / Math.cos(steps * step) : 0.1;
+}
+
+test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth of the groove and no more", (depth: number): void => {
+  const { positions, indices } = tube((steps) => 0.1 - depth * Math.max(0, 1 - steps / 2));
+  const grooved: IAutoMovieModelProducts["wearer"] = {
+    positions, indices, joints: {
+      leftUpperLeg: { x: 0, y: 0.1, z: -0.05 }, rightUpperLeg: { x: 0, y: 0.1, z: 0.05 },
+      leftUpperArm: { x: 0, y: 0.3, z: -0.05 }, rightUpperArm: { x: 0, y: 0.3, z: 0.05 },
+    },
+  };
+  const round: IAutoMovieGarmentStretchSet.IPart = { bounds: [
+    { type: "beyond", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 0 },
+    { type: "before", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 1 },
+  ] };
+  /** The share of the skin that a cloth 1 mm outside the outline leaves bare, lifted further over the groove. */
+  function bare(lift: number): number {
+    const cloth = tube((steps) => outline(steps) + 0.001 + (steps < 2 ? lift : 0));
+    const { required, uncovered, unresolved, reason } = measureDressingCoverage(
+      grooved, positions, [{ ...layer, indices: cloth.indices }], [cloth.positions],
+      { standoff: { minimum: 0.0005, maximum: 0.005 }, regions: [{ name: "round", by: ["panel"], parts: [round] }] },
+    ).regions[0]!;
+    assert.equal(reason, null);
+    return (uncovered + unresolved) / required;
+  }
+  // The floor lies deeper under the cloth than the standoff, so only the bridge covers it.
+  assert.ok(outline(0) - (0.1 - depth) > 0.005);
+  assert.ok(bare(0) < 1e-6, `${bare(0)}`);
+  assert.ok(bare(0.01) > 0.01, `${bare(0.01)}`);
+});

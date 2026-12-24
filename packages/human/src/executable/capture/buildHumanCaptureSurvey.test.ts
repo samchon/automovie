@@ -1,14 +1,9 @@
-import type {
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanUnderwear,
-} from "@automovie/interface";
-import type { IAutoMovieRenderModelInstance } from "@automovie/render";
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
-import { prepareHumanGarmentTube } from "../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import { HUMAN_CAPTURE_REGIONS } from "./HUMAN_CAPTURE_REGIONS";
 import { HUMAN_CAPTURE_SURVEYS } from "./HUMAN_CAPTURE_SURVEYS";
@@ -22,9 +17,6 @@ import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
 import { listHumanCaptureShots } from "./listHumanCaptureShots";
 import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
-import { buildHumanUnderwearMatrix } from "./underwear/buildHumanUnderwearMatrix";
-import { describeHumanGarmentCoverage } from "./underwear/describeHumanGarmentCoverage";
-import { prepareHumanUnderwearMount } from "./underwear/prepareHumanUnderwearMount";
 
 /** People of about 900, 1,700 and 2,100 mm. */
 const SCALES: readonly number[] = [0.55, 1.04, 1.28];
@@ -316,125 +308,4 @@ test("each step of the sweep turns its bone by the angle in its name", async ():
   } finally {
     matrix.dispose();
   }
-});
-
-/** The poses of a garment test from the front, and the first ones from the back too. */
-function garmentShots(figure: IHumanCaptureFigure, poses: readonly string[]): ReturnType<typeof listHumanCaptureShots> {
-  const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
-  return listHumanCaptureShots(["front", "back"].map((view) => ({ actions: poses.map(pose), of: ["body"], from: [view] })));
-}
-
-const SET: IAutoMovieHumanUnderwear = { top: "bra", bottom: "boxerBriefs", color: "#145c78" };
-
-test("fitted layers follow posed knees once per pose and hide incomplete placements", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
-  const { root }: IHumanCaptureFigure = figure;
-  const knees: THREE.Vector3[] = [];
-  let hideTop: boolean = false;
-  let disposed: boolean = false;
-  const shots: ReturnType<typeof garmentShots> = garmentShots(figure, ["neutral", "seated", "sprint"]);
-  const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(figure, shots, (
-    _prepared: IAutoMovieHumanPreparedSkin,
-    current: IAutoMovieRenderModelInstance,
-    choice: IAutoMovieHumanUnderwear,
-  ) => {
-    const body: THREE.Object3D | undefined = current.model.parts.get("body");
-    assert.ok(body instanceof THREE.SkinnedMesh);
-    assert.ok(body.material instanceof THREE.MeshStandardMaterial);
-    assert.ok(body.matrixWorld.equals(current.model.object.matrixWorld));
-    assert.equal(body.material.vertexColors, false);
-    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: choice.color });
-    const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
-    const top: THREE.Mesh = new THREE.Mesh(geometry, material);
-    const bottom: THREE.Mesh = new THREE.Mesh(geometry, material);
-    top.name = `underwear.${choice.top}`;
-    bottom.name = `underwear.${choice.bottom}`;
-    current.model.object.add(top, bottom);
-    return {
-      update(): void {
-        top.visible = !hideTop;
-        knees.push(current.model.bones.get("rightLowerLeg")!.getWorldPosition(new THREE.Vector3()));
-      },
-      dispose(): void {
-        disposed = true;
-        current.model.object.remove(top, bottom);
-        material.dispose();
-        geometry.dispose();
-      },
-    };
-  }, SET, { mannequin: true });
-  const show = (label: string): Promise<void> => matrix.seek(timeOf(matrix, label));
-  try {
-    assert.equal(root.visible, false);
-    for (const view of ["front", "back", "front"]) await show(`neutral | body | ${view}`);
-    assert.equal(root.visible, true);
-    assert.equal(knees.length, 1);
-    await show("seated | body | front");
-    await show("sprint | body | front");
-    assert.ok(knees[0]!.distanceTo(knees[1]!) > 0.01);
-    assert.ok(knees[1]!.distanceTo(knees[2]!) > 0.01);
-    hideTop = true;
-    await assert.rejects(show("seated | body | front"), /opaque garment surface underwear\.bra/u);
-    assert.equal(root.visible, false);
-    hideTop = false;
-    await show("sprint | body | back");
-    assert.equal(root.visible, true);
-    assert.equal(knees.length, 5);
-    assert.ok(knees[2]!.distanceTo(knees[4]!) < 1e-12);
-  } finally {
-    matrix.dispose();
-  }
-  assert.ok(disposed);
-});
-
-test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanGarmentTube());
-  const { root, instance: { model: { object: model } } }: IHumanCaptureFigure = figure;
-  const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(figure, garmentShots(figure, ["neutral", "seated", "hip-abduction"]), (
-    prepared: IAutoMovieHumanPreparedSkin,
-    current: IAutoMovieRenderModelInstance,
-    choice: IAutoMovieHumanUnderwear,
-  ) => {
-    const { update, dispose } = prepareHumanUnderwearMount({
-      ...prepared,
-      owners: prepared.owners.map((owner: string): string =>
-        owner.replace(/^hand/u, "wrist.arm").replace(/^finger/u, "root.finger"),
-      ),
-    }, current, choice);
-    return {
-      dispose,
-      // The mount also draws a pose that it does not cover. No pose here may be one.
-      update: (): void => {
-        const report: ReturnType<typeof update> = update();
-        assert.ok(report.success, describeHumanGarmentCoverage(report));
-      },
-    };
-  }, SET, { mannequin: true });
-  const show = (name: string): Promise<void> => matrix.seek(timeOf(matrix, `${name} | body | front`));
-  try {
-    await show("neutral");
-    const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
-    assert.ok(shorts instanceof THREE.Mesh);
-    const positions: THREE.BufferAttribute = shorts.geometry.getAttribute("position");
-    assert.ok(positions.count > 0);
-    // The outer thigh lies within 0.225 m of the axis while the hands
-    // lie beyond 0.38 m. Neither joins nor clearance can span that gap.
-    for (let i: number = 0; i < positions.count; ++i)
-      assert.ok(Math.abs(positions.getZ(i)) < 0.25);
-    const rest: Float32Array = new Float32Array(positions.array);
-    // Hip flexion and abduction each carry the thigh panels to the new pose,
-    // and coverage admits both before the figure shows.
-    for (const name of ["seated", "hip-abduction"]) {
-      const previous: Float32Array = new Float32Array(positions.array);
-      await show(name);
-      assert.ok(root.visible && shorts.visible);
-      assert.ok(previous.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
-    }
-    await show("neutral");
-    assert.deepEqual(positions.array, rest);
-  } finally {
-    matrix.dispose();
-  }
-  assert.equal(model.getObjectByName("underwear.boxerBriefs"), undefined);
-  await assert.rejects(matrix.seek(0), /Disposed garment/u);
 });
