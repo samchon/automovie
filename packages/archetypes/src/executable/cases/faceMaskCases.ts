@@ -38,7 +38,7 @@ const WORN: readonly IArchetypePromise[] = [
     read: { type: "gap", from: ["$"], to: ["shell"] },
     most: 1e-4,
   },
-  ...["loopLeft-1", "loopLeft-3", "loopRight-1", "loopRight-3"].map((cord) => ({
+  ...["loopLeft", "loopRight"].map((cord) => ({
     name: `${cord} is fast to the shell`,
     read: { type: "gap" as const, from: [cord], to: ["shell"] },
     most: 1e-4,
@@ -106,8 +106,8 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       ...WORN,
-      partReaches("loopLeft-1", "y", "center", 0.0855),
-      partReaches("loopLeft-3", "y", "center", 0.0095),
+      partReaches("loopLeft", "y", "max", 0.0875),
+      partReaches("loopLeft", "y", "min", 0.0075),
       partReaches("pleatLower-2", "y", "center", 0.0285, 1e-3),
       { name: "a finger passes round the cord", read: { type: "size", site: "earLoopLeft", of: "aperture" }, equals: 0.004 },
     ],

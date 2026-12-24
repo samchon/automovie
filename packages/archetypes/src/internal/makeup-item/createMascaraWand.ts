@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
@@ -15,13 +16,14 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
  *
- * The brush is stiff and does not give way to the lashes.
+ * With a stated `give` the channel `lean` bends the brush to either side, away from the
+ * lashes it goes through.
  */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, give, ...fixed } = params;
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
   const capDiameter = quantity<Dimension>("capDiameter");
@@ -150,11 +152,11 @@ export function createMascaraWand(
       {
         id: "brush",
         shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: stemRadius },
-            { y: belly, outer: brushRadius },
-            { y: brushLength, outer: scaled(0.4, brushRadius) },
+          type: "loft",
+          outer: [
+            { y: 0, radius: stemRadius },
+            { y: belly, radius: brushRadius },
+            { y: brushLength, radius: scaled(0.4, brushRadius) },
           ],
         },
         color: "#111013",
@@ -202,6 +204,15 @@ export function createMascaraWand(
         child: { part: "brush", align: { y: "min" } },
       },
     ],
+    ...bentByShare<Dimension>({
+      name: "lean",
+      part: "brush",
+      about: { x: 1, y: 0, z: 0 },
+      sag: give,
+      length: brushLength,
+      held: "first",
+      bothWays: true,
+    }),
     sites: touching([
       {
         id: "capGrip",

@@ -16,8 +16,8 @@ export namespace AutoMovieArchetypeHammock {
    *
    * The origin lies on the ground midway between the posts, which stand along
    * `X`. A body lies along `X`. The cloth, bars and ropes swing as one about
-   * the straight line through both anchors. The cloth keeps its sag and does
-   * not take the shape of a body on it.
+   * the straight line through both anchors. With a `laden` sag the channel
+   * `load` lets the cloth down under a body, from 0 for none to 1.
    *
    * @param params Source location, optional scene ID and the measurements.
    * @param seed Compiler seed recorded with the draw.
@@ -76,6 +76,13 @@ export namespace AutoMovieArchetypeHammock {
   export interface IParams extends Record<Exclude<Dimension, "swing">, number> {
     /** The swing to either side, degrees; 60 when left out. */
     swing?: number;
+
+    /**
+     * The cloth's middle below its bars under the body that lies in it, metres. Without
+     * it the cloth keeps its `sag`.
+     */
+    laden?: number;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
@@ -42,8 +43,10 @@ export namespace AutoMovieArchetypeDiveMask {
    *   `X`. It seats on the wearer's face over the eyes and nose.
    * - `nose`: the nose pocket at the lens's bottom edge, `noseReach` forward, an
    *   unrotated socket a hand pinches to equalize.
+   * - `strapLeft`, `strapRight`: the strap's ends on the skirt's sides, at `+X` and
+   *   `-X`.
    */
-  export type Affordance = "wear" | "nose";
+  export type Affordance = "wear" | "nose" | "strapLeft" | "strapRight";
 
   /** The lens' width and height, and the mask's mass. */
   export type LensDimension = "width" | "height" | "mass";
@@ -86,6 +89,12 @@ export namespace AutoMovieArchetypeDiveMask {
 
     /** Scene subject id. */
     id?: string;
+
+    /**
+     * What was measured of the strap's whole cross section, its `bend` over the flat
+     * side; stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Units of each dimension. */

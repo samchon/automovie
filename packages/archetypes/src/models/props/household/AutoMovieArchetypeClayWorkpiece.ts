@@ -12,11 +12,12 @@ import { CLAY_WORKPIECE_UNITS } from "../../../internal/clay-workpiece/CLAY_WORK
 import { createClayWorkpieceArchetype } from "../../../internal/clay-workpiece/createClayWorkpieceArchetype";
 
 /**
- * Declares a piece of wet clay at one stage of throwing.
+ * Declares a piece of wet clay at one stage of throwing, or worked through several.
  *
- * Every stage has the same parts, sites and measurements, so an entity
- * movement can work one stage into the next through its `reshapes`. Give the
- * stages of one piece the same `mass`.
+ * One model takes the stages after its own in `later`, and its channel `worked` then
+ * goes from 0, its own stage, by 1 to each next one. Every stage has the same parts, sites
+ * and measurements, so an entity movement can also work one model into another through its
+ * `reshapes`. Give the models of one piece the same `mass`.
  */
 export namespace AutoMovieArchetypeClayWorkpiece {
   /**
@@ -108,6 +109,21 @@ export namespace AutoMovieArchetypeClayWorkpiece {
 
     /** Colour of the clay, as `#rrggbb`. */
     color?: string;
+
+    /**
+     * The stages it is worked into after its own, in their order. The clay's mass stays,
+     * and the places of the hands go along. Absent, it keeps its form.
+     */
+    later?: readonly IStage[];
+  }
+
+  /** One later stage of the same piece. */
+  export interface IStage extends Record<Exclude<Dimension, "mass">, number> {
+    /** Which stage of throwing, which gives the wall its profile. */
+    kind: Kind;
+
+    /** What the wall is drawn to, over the stage's {@link PROFILES}. */
+    profile?: Partial<IProfile>;
   }
 
   /**

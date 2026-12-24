@@ -16,15 +16,14 @@ const FOOD: number = 0.45;
 const COLORS = { bag: "#c9583a", food: "#7a5230" };
 
 /**
- * A stiff open bag of four walls on a floor, filled with food to a level.
- *
- * The food is a still block, and the walls do not give under a hand.
+ * An open bag of four stiff walls on a floor, filled to a level with food, which gives
+ * way as its `squeeze` was measured.
  */
 export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
-  const { kind: _kind, location, id, colors, foodDensity = FOOD, ...fixed } = params;
+  const { kind: _kind, location, id, colors, foodDensity = FOOD, squeeze, ...fixed } = params;
   const { bag, food } = { ...COLORS, ...colors };
   const film = { color: bag };
   const width = { dimension: "bagWidth" } as const;
@@ -96,6 +95,7 @@ export function createFoodBagArchetype(
         by: { y: "min" },
         color: food,
         density: foodDensity,
+        ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ]),
     sites: touching([

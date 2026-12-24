@@ -73,7 +73,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       }),
     parts: ["wall-back", "wall-front", "wall-left", "wall-right"],
     along: "y",
-    held: ["handle", "strap", "inside"],
+    held: ["handle-left", "handle-right", "strap-left", "strap-right", "inside"],
   },
   necktie: {
     create: (sheet) =>
@@ -318,7 +318,13 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
             }),
           parts: ["shell"],
           along: "x",
-          held: ["earLoopLeft", "earLoopRight", "noseBridge"],
+          held: [
+            "loopLeftUpper",
+            "loopLeftLower",
+            "loopRightUpper",
+            "loopRightLower",
+            "noseBridge",
+          ],
         },
       ],
     ),

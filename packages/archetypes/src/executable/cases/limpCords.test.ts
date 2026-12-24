@@ -1,0 +1,110 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+
+const MATTER: IAutoMovieModelLine.IMatter = {
+  stretch: null,
+  bend: 0.002,
+  twist: 0.001,
+  damping: 0.9,
+  source: "authored for this test",
+};
+
+/** Things whose cord is limp only when it is measured, and where it is then held. */
+const CORDS: Readonly<
+  Record<
+    string,
+    {
+      create: (matter?: IAutoMovieModelLine.IMatter) => IAutoMovieModelDeclaration;
+      held: Readonly<Record<string, readonly string[]>>;
+    }
+  >
+> = {
+  "chain necklace": {
+    create: (matter) => AutoMovieArchetypeNecklace.create({ kind: "chain", matter }, 1),
+    held: { loop: ["wear"] },
+  },
+  "lapel microphone": {
+    create: (cable) =>
+      AutoMovieArchetypeMicrophone.create({
+        ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier,
+        kind: "lavalier",
+        cable,
+      }),
+    held: { cable: ["cableRoot"] },
+  },
+  "face mask": {
+    create: (elastic) =>
+      AutoMovieArchetypeFaceMask.create({
+        kind: "respirator",
+        ...AutoMovieArchetypeFaceMask.REFERENCE.respirator,
+        elastic,
+      }),
+    held: {
+      loopLeft: ["loopLeftUpper", "loopLeftLower"],
+      loopRight: ["loopRightUpper", "loopRightLower"],
+    },
+  },
+  "tote": {
+    create: (matter) =>
+      AutoMovieArchetypeBag.create({
+        kind: "tote",
+        width: 0.38,
+        height: 0.4,
+        depth: 0.12,
+        handleDrop: 0.12,
+        strapDrop: 0.3,
+        handleDiameter: 0.02,
+        mass: 0.4,
+        matter,
+      }),
+    held: {
+      handle: ["handle-left", "handle-right"],
+      strap: ["strap-left", "strap-right"],
+    },
+  },
+  "guitar strap": {
+    create: (matter) =>
+      AutoMovieArchetypeInstrumentAccessory.create({
+        kind: "guitarStrap",
+        ...AutoMovieArchetypeInstrumentAccessory.REFERENCE.guitarStrap,
+        matter,
+      }),
+    held: { band: ["tailEnd", "heelEnd"] },
+  },
+  "diving mask": {
+    create: (matter) =>
+      AutoMovieArchetypeDiveMask.create({ width: 0.16, height: 0.09, mass: 0.2, matter }),
+    held: { strap: ["strapLeft", "strapRight"] },
+  },
+};
+
+describe("limp cords", () => {
+  for (const [name, { create, held }] of Object.entries(CORDS))
+    test(`a ${name} hangs from where it is fast only when its cord is measured`, () => {
+      const cords = (made: IAutoMovieModelDeclaration) =>
+        Object.fromEntries(
+          made.parts.flatMap(({ id, yields }) =>
+            yields?.type === "cord" ? [[id, yields.held]] : [],
+          ),
+        );
+      assert.deepEqual(cords(create()), {});
+      const limp = create(MATTER);
+      assert.deepEqual(cords(limp), held);
+      assert.ok(compiler.model.compile(limp).success);
+      // Every place that holds a cord is one of the model's own.
+      const sites = new Set(limp.sites?.map(({ id }) => id));
+      for (const id of Object.values(held).flat()) assert.ok(sites.has(id), id);
+    });
+});

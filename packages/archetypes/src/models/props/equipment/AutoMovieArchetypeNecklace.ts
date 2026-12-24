@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -18,8 +19,8 @@ import { createNecklaceArchetype } from "../../../internal/handheld-accessories/
  */
 export namespace AutoMovieArchetypeNecklace {
   /**
-   * Build a rigid elliptical necklace lying in model XZ with its back at the
-   * origin and its pendant toward `+Z`.
+   * Build an elliptical necklace lying in model XZ with its back at the
+   * origin and its pendant toward `+Z`. With its `matter` it hangs from there.
    *
    * The drawn length and breadth set the nominal ellipse. Twenty-four straight
    * pieces approximate that centreline. A short, wide chain uses a shallower
@@ -115,6 +116,9 @@ export namespace AutoMovieArchetypeNecklace {
      * ribbon.
      */
     id?: string;
+
+    /** What was measured of the chain's or ribbon's cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Per-kind bands for the nominal perimeter, breadth, disc diameter and mass. */

@@ -1,15 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
-import { roundedOutline } from "../device-parts/roundedOutline";
+import { scaled } from "../authored-measures/scaled";
+import { saggingBar } from "../rig-ties/saggingBar";
 import { LOAD_SACK_BUILD } from "./LOAD_SACK_BUILD";
 import { declareLoad } from "./declareLoad";
 
 /**
  * A filled sack, held at half its thickness across either end.
  *
- * The sack keeps this form and does not sag between two hands.
+ * With a stated `sag` the channel `sackSag` lets its middle down between the two hands
+ * that hold its ends. Without it the sack keeps its form.
  */
 export function createSackLoad(
   params: AutoMovieArchetypeLoad.ISackParams,
@@ -17,19 +20,47 @@ export function createSackLoad(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLoad.Affordance, Dimension> {
   const edge = params.edge ?? LOAD_SACK_BUILD.edge;
   const depth = quantity<Dimension>("depth");
-  return declareLoad(params, seed, {
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const near = scaled(-0.5, depth);
+  const far = scaled(0.5, depth);
+  /** The sack across at one place of a rounded end, degrees round from its flat face. */
+  const section = (end: 1 | -1, turn: number) => {
+    const angle = (turn * Math.PI) / 180;
+    const x = scaled(end, difference(scaled(0.5, length), edge * (1 - Math.sin(angle))));
+    const cut = edge * (1 - Math.cos(angle));
+    const high = difference<Dimension>(scaled(0.5, height), cut);
+    const low = scaled(-1, high);
+    return [
+      { x, y: low, z: near },
+      { x, y: low, z: far },
+      { x, y: high, z: far },
+      { x, y: high, z: near },
+    ];
+  };
+  const hanging = params.sag === undefined
+    ? undefined
+    : saggingBar<Dimension>({
+        part: "sack",
+        span: length,
+        sag: params.sag,
+        about: { x: 0, y: 0, z: -1 },
+      });
+  return {
+    ...(hanging === undefined
+      ? {}
+      : { bends: [hanging.bend], rig: { channels: hanging.channels } }),
+    ...declareLoad(params, seed, {
     name: "sack",
     parts: [
       {
         id: "sack",
         shape: {
-          type: "extrusion",
-          outer: roundedOutline(
-            quantity<Dimension>("length"),
-            quantity<Dimension>("height"),
-            edge,
-          ),
-          depth,
+          type: "loft",
+          outer: [
+            ...[90, 60, 30, 0].map((turn) => section(-1, turn)),
+            ...[0, 30, 60, 90].map((turn) => section(1, turn)),
+          ],
         },
         color: params.color ?? LOAD_SACK_BUILD.color,
         surface: "fabric",
@@ -58,7 +89,8 @@ export function createSackLoad(
     held: depth,
     mass: quantity<Dimension>("mass"),
     acoustic: "soft",
-  });
+  }),
+  };
 }
 
 type Dimension = AutoMovieArchetypeLoad.Dimension;

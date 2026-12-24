@@ -118,6 +118,12 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /**
+     * How far the end of a paintbrush's hairs goes aside at the most, metres. The channel
+     * `lean` then bends them from -1 to 1, down at 1. Stiff when absent.
+     */
+    give?: number;
   }
 
   /** A tool's sizes, metres and kilograms. */

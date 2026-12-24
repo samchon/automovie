@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeMakeupItem {
    * The `compactMirror` kind is a shut powder compact with a mirrored lid; the
    * `makeupBrush` kind lies along `+Z` on its butt and its bristles; the
    * `mascaraTube` kind stands open on its foot; the `mascaraWand` kind lies along
-   * `+Z` on its cap and its brush. Both brushes are rigid, and no powder or
-   * mascara is present.
+   * `+Z` on its cap and its brush. Either brush bends to a stated `give`. No powder
+   * or mascara is present.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -234,6 +234,12 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Selects the brush. */
     kind: "makeupBrush";
 
+    /**
+     * How far the ends of the bristles go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    give?: number;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -263,6 +269,12 @@ export namespace AutoMovieArchetypeMakeupItem {
       Partial<Record<MascaraWandOpenDimension, number>> {
     /** Selects the mascara wand. */
     kind: "mascaraWand";
+
+    /**
+     * How far the ends of the brush go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    give?: number;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

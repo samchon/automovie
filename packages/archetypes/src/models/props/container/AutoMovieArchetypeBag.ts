@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
@@ -237,6 +238,10 @@ export namespace AutoMovieArchetypeBag {
    *   kind.
    * - `strap`: the top of a tote's shoulder strap, hooked over the shoulder or
    *   the fingers.
+   * - `handle-left`, `handle-right`, `strap-left`, `strap-right`: the two feet of the
+   *   handle and of that strap.
+   * - `leftStrapLow`, `leftStrapHigh`, `rightStrapLow`, `rightStrapHigh`: the ends of a
+   *   backpack's shoulder straps.
    * - `leftStrap`, `rightStrap`: a backpack's shoulder straps, each frame at the
    *   strap's middle with the strap's length along it so a site names its top,
    *   on the left (`-X`) and the right of a wearer who faces `-Z` with the bag
@@ -270,8 +275,10 @@ export namespace AutoMovieArchetypeBag {
   export type Affordance =
     | "handle"
     | "strap"
+    | `${"handle" | "strap"}-${"left" | "right"}`
     | "leftStrap"
     | "rightStrap"
+    | `${"left" | "right"}Strap${"Low" | "High"}`
     | "telescope"
     | "pull"
     | "mouth"
@@ -408,7 +415,7 @@ export namespace AutoMovieArchetypeBag {
     /**
      * What was measured of the walls' cloth, its warp running upward. Without it
      * the walls are rigid. With it they are limp, held by the handle and strap
-     * above and the rigid bottom below; the pocket stays rigid.
+     * above, where these are sewn on, and the rigid bottom below; the pocket stays rigid.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
@@ -548,6 +555,12 @@ export namespace AutoMovieArchetypeBag {
 
     /** What the bag is made to, over the kind's {@link BUILDS}. */
     build?: Partial<IBuild>;
+
+    /**
+     * What was measured of the whole cross section of its handle's and straps' webbing.
+     * Each is then limp between its two feet. Stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
 
     /**
      * The mass of what the bag holds, kilograms. Absent, the bag is empty and

@@ -117,8 +117,14 @@ export namespace AutoMovieArchetypeLoad {
     /** Colour of the cloth, as `#rrggbb`; an authored one when absent. */
     color?: string;
 
-    /** How deep an indenter sank into the filled sack. Without it the sack is rigid. */
+    /** How deep an indenter sank into the filled sack. Without it nothing sinks in. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /**
+     * How far its middle hangs below its two held ends at the most, metres. The channel
+     * `sackSag` then goes from 0 to it. Without it the sack stays straight.
+     */
+    sag?: number;
   }
 
   /** Where the load is declared, its measured box and its own mass. */

@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
    * Both straps stand in the shape they take when worn and loaded: a guitar strap
    * arches over a shoulder in the XY plane with its ends level at the origin's
    * height, and a saxophone strap hangs in the XY plane from the nape at the
-   * origin. A saxophone strap with its `matter` is limp on both sides of its
-   * adjuster. A plectrum lies flat on the floor with its tip toward `+Z`.
+   * origin. With its `matter` a guitar strap is limp between its ends, and a
+   * saxophone strap on both sides of its adjuster. A plectrum lies flat on the floor with its tip toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's measurements, metres and kilograms.
@@ -108,6 +108,12 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
 
     /** Scene object ID, defaulting to `guitarStrap`. */
     id?: string;
+
+    /**
+     * What was measured of the band's whole cross section, its `bend` over the flat
+     * side; stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Source location, optional scene ID and saxophone strap measurements. */

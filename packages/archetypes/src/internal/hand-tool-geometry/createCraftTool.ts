@@ -8,6 +8,7 @@ import { foreignLimits } from "../authored-measures/foreignLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { CRAFT_TOOL_CONSTRAINTS } from "./CRAFT_TOOL_CONSTRAINTS";
 import { CRAFT_TOOL_KINDS } from "./CRAFT_TOOL_KINDS";
@@ -20,7 +21,7 @@ import { craftToolEnds } from "./craftToolEnds";
  * paintbrush, a conductor's baton, a sewing needle, a knitting needle or a
  * sculptor's loop tool.
  *
- * A brush's tuft is stiff and does not splay on the canvas.
+ * With a stated `give` the channel `lean` bends a paintbrush's hairs to either side.
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,
@@ -28,7 +29,7 @@ export function createCraftTool(
   AutoMovieArchetypeCraftTool.Affordance,
   Dimension
 > {
-  const { kind } = params;
+  const { kind, give, ...fixed } = params;
   const length = quantity<Dimension>("length");
   const radius = quantity<Dimension>("radius");
   const grip = quantity<Dimension>("grip");
@@ -52,7 +53,7 @@ export function createCraftTool(
       {
         family: "craftTool",
         units: CRAFT_TOOL_UNITS,
-        fixed: params,
+        fixed,
         limits: bulb
           ? {
               knob: {
@@ -106,6 +107,16 @@ export function createCraftTool(
       ...ends.parts,
     ],
     connections: ends.connections,
+    // The other tools have no hairs.
+    ...bentByShare<Dimension>({
+      name: "lean",
+      part: "hairs",
+      about: { x: 1, y: 0, z: 0 },
+      sag: kind === "paintbrush" ? give : undefined,
+      length: quantity("tipLength"),
+      held: "first",
+      bothWays: true,
+    }),
     sites: touching([
       {
         id: "grip",
@@ -121,7 +132,10 @@ export function createCraftTool(
       },
       {
         id: "tip",
-        at: { part: null, offset: { z: length } },
+        at:
+          kind === "paintbrush"
+            ? { part: "hairs", align: { y: "max" }, axes: "model" }
+            : { part: null, offset: { z: length } },
         radius: quantity(kind === "loopTool" ? "wire" : "tipRadius"),
       },
       ...(kind === "knittingNeedle"

@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "sandingBlock";
@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "measuringTape";
@@ -165,7 +165,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   /** Source location, optional scene ID and chisel measurements. */
   export interface IChiselParams extends Record<ChiselDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "chisel";

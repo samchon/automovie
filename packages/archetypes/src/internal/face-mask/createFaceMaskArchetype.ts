@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
@@ -26,13 +27,20 @@ type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
+/** Where each ear loop is fast to the shell, its upper root first. */
+const ROOTS = {
+  loopLeft: ["loopLeftUpper", "loopLeftLower"],
+  loopRight: ["loopRightUpper", "loopRightLower"],
+} as const;
+
 /** Places along a cup's nose wire, shares of its spread to each side. */
 const WIRE_PLACES = [1, 0.5, 0, -0.5, -1] as const;
 
 /**
  * A mask whose inner face is the plane Z zero and whose chin edge is at Y zero.
  *
- * Each ear loop is three stiff bars, which do not stretch.
+ * With their `elastic` measured the ear loops are limp cords, fast to the shell at their
+ * two roots. Without, they are stiff.
  */
 export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,
@@ -43,6 +51,7 @@ export function createFaceMaskArchetype(
     location,
     id,
     sheet,
+    elastic,
     color = FACE_MASK_COLORS[kind],
     build,
     ...fixed
@@ -51,11 +60,7 @@ export function createFaceMaskArchetype(
     ...FACE_MASK_BUILD,
     ...build,
   };
-  const limp = sheetOf(sheet, "x", [
-    "earLoopLeft",
-    "earLoopRight",
-    "noseBridge",
-  ]);
+  const limp = sheetOf(sheet, "x", [...Object.values(ROOTS).flat(), "noseBridge"]);
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");
@@ -74,39 +79,36 @@ export function createFaceMaskArchetype(
     radius: Amount,
     color: string,
     places: readonly Anchor[],
-    density?: number,
   ): Node<IAutoMovieModelElement>[] =>
     places.slice(1).map((to, index) => ({
       id: `${id}-${index + 1}`,
       shape: { type: "strut", radius, round: true, from: places[index]!, to },
       color,
-      density,
     }));
   // A cup's rim is an oval, narrower where the loops leave it.
-  const loop = (id: string, sign: 1 | -1): Node<IAutoMovieModelElement>[] => {
-    const side = scaled(0.5 * sign, width);
-    const root = (y: Amount): Anchor =>
-      cup
-        ? {
-            part: "shell",
-            cast: {
-              from: { part: null, offset: { y, z: cord } },
-              toward: { x: sign, y: 0, z: 0 },
-              stop: "exit",
-            },
-          }
-        : { part: null, offset: { x: side, y } };
-    const back = (y: Amount): Anchor => ({
-      part: null,
-      offset: { x: side, y, z: scaled(-1, loopReach) },
+  const root = (sign: 1 | -1, share: number): Point => ({
+    x: scaled(0.5 * sign * (cup ? Math.sqrt(1 - (2 * share - 1) ** 2) : 1), width),
+    y: scaled(share, height),
+    z: 0,
+  });
+  const loop = (id: "loopLeft" | "loopRight", sign: 1 | -1): Node<IAutoMovieModelElement> => {
+    const back = (y: Amount): Point => ({
+      x: scaled(0.5 * sign, width),
+      y,
+      z: scaled(-1, loopReach),
     });
-    return bars(
+    return {
       id,
-      cord,
-      paint.loopColor,
-      [root(upper), back(upper), back(lower), root(lower)],
-      cordDensity,
-    );
+      shape: {
+        type: "path",
+        radius: cord,
+        round: true,
+        points: [root(sign, loops.upper), back(upper), back(lower), root(sign, loops.lower)],
+      },
+      color: paint.loopColor,
+      density: cordDensity,
+      ...cordOf(elastic, ROOTS[id]),
+    };
   };
   /** The place on the shell's front straight behind a point before the mask. */
   const onFront = (x: Amount, y: Amount): Anchor => ({
@@ -200,8 +202,8 @@ export function createFaceMaskArchetype(
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
     ...bars("noseWire", scaled(0.5, thickness), paint.wireColor, wirePlaces),
-    ...loop("loopLeft", 1),
-    ...loop("loopRight", -1),
+    loop("loopLeft", 1),
+    loop("loopRight", -1),
   ];
   const connections: Node<IAutoMovieModelConnection>[] = cup
     ? [
@@ -219,7 +221,7 @@ export function createFaceMaskArchetype(
     id,
     symmetry: "none",
     at: {
-      part: null,
+      part: out > 0 ? "loopLeft" : "loopRight",
       offset: { x, y: scaled(0.5, sum(lower, upper)), z: scaled(-1, loopReach) },
       facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
@@ -246,6 +248,18 @@ export function createFaceMaskArchetype(
     },
     handle("earLoopLeft", halfWidth, 1),
     handle("earLoopRight", west, -1),
+    ...([1, -1] as const).flatMap((sign) =>
+      ROOTS[sign > 0 ? "loopLeft" : "loopRight"].map(
+        (id, index): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          at: {
+            part: null,
+            offset: root(sign, index === 0 ? loops.upper : loops.lower),
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+        }),
+      ),
+    ),
     {
       id: "noseBridge",
       symmetry: "half",

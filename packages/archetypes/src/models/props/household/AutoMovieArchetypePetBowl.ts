@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
@@ -181,6 +182,9 @@ export namespace AutoMovieArchetypePetBowl {
      * 0.45, authored for dry food, when absent.
      */
     foodDensity?: number;
+
+    /** How deep an indenter sank into the food; the food is hard when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** The bag's and the food's colours; the stock ones when absent. */
     colors?: Readonly<Partial<Record<"bag" | "food", string>>>;

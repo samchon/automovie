@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 
 /**
  * A clip-on lavalier: a capsule with a foam windscreen held by a short mount in
@@ -14,7 +15,7 @@ import { touching } from "../contact-surfaces/touching";
  * spring's pin until the lever's end meets the front jaw, which opens the tip.
  */
 export function declareLavalierMicrophone(
-  params: AutoMovieArchetypeMicrophone.IParams,
+  params: Extract<AutoMovieArchetypeMicrophone.IParams, { kind: "lavalier" }>,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
@@ -180,8 +181,7 @@ export function declareLavalierMicrophone(
         color: "#b9bcc2",
       },
       {
-        // The cable is a stiff bar of `cableLength`, made fast at the capsule's
-        // lower end, and hangs straight down.
+        // Made fast at the capsule's lower end and hanging straight down at rest.
         id: "cable",
         shape: {
           type: "strut",
@@ -197,6 +197,7 @@ export function declareLavalierMicrophone(
           round: true,
         },
         color: "#1c1c1f",
+        ...cordOf(params.cable, ["cableRoot"]),
       },
     ],
     connections: [
@@ -240,6 +241,14 @@ export function declareLavalierMicrophone(
       },
     ],
     sites: touching([
+      {
+        id: "cableRoot",
+        at: {
+          part: "capsule",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
       {
         id: "mount",
         symmetry: "none",

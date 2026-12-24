@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
@@ -42,6 +43,8 @@ export namespace AutoMovieArchetypeFaceMask {
    * - `topEdge`: the middle of the upper edge, facing up; a mask pulled down lies
    *   with it under the chin.
    * - `earLoopLeft`, `earLoopRight`: the back of each loop, toward `+X`, `-X`.
+   * - `loopLeftUpper`, `loopLeftLower`, `loopRightUpper`, `loopRightLower`: where
+   *   each loop is fast to the mask.
    * - `noseBridge`: the wire a finger pinches at the top.
    * - `chinEdge`: the bottom edge a hand pulls.
    */
@@ -50,6 +53,10 @@ export namespace AutoMovieArchetypeFaceMask {
     | "topEdge"
     | "earLoopLeft"
     | "earLoopRight"
+    | "loopLeftUpper"
+    | "loopLeftLower"
+    | "loopRightUpper"
+    | "loopRightLower"
     | "noseBridge"
     | "chinEdge";
 
@@ -79,9 +86,12 @@ export namespace AutoMovieArchetypeFaceMask {
     /**
      * What was measured of the shell's layers together, the warp running from
      * cheek to cheek. Without it the shell is rigid. With it the shell is limp,
-     * held by its ear loops and nose wire.
+     * held where its ear loops are fast and by its nose wire.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What was measured of an ear loop's whole cross section; stiff when absent. */
+    elastic?: IAutoMovieModelLine.IMatter;
 
     /** The shell's color, as `#rrggbb`; that of {@link COLORS} when absent. */
     color?: string;

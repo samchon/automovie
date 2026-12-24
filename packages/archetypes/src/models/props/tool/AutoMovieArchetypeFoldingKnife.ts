@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
    */
   export interface IParams extends Partial<ISize> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `foldingKnife` when absent. */
     id?: string;

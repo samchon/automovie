@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
@@ -14,14 +15,14 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
  * A makeup brush lying along `+Z` on its butt and its bristles: handle, ferrule
  * and a dome of bristles, its axis rising toward the wider end.
  *
- * The bristles are stiff. Powder on them, in the pan or on a cheek is a colour
- * that a staging changes.
+ * With a stated `give` the channel `lean` bends the bristles to either side. Powder on
+ * them, in the pan or on a cheek is a colour that a staging changes.
  */
 export function createMakeupBrush(
   params: AutoMovieArchetypeMakeupItem.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, give, ...fixed } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -136,13 +137,13 @@ export function createMakeupBrush(
       {
         id: "bristles",
         shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: ferruleRadius },
-            { y: belly, outer: bristleRadius },
+          type: "loft",
+          outer: [
+            { y: 0, radius: ferruleRadius },
+            { y: belly, radius: bristleRadius },
             {
               y: bristleLength,
-              outer: scaled(0.5, quantity<Dimension>("bristleTip")),
+              radius: scaled(0.5, quantity<Dimension>("bristleTip")),
             },
           ],
         },
@@ -185,6 +186,15 @@ export function createMakeupBrush(
         child: { part: "bristles", align: { y: "min" } },
       },
     ],
+    ...bentByShare<Dimension>({
+      name: "lean",
+      part: "bristles",
+      about: { x: 1, y: 0, z: 0 },
+      sag: give,
+      length: bristleLength,
+      held: "first",
+      bothWays: true,
+    }),
     sites: touching([
       {
         id: "grip",

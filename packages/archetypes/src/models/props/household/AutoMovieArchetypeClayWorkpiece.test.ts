@@ -42,6 +42,28 @@ describe("AutoMovieArchetypeClayWorkpiece", (): void => {
     for (const stage of later) assert.deepEqual(stage, first);
   });
 
+  test("works one lump through its later stages, the hands going along", (): void => {
+    const later = STAGES.slice(1).map((kind) => ({
+      ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
+      kind,
+    }));
+    const lump = AutoMovieArchetypeClayWorkpiece.create({
+      kind: "mound",
+      ...AutoMovieArchetypeClayWorkpiece.REFERENCE.mound,
+      later,
+    });
+    assert.deepEqual(lump.rig?.channels?.[0]?.range, { least: 0, most: 3 });
+    assert.deepEqual(
+      lump.formings?.map(({ part, rows }) => [part, rows.map(({ at }) => at)]),
+      [
+        ["floor", [0, 1, 2, 3]],
+        ["wall", [0, 1, 2, 3]],
+      ],
+    );
+    assert.ok(compiler.model.compile(lump).success);
+    assert.equal(clay("mound").formings, undefined);
+  });
+
   test("reports a mouth as wide as the rim", (): void => {
     assert.ok(
       !compiler.model.compile(clay("vessel", { mouthDiameter: 0.12 })).success,

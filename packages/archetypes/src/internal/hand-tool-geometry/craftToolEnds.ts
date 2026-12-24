@@ -65,13 +65,13 @@ export function craftToolEnds(
   const tip: Element = {
     id: brush ? "hairs" : "point",
     shape: {
-      type: "tube",
-      stations: [
-        { y: 0, outer: radius },
+      type: "loft",
+      outer: [
+        { y: 0, radius },
         ...(brush
-          ? [{ y: scaled<Dimension>(0.35, quantity("tipLength")), outer: wide }]
+          ? [{ y: scaled<Dimension>(0.35, quantity("tipLength")), radius: wide }]
           : []),
-        { y: quantity("tipLength"), outer: quantity("tipRadius") },
+        { y: quantity("tipLength"), radius: quantity("tipRadius") },
       ],
     },
     density: brush

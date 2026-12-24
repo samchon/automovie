@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
@@ -45,7 +46,8 @@ const LOOKS = {
  * The drawn length is the ellipse's perimeter and the drawn breadth its width
  * across the neck.
  *
- * The loop is stiff. The author states it as it lies on the neck.
+ * With its `matter` the loop is limp, held at the nape and with the pendant on it.
+ * Without, it is stiff as it lies on the neck.
  */
 export function createNecklaceArchetype(
   params: AutoMovieArchetypeNecklace.IParams,
@@ -54,6 +56,7 @@ export function createNecklaceArchetype(
   AutoMovieArchetypeNecklace.Affordance,
   NecklaceDimension
 > {
+  const { matter, ...stated } = params;
   const kind: AutoMovieArchetypeNecklace.Kind = params.kind;
   const draw: IAutoMovieModelDraw<
     NecklaceDimension,
@@ -62,7 +65,7 @@ export function createNecklaceArchetype(
     family: kind === "ribbon" ? "neckMedal" : "necklace",
     units: NECKLACE_UNITS,
     seed,
-    fixed: { ...LOOKS[kind].sizes, ...params },
+    fixed: { ...LOOKS[kind].sizes, ...stated },
     limits: {
       thread: {
         ...authoredLimit("m", "The thread is thinner than the loop is wide."),
@@ -169,6 +172,7 @@ export function createNecklaceArchetype(
           ],
         },
         color,
+        ...cordOf(matter, ["wear"], ["pendant"]),
       },
       {
         id: "pendant",

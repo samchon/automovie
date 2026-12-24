@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -75,7 +76,8 @@ export namespace AutoMovieArchetypeMicrophone {
    *   (socket riding `tilt`), `shaftGrip` (round power grip on the fixed lower
    *   tube);
    * - Lavalier: `jaw` (hinge of the clip's back jaw), `mount` (precision pinch on
-   *   the clip's back), `wear` (socket between the jaws toward the lapel);
+   *   the clip's back), `wear` (socket between the jaws toward the lapel),
+   *   `cableRoot` (where the cable leaves the capsule);
    * - DeskStand: `rest` (downward surface under the rubber), `head` (socket
    *   along the grille), `muteButton` (button on the base's top).
    */
@@ -88,6 +90,7 @@ export namespace AutoMovieArchetypeMicrophone {
     | "mount"
     | "shaftGrip"
     | "wear"
+    | "cableRoot"
     | "rest"
     | "muteButton";
 
@@ -176,7 +179,7 @@ export namespace AutoMovieArchetypeMicrophone {
     size?: Size;
   } & (
       | { kind: "handheld" }
-      | { kind: "lavalier" }
+      | ILavalier
       | { kind: "deskStand" }
       | IStand
     );
@@ -190,6 +193,14 @@ export namespace AutoMovieArchetypeMicrophone {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MICROPHONE_REFERENCE;
+
+  /** A clip-on microphone. */
+  export interface ILavalier {
+    kind: "lavalier";
+
+    /** What was measured of the cable's whole cross section; stiff when absent. */
+    cable?: IAutoMovieModelLine.IMatter;
+  }
 
   /**
    * Authored tripod, telescoping tube and clip sizes in metres, and the boom's

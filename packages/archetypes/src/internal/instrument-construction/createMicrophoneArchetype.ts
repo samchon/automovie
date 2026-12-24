@@ -27,7 +27,8 @@ export function createMicrophoneArchetype(
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const { size, ...fixed } = params;
+  const { size, ...stated } = params;
+  const { cable: _cable, ...fixed } = { cable: undefined, ...stated };
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension> = {
     family: "microphone",
     units: MICROPHONE_UNITS,

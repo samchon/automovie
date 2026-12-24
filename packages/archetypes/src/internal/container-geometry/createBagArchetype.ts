@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelLimit,
+  IAutoMovieModelLine,
   IAutoMovieModelOption,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -20,6 +21,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BAG_BUILDS } from "./BAG_BUILDS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
@@ -440,12 +442,14 @@ function declareFittings(
   build: AutoMovieArchetypeBag.IBuild,
 ): IBagFittings {
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
+  const { matter } = params;
   const grip: IBagFittings = declareCarry(
     "handle",
     sum(dim("handleClearance"), bar),
     dim("handleLength"),
     bar,
     build.webbingColor,
+    matter,
   );
   switch (params.kind) {
     case "tote":
@@ -457,6 +461,7 @@ function declareFittings(
           scaled(build.loops.handle, dim("width")),
           bar,
           build.webbingColor,
+          matter,
         ),
         declareCarry(
           "strap",
@@ -464,6 +469,7 @@ function declareFittings(
           scaled(build.loops.strap, dim("width")),
           bar,
           build.webbingColor,
+          matter,
         ),
       );
     case "backpack":
@@ -474,11 +480,13 @@ function declareFittings(
           dim("handleLength"),
           bar,
           build.webbingColor,
+          matter,
         ),
         declareShoulderStraps(
           build,
           bar,
           params.wear === undefined ? undefined : dim("strapClearance"),
+          matter,
         ),
       );
     case "handbag":
@@ -488,6 +496,7 @@ function declareFittings(
         dim("handleLength"),
         bar,
         build.webbingColor,
+        matter,
       );
     case "suitcase":
       return join(grip, declarePull(build, bar));
@@ -667,9 +676,8 @@ function join(...fittings: readonly IBagFittings[]): IBagFittings {
 }
 
 /**
- * A bar across the top, `rise` above it, on a riser at each end.
- *
- * The strap is this stiff bar.
+ * A loop over the top, `rise` above it, fast at its two feet. With its `matter` it is
+ * limp and falls when it is let go.
  */
 function declareCarry(
   id: "handle" | "strap",
@@ -677,44 +685,29 @@ function declareCarry(
   span: Quantity,
   radius: Quantity,
   webbing: string,
+  matter: IAutoMovieModelLine.IMatter | undefined,
 ): IBagFittings {
   const top: Quantity = sum(dim("height"), rise);
   const half: Quantity = scaled(0.5, span);
+  const foot = (out: number, y: Quantity) => ({ x: scaled(out, half), y, z: 0 });
   return {
     parts: [
       {
         id,
         shape: {
-          type: "strut",
+          type: "path",
           radius,
-          from: { part: null, offset: { x: scaled(-1, half), y: top } },
-          to: { part: null, offset: { x: half, y: top } },
+          round: true,
+          points: [
+            foot(1, dim("height")),
+            foot(1, top),
+            foot(-1, top),
+            foot(-1, dim("height")),
+          ],
         },
         color: webbing,
+        ...cordOf(matter, SIDES.map((side) => `${id}-${side.id}`)),
       },
-      ...SIDES.map(
-        (
-          side,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
-          id: `${id}-riser-${side.id}`,
-          shape: {
-            type: "strut",
-            radius: scaled(0.5, radius),
-            from: {
-              part: null,
-              offset: { x: scaled(side.out, half), y: dim("height") },
-            },
-            to: {
-              part: null,
-              offset: { x: scaled(side.out, half), y: top },
-            },
-          },
-          color: webbing,
-        }),
-      ),
     ],
     connections: [],
     joints: [],
@@ -724,13 +717,24 @@ function declareCarry(
         symmetry: "round",
         at: {
           part: id,
-          axes: "model",
+          offset: { y: top },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: id === "strap" ? "hook" : "power",
         aperture: dim("handleDiameter"),
         length: span,
       },
+      ...SIDES.map(
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
+          Dimension
+        > => ({
+          id: `${id}-${side.id}`,
+          at: { part: null, offset: foot(side.out, dim("height")) },
+        }),
+      ),
     ],
   };
 }
@@ -770,7 +774,13 @@ function declareToteWalls(
           depth: "z" in side.edge ? wall : reach,
         },
         color: coverColor,
-        ...sheetOf(sheet, "y", ["handle", "strap", "inside"]),
+        ...sheetOf(sheet, "y", [
+          "handle-left",
+          "handle-right",
+          "strap-left",
+          "strap-right",
+          "inside",
+        ]),
       }),
     ),
     connections: walls.map(
@@ -811,12 +821,13 @@ function declareToteWalls(
  * left is `-X`. Straps given a clearance stand that far off the back panel on a
  * join at each end; straps without one lie flat on it.
  *
- * Each strap is this stiff bar, which does not bend round the shoulder.
+ * With its `matter` each strap is limp between its two ends and lies on the shoulder.
  */
 function declareShoulderStraps(
   { straps: shares, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,
   radius: Quantity,
   clearance: Quantity | undefined,
+  matter: IAutoMovieModelLine.IMatter | undefined,
 ): IBagFittings {
   const straps = [
     {
@@ -859,6 +870,7 @@ function declareShoulderStraps(
             to: { ...back, offset: { x: strap.x, y: high, z: behind } },
           },
           color: webbing,
+          ...cordOf(matter, [`${strap.site}Low`, `${strap.site}High`]),
         },
         ...(clearance === undefined ? [] : ends).map(
           (
@@ -881,13 +893,25 @@ function declareShoulderStraps(
     ),
     connections: [],
     joints: [],
-    sites: straps.map(
+    sites: straps.flatMap(
       (
         strap,
       ): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
         Dimension
-      > => ({
+      >[] => [
+        ...([
+          { id: `${strap.site}Low`, y: low },
+          { id: `${strap.site}High`, y: high },
+        ] as const).map((end) => ({
+          id: end.id,
+          at: {
+            ...back,
+            offset: { x: strap.x, y: end.y, z: behind },
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+        })),
+        {
         id: strap.site,
         symmetry: "none",
         at: {
@@ -898,7 +922,7 @@ function declareShoulderStraps(
         grip: "hook",
         aperture: dim("handleDiameter"),
         length: scaled(shares.high - shares.low, dim("height")),
-      }),
+      }],
     ),
   };
 }

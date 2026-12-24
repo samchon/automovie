@@ -94,15 +94,18 @@ describe("AutoMovieArchetypeBag", (): void => {
           Math.abs(handle.length! - 0.115) <= 1e-9,
           `${kind}@${seed} length`,
         );
+        const radius = handle.aperture! / 2;
         assert.ok(
           Math.abs(
-            bar.low - archetypeExtent(made.reader, "y", ["body"]).high - 0.05,
+            handle.frame.translation.y -
+              radius -
+              archetypeExtent(made.reader, "y", ["body"]).high -
+              0.05,
           ) <= 1e-9,
           `${kind}@${seed} clearance`,
         );
         assert.ok(
-          Math.abs(handle.frame.translation.y - (bar.low + bar.high) / 2) <=
-            1e-9,
+          Math.abs(handle.frame.translation.y + radius - bar.high) <= 1e-9,
           `${kind}@${seed} frame`,
         );
       }
