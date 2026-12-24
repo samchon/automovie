@@ -37,7 +37,9 @@ export interface IAutoMovieWetZone {
 
   /**
    * Whether the region must hold its water. A tanked zone covers every boundary
-   * of its space, falls toward its drains and has at least one.
+   * of its space, falls toward its drains, has at least one, and names each
+   * boundary to a drier space as a threshold. Nothing of this is asked of
+   * another zone.
    */
   tanked: boolean;
 
@@ -73,8 +75,8 @@ export interface IAutoMovieWetZone {
 
   /**
    * Ids of the boundaries where this zone hands over to a drier region: the
-   * upstand at a shower door, the step at a terrace threshold. Every boundary
-   * joining this zone to a drier space is expected to appear.
+   * upstand at a shower door, the step at a terrace threshold. In a tanked zone
+   * every boundary to a drier space is expected to appear.
    */
   thresholds: string[];
 }

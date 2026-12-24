@@ -414,9 +414,10 @@ export namespace AutoMovieGeometryService {
   /**
    * Check wet-zone declarations against building boundaries and service nodes.
    *
-   * A tanked zone needs full membrane coverage, a positive slope and a drain.
-   * Thresholds cover handovers to a space with less water. Each cited drain must
-   * stand in the zone and take a liquid to its root.
+   * A tanked zone needs full membrane coverage, a positive slope, a drain and a
+   * threshold at each handover to a space with less water. A zone that is not
+   * tanked owes none of these. Each cited drain must stand in the zone and take a
+   * liquid to its root.
    */
   export function validateWetZones(
     props: IAutoMovieValidateWetZones.IProps,
