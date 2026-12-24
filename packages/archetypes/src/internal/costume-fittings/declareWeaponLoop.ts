@@ -7,11 +7,11 @@ import type {
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { touching } from "../contact-surfaces/touching";
 import { WEAPON_LOOP_COLOR } from "./WEAPON_LOOP_COLOR";
+import { WEAPON_LOOP_FORMS } from "./WEAPON_LOOP_FORMS";
 
 /**
  * A round ring or four walls about an upright opening, with a strap on the
- * wearer's side: from a belt loop's foot to above it, along the middle of a back
- * sleeve.
+ * wearer's side: from the opening's foot to above it, or along its middle.
  */
 export function declareWeaponLoop(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWeaponLoop.Dimension>,
@@ -27,9 +27,9 @@ export function declareWeaponLoop(
   const strap = { dimension: "strap" } as const;
   const strapWidth = { dimension: "strapWidth" } as const;
   const mass = { dimension: "mass" } as const;
-  const belt: boolean = params.kind === "belt";
-  const round: boolean =
-    (params.section ?? (belt ? "round" : "square")) === "round";
+  const form = WEAPON_LOOP_FORMS[params.kind];
+  const above: boolean = (params.strapAt ?? form.strapAt) === "above";
+  const round: boolean = (params.section ?? form.section) === "round";
   const beside = round ? "ring" : "wallRight";
   const span = {
     operator: "+",
@@ -50,7 +50,7 @@ export function declareWeaponLoop(
     type: "model",
     location: params.location,
     id: params.id ?? "weaponLoop",
-    name: belt ? "belt loop" : "back sleeve",
+    name: form.name,
     draw,
     parts: [
       ...walls.map(
@@ -86,7 +86,7 @@ export function declareWeaponLoop(
         : []),
       ...[
         { id: "strap", height: strap },
-        ...(belt ? [{ id: "strapFoot", height: length }] : []),
+        ...(above ? [{ id: "strapFoot", height: length }] : []),
       ].map(({ id, height }) => ({
         id,
         color,
@@ -106,14 +106,14 @@ export function declareWeaponLoop(
       {
         parent: {
           part: beside,
-          align: { x: "min", y: belt ? "max" : "center" },
+          align: { x: "min", y: above ? "max" : "center" },
         },
         child: {
           part: "strap",
-          align: { x: "max", y: belt ? "min" : "center" },
+          align: { x: "max", y: above ? "min" : "center" },
         },
       },
-      ...(belt
+      ...(above
         ? [
             {
               parent: {
@@ -137,7 +137,7 @@ export function declareWeaponLoop(
         id: "belt",
         at: {
           part: "strap",
-          align: { x: "min", y: belt ? "max" : "center" },
+          align: { x: "min", y: above ? "max" : "center" },
           facing: {
             out: { x: -1, y: 0, z: 0 },
             along: { x: 0, y: 0, z: 1 },

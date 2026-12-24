@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { WEAPON_LOOP_FORMS } from "./WEAPON_LOOP_FORMS";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "./WEAPON_LOOP_UNITS";
 import { declareWeaponLoop } from "./declareWeaponLoop";
@@ -30,13 +31,13 @@ const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = {
   source: "Measured weapon loop mass in kilograms.",
 };
 
-const BACK_STRAP_LENGTH: IAutoMovieModelLimit<Dimension> = {
+const MIDDLE_STRAP_LENGTH: IAutoMovieModelLimit<Dimension> = {
   required: true,
   minimum: 0,
   maximum: "length",
   open: "minimum",
   unit: "m",
-  source: "Authored back sleeve strap length inside the sleeve's own length.",
+  source: "A strap along the middle of the opening ends within its length.",
 };
 
 /** Declare a belt loop or a back sleeve for a baton, a bat or a blade. */
@@ -49,6 +50,7 @@ export function createWeaponLoopArchetype(
 > {
   const rings = WEAPON_LOOP_MODELS.belt!;
   const { aperture, length, wall, strap, strapWidth, mass, passes } = params;
+  const strapAt = params.strapAt ?? WEAPON_LOOP_FORMS[params.kind].strapAt;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "weaponLoop",
     units: WEAPON_LOOP_UNITS,
@@ -67,6 +69,7 @@ export function createWeaponLoopArchetype(
     limits: {
       length: POSITIVE_LENGTH,
       wall: POSITIVE_LENGTH,
+      strap: strapAt === "above" ? POSITIVE_LENGTH : MIDDLE_STRAP_LENGTH,
       strapWidth: POSITIVE_LENGTH,
       mass: POSITIVE_MASS,
       ...(passes === undefined ? {} : { passes: POSITIVE_LENGTH }),
@@ -76,7 +79,7 @@ export function createWeaponLoopArchetype(
         value: params.kind,
         options: {
           belt: {
-            limits: { strap: POSITIVE_LENGTH },
+
             choices: {
               sizes: specimenChoice(
                 params.sizes,
@@ -99,12 +102,7 @@ export function createWeaponLoopArchetype(
               ),
             },
           },
-          back: {
-            limits: {
-              aperture: POSITIVE_LENGTH,
-              strap: BACK_STRAP_LENGTH,
-            },
-          },
+          back: { limits: { aperture: POSITIVE_LENGTH } },
         },
       },
     },
