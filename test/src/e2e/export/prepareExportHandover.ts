@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
@@ -151,7 +150,7 @@ export function prepareExportHandover(
         second,
       );
       assert.ok(
-        miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        miss <= MISS,
         `The hand of ${person} is ${miss} m beside the bottle at ${second} s.`,
       );
     }
@@ -194,3 +193,6 @@ function around(
     by: { position: { x: 0, y, z: 0 }, rotation },
   };
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

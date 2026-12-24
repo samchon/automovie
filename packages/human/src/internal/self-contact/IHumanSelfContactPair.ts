@@ -15,7 +15,7 @@ export interface IHumanSelfContactPair extends IHumanSelfContactDepth {
   /**
    * Area in contact, square metres: half the area of both regions' triangles
    * that cross the other region or face it within
-   * `AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT`.
+   * `HUMAN_CONTACT_MARGIN`.
    */
   contactArea: number;
 

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile";
 import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import { humanFinding } from "./humanFinding";
@@ -65,7 +65,7 @@ export function humanPolygonContacts(
   return {
     success: true,
     value: {
-      give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+      give: HUMANOID_SKIN_GIVE,
       exclusions,
     },
   };

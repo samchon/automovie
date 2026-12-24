@@ -2,7 +2,6 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, qclose } from "@automovie/config";
 import {
-  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -106,7 +105,7 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
         wide.place(person, sole, second).position,
       );
       assert.ok(
-        moved <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        moved <= MISS,
         `The ${sole} of the ${person} moves ${moved} m.`,
       );
     }
@@ -123,7 +122,7 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
       second,
     );
     assert.ok(
-      miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      miss <= MISS,
       `The hand of the ${person} is ${miss} m beside the ${bar} bar.`,
     );
   }
@@ -203,3 +202,6 @@ const SECOND_ERROR: number = 1e-9;
 /** Metres and degrees by which the staging lets a declared place be missed, the degrees as a quaternion component. */
 const PLACE_ERROR: number = 0.001;
 const TURN_ERROR: number = Math.sin((0.5 * Math.PI) / 360);
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

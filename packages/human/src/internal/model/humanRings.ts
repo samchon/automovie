@@ -1,4 +1,3 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
@@ -39,7 +39,7 @@ export function humanRings(
       success: true,
       value: {
         modules,
-        give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+        give: HUMANOID_SKIN_GIVE,
       },
     };
   } catch (error) {

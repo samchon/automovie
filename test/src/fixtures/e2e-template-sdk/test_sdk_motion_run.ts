@@ -1,7 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,6 +8,7 @@ import assert from "node:assert/strict";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
+import { sdkSource } from "./internal/sdkSource";
 import { sdkStage } from "./internal/sdkStage";
 import { sdkStand } from "./internal/sdkStand";
 import { sdkWalk } from "./internal/sdkWalk";
@@ -17,13 +16,8 @@ import { sdkWalk } from "./internal/sdkWalk";
 /** Play the installed stand and walk declarations without a scene or a film. */
 export function test_sdk_motion_run(): void {
   const { moment } = sdkFrames;
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_motion_run.ts",
-    line: 18,
-    column: 1,
-  };
   const goal: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
-  const within: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  const within: number = MISS;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const staging: IAutoMovieStaging = sdkStage(compiler, {
@@ -69,7 +63,6 @@ export function test_sdk_motion_run(): void {
           {
             type: "goal",
             id: "lost",
-            location,
             when: { type: "moment", at: moment("start", 0.2) },
             aim: {
               type: "frame",
@@ -84,9 +77,12 @@ export function test_sdk_motion_run(): void {
     assert.ok(missing.value);
     const finding = missing.errors.find(({ kind }) => kind === "reference");
     assert.ok(finding, JSON.stringify(missing.errors));
-    assert.deepEqual(finding.sources[0], location);
+    sdkSource(finding.sources[0], 'type: "goal"');
     assert.ok(finding.fix.length > 0);
   } finally {
     compiler.close();
   }
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportFile,
   IAutoMovieModel,
@@ -116,7 +115,7 @@ function checkFeet(take: sdkPlay.IPlayed, dog: string, second: number): void {
   for (const foot of plantedFeet(take, dog, second)) {
     const { y } = take.place(dog, foot, second).position;
     assert.ok(
-      Math.abs(y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      Math.abs(y) <= MISS,
       `${foot} stands ${y} m above the ground at ${second} s.`,
     );
   }
@@ -172,3 +171,6 @@ function measure(model: IAutoMovieModel, world: THREE.Matrix4): number[] {
     template.dispose(true);
   }
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

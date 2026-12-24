@@ -5,7 +5,7 @@
  * `touch` regions meet without crossing, as the lips at rest, the lid margins
  * over the globe, the tongue on the teeth and palate and the lips on the
  * teeth do. `press` regions may cross by at most
- * `AutoMovieGeometryFilmToleranceOperations.FILM_SELF`, the give of pressed skin, as flexion
+ * `HUMANOID_SKIN_GIVE`, the give of pressed skin, as flexion
  * presses the forearm on the upper arm.
  */
 export interface IHumanSelfContactDeclaration {

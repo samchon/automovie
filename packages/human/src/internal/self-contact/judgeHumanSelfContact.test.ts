@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
-
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import { judgeHumanSelfContact } from "./judgeHumanSelfContact";
 
@@ -21,7 +20,7 @@ describe("judgeHumanSelfContact", (): void => {
     contactArea: 1e-5,
     triangles: [],
   });
-  const give: number = Tolerance.FILM_SELF;
+  const give: number = HUMANOID_SKIN_GIVE;
 
   it("admits a press within the skin's give and no deeper", (): void => {
     const verdicts = judgeHumanSelfContact(

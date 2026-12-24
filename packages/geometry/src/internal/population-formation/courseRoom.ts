@@ -1,6 +1,6 @@
 import type { IAutoMoviePopulationLayoutPath } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IPopulationCourse } from "./IPopulationCourse";
 
 /**
@@ -17,7 +17,7 @@ export function courseRoom(
   if (length === 0) return 1;
   if (spacing === undefined) return Infinity;
   const measured: number =
-    ("points" in along ? along.deviation : undefined) ?? FILM_REFINEMENT;
+    ("points" in along ? along.deviation : undefined) ?? DRAWN_DEVIATION;
   const gaps: number = Math.floor((length + measured) / spacing);
   return closed ? Math.max(1, gaps) : gaps + 1;
 }

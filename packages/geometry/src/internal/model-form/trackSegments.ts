@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
@@ -46,7 +46,7 @@ export function trackSegments(
               share,
             );
             factor =
-              Math.max(factor, Math.sqrt(distance(point, line) / FILM_REFINEMENT));
+              Math.max(factor, Math.sqrt(distance(point, line) / DRAWN_DEVIATION));
           }
         before = after;
       }

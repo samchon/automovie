@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryMeshCrossingQuery,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSelfContact,
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
+import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
 import type { IHumanContactFace } from "./IHumanContactFace";
 import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
@@ -25,7 +25,7 @@ import { prepareHumanSelfContactDepth } from "./prepareHumanSelfContactDepth";
  * The engine's self crossing query is built once over the rest surface and
  * refitted per pose; it skips triangles that share a vertex or a physical
  * vertex. Each crossing and each pair of triangles facing each other within
- * `Tolerance.FILM_REFINEMENT` falls to the pair of its
+ * `HUMAN_CONTACT_MARGIN` falls to the pair of its
  * triangles' regions: crossings count there with the area of their distinct
  * triangles, and contact area is half the area of the distinct triangles
  * crossing or facing, one side's worth of both.
@@ -191,7 +191,7 @@ export function prepareHumanSelfContactSurface(
       // A triangle contributes its area once per region pair, even when
       // millions of nearby pairs share the same small patch of skin.
       const found: IAutoMovieMeshSelfContact = contact(positions, {
-        margin: Tolerance.FILM_REFINEMENT,
+        margin: HUMAN_CONTACT_MARGIN,
         onFacing: (triangle: number, other: number): void => {
           const pair: IHumanContactAccumulator = accumulator(triangle, other);
           pair.touching.add(triangle).add(other);

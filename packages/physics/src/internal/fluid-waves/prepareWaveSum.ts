@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
@@ -13,9 +10,8 @@ import { checkedWavePhase } from "./checkedWavePhase";
 /**
  * Bind admitted waves into the Eulerian, Lagrangian and ground readers.
  *
- * The inverse resolves rest coordinates to film position resolution and the
- * phase at the highest wavenumber to film angle resolution, scaled by the
- * Jacobian's lower eigenvalue bound `1 - steepness`.
+ * The inverse finds a rest coordinate within `PLACE` metres and the phase of
+ * the highest wavenumber within `PHASE` radians, scaled by the Jacobian's lower eigenvalue bound `1 - steepness`.
  */
 export function prepareWaveSum(
   level: number,
@@ -24,14 +20,11 @@ export function prepareWaveSum(
   maximumWavenumber: number,
   waves: readonly IFluidWave[],
 ): AutoMoviePhysicsFluidWaves.IPrepared {
-  const phaseTolerance: number = (Tolerance.FILM_REFINEMENT_ANGLE *
-    Math.PI) /
-    180;
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
   const tolerance: number =
     (1 - steepness) *
-    Math.min(Tolerance.FILM_REFINEMENT, phaseTolerance / maximumWavenumber);
+    Math.min(PLACE, PHASE / maximumWavenumber);
   const displaced: readonly number[] = waves.flatMap((wave, i) =>
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
   );
@@ -135,7 +128,7 @@ export function prepareWaveSum(
       break;
     }
     throw new RangeError(
-      "The fluid surface inverse could not resolve the rest coordinates and wave phase to film resolution.",
+      "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
     );
   }
 
@@ -245,3 +238,9 @@ export function prepareWaveSum(
     },
   };
 }
+
+/** Metres that a rest coordinate may miss. */
+const PLACE: number = 0.001;
+
+/** Radians that the phase of the shortest wave may miss: half a degree. */
+const PHASE: number = Math.PI / 360;

@@ -1,5 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
-
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanSelfContactDeclaration } from "./IHumanSelfContactDeclaration";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
@@ -8,7 +7,7 @@ import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
  * Judge one pose's measured region pairs against its declared contacts.
  *
  * A crossing is a defect unless a `press` declaration admits it within
- * `Tolerance.FILM_SELF`. One whose depth could not be read stays `unmeasured`. A `touch` declaration admits contact
+ * `HUMANOID_SKIN_GIVE`. One whose depth could not be read stays `unmeasured`. A `touch` declaration admits contact
  * but no crossing. Declared pairs that never met close the list as `apart`.
  */
 export function judgeHumanSelfContact(
@@ -44,7 +43,7 @@ export function judgeHumanSelfContact(
               ? "defect"
               : pair.depth === null
                 ? "unmeasured"
-                : pair.depth <= Tolerance.FILM_SELF
+                : pair.depth <= HUMANOID_SKIN_GIVE
                   ? "declared"
                   : "defect",
       };

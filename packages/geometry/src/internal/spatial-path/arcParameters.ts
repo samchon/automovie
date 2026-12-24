@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import * as V from "../vectors/vector3";
 import type { IPathSpan } from "./IPathSpan";
 
@@ -18,7 +18,7 @@ import type { IPathSpan } from "./IPathSpan";
  */
 export function arcParameters(
   span: IPathSpan,
-  deviation: number = FILM_REFINEMENT,
+  deviation: number = DRAWN_DEVIATION,
 ): readonly number[] | null {
   const start: IAutoMovieVector3 = V.scale(span.quadratic, 2);
   const end: IAutoMovieVector3 = V.add(start, V.scale(span.cubic, 6));

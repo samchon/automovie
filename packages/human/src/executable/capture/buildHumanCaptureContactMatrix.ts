@@ -1,4 +1,3 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
@@ -13,6 +12,7 @@ import {
 } from "@automovie/render";
 import type * as THREE from "three";
 
+import { HUMANOID_SKIN_GIVE } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { HumanContactPieceVisitor } from "../../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanContactInspection } from "../../internal/self-contact/IHumanContactInspection";
 import type { IHumanSelfContact } from "../../internal/self-contact/IHumanSelfContact";
@@ -269,7 +269,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
                       name: "depth",
                       value: verdict.pair.depth,
                       ...(verdict.declared === "press"
-                        ? { limit: Tolerance.FILM_SELF }
+                        ? { limit: HUMANOID_SKIN_GIVE }
                         : {}),
                       unit: "m" as const,
                     }]),

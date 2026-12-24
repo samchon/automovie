@@ -1,5 +1,4 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieMesh,
@@ -55,7 +54,7 @@ export function createExportWalker(
           metres: 2,
           steps: 4,
           seconds: 0.6,
-          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          within: MISS,
         }),
       ],
     }),
@@ -167,3 +166,6 @@ function linkFrame(frames: Float64Array, link: number): THREE.Matrix4 {
     new THREE.Vector3(1, 1, 1),
   );
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { planarCross } from "../planar-intersection/planarCross";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 import type { IModelForm } from "./IModelForm";
@@ -204,7 +204,7 @@ export function radialForms(
     const { x, y, z } = (shape as IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeDome).radii;
     return roundSegments(Math.max(x, y, z), degrees, {
       from: least,
-      within: FILM_REFINEMENT / 2,
+      within: DRAWN_DEVIATION / 2,
       touch: shape.type === "dome" ? shape.touch : "vertex",
     });
   }

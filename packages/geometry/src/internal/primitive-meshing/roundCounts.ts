@@ -1,4 +1,4 @@
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { roundSegments } from "../model-form/roundSegments";
 import { circleSides } from "../primitive-tessellation/circleSides";
 
@@ -19,7 +19,7 @@ export function roundCounts(shape: {
     ? 0.5
     : 1;
   const sides: number = shape.deviation === undefined
-    ? roundSegments(shape.radius, 360, { within: share * FILM_REFINEMENT })
+    ? roundSegments(shape.radius, 360, { within: share * DRAWN_DEVIATION })
     : circleSides(shape.radius, share * shape.deviation);
   return { sides, bands: Math.max(2, Math.ceil(sides / 2)) };
 }

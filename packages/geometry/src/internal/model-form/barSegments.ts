@@ -1,6 +1,6 @@
 import type { IAutoMovieModelShapeBar } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { roundSegments } from "./roundSegments";
 
 /**
@@ -15,8 +15,8 @@ export function barSegments(
   span: number,
 ): number {
   return Math.max(
-    Math.ceil(Math.sqrt(Math.abs(bend) / (4 * FILM_REFINEMENT))),
-    Math.ceil(Math.max(width, depth) * Math.abs(1 - taper) / (4 * FILM_REFINEMENT)),
+    Math.ceil(Math.sqrt(Math.abs(bend) / (4 * DRAWN_DEVIATION))),
+    Math.ceil(Math.max(width, depth) * Math.abs(1 - taper) / (4 * DRAWN_DEVIATION)),
     // The angle limit alone: a radius of nothing never leaves its arc.
     roundSegments(0, Math.atan2(2 * Math.abs(bend), span) * (180 / Math.PI)),
   );

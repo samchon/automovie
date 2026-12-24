@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryMeshQueryHierarchyOperations as Hierarchy,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanContactBucket } from "./IHumanContactBucket";
 
 /**
@@ -21,7 +21,7 @@ export function buildHumanContactBuckets(
   indices: Int32Array,
   faces: Int32Array,
 ): IAutoMovieMeshQueryHierarchy<IHumanContactBucket> {
-  const cellWidth: number = Tolerance.FILM_SELF / 2;
+  const cellWidth: number = HUMANOID_SKIN_GIVE / 2;
   const buckets: Map<string, IHumanContactBucket> = new Map();
   const low: number[] = [];
   const high: number[] = [];

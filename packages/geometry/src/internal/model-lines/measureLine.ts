@@ -22,7 +22,7 @@ import {
   normalize,
   subtract,
 } from "../vectors/vector3";
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { ILineStop } from "./ILineStop";
 import type { IResolvedLine } from "./IResolvedLine";
 import { type ILaidLine, layLine } from "./layLine";
@@ -58,7 +58,7 @@ export function measureLine(
   const laid: ILaidLine = layLine(
     stops,
     line.length === null ? null : line.length - tails,
-    line.deviation ?? FILM_REFINEMENT,
+    line.deviation ?? DRAWN_DEVIATION,
     line.hangs,
   );
   // Own anchor separation norm can overflow binary64.

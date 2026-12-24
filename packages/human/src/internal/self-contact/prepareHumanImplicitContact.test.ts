@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryImplicitSkinning,
@@ -22,6 +21,7 @@ import type {
 import { test } from "vitest";
 
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
 test("baked elbow flexion matches the crease and preserves the neutral arm", (): void => {
@@ -139,7 +139,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: Tolerance.FILM_REFINEMENT / 2,
+      clearance: HUMAN_CONTACT_MARGIN / 2,
     });
   const read: ReturnType<
     typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
@@ -186,7 +186,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= Tolerance.FILM_REFINEMENT / 4,
+        error <= HUMAN_CONTACT_MARGIN / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }

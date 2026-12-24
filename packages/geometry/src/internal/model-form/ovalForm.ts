@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
 import { add, length, scale, subtract } from "../vectors/vector3";
@@ -26,8 +26,8 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
   );
   // A dome curves both ways, so its facets share the error between the two.
   const within: number = depths.some(Boolean)
-    ? FILM_REFINEMENT / 2
-    : FILM_REFINEMENT;
+    ? DRAWN_DEVIATION / 2
+    : DRAWN_DEVIATION;
   const sides: number = shape.sides ??
     roundSegments(Math.max(across, along), 360, { within });
   const latitudes: number = shape.latitudes ??

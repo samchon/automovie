@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMeshInspectionOperations as Inspection,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -21,6 +20,7 @@ import type {
 
 import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
+import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
@@ -520,7 +520,7 @@ const FOLD: number = 40;
  * Own: each side stops half the contact tolerance short of the crease, so the
  * two sides stay within `REFINEMENT` of each other and read as touching.
  */
-const CLEARANCE: number = Tolerance.FILM_REFINEMENT / 2;
+const CLEARANCE: number = HUMAN_CONTACT_MARGIN / 2;
 
 /**
  * Own: baked in-betweens interpolate the contact within half the clearance,

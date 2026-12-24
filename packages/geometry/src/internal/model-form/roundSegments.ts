@@ -1,22 +1,22 @@
 import { asinBinary64 } from "../binary64/binary64Operations";
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 
 /**
  * The fewest equal straight edges that replace an arc: their middles lie within
- * the film's position refinement of it, and none turns more than twenty degrees
+ * the permitted deviation of it, and none turns more than twenty degrees
  * from the last. A whole turn takes a multiple of four, which keeps its width and
  * depth.
  *
  * With `from`, corners on the arc also stand at every quarter direction inside
  * it, where the arc has its greatest height or width, if at most twice the edges
  * do that. A half circle so takes an even count. An arc whose ends admit none
- * stays within the refinement of its height.
+ * stays within the deviation of its height.
  *
  * The middle of a chord over the angle `a` lies `2 r sin²(a / 4)` within the arc.
  * An edge that touches the arc instead has its corners `r (sec(a / 2) - 1)`
- * outside, which is the first formula for a radius one refinement larger.
+ * outside, which is the first formula for a radius one deviation larger.
  */
-export function roundSegments(radius: number, degrees: number, { from, touch, within = FILM_REFINEMENT, turn = ROUND_TURN }: {
+export function roundSegments(radius: number, degrees: number, { from, touch, within = DRAWN_DEVIATION, turn = ROUND_TURN }: {
   /** Least angle of the arc in degrees, counted from an axis of the round. */
   readonly from?: number;
   /** Whether corners or edges lie on the arc. */

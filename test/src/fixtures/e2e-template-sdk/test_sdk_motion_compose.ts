@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieBodySide,
   IAutoMovieInstantReference,
@@ -41,7 +40,7 @@ import { sdkWalk } from "./internal/sdkWalk";
  */
 export function test_sdk_motion_compose(): void {
   const { moment, near, on, stood, UNSTATED } = sdkFrames;
-  const within: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  const within: number = MISS;
   const beat: number = (2 * 60) / 90;
   // A vertical palm halfway between both, whose fingers point at the partner.
   const offered: IAutoMovieRigidTransform = {
@@ -191,3 +190,6 @@ export function test_sdk_motion_compose(): void {
     compiler.close();
   }
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

@@ -1,5 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance,
-  AutoMovieGeometryText } from "@automovie/geometry";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
@@ -43,6 +42,7 @@ import { HUMAN_NAIL_BLUNT } from "../../profile-loft/limb/HUMAN_NAIL_BLUNT";
 import { HUMAN_PALM_FORM } from "../../profile-loft/limb/HUMAN_PALM_FORM";
 import { HUMAN_TOE_FORMS } from "../../profile-loft/limb/HUMAN_TOE_FORMS";
 import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
+import { HUMAN_CONTACT_MARGIN } from "../../self-contact/HUMAN_CONTACT_MARGIN";
 import { HUMAN_CONDYLE_LAW } from "../HUMAN_CONDYLE_LAW";
 import { HUMAN_JAW_LAW } from "../HUMAN_JAW_LAW";
 import { HUMAN_LIP_CLOSURE } from "../HUMAN_LIP_CLOSURE";
@@ -159,7 +159,7 @@ export function prepareHumanSkinTableDigests(): (
 
   function readContactRefinementDigest(): string {
     return (contactRefinementDigest ??= digestSkinArgument(
-      Tolerance.FILM_REFINEMENT,
+      HUMAN_CONTACT_MARGIN,
     ));
   }
 

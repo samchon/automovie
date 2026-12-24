@@ -1,7 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieStaging,
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
@@ -17,17 +15,13 @@ import assert from "node:assert/strict";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
+import { sdkSource } from "./internal/sdkSource";
 import { sdkStage } from "./internal/sdkStage";
 import { sdkStand } from "./internal/sdkStand";
 
 /** Press a bell, inspect the played fingertip and diagnose what is declared wrongly. */
 export function test_sdk_motion_author(): void {
   const { moment, near, on, stood, UNSTATED } = sdkFrames;
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_motion_author.ts",
-    line: 24,
-    column: 1,
-  };
   // Authored 30-degree heading and world landmark 0.45 m ahead, 0.15 m right.
   const bell: IAutoMovieVector3 = {
     x: 0.4950961894323342,
@@ -49,7 +43,6 @@ export function test_sdk_motion_author(): void {
   const presses = (clear: number): readonly IAutoMovieStagingGroup[] => [
     AutoMovieMotionContact.press({
       id: "rings",
-      location,
       from: moment("start", 0.6),
       end: tip,
       force: null,
@@ -59,7 +52,6 @@ export function test_sdk_motion_author(): void {
     }),
     AutoMovieMotionPosture.show({
       id: "points",
-      location,
       from: moment("rings/begin"),
       arrives: 0.3,
       lasts: moment("rings/leave0"),
@@ -67,7 +59,6 @@ export function test_sdk_motion_author(): void {
     }),
     AutoMovieMotionReach.look({
       id: "looks",
-      location,
       from: moment("rings/begin"),
       arrives: 0.3,
       lasts: moment("rings/leave0"),
@@ -81,7 +72,6 @@ export function test_sdk_motion_author(): void {
     }),
     AutoMovieMotionReach.bring({
       id: "returns",
-      location,
       from: moment("rings/leave0"),
       arrives: 0.5,
       end: palm,
@@ -102,7 +92,7 @@ export function test_sdk_motion_author(): void {
           rotation: { x: -0.6830127018922193, y: 0.18301270189221933, z: 0.18301270189221933, w: 0.6830127018922193 },
         },
       }],
-      statements: [sdkStand("a", null, location), ...presses(0.01)],
+      statements: [sdkStand("a", null), ...presses(0.01)],
     });
     const played: sdkPlay.IPlayed = sdkPlay(
       "a pressed bell",
@@ -121,7 +111,7 @@ export function test_sdk_motion_author(): void {
       const { x, y, z } = played.place("a", "rightIndexTip", second).position;
       const miss: number = Math.hypot(x - bell.x, y - bell.y, z - bell.z);
       assert.ok(
-        miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        miss <= MISS,
         `The finger presses ${miss} m beside the bell at ${second} s`,
       );
     }
@@ -131,6 +121,7 @@ export function test_sdk_motion_author(): void {
       statements: IAutoMovieStaging["statements"],
       kind: string,
       value: unknown,
+      declares: string,
     ): void => {
       const outcome = compiler.staging.compile({
         staging: { ...staging, statements },
@@ -141,20 +132,25 @@ export function test_sdk_motion_author(): void {
         (error) => error.kind === kind && error.value === value,
       );
       assert.ok(finding, JSON.stringify(outcome.errors));
-      assert.deepEqual(finding.sources[0], location);
+      sdkSource(finding.sources[0], declares);
       assert.ok(finding.fix.length > 0);
     };
     diagnose(
-      [...staging.statements, sdkStand("a", null, location)],
+      [...staging.statements, sdkStand("a", null)],
       "duplicate",
       "aStands",
+      "id: `${person}Stands`",
     );
     diagnose(
       [...staging.statements.slice(0, -4), ...presses(-0.01)],
       "range",
       -0.01,
+      'id: "rings"',
     );
   } finally {
     compiler.close();
   }
 }
+
+/** Metres that a held place may miss its target. */
+const MISS: number = 0.005;

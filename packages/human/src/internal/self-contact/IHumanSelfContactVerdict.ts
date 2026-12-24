@@ -14,7 +14,7 @@ export interface IHumanSelfContactVerdict {
   /**
    * `declared` for a declared pair within its kind; `defect` for a crossing
    * no declaration admits or a press deeper than
-   * `AutoMovieGeometryFilmToleranceOperations.FILM_SELF`, `contact` for undeclared regions
+   * `HUMANOID_SKIN_GIVE`, `contact` for undeclared regions
    * that touch without crossing; `apart` for a declared pair that never met;
    * `unmeasured` for a declared press whose depth could not be read.
    */
