@@ -6,10 +6,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import {
-  AutoMoviePhysicsLooseGrouping,
-  type AutoMoviePhysicsLooseSimulation,
-} from "@automovie/physics";
+import { AutoMoviePhysicsLooseGrouping } from "@automovie/physics";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import type { IMovement } from "./IMovement";
@@ -23,11 +20,12 @@ import { drawnReach } from "./drawnReach";
 import { findingsOf } from "./findingsOf";
 import { followsByLag } from "./followsByLag";
 import { freeSpans } from "./freeSpans";
-import { linksBehind } from "./linksBehind";
 import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { overlapInTime } from "./overlapInTime";
 import { reachOf } from "./reachOf";
+import { releaseJoints } from "./releaseJoints";
+import { releasedMembers } from "./releasedMembers";
 import { rigidFrame } from "./rigidFrame";
 import { statementInterval } from "./statementInterval";
 
@@ -53,14 +51,16 @@ export function groupLoose(
 ): IAutoMovieStagingResult<readonly ILooseRequest[], readonly ILooseRequest[]> {
   const { passes, staging, schedule: { seconds, phases } } = timed;
   const spans: readonly ILooseRequest.IMember[] = freeSpans(timed);
-  const parts: readonly ILooseRequest.IMember[] = staging.bodies.flatMap(
-    ({ rig, from, to }, body) =>
+  const parts: readonly ILooseRequest.IMember[] = [
+    ...staging.bodies.flatMap(({ rig, from, to }, body) =>
       (rig.rig.loose ?? []).map((_, loose) => ({
         part: { body, link: null, loose },
         from,
         to,
       })),
-  );
+    ),
+    ...releasedMembers(timed),
+  ];
   const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => followsByLag(timed, part));
   const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
@@ -126,13 +126,23 @@ export function groupLoose(
     }
     const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
     if (rigid !== null && rigid.body !== -1) {
-      const { rig } = staging.bodies[rigid.body]!;
-      const hung: number = members.findIndex(
-        ({ part }) => part.body === rigid.body && part.loose !== null && linksBehind(rig, part.loose).has(rigid.link),
+      const link = { body: rigid.body, link: rigid.link, loose: null };
+      const hung: readonly IHeldSide[] = [...members.entries()].flatMap(
+        ([member, one]): readonly IHeldSide[] => {
+          if (one.part.loose === null || !movesIn(staging, [one])(link))
+            return [];
+          const own: IAutoMovieMotionInterval = overlapOf(lifeOf(one), during);
+          return own.start < own.end || during.start === during.end
+            ? [{ during: own, to: { type: "member", member } }]
+            : [];
+        },
       );
-      return hung === -1
-        ? sidesOfBody(rigid.body, during)
-        : [{ during, to: { type: "member", member: hung } }];
+      const isWhole: boolean = hung.some(
+        (side) =>
+          side.during.start <= during.start && during.end <= side.during.end,
+      );
+      // Beside a joint that is released for a part of the time the body leads it in the rest.
+      return isWhole ? hung : [...hung, ...sidesOfBody(rigid.body, during)];
     }
     // The world, or a place that several things give. Neither is a body that something could meet.
     const leader: number = leaders.push({ part: { body: -1, link: null, loose: null }, boxes: nowhere(whole) }) -
@@ -169,9 +179,11 @@ export function groupLoose(
       }
   };
   for (const [member, { part, from, to }] of simulated.entries()) {
-    const loose = staging.bodies[part.body]!.rig.rig.loose![part.loose!]!;
+    // Joints that a change releases are none of the parts of the rig.
+    const loose = staging.bodies[part.body]!.rig.rig.loose?.[part.loose!];
     const during: IAutoMovieMotionInterval = lifeOf({ from, to });
     if (
+      loose === undefined ||
       loose.type === "joints" ||
       loose.fixed.some(({ points }) => points.length > 0)
     )
@@ -229,7 +241,7 @@ export function groupLoose(
         reach:
           one.part.loose === null
             ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
-            : drawnReach(passes, staging.bodies[one.part.body]!.rig, one.part.loose, gravity),
+            : drawnReach(passes, releaseJoints(staging, [one]).bodies[one.part.body]!.rig, one.part.loose, gravity),
       })),
       leaders,
       contacts: contactsOfLoose(timed, movesIn(staging, among)),
@@ -314,7 +326,7 @@ export function groupLoose(
     own: readonly ILooseRequest.IMember[],
   ): boolean {
     return statement.type === "cut" &&
-      own.some(({ part: { body, loose } }) => loose !== null && bodies[0] === body && staging.bodies[body]!.rig.rig.loose![loose]!.id === statement.loose);
+      own.some(({ part: { body, loose } }) => loose !== null && bodies[0] === body && staging.bodies[body]!.rig.rig.loose?.[loose]?.id === statement.loose);
   }
 
   /** Whether a statement moves something to one of some members, and so waits for it. */
@@ -338,7 +350,7 @@ export function groupLoose(
       // A relation that holds the member from its begin leads it, and nothing goes there before.
       if (type === "relation" && seconds[from]! <= seconds[one.from]!)
         return false;
-      return frames.some((frame) => isOnMember(frame, one.part));
+      return frames.some((frame) => isOnMember(frame, one));
     });
   }
 
@@ -350,32 +362,31 @@ export function groupLoose(
     return statements.filter(
       ({ statement: { type }, frames }) => type === "relation" && frames.slice(0, 2).some((
         frame,
-      ) => own.some((
-        { part },
-      ) => isOnMember(frame, part))),
+      ) => own.some((one) => isOnMember(frame, one))),
     );
   }
 
   function isOnMember(
     frame: IAutoMovieResolvedFrame,
-    { body, loose }: IPart,
+    member: ILooseRequest.IMember,
   ): boolean {
+    const { body, loose } = member.part;
     if (frame.type === "loose")
       return frame.body === body &&
       staging.bodies[body]!.rig.sites[frame.site]!.loose === loose;
     if (frame.type === "fixed")
-      return frame.body === body &&
-      (loose === null ||
-      linksBehind(staging.bodies[body]!.rig, loose).has(frame.link));
-    return frame.of.some((one) => isOnMember(one, { body, link: null, loose })) ||
+      return movesIn(staging, [member])({
+        body: frame.body,
+        link: frame.link,
+        loose: null,
+      });
+    return frame.of.some((one) => isOnMember(one, member)) ||
       (loose === null &&
       frame.bodies.includes(body));
   }
 }
 type IBoxes = AutoMoviePhysicsLooseGrouping.IBoxes;
 type IGroup = AutoMoviePhysicsLooseGrouping.IGroup;
-
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 
 /** Things that may run together, with what joins them. */
 interface IGrouping extends Pick<AutoMoviePhysicsLooseGrouping.IProps, "joins" | "together"> {

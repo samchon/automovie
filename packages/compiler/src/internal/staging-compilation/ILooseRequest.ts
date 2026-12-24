@@ -17,5 +17,11 @@ export namespace ILooseRequest {
 
     /** Number of the moment at which something leads it again, or at which it ends. */
     readonly to: number;
+
+    /**
+     * Ids of the joints that a change releases for this time. Its part is then the one behind the loose
+     * parts of the rig, and only `releaseJoints` writes it into a rig. Absent, nothing is released.
+     */
+    readonly joints?: readonly string[];
   }
 }

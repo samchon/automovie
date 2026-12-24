@@ -9,6 +9,7 @@ import type { ITimed } from "./ITimed";
 import { looseLinks } from "./looseLinks";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
+import { releasedCoordinates } from "./releasedCoordinates";
 import { simulatedIn } from "./simulatedIn";
 
 /**
@@ -32,6 +33,7 @@ export function cutSpans(
 ): readonly IAutoMovieResolvedSpan[] {
   const { staging, schedule, steps, rolling } = timed;
   const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
+  const released: ReturnType<typeof releasedCoordinates> = releasedCoordinates(timed);
   const timesOf = (from: number, to: number): readonly IOpen[] =>
     steps.slice(from, to).flatMap(({ stretches }) =>
       stretches.map((one) => ({
@@ -84,7 +86,7 @@ export function cutSpans(
     if (mended.length === 0) return [];
     const isWritten = (body: number, coordinate: number): boolean =>
       looseOf(body).includes(coordinate) ||
-      [...rolling.written, ...locked].some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
+      [...rolling.written, ...released, ...locked].some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
     // A free body that is simulated during a part of the span has a root that something leads beside it.
     const isFree = (body: number): boolean => {
       const own = simulated.filter(({ phase }) => overlapInTime(schedule.phases[phase]!.interval, { start, end: cut }));

@@ -9,6 +9,7 @@ import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { brakeCurve } from "./brakeCurve";
 import { chainCurves } from "./chainCurves";
+import { fadeCurve } from "./fadeCurve";
 import { findLed } from "./findLed";
 import { nextReadOf } from "./nextReadOf";
 import { nextSecond } from "./nextSecond";
@@ -66,7 +67,7 @@ export function runOut(
 
     const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
       (_, coordinate) =>
-        fade(
+        fadeCurve(
           "scalar",
           sumOf(
             1,
@@ -149,7 +150,7 @@ export function runOut(
       continue;
     }
     const gone: number = Math.min(until, over);
-    const place: IAutoMovieStagedCurve | null = fade(
+    const place: IAutoMovieStagedCurve | null = fadeCurve(
       "place",
       sumOf(
         3,
@@ -159,7 +160,7 @@ export function runOut(
       second,
       gone,
     );
-    const attitude: IAutoMovieStagedCurve | null = fade(
+    const attitude: IAutoMovieStagedCurve | null = fadeCurve(
       "attitude",
       sumOf(
         4,
@@ -220,33 +221,4 @@ function sumOf(
     }
   }
   return { values, rates };
-}
-
-/** Lead numbers to nothing, in value and in rate, or `null` when there is nothing. */
-function fade(
-  kind: IAutoMovieStagedCurve["kind"],
-  { values, rates }: IMoving,
-  start: number,
-  end: number,
-): IAutoMovieStagedCurve | null {
-  if (values.every((one) => one === 0) && rates.every((one) => one === 0))
-    return null;
-  const coefficients: Float64Array = new Float64Array(4 * values.length);
-  values.forEach((value, c): void => {
-    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-      coefficients,
-      4 * c,
-      end - start,
-      value,
-      rates[c]!,
-      0,
-      0,
-    );
-  });
-  return {
-    kind,
-    width: kind === "scalar" ? 1 : kind === "place" ? 3 : 4,
-    times: Float64Array.of(start, end),
-    coefficients,
-  };
 }

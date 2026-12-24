@@ -21,6 +21,7 @@ import { answerWith } from "./answerWith";
 import { beginStates } from "./beginStates";
 import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
+import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
 import { followsByLag } from "./followsByLag";
@@ -30,6 +31,7 @@ import { holdOf } from "./holdOf";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { joinCoordinates } from "./joinCoordinates";
 import { joinKnots } from "./joinKnots";
+import { layRuns } from "./layRuns";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
 import { looseLinks } from "./looseLinks";
@@ -39,6 +41,7 @@ import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
 import { readLaws } from "./readLaws";
+import { releaseJoints } from "./releaseJoints";
 import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
@@ -64,7 +67,8 @@ const FRAME_LENGTH: number = 1 / 60;
  * A part that only follows by its lag gets one pass for each sixtieth of a second and no simulation.
  *
  * Everything settles before the first second, unless something is on its way then: a free body, a
- * loose joint that its body starts beside its rest, or a loose part that goes on from an earlier motion.
+ * loose joint that its body starts beside its rest, joints that a change releases, or a loose part that
+ * goes on from an earlier motion.
  *
  * @param movement The movement. What leads the request is finished in it up to `until`.
  * @param until Second at which the run ends, if the request does not end before.
@@ -86,7 +90,7 @@ export function simulateLoose(
   const tell = (finding: IPasses.IFinding): void => {
     findings.push(finding);
   };
-  const heard: ITimed = { ...timed, passes: { ...timed.passes, tell } };
+  const passes: IPasses = { ...timed.passes, tell };
   const life: IAutoMovieMotionInterval = {
     start: seconds[request.from]!,
     end: seconds[request.to]!,
@@ -127,6 +131,12 @@ export function simulateLoose(
       ({ from, to }) => seconds[from]! <= stage.start && stage.end <= seconds[to]!,
     );
     if (members.length === 0) continue;
+    const heard: ITimed = {
+      ...timed,
+      passes,
+      staging: releaseJoints(staging, members),
+    };
+    const { bodies: rigs } = heard.staging;
     const asked: IAutoMovieMotionInterval = isStill
       ? { start: stage.start, end: stage.start + FRAME_LENGTH }
       : {
@@ -164,20 +174,28 @@ export function simulateLoose(
       const loose: readonly number[] = members.flatMap(({ part }) => (part.body === body && part.loose !== null ? [part.loose] : []));
       const moves = movesOfLoose({ timed: heard, pieces, body, members, interval: stage, tell });
       const curves: IAutoMovieResolvedPieces = isFree
-        ? { body, interval: stage, holder: -1, place: null, attitude: null, ...joinCoordinates(timed, pieces, body, stage) }
+        ? { body, interval: stage, holder: -1, place: null, attitude: null, ...joinCoordinates(heard, pieces, body, stage) }
         : led!;
-      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: curves, shape: [], moves }];
+      return [{ body, rig: rigs[body]!.rig, loose, pieces: curves, shape: [], moves }];
     });
     if (bodies.length === 0) continue;
 
     const known: readonly IState[] = run.end.filter(({ part }) =>
       members.some(
-        (one) => one.part.body === part.body && one.part.loose === part.loose,
+        (one) =>
+          one.part.body === part.body &&
+          one.part.loose === part.loose &&
+          // Joints that are released now are not those of the time before.
+          (one.joints === undefined || seconds[one.from]! < asked.start),
       ),
     );
     const begun: readonly IState[] = beginStates({
       timed: heard,
-      pieces,
+      // What begins behind an earlier part of this run begins where that has left its body.
+      pieces:
+        moved.length === 0 || known.length === members.length
+          ? pieces
+          : layRuns(pieces, [{ pieces: moved }]),
       members,
       second: asked.start,
       known,
@@ -189,15 +207,15 @@ export function simulateLoose(
     if (!settles)
       for (const { part } of members)
         if (
-          part.loose !== null && staging.bodies[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
-          !known.some((one) => one.part.body === part.body && one.part.loose === part.loose) && handedState(timed, part, asked.start) === null
+          part.loose !== null && rigs[part.body]!.rig.rig.loose![part.loose]!.type !== "joints" &&
+          !known.some((one) => one.part.body === part.body && one.part.loose === part.loose) && handedState(heard, part, asked.start) === null
         )
           tell(
             stagingFinding({
               kind: "missing",
               severity: "warning",
               segments: ["bodies", part.body],
-              value: staging.bodies[part.body]!.rig.rig.loose![part.loose]!.id,
+              value: rigs[part.body]!.rig.rig.loose![part.loose]!.id,
               expected: "A state of the part when it begins",
               reason: `It begins at ${asked.start} s beside something that already moves, so not everything can come to rest first. It has the shape that its rig lays, and goes along with its body.`,
               fix: "Lay it in the rig as it shall begin, or let it exist earlier.",
@@ -324,10 +342,11 @@ export function simulateLoose(
         changes: changes.changes.map((one) => (one.type === "edge"
           ? { ...one, move: joinKnots(one.move) }
           : one)),
-        locks: locksOfLoose(timed, members).map((one) => ({
+        locks: locksOfLoose(heard, members).map((one) => ({
           ...one,
           during: last(one.during),
         })),
+        drives: drivesOfLoose(timed, pieces, members, stage),
         laws: laws.map((law) => ({
           ...law,
           during: law.type === "impulse" ? law.during : last(law.during),
@@ -433,12 +452,16 @@ function bordersOf(
   ];
 }
 
-/** Whether a body goes on from an earlier motion, or starts with a loose joint that is not at rest at its rest value. */
+/**
+ * Whether a body goes on from an earlier motion, starts with a loose joint that is not at rest at its rest value, or
+ * has joints that are released, which are in a pose then.
+ */
 function startsMoved(
   { staging }: ITimed,
   members: readonly ILooseRequest.IMember[],
 ): boolean {
-  return members.some(({ part: { body, loose } }) => {
+  return members.some(({ part: { body, loose }, joints }) => {
+    if (joints !== undefined) return true;
     const { rig, start } = staging.bodies[body]!;
     if (loose === null || start === null) return false;
     if (start.loose !== undefined) return true;

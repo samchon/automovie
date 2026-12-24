@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
+import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { IAskedDirection } from "./IAskedDirection";
@@ -27,6 +28,9 @@ import { statementInterval } from "./statementInterval";
  *
  * The first frame gives the axes. The place at which something stands goes into that end, so that its pull
  * acts there. Turns, bounds and what changes over time are numbers of the hold itself.
+ *
+ * A place that is stated along a cord has no axes. So a hold there keeps the place, and the turn only where
+ * the relation itself asks for it, which the simulation then tells.
  *
  * @param props.moves Whether a part moves by itself.
  * @param props.place Places a frame at the begin of the asked time.
@@ -118,11 +122,14 @@ export function holdsOfLoose(props: {
       0,
     ]);
 
+    const [alongA, alongB] = [along(statement, a, during), along(statement, b, during)];
     // The simulation reads the directions in the axes of its second end.
     const ends: readonly [IEnd | null, IEnd | null] = [
-      props.ends.write(statement, ["b"], b, WORLD.at),
-      props.ends.write(statement, ["a"], a, within),
+      (alongA === null ? alongB : null) ??
+        props.ends.write(statement, ["b"], b, WORLD.at),
+      alongA ?? props.ends.write(statement, ["a"], a, within),
     ];
+    const isAlong: boolean = alongA !== null || alongB !== null;
     if (ends[0] === null || ends[1] === null) continue;
 
     const pulls: readonly number[] = [a, b].flatMap((frame) => {
@@ -140,12 +147,53 @@ export function holdsOfLoose(props: {
         b: ends[1],
         directions: Float64Array.from(directions),
         turns: false,
-        rows,
+        rows:
+          isAlong && relation.hold === undefined
+            ? rows.filter(({ axis }) => axis < 3)
+            : rows,
         breaks: pulls.length === 0 ? null : Math.min(...pulls),
+        ...(relation.closes === undefined ? {} : { closes: relation.closes }),
       },
     });
   }
   return { holds, kept };
+
+  /** The place along a cord that a relation names on a frame, or `null` when it names none there. */
+  function along(
+    number: number,
+    frame: IAutoMovieResolvedFrame,
+    { start, end }: IAutoMovieMotionInterval,
+  ): IEnd | null {
+    const { statement: relation, moments } = staging.statements[number]!;
+    if (
+      relation.type !== "relation" ||
+      relation.cord === undefined ||
+      frame.type !== "loose"
+    )
+      return null;
+    const { body, site } = frame;
+    const { rig } = staging.bodies[body]!;
+    const part: number = rig.sites[site]!.loose;
+    if (
+      rig.rig.loose?.[part]?.type !== "cord" ||
+      !moves({ body, link: null, loose: part })
+    )
+      return null;
+    const { at: scalar } = relation.cord;
+    const at: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write({
+      scalar,
+      // The moments of its keys are the last ones of a relation.
+      seconds:
+        typeof scalar === "number"
+          ? []
+          : Array.from(
+              moments.subarray(moments.length - scalar.keys.length),
+              (moment) => seconds[moment]!,
+            ),
+      interval: { start, end: start < end ? end : start + 1 },
+    });
+    return at === null ? null : { type: "along", body, part, at };
+  }
 }
 type IHold = AutoMoviePhysicsLooseSimulation.IHold;
 type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;

@@ -3,6 +3,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import { linksBehind } from "./linksBehind";
+import { releaseJoints } from "./releaseJoints";
 
 /**
  * Tell which parts move by themselves while some members do.
@@ -12,13 +13,16 @@ import { linksBehind } from "./linksBehind";
  */
 export function movesIn(
   { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
-  members: readonly Pick<ILooseRequest.IMember, "part">[],
+  members: readonly Pick<ILooseRequest.IMember, "part" | "joints">[],
 ): (part: IPart) => boolean {
   return ({ body, link, loose }) =>
-    members.some(({ part }) => {
+    members.some((member) => {
+      const { part } = member;
       if (part.body !== body) return false;
       if (link === null) return loose === null || part.loose === loose;
-      return part.loose === null || linksBehind(bodies[body]!.rig, part.loose).has(link);
+      if (part.loose === null) return true;
+      const { rig } = releaseJoints({ bodies }, [member]).bodies[body]!;
+      return linksBehind(rig, part.loose).has(link);
     });
 }
 

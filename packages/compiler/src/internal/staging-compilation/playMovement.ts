@@ -9,6 +9,7 @@ import type { IMovement } from "./IMovement";
 import type { IRollingPlan } from "./IRollingPlan";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
+import { endReleases } from "./endReleases";
 import { foldAll } from "./foldAll";
 import { isSameList } from "./isSameList";
 import { keepHolders } from "./keepHolders";
@@ -31,7 +32,8 @@ import { overlayAdded } from "./overlayAdded";
  *
  * What a run of loose things has moved takes the place of all this over its seconds. Its joints lie there
  * before anything hangs on them, and its roots before and behind the seams of the holders, so that who
- * takes a body over meets it where the run has left it.
+ * takes a body over meets it where the run has left it. Behind a release the body goes back to its
+ * statements from there.
  *
  * It is the one place that lays the additions, between what is stated and what was solved. So who
  * writes a new stated curve has to know of none.
@@ -96,7 +98,12 @@ export function playMovement(
         keepRanges(timed, folded.value),
       );
       return stood.success
-        ? { success: true, value: layJoints(stood.value, movement.runs) }
+        ? endReleases(
+            timed,
+            layJoints(stood.value, movement.runs),
+            movement.runs,
+            false,
+          )
         : stood;
     },
   );
@@ -134,10 +141,13 @@ export function playMovement(
   const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(kept.value.pieces, free),
     made?.laid,
-    (bodies) => ({
-      success: true,
-      value: layRuns(only(kept.value.pieces, bodies), [{ pieces: free }]),
-    }),
+    (bodies) =>
+      endReleases(
+        timed,
+        layRuns(only(kept.value.pieces, bodies), [{ pieces: free }]),
+        movement.runs,
+        true,
+      ),
   );
   if (!laid.success) return laid;
   const rolled: ReturnType<typeof layRolling> = layRolling(

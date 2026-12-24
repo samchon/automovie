@@ -9,6 +9,7 @@ import type {
 import type { ILocked } from "./ILocked";
 import type { ITimed } from "./ITimed";
 import { foldAll } from "./foldAll";
+import { nextReadingOf } from "./nextReadingOf";
 import { overwriteCurve } from "./overwriteCurve";
 import { standCurve } from "./standCurve";
 
@@ -52,7 +53,15 @@ export function releaseLocks(
       coordinates[coordinate] = overwriteCurve({ kind: "scalar", before: below, curve: null, values: Float64Array.of(value), time, life });
       if (time.end >= life.end) continue;
 
-      const until: number = nextReading(timed, entry, coordinate, time.end, own);
+      const until: number = nextReadingOf(
+        timed,
+        entry,
+        coordinate,
+        time.end,
+        own
+          .filter((one) => one.coordinate === coordinate)
+          .map((one) => one.interval.start),
+      );
       const [goes, rate]: readonly [Float64Array, Float64Array] = [
         new Float64Array(1),
         new Float64Array(1),
@@ -126,29 +135,4 @@ function joinStands(locked: readonly ILocked[]): readonly IStand[] {
     }
   }
   return stands;
-}
-
-/** The next second behind another one at which a statement or a lock reads a coordinate, or the end of its body. */
-function nextReading(
-  { staging, reads, schedule }: Pick<ITimed, "staging" | "reads" | "schedule">,
-  { body, interval }: IAutoMovieResolvedPieces,
-  coordinate: number,
-  second: number,
-  stands: readonly IStand[],
-): number {
-  const moments: Iterable<number> = Array.from(reads.bodies[body]!.coordinates[coordinate]!).flatMap(
-    (statement) => {
-      const { from, to, moments: named } = staging.statements[statement]!;
-      return [from, to, ...named].filter((moment) => moment >= 0).map(
-        (moment) => schedule.seconds[moment]!,
-      );
-    },
-  );
-  const begins: readonly number[] = stands.filter((one) => one.coordinate === coordinate).map(
-    (one) => one.interval.start,
-  );
-  return Math.min(
-    interval.end,
-    ...[...moments, ...begins].filter((one) => one > second),
-  );
 }

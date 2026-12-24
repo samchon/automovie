@@ -10,6 +10,7 @@ import { isRootAsked } from "./isRootAsked";
 import { isWeighed } from "./isWeighed";
 import { overlapInTime } from "./overlapInTime";
 import { ownersOfFrame } from "./ownersOfFrame";
+import { releasesAt } from "./releasesAt";
 import { rootSections } from "./rootSections";
 
 /**
@@ -18,6 +19,7 @@ import { rootSections } from "./rootSections";
  * It does where only something loose holds it: a part that moves by itself, or another such body.
  * It also does behind its last hold, when nothing asks for its place any more. A body that is
  * thrown to somewhere is not among them, because its flight follows from where it shall arrive.
+ * And it does while a change releases all of the body, whatever is stated for it then.
  *
  * Joints that something leads go on in it as they are led, and its common mass follows its own
  * mechanics. A body that weighs nothing stays with what leads it.
@@ -36,7 +38,15 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
       if (held.phase !== phase || !able[held.body]) return false;
       return !ruled.some(({ body, interval: other }) => body === held.body && overlapInTime(other, interval));
     });
-    const group: Set<number> = new Set();
+    const group: Set<number> = new Set(
+      [...staging.bodies.keys()].filter(
+        (body) =>
+          able[body] &&
+          releasesAt(timed, body, interval).some(
+            ({ joints }) => joints === undefined,
+          ),
+      ),
+    );
     for (const { body, relations } of own) {
       const end: number = seconds[staging.bodies[body]!.to]!;
       const isLast: boolean =

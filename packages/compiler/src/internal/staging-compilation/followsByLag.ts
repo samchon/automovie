@@ -14,7 +14,7 @@ import type { ITimed } from "./ITimed";
  *
  * It is decided by what the author asks and states about a loose part, and by nothing of the
  * movement. So the part is moved in one way through all of its life. A whole body never follows
- * so.
+ * so, and neither do joints that a change releases.
  */
 export function followsByLag(
   { staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">,
@@ -22,7 +22,9 @@ export function followsByLag(
 ): boolean {
   if (loose === null) return false;
   const { rig, simulates = [], from, to } = staging.bodies[body]!;
-  const part = rig.rig.loose![loose]!;
+  const part = rig.rig.loose?.[loose];
+  if (part === undefined) return false;
+  const { id } = part;
   return AutoMoviePhysicsLooseFollowing.choose({
     type: part.type,
     held: part.type !== "joints" && part.fixed.some(({ points }) => points.length > 0),
@@ -43,7 +45,7 @@ export function followsByLag(
         return frames.slice(0, 2).some(isOnPart) ? ["held"] : [];
       case "cut":
       case "shape":
-        return bodies[0] === body && statement.loose === part.id
+        return bodies[0] === body && statement.loose === id
           ? [statement.type === "cut" ? "cut" : "shaped"]
           : [];
       case "meeting":
