@@ -126,7 +126,8 @@ function beside(end: number, playing: AutoMovieHumanSide): Pick<AutoMovieMotionR
 }
 
 function stroke(end: number, share: number, playing: AutoMovieHumanSide): AutoMovieMotionReach.IRepeat.IPlace {
-  return { ...beside(end, playing), share, sets: null };
+  // The first stroke of a beat sets out where the beat before it ended.
+  return { ...beside(end, playing), share, sets: share === 1 ? null : 1 };
 }
 
 /** The hand goes over the strings from side to side, with the seconds of each way. */

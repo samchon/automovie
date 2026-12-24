@@ -59,7 +59,7 @@ function presses(): IStagedCase {
       AutoMovieMotionReach.repeat({
         id: "presses", location: here(), from: at("sets/end"), touches: [], period: { least: seconds / count, most: seconds / count }, count,
         places: [
-          { end: lower, target: facing(shifted(held(rib, at("sets/end")), { y: -depth })), share: 0.5, sets: 0 }, { end: lower, target: facing(held(rib, at("sets/end"))), share: 1, sets: null },
+          { end: lower, target: facing(shifted(held(rib, at("sets/end")), { y: -depth })), share: 0.5, sets: 1 }, { end: lower, target: facing(held(rib, at("sets/end"))), share: 1, sets: null },
         ],
       }),
       propAct.brings("lies over", at("taps/end"), [propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.6, propAct.nearly(20))], at("presses/end")),

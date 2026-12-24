@@ -154,7 +154,7 @@ export namespace propAct {
 
   /** Lead a frame round its places again and again. */
   export function rounds({ id, from, end, places, count, seconds, hold = SQUARE }: IRounds): IAutoMovieStagingGroup {
-    const [first, ...others] = places.map(([target, share], index) => ({ end, target, share, hold, sets: index === 0 ? 0 : null }));
+    const [first, ...others] = places.map(([target, share], index) => ({ end, target, share, hold, sets: index === 0 ? 1 : null }));
     return AutoMovieMotionReach.repeat({ id, location: here(), from, touches: [], period: { least: seconds, most: seconds }, count, places: [first!, ...others] });
   }
 

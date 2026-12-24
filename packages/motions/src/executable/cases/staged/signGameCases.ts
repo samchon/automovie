@@ -59,7 +59,7 @@ function round(name: string, { signs, reacts = false, onPalm = false }: IRound):
   const before = (person: string, up: number) => outAt({ x: -0.1, y: up, z: 0.36 }, AXES.left, AXES.ahead, held(onPart(person, "chest"), STAGE_START));
   const palm = (person: string, side: AutoMovieHumanSide = "right") => onPart(person, `${side}Palm`);
   const [first, second] = PEOPLE.map((person) => propAct.comes(palm(person), before(person, UP), raises, STEADY));
-  const [low, ...others] = [[DOWN, 0.5], [UP, 1]].flatMap(([up, share]) => PEOPLE.map((person): AutoMovieMotionReach.IRepeat["places"][number] => ({ end: palm(person), target: before(person, up!), hold: STEADY, share: share!, sets: null })));
+  const [low, ...others] = [[DOWN, 0.5], [UP, 1]].flatMap(([up, share]) => PEOPLE.map((person): AutoMovieMotionReach.IRepeat["places"][number] => ({ end: palm(person), target: before(person, up!), hold: STEADY, share: share!, sets: share === 1 ? null : 1 })));
   const [bend, ...bends] = PEOPLE.flatMap((person, index) => digitBends(person, "right", SIGNS[signs[index]!].shape));
   return companyCase(name, {
     seconds: 0.3 + raises + count * cycle + opens + stays + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 1.2 }, facing: 180 }],
