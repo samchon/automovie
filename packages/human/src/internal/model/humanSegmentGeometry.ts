@@ -97,10 +97,7 @@ export function humanSegmentGeometry(
       }
       continue;
     }
-    const local = (p: Point): Point => V.subtract(
-      { x: p.z, y: p.y, z: p.x },
-      carrier.origin,
-    );
+    const local = (p: Point): Point => V.subtract(p, carrier.origin);
     const layers: Point[][] = module.rings.map((ring) =>
       ring.points.map(local),
     );

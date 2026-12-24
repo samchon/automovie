@@ -11,8 +11,7 @@ import type {
 
 /**
  * Join consecutive measured rings along the side faces of their convex hull,
- * including the pitched jaw. Exchanging forward and left reverses winding.
- * Preserve the original point indices across both sides of every ring.
+ * including the pitched jaw. Preserve the original point indices across both sides of every ring.
  */
 export function humanPolygonMesh(
   module: IAutoMovieResolveHumanoidRingModules.IModule,
@@ -24,7 +23,7 @@ export function humanPolygonMesh(
     // Detects arithmetic overflow in ring vertex norm.
     if (Math.hypot(p.x, p.y, p.z) === Infinity)
       throw new Error("Nonfinite ring point.");
-    positions.push(p.z, p.y, p.x);
+    positions.push(p.x, p.y, p.z);
     return positions.length / 3 - 1;
   }
   if (module.rings.length < 2) throw new Error("Missing polygon band.");
@@ -51,7 +50,7 @@ export function humanPolygonMesh(
           loop.every((k: number): boolean => k >= lower.length)) continue;
       for (const k of loop) covered.add(k);
       for (let j: number = 2; j < loop.length; ++j)
-        indices.push(first + loop[0]!, first + loop[j]!, first + loop[j - 1]!);
+        indices.push(first + loop[0]!, first + loop[j - 1]!, first + loop[j]!);
     }
     if (covered.size !== points.length)
       throw new Error("Incomplete polygon band.");
@@ -64,8 +63,8 @@ export function humanPolygonMesh(
     for (let j: number = 0; j < ring.points.length; ++j) {
       const a: number = starts[i]! + j;
       const b: number = starts[i]! + (j + 1) % ring.points.length;
-      if (i === 0) indices.push(apex, a, b);
-      else indices.push(apex, b, a);
+      if (i === 0) indices.push(apex, b, a);
+      else indices.push(apex, a, b);
     }
   }
   return { positions, indices, normals: null, uvs: null, skin: null };

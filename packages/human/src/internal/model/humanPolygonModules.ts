@@ -20,10 +20,7 @@ import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame
 import { humanFinding } from "./humanFinding";
 import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
-/**
- * Apply the canonical carrier's rest-to-pose transform to the original vertices.
- * The final exchange of X and Z also reverses every triangle exactly once.
- */
+/** Apply the canonical carrier's rest-to-pose transform to the original vertices. */
 export function humanPolygonModules(
   body: IAutoMovieModelProducts.IHumanoid,
   polygon: IAutoMovieModel,
@@ -69,7 +66,6 @@ export function humanPolygonModules(
       const mesh = part.geometry.mesh;
       if (!mesh.indices) throw new Error("Missing polygon topology.");
       const positions: number[] = [];
-      const indices: number[] = [];
       const frame = frames.get(carrier);
       if (pose && !frame) throw new Error(`Unreachable carrier ${carrier}.`);
       for (let i = 0; i < mesh.positions.length; i += 3) {
@@ -90,15 +86,13 @@ export function humanPolygonModules(
         // Detects arithmetic overflow in posed vertex norm.
         if (Math.hypot(world.x, world.y, world.z) === Infinity)
           throw new Error("Nonfinite posed vertex.");
-        positions.push(world.z, world.y, world.x);
+        positions.push(world.x, world.y, world.z);
       }
-      for (let i = 0; i < mesh.indices.length; i += 3)
-        indices.push(mesh.indices[i]!, mesh.indices[i + 2]!, mesh.indices[i + 1]!);
       modules.push({
         bone: part.id as AutoMovieHumanJointName,
         carrier,
         positions,
-        indices,
+        indices: Array.from(mesh.indices),
       });
     }
   } catch (error) {

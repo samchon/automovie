@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryFilmToleranceOperations,
-  AutoMovieGeometryHumanoidRings,
-} from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
@@ -9,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
 
@@ -30,7 +28,7 @@ export function humanRings(
     names.add(bone.bone);
   }
   try {
-    const modules = AutoMovieGeometryHumanoidRings.resolve(bones);
+    const modules = resolveRingModules(bones);
     for (const module of modules)
       for (const ring of module.rings)
         if (!(ring.breadth > 0 && ring.depth > 0) || ring.points.length < 3 ||

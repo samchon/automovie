@@ -5,14 +5,14 @@ import * as THREE from "three";
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { projectCartoonGaze } from "./projectCartoonGaze";
 
-/** A direction `yaw` degrees to the left of +X and `pitch` degrees above it. */
+/** A direction `yaw` degrees to the left of +Z and `pitch` degrees above it. */
 function direction(yaw: number, pitch: number): THREE.Vector3 {
   const turn: number = THREE.MathUtils.degToRad(yaw);
   const lift: number = THREE.MathUtils.degToRad(pitch);
   return new THREE.Vector3(
-    Math.cos(lift) * Math.cos(turn),
-    Math.sin(lift),
     Math.cos(lift) * Math.sin(turn),
+    Math.sin(lift),
+    Math.cos(lift) * Math.cos(turn),
   );
 }
 
@@ -37,7 +37,7 @@ describe("projectCartoonGaze", (): void => {
   });
 
   test("has no gaze behind the head and a centred one without a direction", (): void => {
-    assert.equal(projectCartoonGaze(new THREE.Vector3(-1, 0, 0.5)), undefined);
+    assert.equal(projectCartoonGaze(new THREE.Vector3(0.5, 0, -1)), undefined);
     assert.deepEqual(projectCartoonGaze(new THREE.Vector3()), { horizontal: 0, vertical: 0 });
   });
 });

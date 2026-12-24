@@ -22,26 +22,26 @@ function head(): [THREE.BufferGeometry, THREE.Box3] {
 function exit(site: "nose" | "mouth"): [number, number] {
   const d: IAutoMovieVector3 | undefined = AutoMovieHumanoidSurfaceRegions.TABLE[site]?.direction;
   assert.ok(d !== undefined);
-  const direction: THREE.Vector3 = new THREE.Vector3(d.z, d.y, d.x).normalize();
+  const direction: THREE.Vector3 = new THREE.Vector3(d.x, d.y, d.z).normalize();
   const t: number = Math.min(...direction.toArray().filter((value: number): boolean => value !== 0).map((value: number): number => 0.1 / Math.abs(value)));
   const point: THREE.Vector3 = new THREE.Vector3(0, 1.7, 0).addScaledVector(direction, t);
-  return [point.y, point.z];
+  return [point.x, point.y];
 }
 
 describe("resolveHumanPolygonFaceAnchors", (): void => {
   test("anchors the eyes at their bind offsets from the head and the nose and mouth on the drawn front", (): void => {
-    const bones: Map<string, IAutoMovieHumanBindBone> = new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.08, 1.68, 0.03]), bone("rightEye", [0.08, 1.68, -0.03])]);
+    const bones: Map<string, IAutoMovieHumanBindBone> = new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08]), bone("rightEye", [-0.03, 1.68, 0.08])]);
     const anchors: AutoMovieRenderHumanCartoon.IHeadAnchors | undefined = resolveHumanPolygonFaceAnchors(bones, ...head());
     assert.ok(anchors !== undefined);
-    assert.deepEqual([anchors.leftEye, anchors.rightEye], [[1.68 - 1.6, 0.03], [1.68 - 1.6, -0.03]]);
+    assert.deepEqual([anchors.leftEye, anchors.rightEye], [[0.03, 1.68 - 1.6], [-0.03, 1.68 - 1.6]]);
     const sites: ("nose" | "mouth")[] = ["nose", "mouth"];
     for (const site of sites) {
-      const [y, z] = exit(site);
-      assert.ok(Math.abs(anchors[site][0] - y) < 1e-6 && Math.abs(anchors[site][1] - z) < 1e-6, site);
+      const [x, y] = exit(site);
+      assert.ok(Math.abs(anchors[site][0] - x) < 1e-6 && Math.abs(anchors[site][1] - y) < 1e-6, site);
     }
   });
 
   test("returns undefined without both eye joints", (): void => {
-    assert.equal(resolveHumanPolygonFaceAnchors(new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.08, 1.68, 0.03])]), ...head()), undefined);
+    assert.equal(resolveHumanPolygonFaceAnchors(new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08])]), ...head()), undefined);
   });
 });

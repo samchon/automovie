@@ -73,8 +73,8 @@ export function humanPolygonBind(
         const foot: IAutoMovieHumanInput.IFoot | undefined = item.foot;
         const point = frame.ring;
         bones.push({
-          bone: joint, parent: parents.get(joint)!, position: human(station.position),
-          tip: next.joints.length === 0 && next.id.endsWith("End") ? human(next.position) : null,
+          bone: joint, parent: parents.get(joint)!, position: tuple(station.position),
+          tip: next.joints.length === 0 && next.id.endsWith("End") ? tuple(next.position) : null,
           radius: item.radius / unit,
           ...(section ? { section: {
             depth: section.depth / unit, breadth: section.breadth / unit,
@@ -93,8 +93,8 @@ export function humanPolygonBind(
 
 type Triple = [number, number, number];
 
-function human(v: IAutoMovieVector3): Triple {
-  return [v.z, v.y, v.x];
+function tuple(v: IAutoMovieVector3): Triple {
+  return [v.x, v.y, v.z];
 }
 
 function positive(value: number | undefined): value is number {

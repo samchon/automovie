@@ -164,9 +164,9 @@ export interface IAutoMovieModelProducts {
   /** Complete neutral mass and collision geometry for motion audits. */
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   readonly polygon: IAutoMovieModel;
-  /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
+  /** Measured bind geometry in the frame of the skeleton, independent of clinical ranges. */
   readonly polygonBind: readonly IAutoMovieHumanBindBone[];
-  /** Anatomical modules in Human coordinates, preserving the bind mesh order across poses. */
+  /** Anatomical modules in the frame of the skeleton, preserving the bind mesh order across poses. */
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */
   readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
@@ -300,7 +300,7 @@ export namespace IAutoMovieModelProducts {
   export interface IPolygonModule {
     readonly bone: AutoMovieHumanJointName;
     readonly carrier: string;
-    /** Posed xyz triples in metres, +X forward, +Y up and +Z left. */
+    /** Posed xyz triples in metres, +X to the left, +Y up and +Z ahead. */
     readonly positions: readonly number[];
     /** Outward triangles in the same basis, three zero-based indices per face. */
     readonly indices: readonly number[];

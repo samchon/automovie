@@ -44,15 +44,15 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
       const closed: number[] = marks(figure);
       binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1, 0.02]));
       assert.notDeepEqual(marks(figure), closed);
-      // The front of the chest goes in along x, and its middle by half of that.
+      // The front of the chest goes in along z, and its middle by half of that.
       const chest: Object3D = figure.drawing.bones.get("chest")!;
       figure.object.updateMatrixWorld(true);
-      assert.ok(chest.scale.x < 1);
-      assert.ok(Math.abs(chest.matrixWorld.elements[12]! - 1.99) <= 1e-12);
+      assert.ok(chest.scale.z < 1);
+      assert.ok(Math.abs(chest.matrixWorld.elements[14]! + 0.01) <= 1e-12);
       binding.write(sample([2, 0.9, 0, 0, 0, 0, 1, 2, 1.6, 0, 0, 0, 0, 1], [0, 1, 1, 0]));
       figure.object.updateMatrixWorld(true);
-      assert.equal(chest.scale.x, 1);
-      assert.ok(Math.abs(chest.matrixWorld.elements[12]! - 2) <= 1e-12);
+      assert.equal(chest.scale.z, 1);
+      assert.ok(Math.abs(chest.matrixWorld.elements[14]!) <= 1e-12);
       assert.deepEqual(figure.unsupported, []);
       binding.write({ type: "absent" });
       assert.equal(figure.object.visible, false);

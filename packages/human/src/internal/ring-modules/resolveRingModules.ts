@@ -1,22 +1,14 @@
+import {
+  AutoMovieGeometryConicOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
-import { circleDirections } from "../primitive-meshing/circleDirections";
-import {
-  addScaled,
-  add as addVector3,
-  cross as crossVector3,
-  dot,
-  length as lengthVector3,
-  normalize,
-  prepareLerp,
-  scale,
-  subtract,
-} from "../vectors/vector3";
-import { UP } from "../vectors/vector3/UP";
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
 import type { IFootAxes } from "./IFootAxes";
@@ -31,7 +23,51 @@ import { lumbarSocket } from "./lumbarSocket";
 import { section } from "./section";
 import { vector } from "./vector";
 
-export function resolveHumanoidRingModules(
+const {
+  addScaled,
+  add: addVector3,
+  cross: crossVector3,
+  dot,
+  length: lengthVector3,
+  normalize,
+  prepareLerp,
+  scale,
+  subtract,
+} = AutoMovieGeometryVector3;
+const { UP } = AutoMovieGeometryVectorsOperations;
+
+/**
+ * Build the rigid modules of a person in metres, with +X to the left, +Y up and +Z
+ * ahead. A jaw tip may pitch the lower head ring. A measured heel and
+ * hallux tip orient the foot and toe rings.
+ *
+ * With no selection, supply a complete parent-first bind. Modules follow
+ * drawing order, then joint order for the remaining segments. The wrist
+ * joins the hand and forearm at their smaller radius unless measured.
+ *
+ * Select a left or right hand by bone name to return only its palm. Supply
+ * the wrist radius and the centres and radii of the hand and the proximal
+ * index, middle, ring and little fingers. Selecting a distal finger or thumb
+ * requires only that bone's centre, radius and tip.
+ * Select a distal hallux with the same inputs and its foot's measured
+ * heel. The heel-to-tip direction sets the horizontal section axis.
+ *
+ * Select `head` with head and neck. Supply crown and jaw tips to retain
+ * the drawing's vault and pitched jaw.
+ * Select `chest` with the chest, neck, head and both upper arms. Supply
+ * measured chest breadth and depth in metres. The section lies at the
+ * chest pivot height unless a separate height was measured.
+ * Select `hips` with measured hip and spine sections and both upper legs.
+ * Select an upper leg with its lower leg as the child at the knee.
+ * Select a lower leg with its upper leg parent and foot child.
+ * Select a foot to return the subtalar and midfoot bands in order. Supply
+ * the ankle, heel and ball surveys, both bands' pivots and radii, all five
+ * toe roots with radii and the endpoint of the distal hallux.
+ *
+ * @throws Error for an unsupported selection, missing required bone or
+ *   measurement, or a degenerate section frame.
+ */
+export function resolveRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
   selected?: string,
 ): IAutoMovieResolveHumanoidRingModules.IModule[] {
@@ -81,7 +117,7 @@ export function resolveHumanoidRingModules(
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
   const emitted: Set<string> = new Set();
   // A polygon closes by index, so it needs no repeated seam vertex.
-  const directions: (readonly [number, number])[] = circleDirections(SIDES).slice(
+  const directions: (readonly [number, number])[] = AutoMovieGeometryPrimitiveMeshingOperations.circleDirections(SIDES).slice(
     0,
     SIDES,
   );
@@ -101,7 +137,7 @@ export function resolveHumanoidRingModules(
     ): [IAutoMovieVector3, IAutoMovieVector3] {
       const normal: IAutoMovieVector3 = scale(plane, 1 / lengthVector3(plane));
       let u: IAutoMovieVector3 =
-        breadth === null ? { x: 1, y: 0, z: 0 } : crossVector3(breadth, normal);
+        breadth === null ? { x: 0, y: 0, z: 1 } : crossVector3(normal, breadth);
       u = subtract(
         u,
         scale(
@@ -259,7 +295,7 @@ export function resolveHumanoidRingModules(
   function span(left: Bone, right: Bone, floor: number): number {
     return Math.max(
       floor,
-      Math.abs(left.position[2] - right.position[2]) / 2 +
+      Math.abs(left.position[0] - right.position[0]) / 2 +
         Math.max(left.radius, right.radius),
     );
   }
@@ -284,15 +320,15 @@ export function resolveHumanoidRingModules(
   const headCentre: IAutoMovieVector3 = at(head);
   // Vertebral centres lie behind the throat. Align the anterior surfaces
   // at the atlas's anterior tangent and share the lower section with chest.
-  const throat: number = headCentre.x + neckTop;
+  const throat: number = headCentre.z + neckTop;
   const neckBase: ISection = section(
-    { ...lowerNeck, x: throat - neck.radius },
+    { ...lowerNeck, z: throat - neck.radius },
     neck.radius,
     neck.radius,
   );
   const neckRings: ISection[] = [
     neckBase,
-    section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
+    section({ ...headCentre, z: throat - neckTop }, neckTop, neckTop),
   ];
   if (selected === "head") {
     addHead();
@@ -318,26 +354,26 @@ export function resolveHumanoidRingModules(
           });
     const jawTip: readonly [number, number, number] | null | undefined =
       named.get("jaw")?.tip;
-    const behind: number = neckRings[1]!.centre.x - neckTop;
+    const behind: number = neckRings[1]!.centre.z - neckTop;
     let jawRing: ISection = neckRings[1]!;
     if (
       jawTip !== null &&
       jawTip !== undefined &&
-      jawTip[0] > headCentre.x &&
+      jawTip[2] > headCentre.z &&
       jawTip[1] < headCentre.y
     ) {
       const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
-      const slope: number = (jawTip[1] - backY) / (jawTip[0] - behind);
+      const slope: number = (jawTip[1] - backY) / (jawTip[2] - behind);
       const frameScale: number = Math.hypot(1, slope);
       jawRing = {
         centre: {
-          x: (behind + jawTip[0]) / 2,
+          x: headCentre.x,
           y: (backY + jawTip[1]) / 2,
-          z: headCentre.z,
+          z: (behind + jawTip[2]) / 2,
         },
-        depth: ((jawTip[0] - behind) / 2) * frameScale,
+        depth: ((jawTip[2] - behind) / 2) * frameScale,
         breadth: neckTop,
-        normal: { x: -slope, y: 1, z: 0 },
+        normal: { x: 0, y: 1, z: -slope },
       };
     }
     const crownAt: (ratio: number) => IAutoMovieVector3 =
@@ -359,14 +395,14 @@ export function resolveHumanoidRingModules(
       vault === undefined ? 0.77 : vault.breadth / vault.depth;
     const depth: number =
       (2 * Math.PI * head.radius) /
-      ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
+      AutoMovieGeometryConicOperations.ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
     const brow: IAutoMovieVector3 = crownAt(0.35);
     const previousBrow: ISection = section(
       brow,
       head.radius,
       0.92 * head.radius,
     );
-    brow.x += previousBrow.depth - depth;
+    brow.z += previousBrow.depth - depth;
     const band: number = (0.75 - 0.35) / (1 - 0.35);
     const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
     const topScale: number = Math.sqrt(1 - band * band);
@@ -522,7 +558,7 @@ export function resolveHumanoidRingModules(
     // Narrow to the medial thigh borders at the crotch. Where the two tubes
     // touch, keep the central section inside their shared proximal width.
     const crotch: number =
-      Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
+      Math.abs(leftThigh.position[0] - rightThigh.position[0]) / 2 -
       thighRadius;
     // Shared flat caps separate as soon as their carriers pitch. Extend
     // the lower module into the upper one on the joint ellipsoid, keeping
@@ -665,7 +701,7 @@ export function resolveHumanoidRingModules(
       const rear: IAutoMovieVector3 = vector(foot.heel);
       footAxis = measuredAxis(foot.heel, tip);
       footAxes[side] = footAxis;
-      lateral = crossVector3(footAxis, UP);
+      lateral = crossVector3(UP, footAxis);
       if (
         foot.heelMiddle === undefined ||
         foot.heelBreadth === undefined ||
@@ -682,9 +718,9 @@ export function resolveHumanoidRingModules(
       heel.x += footAxis.x * retreat + lateral.x * aside;
       heel.z += footAxis.z * retreat + lateral.z * aside;
     } else {
-      // With no measured outline the bind frame gives lateral +Z and
-      // forward +X. A skewed toe row must not turn either section axis.
-      footAxis = crossVector3(UP, lateral);
+      // With no measured outline the bind frame gives the left as +X and
+      // the front as +Z. A skewed toe row must not turn either section axis.
+      footAxis = crossVector3(lateral, UP);
     }
     // The toe roots and their girths span the metatarsal heads across the
     // foot. A fanned row is not symmetric about its mean root or about the
@@ -870,7 +906,7 @@ export function resolveHumanoidRingModules(
     const halfHipSpan: number | undefined =
       oppositeThigh === undefined
         ? undefined
-        : Math.abs(bone.position[2] - oppositeThigh.position[2]) / 2;
+        : Math.abs(bone.position[0] - oppositeThigh.position[0]) / 2;
     const proximalBreadth: number =
       halfHipSpan !== undefined && halfHipSpan > 0
         ? Math.min(proximal, 0.85 * halfHipSpan)
@@ -904,7 +940,7 @@ export function resolveHumanoidRingModules(
       bone,
       sections,
       outlineAxis ?? axis,
-      outlineAxis === undefined ? null : crossVector3(outlineAxis, UP),
+      outlineAxis === undefined ? null : crossVector3(UP, outlineAxis),
       null,
     );
   }

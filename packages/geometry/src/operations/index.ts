@@ -26,7 +26,6 @@ export * from "./AutoMovieGeometryFrameRuleOperations";
 export * from "./AutoMovieGeometryGazeAimOperations";
 export * from "./AutoMovieGeometryGradedGroundOperations";
 export * from "./AutoMovieGeometryHingedArmFitOperations";
-export * from "./AutoMovieGeometryHumanoidRings";
 export * from "./AutoMovieGeometryHumanoidRomOperations";
 export * from "./AutoMovieGeometryInterpolationOperations";
 export * from "./AutoMovieGeometryJointRomOperations";

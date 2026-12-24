@@ -48,8 +48,8 @@ export function buildHumanPolygonModule(
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
     breadth === undefined
-      ? new THREE.Vector3(1, 0, 0)
-      : breadth.clone().cross(normal);
+      ? new THREE.Vector3(0, 0, 1)
+      : normal.clone().cross(breadth);
   u.addScaledVector(normal, -u.dot(normal));
   if (u.lengthSq() < Number.EPSILON)
     u.set(0, 1, 0).addScaledVector(normal, -normal.y);

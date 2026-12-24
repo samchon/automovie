@@ -1,4 +1,3 @@
-import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 import { materialSiteFailure } from "./materialSiteFailure";
@@ -55,7 +55,7 @@ export function materialSiteMesh(
       if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
         throw new Error(`Missing positive T radius on ${name}.`);
       if (bone.endsWith("Hand") && name.endsWith("ThumbMetacarpal")) {
-        const [z, y, x] = convert(item.center);
+        const [x, y, z] = convert(item.center);
         thumb = { centre: { x, y, z }, radius: item.radius / unit };
         continue;
       }
@@ -92,11 +92,11 @@ export function materialSiteMesh(
         ...(name.endsWith("Hand") ? { wristRadius: item.wristRadius! / unit } : {}),
       });
     }
-    const selected = AutoMovieGeometryHumanoidRings.resolve(bones, bone).find(
+    const selected = resolveRingModules(bones, bone).find(
       (item) => item.bone === bone,
     );
     if (!selected) throw new Error(`Missing surface for ${bone}.`);
-    const point = ([z, y, x]: readonly number[]): Point => ({
+    const point = ([x, y, z]: readonly number[]): Point => ({
       x: x!,
       y: y!,
       z: z!,
@@ -108,9 +108,9 @@ export function materialSiteMesh(
       // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
       const cap: IAutoMovieResolveHumanoidRingModules.IRing = selected.rings[0]!;
       const offset: Point = {
-        x: cap.centre.z - origin.x,
+        x: cap.centre.x - origin.x,
         y: cap.centre.y - origin.y,
-        z: cap.centre.x - origin.z,
+        z: cap.centre.z - origin.z,
       };
       if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
           Number.isFinite(Math.hypot(offset.x, offset.y, offset.z))))

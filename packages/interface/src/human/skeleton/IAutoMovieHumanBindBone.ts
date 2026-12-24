@@ -10,13 +10,13 @@ export interface IAutoMovieHumanBindBone {
   parent: string | null;
 
   /**
-   * Joint centre at the achieved bind, metres in Human registered coordinates
-   * (+X forward, +Y up, +Z anatomical left).
+   * Joint centre at the achieved bind, metres, with +X to the
+   * anatomical left, +Y up and +Z ahead.
    */
   position: AutoMovieVector3Tuple;
 
   /**
-   * End of a leaf bone's drawn segment in registered bind coordinates, metres;
+   * End of a leaf bone's drawn segment in the same frame, metres;
    * null when child joints terminate its drawn segments.
    */
   tip: AutoMovieVector3Tuple | null;

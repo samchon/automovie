@@ -4,11 +4,11 @@ import * as THREE from "three";
 
 import { mountHumanCartoonMark } from "./mountHumanCartoonMark";
 
-/** A head whose front is the plane x = 0.12 for |z| <= 0.05 and absent beyond. */
+/** A head whose front is the plane z = 0.12 for |x| <= 0.05 and absent beyond. */
 const head: Parameters<typeof mountHumanCartoonMark>[1] = {
   min: [-0.1, -0.1, -0.1],
   max: [0.1, 0.1, 0.1],
-  frontAt: (_y: number, z: number): number | undefined => (Math.abs(z) <= 0.05 ? 0.12 : undefined),
+  frontAt: (x: number): number | undefined => (Math.abs(x) <= 0.05 ? 0.12 : undefined),
 };
 
 function mark(positions: number[]): THREE.Mesh {
@@ -21,26 +21,26 @@ function mark(positions: number[]): THREE.Mesh {
 
 describe("mountHumanCartoonMark", (): void => {
   test("bakes the transform and seats the points on the front, keeping their offset from the bounds' front", (): void => {
-    const part: THREE.Mesh = mark([0.1, 0, 0, 0.11, 0.02, 0.01, 0.1, 0.5, 0]);
+    const part: THREE.Mesh = mark([0, 0, 0.1, 0.01, 0.02, 0.11, 0, 0.5, 0.1]);
     mountHumanCartoonMark(part, head);
     const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = part.geometry.getAttribute("position");
-    // x = front + (x - max.x); y is clamped into the bounds.
-    assert.ok(Math.abs(position.getX(0) - 0.12) < 1e-7 && Math.abs(position.getY(0) - 0.01) < 1e-7);
-    assert.ok(Math.abs(position.getX(1) - 0.13) < 1e-7 && Math.abs(position.getY(1) - 0.03) < 1e-7);
+    // z = front + (z - max.z); y is clamped into the bounds.
+    assert.ok(Math.abs(position.getZ(0) - 0.12) < 1e-7 && Math.abs(position.getY(0) - 0.01) < 1e-7);
+    assert.ok(Math.abs(position.getZ(1) - 0.13) < 1e-7 && Math.abs(position.getY(1) - 0.03) < 1e-7);
     assert.ok(Math.abs(position.getY(2) - 0.1) < 1e-7);
     assert.deepEqual([part.position.toArray(), part.quaternion.toArray(), part.scale.toArray()], [[0, 0, 0], [0, 0, 0, 1], [1, 1, 1]]);
   });
 
   test("pulls a point past the silhouette back to the last supported side position", (): void => {
-    const part: THREE.Mesh = mark([0.1, 0, 0.2, 0.1, 0, 0, 0.1, 0.01, 0]);
+    const part: THREE.Mesh = mark([0.2, 0, 0.1, 0, 0, 0.1, 0, 0.01, 0.1]);
     mountHumanCartoonMark(part, head);
-    const z: number = part.geometry.getAttribute("position").getZ(0);
+    const x: number = part.geometry.getAttribute("position").getX(0);
     // Bisection toward the centre resolves the edge at 0.05 to 0.2 / 2^16.
-    assert.ok(z <= 0.05 && 0.05 - z < 0.2 / 2 ** 16);
+    assert.ok(x <= 0.05 && 0.05 - x < 0.2 / 2 ** 16);
   });
 
   test("refuses a front with no centre support", (): void => {
-    const part: THREE.Mesh = mark([0.1, 0, 0.2, 0.1, 0, 0, 0.1, 0.01, 0]);
+    const part: THREE.Mesh = mark([0.2, 0, 0.1, 0, 0, 0.1, 0, 0.01, 0.1]);
     assert.throws((): void => mountHumanCartoonMark(part, { ...head, frontAt: (): undefined => undefined }), /no centre support/u);
   });
 });

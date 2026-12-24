@@ -3,7 +3,7 @@ import type { Object3D } from "three";
 /**
  * Press the placed chest of a figure together from its front, with its back kept where it is.
  *
- * Its depth along its own x axis shrinks from `depth` to `depth - compression`, and its
+ * Its depth along its own z axis shrinks from `depth` to `depth - compression`, and its
  * middle moves back by half of that.
  *
  * @param depth Depth of the chest at rest, metres.
@@ -18,9 +18,9 @@ export function pressHumanPolygonChest(
   const { x, y, z, w }: Object3D["quaternion"] = chest.quaternion;
   const back: number = compression / 2;
   chest.position.set(
-    chest.position.x - back * (1 - 2 * (y * y + z * z)),
-    chest.position.y - back * (2 * (x * y + w * z)),
-    chest.position.z - back * (2 * (x * z - w * y)),
+    chest.position.x - back * (2 * (x * z + w * y)),
+    chest.position.y - back * (2 * (y * z - w * x)),
+    chest.position.z - back * (1 - 2 * (x * x + y * y)),
   );
-  chest.scale.set((depth - compression) / depth, 1, 1);
+  chest.scale.set(1, 1, (depth - compression) / depth);
 }

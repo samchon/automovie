@@ -29,35 +29,35 @@ export function createHumanPolygonFixture(): Pick<
   add("head", "neck", [0, 1.6, 0], 0.08, [0, 1.78, 0]);
   for (const side of ["left", "right"]) {
     const sign: number = side === "left" ? 1 : -1;
-    add(`${side}UpperArm`, "chest", [0, 1.4, sign * 0.2]);
-    add(`${side}LowerArm`, `${side}UpperArm`, [0.25, 1.35, sign * 0.3]);
-    add(`${side}Hand`, `${side}LowerArm`, [0.45, 1.3, sign * 0.3]);
+    add(`${side}UpperArm`, "chest", [sign * 0.2, 1.4, 0]);
+    add(`${side}LowerArm`, `${side}UpperArm`, [sign * 0.3, 1.35, 0.25]);
+    add(`${side}Hand`, `${side}LowerArm`, [sign * 0.3, 1.3, 0.45]);
     for (const [index, digit] of [
       "Index",
       "Middle",
       "Ring",
       "Little",
     ].entries()) {
-      const z: number = sign * (0.25 + index * 0.03);
-      add(`${side}${digit}Proximal`, `${side}Hand`, [0.55, 1.3, z], 0.01, [
-        0.65,
+      const x: number = sign * (0.25 + index * 0.03);
+      add(`${side}${digit}Proximal`, `${side}Hand`, [x, 1.3, 0.55], 0.01, [
+        x,
         1.3,
-        z,
+        0.65,
       ]);
     }
-    add(`${side}UpperLeg`, "hips", [0, 0.9, sign * 0.1], 0.06);
-    add(`${side}LowerLeg`, `${side}UpperLeg`, [0, 0.5, sign * 0.1], 0.05);
-    add(`${side}Subtalar`, `${side}LowerLeg`, [0, 0.1, sign * 0.1]);
-    add(`${side}Midfoot`, `${side}Subtalar`, [0.1, 0.07, sign * 0.1]);
-    add(`${side}ToeA`, `${side}Midfoot`, [0.25, 0.05, sign * 0.08], 0.015, [
-      0.3,
-      0.05,
+    add(`${side}UpperLeg`, "hips", [sign * 0.1, 0.9, 0], 0.06);
+    add(`${side}LowerLeg`, `${side}UpperLeg`, [sign * 0.1, 0.5, 0], 0.05);
+    add(`${side}Subtalar`, `${side}LowerLeg`, [sign * 0.1, 0.1, 0]);
+    add(`${side}Midfoot`, `${side}Subtalar`, [sign * 0.1, 0.07, 0.1]);
+    add(`${side}ToeA`, `${side}Midfoot`, [sign * 0.08, 0.05, 0.25], 0.015, [
       sign * 0.08,
-    ]);
-    add(`${side}ToeB`, `${side}Midfoot`, [0.25, 0.05, sign * 0.12], 0.015, [
-      0.3,
       0.05,
+      0.3,
+    ]);
+    add(`${side}ToeB`, `${side}Midfoot`, [sign * 0.12, 0.05, 0.25], 0.015, [
       sign * 0.12,
+      0.05,
+      0.3,
     ]);
   }
   return {

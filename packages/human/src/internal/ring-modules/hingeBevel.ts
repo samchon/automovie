@@ -1,6 +1,6 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { add, scale } from "../vectors/vector3";
 import type { ISection } from "./ISection";
 
 /**
@@ -19,7 +19,7 @@ export function hingeBevel(
 ): ISection {
   const depth: number = radius * Math.SQRT1_2;
   return {
-    centre: add(hinge, scale(unitAxis, direction * depth)),
+    centre: AutoMovieGeometryVector3.addScaled(hinge, unitAxis, direction * depth),
     depth,
     breadth: breadth * Math.SQRT1_2,
   };

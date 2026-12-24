@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveHumanoidRingModules } from "@automovie/interface";
 
-/** Neutral sections in the bind frame, retaining the bone of each module. */
+/** Neutral sections of the bind, with +X to the left and +Z ahead, retaining the bone of each module. */
 export interface IHumanRings {
   readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
 

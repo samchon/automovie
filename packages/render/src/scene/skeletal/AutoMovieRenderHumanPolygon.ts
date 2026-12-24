@@ -156,12 +156,12 @@ export namespace AutoMovieRenderHumanPolygon {
   }
 
   /**
-   * Build a rigid polygon drawing from Human-frame rest bones and placements.
+   * Build a rigid polygon drawing from rest bones and placements, left/up/forward in metres.
    *
    * Every module is procedural and comes from the skeleton alone: joint
    * positions, tips and skin girth radii, never the Human's skin surfaces, so the
    * polygon figure keeps working however the realistic skin is built. The
-   * engine's `resolveHumanoidRingModules` owns the rings and their
+   * human package's `AutoMovieHumanModel.rings` owns the rings and their
    * points, which the physical profile also takes its colliders from. Modules use
    * eight-sided sections at their selected levels. Joint spans set torso, palm
    * and foot breadth; girth radii set thickness. Stock chin and heel landmarks
@@ -173,8 +173,8 @@ export namespace AutoMovieRenderHumanPolygon {
    * The chest includes an intermediate shoulder section. Rounded elbow, knee
    * and wrist ends use beveled rings around their original pivots.
    *
-   * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
-   * left. Its bounds describe the emitted polygon, before the posed transform.
+   * The head attachment uses the head joint's rest axes: +X to the left, +Y up and
+   * +Z ahead. Its bounds describe the emitted polygon, before the posed transform.
    * The caller may attach a face to `head.object` in that same local frame.
    *
    * @param output Generated bones and placements.

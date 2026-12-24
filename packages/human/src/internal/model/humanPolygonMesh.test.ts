@@ -17,11 +17,11 @@ test("a bind cannot assign two ring frames to the same named bone", (): void => 
   assert.equal(humanRings([bone]).success, false);
 });
 
-test("a reflected polygon band shares cap edges and retains the measured poles", (): void => {
+test("a polygon band shares cap edges and retains the measured poles", (): void => {
   function ring(y: number): IAutoMovieResolveHumanoidRingModules.IRing {
     return {
       centre: { x: 0, y, z: 0 }, depth: 1, breadth: 2,
-      points: [{ x: 1, y, z: 0 }, { x: 0, y, z: -2 }, { x: -1, y, z: 0 }, { x: 0, y, z: 2 }],
+      points: [{ x: 0, y, z: 1 }, { x: 2, y, z: 0 }, { x: 0, y, z: -1 }, { x: -2, y, z: 0 }],
     };
   }
   const module: IAutoMovieResolveHumanoidRingModules.IModule = {

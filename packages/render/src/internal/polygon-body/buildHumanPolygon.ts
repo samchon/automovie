@@ -43,8 +43,8 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * The chest uses an intermediate shoulder section and the hinged limb ends
  * include bevel sections to soften the seam of the rigid silhouette.
  *
- * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
- * left. Its bounds describe the emitted polygon, before the posed transform.
+ * The head attachment uses the head joint's rest axes: +X to the left, +Y up and
+ * +Z ahead. Its bounds describe the emitted polygon, before the posed transform.
  * The caller may attach a face to `head.object` in that same local frame.
  *
  * @param output Generated bones and placements.
@@ -281,7 +281,7 @@ export function buildHumanPolygon(
     dispose({ error });
     throw error;
   }
-  const frontAt: (y: number, z: number) => number | undefined =
+  const frontAt: (x: number, y: number) => number | undefined =
     prepareHumanPolygonFront(headMesh.geometry, headBox);
   const drawing: IHumanPolygonDrawing = {
     opaque,

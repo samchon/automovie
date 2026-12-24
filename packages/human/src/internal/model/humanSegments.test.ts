@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryHumanoidRings, AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
@@ -29,10 +30,10 @@ function cube(bone: string, left: number): Module {
   return {
     bone, axis: { x: 0, y: 1, z: 0 }, breadth: null, pole: null,
     rings: [0, 0.5, 1].map((y) => ({
-      centre: { x: 0, y, z: left }, depth: 0.5, breadth: 0.5,
+      centre: { x: left, y, z: 0 }, depth: 0.5, breadth: 0.5,
       points: [
-        { x: 0.5, y, z: left + 0.5 }, { x: 0.5, y, z: left - 0.5 },
-        { x: -0.5, y, z: left - 0.5 }, { x: -0.5, y, z: left + 0.5 },
+        { x: left + 0.5, y, z: 0.5 }, { x: left + 0.5, y, z: -0.5 },
+        { x: left - 0.5, y, z: -0.5 }, { x: left - 0.5, y, z: 0.5 },
       ],
     })),
   };
@@ -111,12 +112,12 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
       }),
     );
     const bones: IAutoMovieHumanBindBone[] = [
-      { bone: base, parent: hand, position: [3, 2, 1], tip: null, radius: 0.01 },
-      { bone: middle, parent: base, position: [3, 2, 1.02], tip: null, radius: 0.008 },
-      { bone: last, parent: middle, position: [3, 1.98, 1.02], tip: [3.015, 1.98, 1.02], radius: 0.005 },
+      { bone: base, parent: hand, position: [1, 2, 3], tip: null, radius: 0.01 },
+      { bone: middle, parent: base, position: [1.02, 2, 3], tip: null, radius: 0.008 },
+      { bone: last, parent: middle, position: [1.02, 1.98, 3], tip: [1.02, 1.98, 3.015], radius: 0.005 },
     ];
     const modules: Module[] = [
-      cube(hand, 0), cube(base, 1), cube(middle, 1.02), ...AutoMovieGeometryHumanoidRings.resolve(bones, last),
+      cube(hand, 0), cube(base, 1), cube(middle, 1.02), ...resolveRingModules(bones, last),
     ];
     const geometry: ReturnType<typeof humanSegmentGeometry> = humanSegmentGeometry({ layout, joints, bones, modules });
     assert.ok(geometry.success);

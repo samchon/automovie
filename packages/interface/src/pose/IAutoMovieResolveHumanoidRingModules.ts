@@ -1,11 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * One rest joint and the segment leaving it. One section of a module.
- *
- * @todo Waits for the engine to solve a chain of any length between two ends to
- *   a required accuracy. Then that request and its remaining error replace this
- *   type.
+ * The simple form of a person: rest joints with their radii, and the rigid modules of
+ * stacked sections that follow from them. Places are metres, with +X to the left, +Y up
+ * and +Z ahead.
  */
 export namespace IAutoMovieResolveHumanoidRingModules {
   /** Horizontal calipers of the trunk or the head in the standing rest frame. */
@@ -24,7 +22,7 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     bone: string;
     /** Parent identity, or null at the root. */
     parent: string | null;
-    /** Rest joint centre, Human frame metres. */
+    /** Rest joint centre, metres. */
     position: readonly [
       number,
       number,
@@ -77,7 +75,7 @@ export namespace IAutoMovieResolveHumanoidRingModules {
 
   /** One section of a module. */
   export interface IRing {
-    /** Centre, Human frame metres. */
+    /** Centre, metres. */
     centre: IAutoMovieVector3;
     /**
      * Half dimension along the ring plane's first in-plane axis, metres: the
@@ -87,8 +85,7 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     /** Half dimension along its second in-plane axis, metres. */
     breadth: number;
     /**
-     * The ring's points, counter clockwise about the module axis, Human frame
-     * metres.
+     * The ring's points, counter clockwise about the module axis, metres.
      */
     points: IAutoMovieVector3[];
   }

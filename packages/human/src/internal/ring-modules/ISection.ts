@@ -12,7 +12,7 @@ export interface ISection extends Omit<
   "points"
 > {
   /*
-   * The section plane's normal, Human frame; the module's axis when absent.
+   * The section plane's normal; the module's axis when absent.
    */
   normal?: IAutoMovieVector3;
 }

@@ -18,8 +18,8 @@ export function resolveHumanPolygonFaceAnchors(
     head: IAutoMovieHumanBindBone,
   ): [number, number] {
     return [
+      bone.position[0] - head.position[0],
       bone.position[1] - head.position[1],
-      bone.position[2] - head.position[2],
     ];
   }
   const head: IAutoMovieHumanBindBone | undefined = bones.get("head");
@@ -39,12 +39,10 @@ export function resolveHumanPolygonFaceAnchors(
   function front(site: "nose" | "mouth"): [number, number] | undefined {
     const d: IAutoMovieVector3 =
       AutoMovieHumanoidSurfaceRegions.TABLE[site]!.direction;
-    // The engine directions are canonical. Reflect them into the drawing's
-    // head frame, then use the same centred station on its actual triangles.
     const direction: THREE.Vector3 = new THREE.Vector3(
-      d.z,
-      d.y,
       d.x,
+      d.y,
+      d.z,
     ).normalize();
     const ray: THREE.Ray = new THREE.Ray(centre, direction);
     let far: number = -Infinity;
@@ -61,7 +59,7 @@ export function resolveHumanPolygonFaceAnchors(
       const t: number = offset.subVectors(hit, centre).dot(direction);
       if (t > far) {
         far = t;
-        point = [hit.y, hit.z];
+        point = [hit.x, hit.y];
       }
     }
     return point;

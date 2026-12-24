@@ -235,22 +235,22 @@ export namespace AutoMovieRenderHumanCartoon {
     min: [number, number, number];
     /** Actual head-local maximum in metres. */
     max: [number, number, number];
-    /** Most anterior local triangle X at Y/Z; undefined outside its silhouette. */
-    frontAt: (y: number, z: number) => number | undefined;
+    /** Most anterior local triangle Z at X/Y; undefined outside its silhouette. */
+    frontAt: (x: number, y: number) => number | undefined;
     /** Stock sites in head-local metres. Omission uses bounds-based placement. */
     anchors?: IHeadAnchors;
   }
 
-  /** Head-local Y/Z projections of the visible face sites, in metres. */
+  /** Head-local X/Y projections of the visible face sites, in metres. */
   export interface IHeadAnchors {
     /** Left rest eye joint, projected onto the head front when mounting. */
-    leftEye: readonly [y: number, z: number];
+    leftEye: readonly [x: number, y: number];
     /** Right rest eye joint, projected onto the head front when mounting. */
-    rightEye: readonly [y: number, z: number];
+    rightEye: readonly [x: number, y: number];
     /** Front shell exit in the nose contact direction. */
-    nose: readonly [y: number, z: number];
+    nose: readonly [x: number, y: number];
     /** Front shell exit in the mouth contact direction. */
-    mouth: readonly [y: number, z: number];
+    mouth: readonly [x: number, y: number];
   }
 
   /** Owned cartoon face drawing and unsupported expression fields. */
@@ -267,7 +267,7 @@ export namespace AutoMovieRenderHumanCartoon {
    * Build an owned cartoon face for a polygon head attachment.
    *
    * Add the result to the posed head group once. The group uses head-local
-   * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
+   * metres with +X to the left, +Y up and +Z ahead. Marks follow the shell front and
    * stay inside its projected silhouette. By default the bounds determine their
    * positions. A supplied stock anchor replaces its mark's default site. The
    * standalone marks are visual only. A polygon figure binds its marks as

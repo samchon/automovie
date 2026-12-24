@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryHumanoidRings,
   AutoMovieGeometryMeshRayQueryOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -15,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { humanFinding } from "./humanFinding";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
@@ -76,7 +76,7 @@ export function humanFootSite(
           radius: item.radius / frame.unitsPerMetre,
         };
       }
-      const [rear, front] = AutoMovieGeometryHumanoidRings.resolve(
+      const [rear, front] = resolveRingModules(
         [
           {
             ...bone(foot, null),
@@ -116,7 +116,7 @@ export function humanFootSite(
       const origin: Point = root.frame.point(root.item.center);
       if (!positive(foot.item.radius) || !positive(distal.item.radius))
         throw new Error("Missing ankle or distal hallux radius.");
-      const module = AutoMovieGeometryHumanoidRings.resolve(
+      const module = resolveRingModules(
         [
           {
             bone: foot.item.joint,
@@ -140,7 +140,7 @@ export function humanFootSite(
       if (!end || !positive(end.depth)) throw new Error("Missing distal ring.");
       // The toe can clear the floor even when the heel and ball are planted.
       const bottom: Point = end.points.reduce((a, b) => a.y < b.y ? a : b);
-      point = V.subtract({ x: bottom.z, y: bottom.y, z: bottom.x }, origin);
+      point = V.subtract(bottom, origin);
     } else {
       let station: Point;
       if (site.startsWith("heel")) {

@@ -1,5 +1,5 @@
-import { addScaled } from "../vectors/vector3";
-import { UP } from "../vectors/vector3/UP";
+import { AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+
 import type { ISection } from "./ISection";
 import { halfFacetSupport } from "./halfFacetSupport";
 
@@ -23,8 +23,8 @@ export function fitLumbarBend(
   const height: number = shoulders.centre.y - ribs.centre.y;
   if (height <= 0) return socket;
   const tangent: number = sin / cos;
-  const dx: number = Math.abs(shoulders.centre.x - ribs.centre.x);
-  const dz: number = Math.abs(shoulders.centre.z - ribs.centre.z);
+  const ahead: number = Math.abs(shoulders.centre.z - ribs.centre.z);
+  const aside: number = Math.abs(shoulders.centre.x - ribs.centre.x);
   const rise: number = socket.centre.y - ribs.centre.y;
   const bevel: number = socket.depth * Math.SQRT1_2;
 
@@ -38,7 +38,7 @@ export function fitLumbarBend(
     }
     const base: number = span(ribs);
     const slope: number = (base - span(shoulders)) / height;
-    const shift: number = (u * dx + v * dz) / height;
+    const shift: number = (u * ahead + v * aside) / height;
 
     function support(w: number): number {
       const sagittal: number = Math.hypot(u, w);
@@ -91,7 +91,7 @@ export function fitLumbarBend(
     wall(tangent / shoulders.depth, 1 / shoulders.breadth),
   );
   return {
-    centre: addScaled(ribs.centre, UP, scale * rise),
+    centre: AutoMovieGeometryVector3.addScaled(ribs.centre, AutoMovieGeometryVectorsOperations.UP, scale * rise),
     depth: scale * socket.depth,
     breadth: scale * socket.breadth,
   };

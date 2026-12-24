@@ -1,24 +1,24 @@
 import type * as THREE from "three";
 
 /**
- * Query the frontmost local triangle X for a face attachment at Y/Z. The
+ * Query the frontmost local triangle Z for a face attachment at X/Y. The
  * caller supplies the emitted indexed triangle geometry and its actual local
- * bounds. A +X ray starts behind those bounds, accepts either winding and
- * selects the greatest hit X. No hit returns undefined. The
+ * bounds. A +Z ray starts behind those bounds, accepts either winding and
+ * selects the greatest hit Z. No hit returns undefined. The
  * query borrows the mesh and does not apply its posed placement again.
  *
  * Uses Sven Woop, Carsten Benthin, Ingo Wald (2013), "Watertight Ray/Triangle
- * Intersection", JCGT 2(1):65-82, specialized for ray direction `(+1, 0, 0)`,
+ * Intersection", JCGT 2(1):65-82, specialized for ray direction `(0, 0, +1)`,
  * matching `three.js` r187 `src/math/Ray.js:intersectTriangle` (MIT, three.js
  * authors) with zero per-call object allocations.
  */
 export function readHumanPolygonFront(
   geometry: THREE.BufferGeometry,
   bounds: THREE.Box3,
+  x: number,
   y: number,
-  z: number,
 ): number | undefined {
-  const ox: number = bounds.min.x - (bounds.max.x - bounds.min.x);
+  const oz: number = bounds.min.z - (bounds.max.z - bounds.min.z);
   const positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const indices: THREE.BufferAttribute = geometry.getIndex()!;
@@ -27,37 +27,37 @@ export function readHumanPolygonFront(
     const ia: number = indices.getX(i);
     const ib: number = indices.getX(i + 1);
     const ic: number = indices.getX(i + 2);
+    const aX: number = positions.getX(ia);
+    const bX: number = positions.getX(ib);
+    const cX: number = positions.getX(ic);
+    const minX: number = aX < bX ? (aX < cX ? aX : cX) : bX < cX ? bX : cX;
+    const maxX: number = aX > bX ? (aX > cX ? aX : cX) : bX > cX ? bX : cX;
+    if (x < minX || x > maxX) continue;
     const aY: number = positions.getY(ia);
     const bY: number = positions.getY(ib);
     const cY: number = positions.getY(ic);
     const minY: number = aY < bY ? (aY < cY ? aY : cY) : bY < cY ? bY : cY;
     const maxY: number = aY > bY ? (aY > cY ? aY : cY) : bY > cY ? bY : cY;
     if (y < minY || y > maxY) continue;
-    const aZ: number = positions.getZ(ia);
-    const bZ: number = positions.getZ(ib);
-    const cZ: number = positions.getZ(ic);
-    const minZ: number = aZ < bZ ? (aZ < cZ ? aZ : cZ) : bZ < cZ ? bZ : cZ;
-    const maxZ: number = aZ > bZ ? (aZ > cZ ? aZ : cZ) : bZ > cZ ? bZ : cZ;
-    if (z < minZ || z > maxZ) continue;
+    const ax: number = aX - x;
     const ay: number = aY - y;
-    const az: number = aZ - z;
+    const bx: number = bX - x;
     const by: number = bY - y;
-    const bz: number = bZ - z;
+    const cx: number = cX - x;
     const cy: number = cY - y;
-    const cz: number = cZ - z;
-    const u: number = cy * bz - cz * by;
-    const v: number = ay * cz - az * cy;
-    const w: number = by * az - bz * ay;
+    const u: number = cx * by - cy * bx;
+    const v: number = ax * cy - ay * cx;
+    const w: number = bx * ay - by * ax;
     if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue;
     const det: number = u + v + w;
     if (det === 0) continue;
     const tScaled: number =
-      u * (positions.getX(ia) - ox) +
-      v * (positions.getX(ib) - ox) +
-      w * (positions.getX(ic) - ox);
+      u * (positions.getZ(ia) - oz) +
+      v * (positions.getZ(ib) - oz) +
+      w * (positions.getZ(ic) - oz);
     if (det > 0 ? tScaled < 0 : tScaled > 0) continue;
-    const hitX: number = ox + tScaled / det;
-    front = front === undefined ? hitX : Math.max(front, hitX);
+    const hitZ: number = oz + tScaled / det;
+    front = front === undefined ? hitZ : Math.max(front, hitZ);
   }
   return front;
 }

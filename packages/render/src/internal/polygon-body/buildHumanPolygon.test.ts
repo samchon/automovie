@@ -83,7 +83,7 @@ describe("buildHumanPolygon", (): void => {
         chest.getAttribute("position");
       assert.equal(position.count, 4 * 8 + 2);
       assert.equal(chest.index!.count, 64 * 3);
-      assert.ok(Math.abs(position.getY(32) + position.getX(0)) < 1e-7);
+      assert.ok(Math.abs(position.getY(32) + position.getZ(0)) < 1e-7);
     } finally {
       drawing.dispose();
     }
@@ -97,7 +97,7 @@ describe("buildHumanPolygon", (): void => {
         chest.geometry.getAttribute("position");
       function at(index: number): number {
         return new THREE.Vector3().fromBufferAttribute(positions, index)
-          .applyMatrix4(chest.matrixWorld).x;
+          .applyMatrix4(chest.matrixWorld).z;
       }
       // Opposite vertices of the octagon at the chest pivot. Allow one
       // float32 rounding step in metre-scale vertex coordinates.

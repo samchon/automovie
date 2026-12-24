@@ -17,7 +17,7 @@ import { readCartoonActions } from "./readCartoonActions";
  * Build an owned cartoon face for a polygon head attachment.
  *
  * Add the result to the posed head group once. The group uses head-local
- * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
+ * metres with +X to the left, +Y up and +Z ahead. Marks follow the shell front and
  * stay inside its projected silhouette. By default the bounds determine their
  * positions. A supplied stock anchor replaces its mark's default site.
  * A figure uses closed marks with fitted joins. Standalone marks are visual only.
@@ -50,8 +50,8 @@ export function buildHumanCartoonFace(
     throw new Error("Cartoon face needs positive polygon head bounds");
 
   const centreY: number = (head.min[1] + head.max[1]) / 2;
-  const centreZ: number = (head.min[2] + head.max[2]) / 2;
-  const front: number = head.max[0] + extent.x * 0.012;
+  const centreX: number = (head.min[0] + head.max[0]) / 2;
+  const front: number = head.max[2] + extent.z * 0.012;
   const object: THREE.Group = new THREE.Group();
   object.name = "human.cartoon.face";
   const geometries: THREE.BufferGeometry[] = [];
@@ -133,10 +133,10 @@ export function buildHumanCartoonFace(
   for (const side of [0, 1]) {
     const sign: number = side === 0 ? 1 : -1;
     const name: string = side === 0 ? "left" : "right";
-    const anchor: readonly [y: number, z: number] | undefined =
+    const anchor: readonly [x: number, y: number] | undefined =
       side === 0 ? head.anchors?.leftEye : head.anchors?.rightEye;
-    const eyeY: number = anchor?.[0] ?? centreY + extent.y * 0.115;
-    const eyeZ: number = anchor?.[1] ?? centreZ + sign * extent.z * 0.235;
+    const eyeY: number = anchor?.[1] ?? centreY + extent.y * 0.115;
+    const eyeX: number = anchor?.[0] ?? centreX + sign * extent.x * 0.235;
     const eyeHeight: number = extent.y * 0.082;
     eyeRims.push(eyeY - eyeHeight);
     const eye: THREE.Mesh = mesh(
@@ -175,11 +175,11 @@ export function buildHumanCartoonFace(
         );
         writeEye([aperture], (): void => {
           copyPositions(eye.geometry, CARTOON_EYE_SPHERE_TEMPLATE);
-          eye.position.set(front, eyeY, eyeZ);
+          eye.position.set(eyeX, eyeY, front);
           eye.scale.set(
-            extent.x * 0.025,
+            extent.x * 0.135,
             eyeHeight * aperture,
-            extent.z * 0.135,
+            extent.z * 0.025,
           );
         });
 
@@ -190,14 +190,14 @@ export function buildHumanCartoonFace(
         writePupil([aperture, vertical, horizontal], (): void => {
           copyPositions(pupil.geometry, CARTOON_PUPIL_SPHERE_TEMPLATE);
           pupil.position.set(
-            front + extent.x * 0.028,
+            eyeX + Math.sin(THREE.MathUtils.degToRad(horizontal)) * extent.x * 0.085,
             eyeY + Math.sin(THREE.MathUtils.degToRad(vertical)) * extent.y * 0.055 * aperture,
-            eyeZ + Math.sin(THREE.MathUtils.degToRad(horizontal)) * extent.z * 0.085,
+            front + extent.z * 0.028,
           );
           pupil.scale.set(
-            extent.x * 0.012,
+            extent.x * 0.05,
             extent.y * 0.048 * Math.min(1.3, aperture),
-            extent.z * 0.05,
+            extent.z * 0.012,
           );
         });
 
@@ -216,14 +216,14 @@ export function buildHumanCartoonFace(
             (_: unknown, i: number): THREE.Vector3 => {
               const u: number = i / 4;
               return new THREE.Vector3(
-                front + extent.x * 0.018,
+                eyeX + sign * extent.x * (-0.14 + 0.285 * u),
                 eyeY +
                   extent.y *
                     (0.145 +
                       inner * (1 - u) +
                       outer * u +
                       0.018 * Math.sin(Math.PI * u)),
-                eyeZ + sign * extent.z * (-0.14 + 0.285 * u),
+                front + extent.z * 0.018,
               );
             },
           );
@@ -241,21 +241,21 @@ export function buildHumanCartoonFace(
     "nose",
     noseMaterial,
     new THREE.ConeGeometry(
-      extent.z * 0.055,
-      extent.x * (head.anchors === undefined ? 0.13 : 0.065),
+      extent.x * 0.055,
+      extent.z * (head.anchors === undefined ? 0.13 : 0.065),
       4,
     ),
   );
-  nose.rotation.z = -Math.PI / 2;
+  nose.rotation.x = Math.PI / 2;
   nose.position.set(
-    front + extent.x * (head.anchors === undefined ? 0.04 : 0.01),
-    head.anchors?.nose[0] ?? centreY - extent.y * 0.045,
-    head.anchors?.nose[1] ?? centreZ,
+    head.anchors?.nose[0] ?? centreX,
+    head.anchors?.nose[1] ?? centreY - extent.y * 0.045,
+    front + extent.z * (head.anchors === undefined ? 0.04 : 0.01),
   );
 
   const mouth: THREE.Mesh = mesh("mouth", ink);
-  const mouthY: number = head.anchors?.mouth[0] ?? centreY - extent.y * 0.235;
-  const mouthZ: number = head.anchors?.mouth[1] ?? centreZ;
+  const mouthY: number = head.anchors?.mouth[1] ?? centreY - extent.y * 0.235;
+  const mouthX: number = head.anchors?.mouth[0] ?? centreX;
   let openMouth: THREE.BufferGeometry | undefined;
   let closedMouth: THREE.BufferGeometry | undefined;
   /** Half the width of the drawn lip line. */
@@ -291,7 +291,7 @@ export function buildHumanCartoonFace(
           );
       const halfWidths: number[] = [0, 1].map(
         (side: number): number =>
-          extent.z *
+          extent.x *
           (0.19 +
             0.065 * au(actions, "lipCornerPuller", side) +
             0.07 * au(actions, "lipStretcher", side)),
@@ -314,9 +314,9 @@ export function buildHumanCartoonFace(
       function mouthPoint(u: number, vertical: number): THREE.Vector3 {
         const side: number = u >= 0 ? 0 : 1;
         return new THREE.Vector3(
-          front + extent.x * 0.028 + jawForward,
+          mouthX + u * halfWidths[side]! + jawSide,
           mouthY + corners[side]! * u * u + vertical,
-          mouthZ + u * halfWidths[side]! + jawSide,
+          front + extent.z * 0.028 + jawForward,
         );
       }
       writeMouth(
@@ -326,11 +326,12 @@ export function buildHumanCartoonFace(
             // Paired columns preserve the front's central ridge instead of
             // spanning it with an outline-only triangulation that could sink
             // through the head. The lip line around the opening stays as wide
-            // as in the closed mouth, so parting lips never thin the mark.
+            // as in the closed mouth, so parting lips never thin the mark. The
+            // columns run from left to right, so that the strip faces ahead.
             const positions: number[] = [];
             const indices: number[] = [];
             for (let i: number = 0; i <= 16; i++) {
-              const u: number = i / 8 - 1;
+              const u: number = 1 - i / 8;
               const radius: number = Math.sqrt(Math.max(0, 1 - u * u));
               for (const direction of [-1, 1]) {
                 const p: THREE.Vector3 = mouthPoint(
@@ -348,7 +349,7 @@ export function buildHumanCartoonFace(
             openMouth = redraw(
               mouth,
               openMouth,
-              closeCartoonMouth(positions, indices, extent.x * 0.012),
+              closeCartoonMouth(positions, indices, extent.z * 0.012),
             );
           } else
             closedMouth = redraw(

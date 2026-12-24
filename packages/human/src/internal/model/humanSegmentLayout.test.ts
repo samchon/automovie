@@ -52,7 +52,7 @@ function arm(upper: number, lower: number) {
   assert.equal(layout.length, 6);
   for (const { bone, origin } of layout) {
     const projected: IAutoMovieHumanBindBone = drawing.value.find((row) => row.bone === bone)!;
-    assert.deepEqual(projected.position, [origin.z, origin.y, origin.x]);
+    assert.deepEqual(projected.position, [origin.x, origin.y, origin.z]);
   }
   assert.equal(rig.value.bones.find(({ bone }) => bone === "leftUpperArm")!.length, upper);
   assert.equal(rig.value.bones.find(({ bone }) => bone === "leftLowerArm")!.length, lower);
