@@ -14,7 +14,7 @@ Build a place as [environments](../3d-modeling/environments.md) sets out. A piec
 
 Merge the views its spaces publish before the production's own, so a production view of the same name replaces the published one.
 
-Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in the statements that bear them.
+Actors who use overlapping floors or cross between supports cite the walkable surface that bears them at each moment.
 
 ## Shots and films
 

@@ -6,7 +6,7 @@
 
 Inspect the compiler's warnings and resolve its errors before using the published readers. Read the actor and prop at the same displayed instant through the compiled timeline, including when seeking across a cut.
 
-Take the second of a cue from the `instants` or `events` of the compiled motion, by the address of its statement, and measure only while that statement lasts. An action that is cut short lacks its later events. An attempt cannot witness success.
+Take the second of a cue from the `instants` or `events` of the compiled motion, by the address of its statement, and measure only while that statement lasts. That second is on the clock of the staging. An action that is cut short lacks its later events, and an edit can leave an event out of the film. An attempt cannot witness success.
 
 ## Before capture
 

@@ -53,10 +53,10 @@ A compilation returns its motion beside its findings. When a beat misses its tar
 
 Take the first of these that shows the response the beat needs:
 
-1. an installed act or effect
-2. a path or a cycle, such as a wing beat along a path or a swaying branch
-3. a constraint, such as a hand that stays on a moving rail
-4. the lag by which a loose part, such as hair or a hem, follows what carries it without any statement
+1. the lag with which a loose part, such as hair or a hem, follows its body by itself
+2. an installed act or effect
+3. a path or a cycle, such as a wing beat along a path or a swaying branch
+4. a constraint, such as a hand that stays on a moving rail
 5. a simulation of only the affected loose parts, by their ids in `simulates` of their body
 
 Play a simulated part through the whole time its body exists.
