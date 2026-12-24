@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingResult,
@@ -12,6 +13,7 @@ import type {
 
 import type { IPasses } from "./IPasses";
 import { findingsOf } from "./findingsOf";
+import { goingOn } from "./goingOn";
 
 /**
  * Admit the rigs and put numbers in place of names.
@@ -25,6 +27,9 @@ import { findingsOf } from "./findingsOf";
 export function readDeclaration(props: {
   readonly passes: Pick<IPasses, "admitRig" | "readStaging" | "findReads">;
   readonly staging: IAutoMovieStaging;
+
+  /** The state from which it goes on. Absent or `null`, nothing went before. */
+  readonly continues?: IAutoMovieStagedState | null;
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
@@ -62,7 +67,7 @@ export function readDeclaration(props: {
 
   const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(
     props.staging.id,
-    { staging: props.staging, rigs },
+    { staging: props.staging, rigs, ...goingOn(rigs, props.continues ?? null) },
   );
   findings.push(...findingsOf(staging));
   let value: IRead | null = null;

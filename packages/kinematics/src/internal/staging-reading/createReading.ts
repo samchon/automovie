@@ -37,6 +37,7 @@ export function createReading(
     entries: [],
     manners: [],
     durations: [],
+    tracks: [],
     derived: new Map(),
     bases: new Map(),
     named: new Map(),

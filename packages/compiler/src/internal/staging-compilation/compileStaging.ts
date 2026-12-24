@@ -17,6 +17,7 @@ import type { IPasses } from "./IPasses";
 import { continueStaging } from "./continueStaging";
 import { distinctFindings } from "./distinctFindings";
 import { findingsOf } from "./findingsOf";
+import { goingOn } from "./goingOn";
 import { locateFindings } from "./locateFindings";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
@@ -81,6 +82,7 @@ export function compileStaging(props: {
             staging: props.staging,
             rigs,
             decided,
+            ...goingOn(rigs, continues),
           });
     if (again.value === null)
       return { success: false, value: null, errors: findingsOf(again) };

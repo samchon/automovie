@@ -96,6 +96,30 @@ describe("Reading without what cannot be read", (): void => {
     assert.ok(start?.in.type === "fixed" && start.in.body === -1);
   });
 
+  test("a body that goes on from an earlier motion needs no place", (): void => {
+    const staging: IAutoMovieStaging = stageSixLegged([START]);
+    const rigs = Object.fromEntries(staging.bodies.map(({ id, rig }) => [id, acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: rig as IAutoMovieRig }))]));
+    const placeless: IAutoMovieStaging = { ...staging, bodies: staging.bodies.map(({ start, ...body }) => (body.id === "walker" || start === undefined ? body : { ...body, start })) };
+    assert.equal(acceptStaged(readStaging({ staging: placeless, rigs, goesOn: ["walker"] })).bodies[1]!.start, null);
+    assert.equal(readStaging({ staging: placeless, rigs, goesOn: ["ground"] }).success, false);
+  });
+
+  test("keys follow each other for each coordinate alone, in the order of the seconds that are stated", (): void => {
+    const key = (of: string, moment: IAutoMovieInstantReference) => ({ at: moment, values: [{ of, axis: "turn", value: 5 }] });
+    const keys: IAutoMovieStagingStatement = {
+      type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" },
+      keys: [key("upper-0", at("start")), key("upper-0", at("late")), key("upper-1", at("start", 0.3)), key("upper-0", at("start", 0.2)), key("upper-1", at("late", 0.4))],
+    };
+    // The instant is declared behind the keys that name it.
+    const { durations, statements } = acceptStaged(read(stageSixLegged([START, keys, { type: "instant", id: "late", location, bounds: [{ after: at("start"), least: 0.5, most: 0.5 }] }])));
+    const [start, late] = [statements[0]!.from, statements.at(-1)!.from];
+    const offset = (from: number, seconds: number): number => durations.find((one) => one.from === from && one.least === seconds && one.most === seconds)!.to;
+    const follows = durations.flatMap(({ from, to, least, statement }) => (statement?.path[0] === "bends" && least > 0 && Number.isFinite(least) ? [[from, to].join()] : []));
+    const [second, third, last] = [offset(start, 0.2), offset(start, 0.3), offset(late, 0.4)];
+    for (const [from, to] of [[start, second], [second, late], [third, last]]) assert.ok(follows.includes([from, to].join()));
+    for (const [from, to] of [[late, third], [late, second], [third, second]]) assert.ok(follows.includes([from, to].join()) === false);
+  });
+
   test("a cycle that nothing bounds runs once", (): void => {
     const { errors, value } = mended(stageSixLegged([START, { type: "instant", id: "stop", location, bounds: [{ after: at("start"), least: 3 }] }, {
       type: "cycle", id: "steps", location, from: at("start"), until: { type: "moment", at: at("stop"), pass: "finished" }, period: { least: 0.4 },

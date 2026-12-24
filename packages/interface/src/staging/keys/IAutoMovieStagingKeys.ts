@@ -20,7 +20,10 @@ export interface IAutoMovieStagingKeys
   readonly body: string;
 
   /**
-   * The keys. Between two keys that both name a coordinate it follows `pace`.
+   * The keys. Between two keys that both name a coordinate it follows `pace`. The first
+   * one is the begin of the statement and the last one its end. Between them those of
+   * different coordinates may be listed in any order. Those of one coordinate follow each
+   * other as they are listed, except where their distance in time is stated.
    *
    * @minItems 1
    */

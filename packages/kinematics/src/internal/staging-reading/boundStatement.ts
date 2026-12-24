@@ -14,6 +14,7 @@ import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
 import { isMoment } from "./isMoment";
+import { isWholeStaging } from "./isWholeStaging";
 
 /** Write the bounds that one statement puts between its moments. */
 export function boundStatement(
@@ -34,15 +35,20 @@ export function boundStatement(
     statement.when.type === "moment";
   if (single === false && statement.type !== "replace") {
     const least: number = Math.max(time, rampOf(statement));
-    if (statement.type !== "keys" || rampOf(statement) > time)
-      bound(from, to, isWhole(from, to) ? 0 : least);
+    // One key alone takes no time.
+    if (statement.type !== "keys" || from !== to || rampOf(statement) > time)
+      bound(from, to, isWholeStaging(reading, from, to) ? 0 : least);
   }
   if (statement.type === "base" && isMoment(statement.ramp)) {
     const over: number = momentOf(statement.ramp, ["ramp"]);
     bound(from, over, 0);
     bound(over, to, 0);
   }
-  boundRows(statement, []);
+  if (statement.type === "base" || statement.type === "keys") {
+    const { keys, ...rest } = statement;
+    listTracks(keys);
+    boundRows(rest, []);
+  } else boundRows(statement, []);
   if (statement.type === "goal")
     boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, to, ["approach"]);
   if (statement.type === "relation")
@@ -123,6 +129,40 @@ export function boundStatement(
     );
   }
 
+  /**
+   * List the keys of each coordinate. They are bound once all moments are known. Keys of different
+   * coordinates have nothing to do with each other, so a list may tell one limb after another.
+   */
+  function listTracks(
+    keys: readonly {
+      readonly at: IAutoMovieInstantReference;
+      readonly values: readonly { readonly of: string; readonly axis?: string }[];
+    }[],
+  ): void {
+    const tracks: Map<string, number[]> = new Map();
+    keys.forEach(({ at, values }, index: number): void => {
+      const moment: number = momentOf(at, ["keys", index, "at"]);
+      if (moment < 0) return;
+      for (const { of, axis } of values) {
+        const name: string = JSON.stringify([of, axis ?? null]);
+        tracks.set(name, [...(tracks.get(name) ?? []), moment]);
+      }
+    });
+    if (statement.type === "keys") {
+      // The first and the last key are the edges of the statement, so the others lie between them.
+      const listed: readonly number[] = keys.map(({ at }, index: number): number => momentOf(at, ["keys", index, "at"]));
+      for (const moment of new Set(listed)) {
+        bound(listed[0]!, moment, 0);
+        bound(moment, listed.at(-1)!, 0);
+      }
+    }
+    // The coordinates of one joint mostly share their keys.
+    const listed: Map<string, readonly number[]> = new Map(
+      [...tracks.values()].map((moments): readonly [string, readonly number[]] => [moments.join(), moments]),
+    );
+    for (const moments of listed.values()) reading.tracks.push({ address, moments });
+  }
+
   function boundRows(value: unknown, place: ReadingPath): void {
     if (
       typeof value !== "object" ||
@@ -142,7 +182,7 @@ export function boundStatement(
         : undefined;
       if (isMoment(at)) {
         const moment: number = momentOf(at, [...place, index, "at"]);
-        bound(before, moment, isWhole(before, moment) ? 0 : time);
+        bound(before, moment, isWholeStaging(reading, before, moment) ? 0 : time);
         before = moment;
       }
       boundRows(row, [...place, index]);
@@ -160,15 +200,6 @@ export function boundStatement(
     if (first >= 0 && last >= 0 && (first !== last ||
       least > 0))
       addDuration(reading, address, first, last, least);
-  }
-
-  /** Whether an interval is the whole staging, which may be one still moment. */
-  function isWhole(first: number, last: number): boolean {
-    const [begin, end] = [
-      reading.named.get(first) ?? first,
-      reading.named.get(last) ?? last,
-    ];
-    return end === 1 && (begin === 0 || reading.moments[begin]?.second === 0);
   }
 }
 

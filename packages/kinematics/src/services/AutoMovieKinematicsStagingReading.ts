@@ -29,6 +29,13 @@ export namespace AutoMovieKinematicsStagingReading {
      * statements then stand among the others. Absent, nothing is decided.
      */
     readonly decided?: readonly IAutoMovieResolvedDecision[];
+
+    /**
+     * Ids of the bodies that take their place over from an earlier motion. One that
+     * exists from the begin on needs nothing here that places it. It is read without a
+     * start, and whoever has its state gives it one. Absent, no body goes on.
+     */
+    readonly goesOn?: readonly string[];
   }
 
   /**

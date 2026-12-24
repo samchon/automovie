@@ -11,12 +11,18 @@ import { listNodes } from "./listNodes";
  *
  * A base whose root names no frame counts from a way of the body or from its begin, so
  * without either it is refused as well.
+ *
+ * @param goesOn Ids of the bodies that begin where an earlier motion left them.
  */
-export function checkPlaced({ staging, report, entries }: IReading): void {
+export function checkPlaced(
+  { staging, report, entries }: IReading,
+  goesOn: readonly string[],
+): void {
   const nodes: readonly IAutoMovieStagingStatement[] = listNodes(
     staging.statements,
   );
   const known: ReadonlySet<string> = new Set([
+    ...goesOn,
     ...staging.bodies.flatMap(({ id, start }): readonly string[] => (start === undefined ? [] : [id])),
     ...nodes.flatMap((node): readonly string[] => {
       if (node.type === "path" && node.course.type !== "rate")

@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
   IAutoMovieStaging,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { IReadingDecisions } from "./IReadingDecisions";
@@ -52,6 +53,9 @@ export interface IReading {
 
   /** The bounds between them so far. */
   readonly durations: IAutoMovieResolvedDuration[];
+
+  /** The moments of the keys of one coordinate as they are listed, for each statement that has keys. */
+  readonly tracks: { readonly address: IAutoMovieStagingAddress; readonly moments: readonly number[] }[];
 
   /** Numbers of the moments that an offset, a share or a called off group made, by what made them. */
   readonly derived: Map<string, number>;

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsKeyPassing,
+  AutoMovieKinematicsMomentTimes,
   type AutoMovieKinematicsPathTiming,
 } from "@automovie/kinematics";
 
@@ -43,7 +44,12 @@ export function boundKeys(
     const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
     for (const key of listKeys(resolved))
       rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);
-    for (const row of rows.values()) {
+    for (const listed of rows.values()) {
+      const row: typeof listed = AutoMovieKinematicsMomentTimes.order({
+        moments: staging.moments,
+        durations: staging.durations,
+        listed: listed.map(({ moment }) => moment),
+      }).map((place) => listed[place]!);
       const { use } = row[0]!;
       const { id, rig } = staging.bodies[use.body]!;
       for (const [part, coordinate] of use.coordinates.entries()) {

@@ -17,6 +17,7 @@ import type { IReadingReport } from "./IReadingReport";
 import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
+import { boundTracks } from "./boundTracks";
 import { checkMaterials } from "./checkMaterials";
 import { checkNumber } from "./checkNumber";
 import { checkPlaced } from "./checkPlaced";
@@ -39,10 +40,10 @@ import { warnUnused } from "./warnUnused";
 
 /** Read a staging, without the parts that cannot be read. `null` when no body is left. */
 export function readStaging(
-  { staging, rigs, decided = [] }: AutoMovieKinematicsStagingReading.IProps,
+  { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
   const { value, errors, warnings, leftOut } = readMended(staging, {
-    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided),
+    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided, goesOn),
     isLeft: ({ bodies }): boolean => bodies.length > 0,
     propose: listStagingRemedies,
     order: ["bodies", "statements"],
@@ -72,6 +73,7 @@ function readText(
   staging: IAutoMovieStaging,
   rigs: AutoMovieKinematicsStagingReading.IProps["rigs"],
   decided: NonNullable<AutoMovieKinematicsStagingReading.IProps["decided"]>,
+  goesOn: NonNullable<AutoMovieKinematicsStagingReading.IProps["goesOn"]>,
 ): IRead {
   const needed: Map<string, number> = new Map<string, number>();
   for (;;) {
@@ -109,7 +111,11 @@ function readText(
         return read === null ? [] : [read];
       },
     );
-    checkPlaced(reading);
+    // What an earlier motion left counts at the begin alone.
+    checkPlaced(
+      reading,
+      bodies.flatMap(({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id) ? [id] : [])),
+    );
     const end: number = staging.end === undefined
       ? 1
       : findMoment(
@@ -118,6 +124,7 @@ function readText(
           staging.end,
           ["end"],
         );
+    boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(reading);
     const cycles: readonly IReadingEntry[] = entries.filter(
       ({ node, open }): boolean => node.type === "cycle" && open,
