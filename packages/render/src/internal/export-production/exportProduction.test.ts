@@ -268,10 +268,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
-              footfalls: [begin, end].map((time: number, index: number) => ({
-                id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
-                point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
-              })),
               performances: [
                 { node: "performer", motion: "private motion", startOffset: end },
                 { node: "still", motion: null, startOffset: 0 },
@@ -300,7 +296,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     [
     '["shot","1","flame","now"]',
-    '["shot","1","footfall","sound0"]',
     '["shot","1","objectMotion","0"]',
     '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',

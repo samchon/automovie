@@ -236,7 +236,7 @@ export namespace AutoMovieRenderExport {
      * loading resources. A motion that `clip` carries is not omitted.
      */
     readonly omitted?: Partial<Omit<IAutoMovieShotDisplay,
-      "id" | "name" | "scene" | "duration" | "camera" | "fonts" | "interactions">>;
+      "id" | "name" | "scene" | "duration" | "camera" | "fonts">>;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];

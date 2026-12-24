@@ -1,10 +1,7 @@
-import type {
-  AutoMovieHumanDigit,
-  AutoMovieHumanoidBone,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 export function humanoidDigitBones(
-  digit: AutoMovieHumanDigit,
+  digit: `${"left" | "right"}${"Thumb" | "Index" | "Middle" | "Ring" | "Little"}`,
 ): [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone] {
   const thumb: boolean = digit.endsWith("Thumb");
   return [

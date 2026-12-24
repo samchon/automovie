@@ -1,11 +1,8 @@
 export type * from "./AutoMovieClinicalAxis";
 export type * from "./IAutoMovieArticulatedRigReader";
 export type * from "./IAutoMovieAxisFrame";
-export type * from "./IAutoMovieChainBone";
 export type * from "./IAutoMovieClampPose";
 export type * from "./IAutoMovieHelperPose";
-export type * from "./IAutoMovieHingedArmSpan";
-export type * from "./IAutoMovieHingedChainGeometry";
 export type * from "./IAutoMovieHumanoidSurfaceRays";
 export type * from "./IAutoMovieHumanoidSurfaceReader";
 export type * from "./IAutoMovieHumanoidSurfaceRegions";

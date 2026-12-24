@@ -10,7 +10,6 @@ export type * from "./IAutoMovieFilmLook";
 export type * from "./IAutoMovieFilmOptics";
 export type * from "./IAutoMovieFilmShading";
 export type * from "./IAutoMovieFlameCue";
-export type * from "./IAutoMovieFootfall";
 export type * from "./IAutoMovieIrradianceProbe";
 export type * from "./IAutoMovieIrradianceVolume";
 export type * from "./IAutoMoviePlanFilmSamples";

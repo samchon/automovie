@@ -28,7 +28,6 @@ export function createCompiledShotSourceFixture(
       camera: "cam",
       cameraMotion: null,
       performances: [],
-      interactions: [],
       objectMotions: [],
       duration: 1,
     },

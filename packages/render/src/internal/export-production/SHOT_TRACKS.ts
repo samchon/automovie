@@ -2,7 +2,6 @@ import type {
   IAutoMovieCameraIntent,
   IAutoMovieClip,
   IAutoMovieFlameCue,
-  IAutoMovieFootfall,
   IAutoMoviePracticalSurfaceTrack,
   IAutoMovieShotPerformance,
   IAutoMovieSurfaceGraphicLayer,
@@ -87,11 +86,6 @@ export const SHOT_TRACKS: {
     return flames.map(({ id, on }: IAutoMovieFlameCue): IShotTrack => ({
       feature: "flames", path: ["flame", id],
       shown: on ? [[on.start, on.end]] : ALWAYS,
-    }));
-  },
-  footfalls({ footfalls = [] }: IOmitted): IShotTrack[] {
-    return footfalls.map(({ id, time }: IAutoMovieFootfall): IShotTrack => ({
-      feature: "audio", path: ["footfall", id], shown: [[time, time]],
     }));
   },
   performances({ performances = [] }: IOmitted): IShotTrack[] {

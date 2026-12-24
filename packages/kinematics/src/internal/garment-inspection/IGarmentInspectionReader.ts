@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IGarmentInspectionTopology } from "./IGarmentInspectionTopology";
 
@@ -7,7 +7,7 @@ export interface IGarmentInspectionReader {
   extension(positions: ArrayLike<number>): number;
   clearance(
     positions: ArrayLike<number>,
-    body: readonly Pick<IAutoMovieMotionHumanColliders.IPlaced, "pose" | "shapes">[],
+    body: readonly { pose: IAutoMovieRigidTransform; shapes: readonly IAutoMoviePhysicalShape[] }[],
   ): number;
   drop(positions: ArrayLike<number>, from: string, to: string): number;
   rise(positions: ArrayLike<number>, opening: string): number;

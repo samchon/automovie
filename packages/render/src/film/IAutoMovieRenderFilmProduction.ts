@@ -185,7 +185,7 @@ export interface IAutoMovieRenderFilmProduction {
   sound?: IAutoMovieFilmSound;
 
   /**
-   * Mix realized events and footfalls from the retained playback production.
+   * Mix the sounds of realized events from the retained playback production.
    *
    * The sequence owns propagation and each shot supplies its own listener.
    * Leave `delivery.audio.path` unset when enabling event sound.

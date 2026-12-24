@@ -7,13 +7,9 @@ import type {
 
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 
-/**
- * One audible instant of a shot before it is placed on the film.
- *
- * It is a sampled contract event or a recorded footfall.
- */
+/** One audible instant of a shot, which an event states, before it is placed on the film. */
 export interface ISoundOccurrence {
-  /** Event-contract id or footfall id, unique within the shot. */
+  /** Id of the event, unique within the shot. */
   id: string;
 
   /** Procedural sound family. */
