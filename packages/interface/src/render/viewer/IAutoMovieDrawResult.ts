@@ -7,7 +7,6 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
-import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
@@ -83,11 +82,6 @@ export interface IAutoMovieDrawResult {
    */
   readonly tracked?: readonly IAutoMovieTrackedPoint[];
 
-  /**
-   * What the `coco-wholebody` pose pass did with each of the call's
-   * `landmarks`, in their order. Absent when the pass drew none.
-   */
-  readonly landmarks?: readonly IAutoMovieWholeBodyLandmarkState[];
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed

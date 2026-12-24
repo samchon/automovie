@@ -8,7 +8,6 @@ import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRender
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
 import type { IAutoMovieControlRecordFlow } from "../scene/IAutoMovieControlRecordFlow";
-import type { IAutoMovieControlRecordLandmark } from "../scene/IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRecordTrack";
 
 /**
@@ -58,11 +57,6 @@ export interface IAutoMovieDrawnVideoResult {
   /** The requested tracks in request order, present when any was asked. */
   tracks?: IAutoMovieControlRecordTrack[];
 
-  /**
-   * How often the whole-body pose channel drew each bound landmark, in
-   * binding order, present when a binding was given.
-   */
-  landmarks?: IAutoMovieControlRecordLandmark[];
 
   /** The forward optical flow written, present when it was asked. */
   flow?: IAutoMovieControlRecordFlow;

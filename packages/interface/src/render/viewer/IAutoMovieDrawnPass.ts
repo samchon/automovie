@@ -2,7 +2,6 @@ import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieIn
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
-import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
@@ -33,8 +32,6 @@ export interface IAutoMovieDrawnPass {
   /** Where each surface point tracked in this pass is, when any was. */
   tracked?: readonly IAutoMovieTrackedPoint[];
 
-  /** What a whole-body pose pass did with each bound landmark, when any was. */
-  landmarks?: readonly IAutoMovieWholeBodyLandmarkState[];
 
   /**
    * For the `mask` pass only: the semantic palette the page painted with, or

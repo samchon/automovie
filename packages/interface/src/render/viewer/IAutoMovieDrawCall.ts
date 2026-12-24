@@ -1,7 +1,6 @@
 import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
-import type { IAutoMovieWholeBodyLandmark } from "../inspection/IAutoMovieWholeBodyLandmark";
 
 /**
  * One picture a host asks a draw page for: the second, the view, the inspection
@@ -67,12 +66,6 @@ export interface IAutoMovieDrawCall {
    */
   track?: readonly IAutoMovieDrawnSurfacePoint[];
 
-  /**
-   * Whole-body keypoints bound to the figures' skins, which the `pose` shade
-   * draws with its `coco-wholebody` preset. Other shades and presets ignore
-   * them.
-   */
-  landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
   /** Draw the review witnesses also over a pass whose picture leaves them out. */
   drawInspectionDiagnostics?: true;
