@@ -280,6 +280,23 @@ test("three ellipsoid sectors contribute one cover vertex per ring station and p
   assert.ok(inspectMeshTopology(mesh).watertight);
 });
 
+test("covers that touch along a face draw one coat of several closed pieces", (): void => {
+  const sectors = [0, 120].map((from): IAutoMovieModelElement => ({
+    id: `sector-${from}`,
+    shape: {
+      type: "ellipsoid", radii: { x: 1, y: 0.7, z: 1 },
+      latitudes: 6, longitudes: 6, arc: { from, to: from + 120 },
+    },
+  }));
+  const mesh = drawing(build(sectors.map(({ id }): IAutoMovieModelShapeSkin.ICover =>
+    ({ type: "cover", parts: [id], bones: ["axis"] })),
+  [...sectors, bar("axis", { y: -0.25 }, { y: 0.25 })]).model.parts);
+  // Seven stations on each of five rings and both poles, for each sector.
+  assert.equal(mesh.positions.length / 3, 2 * (5 * 7 + 2));
+  assert.ok(inspectMeshTopology(mesh).nonManifoldEdges > 0);
+  assert.equal(weight(mesh.partSkin, 0, "axis"), 1);
+});
+
 test("missing joints, detached bars, overlapping blends and deforming carriers are refused", (): void => {
   const tube: IAutoMovieModelShapeSkin.IChain = {
     type: "chain", sides: 4, bars: [{ part: "a", across: 1, along: 1 }, { part: "b", across: 1, along: 1 }],
