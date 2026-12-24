@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerUse,
 } from "../compiler";
-import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type { IAutoMovieEventTrim } from "./IAutoMovieEventTrim";
 import type { IAutoMovieShot } from "./IAutoMovieShot";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
@@ -44,25 +43,21 @@ export namespace IAutoMovieSequenceShot {
   /**
    * Compare the outgoing left limit and the incoming start.
    *
-   * Require the same staged prop node in the same scene on both sides.
-   * Refuse missing channel data or an ambiguous boundary. Never substitute
-   * a rest transform or a different placement of the same model.
-   *
-   * The channel is that of the node itself. A body whose root matches passes
-   * even when its joints do not; the reader of the edit names what it compared.
+   * Both plays show the same scene, and the body has the same rig on both sides.
+   * Every link or channel of it is compared, and the reader of the edit names the
+   * one that changes most. A body that cannot be compared is a finding. A rest
+   * pose never stands in for it.
    */
   export interface IContinuity {
+    /** Id of the body in the staging. */
     readonly node: string;
-    readonly component: IAutoMovieNodeChannel["path"];
-    /**
-     * The one link of a body of a staging that has to continue. Absent, the whole
-     * body. A performance measures no link, so there it is refused.
-     */
+    /** Place or turn of the links, or the values of the channels. */
+    readonly component: "translation" | "rotation" | "weights";
+    /** The one link that has to continue. Absent, the whole body. Weights have no link. */
     readonly link?: string;
     /**
      * Inclusive maximum change in metres for translation, radians along the
-     * shortest arc for rotation, or maximum absolute component difference
-     * for dimensionless scale and weights.
+     * shortest arc for rotation, or in the unit of the channel for weights.
      *
      * @minimum 0
      */

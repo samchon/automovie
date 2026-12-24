@@ -26,8 +26,6 @@ export function stagedContinuity(
   after: number,
   { node, component, link, tolerance }: IAutoMovieSequenceShot.IContinuity,
 ): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
-  if (component === "scale")
-    return `No body of a staging has a scale, so that of "${node}" is not measured.`;
   if (component === "weights" && link !== undefined)
     return `The weights of "${node}" belong to the whole body and not to its link "${link}".`;
   const [first, second]: readonly [number | null, number | null] = [

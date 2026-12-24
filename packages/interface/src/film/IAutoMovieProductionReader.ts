@@ -1,9 +1,11 @@
-import type { IAutoMovieSequenceDisplay } from "../cinematics";
+import type {
+  IAutoMovieSequenceDisplay,
+  IAutoMovieSequenceShot,
+} from "../cinematics";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
 } from "../compiler";
-import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieMotionInterval } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
@@ -146,7 +148,7 @@ export namespace IAutoMovieProductionReader {
     /** The play after the cut. */
     readonly entryId: string;
     readonly node: string;
-    readonly component: IAutoMovieNodeChannel["path"];
+    readonly component: IAutoMovieSequenceShot.IContinuity["component"];
     /**
      * What the comparison covers: `links` are the places of the links of the body in the
      * world, and `values` its coordinates.
