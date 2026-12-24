@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryPolynomialRootsOperations from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 
 const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;

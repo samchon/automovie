@@ -3,7 +3,7 @@ import type {
   IAutoMovieAffordanceTravelRange,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
+import * as AutoMovieGeometryAffordanceAdmissionOperations from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 
 const prepareAffordanceLeadingTravel = AutoMovieGeometryAffordanceAdmissionOperations.prepareAffordanceLeadingTravel;
 

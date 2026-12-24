@@ -11,7 +11,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovieGeometrySolidBlendChain";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import type { IProfiledConstructionSplitBandMade } from "./IProfiledConstructionSplitBandMade";
 import { constructionSplitBandSections } from "./constructionSplitBandSections";

@@ -19,8 +19,8 @@ import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBo
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import { fanConstructionSplitBand } from "../construction-split/fanConstructionSplitBand";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;

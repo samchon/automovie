@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IGroundTriangles } from "./IGroundTriangles";
 
 /** A graded ground with the triangles that it is drawn in. */

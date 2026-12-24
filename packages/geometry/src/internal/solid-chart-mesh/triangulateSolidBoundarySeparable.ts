@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
 

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
+import * as AutoMovieGeometrySortedSearchOperations from "../../operations/AutoMovieGeometrySortedSearchOperations";
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 
 /**

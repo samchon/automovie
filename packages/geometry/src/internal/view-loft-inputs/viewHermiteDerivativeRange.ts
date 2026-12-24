@@ -5,8 +5,8 @@ import type {
 
 import type { IAutoMovieViewHermite } from "../../geometry/loft/IAutoMovieViewHermite";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryOutwardIntervalOperations } from "../../operations/AutoMovieGeometryOutwardIntervalOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryOutwardIntervalOperations from "../../operations/AutoMovieGeometryOutwardIntervalOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IOutwardInterval = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;

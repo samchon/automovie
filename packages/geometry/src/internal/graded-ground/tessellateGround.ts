@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import type { IGroundDivision } from "./IGroundDivision";
 import type { IGroundFace } from "./IGroundFace";
 import type { IGroundTriangles } from "./IGroundTriangles";

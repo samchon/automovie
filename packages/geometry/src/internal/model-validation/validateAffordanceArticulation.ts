@@ -3,7 +3,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
+import * as AutoMovieGeometryAffordanceAdmissionOperations from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { admitFollows } from "./admitFollows";
 
 const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;

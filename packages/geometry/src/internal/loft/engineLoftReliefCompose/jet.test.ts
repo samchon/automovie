@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import * as AutoMovieGeometryLoftReliefComposeOperations from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";

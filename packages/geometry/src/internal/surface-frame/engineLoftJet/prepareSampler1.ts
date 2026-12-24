@@ -7,8 +7,8 @@ import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovie
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewLoftInputsOperations } from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryViewLoftInputsOperations from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
 import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ILift } from "./ILift";

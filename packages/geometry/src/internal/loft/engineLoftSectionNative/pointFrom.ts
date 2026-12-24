@@ -7,8 +7,8 @@ import type {
 import { AutoMovieGeometryViewConic } from "../../../geometry/curve/AutoMovieGeometryViewConic";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;

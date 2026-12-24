@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryLoftOperations } from "../../../../operations/AutoMovieGeometryLoftOperations";
-import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
-import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
-import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometryLoftOperations from "../../../../operations/AutoMovieGeometryLoftOperations";
+import * as AutoMovieGeometryLoftSectionConnectOperations from "../../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
+import * as AutoMovieGeometryLoftSectionSourceOperations from "../../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
+import * as AutoMovieGeometryResultOperations from "../../../../operations/AutoMovieGeometryResultOperations";
 import type { Owner } from "../Owner";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

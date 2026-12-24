@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
 
 const multiply = AutoMovieGeometryQuaternion.multiply;

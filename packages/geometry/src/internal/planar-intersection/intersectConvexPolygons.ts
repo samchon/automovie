@@ -8,6 +8,13 @@ import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import { mixGroundHeight as interpolate } from "../surface-ground/mixGroundHeight";
 
+/**
+ * Clip two convex XY polygons in one unit, retaining the subject's winding.
+ *
+ * Both windings are accepted. A zero-area boundary yields an empty result.
+ * Point and line contacts may survive. Supply well-scaled convex rings.
+ * Unrepresentable distances and coordinates yield a geometry finding.
+ */
 export function intersectConvexPolygons(
   subject: readonly (readonly [number, number])[],
   boundary: readonly (readonly [number, number])[],

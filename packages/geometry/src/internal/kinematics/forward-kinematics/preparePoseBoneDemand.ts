@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;

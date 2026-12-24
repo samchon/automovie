@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { ISolidMeshDomainSide } from "./ISolidMeshDomainSide";
 import { solidMeshDomainRow } from "./solidMeshDomainRow";
 

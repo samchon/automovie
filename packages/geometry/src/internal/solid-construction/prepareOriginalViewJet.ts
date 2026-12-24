@@ -13,8 +13,8 @@ import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftV
 import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryViewLoftInputsOperations from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;

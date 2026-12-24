@@ -6,7 +6,7 @@ import type {
 import { AutoMovieGeometryConicFieldJet } from "../../geometry/curve/AutoMovieGeometryConicFieldJet";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";

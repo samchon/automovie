@@ -7,7 +7,7 @@ import type {
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 
 const point = AutoMovieGeometryLoftSectionNativeOperations.point;
 

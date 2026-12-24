@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
 

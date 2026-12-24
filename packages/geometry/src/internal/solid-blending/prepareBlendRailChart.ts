@@ -1,5 +1,5 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";

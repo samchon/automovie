@@ -12,7 +12,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";

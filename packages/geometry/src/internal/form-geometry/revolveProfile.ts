@@ -16,6 +16,7 @@ import { formDirections } from "./formDirections";
 // Manifold 84d02588223e1a9a19b458c10b9eed397f96ee1e,
 // src/constructors.cpp:307-440. Use local Y as the axis, keep open rims,
 // duplicate the UV seam only and emit one fan triangle per pole sector.
+/** Revolve a meridian around Y in profile order with one vertex per pole. */
 export function revolveProfile(
   { profile, segments }: IAutoMovieRevolveProfile.IProps,
   budget: IFormBudget,

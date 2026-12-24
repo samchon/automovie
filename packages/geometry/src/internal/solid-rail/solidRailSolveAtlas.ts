@@ -8,9 +8,9 @@ import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/Auto
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryNumericSearchOperations } from "../../operations/AutoMovieGeometryNumericSearchOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryNumericSearchOperations from "../../operations/AutoMovieGeometryNumericSearchOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";

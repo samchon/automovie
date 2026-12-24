@@ -9,8 +9,8 @@ import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLo
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import { section } from "./section";
 import { valued } from "./valued";
 

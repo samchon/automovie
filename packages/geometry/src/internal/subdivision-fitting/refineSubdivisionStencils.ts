@@ -10,6 +10,11 @@ import { subdivisionVertexMask } from "../subdivision-refinement/subdivisionVert
 import type { ISubdivisionStencilRows } from "./ISubdivisionStencilRows";
 
 /**
+ * Compose one Catmull-Clark step with a packed table of stencil rows.
+ *
+ * Rows of the result follow the refined level: old vertices, then edges, then
+ * faces. Its columns are those of the source table.
+ *
  * Refine a packed stencil table by one Catmull-Clark step.
  *
  * Uses a call-local Gustavson sparse row accumulator (`Float64Array` weights +

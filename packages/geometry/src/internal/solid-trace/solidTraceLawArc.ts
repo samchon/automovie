@@ -4,8 +4,8 @@ import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeom
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryPeriodicBsplineOperations } from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import * as AutoMovieGeometryPeriodicBsplineOperations from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;

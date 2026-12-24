@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 

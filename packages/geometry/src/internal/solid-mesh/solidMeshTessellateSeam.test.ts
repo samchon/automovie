@@ -1,5 +1,5 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import assert from "node:assert/strict";
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 import { test } from "vitest";

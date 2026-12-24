@@ -7,7 +7,7 @@ import type {
 import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";

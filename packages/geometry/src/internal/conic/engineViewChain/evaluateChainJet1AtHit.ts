@@ -1,4 +1,4 @@
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
 
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;

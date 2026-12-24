@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IGroundDrawing } from "./IGroundDrawing";
 import { divideGround } from "./divideGround";
 

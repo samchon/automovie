@@ -11,8 +11,8 @@ import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRa
 import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import type { ISolidSharedCurveFootRead } from "./ISolidSharedCurveFootRead";

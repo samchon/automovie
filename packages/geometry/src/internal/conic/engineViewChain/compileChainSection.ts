@@ -1,5 +1,5 @@
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import type * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 
 /**
  * Pack each arc's data for the readers of one section.

@@ -1,6 +1,6 @@
-import { create as internalCreate } from "../internal/curve/engineViewOutline/create";
-
-/** Shared view outline operations. */
-export namespace AutoMovieGeometryViewOutlineOperations {
-  export const create = internalCreate;
-}
+/**
+ * Shared view outline operations.
+ *
+ * @module
+ */
+export { create } from "../internal/curve/engineViewOutline/create";

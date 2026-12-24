@@ -6,7 +6,7 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
+import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import { AutoMovieGeometryIndexBytes } from "../../render/AutoMovieGeometryIndexBytes";
 import { AutoMovieGeometryNormalBytes } from "../../render/AutoMovieGeometryNormalBytes";
 import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPositionBytes";

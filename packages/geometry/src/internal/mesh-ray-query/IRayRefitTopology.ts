@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 /** Shared connectivity without the initial pose's bounds or coordinates. */
 export interface IRayRefitTopology extends Pick<
   IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order"

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTessellation,

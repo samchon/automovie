@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
+import * as AutoMovieGeometryPolynomialRootsOperations from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 
 const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 

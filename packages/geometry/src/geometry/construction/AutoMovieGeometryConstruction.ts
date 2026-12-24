@@ -52,12 +52,12 @@ import { sampleConstructionCurves as sampleConstructionCurvesImplementation } fr
 import { solidTraceTrial as solidTraceTrialImplementation } from "../../internal/solid-construction/solidTraceTrial";
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../../internal/view-loft-inputs/viewLoftInputs";
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryConstructionProfileOperations } from "../../operations/AutoMovieGeometryConstructionProfileOperations";
-import { AutoMovieGeometryExactPolynomialsOperations } from "../../operations/AutoMovieGeometryExactPolynomialsOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryConstructionProfileOperations from "../../operations/AutoMovieGeometryConstructionProfileOperations";
+import * as AutoMovieGeometryExactPolynomialsOperations from "../../operations/AutoMovieGeometryExactPolynomialsOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryViewLoftInputsOperations from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import type { IAutoMovieAxis } from "../curve/IAutoMovieAxis";
 import type { IAutoMovieGridSolidMeshGrid } from "../curve/IAutoMovieGridSolidMeshGrid";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";

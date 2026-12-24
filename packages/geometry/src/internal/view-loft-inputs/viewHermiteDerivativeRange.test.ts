@@ -1,6 +1,6 @@
-import { AutoMovieGeometryCurveInterpolationOperations } from "../../operations/AutoMovieGeometryCurveInterpolationOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewHermiteOperations } from "../../operations/AutoMovieGeometryViewHermiteOperations";
+import * as AutoMovieGeometryCurveInterpolationOperations from "../../operations/AutoMovieGeometryCurveInterpolationOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryViewHermiteOperations from "../../operations/AutoMovieGeometryViewHermiteOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

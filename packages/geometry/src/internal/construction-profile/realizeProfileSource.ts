@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionProfileSource } from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import { AutoMovieGeometryConstructionProfileOperations } from "../../operations/AutoMovieGeometryConstructionProfileOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometryConstructionProfileOperations from "../../operations/AutoMovieGeometryConstructionProfileOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import { appendConstructionProfileBody } from "./appendConstructionProfileBody";
 
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

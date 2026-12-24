@@ -6,7 +6,7 @@ import type {
 
 import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
+import * as AutoMovieGeometryLoftReliefOperations from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";

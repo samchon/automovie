@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";

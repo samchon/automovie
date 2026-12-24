@@ -6,9 +6,9 @@ import type {
 
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";

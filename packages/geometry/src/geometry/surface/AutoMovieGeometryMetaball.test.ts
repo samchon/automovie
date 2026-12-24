@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "../../operations/AutoMovieGeometryMeshInspectionOperations";
+import * as AutoMovieGeometryMeshInspectionOperations from "../../operations/AutoMovieGeometryMeshInspectionOperations";
 import { AutoMovieGeometryMetaball } from "./AutoMovieGeometryMetaball";
 import { nclose } from "@automovie/config";
 import type {

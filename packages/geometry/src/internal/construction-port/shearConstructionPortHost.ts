@@ -8,8 +8,8 @@ import type {
 import { AutoMovieGeometrySolidCycle } from "../../geometry/solid/AutoMovieGeometrySolidCycle";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";

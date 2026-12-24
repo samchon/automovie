@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import type * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { ChainScalarJet1 } from "./ChainScalarJet1";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
 

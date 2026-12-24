@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

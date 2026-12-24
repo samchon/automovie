@@ -7,9 +7,9 @@ import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieL
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
-import { AutoMovieGeometryLoftCapSourceOperations } from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftCapSourceOperations from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import type { ILoftCapRead } from "./ILoftCapRead";
 import { finite } from "./finite";

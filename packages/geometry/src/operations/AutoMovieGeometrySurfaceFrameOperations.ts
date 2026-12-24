@@ -1,16 +1,11 @@
-import { local as internalLocal } from "../internal/surface-frame/engineLoftFrame/local";
-import { normal as internalNormal } from "../internal/surface-frame/engineLoftFrame/normal";
-import { place as internalPlace } from "../internal/surface-frame/engineLoftFrame/place";
-import { actual as internalActual } from "../internal/surface-frame/engineLoftFrameSource/actual";
-import { retain as internalRetain } from "../internal/surface-frame/engineLoftFrameSource/retain";
-import { validate as internalValidate } from "../internal/surface-frame/engineLoftFrameSource/validate";
-
-/** Shared surface frame operations. */
-export namespace AutoMovieGeometrySurfaceFrameOperations {
-  export const actual = internalActual;
-  export const local = internalLocal;
-  export const normal = internalNormal;
-  export const place = internalPlace;
-  export const retain = internalRetain;
-  export const validate = internalValidate;
-}
+/**
+ * Shared surface frame operations.
+ *
+ * @module
+ */
+export { local } from "../internal/surface-frame/engineLoftFrame/local";
+export { normal } from "../internal/surface-frame/engineLoftFrame/normal";
+export { place } from "../internal/surface-frame/engineLoftFrame/place";
+export { actual } from "../internal/surface-frame/engineLoftFrameSource/actual";
+export { retain } from "../internal/surface-frame/engineLoftFrameSource/retain";
+export { validate } from "../internal/surface-frame/engineLoftFrameSource/validate";

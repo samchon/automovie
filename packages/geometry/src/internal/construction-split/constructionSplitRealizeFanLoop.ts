@@ -5,7 +5,7 @@ import type {
   IAutoMovieConstructionSplitBand,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";

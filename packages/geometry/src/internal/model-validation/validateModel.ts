@@ -12,7 +12,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryRenderMaterialOperations } from "../../operations/AutoMovieGeometryRenderMaterialOperations";
+import * as AutoMovieGeometryRenderMaterialOperations from "../../operations/AutoMovieGeometryRenderMaterialOperations";
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";

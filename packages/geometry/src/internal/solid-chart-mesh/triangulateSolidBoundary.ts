@@ -6,9 +6,9 @@ import type {
 
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
-import { AutoMovieGeometryPriorityQueueOperations } from "../../operations/AutoMovieGeometryPriorityQueueOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryPriorityQueueOperations from "../../operations/AutoMovieGeometryPriorityQueueOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { ISolidBoundaryEar } from "./ISolidBoundaryEar";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
 import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIdentity";

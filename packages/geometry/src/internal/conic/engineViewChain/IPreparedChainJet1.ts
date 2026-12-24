@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import type * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 /**
  * Precomputed station-only first-order (`D1`) arc coefficients for a prepared
  * view chain section.

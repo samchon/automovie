@@ -1,5 +1,5 @@
-import { AutoMovieGeometrySubdivisionRefinementOperations } from "../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
-import { AutoMovieGeometrySurfacePlacementOperations } from "../../operations/AutoMovieGeometrySurfacePlacementOperations";
+import * as AutoMovieGeometrySubdivisionRefinementOperations from "../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
+import * as AutoMovieGeometrySurfacePlacementOperations from "../../operations/AutoMovieGeometrySurfacePlacementOperations";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import { AutoMovieGeometrySweep } from "./AutoMovieGeometrySweep";
 import { nclose, throwsError } from "@automovie/config";

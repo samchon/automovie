@@ -6,7 +6,7 @@ import type {
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

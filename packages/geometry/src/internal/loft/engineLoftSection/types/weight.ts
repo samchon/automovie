@@ -6,8 +6,8 @@ import type {
 import type {
   IAutoMovieLoftSectionConnectSpanMixed,
 } from "../../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
-import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryResultOperations from "../../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../../../operations/AutoMovieGeometryUnitStepOperations";
 import { smootherstepJet } from "../../../unit-step/smootherstepJet";
 import type { Weight } from "../Weight";
 

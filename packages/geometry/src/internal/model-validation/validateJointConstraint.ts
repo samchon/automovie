@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import * as AutoMovieGeometryJointRomOperations from "../../operations/AutoMovieGeometryJointRomOperations";
 import { CONSTRAINT_AXES } from "../motion-validation/CONSTRAINT_AXES";
 import { constraintSwingCandidates } from "../motion-validation/constraintSwingCandidates";
 import { validateAngleRange } from "./validateAngleRange";

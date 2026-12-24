@@ -1,16 +1,11 @@
-import { MESH_MEMBERS as internalMESH_MEMBERS } from "../internal/render-inventory/MESH_MEMBERS";
-import { MESH_STREAM_NAMES as internalMESH_STREAM_NAMES } from "../internal/render-inventory/MESH_STREAM_NAMES";
-import type { MeshStreamName as internalMeshStreamName } from "../internal/render-inventory/MeshStreamName";
-import { measureRenderModel as internalMeasureRenderModel } from "../internal/render-inventory/measureRenderModel";
-import { memoizeRenderModelCost as internalMemoizeRenderModelCost } from "../internal/render-inventory/memoizeRenderModelCost";
-import { readTextureFormatBytes as internalReadTextureFormatBytes } from "../internal/render-inventory/readTextureFormatBytes";
-
-/** Shared render inventory operations. */
-export namespace AutoMovieGeometryRenderInventoryOperations {
-  export const readTextureFormatBytes = internalReadTextureFormatBytes;
-  export const measureRenderModel = internalMeasureRenderModel;
-  export const memoizeRenderModelCost = internalMemoizeRenderModelCost;
-  export const MESH_MEMBERS = internalMESH_MEMBERS;
-  export const MESH_STREAM_NAMES = internalMESH_STREAM_NAMES;
-  export type MeshStreamName = internalMeshStreamName;
-}
+/**
+ * Shared render inventory operations.
+ *
+ * @module
+ */
+export { MESH_MEMBERS } from "../internal/render-inventory/MESH_MEMBERS";
+export { MESH_STREAM_NAMES } from "../internal/render-inventory/MESH_STREAM_NAMES";
+export type { MeshStreamName } from "../internal/render-inventory/MeshStreamName";
+export { measureRenderModel } from "../internal/render-inventory/measureRenderModel";
+export { memoizeRenderModelCost } from "../internal/render-inventory/memoizeRenderModelCost";
+export { readTextureFormatBytes } from "../internal/render-inventory/readTextureFormatBytes";

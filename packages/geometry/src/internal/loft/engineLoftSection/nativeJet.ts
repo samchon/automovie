@@ -8,8 +8,8 @@ import type {
 } from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import * as AutoMovieGeometryLoftSectionBoundaryOperations from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import { jet } from "../engineLoftSectionNative/jet";
 import { withSectionReading } from "../withSectionReading";
 

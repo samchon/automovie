@@ -18,6 +18,24 @@ import { readSubdivisionStencil } from "./readSubdivisionStencil";
 import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
 
+/**
+ * Fit a manifold quad crop to authored limit points after the asked number of
+ * refinements.
+ *
+ * Supply finite cage-local controlling positions and optional finite limit
+ * targets in metres, dense anchor flags and safe integer source-face
+ * ordinals. Anchor rows constrain the source controls. A limit target
+ * constrains the corresponding refined limit point. Coarse controls and fine
+ * detail compose on the same refinement identities.
+ *
+ * The support collar and the refined surface outside the region stay fixed.
+ * A limit target on a crease takes the limit mask of that crease. Output
+ * contains the generating level, solved coarse controls and largest local
+ * equality residual. The caller checks the resulting shape and poses.
+ *
+ * @throws Error for invalid geometry or constraints, incomplete solves or
+ *   unrepresentable fitted values.
+ */
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,
 ): IAutoMovieFitSubdivisionDomain.IResult {

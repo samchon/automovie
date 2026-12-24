@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../../../operations/AutoMovieGeometryResultOperations";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ConstructionShapes } from "./ConstructionShapes";

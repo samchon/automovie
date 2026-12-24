@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySolidBody } from "./AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidClip } from "./AutoMovieGeometrySolidClip";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";

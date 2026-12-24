@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { IPreparedConicJet1 } from "./IPreparedConicJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

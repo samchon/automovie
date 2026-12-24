@@ -6,7 +6,7 @@ import type {
 
 import { solidMeshWriteFacing } from "../../internal/solid-mesh/solidMeshWriteFacing";
 import { solidMeshWriteOutward } from "../../internal/solid-mesh/solidMeshWriteOutward";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 

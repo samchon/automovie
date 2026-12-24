@@ -7,7 +7,7 @@ import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMo
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import type { Reader } from "./Reader";
 import { chainPhase } from "./chainPhase";
 import { chainPoint } from "./chainPoint";

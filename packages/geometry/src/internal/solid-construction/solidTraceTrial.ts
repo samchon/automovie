@@ -2,7 +2,7 @@ import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/Auto
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
 import type { ISolidTraceTrialWarning } from "./ISolidTraceTrialWarning";
 

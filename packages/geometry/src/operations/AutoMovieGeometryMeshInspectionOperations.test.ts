@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AutoMovieGeometryMeshInspectionOperations } from "./AutoMovieGeometryMeshInspectionOperations";
+import * as AutoMovieGeometryMeshInspectionOperations from "./AutoMovieGeometryMeshInspectionOperations";
 
 describe("AutoMovieGeometryMeshInspectionOperations.validateMeshChartPartition", () => {
   it("accepts disjoint exhaustive partitions and reports overlaps, gaps, and out-of-range faces", () => {

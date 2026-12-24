@@ -11,7 +11,7 @@ import { largestConstructionSplitBand } from "../../internal/construction-split/
 import { profiledConstructionSplitBand } from "../../internal/construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../../internal/construction-split/stripConstructionSplitBand";
 import { weightConstructionSplitBand } from "../../internal/construction-split/weightConstructionSplitBand";
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
+import * as AutoMovieGeometryConstructionSplitOperations from "../../operations/AutoMovieGeometryConstructionSplitOperations";
 import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
 import type { IAutoMovieBlendCrossJet } from "../solid/IAutoMovieBlendCrossJet";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";

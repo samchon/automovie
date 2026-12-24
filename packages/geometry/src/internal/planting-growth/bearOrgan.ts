@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
+import * as AutoMovieGeometryRotationOperations from "../../operations/AutoMovieGeometryRotationOperations";
 import { plantingYaw } from "../planting-arrangement/plantingYaw";
 import { SALT_ORGAN_ROLL } from "../planting-salts/SALT_ORGAN_ROLL";
 import { SALT_ORGAN_SCALE } from "../planting-salts/SALT_ORGAN_SCALE";

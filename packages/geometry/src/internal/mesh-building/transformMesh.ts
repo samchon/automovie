@@ -17,6 +17,21 @@ import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
 import { allocateStream } from "./allocateStream";
 import { inverseScaleDirection } from "./inverseScaleDirection";
 
+/**
+ * Place an unskinned mesh by per-axis scale, unit quaternion and metre
+ * translation.
+ *
+ * Positions and normals must be finite triples. Scale is finite and nonzero
+ * per axis, and rotation's norm may differ from one by at most 1e-6. Normals
+ * take inverse scale and rotation before normalization. Reflection reverses
+ * triangle winding, and finite zero normals remain zero. The result owns its
+ * arrays and carries the supplied UVs, colours, relief weights and physical
+ * correspondence. Aliases are checked before and after placement.
+ *
+ * UVs retain their original chart values. For finishes expressed in metres,
+ * build at the intended size and use rigid translation and rotation for
+ * placement.
+ */
 export function transformMesh(
   mesh: IAutoMovieMesh,
   transform: IAutoMovieMeshTransform,

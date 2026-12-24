@@ -4,7 +4,7 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPictureEncodingOperations } from "../../operations/AutoMovieGeometryPictureEncodingOperations";
+import * as AutoMovieGeometryPictureEncodingOperations from "../../operations/AutoMovieGeometryPictureEncodingOperations";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
 import { readImageFacts } from "./readImageFacts";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { STRIDE } from "./STRIDE";
 import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";

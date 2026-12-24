@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieViewConic } from "../../../../geometry/loft/IAutoMovieViewConic";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import type { Direction } from "../Direction";
 import { towards } from "../towards";
 

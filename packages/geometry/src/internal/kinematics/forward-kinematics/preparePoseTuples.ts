@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";

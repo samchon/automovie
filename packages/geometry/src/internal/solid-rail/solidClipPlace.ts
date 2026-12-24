@@ -1,7 +1,7 @@
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import type { ISolidClipPlaceBest } from "./ISolidClipPlaceBest";
 import { SOLID_CLIP_SNAP } from "./SOLID_CLIP_SNAP";
 

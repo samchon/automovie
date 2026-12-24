@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryWorldSurfaceHeightOperations as SharedWorldSurfaceHeight } from "../../operations/AutoMovieGeometryWorldSurfaceHeightOperations";
+import * as SharedWorldSurfaceHeight from "../../operations/AutoMovieGeometryWorldSurfaceHeightOperations";
 import { SALT_PLACE_GROW } from "../planting-salts/SALT_PLACE_GROW";
 import { SALT_PLACE_SCALE } from "../planting-salts/SALT_PLACE_SCALE";
 import { SALT_PLACE_X } from "../planting-salts/SALT_PLACE_X";

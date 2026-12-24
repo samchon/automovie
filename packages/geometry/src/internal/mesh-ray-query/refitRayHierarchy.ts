@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
 import { refitRayHierarchyBoxes } from "./refitRayHierarchyBoxes";
 

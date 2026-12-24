@@ -38,9 +38,9 @@ import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJo
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { realizeConstructionPatch } from "../construction-patch/realizeConstructionPatch";
 import { constructionPortRealize } from "../construction-port/constructionPortRealize";
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";

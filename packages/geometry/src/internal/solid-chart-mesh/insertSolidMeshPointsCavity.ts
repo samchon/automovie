@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { incircleSolidChart } from "./incircleSolidChart";

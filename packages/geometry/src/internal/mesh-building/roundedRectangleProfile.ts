@@ -1,20 +1,34 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { weldPoints } from "../mesh-topology/weldPoints";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
+import type { IRoundedRectangleProfile } from "./IRoundedRectangleProfile";
 
 /**
+ * Sample a centred rounded rectangle counter-clockwise in XY metres.
+ *
+ * Each tangent point occurs once, including where a straight side vanishes.
+ * Zero radius gives four corners. The ring omits its closing copy.
+ * Pass it to `extrudePlanarRegion` or map XY to XZ for a support face.
+ *
+ * Chords cut inside each arc by at most
+ * `radius * (1 - cos(pi / (4 * segments)))` metres. Keep the outer bounds
+ * for clearance checks that must cover the analytic shape.
+ *
  * Sample one quarter circle and reflect it across both axes.
  *
  * The inset and radial offset follow three.js 7817146e9's RoundedBoxGeometry
  * construction in two dimensions. Equal angle samples follow EllipseCurve.
  * Exact axis endpoints keep the specified spans at every resolution.
+ *
+ * @throws Error for invalid dimensions or segment counts, or when the
+ *   sampled corners lose strict convexity at floating-point precision
+ *   or lie within the distance a mesh of this size welds.
  */
 export function roundedRectangleProfile(
-  props: AutoMovieGeometryMeshBuildingOperations.IRoundedRectangleProfile,
+  props: IRoundedRectangleProfile,
 ): IAutoMovieVector2[] {
   const halfX: number = props.width / 2;
   const halfY: number = props.height / 2;

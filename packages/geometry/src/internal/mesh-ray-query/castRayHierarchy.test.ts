@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeshRayCaster } from "@automovie/interface";

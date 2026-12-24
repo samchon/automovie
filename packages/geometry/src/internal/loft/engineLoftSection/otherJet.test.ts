@@ -1,5 +1,5 @@
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import { AutoMovieGeometryViewOutlineOperations } from "../../../operations/AutoMovieGeometryViewOutlineOperations";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import * as AutoMovieGeometryViewOutlineOperations from "../../../operations/AutoMovieGeometryViewOutlineOperations";
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";

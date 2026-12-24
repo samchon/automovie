@@ -8,9 +8,9 @@ import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieG
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";

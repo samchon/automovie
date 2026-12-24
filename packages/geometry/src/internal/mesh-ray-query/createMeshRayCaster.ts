@@ -3,8 +3,8 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
-import { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { castRayHierarchy } from "./castRayHierarchy";
 
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;

@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
-import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
-import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
+import * as AutoMovieGeometryLoftSectionConnectOperations from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
+import * as AutoMovieGeometryLoftSectionSourceOperations from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
 import { present } from "./present";
 
 const bounds = AutoMovieGeometryLoftSectionConnectOperations.bounds;

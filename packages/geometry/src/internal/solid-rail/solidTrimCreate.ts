@@ -10,11 +10,11 @@ import type { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieG
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
-import { AutoMovieGeometryPlanarAreaOperations } from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMovieGeometryPlanarAreaOperations";
+import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";

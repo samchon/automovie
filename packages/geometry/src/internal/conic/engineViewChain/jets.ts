@@ -5,7 +5,7 @@ import type {
 
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IJetsPiece } from "./IJetsPiece";
 import { compileChainField } from "./compileChainField";
 import { crossJet } from "./crossJet";

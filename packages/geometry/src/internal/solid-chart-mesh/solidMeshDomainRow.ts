@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { ISolidMeshDomainNode } from "./ISolidMeshDomainNode";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

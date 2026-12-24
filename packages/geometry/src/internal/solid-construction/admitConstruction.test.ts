@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionJoin,

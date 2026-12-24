@@ -7,9 +7,9 @@ import type {
 import { AutoMovieGeometrySolidBlend as Blend } from "../../geometry/solid/AutoMovieGeometrySolidBlend";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import * as AutoMovieGeometryScalarArithmeticOperations from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovieGeometryUnitStepOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";

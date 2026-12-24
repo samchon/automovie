@@ -1,6 +1,6 @@
-import { nearestCycle as internalNearestCycle } from "../internal/scalar-arithmetic/scalarArithmetic/nearestCycle";
-
-/** Shared scalar arithmetic operations. */
-export namespace AutoMovieGeometryScalarArithmeticOperations {
-  export const nearestCycle = internalNearestCycle;
-}
+/**
+ * Shared scalar arithmetic operations.
+ *
+ * @module
+ */
+export { nearestCycle } from "../internal/scalar-arithmetic/scalarArithmetic/nearestCycle";

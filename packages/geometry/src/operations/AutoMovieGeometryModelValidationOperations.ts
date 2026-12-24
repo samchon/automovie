@@ -1,30 +1,18 @@
-import { affordanceLeadingTravel as internalAffordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
-import { validateAffordance as internalValidateAffordance } from "../internal/affordance-admission/validateAffordance";
-import { isMaterialExtension as internalIsMaterialExtension } from "../internal/model-validation/isMaterialExtension";
-import { materialTextureSlots as internalMaterialTextureSlots } from "../internal/model-validation/materialTextureSlots";
-import { readImageFacts as internalReadImageFacts } from "../internal/model-validation/readImageFacts";
-import { validateDeclaredReferences as internalValidateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
-import { validateExpressionJoints as internalValidateExpressionJoints } from "../internal/model-validation/validateExpressionJoints";
-import { validateModel as internalValidateModel } from "../internal/model-validation/validateModel";
-import { validateSkeletonHelpers as internalValidateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
-import { validateTextureAssets as internalValidateTextureAssets } from "../internal/model-validation/validateTextureAssets";
-import { validateTextureScale as internalValidateTextureScale } from "../internal/model-validation/validateTextureScale";
-import { validateTransformScalars as internalValidateTransformScalars } from "../internal/model-validation/validateTransformScalars";
-import { validateUniqueValues as internalValidateUniqueValues } from "../internal/model-validation/validateUniqueValues";
-
-/** Shared model validation operations. */
-export namespace AutoMovieGeometryModelValidationOperations {
-  export const validateTextureAssets = internalValidateTextureAssets;
-  export const validateTextureScale = internalValidateTextureScale;
-  export const validateDeclaredReferences = internalValidateDeclaredReferences;
-  export const isMaterialExtension = internalIsMaterialExtension;
-  export const materialTextureSlots = internalMaterialTextureSlots;
-  export const validateAffordance = internalValidateAffordance;
-  export const validateExpressionJoints = internalValidateExpressionJoints;
-  export const affordanceLeadingTravel = internalAffordanceLeadingTravel;
-  export const readImageFacts = internalReadImageFacts;
-  export const validateModel = internalValidateModel;
-  export const validateSkeletonHelpers = internalValidateSkeletonHelpers;
-  export const validateUniqueValues = internalValidateUniqueValues;
-  export const validateTransformScalars = internalValidateTransformScalars;
-}
+/**
+ * Shared model validation operations.
+ *
+ * @module
+ */
+export { affordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
+export { validateAffordance } from "../internal/affordance-admission/validateAffordance";
+export { isMaterialExtension } from "../internal/model-validation/isMaterialExtension";
+export { materialTextureSlots } from "../internal/model-validation/materialTextureSlots";
+export { readImageFacts } from "../internal/model-validation/readImageFacts";
+export { validateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
+export { validateExpressionJoints } from "../internal/model-validation/validateExpressionJoints";
+export { validateModel } from "../internal/model-validation/validateModel";
+export { validateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
+export { validateTextureAssets } from "../internal/model-validation/validateTextureAssets";
+export { validateTextureScale } from "../internal/model-validation/validateTextureScale";
+export { validateTransformScalars } from "../internal/model-validation/validateTransformScalars";
+export { validateUniqueValues } from "../internal/model-validation/validateUniqueValues";

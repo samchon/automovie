@@ -6,7 +6,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import { vertexNormals } from "./vertexNormals";
 
 const prepareSurfaceGround = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround;

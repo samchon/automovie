@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "./AutoMovieGeometryDenseLinearAlgebraOperations";
+import * as AutoMovieGeometryDenseLinearAlgebraOperations from "./AutoMovieGeometryDenseLinearAlgebraOperations";
 
 describe("AutoMovieGeometryDenseLinearAlgebraOperations", () => {
   it("factors basis B into upper-triangular R with R^T R = B^T B", () => {

@@ -10,7 +10,7 @@ import type {
 import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
+import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";

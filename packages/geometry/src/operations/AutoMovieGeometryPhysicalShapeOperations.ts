@@ -1,10 +1,8 @@
-import { preparePhysicalShapeNormal as internalPreparePhysicalShapeNormal } from "../internal/physical-shape/normal/preparePhysicalShapeNormal";
-import { castPhysicalShapeRay as internalCastPhysicalShapeRay } from "../internal/physical-shape/ray/castPhysicalShapeRay";
-import { preparePhysicalShapeCast as internalPreparePhysicalShapeCast } from "../internal/physical-shape/ray/preparePhysicalShapeCast";
-
-/** Shared physical shape operations. */
-export namespace AutoMovieGeometryPhysicalShapeOperations {
-  export const castPhysicalShapeRay = internalCastPhysicalShapeRay;
-  export const preparePhysicalShapeCast = internalPreparePhysicalShapeCast;
-  export const preparePhysicalShapeNormal = internalPreparePhysicalShapeNormal;
-}
+/**
+ * Shared physical shape operations.
+ *
+ * @module
+ */
+export { preparePhysicalShapeNormal } from "../internal/physical-shape/normal/preparePhysicalShapeNormal";
+export { castPhysicalShapeRay } from "../internal/physical-shape/ray/castPhysicalShapeRay";
+export { preparePhysicalShapeCast } from "../internal/physical-shape/ray/preparePhysicalShapeCast";

@@ -6,7 +6,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
+import * as AutoMovieGeometryShapeValidationOperations from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 

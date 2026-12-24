@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import { groundClipDistance } from "./groundClipDistance";
 import { subtractBed } from "./subtractBed";
 

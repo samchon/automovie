@@ -10,7 +10,7 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
@@ -24,7 +24,7 @@ import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
-/** Bind one captured rig to its reusable admission and frame readers. */
+/** Capture joint conventions and topology once for repeated sparse or complete pose reads. */
 export function prepareSkeletonPoseResolution(
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,

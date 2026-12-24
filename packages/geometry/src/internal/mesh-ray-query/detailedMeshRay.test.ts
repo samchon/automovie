@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshRayQueryOperations } from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
+import * as AutoMovieGeometryMeshRayQueryOperations from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
 import { nclose, ulps } from "@automovie/config";
 import type {
   IAutoMovieDetailedMeshRayCaster,

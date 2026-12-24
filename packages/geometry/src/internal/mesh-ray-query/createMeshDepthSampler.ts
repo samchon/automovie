@@ -9,12 +9,28 @@ import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IProjectedTriangle } from "./IProjectedTriangle";
 
 /**
+ * Index a mesh for repeated axis-aligned depth queries.
+ *
+ * Finite query coordinates are mesh-local metres. Depth X reads Y/Z, depth Y
+ * reads Z/X and depth Z reads X/Y. Covering triangles give the minimum and
+ * maximum axial depth, which may be equal on one sheet. A miss returns null.
+ * Winding is immaterial, shared edges are included and projections with zero
+ * area are skipped. This is a surface envelope.
+ *
+ * The index copies its triangle coordinates. Later mesh changes leave answers
+ * unchanged. Creation rejects malformed triangles or unrepresentable
+ * projected area or bounds. A read rejects unrepresentable interpolation.
+ *
  * Prepare the least and greatest depth of a mesh along one axis at any place of
  * the plane across it.
  *
  * Exact side tests decide which triangles cover a place, so none falls between
  * two that share an edge. The plane is divided into as many cells as leave about
  * two triangles to each.
+ *
+ * @param mesh Resident surface, copied into the index.
+ * @param axis Depth axis.
+ * @returns The synchronous depth query.
  */
 export function createMeshDepthSampler(
   mesh: IAutoMovieMesh,

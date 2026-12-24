@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { prepareLayoutPoint } from "./prepareLayoutPoint";
 import { preparePopulationFrame } from "./preparePopulationFrame";

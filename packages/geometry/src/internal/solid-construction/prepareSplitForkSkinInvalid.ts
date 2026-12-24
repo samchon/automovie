@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Name why the fork tangent chart cannot supply a sample. */

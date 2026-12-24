@@ -7,7 +7,7 @@ import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometr
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeometryLoftSection";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import { AutoMovieGeometrySeamStationOperations } from "../../operations/AutoMovieGeometrySeamStationOperations";
+import * as AutoMovieGeometrySeamStationOperations from "../../operations/AutoMovieGeometrySeamStationOperations";
 
 const continueSeamStations = AutoMovieGeometrySeamStationOperations.continueSeamStations;
 

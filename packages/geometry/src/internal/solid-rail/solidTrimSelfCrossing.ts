@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
+import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 const segmentsCrossProperly2D = AutoMovieGeometryPlanarIntersectionOperations.segmentsCrossProperly2D;
 
 /**

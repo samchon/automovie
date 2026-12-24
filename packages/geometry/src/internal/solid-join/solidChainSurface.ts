@@ -12,9 +12,9 @@ import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieL
 import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { center } from "../loft/engineLoftChain/center";
 import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
 import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftChain";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 

@@ -1,6 +1,6 @@
-import { segmentBoxBound as internalSegmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
-
-/** Shared physical geometry operations. */
-export namespace AutoMovieGeometryPhysicalGeometryOperations {
-  export const segmentBoxBound = internalSegmentBoxBound;
-}
+/**
+ * Shared physical geometry operations.
+ *
+ * @module
+ */
+export { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";

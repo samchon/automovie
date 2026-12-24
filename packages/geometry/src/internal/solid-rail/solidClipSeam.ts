@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieGeometrySolidClip";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";
 import type { ISolidClipStandoff } from "./ISolidClipStandoff";

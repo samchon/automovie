@@ -1,20 +1,13 @@
-import type { IClosestSegmentParameters as internalIClosestSegmentParameters } from "../internal/segment-geometry/IClosestSegmentParameters";
-import type { IPreparedClosestSegment as internalIPreparedClosestSegment } from "../internal/segment-geometry/IPreparedClosestSegment";
-import { closestPackedSegments as internalClosestPackedSegments } from "../internal/segment-geometry/closestPackedSegments";
-import { closestPreparedSegmentPoints as internalClosestPreparedSegmentPoints } from "../internal/segment-geometry/closestPreparedSegmentPoints";
-import { preparePointSegmentLength as internalPreparePointSegmentLength } from "../internal/segment-geometry/pointSegmentParameter/preparePointSegmentLength";
-import { prepareClosestSegment as internalPrepareClosestSegment } from "../internal/segment-geometry/prepareClosestSegment";
-import { segmentShare as internalSegmentShare } from "../internal/segment-geometry/segmentShare";
-import { solveClosestSegmentParameters as internalSolveClosestSegmentParameters } from "../internal/segment-geometry/solveClosestSegmentParameters";
-
-/** Shared segment geometry operations. */
-export namespace AutoMovieGeometrySegmentGeometryOperations {
-  export const closestPackedSegments = internalClosestPackedSegments;
-  export const closestPreparedSegmentPoints = internalClosestPreparedSegmentPoints;
-  export type IClosestSegmentParameters = internalIClosestSegmentParameters;
-  export type IPreparedClosestSegment = internalIPreparedClosestSegment;
-  export const prepareClosestSegment = internalPrepareClosestSegment;
-  export const preparePointSegmentLength = internalPreparePointSegmentLength;
-  export const segmentShare = internalSegmentShare;
-  export const solveClosestSegmentParameters = internalSolveClosestSegmentParameters;
-}
+/**
+ * Shared segment geometry operations.
+ *
+ * @module
+ */
+export type { IClosestSegmentParameters } from "../internal/segment-geometry/IClosestSegmentParameters";
+export type { IPreparedClosestSegment } from "../internal/segment-geometry/IPreparedClosestSegment";
+export { closestPackedSegments } from "../internal/segment-geometry/closestPackedSegments";
+export { closestPreparedSegmentPoints } from "../internal/segment-geometry/closestPreparedSegmentPoints";
+export { preparePointSegmentLength } from "../internal/segment-geometry/pointSegmentParameter/preparePointSegmentLength";
+export { prepareClosestSegment } from "../internal/segment-geometry/prepareClosestSegment";
+export { segmentShare } from "../internal/segment-geometry/segmentShare";
+export { solveClosestSegmentParameters } from "../internal/segment-geometry/solveClosestSegmentParameters";

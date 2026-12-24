@@ -20,7 +20,7 @@ import type { IAutoMovieLoftSectionPhase } from "../../geometry/loft/IAutoMovieL
 import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

@@ -7,7 +7,7 @@ import type { IAutoMovieFamily } from "../../geometry/construction/IAutoMovieFam
 import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 import { constructionBoundaryEnd } from "./constructionBoundaryEnd";

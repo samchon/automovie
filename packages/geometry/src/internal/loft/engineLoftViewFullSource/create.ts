@@ -12,11 +12,11 @@ import type { IAutoMovieLoftViewFullSource } from "../../../geometry/loft/IAutoM
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import { AutoMovieGeometryLoftViewSourceOperations } from "../../../operations/AutoMovieGeometryLoftViewSourceOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftReliefComposeOperations from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import * as AutoMovieGeometryLoftViewSourceOperations from "../../../operations/AutoMovieGeometryLoftViewSourceOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
 import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";
 import { withSectionReading } from "../withSectionReading";

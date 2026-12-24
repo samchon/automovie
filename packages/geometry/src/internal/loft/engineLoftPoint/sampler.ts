@@ -7,8 +7,8 @@ import type {
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../../operations/AutoMovieGeometrySolidTraceOperations";
 import { present } from "../engineLoftSection/present";
 import { lazy } from "./lazy";
 import { whole } from "./whole";

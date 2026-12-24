@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryRefusalOperations } from "./AutoMovieGeometryRefusalOperations";
+import * as AutoMovieGeometryRefusalOperations from "./AutoMovieGeometryRefusalOperations";
 
 describe("Common refusals", (): void => {
   test("a service without a body refuses with its name and never returns a value", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** A phase may wrap any number of turns but must denote a real angle. */

@@ -1,6 +1,6 @@
-import { semanticMaskNodeIndex as internalSemanticMaskNodeIndex } from "../internal/semantic-mask/semanticMaskNodeIndex";
-
-/** Shared semantic mask operations. */
-export namespace AutoMovieGeometrySemanticMaskOperations {
-  export const semanticMaskNodeIndex = internalSemanticMaskNodeIndex;
-}
+/**
+ * Shared semantic mask operations.
+ *
+ * @module
+ */
+export { semanticMaskNodeIndex } from "../internal/semantic-mask/semanticMaskNodeIndex";

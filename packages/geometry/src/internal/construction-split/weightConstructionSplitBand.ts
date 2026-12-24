@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovieGeometryUnitStepOperations";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;

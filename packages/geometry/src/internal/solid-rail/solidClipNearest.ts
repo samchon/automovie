@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
+import * as AutoMovieGeometrySegmentGeometryOperations from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
 const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
 
 /** Find the point of segment `a`-`b` nearest `x`, in any dimension. */

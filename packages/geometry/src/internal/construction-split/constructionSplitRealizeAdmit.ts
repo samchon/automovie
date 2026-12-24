@@ -15,8 +15,8 @@ import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChai
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryConstructionSplitOperations from "../../operations/AutoMovieGeometryConstructionSplitOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

@@ -6,7 +6,7 @@ import type {
 
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { sampleConstructionCurvesSampleRing } from "./sampleConstructionCurvesSampleRing";
 import { sampleConstructionCurvesStationsOf } from "./sampleConstructionCurvesStationsOf";
 

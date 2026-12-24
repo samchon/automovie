@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
+import * as AutoMovieGeometryLoftSectionBoundaryOperations from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";

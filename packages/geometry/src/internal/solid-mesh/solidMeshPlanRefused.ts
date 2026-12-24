@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidMeshPlanConstructionError,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

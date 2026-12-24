@@ -8,7 +8,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovieGeometryUnitStepOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";

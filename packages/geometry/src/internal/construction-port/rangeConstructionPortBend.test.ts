@@ -1,4 +1,4 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";

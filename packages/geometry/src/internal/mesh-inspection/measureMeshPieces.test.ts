@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "../../operations/AutoMovieGeometryMeshInspectionOperations";
+import * as AutoMovieGeometryMeshInspectionOperations from "../../operations/AutoMovieGeometryMeshInspectionOperations";
 import { measureMeshPieces } from "./measureMeshPieces";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";

@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import { incircle } from "../binary64/incircle";
 import { SOLID_CHART_LARGEST_DIFFERENCE } from "./SOLID_CHART_LARGEST_DIFFERENCE";
 import { SOLID_CHART_SMALLEST_DIFFERENCE } from "./SOLID_CHART_SMALLEST_DIFFERENCE";

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
 
 /** Keep one slot per referenced vertex, even for a small subset of a mesh. */

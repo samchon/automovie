@@ -3,7 +3,7 @@ import type {
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";

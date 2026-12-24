@@ -7,8 +7,8 @@ import type {
 import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
-import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
+import * as AutoMovieGeometryLoftReliefComposeOperations from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import * as AutoMovieGeometryLoftReliefOperations from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";

@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IKeptPlantingOrgan } from "./IKeptPlantingOrgan";
 import type { IPlantingLimb } from "./IPlantingLimb";
 import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";

@@ -8,7 +8,7 @@ import type {
 } from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";

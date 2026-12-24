@@ -28,11 +28,11 @@ import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieVie
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySeamStationOperations } from "../../../operations/AutoMovieGeometrySeamStationOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySeamStationOperations from "../../../operations/AutoMovieGeometrySeamStationOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../../operations/AutoMovieGeometryUnitStepOperations";
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";

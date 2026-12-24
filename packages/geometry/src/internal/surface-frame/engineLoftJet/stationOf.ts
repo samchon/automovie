@@ -9,10 +9,10 @@ import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovi
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryLoftCoefficientSourceOperations } from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
-import { AutoMovieGeometryStationHermiteOperations } from "../../../operations/AutoMovieGeometryStationHermiteOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometryLoftCoefficientSourceOperations from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
+import * as AutoMovieGeometryStationHermiteOperations from "../../../operations/AutoMovieGeometryStationHermiteOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
 import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";

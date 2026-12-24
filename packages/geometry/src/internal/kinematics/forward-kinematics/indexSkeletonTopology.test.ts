@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBone, IAutoMovieSkeletonTopology, IAutoMovieTransform, IAutoMovieSkeleton } from "@automovie/interface";

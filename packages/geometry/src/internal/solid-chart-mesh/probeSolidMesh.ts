@@ -6,7 +6,7 @@ import type {
 
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { probeSolidMeshCorridor } from "./probeSolidMeshCorridor";
 

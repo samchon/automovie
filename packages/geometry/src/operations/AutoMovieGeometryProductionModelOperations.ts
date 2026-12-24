@@ -1,22 +1,14 @@
-import { measureModelContacts as internalMeasureModelContacts } from "../internal/model-contacts/measureModelContacts";
-import { measureModelCrossings as internalMeasureModelCrossings } from "../internal/model-contacts/measureModelCrossings";
-import { separateMeshSequence as internalSeparateMeshSequence } from "../internal/model-contacts/separateMeshSequence";
-import { modelPartMatrices as internalModelPartMatrices } from "../internal/model-parts/modelPartMatrices";
-import { modelPartPoints as internalModelPartPoints } from "../internal/model-parts/modelPartPoints";
-import { placementChildNode as internalPlacementChildNode } from "../internal/production-model/placementChildNode";
-import { placementNodePrefix as internalPlacementNodePrefix } from "../internal/production-model/placementNodePrefix";
-import { productionRuntimeModelId as internalProductionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-
-/** Shared production model operations. */
-export namespace AutoMovieGeometryProductionModelOperations {
-  export const modelPartPoints = internalModelPartPoints;
-  export const measureModelContacts = internalMeasureModelContacts;
-  export const measureModelCrossings = internalMeasureModelCrossings;
-  export const separateMeshSequence = internalSeparateMeshSequence;
-  /** Synthetic root carrying the rig placement, distinct from all humanoid bone names. */
-  export const motionRootNodeId = "root" as const;
-  export const placementChildNode = internalPlacementChildNode;
-  export const placementNodePrefix = internalPlacementNodePrefix;
-  export const productionRuntimeModelId = internalProductionRuntimeModelId;
-  export const modelPartMatrices = internalModelPartMatrices;
-}
+/**
+ * Shared production model operations.
+ *
+ * @module
+ */
+export { measureModelContacts } from "../internal/model-contacts/measureModelContacts";
+export { measureModelCrossings } from "../internal/model-contacts/measureModelCrossings";
+export { separateMeshSequence } from "../internal/model-contacts/separateMeshSequence";
+export { modelPartMatrices } from "../internal/model-parts/modelPartMatrices";
+export { modelPartPoints } from "../internal/model-parts/modelPartPoints";
+export { motionRootNodeId } from "../internal/production-model/motionRootNodeId";
+export { placementChildNode } from "../internal/production-model/placementChildNode";
+export { placementNodePrefix } from "../internal/production-model/placementNodePrefix";
+export { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";

@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import type { ISolidBlendChainOfPublished } from "./ISolidBlendChainOfPublished";
 import { solidBlendChainStrip } from "./solidBlendChainStrip";
 

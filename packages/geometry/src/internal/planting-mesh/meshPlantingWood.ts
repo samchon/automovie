@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieGeometrySweep } from "../../geometry/sweep/AutoMovieGeometrySweep";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryMeshSweepOperations } from "../../operations/AutoMovieGeometryMeshSweepOperations";
+import * as AutoMovieGeometryMeshSweepOperations from "../../operations/AutoMovieGeometryMeshSweepOperations";
 import type { IPlantingLimb } from "./IPlantingLimb";
 
 const chordShares = AutoMovieGeometryMeshSweepOperations.chordShares;

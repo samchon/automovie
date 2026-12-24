@@ -9,7 +9,7 @@ import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovi
 import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";

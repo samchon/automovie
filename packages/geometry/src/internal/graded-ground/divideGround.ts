@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import { GROUND_DIVISION_LIMIT } from "./GROUND_DIVISION_LIMIT";
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
 import type { IGroundTriangles } from "./IGroundTriangles";

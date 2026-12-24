@@ -9,11 +9,11 @@ import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMov
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import { AutoMovieGeometryInterpolationOperations } from "../../../operations/AutoMovieGeometryInterpolationOperations";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryLoftCoefficientSourceOperations } from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
-import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryInterpolationOperations from "../../../operations/AutoMovieGeometryInterpolationOperations";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometryLoftCoefficientSourceOperations from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
+import * as AutoMovieGeometryLoftReliefComposeOperations from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";

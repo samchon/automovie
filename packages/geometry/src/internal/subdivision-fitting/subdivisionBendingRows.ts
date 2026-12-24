@@ -1,5 +1,13 @@
 import type { IAutoMovieSubdivisionLevel } from "@automovie/interface";
 
+/**
+ * Build sparse frozen-metric bending rows for a quad level.
+ *
+ * Split every quad on diagonal 0–2. Cotangent stiffness, barycentric area
+ * mass and one common energy normalization define the frozen metric. A
+ * degenerate triangle or a vertex with no positive area raises an error. Each
+ * returned map holds the source vertex coefficients of one row.
+ */
 export function subdivisionBendingRows(
   level: IAutoMovieSubdivisionLevel,
 ): Array<Map<number, number>> {

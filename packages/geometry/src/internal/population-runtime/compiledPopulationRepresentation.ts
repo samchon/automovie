@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLod,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryProductionModelOperations } from "../../operations/AutoMovieGeometryProductionModelOperations";
+import * as AutoMovieGeometryProductionModelOperations from "../../operations/AutoMovieGeometryProductionModelOperations";
 import type { TellPopulation } from "./TellPopulation";
 import { compiledLodModelDigest } from "./compiledLodModelDigest";
 import { modelRootRadius } from "./modelRootRadius";

@@ -9,8 +9,8 @@ import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewC
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
 import { AutoMovieGeometryViewSectionReading } from "../../../geometry/surface/AutoMovieGeometryViewSectionReading";
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
 import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";

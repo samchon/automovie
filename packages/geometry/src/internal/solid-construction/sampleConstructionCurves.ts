@@ -11,7 +11,7 @@ import type {
   IAutoMovieSampleConstructionCurves,
 } from "../../geometry/construction/IAutoMovieSampleConstructionCurves";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { sampleConstructionCurvesSampleChain } from "./sampleConstructionCurvesSampleChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

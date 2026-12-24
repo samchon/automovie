@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionSource } from "@automovie/interface";
 
-import type { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import type * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 
 /** A combined walk can capture the detached analytic body before drawing. */

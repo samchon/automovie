@@ -5,8 +5,8 @@ import type {
 
 import type { IAutoMovieFairSolidMesh } from "../../geometry/solid/IAutoMovieFairSolidMesh";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryShortestPathOperations } from "../../operations/AutoMovieGeometryShortestPathOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryShortestPathOperations from "../../operations/AutoMovieGeometryShortestPathOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;

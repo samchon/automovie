@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { depthAxes } from "../mesh-clearance/depthAxes";
 import { measureMeshClearance } from "../mesh-clearance/measureMeshClearance";
 import type { ISeparateMeshSequenceInterval } from "./ISeparateMeshSequenceInterval";

@@ -8,6 +8,15 @@ import type {
 import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import { place } from "./place";
 
+/**
+ * Place prepared rigid points in a destination metre frame.
+ *
+ * Supply all finite offsets in original order. The normalized heading
+ * and plane normal determine the basis, and the target origin provides the
+ * centroid. Retain the distances and return newly owned points. An
+ * invalid basis or unrepresentable placement raises an error. The result
+ * supplies rigid points for the caller's separate support and reach checks.
+ */
 export function placeSurfaceFrame(
   prepared: IAutoMoviePreparedSurfaceFrame,
   target: IAutoMovieSurfaceFrame,

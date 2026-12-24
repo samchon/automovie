@@ -1,5 +1,5 @@
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometryLoftSectionNativeOperations from "../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryViewSection } from "../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { Reader } from "./Reader";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

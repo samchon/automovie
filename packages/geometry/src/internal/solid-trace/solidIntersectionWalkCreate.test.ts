@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 
 import assert from "node:assert/strict";

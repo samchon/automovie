@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
 import { evaluateChainJet1AtHit } from "./evaluateChainJet1AtHit";

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 

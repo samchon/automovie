@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 
 const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
 

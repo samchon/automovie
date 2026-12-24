@@ -14,8 +14,8 @@ import type {
 } from "../../geometry/construction/IAutoMoviePreparedConstructionKnownPort";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovieGeometryUnitStepOperations";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { constructionKnownPortCombine } from "./constructionKnownPortCombine";
 import { constructionKnownPortDifference } from "./constructionKnownPortDifference";

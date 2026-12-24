@@ -1,4 +1,4 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import assert from "node:assert/strict";

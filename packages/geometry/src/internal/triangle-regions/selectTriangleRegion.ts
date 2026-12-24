@@ -9,6 +9,7 @@ import { solidMeshConstraintsPairKey } from "../solid-mesh/solidMeshConstraintsP
 import type { IEdgeUse } from "./IEdgeUse";
 
 // AutoMovie 91eb8514c1, internal/triangle-regions/selectTriangleRegion.ts.
+/** Select original triangle ordinals on the oriented side of a closed boundary. */
 export function selectTriangleRegion(
   props: IAutoMovieSelectTriangleRegion.IProps,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {

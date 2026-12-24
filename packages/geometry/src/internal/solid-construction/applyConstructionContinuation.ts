@@ -9,9 +9,9 @@ import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeome
 import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
 import { AutoMovieGeometryLoftSectionSource } from "../../geometry/loft/AutoMovieGeometryLoftSectionSource";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import { AutoMovieGeometryLoftCoefficientSourceOperations } from "../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import * as AutoMovieGeometryLoftCoefficientSourceOperations from "../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { applyConstructionContinuationTransform } from "./applyConstructionContinuationTransform";
 import { constructionBoundary } from "./constructionBoundary";
 import { signConstructionContinuation } from "./signConstructionContinuation";

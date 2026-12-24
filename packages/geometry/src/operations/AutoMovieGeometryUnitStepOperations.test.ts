@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AutoMovieGeometryUnitStepOperations } from "./AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryUnitStepOperations from "./AutoMovieGeometryUnitStepOperations";
 
 describe("AutoMovieGeometryUnitStepOperations", () => {
   it("evaluates the derivatives of smoothstep and cosineEase and the ramp accurately", () => {

@@ -8,6 +8,7 @@ import type { IFeatureEdgeReader } from "./IFeatureEdgeReader";
 import { prepareFeatureEdge } from "./prepareFeatureEdge";
 import { readFeatureEdgeDistance } from "./readFeatureEdgeDistance";
 
+/** Prepare the shared segment readers of a measured feature-edge table. */
 export function prepareFeatureEdgeDistance(
   measured: IAutoMovieMeasureFeatureEdges.IResult,
 ): (

@@ -7,7 +7,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../operations/AutoMovieGeometrySkeletonBonesOperations";
+import * as AutoMovieGeometrySkeletonBonesOperations from "../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
 import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
 import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";

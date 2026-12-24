@@ -15,8 +15,8 @@ import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieG
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import { AutoMovieGeometryConstructionProfileOperations } from "../../operations/AutoMovieGeometryConstructionProfileOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryConstructionProfileOperations from "../../operations/AutoMovieGeometryConstructionProfileOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { IConstructionProfileGridIndex } from "./IConstructionProfileGridIndex";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

@@ -2,7 +2,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "./AutoMovieGeometryCubicPieceOperations";
+import * as Cubic from "./AutoMovieGeometryCubicPieceOperations";
 
 const near = (left: number, right: number, error: number = 1e-12): void =>
   assert.ok(Math.abs(left - right) <= error, `${left} is not ${right}`);
