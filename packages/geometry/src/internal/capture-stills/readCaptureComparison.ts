@@ -21,7 +21,7 @@ export function readCaptureComparison(
   value: unknown,
 ): IAutoMovieCaptureRecord.IComparison | null {
   const record: IRecord | null = readRecord(fieldsOf(value));
-  if (record?.type !== "complete") return null;
+  if (record?.state !== "complete") return null;
   const { files }: IFields = record.fields;
   if (!Array.isArray(files) || !files.every(isFileName)) return null;
   const rows: readonly IAutoMovieCaptureCellRecord[] | null =

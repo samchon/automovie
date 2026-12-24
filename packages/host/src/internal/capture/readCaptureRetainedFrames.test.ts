@@ -44,7 +44,7 @@ describe("readCaptureRetainedFrames", () => {
   /** A complete decoded record whose clock addresses native frames 3 and 4. */
   function decoded(rows: readonly IRow[]): object {
     return {
-      type: "complete",
+      state: "complete",
       subject: { name: "clip" },
       rows: rows.map(row),
       video: {
@@ -262,7 +262,7 @@ describe("readCaptureRetainedFrames", () => {
         await assert.rejects(readCaptureRetainedFrames(request), reason);
       const running: string = await write(root, {
         ...decoded(rows),
-        type: "running",
+        state: "running",
       });
       await assert.rejects(
         readCaptureRetainedFrames({ ...props, recordSha256: running }),
@@ -292,7 +292,7 @@ describe("readCaptureRetainedFrames", () => {
       };
       function drawn(query: string | null): object {
         return {
-          type: "complete",
+          state: "complete",
           subject: { name: "hero" },
           ...(query === null
             ? {}

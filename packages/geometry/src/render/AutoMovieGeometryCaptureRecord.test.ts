@@ -26,7 +26,7 @@ test("checks capture time against its cell address and retained clock", (): void
       witness: { time: clock(1.25, 30, 0.5), interval },
     };
     return {
-      type: "complete",
+      state: "complete",
       subject: { name: "film" },
       files: ["frame.png"],
       rows: [

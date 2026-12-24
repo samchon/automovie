@@ -22,7 +22,7 @@ export function readRetainedCaptureFrames(
   value: unknown,
 ): AutoMovieGeometryCaptureRecord.IRetainedFrames | null {
   const record: IRecord | null = readRecord(fieldsOf(value));
-  if (record?.type !== "complete") return null;
+  if (record?.state !== "complete") return null;
   const { subject, rows, video }: IFields = record.fields;
   const name: unknown = fieldsOf(subject)?.name;
   if (typeof name !== "string" || !Array.isArray(rows)) return null;

@@ -2,15 +2,13 @@ import type { ICaptureRecordFields as IFields } from "./ICaptureRecordFields";
 import type { IStoredCaptureRecord as IRecord } from "./IStoredCaptureRecord";
 
 /**
- * Read the tagged envelope and reject contradictory old and new spellings.
+ * Read the state of a stored record, or null where it states none.
  */
 export function readStoredCaptureRecord(
   fields: IFields | null,
 ): IRecord | null {
-  if (fields === null) return null;
-  const type: unknown = fields.type === undefined ? fields.state : fields.type;
-  return (type === "running" || type === "complete") &&
-    (fields.state === undefined || fields.state === type)
-    ? { type, fields }
+  const state: unknown = fields?.state;
+  return fields !== null && (state === "running" || state === "complete")
+    ? { state, fields }
     : null;
 }

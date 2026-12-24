@@ -5,9 +5,9 @@ import type { ICaptureRecordFields as IFields } from "./ICaptureRecordFields";
  */
 export interface IStoredCaptureRecord {
   /**
-   * Normalized persisted state.
+   * Whether the round was still being drawn when the record was written.
    */
-  readonly type: "running" | "complete";
+  readonly state: "running" | "complete";
   /**
    * The original JSON object.
    */
