@@ -733,6 +733,7 @@ export function mountInspectorScene(
           now.error = null;
           report.error(null);
         }
+        report.frame?.(snapshot.seconds);
         return;
       }
       const authoredDiagnostics: IAutoMovieInspectionDiagnostics | undefined =
@@ -984,6 +985,7 @@ export function mountInspectorScene(
         now.error = null;
         report.error(null);
       }
+      report.frame?.(snapshot.seconds);
     } catch (error) {
       fail(now, snapshot, error);
     }

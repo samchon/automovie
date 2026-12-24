@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
+  IAutoMoviePlayback,
 } from "@automovie/interface";
 
 import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
@@ -41,6 +42,9 @@ export namespace IAutoMovieViewerInspectorReports {
   export interface IOwn {
     /** What is known of the subject, or null before it is ready. */
     readonly facts: IKind<IAutoMovieViewerInspectorScene.IFacts | null>;
+
+    /** The last frame shown, or null before the first. */
+    readonly frame: IKind<IAutoMoviePlayback.IFrame | null>;
 
     /** The legend of the picture. */
     readonly legend: IKind<readonly IAutoMovieInspectionLegendEntry[]>;

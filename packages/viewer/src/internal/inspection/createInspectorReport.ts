@@ -21,6 +21,11 @@ export function createInspectorReport(
   const { store }: ICreateInspectorReportProps = props;
   return {
     ready: (facts): void => store.publish(INSPECTOR_REPORTS.facts, facts),
+    frame: (seconds: number): void =>
+      store.publish(INSPECTOR_REPORTS.frame, {
+        mediaTime: seconds,
+        wallTime: performance.now() / 1000,
+      }),
     legend: (entries): void => store.publish(INSPECTOR_REPORTS.legend, entries),
     labels: (placed): void => store.publish(INSPECTOR_REPORTS.labels, placed),
     motionTrails: (

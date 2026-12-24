@@ -1,3 +1,5 @@
+import type { IAutoMoviePlayback } from "@automovie/interface";
+
 import { readReviewObservation } from "../internal/review/readReviewObservation";
 import { recordReviewPlayback } from "../internal/review/recordReviewPlayback";
 import { reviewPublishedFile } from "../internal/review/reviewPublishedFile";
@@ -13,7 +15,7 @@ export namespace AutoMovieHostReview {
     seconds: number;
     /** The output directory, or null to use the default. */
     out: string | null;
-    /** Longest silence while waiting for the page and its controls, milliseconds. */
+    /** Longest silence while waiting for the page's first frame, milliseconds. */
     timeout?: number;
   }
 
@@ -181,22 +183,22 @@ export namespace AutoMovieHostReview {
     text: string;
   }
 
-  /** Inputs for recording inspector playback. */
+  /** Inputs for recording the playback of a page. */
   export interface IPlaybackProps {
     /** Playwright's `chromium`, loaded from the production. */
     chromium: unknown;
 
-    /** URL of the inspector page to record. */
+    /** URL of a page that declares its playback, as the inspector does. */
     url: string;
 
-    /** Wall-clock seconds observed after Play is pressed. */
+    /** Wall-clock seconds recorded from the start of playback. */
     seconds: number;
 
     /**
-     * Milliseconds the page may be silent while it loads, and then before each
-     * control appears. Each progress report of the page starts them again.
+     * Milliseconds the page may be silent while it loads and before its first
+     * frame. Each progress report of the page starts them again.
      *
-     * @default 600_000
+     * @default 120_000
      */
     timeout?: number;
 
@@ -207,24 +209,46 @@ export namespace AutoMovieHostReview {
     env: Readonly<Record<string, string | undefined>>;
   }
 
-  /** One reading of the inspector time readout. */
-  export interface IPlaybackReading {
-    /** Wall-clock seconds elapsed since Play was pressed. */
-    elapsedSeconds: number;
-    /** The time readout displayed by the inspector. */
-    text: string;
-  }
-
-  /** Inspector playback recording and page errors. */
+  /** The recorded playback of a page: its video, its frames and its errors. */
   export interface IPlaybackRecord {
+    /** Format of the record. */
+    version: 2;
+
     /** Path of the recorded video file. */
     video: string;
 
-    /** Each reading of the time readout, with wall seconds since Play. */
-    readings: IPlaybackReading[];
+    /** The film's frame, pixels. */
+    size: IAutoMoviePlayback.ISize;
+
+    /** Frames of the film in a second. */
+    frameRate: number;
+
+    /**
+     * Every frame the page showed, with its film second and the wall second
+     * since the recording began to play.
+     */
+    frames: IAutoMoviePlayback.IFrame[];
+
+    /**
+     * Places where the page left out film frames: two shown frames in a row
+     * whose film seconds lie more than two frames apart.
+     */
+    dropped: IPlaybackGap[];
 
     /** The page's script errors. */
     errors: string[];
+  }
+
+  /** Film frames that a page did not show. */
+  export interface IPlaybackGap {
+    /** The film second of the last frame before them. */
+    from: number;
+
+    /** The film second of the first frame after them. */
+    to: number;
+
+    /** How many frames of the film lie between. */
+    frames: number;
   }
 
   /**
@@ -245,7 +269,7 @@ export namespace AutoMovieHostReview {
     return reviewPublishedFile(props);
   }
 
-  /** Record real-time playback of an inspector page. */
+  /** Record the real-time playback of a page that declares it. */
   export async function recordPlayback(
     props: AutoMovieHostReview.IPlaybackProps,
   ): Promise<AutoMovieHostReview.IPlaybackRecord> {

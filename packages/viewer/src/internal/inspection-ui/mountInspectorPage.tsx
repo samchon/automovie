@@ -1,3 +1,4 @@
+import type { IAutoMoviePlayback } from "@automovie/interface";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -8,7 +9,7 @@ import { InspectorPage } from "./InspectorPage";
 /**
  * Mount the inspector as a whole page in one call: render `AutoMovieViewerInspectorPage` into `root` under StrictMode, opening on the request `location`'s query names and keeping that query equal to the request through `history`.
  *
- * `location` and `history` are the host's, passed in rather than read from `window`, so the page's address is the only global state the inspector writes and a host decides which. The returned `unmount` disposes the scene and its renderer through the component's effect cleanup.
+ * `location` and `history` are the host's, passed in rather than read from `window`. Beside the page's address, the inspector writes only its playback, on the window of `root`, where `automovie review` finds it to record the page. The returned `unmount` disposes the scene and its renderer through the component's effect cleanup.
  *
  * A host that can reproduce its subjects in a terminal also supplies `captureCommand`.
  *
@@ -26,6 +27,8 @@ export function mountInspectorPage(
     });
   const { root: element, location, history: _history, ...page }: typeof props =
     props;
+  const host: IAutoMoviePlayback.IHost = (element.ownerDocument.defaultView ??
+    window) as IAutoMoviePlayback.IHost;
   const root: Root = createRoot(element);
   root.render(
     <StrictMode>
@@ -33,10 +36,18 @@ export function mountInspectorPage(
         {...page}
         initialText={location.search}
         onRequestChange={onRequestChange}
+        onPlayback={(playback: IAutoMoviePlayback): void => {
+          host.__automoviePlayback = playback;
+        }}
       />
     </StrictMode>,
   );
-  return { unmount: (): void => root.unmount() };
+  return {
+    unmount: (): void => {
+      delete host.__automoviePlayback;
+      root.unmount();
+    },
+  };
 }
 
 interface IMountInspectorPageResult {

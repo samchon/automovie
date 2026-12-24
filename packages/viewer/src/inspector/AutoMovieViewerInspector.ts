@@ -164,11 +164,11 @@ export namespace AutoMovieViewerInspector {
   /**
    * Inputs the host supplies to mount the complete inspector page: everything
    * the component takes, with the page's address in place of the first request
-   * and its listener.
+   * and its listener. The page's window gets the playback.
    */
   export interface IPageProps extends Omit<
     IAutoMovieViewerInspectorProps,
-    "initialText" | "onRequestChange"
+    "initialText" | "onRequestChange" | "onPlayback"
   > {
     /** The element the page renders into. */
     root: Element;

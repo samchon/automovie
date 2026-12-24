@@ -1,3 +1,4 @@
+import type { IAutoMoviePlayback } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -7,94 +8,130 @@ import { describe, test } from "vitest";
 import { recordReviewPlayback } from "./recordReviewPlayback";
 
 describe("recordReviewPlayback", () => {
-  test("rejects with a startup script error as its cause and closes the browser without waiting for controls", async () => {
+  test("rejects with a startup script error as its cause and closes the browser", async () => {
     await withOutput(async (out: string): Promise<void> => {
       const original: Error = new Error("startup script failed");
-      const browser = recordingBrowser({ ready: false, failOn: "goto", error: original });
+      const browser = recordingBrowser({ playback: null, failOn: "goto", error: original });
       await assert.rejects(
-        recordReviewPlayback({ chromium: browser.chromium, url: "http://127.0.0.1/", seconds: 0, out, env: {} }),
+        recordReviewPlayback({ chromium: browser.chromium, url: URL, seconds: 0, out, env: {} }),
         (error: unknown): boolean => error instanceof Error && error.cause === original,
       );
-      // The controls never appear, so only the script error can settle the race.
-      assert.deepEqual(browser.closed, { context: 0, browser: 1 });
+      // The playback never appears, so only the script error can settle the race.
+      assert.equal(browser.closed(), 1);
+      assert.deepEqual(browser.recorded, []);
     });
   });
 
-  test("keeps a playback error as feedback beside the recorded video and closes context and browser once", async () => {
+  test("records an upright film with its own pixels, every shown frame and the page's error", async () => {
     await withOutput(async (out: string): Promise<void> => {
-      const original: Error = new Error("playback script failed");
-      const browser = recordingBrowser({ ready: true, failOn: "click", error: original });
-      const report = await recordReviewPlayback({
-        chromium: browser.chromium,
-        url: "http://127.0.0.1/",
-        seconds: 0,
-        out,
-        env: {},
+      const browser = recordingBrowser({
+        playback: playback([0, 1 / 24, 9 / 24]),
+        failOn: "play",
+        error: new Error("playback script failed"),
       });
-      assert.equal(report.video, "recorded.webm");
-      assert.deepEqual(report.errors, ["playback script failed"]);
-      assert.deepEqual(browser.closed, { context: 1, browser: 1 });
-      // The context records its video into the output directory at the viewport size.
-      assert.deepEqual(browser.contexts, [
-        { viewport: { width: 1280, height: 900 }, recordVideo: { dir: out, size: { width: 1280, height: 900 } } },
+      const record = await recordReviewPlayback({ chromium: browser.chromium, url: URL, seconds: 0, out, env: {} });
+      assert.equal(record.version, 2);
+      assert.deepEqual(record.size, { width: 1080, height: 1920 });
+      assert.deepEqual(
+        record.frames.map(({ mediaTime }) => mediaTime),
+        [0, 1 / 24, 9 / 24],
+      );
+      assert.deepEqual(record.dropped, [{ from: 1 / 24, to: 9 / 24, frames: 7 }]);
+      assert.deepEqual(record.errors, ["playback script failed"]);
+      // The window has room for the controls the page told of.
+      assert.deepEqual(browser.recorded, [
+        { path: path.join(out, "playback.webm"), size: { width: 1400, height: 2060 } },
+        "stopped",
       ]);
+      assert.equal(browser.closed(), 1);
+    });
+  });
+
+  test("names what a declared playback lacks", async () => {
+    await withOutput(async (out: string): Promise<void> => {
+      const { presented: _presented, page: _page, ...partial } = playback([]);
+      const browser = recordingBrowser({ playback: partial as IAutoMoviePlayback, failOn: null, error: null });
+      await assert.rejects(
+        recordReviewPlayback({ chromium: browser.chromium, url: URL, seconds: 0, out, env: {} }),
+        /has no page, presented$/u,
+      );
+      assert.equal(browser.closed(), 1);
     });
   });
 });
 
-/**
- * An in-memory Chromium whose page emits one script error on navigation or on
- * Play, and whose controls appear only when `ready`.
- */
-function recordingBrowser(props: { ready: boolean; failOn: "goto" | "click"; error: Error }): {
-  chromium: unknown;
-  closed: { context: number; browser: number };
-  contexts: unknown[];
-} {
-  const closed = { context: 0, browser: 0 };
-  const contexts: unknown[] = [];
-  const listeners: ((error: Error) => void)[] = [];
-  const emit = (): void => {
-    for (const listener of listeners) listener(props.error);
-  };
-  const locator = {
-    first: () => locator,
-    waitFor: (): Promise<void> => (props.ready ? Promise.resolve() : new Promise<never>(() => {})),
-    click: async (): Promise<void> => {
-      if (props.failOn === "click") emit();
+const URL: string = "http://127.0.0.1/";
+
+/** A page's playback that shows the given film seconds when it is played. */
+function playback(seconds: readonly number[]): IAutoMoviePlayback {
+  let listener: ((frame: IAutoMoviePlayback.IFrame) => void) | undefined;
+  return {
+    duration: 1,
+    currentTime: 0,
+    paused: true,
+    size: { width: 1080, height: 1920 },
+    frameRate: 24,
+    ready: Promise.resolve(),
+    play: async (): Promise<void> => {
+      for (const mediaTime of seconds) listener?.({ mediaTime, wallTime: performance.now() / 1000 });
     },
-    innerText: async (): Promise<string> => "0.00 / 1.00 s",
+    pause: (): void => {},
+    page: () => ({ width: 1400, height: 2059.5 }),
+    presented: (next): (() => void) => {
+      listener = next;
+      return (): void => {
+        listener = undefined;
+      };
+    },
   };
+}
+
+/**
+ * An in-memory Chromium whose page declares nothing but a playback, and which
+ * emits one script error on navigation or on play.
+ */
+function recordingBrowser(props: {
+  playback: IAutoMoviePlayback | null;
+  failOn: "goto" | "play" | null;
+  error: Error | null;
+}): { chromium: unknown; closed: () => number; recorded: unknown[] } {
+  let closed: number = 0;
+  const recorded: unknown[] = [];
+  const listeners: ((error: Error) => void)[] = [];
+  const host: IAutoMoviePlayback.IHost = globalThis as IAutoMoviePlayback.IHost;
   const page = {
     on: (_event: "pageerror", listener: (error: Error) => void): void => {
       listeners.push(listener);
     },
     exposeFunction: async (): Promise<void> => {},
     goto: async (): Promise<void> => {
-      if (props.failOn === "goto") emit();
+      if (props.playback !== null) host.__automoviePlayback = props.playback;
+      if (props.failOn === "goto") for (const listener of listeners) listener(props.error!);
     },
-    getByRole: () => locator,
-    locator: () => locator,
-    waitForTimeout: async (): Promise<void> => {},
-    video: () => ({ path: async (): Promise<string> => "recorded.webm" }),
+    waitForFunction: (run: () => boolean): Promise<void> =>
+      run() ? Promise.resolve() : new Promise<never>(() => {}),
+    evaluate: async (run: (input: unknown) => unknown, input: unknown): Promise<unknown> => run(input),
+    setViewportSize: async (): Promise<void> => {},
+    screencast: {
+      start: async (options: unknown): Promise<void> => {
+        recorded.push(options);
+        if (props.failOn === "play") for (const listener of listeners) listener(props.error!);
+      },
+      stop: async (): Promise<void> => {
+        recorded.push("stopped");
+      },
+    },
   };
   const chromium = {
     launch: async () => ({
-      newContext: async (options: unknown) => {
-        contexts.push(options);
-        return {
-          newPage: async () => page,
-          close: async (): Promise<void> => {
-            closed.context++;
-          },
-        };
-      },
+      newPage: async () => page,
       close: async (): Promise<void> => {
-        closed.browser++;
+        closed++;
+        delete host.__automoviePlayback;
       },
     }),
   };
-  return { chromium, closed, contexts };
+  return { chromium, closed: (): number => closed, recorded };
 }
 
 async function withOutput(run: (out: string) => Promise<void>): Promise<void> {

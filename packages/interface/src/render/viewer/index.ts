@@ -12,3 +12,4 @@ export type * from "./IAutoMovieDrawnPass";
 export type * from "./IAutoMovieDrawnPicture";
 export type * from "./IAutoMovieDrawnVideoResult";
 export type * from "./IAutoMoviePlanViewerFrameTimesRequest";
+export type * from "./IAutoMoviePlayback";

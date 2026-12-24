@@ -47,6 +47,17 @@ describe("createInspectorReport", (): void => {
     assert.deepEqual(store.read(INSPECTOR_REPORTS.pickedPixels), [[0.01]]);
   });
 
+  test("tells every shown frame, also one of the same second", (): void => {
+    const { store, report } = mount();
+    const seconds: (number | undefined)[] = [];
+    store.subscribe(INSPECTOR_REPORTS.frame, (): void => {
+      seconds.push(store.read(INSPECTOR_REPORTS.frame)?.mediaTime);
+    });
+    report.frame!(0.5);
+    report.frame!(0.5);
+    assert.deepEqual(seconds, [0.5, 0.5]);
+  });
+
   test("keeps no empty trail and says when the sound is off", (): void => {
     const { store, report, silenced } = mount();
     report.motionTrails!([], 1);
