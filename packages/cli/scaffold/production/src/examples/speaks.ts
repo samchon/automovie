@@ -1,4 +1,5 @@
 import { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieHumanSounds } from "@automovie/human";
 import type {
   AutoMovieViseme,
   IAutoMovieProductionPhonemeChunk,
@@ -6,18 +7,13 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionSignal } from "@automovie/motions";
 
-import { both } from "./shows";
-import type { IWears } from "./shows";
 import { START } from "./stage";
 
 /**
  * The mouth of a person follows the sounds of a recorded line.
  *
  * The jaw belongs to the line. The lips go along beside what the face shows
- * meanwhile, such as a smile.
- *
- * @todo The table of mouths below is chosen by eye. It goes once the figure
- *   gives its own shape for each sound.
+ * meanwhile, such as a smile. The mouth of each sound comes with the figure.
  */
 export function speaks(
   { speaker, line, language, start, words }: ILine,
@@ -55,7 +51,7 @@ export function speaks(
     id: `${line}Mouth`,
     from: { ...START, offset: start },
     body: speaker,
-    shapes: SHAPES,
+    shapes: AutoMovieHumanSounds,
     owns: [{ of: "jawOpen", value: 0 }],
     cues: [first, ...others],
     change: CHANGE,
@@ -89,33 +85,6 @@ export interface IWord extends IAutoMovieProductionPhonemeChunk {
 export function endOf({ start, words }: ILine): number {
   return start + words[words.length - 1]!.endSample / SAMPLE_RATE;
 }
-
-/** How the mouth stands in each sound of an easy talk, chosen by eye. */
-const MOUTHS: Readonly<Record<AutoMovieViseme, IWears>> = {
-  sil: {},
-  PP: both({ mouthPress: 0.4 }),
-  FF: { ...both({ mouthUpperUp: 0.2 }), mouthRollLower: 0.5, jawOpen: 0.05 },
-  TH: { jawOpen: 0.12, tongueOut: 0.2 },
-  DD: { jawOpen: 0.1 },
-  kk: { jawOpen: 0.15 },
-  CH: { mouthFunnel: 0.5, jawOpen: 0.08 },
-  SS: { ...both({ mouthStretch: 0.2 }), jawOpen: 0.04 },
-  nn: { jawOpen: 0.12 },
-  RR: { mouthFunnel: 0.25, jawOpen: 0.1 },
-  aa: { jawOpen: 0.4 },
-  E: { ...both({ mouthStretch: 0.15 }), jawOpen: 0.25 },
-  I: { ...both({ mouthStretch: 0.25 }), jawOpen: 0.14 },
-  O: { mouthFunnel: 0.45, jawOpen: 0.25 },
-  U: { mouthPucker: 0.6, jawOpen: 0.08 },
-};
-
-/** The same as changes of the channels of a rig. */
-const SHAPES = Object.fromEntries(
-  Object.entries(MOUTHS).map(([viseme, wears]) => [
-    viseme,
-    Object.entries(wears).map(([of, value]) => ({ of, value })),
-  ]),
-) as Record<AutoMovieViseme, AutoMovieMotionSignal.ISpeak.IChange[]>;
 
 /** Seconds in which the mouth goes from one sound to the next, chosen by eye. */
 const CHANGE: number = 0.1;
