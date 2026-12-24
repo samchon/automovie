@@ -1,47 +1,17 @@
-import { AutoMovieCompilerStaging } from "@automovie/compiler";
+
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type {
-  IAutoMovieStagedMotion,
-  IAutoMovieStaging,
-  IAutoMovieStagingBody,
-  IAutoMovieStagingStatement,
-} from "@automovie/interface";
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
 import type { IPlayedActs } from "./IPlayedActs";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { STAGE_START } from "./STAGE_START";
+import { compileActs } from "./compileActs";
 
-/**
- * Compile acts through the public SDK and read what is played.
- *
- * The staging begins at 0 with the moment `start`.
- *
- * @param props.seconds Its length.
- * @param props.gravity Metres per second squared downward. Absent, 9.81.
- */
-export function playActs(props: {
-  readonly bodies: readonly IAutoMovieStagingBody[];
-  readonly statements: readonly IAutoMovieStagingStatement[];
-  readonly seconds: number;
-  readonly gravity?: number;
-}): IPlayedActs {
-  const { bodies, statements, seconds, gravity = 9.81 } = props;
-  const staging: IAutoMovieStaging = {
-    type: "staging", id: "acts", location: STAGE_LOCATION, tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
-    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, end: { type: "instant", id: "close" }, bodies,
-    statements: [
-      { type: "instant", id: STAGE_START.id, location: STAGE_LOCATION, at: { type: "second", second: 0 } },
-      { type: "instant", id: "close", location: STAGE_LOCATION, at: { type: "second", second: seconds } },
-      ...statements,
-    ],
-  };
-  const session = new AutoMovieCompilerStaging();
-  const compiled = session.compile({ staging });
-  session.close();
+/** Compile acts as {@link compileActs} does and read what is played. */
+export function playActs(props: Parameters<typeof compileActs>[0]): IPlayedActs {
+  const compiled = compileActs(props);
   assert.ok(compiled.success, JSON.stringify(compiled));
-  const motion: IAutoMovieStagedMotion = compiled.value.motion;
+  const { motion, report }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(player.success);
   const read: IPlayedActs["frame"] = (id, part, second, side = "right") => {
@@ -58,17 +28,20 @@ export function playActs(props: {
     return on === undefined ? frame : AutoMovieGeometryRigidTransform.prepareCompose(frame)(on.frame);
   };
   return {
-    motion, frame: read,
+    motion, report, frame: read,
     second: (name) => {
       const found = motion.instants.find(({ statement }) => statement.path.join("/") === name)?.second;
       assert.ok(typeof found === "number", `${name} has no second`);
       return found;
     },
-    value: (id, joint, second) => {
+    value: (id, joint, second, axis) => {
       const index: number = motion.bodies.findIndex((body) => body.id === id);
-      const place: number = motion.bodies[index]?.rig.coordinates.findIndex((coordinate) => coordinate.of === joint) ?? -1;
+      const all = motion.bodies[index]?.rig.coordinates ?? [];
+      const named = all.filter((coordinate) => coordinate.of === joint && (axis === undefined || coordinate.axis === axis));
+      assert.equal(named.length, 1, `${id} has ${named.length} coordinates ${joint} ${axis ?? ""}`);
+      const place: number = all.indexOf(named[0]!);
       const sample = player.value.read({ second }).bodies[index];
-      assert.ok(place >= 0 && sample?.type === "present", `${id} has no ${joint} at ${second}`);
+      assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
       return sample.values[place] ?? assert.fail(joint);
     },
   };
