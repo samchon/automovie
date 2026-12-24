@@ -5,6 +5,7 @@ import type {
 
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
+import { cutFree } from "./cutFree";
 import { cutLegShares } from "./cutLegShares";
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
@@ -87,14 +88,13 @@ export function cutRing(
           b,
           notches: a.map((): null => null),
         });
-      } else if (edge.opening !== undefined)
-        open.push([station.index, station.index + 1, edge.opening]);
-      else {
-        const overlay: string | undefined = overlaid(
-          edge.id,
-          (t + stops[i + 1]!) / 2,
-        );
-        if (overlay !== undefined)
+      } else {
+        const middle: number = (t + stops[i + 1]!) / 2;
+        const free: string | undefined = cutFree(edge, middle);
+        const overlay: string | undefined = overlaid(edge.id, middle);
+        if (free !== undefined)
+          open.push([station.index, station.index + 1, free]);
+        else if (overlay !== undefined)
           laid.push([station.index, station.index + 1, overlay]);
       }
     }

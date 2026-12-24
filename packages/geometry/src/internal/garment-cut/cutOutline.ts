@@ -6,6 +6,8 @@ import type {
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
+import { cutGaps } from "./cutGaps";
+import { cutHoles } from "./cutHoles";
 import { cutMeet } from "./cutMeet";
 
 // FreeSewing 8a8de5a271d9 packages/core/src/path.mjs:1519-1524.
@@ -61,7 +63,8 @@ export function cutOutline(
       else points.push(b, c);
     }
   }
-  return { panel: panel.id, points, grossArea, cutArea: area(points) };
+  const holes: IAutoMovieVector2[][] = [...cutGaps(panel), ...cutHoles({ ...panel, darts: [] })];
+  return { panel: panel.id, points, ...(holes.length && { holes }), grossArea, cutArea: area(points) };
 
   function area(loop: IAutoMovieVector2[]): number {
     const error: string | null = planarRingFailure(loop, panel.id);

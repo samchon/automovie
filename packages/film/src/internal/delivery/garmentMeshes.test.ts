@@ -26,6 +26,17 @@ test("exports the flat cut with allowances in panel space and preserves panel id
   assert.deepEqual(resources[1]?.value, [0, 1, 2]);
   // A panel without an outline and an outline without an area leave the other panels standing.
   const [outline] = cut.outlines;
+  // An opening or a dart inside the panel is drawn as a hole.
+  const [open] = garmentMeshes({ ...cut, outlines: [{ ...outline!, holes: [[{ x: 0.2, y: 0.2 }, { x: 0.2, y: 0.4 }, { x: 0.4, y: 0.2 }]] }] }).meshes;
+  const { positions } = open!.mesh;
+  const indices = open!.mesh.indices!;
+  let area: number = 0;
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => 3 * indices[i + k]!) as [number, number, number];
+    area += ((positions[b]! - positions[a]!) * (positions[c + 1]! - positions[a + 1]!) -
+      (positions[b + 1]! - positions[a + 1]!) * (positions[c]! - positions[a]!)) / 2;
+  }
+  assert.ok(Math.abs(area - (outline!.cutArea - 0.02)) < 1e-12);
   const torn = garmentMeshes({ ...cut, pattern: { panels: [cut.pattern.panels[0]!, { ...cut.pattern.panels[0]!, id: "back" }, { ...cut.pattern.panels[0]!, id: "cuff" }] },
     outlines: [outline!, { ...outline!, panel: "back", points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }] }] });
   assert.deepEqual(torn.meshes, meshes.meshes);

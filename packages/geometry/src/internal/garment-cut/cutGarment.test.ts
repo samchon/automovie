@@ -769,10 +769,40 @@ describe("openings inside a piece", (): void => {
       assert.match(told!.reason, /with the seam hang/);
       const [front, pouch] = result.value.pattern.panels;
       assert.equal(front!.openings?.length ?? 0, openings.length - 1);
-      assert.equal(pouch!.edges.find(({ id }) => id === "top")!.opening, "front.mouth");
+      assert.match(told!.reason, /sewn to bag\.top there, which stays open/);
+      assert.deepEqual(pouch!.edges.find(({ id }) => id === "top")!.loose, [{ from: 0, to: 1, opening: "front.mouth" }]);
       assert.equal(result.value.topology!.seams.length, 0);
       assert.equal(result.value.topology!.sites, undefined);
     }
+  });
+
+  it("leaves only the stretch open that the lost seam held, and keeps the seam beside it", () => {
+    const loose = (one: IAutoMovieGarmentDeclaration.IPiece, sewn: string): IAutoMovieGarmentDeclaration.IPiece =>
+      ({ ...one, runs: one.runs.map((run) => run.id === sewn ? run : { ...run, opening: "free" }) });
+    const tab: IAutoMovieGarmentDeclaration.IPiece = { ...bag, id: "tab",
+      runs: bag.runs.map((run) => ({ ...run, from: { x: (run.from as IAutoMovieVector2).x / 2, y: (run.from as IAutoMovieVector2).y } })) };
+    const result = cut([{ ...hanging, to: { x: 2.1, y: 0.6 } }], { spacing: 0.1, pieces: [loose(bag, "top"), loose(tab, "base")], seams: [
+      { id: "hang", ease: "spread", a: [{ panel: "front", edge: "upper", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 1, to: 0.5 }] },
+      { id: "join", a: [{ panel: "tab", edge: "base", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 0.5, to: 0 }] },
+    ] });
+    assert.ok(result.success, JSON.stringify(result));
+    const { rims, seams } = result.value.topology!;
+    assert.deepEqual(seams.map(({ id }) => id), ["join"]);
+    const rim = rims.find(({ names }) => names.includes("front.mouth"))!;
+    assert.deepEqual([...new Set(rim.names)].sort(), ["free", "front.mouth"]);
+    assert.equal(rim.names.filter((name) => name === "front.mouth").length, 3);
+  });
+
+  it("publishes the loops inside the outline for the flat pattern", () => {
+    const lens: IAutoMovieGarmentDeclaration.IInnerDart = {
+      id: "waist", from: { x: 0.4, y: 0.2 }, to: { x: 0.4, y: 0.8 },
+      legs: [{ through: [{ x: 0.3, y: 0.5 }] }, { through: [{ x: 0.5, y: 0.5 }] }],
+    };
+    const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...rectangle("front"), openings: [mouth], innerDarts: [lens] }] } });
+    assert.ok(result.success, JSON.stringify(result));
+    const [outline] = result.value.outlines;
+    assert.deepEqual(outline!.holes!.map((loop) => loop.length), [3, 4]);
+    assert.equal(outline!.grossArea, 2);
   });
 });
 

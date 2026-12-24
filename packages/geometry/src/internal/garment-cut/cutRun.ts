@@ -45,7 +45,9 @@ export function cutRun(
     stations.set(dart.to, { index: -1 });
     previous = dart.to;
   }
-  for (const mark of marks) cutMark({ stations, length, near }, mark);
+  const loose = edge.loose ?? [];
+  for (const mark of [...marks, ...loose.flatMap(({ from, to }) => [from, to])])
+    cutMark({ stations, length, near }, mark);
   return {
     panel: panel.id,
     edge,
@@ -55,6 +57,6 @@ export function cutRun(
     darts,
     stations,
     notches: [...(edge.notches ?? [])],
-    covered: [],
+    covered: loose.map(({ from, to }) => [from, to]),
   };
 }

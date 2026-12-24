@@ -148,10 +148,16 @@ export namespace IAutoMovieGarmentCut {
     /** Counterclockwise cut line. */
     readonly points: readonly IAutoMovieVector2[];
 
-    /** Area inside the stitch line in m². */
+    /**
+     * Stitch lines of the openings inside the panel, then of the darts that reach no edge,
+     * each a closed loop. Their allowance lies inside the loop. Absent: none.
+     */
+    readonly holes?: readonly (readonly IAutoMovieVector2[])[];
+
+    /** Area inside the stitch line in m², with the cloth of `holes` counted in. */
     readonly grossArea: number;
 
-    /** Area inside the cut line in m². */
+    /** Area inside the cut line in m², with the cloth of `holes` counted in. */
     readonly cutArea: number;
   }
 }

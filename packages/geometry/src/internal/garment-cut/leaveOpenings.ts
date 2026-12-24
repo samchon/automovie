@@ -23,8 +23,8 @@ import { cutPresent } from "./cutPresent";
  * Leave out each opening that does not lie on the cloth by itself, so that the rest can
  * be cut.
  *
- * A seam or an overlay that names a lip of it goes with it. What was sewn there becomes
- * an open edge under the name of the opening, unless another seam still holds a part of it.
+ * A seam or an overlay that names a lip of it goes with it. The stretches that were sewn
+ * there stay open under the name of the opening.
  */
 export function leaveOpenings(
   garment: ICutInput["garment"],
@@ -77,25 +77,29 @@ export function leaveOpenings(
   if (!lost.length)
     return { charts: kept, runs, openings: names, seams, overlays, warnings: [] };
 
-  /** Edges whose seam is lost, with the opening that they now bound. */
-  const loose: Map<string, string> = new Map();
-  const held: Set<string> = new Set();
-  /** What went with each opening. */
-  const hung: Map<string, string[]> = new Map(lost.map(({ name }) => [name, []]));
+  /** The stretches of each edge whose seam is lost. */
+  const loose: Map<string, IAutoMovieGarmentEdge.ILoose[]> = new Map();
+  /** What went with each opening, and the edges that stay open for it. */
+  const hung: Map<string, { sewn: string[]; edges: string[] }> = new Map(
+    lost.map(({ name }) => [name, { sewn: [], edges: [] }]),
+  );
   const follow = (
     kind: string, id: string, spans: readonly IAutoMovieGarmentSpan[], out: Set<string>,
   ): void => {
-    const edges: string[] = spans.filter(({ when }) => cutPresent(values, when)).map(
-      ({ panel, edge }) => `${panel}.${edge}`,
-    );
-    const from: string | undefined = edges.map((edge) => runs.get(edge)).find(
-      (name) => name !== undefined,
-    );
-    if (from === undefined) for (const edge of edges) held.add(edge);
-    else {
-      out.add(id);
-      hung.get(from)!.push(`the ${kind} ${id}`);
-      for (const edge of edges) if (!runs.has(edge)) loose.set(edge, from);
+    const present = spans.filter(({ when }) => cutPresent(values, when));
+    const opening: string | undefined = present.map(({ panel, edge }) => runs.get(`${panel}.${edge}`))
+      .find((name) => name !== undefined);
+    if (opening === undefined) return;
+    out.add(id);
+    const { sewn, edges } = hung.get(opening)!;
+    sewn.push(`the ${kind} ${id}`);
+    for (const { panel, edge, from, to } of present) {
+      const key: string = `${panel}.${edge}`;
+      if (runs.has(key)) continue;
+      const stretches = loose.get(key) ?? [];
+      loose.set(key, stretches);
+      stretches.push({ from: Math.min(from, to), to: Math.max(from, to), opening });
+      if (!edges.includes(key)) edges.push(key);
     }
   };
   for (const { id, a, b } of garment.seams) follow("seam", id, [...a, ...b], seams);
@@ -103,9 +107,8 @@ export function leaveOpenings(
     if (cutPresent(values, when)) follow("overlay", id, spans, overlays);
 
   const open = (panel: string) => (edge: IAutoMovieGarmentEdge): IAutoMovieGarmentEdge => {
-    const key: string = `${panel}.${edge.id}`;
-    const opening: string | undefined = held.has(key) ? undefined : loose.get(key);
-    return opening === undefined ? edge : { ...edge, opening };
+    const stretches = loose.get(`${panel}.${edge.id}`);
+    return stretches ? { ...edge, loose: stretches } : edge;
   };
   for (const [id, chart] of kept) {
     const { edges, openings, ...rest } = chart.panel;
@@ -127,17 +130,21 @@ export function leaveOpenings(
     openings: names,
     seams,
     overlays,
-    warnings: lost.map(({ path, id, name, reason }) => ({
-      ...familyFinding(
-        "garment.cut",
-        "conflict",
-        path,
-        id,
-        `${reason}. It is left out${hung.get(name)!.map((one) => `, with ${one}`).join("")}, and the rest is cut.`,
-        "Draw both lips inside the outline, apart from each other between their ends and clear of the darts and the other openings.",
-      ),
-      severity: "warning" as const,
-    })),
+    warnings: lost.map(({ path, id, name, reason }) => {
+      const { sewn, edges } = hung.get(name)!;
+      return {
+        ...familyFinding(
+          "garment.cut",
+          "conflict",
+          path,
+          id,
+          `${reason}. It is left out${sewn.map((one) => `, with ${one}`).join("")}, and the rest is cut.${
+            edges.length ? ` Nothing is sewn to ${edges.join(" and ")} there, which stays open.` : ""}`,
+          "Draw both lips inside the outline, apart from each other between their ends and clear of the darts and the other openings.",
+        ),
+        severity: "warning" as const,
+      };
+    }),
   };
 }
 
