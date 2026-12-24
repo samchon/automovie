@@ -19,6 +19,8 @@ import { projectToNdc } from "./camera-projection/projectToNdc";
 import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
 import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
 import { prepareParticleTransmittance } from "./geometry-sight/prepareParticleTransmittance";
+import { PARTICLE_PROFILE } from "./particle-profile/PARTICLE_PROFILE";
+import { findParticleProfileFault } from "./particle-profile/findParticleProfileFault";
 
 /** Sight lines to one subject, spread evenly over its vertices. */
 const SIGHT_LINES: number = 256;
@@ -189,9 +191,17 @@ export function measureGeometryEffect(
   const maximumOpacity: number =
     effect.recipe.particle.opacity.max * sample.intensity;
 
+  const profile = recipe.particle.profile ?? PARTICLE_PROFILE;
+  const fault: string | null = findParticleProfileFault(profile);
+  if (fault !== null)
+    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+      `Effect "${effect.id}" cannot be drawn. ${fault}`,
+      { path: `$input.compiled.effects["${effect.id}"].recipe.particle.profile`, value: profile },
+    );
   const transmittance = prepareParticleTransmittance(
     cameraTransform,
     sample.particles,
+    profile,
   );
   const { width, height, crop } = props.design.production.frameFormat;
   const aspect: number = width / height;

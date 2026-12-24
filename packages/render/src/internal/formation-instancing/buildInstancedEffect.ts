@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
+import { AutoMovieFilmParticleProfile, AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -8,8 +9,11 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import type { IAutoMovieRenderEffectViewerStats } from "../../scene/viewer/IAutoMovieRenderEffectViewerStats";
+import { createParticleCoverage } from "../particle-shape/createParticleCoverage";
+import { writeParticleCover } from "../particle-shape/writeParticleCover";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 
 /**
  * Build a compiled effect as fixed-capacity camera-facing billboard instances.
@@ -26,6 +30,9 @@ export function buildInstancedEffect(
   if (!prepared.success)
     throw new Error(`Cannot prepare effect "${effect.id}"`, { cause: prepared.errors });
   const reader = prepared.value;
+  const profile = effect.recipe.particle.profile ?? AutoMovieFilmParticleProfile.DEFAULT;
+  const fault: string | null = AutoMovieFilmParticleProfile.fault(profile);
+  if (fault !== null) throw new Error(`Cannot draw effect "${effect.id}". ${fault}`);
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
   const opacity: THREE.InstancedBufferAttribute =
     new THREE.InstancedBufferAttribute(
@@ -58,9 +65,9 @@ export function buildInstancedEffect(
     uniform vec3 automovieColor;
     varying float vAutomovieOpacity;
     varying vec2 vAutomovieUv;
+    ${writeParticleCover(profile)}
     void main() {
-      float radius = length(vAutomovieUv - vec2(0.5));
-      float feather = 1.0 - smoothstep(0.28, 0.5, radius);
+      float feather = automovieParticleCover(length(vAutomovieUv - vec2(0.5)));
       gl_FragColor = vec4(automovieColor, vAutomovieOpacity * feather);
     }
   `,
@@ -74,7 +81,8 @@ export function buildInstancedEffect(
     material,
     effect.recipe.budget.maxParticles,
   );
-  mesh.name = `effect:${effect.zone}:${effect.id}`;
+  mesh.name = AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
+  bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.renderOrder = 10;

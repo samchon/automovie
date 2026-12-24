@@ -89,6 +89,12 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 7);
   });
 
+  test("the particles of an effect have a colour of their own", (): void => {
+    const effects = [{ id: "ash", zone: "crater", kind: "volcanic ash" }] as unknown as IAutoMovieRenderSubject["effects"];
+    const entry = maskOf({ ...subject(), effects }).entries.find(({ id }) => id === "effect:ash");
+    assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["effect", "volcanic ash", null, ["effect:crater:ash"]]);
+  });
+
   test("a drawable of any kind has a colour of its own under its own id", (): void => {
     const drawables: IAutoMovieRenderSubject["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
       owner: "node:house", nodes: ["smoke:chimney"], materials: [], cost: null }];

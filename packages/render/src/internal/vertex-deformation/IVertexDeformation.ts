@@ -6,7 +6,8 @@ import type * as THREE from "three";
  * The builder that makes the function binds it to the mesh, and every program
  * that draws the mesh installs the bound list: beauty, its shadow projections,
  * the occlusion prepass and each control picture. No pass names a kind of
- * deformation, so a new one reaches all of them by being bound.
+ * deformation, so a new one reaches all of them by being bound. It may also cut
+ * fragments that the mesh does not cover.
  *
  * Two meshes share a program's material only when they hold the same
  * deformation objects, because the objects carry the uniform values.

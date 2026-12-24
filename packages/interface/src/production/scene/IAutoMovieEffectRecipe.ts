@@ -193,6 +193,26 @@ export namespace IAutoMovieEffectRecipe {
     lodDistance: number;
   }
 
+  /** One step of the `profile` of a particle. */
+  export interface IParticleCover {
+    /**
+     * Distance from the centre in shares of the particle's extent. The rim of
+     * the billboard lies at 0.5.
+     *
+     * @minimum 0
+     * @maximum 0.5
+     */
+    radius: number;
+
+    /**
+     * Share of the particle's alpha at that distance.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    cover: number;
+  }
+
   /** The `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticle {
     /** Ordered inclusive lifetime endpoints in seconds, from one 240 Hz tick. */
@@ -210,6 +230,16 @@ export namespace IAutoMovieEffectRecipe {
 
     /** Inclusive alpha range from zero through one. */
     opacity: IAutoMovieEffectRecipe.IParticleOpacity;
+
+    /**
+     * Cover of a particle from its centre to its rim, in rising radii: a drop
+     * with a hard rim is one step, a ring starts at zero. Cover holds inside the
+     * first radius, runs smoothly from one step to the next and is zero outside
+     * the last. Omitted is full cover to 0.28, fading out at 0.5.
+     *
+     * @minItems 1
+     */
+    profile?: readonly IAutoMovieEffectRecipe.IParticleCover[];
   }
 
   /** The `motion` of `IAutoMovieEffectRecipe`. */

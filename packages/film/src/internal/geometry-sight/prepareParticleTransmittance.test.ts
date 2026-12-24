@@ -60,4 +60,12 @@ describe("prepareParticleTransmittance", (): void => {
       nclose(passed(particle(0, 5, { normal: { x: 0, y: 0, z: 1 } })), 0.5, 1e-12),
     );
   });
+
+  test("a particle covers by the profile of its recipe", (): void => {
+    const point: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+    const hard = prepareParticleTransmittance(CAMERA, [particle(0.39, 5)], [{ radius: 0.4, cover: 1 }]);
+    assert.ok(nclose(hard(point), 0.5, 1e-12));
+    const ring = prepareParticleTransmittance(CAMERA, [particle(0, 5)], [{ radius: 0.2, cover: 0 }, { radius: 0.3, cover: 1 }]);
+    assert.equal(ring(point), 1);
+  });
 });

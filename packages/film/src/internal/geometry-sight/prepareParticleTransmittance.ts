@@ -1,9 +1,13 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
+  IAutoMovieEffectRecipe,
   IAutoMovieResolvedCamera,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { PARTICLE_PROFILE } from "../particle-profile/PARTICLE_PROFILE";
+import { measureParticleCover } from "../particle-profile/measureParticleCover";
 
 /**
  * Prepare the share of light that passes an effect's particles on the way from
@@ -15,11 +19,13 @@ import type {
  * order does not matter, and particles behind the point or the camera take
  * nothing.
  *
+ * @param profile Cover of a particle from its centre to its rim.
  * @returns A reader of world points in metres.
  */
 export function prepareParticleTransmittance(
   camera: IAutoMovieResolvedCamera,
   particles: readonly IAutoMovieEffectParticle[],
+  profile: readonly IAutoMovieEffectRecipe.IParticleCover[] = PARTICLE_PROFILE,
 ): (point: IAutoMovieVector3) => number {
   const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     camera.rotation,
@@ -53,20 +59,8 @@ export function prepareParticleTransmittance(
       const x: number = sight.x * share - center.x;
       const y: number = sight.y * share - center.y;
       const z: number = sight.z * share - center.z;
-      passed *= 1 - opacity * discCover(Math.sqrt(x * x + y * y + z * z) / size);
+      passed *= 1 - opacity * measureParticleCover(profile, Math.sqrt(x * x + y * y + z * z) / size);
     }
     return passed;
   };
-}
-
-/**
- * Cover of a drawn particle at a distance from its centre, in parts of its
- * size: full inside, fading smoothly to nothing at its rim.
- */
-function discCover(radius: number): number {
-  // @todo The renderer writes the same two radii into its particle shader. Once
-  // `IAutoMovieEffectRecipe` declares the profile of a particle, read it here
-  // and there.
-  const fade: number = Math.min(1, Math.max(0, (radius - 0.28) / (0.5 - 0.28)));
-  return 1 - fade * fade * (3 - 2 * fade);
 }
