@@ -36,13 +36,13 @@ describe("reconstructRecovery", (): void => {
       assert.equal(geometry.type, "mesh");
       const positions: number[] = [...geometry.mesh.positions];
       geometry.mesh.positions[0] += 1;
-      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(published.value, { type: "scene" });
+      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(published.value, { type: "scene" });
       assert.ok(scene.success);
       const wall: IAutoMovieGeometry = scene.value.parts[0]!.geometry;
       assert.equal(wall.type, "mesh");
       assert.deepEqual(wall.mesh.positions, positions);
       wall.mesh.positions[0] += 1;
-      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(model.id, { type: "scene" });
+      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(model.id, { type: "scene" });
       assert.ok(replay.success);
       const repeated: IAutoMovieGeometry = replay.value.parts[0]!.geometry;
       assert.equal(repeated.type, "mesh");

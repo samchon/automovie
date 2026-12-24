@@ -49,7 +49,7 @@ export function playEvents(
   function stageOf(segments: readonly (string | number)[], id: string): IShotReader["stage"] {
     if (environment !== undefined || !binding.environment) return environment ?? null;
     const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(binding.environment);
-    if (!stage.success) fault("service", segments, id, "A resolved stage", stage.errors[0]!.reason, stage.errors[0]!.fix);
+    for (const { reason, fix } of stage.success ? [] : stage.errors) fault("service", segments, id, "A resolved stage", reason, fix);
     return environment = stage.value;
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;

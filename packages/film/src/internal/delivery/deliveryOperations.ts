@@ -1,6 +1,6 @@
 import type {
-  AutoMovieFilmFindingKind, IAutoMovieCompilerFilm, IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest,
-  IAutoMovieExportOptions, IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan, IAutoMovieFilmFrameClock,
+  AutoMovieFilmFindingKind, IAutoMovieCompilerFilm, IAutoMovieCompilerLocated, IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest, IAutoMovieExportError, IAutoMovieExportOptions, IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan, IAutoMovieFilmFrameClock,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -36,6 +36,8 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     let bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[] = [];
     let spans: readonly IDeliverySpan[];
     let outcomes: readonly IAutoMovieExportOutcome[] = [];
+    /** What is wrong in a model that is delivered as it is drawn. */
+    const lacks: IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [];
     const studies = input.type === "generation" ? input.influences ?? [] : [];
     if (input.type === "generation") {
       const { generation } = input;
@@ -69,7 +71,9 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         flat = meshDelivery(meshes, { base: [entryId, "garment", entryId], frame: "frame", mesh: "panel" });
       } else {
         const rest = request.model.product(input.model, { type: "scene" });
-        if (!rest.success) return deliveryFailure(rest.errors[0]!.reason, ["model"], "identity", input.model.key);
+        for (const cause of rest.success ? [] : rest.errors)
+          lacks.push(...deliveryFailure(cause.reason, ["model", ...cause.segments], "identity", input.model.key).errors);
+        if (rest.value === null) return { success: false, value: null, errors: lacks };
         entryId = rest.value.id;
         const meshes: ReturnType<typeof modelMeshes> = modelMeshes(rest.value);
         flat = typeof meshes === "string" ? meshes :
@@ -134,7 +138,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       value: structuredClone(measured.value.outcomes) };
     const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, outcomes,
       { budgets: options.budgets, allow: options.allow }, digest, measured.value.outcomes, influences);
-    return { success: true, value: plan };
+    return { success: true, value: plan, ...(lacks.length ? { warnings: lacks } : {}) };
   }
   return {
     planDelivery(input): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
