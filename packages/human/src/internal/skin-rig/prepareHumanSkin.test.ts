@@ -560,19 +560,17 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(badRom.value.revision, revBefore);
     assert.equal(a.poseRevision, revBefore);
 
-    const badPatch = a.patch({
-      expressionWeights: { jaw_open_corrective: 0.5 },
-    });
-    assert.equal(badPatch.success, false);
-    if (badPatch.success) assert.fail("The reserved expression advanced the revision");
-    assert.equal(badPatch.errors[0]?.path, "$input.expressionWeights");
-    assert.equal(badPatch.value.revision, revBefore);
-    assert.equal(a.poseRevision, revBefore);
-
-    // A weight names an ARKit channel or a morph target; a helper is declared.
-    const unknownWeight = a.patch({ expressionWeights: { blink: 1 } });
-    assert.equal(unknownWeight.success, false);
-    assert.equal(a.poseRevision, revBefore);
+    // A weight that the skin cannot follow changes nothing that is drawn.
+    for (const name of ["jaw_open_corrective", "blink"]) {
+      const update = a.patch({ expressionWeights: { [name]: 0.5 } });
+      assert.ok(update.success);
+      assert.deepEqual(update.warnings?.map(({ path }) => path), ["$input.expressionWeights"]);
+      assert.match(update.warnings![0]!.reason, new RegExp(name, "u"));
+      assert.deepEqual(Float64Array.from(a.positions()), posA);
+      assert.ok(a.restore({ ...a.snapshot(), expressionWeights: {} }).success);
+    }
+    const settled = a.poseRevision;
+    // A helper is declared.
     const declared = new Set((prepared.skeleton.helpers ?? []).map((h) => h.bone));
     assert.ok(declared.has("tongueTip"));
     // This fixture has no eye pieces from which to derive lid helpers.
@@ -583,7 +581,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       ],
     });
     assert.equal(undeclaredHelper.success, false);
-    assert.equal(a.poseRevision, revBefore);
+    assert.equal(a.poseRevision, settled);
 
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);

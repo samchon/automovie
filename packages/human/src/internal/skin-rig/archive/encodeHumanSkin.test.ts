@@ -177,31 +177,39 @@ describe("prepared skin archive", (): void => {
     try {
       for (const instance of [a, b]) {
         for (const name of ["jawLeft", "jawRight", "jawForward"]) {
-          const revision: number = instance.poseRevision;
+          const rest: Float64Array = instance.positions().slice();
           const result: IAutoMovieHumanSkinInstanceUpdateResult =
             instance.patch({ expressionWeights: { [name]: 1 } });
-          if (result.success) assert.fail(`Unobserved ${name} was applied`);
-          assert.equal(result.errors[0]?.path, "$input.expressionWeights");
-          assert.match(result.errors[0]!.reason, /registered jaw guidance/u);
-          assert.equal(instance.poseRevision, revision);
-          assert.ok(instance.patch({ expressionWeights: { [name]: 0 } }).success);
+          assert.ok(result.success);
+          assert.deepEqual(result.warnings?.map(({ path, severity }) => [path, severity]),
+            [["$input.expressionWeights", "warning"]]);
+          assert.match(result.warnings![0]!.reason, new RegExp(`no measured motion for "${name}"`, "u"));
+          assert.deepEqual(instance.positions(), rest);
+          assert.equal(instance.patch({ expressionWeights: { [name]: 0 } }).warnings, undefined);
         }
-        const before: number = instance.poseRevision;
-        const conflict: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
-          joints: [{ bone: "jaw", flexion: 1, abduction: 0, twist: 0 }],
-          expressionWeights: { jawOpen: 1 },
-        });
-        if (conflict.success) assert.fail("Two opening drivers advanced the registered jaw.");
-        assert.match(conflict.errors[0]!.reason, /combined/u);
-        assert.equal(instance.poseRevision, before);
-        assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
-        // A mixture between the observed ends is reached.
+        // The joint and the expression open the jaw together no further than its end.
         const limit: number = (cold.jaw as IAutoMovieHumanPreparedSkinJaw.IInterincisal).flexionLimit;
+        assert.equal(instance.patch({ expressionWeights: { jawOpen: 1 } }).warnings, undefined);
+        const conflict: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
+          joints: [{ bone: "jaw", flexion: limit / 2, abduction: 0, twist: 0 }],
+        });
+        assert.ok(conflict.success);
+        assert.match(conflict.warnings![0]!.reason, /combined.*50 percent/u);
+        assert.equal(instance.snapshot().expressionWeights.jawOpen, 1);
+        const turn = (): number => {
+          const { x, y, z } = instance.resolvedBones().find(({ bone }) => bone === "jaw")!.worldRotation;
+          return Math.hypot(x, y, z);
+        };
+        const shared: number = turn();
+        assert.equal(instance.patch({ joints: [{ bone: "jaw", flexion: 0, abduction: 0, twist: 0 }] }).warnings, undefined);
+        assert.ok(Math.abs(turn() - shared) < 1e-9);
+        // A mixture between the observed ends is reached.
         const mixed: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
           joints: [{ bone: "jaw", flexion: limit / 4, abduction: 0, twist: 0 }],
           expressionWeights: { jawOpen: 0.75 },
         });
         assert.ok(mixed.success);
+        assert.equal(mixed.warnings, undefined);
       }
       assert.deepEqual(a.partPositions("mouth.teeth.lower"), b.partPositions("mouth.teeth.lower"));
       assert.deepEqual(a.partPositions("mouth.tongue"), b.partPositions("mouth.tongue"));

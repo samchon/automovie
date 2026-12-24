@@ -1,4 +1,8 @@
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
@@ -13,8 +17,9 @@ import type { IHumanJawLaw } from "./IHumanJawLaw";
  * along its path while the condyle on the near side keeps its place but for the
  * Bennett shift that the rigid mandible forces on it. So the chin swings aside
  * and the row of teeth tips. The glide is as long as carries the incisors as far
- * aside as the law does; how far they come forward and down follows from it. The
- * law's other motions stay as they are.
+ * aside as the law does; how far they come forward and down follows from it. A
+ * shift that the path is too short for ends with the path. The law's other motions
+ * stay as they are.
  *
  * ESTIMATE: the front teeth lead a protrusion, so it keeps the law's plain
  * slide. The condyles' steeper path would close the jaw by about 3 degrees
@@ -22,9 +27,12 @@ import type { IHumanJawLaw } from "./IHumanJawLaw";
  *
  * @param law The jaw's motions; a side shift is a slide aside without a turn.
  * @param condyles The condyles and their paths.
+ * @param notes Takes an entry for each side shift that the path cuts short.
  * @returns The law with its side shifts guided.
  */
-export function guideHumanJaw(law: IHumanJawLaw, condyles: IHumanCondyleLaw): IHumanJawLaw {
+export function guideHumanJaw(
+  law: IHumanJawLaw, condyles: IHumanCondyleLaw, notes: IAutoMovieConstructionDiagnostic[] = [],
+): IHumanJawLaw {
   const half: number = condyles.width / 2;
   const slope: number = condyles.slope / DEGREES;
   const level: number = condyles.end - condyles.straight;
@@ -76,8 +84,12 @@ export function guideHumanJaw(law: IHumanJawLaw, condyles: IHumanCondyleLaw): IH
       const aside: number = Math.abs(slide[2]);
       const reached = (length: number): number =>
         -side * glide(side, length).place(incisor)[2];
-      if (reached(condyles.end) < aside)
-        throw new RangeError("A side shift must end within the condyle's path.");
+      const furthest: number = reached(condyles.end);
+      if (furthest < aside) notes.push({
+        node: "jaw",
+        contract: "a side shift ends within the path of the condyle",
+        detail: `${channel} asks for ${aside.toFixed(1)} mm and the path of the condyle carries the incisors ${furthest.toFixed(1)} mm aside. The shift ends there.`,
+      });
       let low: number = 0;
       let high: number = condyles.end;
       while (high - low > PATH_TOLERANCE) {

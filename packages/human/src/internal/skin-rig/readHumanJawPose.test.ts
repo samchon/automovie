@@ -49,5 +49,20 @@ describe("AutoMovieHumanJawPose", (): void => {
     assert.ok(Math.abs(right.jawForward) <= Number.EPSILON);
     assert.ok(Math.abs(right.jawLeft) <= Number.EPSILON);
     assert.ok(Math.abs(right.jawRight - 1) <= Number.EPSILON);
+    assert.equal(left.diagnostics, undefined);
+    assert.equal(right.diagnostics?.length, 1);
+    assert.match(right.diagnostics![0]!.detail, /24\.0 mm.*12\.0 mm/u);
+  });
+
+  test("takes the nearest place for motions that end short and names each", (): void => {
+    const far: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+      { jaw }, { opening: -3, protrusion: 9, lateralExcursion: NaN },
+    );
+    assert.deepEqual([far.flexion, far.jawForward, far.jawLeft, far.jawRight], [0, 1, 0, 0]);
+    assert.equal(far.diagnostics?.length, 3);
+    // Without a measured upper edge the distance counts from the place at rest.
+    const { diagnostics, ...ruled }: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.readSeparation({ jaw }, 20);
+    assert.deepEqual(ruled, AutoMovieHumanJawPose.read({ jaw }, { opening: 20 }));
+    assert.equal(diagnostics?.length, 1);
   });
 });

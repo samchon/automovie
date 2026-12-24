@@ -49,7 +49,7 @@ import { humanJawAngles } from "./humanJawAngles";
  * @param mouth The mouth, millimetres.
  * @param law The jaw's landmarks and channels.
  * @param observedPivot This person's own hinge, metres.
- * @param notes Takes an opening that the hinge does not reach.
+ * @param notes Takes each motion that ends short of what it asks for.
  * @returns The jaw's joint and channels, metres and degrees.
  */
 export function deriveHumanJawRig(
@@ -129,7 +129,7 @@ export function deriveHumanJawRig(
     pivot[1] - centre[1],
     pivot[2] - centre[2],
   ];
-  const guided: IHumanJawLaw = guideHumanJaw(law, HUMAN_CONDYLE_LAW);
+  const guided: IHumanJawLaw = guideHumanJaw(law, HUMAN_CONDYLE_LAW, notes);
   const channels: IHumanJawRig.IChannel[] = guided.channels.map(
     (row: IHumanJawLaw["channels"][number]): IHumanJawRig.IChannel => {
       const rotation: AutoMovieQuaternionTuple =

@@ -176,7 +176,9 @@ test("paired yaw endpoints support different left and right excursions", (): voi
   const right: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, { lateralExcursion: -3 });
   assert.ok(Math.abs(left.jawLeft - 0.5) < 1e-12);
   assert.ok(Math.abs(right.jawRight - 0.5) < 1e-12);
-  assert.throws(() => AutoMovieHumanJawPose.read(prepared, { lateralExcursion: -7 }), /guidance/u);
+  const past: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, { lateralExcursion: -7 });
+  assert.equal(past.jawRight, 1);
+  assert.equal(past.diagnostics?.length, 1);
   // The motions that were observed outweigh a limit that differs from them.
   input.head.mandibularLaterotrusion = 10;
   const { channels, notes, metric } = sidesOf({ teeth: incisors() }, input);
@@ -335,8 +337,16 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
       const pose: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.readSeparation(prepared, opening);
       assert.ok(Math.abs(AutoMovieHumanJawPose.separation(prepared, pose.flexion) - opening) < 1e-10);
     }
-    assert.throws(() => AutoMovieHumanJawPose.readSeparation(prepared, 1), /circle/u);
-    assert.throws(() => AutoMovieHumanJawPose.read(prepared, { lateralExcursion: 1 }), /guidance/u);
+    // The branch begins at the least distance and ends at the widest opening.
+    const { metric } = jaw.registration!;
+    for (const [asked, flexion] of [[1, Math.max(0, metric.phase) * 180 / Math.PI], [1000, metric.flexionLimit]] as const) {
+      const pose: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.readSeparation(prepared, asked);
+      assert.ok(Math.abs(pose.flexion - flexion) < 1e-6, `${asked} mm: ${pose.flexion}`);
+      assert.equal(pose.diagnostics?.length, 1);
+    }
+    const aside: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, { lateralExcursion: 1 });
+    assert.equal(aside.jawLeft, 0);
+    assert.equal(aside.diagnostics?.length, 1);
   }
 });
 
@@ -458,10 +468,11 @@ test("registered guidance turns about the working condyle", (): void => {
   assert.equal(AutoMovieHumanJawPose.read(prepared, { lateralExcursion: travel }).jawLeft, 1);
   assert.equal(AutoMovieHumanJawPose.read(prepared, { lateralExcursion: -travel }).jawRight, 1);
   assert.equal(AutoMovieHumanJawPose.read(prepared, { protrusion: 6 }).jawForward, 1);
-  assert.throws(
-    () => AutoMovieHumanJawPose.read(prepared, { protrusion: 6, lateralExcursion: travel }),
-    /combined/u,
+  const both: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+    prepared, { protrusion: 6, lateralExcursion: travel },
   );
+  assert.deepEqual([both.flexion, both.jawForward, both.jawLeft, both.jawRight], [0, 0.5, 0.5, 0]);
+  assert.match(both.diagnostics![0]!.detail, /50 percent/u);
   // Halfway forward and halfway aside lies between two observed places.
   const mixed: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
     prepared, { protrusion: 3, lateralExcursion: travel / 2 },
