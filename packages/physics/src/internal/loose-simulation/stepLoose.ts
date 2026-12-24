@@ -76,7 +76,7 @@ const CALM: number = 5;
  * @returns The step, or the greatest change that was left in metres when it did not settle.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.5: the backward formula of second order for unequal steps, and its error.
- *   Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
+ * @reference Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
  *   greatest ratio.
  */
 export function stepLoose(

@@ -24,8 +24,8 @@ interface ICurled {
  * ones, however it is bent at rest.
  *
  * @reference Bergou, Wardetzky, Robinson, Audoly and Grinspun, Discrete elastic rods, ACM
- *   TOG 27(3), 2008, section 4.2: bend and twist energy with a bent rest shape. Deul,
- *   Kugelstadt, Weiler and Bender, Direct position-based solver for stiff rods, Comput. Graph.
+ *   TOG 27(3), 2008, section 4.2: bend and twist energy with a bent rest shape.
+ * @reference Deul, Kugelstadt, Weiler and Bender, Direct position-based solver for stiff rods, Comput. Graph.
  *   Forum 37, 2018: one turn for each pair of neighbours.
  */
 export function readCurl(curl: ILooseCurl, places: Float64Array, attitudes: Float64Array): ICurled {

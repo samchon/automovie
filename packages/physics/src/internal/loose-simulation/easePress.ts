@@ -21,8 +21,10 @@ interface IEased {
  * @param rate Metres for each second by which the depth grows.
  * @param late Seconds in which it runs out.
  * @param reach Seconds that turn a way of this step into a speed.
- * @reference Kelvin and Voigt's solid. Drake, `hydroelastic_traction_calculator.cc`, scales the
- *   pressure by a factor of the speed in the same way, and lets nothing pull.
+ * @reference Drake a09e1934c7ef (BSD-3-Clause), multibody/plant/hydroelastic_traction_calculator.cc,
+ *   `CalcTractionAtQHelper`: the pressure times one more a share of the speed, and never below 0.
+ *   There the share is the same at every depth. Here it falls with the depth, so that an even
+ *   spring gets an even damper; https://github.com/RobotLocomotion/drake
  */
 export function easePress(force: number, rise: number, depth: number, rate: number, late: number, reach: number): IEased {
   const share: number = 1 + (late * rate) / depth;

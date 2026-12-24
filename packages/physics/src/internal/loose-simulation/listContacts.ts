@@ -35,8 +35,9 @@ const NEAR: number = 1 / 1_048_576;
  * @param to Its frame.
  * @param levels Depths at which the pressure of the layers of both changes, or `null` without a
  *   layer.
- * @reference Jolt Physics, `ManifoldBetweenTwoFaces.cpp`: the face of one solid is cut to
- *   the one of the other. All corners are kept here, so none of them jumps.
+ * @reference Jolt Physics 7f019b736a52 (MIT), Jolt/Physics/Collision/ManifoldBetweenTwoFaces.cpp:
+ *   the face of one solid is cut to the one of the other. All corners are kept here, so none of
+ *   them jumps; https://github.com/jrouwe/JoltPhysics
  */
 export function listContacts(
   a: Separation.ISeparationCore | null,

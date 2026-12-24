@@ -30,9 +30,11 @@ interface IPress {
  * @param contact Square metres over which both lie on each other there, and its part of all.
  * @param depth Metres by which both overlap, above 0.
  * @reference Johnson, Contact Mechanics, 1985, section 4.3: an elastic foundation, whose
- *   pressure at a place follows from the depth there alone. Two layers with one pressure whose
- *   depths add up, and the place of the push between them: Simbody,
- *   `ElasticFoundationForce.cpp`, `processOneMesh`.
+ *   pressure at a place follows from the depth there alone.
+ * @reference Simbody eb21c4925afc (Apache-2.0), Simbody/src/CompliantContactSubsystem.cpp,
+ *   `processOneMesh`: the push acts where the share of the depth that each side gives puts it.
+ *   There the share is one number. Here it follows from the pressure, because a measured layer is
+ *   no even spring; https://github.com/simbody/simbody
  */
 export function pressMatter(
   { give, layers, sides }: Pick<ILooseRule, "give" | "layers" | "sides">,

@@ -12,9 +12,9 @@ import type { IAutoMovieStagingInfluenceFluid } from "@automovie/interface";
  *
  * @returns The factor of the mean stream by the way along it and the height above the
  *   surface, both in metres, or `null` when it is 1 everywhere.
- * @reference Kaimal spectrum as in TurbSim v2, equation 23. Growth with the height as in
- *   NREL/TP-5000-60429, equation 4-2. The waves after Tessendorf, Simulating Ocean Water,
- *   2004, section 3.
+ * @reference TurbSim v2, equation 23: the spectrum of Kaimal.
+ * @reference NREL/TP-5000-60429, equation 4-2: the growth with the height.
+ * @reference Tessendorf, Simulating Ocean Water, 2004, section 3: the waves.
  */
 export function prepareStream(
   { flow, shear, gusts }: Pick<IAutoMovieStagingInfluenceFluid, "flow" | "shear" | "gusts">,

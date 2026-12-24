@@ -24,8 +24,8 @@ const LOOSE: number = 1_048_576;
  *   where nothing flies.
  * @param sizes Trial step of each number.
  * @reference Broyden, A Class of Methods for Solving Nonlinear Simultaneous Equations,
- *   Mathematics of Computation 19, 1965. Halving: Deuflhard, Newton Methods for Nonlinear
- *   Problems, 2004, section 3.3.
+ *   Mathematics of Computation 19, 1965.
+ * @reference Deuflhard, Newton Methods for Nonlinear Problems, 2004, section 3.3: the halving.
  */
 export function solveShot(
   evaluate: (values: Float64Array) => Float64Array | null,

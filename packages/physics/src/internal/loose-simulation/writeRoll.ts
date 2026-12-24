@@ -25,8 +25,11 @@ import { readTurn } from "./readTurn";
  * @param give Radians for each newton metre of the spring.
  * @param old What both kept of the step before.
  * @returns `null` when nothing presses.
- * @reference Project Chrono, `ChConstraintRollingNormal.cpp`: a moment across the normal of at
- *   most a length times the normal force. Ai, Chen, Rotter and Ooi, Assessment of rolling
+ * @reference Project Chrono b9c74569c8de (BSD-3-Clause),
+ *   src/chrono/solver/ChConstraintRollingNormal.cpp: a moment across the normal of at most a
+ *   length times the normal force. There the push is projected with it. Here the push stands;
+ *   https://github.com/projectchrono/chrono
+ * @reference Ai, Chen, Rotter and Ooi, Assessment of rolling
  *   resistance models in discrete element simulations, Powder Technology 206, 2011, type C: the
  *   spring that slips, which lets a body stand on a slope.
  */

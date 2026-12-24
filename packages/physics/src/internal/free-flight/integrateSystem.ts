@@ -26,7 +26,7 @@ interface IStep {
  * No step reaches over a second at which the law jumps.
  *
  * @reference Dormand and Prince, Journal of Computational and Applied Mathematics 6, 1980.
- *   Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 1993, sections
+ * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 1993, sections
  *   II.4 to II.6, with the curve of their `DOPRI5`.
  */
 export function integrateSystem({ start, end, state, knots, rate, error, limit }: ISystem): ISystem.IPath {

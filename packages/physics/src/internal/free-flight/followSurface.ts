@@ -38,8 +38,9 @@ interface IGrip {
  * @param touch Where it lies on which solid.
  * @returns The movement with what it does, and whether it ends because the ball leaves the
  *   surface, or `null` when the steps are used up.
- * @reference pooltool, `pooltool/physics/evolve/__init__.py` at `b0d23067c9eb` (Apache-2.0),
- *   for the kinds and their order. The laws are written anew for a slope and for forces.
+ * @reference pooltool b0d23067c9eb (Apache-2.0), pooltool/physics/evolve/__init__.py: the kinds
+ *   and their order. The laws are written anew for a slope and for forces;
+ *   https://github.com/ekiefl/pooltool
  */
 export function followSurface(
   { body, ball, gravity, outside, solids, distance, angle }: IFlightCase,

@@ -14,9 +14,9 @@ import type { IElimination } from "./IElimination";
  * @param conditions Whether a node is a condition and no place.
  * @param joints Pairs of nodes that share a block.
  * @reference Tinney and Walker, Direct solutions of sparse network equations by optimally
- *   ordered triangular factorization, Proc. IEEE 55, 1967. Places and pulls in one system
- *   after Deul, Kugelstadt, Weiler and Bender, Direct position-based solver for stiff rods,
- *   Comput. Graph. Forum 37, 2018.
+ *   ordered triangular factorization, Proc. IEEE 55, 1967.
+ * @reference Deul, Kugelstadt, Weiler and Bender, Direct position-based solver for stiff rods,
+ *   Comput. Graph. Forum 37, 2018: places and pulls in one system.
  */
 export function prepareElimination(
   sizes: readonly number[],

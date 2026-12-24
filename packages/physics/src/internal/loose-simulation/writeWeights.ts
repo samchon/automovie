@@ -18,8 +18,8 @@ import { readMover } from "./readMover";
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
- * @reference The mass that moves along with a cylinder: Lamb, Hydrodynamics, 6th edition,
- *   1932, article 68. The drag: `pushRod`.
+ * @reference Lamb, Hydrodynamics, 6th edition, 1932, article 68: the mass that moves along with a
+ *   cylinder.
  */
 export function writeWeights(
   { props: { gravity }, cords, owners, masses, pieces, lengths, laws, movers }: ILooseCase,

@@ -35,7 +35,8 @@ const ROUNDS: number = 1024;
  * @returns The greatest share of approach that remained, and 0 when none did.
  * @reference Smith, Kaufman, Vouga, Tamstorf and Grinspun, Reflections on Simultaneous
  *   Impact, ACM Transactions on Graphics 31(4), 2012: rounds over the touches that
- *   approach. Anitescu and Potra, Formulating Dynamic Multi-Rigid-Body Contact Problems
+ *   approach.
+ * @reference Anitescu and Potra, Formulating Dynamic Multi-Rigid-Body Contact Problems
  *   with Friction as Solvable Linear Complementarity Problems, Nonlinear Dynamics 14,
  *   1997: the return as a share of the push.
  */

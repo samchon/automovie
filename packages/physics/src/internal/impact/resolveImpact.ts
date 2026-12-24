@@ -32,9 +32,8 @@ import { writeImpactRows } from "./writeImpactRows";
  * together are resolved in rounds. All moments are about the mean of the places where
  * something acts, so rounding does not grow with the distance from the world's origin.
  *
- * @reference https://github.com/rbdl/rbdl/blob/7dfbd4b1e8ce/src/Constraints.cc
- *   `ComputeConstraintImpulsesDirect`: impulses and speeds from one symmetric system,
- *   method only.
+ * @reference RBDL 7dfbd4b1e8ce (zlib), src/Constraints.cc, `ComputeConstraintImpulsesDirect`:
+ *   impulses and speeds from one symmetric system, method only; https://github.com/rbdl/rbdl
  */
 export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact> {
   const { bodies, joins, pushes, wanted } = props;
