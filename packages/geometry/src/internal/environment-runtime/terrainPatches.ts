@@ -62,11 +62,14 @@ export function terrainPatches(
     ? undefined
     : deriveSeed(String(seed), entry);
   const noise = relief.type === "noise" && relief.wavelength > 0 && relief.amplitude > 0 &&
-    relief.roughness > 0 && relief.roughness < 1 && Number.isSafeInteger(relief.octaves) &&
-    relief.octaves >= 1 && relief.octaves <= 8 ? relief : undefined;
+    relief.roughness > 0 && relief.roughness < 1 && Number.isFinite(relief.octaves)
+    ? { ...relief, octaves: Math.max(1, Math.min(8, Math.round(relief.octaves))) }
+    : undefined;
   // Without a series to draw, the ground lies level at its mean height.
   if (relief.type === "noise" && (!noise || parcel === undefined))
     tell(["relief"], "Terrain noise requires a seed and finite octave series");
+  else if (relief.type === "noise" && noise && noise.octaves !== relief.octaves)
+    tell(["relief", "octaves"], `The relief has ${noise.octaves} octaves, the nearest number that a terrain takes`);
   const { x: slopeX, z: slopeZ } = rotateVector(frame.rotation, relief.type === "plane"
     ? { x: relief.risePerX ?? 0, y: 0, z: relief.risePerZ ?? 0 }
     : { x: 0, y: 0, z: 0 });
