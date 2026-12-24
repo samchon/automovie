@@ -14,6 +14,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "..";
+import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
 
 /**
  * Demand independent projections of a declared or supplied model.
@@ -99,7 +100,7 @@ export declare namespace IAutoMovieCompilerModel {
   /** A string selects the shared model id space. Other roots keep their tag. */
   export type ISource =
     | string
-    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | "human" | "skin" | "dressing">;
+    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>;
 
   /** Typed selection or one-shot declaration. */
   export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
@@ -208,7 +209,7 @@ export declare namespace IAutoMovieCompilerModel {
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "rig"
-          ? IAutoMovieCompilerModel.IInput<"human" | "skin">
+          ? IAutoMovieCompilerModel.IInput<Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">>
           : Name extends "cut"
             ? IAutoMovieCompilerModel.IInput<"garment">
             : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"

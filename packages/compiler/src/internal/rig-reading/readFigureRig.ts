@@ -10,7 +10,7 @@ import { queryErrors } from "./queryErrors";
 import { relativeFinding } from "./relativeFinding";
 import { rigAnswer } from "./rigAnswer";
 
-/** Hand on the rig that the package of a figure makes. A skin has the rig of its wearer. */
+/** Hand on the rig that the generator of a figure makes. A skin has the rig of its wearer. */
 export function readFigureRig(
   request: IAutoMovieCompilerRequest,
   key: IDeclarationKey<"human" | "skin">,

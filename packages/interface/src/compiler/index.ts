@@ -38,3 +38,4 @@ export type * from "./IAutoMovieCompilerStaging";
 export type * from "./IAutoMovieCompilerStorage";
 export type * from "./IAutoMovieCompilerUse";
 export type * from "./IAutoMovieDeclaration";
+export type * from "./IAutoMovieGeneratorInputs";

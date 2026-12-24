@@ -20,6 +20,7 @@ import { AutoMovieCompilerModule } from "./internal/session";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
+  IAutoMovieCompilerGenerator,
   IAutoMovieCompilerStorage,
 } from "./session";
 
@@ -181,6 +182,12 @@ export declare namespace AutoMovieCompiler {
      * retain their data. Omission fixes one bundle for the session.
      */
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
+
+    /**
+     * Generators beside those of persons and garments, each with the kinds of
+     * declaration that it makes a body of.
+     */
+    readonly generators?: readonly IAutoMovieCompilerGenerator[];
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;

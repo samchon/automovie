@@ -14,19 +14,22 @@ import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
 import { createDatabase } from "../records/createDatabase";
+import { keepResult } from "../records/keepResult";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { offerFamilies } from "./offerFamilies";
+import { sessionKinds } from "./sessionKinds";
 
 export function createSession(
   props: AutoMovieCompiler.IProps,
   services: IServices,
 ): ISession {
-  const database: IDatabase = createDatabase(props);
+  const { identity, generators = [] } = props;
+  const database: IDatabase = createDatabase(props, sessionKinds(generators));
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
-  const host: IServiceHost = { database, identity: props.identity };
+  const host: IServiceHost = { database, identity, generators };
   const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
   const installed: Map<
     keyof IAutoMovieCompilerFamilies,
@@ -72,5 +75,15 @@ export function createSession(
     open: (entry: string): IView => bind(database.bind(entry, [])),
     pin,
     runJob: createJobQueue(database),
+    keep: (entry, request, storage) =>
+      keepResult({
+        store: database.store,
+        identity: props.identity,
+        entry,
+        segments: [],
+        look: () => database.snapshot(entry) ?? null,
+        request,
+        storage,
+      }),
   };
 }

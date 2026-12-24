@@ -2,6 +2,8 @@ export type * from "./IAutoMovieCompilerBundle";
 export type * from "./IAutoMovieCompilerEdit";
 export type * from "./IAutoMovieCompilerExecution";
 export type * from "./IAutoMovieCompilerFamilies";
+export type * from "./IAutoMovieCompilerGenerator";
 export type * from "./IAutoMovieCompilerJobRequest";
+export type * from "./IAutoMovieCompilerKeepRequest";
 export type * from "./IAutoMovieCompilerPin";
 export type * from "./IAutoMovieCompilerStorage";

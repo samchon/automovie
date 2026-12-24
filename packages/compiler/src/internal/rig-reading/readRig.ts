@@ -7,11 +7,13 @@ import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import type { IRigReader } from "./IRigReader";
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import { RIG_READERS } from "./RIG_READERS";
 import { admitMade } from "./admitMade";
 import { errorsOf } from "./errorsOf";
 import { isKeyOf } from "./isKeyOf";
 import { readDeclaredRig } from "./readDeclaredRig";
+import { readFigureRig } from "./readFigureRig";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
 
@@ -49,7 +51,9 @@ export function readRig(
   function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
     if (isKeyOf(key, "rig"))
       return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
-    const read = RIG_READERS[key.target] as IRigReader | undefined;
+    // A kind that the compiler does not have is one of a generator, which makes the rig itself.
+    const read = (RIG_READERS[key.target]
+      ?? (DECLARATION_KINDS.has(key.target) ? undefined : readFigureRig)) as IRigReader | undefined;
     if (read === undefined)
       return refuse(rigFinding({
         kind: "unsupported",

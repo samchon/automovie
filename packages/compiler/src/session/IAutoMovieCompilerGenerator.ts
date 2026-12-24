@@ -1,0 +1,15 @@
+import type { IAutoMovieCompilerModelProvider } from "@automovie/interface";
+
+import type { IDeclarationKind } from "../internal/records/inputs/IDeclarationKind";
+
+/**
+ * A generator of bodies that a session takes beside its own.
+ *
+ * The kinds of declaration that it adds are those that `products` names, and their inputs
+ * stand in `IAutoMovieGeneratorInputs`. A staging moves such a body by its product `rig`.
+ * A kind that the session has already stays as it is.
+ */
+export interface IAutoMovieCompilerGenerator extends IAutoMovieCompilerModelProvider {
+  /** The fields with named rows of each kind that has any. */
+  readonly rows?: Readonly<Record<string, NonNullable<IDeclarationKind["rows"]>>>;
+}

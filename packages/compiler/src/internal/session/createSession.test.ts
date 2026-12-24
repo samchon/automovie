@@ -1,13 +1,14 @@
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
+  IAutoMovieHumanInput,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieCompilerExecution, IAutoMovieCompilerPin } from "../../session";
+import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
 import { digest } from "../content";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
@@ -79,6 +80,29 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
   assert.equal(samples(film, first), before);
   assert.equal(samples(film, original.value), before);
   assert.deepEqual(calls, []);
+});
+
+test("a generator of the caller adds its kind of declaration and answers for its products", (): void => {
+  const asked: string[] = [];
+  // Its input would stand in `IAutoMovieGeneratorInputs`, which this package must not widen for itself.
+  const orchard = { type: "orchard", id: "plums" } as unknown as IAutoMovieHumanInput;
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { orchard: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+    install: () => () => ({
+      product: ((_subject: unknown, { type }: { type: string }) => {
+        asked.push(type);
+        return { success: true, value: null };
+      }) as never,
+    }),
+  };
+  const session: ISession = createSession({ generators: [generator] }, productionServices);
+  assert.ok(session.database.submit("", [orchard]).success);
+  session.open("").model.product(orchard, { type: "restExtent" });
+  assert.deepEqual(asked, ["restExtent"]);
+  session.database.close();
+  const plain: ISession = createSession({}, productionServices);
+  assert.ok(!plain.database.submit("", [orchard]).success);
+  plain.database.close();
 });
 
 test("a camera that stands inside of a body violates its clearance at every sample", (): void => {
