@@ -14,6 +14,10 @@ import { namePart } from "./namePart";
 import { prepareSpan } from "./prepareSpan";
 import { standStill } from "./standStill";
 import { stepLoose } from "./stepLoose";
+import { stopState } from "./stopState";
+
+/** Most rounds. The fault that is left falls with its square, so few are needed where places exist at all. */
+const ROUNDS: number = 32;
 
 /** The begin with every length that a cord keeps, and what had to move for it by more than the tolerance. */
 interface ILaidLengths {
@@ -29,16 +33,19 @@ interface ILaidLengths {
  * speed that nothing gave. So it is corrected before, where no time passes, and the given speeds stay.
  *
  * Everything moves as little as the lengths ask, the light more than the heavy, and what leads
- * stays. All conditions are met together, so nothing depends on where one begins to count. It is a step
- * without any force and speed, whose answer is the nearest place that meets them. A cord that gives
- * way keeps the stretch in which it is given, because that is a strain and no fault.
+ * stays. All conditions are met together, so nothing depends on where one begins to count. Each round
+ * is a step without any force and speed that goes to the nearest places on the conditions as they are
+ * there, and the next one starts from these places and no pull. With the pulls of all rounds together a
+ * line that is pushed apart far would fold instead. A cord that gives way keeps the stretch in which
+ * it is given, because that is a strain and no fault.
  *
  * @param given The state at the begin, with the turns that its holds keep.
  * @returns The state, which is the given one when it met everything.
  * @reference Baumgarte, Stabilization of constraints and integrals of motion in dynamical systems,
  *   1972: a begin that does not meet its conditions carries the fault on.
  * @reference Goldenthal, Harmon, Fattal, Bercovier and Grinspun, Efficient simulation of inextensible
- *   cloth, ACM TOG 26(3), 2007, section 4: the nearest place on the conditions, weighed by the masses.
+ *   cloth, ACM TOG 26(3), 2007, section 4: the nearest place on the conditions, weighed by the masses,
+ *   and the fast projection, which starts each round from the last places.
  */
 export function layLengths(moving: ILooseCase, given: ILooseState, second: number): IAutoMovieStagingResult<ILaidLengths> {
   const still: ILooseCase = standStill(moving, second);
@@ -57,18 +64,24 @@ export function layLengths(moving: ILooseCase, given: ILooseState, second: numbe
   };
   const prepared = prepareSpan(one, second, second + 1, from);
   if (!prepared.success) return prepared;
-  const read = stepLoose(one, { ...prepared.value, pairs: [], meets: [], shape: null }, from, second, second + 1, false);
-  if (!read.success) return read;
-  if (typeof read.value === "number")
+  let found: ILooseState = from;
+  let left: number = Infinity;
+  for (let round: number = 0; round < ROUNDS && left > SETTLED * one.distance; ++round) {
+    const read = stepLoose(one, { ...prepared.value, pairs: [], meets: [], shape: null }, found, second, second + 1, false, 1);
+    if (!read.success) return read;
+    if (typeof read.value === "number") break;
+    left = measureApart(one, read.value.state, found);
+    found = { ...stopState(one, read.value.state, second), lengths: from.lengths, pulls: new Float64Array(from.pulls.length) };
+  }
+  if (!(left <= SETTLED * one.distance))
     return {
       success: true,
       value: {
         state: given,
-        told: [createFinding(LOOSE, "undecided", [second, read.value], "places that keep every length", `At second ${second} no places were found near the given ones that keep the lengths of all cords, holds and joints. The last round still moved them by ${read.value} metres. It begins at the given places, and the first step corrects them.`, "Give a begin that is as long as the cords are.")],
+        told: [createFinding(LOOSE, "undecided", [second, left], "places that keep every length", `At second ${second} no places were found near the given ones that keep the lengths of all cords, holds and joints. The last round still moved them by ${left} metres. It begins at the given places, and the first step corrects them.`, "Give a begin that is as long as the cords are.")],
       },
     };
 
-  const { state: found } = read.value;
   if (measureApart(one, found, given) <= SETTLED * one.distance) return { success: true, value: { state: given, told: [] } };
   const laid: ILooseState = {
     ...createState(moving, { places: found.places, speeds, rigids: rigids.map((value, k) => (k % STATE < 7 ? found.rigids[k] : value)), turns: found.turns }, second, bases),

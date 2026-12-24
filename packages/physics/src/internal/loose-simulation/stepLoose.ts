@@ -76,6 +76,7 @@ const CALM: number = 5;
  *
  * @param opens Whether solids that would strike each other push nothing yet, which finds the
  *   state in which they meet.
+ * @param lasts Rounds after which the places count as they are, or `null` to go on until they settle.
  * @returns The step, or the greatest change that was left in metres when it did not settle.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.5: the backward formula of second order for unequal steps, and its error.
@@ -91,6 +92,7 @@ export function stepLoose(
   second: number,
   end: number,
   opens: boolean,
+  lasts: number | null = null,
 ): IAutoMovieStagingResult<ILooseStep | number> {
   const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
@@ -154,7 +156,8 @@ export function stepLoose(
   }
   follow();
   while (change > SETTLED * distance) {
-    if (round === ROUNDS || grown === 3) return { success: true, value: change };
+    if (round === lasts) break;
+    if (lasts === null && (round === ROUNDS || grown === 3)) return { success: true, value: change };
     ++round;
     system.values.fill(0);
     system.right.fill(0);
@@ -214,7 +217,7 @@ export function stepLoose(
   const work: number = round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length);
   const jumps: boolean = touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0) {
-    const again = stepLoose(one, span, { ...from, step: 0 }, second, end, opens);
+    const again = stepLoose(one, span, { ...from, step: 0 }, second, end, opens, lasts);
     return again.success && typeof again.value !== "number" ? { success: true, value: { ...again.value, work: again.value.work + work } } : again;
   }
 
