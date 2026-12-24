@@ -11,12 +11,17 @@ import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
+import type { IMoving } from "./IMoving";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { frameMotion } from "./frameMotion";
+import { locateStatement } from "./locateStatement";
 import { massAt } from "./massAt";
 import { meetByRoot } from "./meetByRoot";
+import { openAxes } from "./openAxes";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { readPose } from "./readPose";
+import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 
 type IWish = AutoMovieKinematicsMassMovement.IWish;
@@ -27,6 +32,9 @@ type IWish = AutoMovieKinematicsMassMovement.IWish;
  * A wish for the mass says so itself. A pose that was solved because a wish needs the root
  * says where the mass has to be then. When both ask at one second, the one for the mass
  * counts alone.
+ *
+ * A wish that leaves a direction open which no axes of the world tell is refused, because the
+ * mass would be held in that direction without anyone asking for it.
  *
  * @param targets The poses through which the movement was led.
  */
@@ -55,7 +63,9 @@ export function wishMass(
       const centre: IAutoMovieStagingResult<IAutoMovieVector3> = wishedCentre(second, wish);
       if (!centre.success) return centre;
       const { x, y, z } = centre.value;
-      const isOpen: readonly boolean[] = openAxes(timed, wish);
+      const open: IAutoMovieStagingResult<readonly boolean[]> = openFor(second, wish);
+      if (!open.success) return open;
+      const isOpen: readonly boolean[] = open.value;
       wishes.push({
         second,
         centre: [isOpen[0] ? null : x, isOpen[1] ? null : y, isOpen[2] ? null : z],
@@ -80,7 +90,7 @@ export function wishMass(
 
   /** Where the mass is when the root is shifted so far that the wish is met. */
   function wishedCentre(second: number, wish: IAutoMovieResolvedStatement): IAutoMovieStagingResult<IAutoMovieVector3> {
-    const side: AutoMovieCompilerSide = second === schedule.seconds[0] ? "right" : "left";
+    const side: AutoMovieCompilerSide = sideAt(second);
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes, staging, pieces, bodies: staging.bodies.keys(), second, side,
     });
@@ -99,25 +109,33 @@ export function wishMass(
       ),
     };
   }
-}
 
-/**
- * Tell in which axes of the world a wish leaves the mass free.
- *
- * A direction that is open keeps the place of the movement so far where it runs along no axis
- * of the world, or where the weight does not. A free place cannot be written in those cases.
- */
-function openAxes(
-  { staging }: ITimed,
-  { statement, frames }: IAutoMovieResolvedStatement,
-): readonly boolean[] {
-  const target = frames[0]!;
-  const { x, y, z }: IAutoMovieVector3 = staging.staging.gravity;
-  const isUpright: boolean = [x, y, z].filter((one) => one !== 0).length <= 1;
-  const isAlong: boolean =
-    target.type === "fixed" &&
-    target.body === -1 &&
-    [target.transform.rotation.x, target.transform.rotation.y, target.transform.rotation.z].every((one) => one === 0);
-  const hold = statement.type === "goal" && statement.aim.type === "frame" ? (statement.aim.hold ?? {}) : {};
-  return (["x", "y", "z"] as const).map((name) => isUpright && isAlong && hold[name]?.type === "open");
+  /** In which axes of the world a wish leaves the mass free. */
+  function openFor(second: number, { address, statement, frames }: IAutoMovieResolvedStatement): IAutoMovieStagingResult<readonly boolean[]> {
+    const hold = statement.type === "goal" && statement.aim.type === "frame" ? (statement.aim.hold ?? {}) : {};
+    const isOpen: readonly boolean[] = (["x", "y", "z"] as const).map((name) => hold[name]?.type === "open");
+    if (!isOpen.includes(true)) return { success: true, value: isOpen };
+    const target: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frames[0]!], second, sideAt(second));
+    if (!target.success) return target;
+    const value: readonly boolean[] | null = openAxes(target.value[0]!.at.rotation, isOpen);
+    if (value !== null) return { success: true, value };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        stagingFinding({
+          kind: "unsupported",
+          segments: [...locateStatement(staging.staging.statements, address), "aim", "hold"],
+          value: statement.id,
+          expected: "Open directions that are lines or planes along the axes of the world",
+          reason: `At ${second} s the wish leaves a common mass free in a direction aslant to the world, and the engine cannot move a mass freely along such a direction yet.`,
+          fix: "State the wish in a frame whose open directions lie along the axes of the world, or state that direction too.",
+        }),
+      ],
+    };
+  }
+
+  function sideAt(second: number): AutoMovieCompilerSide {
+    return second === schedule.seconds[0] ? "right" : "left";
+  }
 }
