@@ -144,6 +144,13 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         },
       },
       radius: MODEL_PLACE.metres,
+      section: {
+        fields: {
+          width: MODEL_PLACE.metres,
+          thickness: MODEL_PLACE.metres,
+          across: modelAxesField(null),
+        },
+      },
       closed: MODEL_PLACE.fixed,
       round: MODEL_PLACE.fixed,
     },

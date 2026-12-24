@@ -17,6 +17,7 @@ import {
   subtract,
 } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
+import { bandForms } from "./bandForms";
 import { barSegments } from "./barSegments";
 import { betweenForm } from "./betweenForm";
 import { ellipsePoints } from "./ellipsePoints";
@@ -34,9 +35,17 @@ export function linearForms(
       else points.push("part" in p ? resolved(p) : p);
     if (points.length < (shape.closed ? 3 : 2))
       throw new RangeError("Insufficient path endpoints");
-    if (shape.closed) points.push(points[0]!);
+    const { radius, section, closed, round } = shape;
+    if (section) {
+      if (radius !== undefined || round)
+        throw new RangeError("A flat path has no radius and no round ends");
+      return bandForms(points, section, !!closed);
+    }
+    if (radius === undefined)
+      throw new RangeError("Choose a radius or a section for the bars of a path");
+    if (closed) points.push(points[0]!);
     for (let i: number = 1; i < points.length; ++i)
-      forms.push(betweenForm(points[i - 1]!, points[i]!, shape.radius, shape.round));
+      forms.push(betweenForm(points[i - 1]!, points[i]!, radius, round));
     return forms;
   }
   const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

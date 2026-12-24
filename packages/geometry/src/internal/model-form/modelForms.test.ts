@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import type { IAutoMovieMesh, IAutoMovieModelShape, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -129,6 +130,37 @@ test("a square bar lies as stated about its length, however it leans", (): void 
     type: "strut", section: { width: 0.2, depth: 0.05, across: { x: 0, y: 1, z: 0 } },
     from: { part: null, offset: { x: 0, y: 1, z: 0 } }, to: { part: null, offset: { x: 0, y: 0, z: 0 } },
   }, physical: true }).success);
+});
+
+test("a flat path keeps its width across every bar and shares the corners of its turns", (): void => {
+  const section = { width: 0.5, thickness: 0.25, across: { x: 0.5, y: 0, z: 2 } };
+  const square = [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 4, z: 0 }, { x: 0, y: 4, z: 0 }];
+  const upright = { ...section, across: { x: 0, y: 0, z: 2 } };
+  const total = (forms: readonly IModelForm[]): number => forms.reduce((sum, form) => sum + form.volume, 0);
+  const hoop = build({ type: "path", points: square, closed: true, section: upright });
+  assert.equal(hoop.length, 4);
+  // Mitred at its four corners, the band encloses its section times the length of its centreline.
+  assert.ok(Math.abs(total(hoop) - 16 * 0.125) <= ulps(2, 64, "double"));
+  for (const [i, { cell }] of hoop.entries()) {
+    assert.equal(cell!.points.length, 8);
+    const next = hoop[(i + 1) % 4]!.cell!.points;
+    assert.equal(cell!.points.filter((p) => next.some((q) => p.x === q.x && p.y === q.y && p.z === q.z)).length, 4);
+  }
+  // Open, it ends square, and the width leans only as far as it stays square to the bar.
+  const [bar] = build({ type: "path", points: square.slice(0, 2), section });
+  const { points } = bar!.cell!;
+  for (const axis of ["x", "y", "z"] as const) {
+    const reach: number = Math.max(...points.map((p) => p[axis])) - Math.min(...points.map((p) => p[axis]));
+    assert.ok(Math.abs(reach - { x: 4, y: 0.25, z: 0.5 }[axis]) <= ulps(4, 8, "double"));
+  }
+  // The middle bar is shorter than the mitres of its turns, so all three end square.
+  const hairpin = build({ type: "path", section: upright,
+    points: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 0.0625, z: 0 }, { x: 0, y: 0.0625, z: 0 }] });
+  assert.ok(Math.abs(total(hairpin) - 8.0625 * 0.125) <= ulps(2, 64, "double"));
+  for (const refused of [
+    { section: upright, radius: 1 }, {}, { section: upright, round: true },
+    { section: { ...section, across: { x: 1, y: 0, z: 0 } } }, { section: { ...upright, thickness: 0 } },
+  ]) assert.ok(!modelForms({ physical: true, shape: { type: "path", points: square, ...refused } }).success);
 });
 
 test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {

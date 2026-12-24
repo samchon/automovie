@@ -10,6 +10,10 @@ import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
  * mass of the part its weight. A `path` that is `closed` and a `torus` of a whole turn
  * without `winds` are loops.
  *
+ * On a `path` with a `section` the cord is flat, such as a strap or a ribbon. The `bend`
+ * of its `matter` then holds over its flat side. Within that side it is stiffer by the
+ * square of the width over the thickness, as a solid rectangle is.
+ *
  * A site on the part that `held` does not name moves with the cord.
  */
 export interface IAutoMovieModelYieldCord {
