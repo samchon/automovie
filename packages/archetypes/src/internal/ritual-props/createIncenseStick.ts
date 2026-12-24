@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -38,7 +37,6 @@ export function createIncenseStick(
       units: RITUAL_PROPS_UNITS,
       seed,
       fixed,
-      bands: RITUAL_PROPS_BANDS.incenseStick,
       choices: {
         kind: { value: "incenseStick", options: RITUAL_PROPS_OPTIONS },
       },

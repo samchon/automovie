@@ -147,10 +147,6 @@ export namespace AutoMovieArchetypeWindow {
     return createWindowArchetype(params, seed);
   }
 
-  /** Historical bag-test energy in foot-pounds. Supply pane calibration separately in joules.
-   * @see https://iibec.org/publication-post/on-the-weakening-of-weathered-window-glass-and-its-effect-on-human-impact-resistance-two-fatality-case-studies/
-   */
-  export const BAG_TEST_FOOT_POUNDS: number = 25;
 
   /** The three accepted sash kinds in casement, hung and sliding order. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({ casement: true, hung: true, sliding: true });

@@ -122,9 +122,8 @@ export namespace AutoMovieArchetypeGolfClub {
    * lies flat once the shaft leans toward the player by what the lie leaves of a
    * right angle. `grip` is the grip both hands close on; `face` the striking
    * face, its `+Y` out of it and up by the loft; `head` the head's centre, its
-   * `+Y` running out of the club down the shaft's line: a swing carries `head`
-   * through the ball as its working point (`tip`) with `face` leading as its edge
-   * (`edge`).
+   * `+Y` running out of the club down the shaft's line, the point a swing
+   * carries through the ball with `face` leading.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.

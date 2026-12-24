@@ -13,7 +13,9 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairTie.Dimension;
@@ -81,38 +83,41 @@ export function createHairTieArchetype(
     location: params.location,
     id: params.id ?? "hairTie",
     name: params.kind === "scrunchie" ? "scrunchie" : "elastic hair band",
-    draw: {
-      family: "hairTie",
-      units: HAIR_TIE_UNITS,
-      seed,
-      fixed: params,
-      laws: openLaws<Dimension>(params, {
-        widest: scaled(2.5, quantity("diameter")),
-      }),
-      limits: {
-        ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
-          diameter: "A loop has a diameter.",
-          thickness: "A band has a thickness.",
-          stretch: "Each side of the loop draws out.",
-          mass: "A tie has a weight.",
+    draw: withReference<Dimension>(
+      {
+        family: "hairTie",
+        units: HAIR_TIE_UNITS,
+        seed,
+        fixed: params,
+        laws: openLaws<Dimension>(params, {
+          widest: scaled(2.5, quantity("diameter")),
         }),
-        ...statedLimits<Dimension>(params, HAIR_TIE_UNITS, {
-          widest: "Elastic gives up to a width.",
-        }),
+        limits: {
+          ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
+            diameter: "A loop has a diameter.",
+            thickness: "A band has a thickness.",
+            stretch: "Each side of the loop draws out.",
+            mass: "A tie has a weight.",
+          }),
+          ...statedLimits<Dimension>(params, HAIR_TIE_UNITS, {
+            widest: "Elastic gives up to a width.",
+          }),
+        },
+        constraints: [
+          {
+            terms: { diameter: 1, thickness: -3 },
+            minimum: 0,
+            reason: "A loop has an opening inside its band.",
+          },
+          {
+            terms: { widest: 1, diameter: -1, stretch: -2 },
+            minimum: 0,
+            reason: "A loop draws out no wider than its elastic gives.",
+          },
+        ],
       },
-      constraints: [
-        {
-          terms: { diameter: 1, thickness: -3 },
-          minimum: 0,
-          reason: "A loop has an opening inside its band.",
-        },
-        {
-          terms: { widest: 1, diameter: -1, stretch: -2 },
-          minimum: 0,
-          reason: "A loop draws out no wider than its elastic gives.",
-        },
-      ],
-    },
+      HAIR_TIE_REFERENCE[params.kind],
+    ),
     parts: BENDS.map(
       ({ part, arc }): Node<IAutoMovieModelElement> => ({
         id: part,

@@ -9,7 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CLAY_COLOR } from "./CLAY_COLOR";
-import { CLAY_WORKPIECE_BANDS } from "./CLAY_WORKPIECE_BANDS";
 import { CLAY_WORKPIECE_OPTIONS } from "./CLAY_WORKPIECE_OPTIONS";
 import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
@@ -88,7 +87,6 @@ export function createClayWorkpieceArchetype(
       units: CLAY_WORKPIECE_UNITS,
       seed,
       fixed,
-      bands: CLAY_WORKPIECE_BANDS[kind],
       choices: { kind: { value: kind, options: CLAY_WORKPIECE_OPTIONS } },
       constraints: [
         {

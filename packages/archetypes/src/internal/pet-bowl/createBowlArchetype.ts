@@ -10,7 +10,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { circlePoints } from "../contact-surfaces/circlePoints";
 import { touching } from "../contact-surfaces/touching";
-import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -216,7 +215,6 @@ export function createBowlArchetype(
       units: PET_BOWL_UNITS,
       seed,
       fixed,
-      bands: PET_BOWL_BANDS.bowl,
       choices: {
         kind: {
           value: "bowl",

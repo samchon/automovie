@@ -1,11 +1,11 @@
 import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
 
 /**
- * A spent .30-06 Springfield case, the M1903's ammunition: "Case length 2.494
- * in (63.3 mm)", "Base diameter .4708 in (11.96 mm)", "Rim diameter .4740 in
- * (12.04 mm)", "Neck diameter .3404 in (8.65 mm)" (English Wikipedia infobox,
- * unattributed there; the SAAMI drawing is the source to confirm, read
- * 2026-11-21).
+ * A spent .30-06 Springfield case, the M1903's ammunition. The page names no
+ * drawing for its figures.
+ *
+ * @reference [Wikipedia, .30-06 Springfield](https://en.wikipedia.org/wiki/.30-06_Springfield):
+ *   the case's length and its base, rim and neck diameters.
  */
 export const STAGE_CASING = {
   length: 0.0633,

@@ -13,7 +13,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { FRYING_PAN_BANDS } from "./FRYING_PAN_BANDS";
 import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
 
@@ -278,7 +277,6 @@ export function createFryingPanArchetype(
       units: FRYING_PAN_UNITS,
       seed,
       fixed,
-      bands: FRYING_PAN_BANDS,
       limits: authoredLimits(FRYING_PAN_UNITS, {
         diameter: "The round rim is the widest part of the bowl.",
         depth: "The wall rises from the floor to the rim.",

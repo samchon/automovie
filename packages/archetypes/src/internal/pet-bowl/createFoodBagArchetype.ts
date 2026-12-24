@@ -5,7 +5,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -61,7 +60,6 @@ export function createFoodBagArchetype(
       units: PET_BOWL_UNITS,
       seed,
       fixed,
-      bands: PET_BOWL_BANDS.foodBag,
       choices: { kind: { value: "foodBag", options: PET_BOWL_OPTIONS } },
       constraints: [
         {

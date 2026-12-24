@@ -44,6 +44,20 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "diameter"),
     ],
   },
+  // Its kind alone gives every size.
+  "hairTie-scrunchie-by-kind": {
+    create: () =>
+      AutoMovieArchetypeHairTie.create({
+        location: { file: FILE, line: 49, column: 7 },
+        kind: "scrunchie",
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "diameter"),
+      spanPromise("z", "diameter"),
+    ],
+  },
   "hairTie-stretched": {
     create: () => tie("elasticBand"),
     state: { stretch: REFERENCE.elasticBand.stretch },

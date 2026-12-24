@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { touching } from "../contact-surfaces/touching";
-import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -182,7 +181,6 @@ export function createScoopArchetype(
       units: PET_BOWL_UNITS,
       seed,
       fixed,
-      bands: PET_BOWL_BANDS.foodScoop,
       choices: {
         kind: {
           value: "foodScoop",

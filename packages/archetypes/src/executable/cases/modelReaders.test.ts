@@ -102,12 +102,16 @@ test("reads a measured friction for a part's surface and reports an unmeasured p
   assert.equal(pair.static, 0.6);
   assert.equal(pair.kinetic, 0.3);
   const unmeasured = compiler.model.product(crossbow, { type: "friction", part, against: "glass" });
-  assert.ok(!unmeasured.success);
-  assert.equal(unmeasured.errors[0]!.value, "glass");
-  assert.equal(unmeasured.errors[0]!.kind, "unsupported");
-  assert.equal(unmeasured.errors[0]!.producer, "model.friction");
-  assert.deepEqual(unmeasured.errors[0]!.segments, ["against"]);
-  assert.ok(unmeasured.errors[0]!.path.endsWith(".against"));
+  // Glass has nothing against itself, so steel on steel is taken for the pair.
+  assert.ok(unmeasured.success);
+  assert.equal(unmeasured.value.static, 0.6);
+  assert.equal(unmeasured.value.kinetic, 0.3);
+  const [assumed] = unmeasured.warnings!;
+  assert.equal(assumed!.value, "glass");
+  assert.equal(assumed!.kind, "missing");
+  assert.equal(assumed!.producer, "model.friction");
+  assert.deepEqual(assumed!.segments, ["against"]);
+  assert.ok(assumed!.path.endsWith(".against"));
 });
 
 test("both string spans keep their rest lengths as the crank drives the display", () => {

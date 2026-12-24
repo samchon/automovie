@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeFood {
    * drumstick.
    *
    * Each lies on the floor of its own space at rest, as it lies on a plate's
-   * `top`. `grip` is where the hand holds it and `bite` the place `handToFace`
-   * brings to the mouth, as its `drink` task brings a cup's `lip`:
+   * `top`. `grip` is where the hand holds it and `bite` the place that meets the
+   * mouth:
    *
    * - A loaf lies along `X` in two halves that meet at its middle; the hand at
    *   `grip` holds it from above at its middle, and `bite` is its `-X` end. Two

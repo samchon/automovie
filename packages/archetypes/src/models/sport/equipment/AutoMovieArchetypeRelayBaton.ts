@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeRelayBaton {
    * It stands on its back end at the origin along `+Y`. `grip` is the tube a hand
    * closes on, along its whole length; `front` and `back` are its two ends, each
    * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
-   * runner's palm (`relayPass`'s `end`).
+   * runner's palm.
    *
    * @param params The mass, and any size the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.

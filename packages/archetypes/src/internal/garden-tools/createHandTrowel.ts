@@ -6,7 +6,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
@@ -70,7 +69,6 @@ export function createHandTrowel(
       units: GARDEN_TOOLS_UNITS,
       seed,
       fixed,
-      bands: GARDEN_TOOLS_BANDS.handTrowel,
       laws: {
         handleSide: {
           type: "inscribed-side",

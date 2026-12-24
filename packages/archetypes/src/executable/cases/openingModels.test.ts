@@ -619,9 +619,6 @@ describe("a window", (): void => {
     }
   });
 
-  test("states the 25 ft-lb bag test reference energy", (): void => {
-    assert.equal(AutoMovieArchetypeWindow.BAG_TEST_FOOT_POUNDS, 25);
-  });
 
   for (const kind of AutoMovieArchetypeWindow.KINDS)
     test(`moves what is left of a broken ${kind} window as it moved whole`, (): void => {

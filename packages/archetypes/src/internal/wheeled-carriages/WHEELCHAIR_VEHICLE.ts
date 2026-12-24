@@ -10,10 +10,9 @@ const RADIUS = {
 } as const;
 
 /**
- * The chair's running gear as a vehicle law reads it
- * (`AutoMovieMotionVehicle.drive` over the chair's entity): a differential
- * vehicle, its root on the rear axle's line, its two rear wheels rolling their
- * own paths about the axle's turn centre on their spins.
+ * The chair's running gear as a vehicle law reads it: a differential vehicle,
+ * its root on the rear axle's line, its two rear wheels rolling their own paths
+ * about the axle's turn centre on their spins.
  */
 export const WHEELCHAIR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IDifferential<
   AutoMovieArchetypeWheelchair.Affordance,

@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoM
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
@@ -43,7 +42,6 @@ export function createSeedlingPlug(
       units: GARDEN_TOOLS_UNITS,
       seed,
       fixed,
-      bands: GARDEN_TOOLS_BANDS.seedlingPlug,
       choices: {
         kind: { value: "seedlingPlug", options: GARDEN_TOOLS_OPTIONS },
       },

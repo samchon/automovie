@@ -11,7 +11,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
@@ -179,7 +178,6 @@ export function createPruningShears(
       units: GARDEN_TOOLS_UNITS,
       seed,
       fixed,
-      bands: GARDEN_TOOLS_BANDS.pruningShears,
       choices: {
         kind: { value: "pruningShears", options: GARDEN_TOOLS_OPTIONS },
       },

@@ -59,8 +59,7 @@ export namespace AutoMovieArchetypeMagazine {
 
   /**
    * What a full magazine's rounds add, kilograms: the G17 Gen5's 945 less 708 g
-   * with its 17 rounds (https://eu.glock.com/en/products/pistols/g17-gen5), and
-   * the PMAG 30's 503 less 146 g.
+   * with its 17 rounds, and the PMAG 30's 503 less 146 g.
    */
   export const ROUNDS: Readonly<Record<Kind, number>> = MAGAZINE_ROUNDS;
 

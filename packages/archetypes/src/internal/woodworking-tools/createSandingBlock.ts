@@ -7,7 +7,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { WOODWORKING_TOOLS_BANDS } from "./WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
@@ -62,7 +61,6 @@ export function createSandingBlock(
       units: WOODWORKING_TOOLS_UNITS,
       seed,
       fixed,
-      bands: WOODWORKING_TOOLS_BANDS.sandingBlock,
       choices: {
         kind: { value: "sandingBlock", options: WOODWORKING_TOOLS_OPTIONS },
       },

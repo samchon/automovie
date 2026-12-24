@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -14,8 +14,8 @@ import { createAircraft } from "../../../internal/aircraft-geometry/createAircra
 export namespace AutoMovieArchetypeAircraft {
   /**
    * A Cessna 172S-class high-wing single-engine aircraft standing on its
-   * tricycle gear, `+Y` up and its nose toward `+Z`, as
-   * `AutoMovieMotionAircraft` reads a rig. The origin is on the ground midway
+   * tricycle gear, `+Y` up and its nose toward `+Z`. The origin
+   * is on the ground midway
    * between the main wheels, under their axle, so a takeoff's rotation pivots
    * the body on its main wheels.
    *

@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -98,7 +97,6 @@ export function createIncenseBurner(
       units: RITUAL_PROPS_UNITS,
       seed,
       fixed,
-      bands: RITUAL_PROPS_BANDS.incenseBurner,
       choices: {
         kind: { value: "incenseBurner", options: RITUAL_PROPS_OPTIONS },
       },

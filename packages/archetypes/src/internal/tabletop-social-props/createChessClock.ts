@@ -8,7 +8,6 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -120,7 +119,6 @@ export function createChessClock(
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
       fixed: { caseCorner, displayRise, ...fixed },
-      bands: TABLETOP_SOCIAL_PROPS_BANDS.chessClock,
       choices: {
         kind: { value: "chessClock", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },

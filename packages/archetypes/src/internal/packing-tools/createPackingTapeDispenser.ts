@@ -11,7 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
@@ -153,7 +152,6 @@ export function createPackingTapeDispenser(
       units: PACKING_TOOLS_UNITS,
       seed,
       fixed,
-      bands: PACKING_TOOLS_BANDS.packingTapeDispenser,
       choices: {
         kind: {
           value: "packingTapeDispenser",

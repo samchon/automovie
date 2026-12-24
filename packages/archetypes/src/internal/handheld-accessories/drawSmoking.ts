@@ -7,7 +7,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { SMOKING_PROP_DRAW_BANDS } from "./SMOKING_PROP_DRAW_BANDS";
 import { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
 import { SMOKING_PROP_DRAW_UNITS } from "./SMOKING_PROP_DRAW_UNITS";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
@@ -28,7 +27,6 @@ export function drawSmoking(
   seed: number | undefined,
 ): IAutoMovieModelDraw<SmokingPropDrawDimension> {
   const cigarette: IAutoMovieModelOption<SmokingPropDrawDimension> = {
-    bands: SMOKING_PROP_DRAW_BANDS.cigarette,
     limits: {
       length: {
         required: true,
@@ -91,7 +89,6 @@ export function drawSmoking(
       ? {}
       : { [name]: { ...authoredLimit<SmokingPropDrawDimension>("m", source), maximum } };
   const lighter: IAutoMovieModelOption<SmokingPropDrawDimension> = {
-    bands: SMOKING_PROP_DRAW_BANDS.lighter,
     laws: openLaws<SmokingPropDrawDimension>(params, laws),
     limits: {
       ...stated("wheelDiameter", "diameter", "The wheel lies within the case's depth"),
