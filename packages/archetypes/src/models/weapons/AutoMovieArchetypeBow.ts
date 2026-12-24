@@ -19,16 +19,19 @@ import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
 
-/** Constructs the bow archetype from its recipe. */
+/**
+ * A bow that is braced, drawn and loosed: a longbow, a recurve, a horse bow or a
+ * crossbow. Its limbs bend and its string follows the hand or the crank.
+ */
 export namespace AutoMovieArchetypeBow {
   /**
    * A bow an archer braces, draws and looses: a longbow, an Olympic recurve or
-   * a Korean horse bow.
+   * a Korean horse bow; or a crossbow on its stock.
    *
    * It stands braced on its lower tip with its back toward `-Z`, the way an
    * arrow flies, and its string toward `+Z`, the archer's side. Each limb runs
-   * straight from the grip at the bow's centre to its nock, hinged at the grip,
-   * and the string's two halves run from the limb tips to the nocking point,
+   * in a curve from the grip or the riser's end to its nock, hinged at its root and
+   * bent further as the string is drawn, and the string's two halves run from the limb tips to the nocking point,
    * each a span laid again at every pose. `grip` is the bow's centre, taken
    * from `+Z` in one hand with the stave along `+X`. `string` is the nocking
    * point drawn back along `+Z`, from brace to the kind's draw length from the

@@ -13,20 +13,19 @@ import { touching } from "../contact-surfaces/touching";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
+import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
 
 /**
  * A crossbow lying on its stock, the butt at the origin and the fore-end toward
  * `+Z`, with a trigger below, a stirrup ahead and a cranequin behind the nut.
  *
- * The bow lies across the fore-stock with its rigid middle in the stock. Each
- * half is a straight bar from the stock's side to its tip. The crank draws the
- * string to the nut, which holds it until the trigger lets it go, and each half
- * turns so that its half of the string keeps its length.
+ * The bow lies across the fore-stock with its rigid middle in the stock. The
+ * crank draws the string to the nut, which holds it until the trigger lets it go.
+ * Each half of the bow turns so that its half of the string keeps its length, and
+ * bends on so that it stays square to the stock where it enters it.
  *
  * The cranequin lies on the stock with its axle upright, so its arm and grip
  * turn above the string and the bolt.
- *
- * The bow does not bend: each half is a straight bar that turns on its hinge.
  *
  * @param build The places along the stock and the spanning gear.
  */
@@ -70,9 +69,29 @@ export function declareCrossbow(
     offset: { y: thickness, z: -build.handle },
   } as const;
   const limbs = [
-    { id: "upperLimb", line: "string-upper", side: 1, face: "max" },
-    { id: "lowerLimb", line: "string-lower", side: -1, face: "min" },
+    { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, face: "max" },
+    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, face: "min" },
   ] as const;
+  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
+    tip,
+    brace,
+    { operator: "+", left: brace, right: build.travel },
+    { operator: "*", left: 0.5, right: depth },
+  );
+  const place = (
+    side: number,
+    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
+  ) => ({ x: scaled(side, out), y: 0, z: scaled(-1, back) });
+  const bent = (
+    side: number,
+    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
+  ) =>
+    ({
+      type: "path",
+      radius: thickness,
+      round: true,
+      points: places.map((at) => place(side, at)),
+    }) as const;
   const held = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -114,21 +133,8 @@ export function declareCrossbow(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           ...steel,
-          shape: {
-            type: "strut",
-            radius: thickness,
-            from: {
-              part: "stock",
-              align: { x: limb.face, y: "max", z: "max" },
-              offset: { z: bow },
-            },
-            to: {
-              part: "nockingPoint",
-              offset: {
-                x: { operator: "*", left: limb.side, right: tip },
-              },
-            },
-          },
+          // From the stock's side, in the model's axes.
+          shape: bent(limb.side, curve.braced),
         }),
       ),
       {
@@ -218,6 +224,14 @@ export function declareCrossbow(
         parent: { ...nut, offset: { z: build.rest } },
         child: { part: "nockingPoint" },
       },
+      ...limbs.map((limb) => ({
+        parent: {
+          part: "stock",
+          align: { x: limb.face, y: "max", z: "max" } as const,
+          offset: { z: bow },
+        },
+        child: { part: limb.id },
+      })),
       {
         parent: {
           part: "foreStock",
@@ -235,6 +249,15 @@ export function declareCrossbow(
           ] as const)
         : []),
     ],
+    formings: limbs.map((limb) => ({
+      id: limb.bend,
+      part: limb.id,
+      by: { of: "string" },
+      rows: [
+        { at: 0 },
+        { at: build.travel, shape: bent(limb.side, curve.drawn) },
+      ],
+    })),
     joints: [
       ...(cranked
         ? ([
@@ -307,19 +330,17 @@ export function declareCrossbow(
         id: limb.line,
         color: build.stringColor,
         radius: BOW_STRING,
-        from: { part: limb.id, align: { y: "max" } },
+        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
     sites: touching([
       {
         id: "nock",
-        kind: "socket",
         at: { part: "nockingPoint", facing: ahead },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "stock",
@@ -332,7 +353,6 @@ export function declareCrossbow(
       },
       {
         id: "foreEnd",
-        kind: "handle",
         symmetry: "none",
         at: { part: "foreStock", facing: held },
         grip: "power",
@@ -341,19 +361,16 @@ export function declareCrossbow(
       },
       {
         id: "rail",
-        kind: "socket",
         at: { ...nut, offset: { z: bow }, facing: ahead },
       },
       {
         id: "rest",
-        kind: "surface",
         at: { ...nut, offset: { z: middle } },
         width: depth,
         depth: bow,
       },
       {
         id: "butt",
-        kind: "surface",
         at: {
           part: "stock",
           align: { z: "min" },
@@ -364,7 +381,6 @@ export function declareCrossbow(
       },
       {
         id: "stirrup",
-        kind: "stirrup",
         // The far bar's inner face, which the sole presses away from the stock.
         at: {
           part: "stirrup",

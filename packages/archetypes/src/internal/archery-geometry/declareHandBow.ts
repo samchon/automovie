@@ -9,17 +9,17 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
  *
  * A longbow's stave bends through the hand. A recurve and a horse bow keep a
- * rigid riser and hinge each working limb at the riser's end. Each limb is a
- * straight bar from its hinge to its nock, and turns with the drawn string so
- * that its half of the string keeps its length.
- *
- * A limb does not bend: it is a straight bar that turns on its hinge.
+ * rigid riser and hinge each working limb at the riser's end. Each limb turns
+ * with the drawn string so that its half of the string keeps its length, and
+ * bends on so that its root stays square to the string.
  *
  * @param build Its measures beside the drawn ones.
  * @param braced Whether its brace height is measured. A longbow's otherwise
@@ -63,9 +63,29 @@ export function declareHandBow(
   const wood = longbow ? ({ surface: "wood" } as const) : {};
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
   const limbs = [
-    { id: "lowerLimb", line: "string-lower", side: -1, hinge: lowerHinge },
-    { id: "upperLimb", line: "string-upper", side: 1, hinge },
+    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, hinge: lowerHinge },
+    { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, hinge },
   ] as const;
+  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
+    tip,
+    string,
+    build.drawLength,
+    longbow ? undefined : hinge,
+  );
+  const place = (
+    side: number,
+    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
+  ) => ({ x: 0, y: scaled(side, out), z: back });
+  const bent = (
+    side: number,
+    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
+  ) =>
+    ({
+      type: "path",
+      radius,
+      round: true,
+      points: places.map((at) => place(side, at)),
+    }) as const;
   return {
     type: "model",
     location,
@@ -97,17 +117,8 @@ export function declareHandBow(
           id: limb.id,
           color: build.limbColor,
           ...wood,
-          shape: {
-            type: "strut",
-            radius,
-            from: { part: "grip", offset: { y: limb.hinge } },
-            to: {
-              part: "nockingPoint",
-              offset: {
-                y: { operator: "*", left: limb.side, right: tip },
-              },
-            },
-          },
+          // From its hinge, in the model's axes.
+          shape: bent(limb.side, curve.braced),
         }),
       ),
       {
@@ -127,7 +138,17 @@ export function declareHandBow(
         parent: { part: "grip", offset: { z: string } },
         child: { part: "nockingPoint" },
       },
+      ...limbs.map((limb) => ({
+        parent: { part: "grip", offset: { y: limb.hinge } },
+        child: { part: limb.id },
+      })),
     ],
+    formings: limbs.map((limb) => ({
+      id: limb.bend,
+      part: limb.id,
+      by: { of: "string" },
+      rows: [{ at: 0 }, { at: draw, shape: bent(limb.side, curve.drawn) }],
+    })),
     joints: [
       {
         id: "string",
@@ -166,14 +187,13 @@ export function declareHandBow(
         id: limb.line,
         color: build.stringColor,
         radius: build.string,
-        from: { part: limb.id, align: { y: "max" } },
+        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
     sites: touching([
       {
         id: "nock",
-        kind: "socket",
         at: {
           part: "nockingPoint",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
@@ -181,7 +201,6 @@ export function declareHandBow(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
@@ -192,7 +211,6 @@ export function declareHandBow(
       },
       {
         id: "rest",
-        kind: "surface",
         at: {
           part: "grip",
           offset: { x: { operator: "*", left: -1, right: radius }, y: { operator: "*", left: -1, right: nockHeight } },
