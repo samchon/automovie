@@ -1,14 +1,10 @@
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IHumanoidNeutralBounds as INeutral } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
-import type { IMeasuredBody as IMeasured } from "../../internal/humanoid-body-measure/IMeasuredBody";
-import { measureHumanoidBody as measure } from "../../internal/humanoid-body-measure/measureHumanoidBody";
-import { measureHumanoidBodyWithSurfaces as combined } from "../../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
 import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
 import { HUMANOID_SKIN_GIVE as give } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { humanoidDigitBones as digitBones } from "../../internal/humanoid-surfaces/humanoidDigitBones";
@@ -26,33 +22,19 @@ import { resolveHumanoidSurfaceRayed as rayed } from "../../internal/humanoid-su
 import { resolveHumanoidSurfaceTwin as twin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
 import { resolveHumanoidSurfaces as surfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
 
-/** Anatomical measurements, bone-local contact frames and their posed locations. */
+/** Bone-local contact frames of a body and their posed locations. */
 export namespace AutoMovieHumanSurfaceOperations {
-  export type IHumanoidNeutralBounds = INeutral;
-  export type IMeasuredBody = IMeasured;
   export const HUMANOID_SKIN_GIVE = give;
   export const HUMANOID_GRIP_RADIUS = GRIP_RADIUS;
   export const humanoidDigitBones = digitBones;
   export const humanoidDigitSurfaces = digitSurfaces;
   export const humanoidSurfaceExtents = extents;
 
-  /** Read the rest body's measures in metres and kilograms. */
-  export function measureHumanoidBody(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-    neutral?: readonly IHumanoidNeutralBounds[],
-  ): IAutoMovieBodyMeasure {
-    return measure(skeleton, profile, neutral);
-  }
-
-  /** Measure and locate contact surfaces using one set of bounds and hulls. */
-  export const measureHumanoidBodyWithSurfaces = combined;
-
   /** Resolve regions and sockets in the frame of each carrying bone. */
   export function resolveHumanoidSurfaces(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-    neutral?: readonly IHumanoidNeutralBounds[],
+    neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): IAutoMovieHumanoidSurfaces.ISurfaces {
     return surfaces(skeleton, profile, neutral);
   }

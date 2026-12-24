@@ -13,7 +13,6 @@ import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHum
 import type { IMotionHumanPerson } from "../../internal/test/people/IMotionHumanPerson";
 import { F_AVERAGE } from "../../internal/test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
-import { AutoMovieHumanSurfaceOperations as Surface } from "../../kinematics/skeleton/AutoMovieHumanSurfaceOperations";
 import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
 
 /**
@@ -23,9 +22,8 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  *
  * 1. The average man and woman, and the woman with a left foot 8 percent
  *    broader or 5 percent longer: the hulls of each foot and its toes span the
- *    stated length and breadth, the sole stands on the floor with nothing below
- *    it, and the measure of the body reads the stated breadth. A changed foot
- *    changes alone.
+ *    stated length and breadth, and the sole stands on the floor with nothing
+ *    below it. A changed foot changes alone.
  * 2. A stated breadth between the acromia orders the span of the shoulder joints
  *    and the width of the chest, and leaves the path across the back unchanged.
  * 3. The head reaches from the tip of the jaw to the crown.
@@ -62,9 +60,6 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
         breadths.push(span(hull.map(({ x }): number => x)));
         assert.ok(Math.abs(breadths.at(-1)! - breadth) <= METHOD * breadth, `${label} breadth ${breadths.at(-1)} m is ${breadth} m`);
       }
-      const measured: number = Surface.measureHumanoidBodyWithSurfaces(body.skeleton, body.profile).measure.footBreadth;
-      const mean: number = (feet.left.footBreadth + feet.right.footBreadth) / 2000;
-      assert.ok(Math.abs(measured - mean) <= METHOD * mean, `${name} measure ${measured} m reads the input breadth ${mean} m`);
       if (name === "f-broad-left")
         assert.ok(breadths[0]! - breadths[1]! >= 0.06 * (feet.right.footBreadth / 1000), `${name} broader left foot widens alone: ${breadths[0]} m and ${breadths[1]} m`);
       if (name === "f-long-left")

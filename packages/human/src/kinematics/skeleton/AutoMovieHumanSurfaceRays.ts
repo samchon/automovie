@@ -1,10 +1,9 @@
 import {
   type IAutoMoviePhysicalProfile,
+  type IAutoMoviePhysicalShapeBounds,
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IHumanoidNeutralBounds } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
-import type { IHumanoidSurfaceRayBounds } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayExit } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayExit";
 import type { IHumanoidSurfaceRayNormal } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayTools";
@@ -28,7 +27,7 @@ export namespace AutoMovieHumanSurfaceRays {
   export function prepareTools(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-    neutral?: readonly IHumanoidNeutralBounds[],
+    neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): ITools {
     return prepareHumanoidSurfaceRayTools(skeleton, profile, neutral);
   }
@@ -64,5 +63,5 @@ export namespace AutoMovieHumanSurfaceRays {
   export type ITools = IHumanoidSurfaceRayTools;
 
   /** A segment's neutral world-axis bounds, metres. */
-  export type IBounds = IHumanoidSurfaceRayBounds;
+  export type IBounds = IAutoMoviePhysicalShapeBounds.IResult;
 }

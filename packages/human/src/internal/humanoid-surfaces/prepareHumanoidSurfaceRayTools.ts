@@ -22,10 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
-import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
@@ -49,11 +47,11 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function prepareHumanoidSurfaceRayTools(
   skeleton: IAutoMovieSkeleton,
   profile: IHumanoidSurfaceProfile,
-  neutral?: readonly IHumanoidNeutralBounds[],
+  neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IHumanoidSurfaceRayTools {
   // Each segment's bounds, by its place in the profile.
-  const measured: readonly IHumanoidNeutralBounds[] =
+  const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
     neutral ?? prepareHumanoidNeutralBounds(profile);
   // Each bone's first segment, at the bone's index. Shape ray readers are
   // initialized lazily on first ray trace of that bone, sharing one face hull
@@ -124,7 +122,7 @@ export function prepareHumanoidSurfaceRayTools(
     entry.shapes = built;
     return built;
   }
-  function bounds(bone: AutoMovieHumanoidBone): IHumanoidSurfaceRayBounds {
+  function bounds(bone: AutoMovieHumanoidBone): IAutoMoviePhysicalShapeBounds.IResult {
     const known: IAutoMoviePhysicalShapeBounds.IResult = segment(bone).bounds;
     return { min: { ...known.min }, max: { ...known.max } };
   }
@@ -175,7 +173,7 @@ export function prepareHumanoidSurfaceRayTools(
       return prepareLerp(from, to)(share);
     }
     if (s.toward === "centre") {
-      const b: IHumanoidSurfaceRayBounds = bounds(s.bone);
+      const b: IAutoMoviePhysicalShapeBounds.IResult = bounds(s.bone);
       const middle: IAutoMovieVector3 = add(b.min, b.max);
       middle.x *= 0.5;
       middle.y *= 0.5;

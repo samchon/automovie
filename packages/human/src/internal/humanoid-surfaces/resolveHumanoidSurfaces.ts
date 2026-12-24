@@ -9,12 +9,12 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -41,7 +41,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function resolveHumanoidSurfaces(
   skeleton: IAutoMovieSkeleton,
   profile: IHumanoidSurfaceProfile,
-  neutral?: readonly IHumanoidNeutralBounds[],
+  neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
   const rays: IHumanoidSurfaceRayTools =

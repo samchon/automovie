@@ -5,7 +5,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
-  IAutoMovieBodyMeasure,
   IAutoMovieBone,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanoidSurfaces,
@@ -95,77 +94,6 @@ function unit(vector: IAutoMovieVector3, label: string): void {
 }
 
 describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematics", () => {
-  test("measures the same body after a horizontal shift and orders its heights from the ankle to the crown", () => {
-    const measure: IAutoMovieBodyMeasure =
-      Surface.measureHumanoidBody(
-        RIG.skeleton,
-        RIG.profile,
-      );
-    const again: IAutoMovieBodyMeasure =
-      Surface.measureHumanoidBody(
-        MOVED.skeleton,
-        MOVED.profile,
-      );
-    for (const key of Object.keys(measure) as (keyof IAutoMovieBodyMeasure)[])
-      assert.ok(
-        Math.abs(again[key] - measure[key]) <= 1e-9,
-        `${key}: received ${again[key]}, expected ${measure[key]}`,
-      );
-    const heights: number[] = [
-      measure.ankleHeight,
-      measure.hipHeight,
-      measure.chestHeight,
-      measure.shoulderHeight,
-      measure.eyeHeight,
-      measure.stature,
-    ];
-    for (let i: number = 1; i < heights.length; ++i)
-      assert.ok(heights[i - 1]! < heights[i]!, `height ${i}`);
-  });
-
-  test("measures and surfaces together as separately, reading each segment's shapes once fewer", () => {
-    // Count every read of a segment's shapes through a getter on a copy of the profile.
-    function counted(): { profile: IAutoMoviePhysicalProfile; reads: () => number } {
-      let reads: number = 0;
-      const segments: IAutoMoviePhysicalSegment[] = RIG.profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => {
-          const clone: IAutoMoviePhysicalSegment = { ...segment };
-          Object.defineProperty(clone, "shapes", {
-            enumerable: true,
-            get(): IAutoMoviePhysicalSegment["shapes"] {
-              reads += 1;
-              return segment.shapes;
-            },
-          });
-          return clone;
-        },
-      );
-      return { profile: { ...RIG.profile, segments }, reads: () => reads };
-    }
-    const together = counted();
-    const combined = Surface.measureHumanoidBodyWithSurfaces(
-      RIG.skeleton,
-      together.profile,
-    );
-    const apart = counted();
-    const separate = {
-      measure: Surface.measureHumanoidBody(
-        RIG.skeleton,
-        apart.profile,
-      ),
-      surfaces: Surface.resolveHumanoidSurfaces(
-        RIG.skeleton,
-        apart.profile,
-      ),
-    };
-    assert.deepEqual(combined, separate);
-    // The combined call prepares the neutral bounds once for both readers.
-    assert.equal(
-      together.reads(),
-      apart.reads() - RIG.profile.segments.length,
-    );
-  });
-
   test("places every region and socket in bone-local frames a horizontal shift leaves alone, each region with a unit normal", () => {
     const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
       Surface.resolveHumanoidSurfaces(

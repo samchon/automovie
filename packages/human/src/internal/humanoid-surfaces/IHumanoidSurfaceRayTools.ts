@@ -3,18 +3,18 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 
 export interface IHumanoidSurfaceRayTools {
   /** Current reader-owned resolved rest bone; missing bones throw. */
   at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
 
   /** Fresh vectors for the segment's exact neutral world-axis bounds. */
-  bounds: (bone: AutoMovieHumanoidBone) => IHumanoidSurfaceRayBounds;
+  bounds: (bone: AutoMovieHumanoidBone) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /**
    * Express the actual world point/directions relative to the current rest
