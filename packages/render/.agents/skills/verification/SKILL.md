@@ -18,14 +18,7 @@ Judge a drawn result by what the viewer, the capture or a recipient reads, never
 
 Observe the actual draw caller's diagnostics and the compiler's service calls. Count pieces written, vertices scattered, bytes uploaded and normal computations.
 
-Expect this work from a rest-shape edit:
-
-| Edit | Expected work |
-| --- | --- |
-| First | Detaches each written piece and uploads it in full |
-| Identical repeat | No detach, upload or normal recomputation |
-| Changed span within the partial-upload limit, after a completed full upload | Uploads only that span without detaching |
-| Changed span over the limit, or with a full upload pending | Uploads the full buffer |
+Cover a first rest-shape edit, an identical repeat and a changed span on each side of the partial-upload limit, and require the work that [sharing prepared buffers](../drawn-geometry/SKILL.md#share-prepared-buffers) allows. An identical repeat does none.
 
 An in-memory test never uploads, so a changed buffer stays on the full path. Call the attribute's `onUploadCallback` before checking a partial upload.
 
@@ -34,6 +27,6 @@ An in-memory test never uploads, so a changed buffer stays on the full path. Cal
 Choose the rigs and cases under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations).
 
 - Read one clip in every seek order of the [work-count rules](../../../../../.agents/skills/development/testing/unit.md#work-count-guards), and count scene traversals, rig reads and buffer versions across frames.
-- Count the solves, searches and integrations that run while a frame is read, and require none under the [stage rules](../../../../../.agents/skills/optimization/work.md#stage).
+- Count the solves, searches and integrations that run while a frame of a prepared motion is read, and require none under the [stage rules](../../../../../.agents/skills/optimization/work.md#stage). Only a live pose solves its contacts, when no kept result fits.
 - Check both sides of the last regular frame and the exact end with a duration that is not a whole number of frames.
 - Drive contact through separated, overlapping and separated poses, and require the rest vertices to return.

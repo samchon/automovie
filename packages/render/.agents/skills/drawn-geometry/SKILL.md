@@ -9,14 +9,14 @@ A surface reaches the screen through several paths: an unsplit mesh, morph regio
 
 ## Derive each value once
 
-Request the same prepared attributes from the [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) for drawing, live edits and export. Changing topology or rest positions is a new compiler input. Keep the following checks where the attribute is computed.
+Request the same prepared attributes from the [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) for drawing, live edits and export. Changing topology or rest positions is a new compiler input.
 
 - For omitted normals, check compatibility with the installed Three release's `BufferGeometry.computeVertexNormals` over the binary32 positions the upload holds. Its binary32 partial sums can absorb a small face that a binary64 sum keeps.
 - Shade a mesh before splitting it into pieces, so every copy of a seam vertex receives one value.
 - Shade a live edit with the same function and topology as a fresh preparation of the edited arrays.
 - Keep the derivative tangent frame on normal-mapped and deforming surfaces. Compute vertex tangents only for an indexed rigid anisotropic mesh with UVs and neither morph targets nor a normal map.
 
-Run the [differential checks](../verification/SKILL.md#differential-checks) against the shared result and both readers.
+Bind a function that moves vertices on the GPU to its mesh with `bindVertexDeformations`. Ray checks and collisions do not see such a move, so name that surface as unread.
 
 ## Share prepared buffers
 

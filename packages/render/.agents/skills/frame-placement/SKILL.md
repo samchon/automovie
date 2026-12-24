@@ -15,7 +15,7 @@ Request the same [compiler](../../../../../.agents/skills/project/SKILL.md#compi
 | Edited production | Drawn video with cuts or transitions | Each output sample carries the active entries and their mapped times |
 | Presentation | Takes and timeline controls | The final sample includes the exact end |
 
-Take the frame count and seconds from the same published grid. Test a shortened last presentation interval and a cut between output samples. Report an incompatible duration through the SDK. Never substitute a uniform grid for a refused schedule.
+Take the frame count and seconds from the same published grid. Test a shortened last presentation interval and a cut between output samples. Report an incompatible duration through the SDK, and never substitute a grid of your own.
 
 ## Place one second
 
@@ -23,14 +23,14 @@ Placing a second writes the compiler's sample to the scene. Like the [general en
 
 When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose while placing it.
 
-- Bind the supplied reader, morph dictionaries and pose writer when mounting the target. Traverse the scene only then. A clip swap replaces the reader and resets its cursor.
-- Apply the supplied expression before the pose. Contact projection belongs to the compiler and must include the expression's effect.
+- Bind a target once when mounting it, and traverse the scene only then. Placing a sample writes numbers.
+- Apply the supplied expression before the pose. Take the contacts and strain of a skin from the geometry service over both, and never solve them here.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
 - Place the drawn second again after sampling shutter times or trails, before reading marks, diagnostics or labels.
 - Use the same issued placement for its passes. A seek replaces the active placement even if a pass is still pending.
 
 ## Skip unchanged work
 
-- Apply the compiler's changed regions, including restorations when contact ends. Report missing restorations to the compiler.
+- Write only changed regions, and restore the rest vertices when contact ends.
 - Use published culling bounds, including during absolute morphs and divergent joint rotations. Never reconstruct them by CPU skinning.
 - Upload only issued instance changes. A camera move alone leaves unchanged placements and their buffer versions intact.
