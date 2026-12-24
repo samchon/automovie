@@ -15,9 +15,10 @@ import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import type { IPreparedPoses } from "./IPreparedPoses";
 
 /** Everything of a request that does not change while it is stepped. */
-export interface ILooseCase {
+export interface ILooseCase extends IPreparedPoses {
   /** What is wrong with the answer, gathered while it is found. */
   readonly report: IFindingReport;
 
@@ -83,6 +84,9 @@ export interface ILooseCase {
 
   /** Coordinates of all loose joints together. */
   readonly coordinates: number;
+
+  /** Whether the ranges of loose joints push. Without it only what is firm holds. */
+  readonly bounds: boolean;
 
   /** The rigid bodies as the contract tells of their states. */
   readonly groups: readonly ILooseGroup[];

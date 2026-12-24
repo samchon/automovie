@@ -141,7 +141,9 @@ export function writeMeets(
       const spring = pushSpring([slid[0] + way[0], slid[1] + way[1], slid[2] + way[2]], give, rule.resists);
       addGrips(system, gripsAt(meet, centre), spring.force, spring.stiffness);
       const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
+      const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], centre));
       hits.push({
+        approach: [u[0] - v[0], u[1] - v[1], u[2] - v[2]],
         meet, depth: -gap, sinks: -gap, first: 0, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false, turns: false,
         spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk: 0, slides: false },
       });
@@ -161,16 +163,18 @@ export function writeMeets(
         const [place, other]: readonly (readonly [number, number, number])[] = [pointOf(link, spot.foot), pointOf(after, spot.slip)];
         const way: readonly [number, number, number] = [place[0] - other[0], place[1] - other[1], place[2] - other[2]];
         const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
-        const meets: number = Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2) + weight * length;
+        const approach: readonly [number, number, number] = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+        const normal: readonly [number, number, number] = contacts.find(({ id }) => id === spot.id)?.normal ?? [0, 0, 0];
+        const meets: number = Math.sqrt(approach[0] ** 2 + approach[1] ** 2 + approach[2] ** 2) + weight * length;
         const strikes: boolean = kept.length === 0 && meets * meets > 2 * weight * RISES * distance;
         if (opens && strikes) {
-          hits.push({ meet, depth: 0, sinks: 0, first: 0, force: [0, 0, 0], place, normal: [0, 0, 0], strikes, turns: false, spot });
+          hits.push({ meet, depth: 0, sinks: 0, first: 0, force: [0, 0, 0], place, normal, approach, strikes, turns: false, spot });
           continue;
         }
         const spring = pushSpring(way, give, Infinity);
         addGrips(system, gripsAt(meet, place), spring.force, spring.stiffness);
         const apart: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
-        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes, turns: false, spot });
+        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal, approach, strikes, turns: false, spot });
       }
       continue;
     }
@@ -235,10 +239,10 @@ export function writeMeets(
     // How deep a blow goes into an even spring. Nobody sees one that is less, so it is resolved at once.
     const taken: boolean = blow !== null && (rule.layers.length > 0 || closes * Math.sqrt(blow.mass * (rule.give ?? 0)) > RISES * distance);
     const strikes: boolean = !taken && (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
-    const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
+    const slip: readonly [number, number, number] = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
     const slides: boolean = countsSliding(rule, !old || old.kind === "lies" ? null : old.slides, slip, normal, 2 * weight * RISES * distance);
     if (opens && strikes)
-      return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, strikes, turns: false, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole, slides } };
+      return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, approach: slip, strikes, turns: false, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole, slides } };
 
     const [q, r]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][1], place));
     const goes: readonly number[] = q.map((value, axis) => value - r[axis]);
@@ -264,7 +268,7 @@ export function writeMeets(
     addGrips(system, gripsAt(meet, place), force, stiffness);
     const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
     return {
-      meet, sinks: depth, first: pressed.first, force, place, normal, strikes, turns: stays !== slides, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
+      meet, sinks: depth, first: pressed.first, force, place, normal, approach: slip, strikes, turns: stays !== slides, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
       spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot, sunk, slides: stays },
     };
   }

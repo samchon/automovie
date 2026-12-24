@@ -18,6 +18,7 @@ import { listClamps } from "./listClamps";
 import { listMatters } from "./listMatters";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
+import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { tieMatters } from "./tieMatters";
@@ -94,7 +95,7 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   return {
     report, props, matters, cords, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, shifts, joints, coordinates, groups, masses, rest, lengths, ...measured,
-    bends, curls, clamps: listClamps(curls, pieces, tied.carriers),
+    ...preparePoses(report, props, { rigids: loosened, joints }), bounds: true, bends, curls, clamps: listClamps(curls, pieces, tied.carriers),
     pieces: Uint32Array.from(pieces), gives: Float64Array.from(cords.flatMap(({ cord: { stretch }, pieces: own }) => Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)))),
     distance: props.tolerance.distance, angle: Math3.radians(props.tolerance.angle), time: props.tolerance.time,
   };

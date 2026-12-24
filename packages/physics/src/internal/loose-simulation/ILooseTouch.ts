@@ -21,6 +21,12 @@ export interface ILooseTouch {
   /** Whether that is another one than in this step. */
   readonly turns: boolean;
 
+  /** Unit direction from the cord to the solid. */
+  readonly normal: readonly [number, number, number];
+
+  /** Metres per second of the cord against the solid there at the begin of the step. */
+  readonly approach: readonly [number, number, number];
+
   /** What the solid receives. */
   readonly load: ILooseLoad;
 }

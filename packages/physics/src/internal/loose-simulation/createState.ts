@@ -29,7 +29,7 @@ export function createState(
   second: number,
   bases: Float64Array,
 ): ILooseState {
-  const { masses, pieces, holds, joints, rigids, solids, distance } = one;
+  const { masses, pieces, holds, joints, relations, rigids, solids, distance } = one;
   const base: Float64Array = readBase(one, bases, second);
   const lengths: Float64Array = measurePieces(pieces, base);
   const attitudes: Float64Array = layAttitudes(one, base, laid.places, readClamps(one, laid.rigids, second, "right"));
@@ -38,7 +38,7 @@ export function createState(
   const momenta: Float64Array = readMomenta(rigids, laid.rigids, second);
   return {
     ...laid, before: laid.places, past: laid.speeds, rates: new Float64Array(laid.places.length),
-    lengths, bases, attitudes, attitudesBefore: attitudes, swept: null, pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length)),
+    lengths, bases, attitudes, attitudesBefore: attitudes, swept: null, pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length) + relations.length),
     rigidsBefore: laid.rigids, momenta, momentaBefore: momenta, gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns, grips: laid.turns, bonds: new Float64Array(4 * holds.length), spots: [], loosed: new Set(),
     step: 0, calm: 0, level: LEVEL, give: (SINKS * distance) / (mass * FALL),

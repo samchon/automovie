@@ -1,0 +1,76 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieRigJointMotion } from "@automovie/interface";
+
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseJoint } from "./ILooseJoint";
+import type { ILooseLatch } from "./ILooseLatch";
+import type { ILooseLock } from "./ILooseLock";
+import type { ILoosePose } from "./ILoosePose";
+import type { ILooseRelation } from "./ILooseRelation";
+import type { IPreparedPoses } from "./IPreparedPoses";
+import type { IPreparedRigids } from "./IPreparedRigids";
+import { prepareRelations } from "./prepareRelations";
+
+/**
+ * Gather what binds the coordinates of loose joints: couplings, shares, ranges that depend on others,
+ * latches and locks.
+ *
+ * A coordinate that something leads takes part by its known movement and feels nothing.
+ */
+export function preparePoses(report: IFindingReport, { bodies, locks: stated }: AutoMoviePhysicsLooseSimulation.IProps, { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">): IPreparedPoses {
+  const poses: ILoosePose[] = [];
+  const relations: ILooseRelation[] = [];
+  const latches: ILooseLatch[] = [];
+  const mates: (readonly number[])[] = [];
+  const locks: ILooseLock[] = [];
+  const known: Map<number, ILoosePose> = new Map();
+  for (const [index, { body, rig, pieces }] of bodies.entries()) {
+    const own: readonly ILooseJoint[] = joints.filter(({ child }) => rigids[child].index === index);
+    if (own.length === 0) continue;
+    const numbers: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
+    for (const { first, freedoms } of own) for (const [k, { coordinate }] of freedoms.entries()) numbers[coordinate] = first + k;
+    const plain: ILoosePose = {
+      rig, numbers, still: pieces ? pieces.still.slice() : Float64Array.from(rig.coordinates, ({ rest }) => rest), led: [],
+      units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg" ? Math3.radians(1) : 1)),
+    };
+    const number: number = poses.length;
+    const bound: readonly ILooseRelation[] = prepareRelations(plain, number);
+    relations.push(...bound);
+    /** Coordinates of which one is pushed by a bound that depends on the others. */
+    const groups: (readonly number[])[] = [];
+    for (const [coordinate, { by, motion, link }] of rig.coordinates.entries()) {
+      if (numbers[coordinate] < 0) continue;
+      if (by) groups.push([coordinate, by.coordinate]);
+      const { joint, first, count } = rig.links[link];
+      const kind: IAutoMovieRigJointMotion = rig.rig.joints![joint].motion;
+      if (motion === "twist" && kind.type === "ball") groups.push(Array.from({ length: count }, (_, k) => first + k));
+    }
+    for (const coupling of rig.couplings) {
+      if (coupling.type === "sum" && coupling.least < coupling.most) groups.push([...coupling.coordinates]);
+      if (coupling.type !== "latch" || numbers[coupling.locked] < 0) continue;
+      latches.push({ pose: number, number: numbers[coupling.locked], by: coupling.by, least: coupling.least, most: coupling.most });
+    }
+    mates.push(...groups.map((group) => group.map((one) => numbers[one]).filter((one) => one >= 0)).filter(({ length }) => length > 1));
+    const read: ReadonlySet<number> = new Set([
+      ...bound.flatMap(({ coordinates }) => coordinates), ...groups.filter((group) => group.some((one) => numbers[one] >= 0)).flat(),
+      ...latches.flatMap(({ pose, by }) => (pose === number ? [by] : [])),
+    ]);
+    const pose: ILoosePose = {
+      ...plain,
+      led: [...read].flatMap((coordinate) => {
+        const curve = pieces?.coordinates[coordinate];
+        return numbers[coordinate] < 0 && curve ? [{ coordinate, curve }] : [];
+      }),
+    };
+    poses.push(pose);
+    known.set(body, pose);
+  }
+  for (const { statement, body, coordinate, during } of stated ?? []) {
+    const number: number = known.get(body)?.numbers[coordinate] ?? -1;
+    if (number >= 0) locks.push({ statement, number, during });
+    else
+      report.tell("reference", [statement, body, coordinate], "a coordinate of a loose joint of this request", `Lock ${statement} names coordinate ${coordinate} of body ${body}, which is not moved here. Nothing is locked.`, "Name a coordinate of a joint that is listed as loose.", [statement]);
+  }
+  return { poses, relations, latches, locks, mates };
+}

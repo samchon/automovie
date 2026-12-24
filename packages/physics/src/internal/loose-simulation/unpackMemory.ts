@@ -128,7 +128,7 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
  *   when a state is returned.
  * @returns `null` when a memory does not fit the request.
  */
-function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates }: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
+function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, groups, coordinates, joints, relations }: ILooseCase, state: ILooseState, memories: readonly Float64Array[]): ILooseState | null {
   const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(() => new Float64Array(4 * gives.length));
   const [before, past, rates, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3, 4].map(() => new Float64Array(3 * masses.length));
   const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(() => new Float64Array(STATE * bodies.length));
@@ -149,7 +149,7 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
     const [step, calm, level, give, since] = memory;
     Object.assign(state, { step, calm, level, give, since });
     const parted: ReadonlySet<number> = new Set(take(gone));
-    const [bonds, pulls]: readonly Float64Array[] = [take(4 * holds.length), take(HELD * holds.length)];
+    const [bonds, pulls, bound]: readonly Float64Array[] = [take(4 * holds.length), take(HELD * holds.length), take(relations.length)];
 
     if (number < cords.length) {
       const { first, count, start, pieces } = cords[number];
@@ -164,7 +164,7 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.sunk.set(take(length * solids.length), from * solids.length);
     } else {
       const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number - cords.length];
-      if (memory.length < at + (3 * STATE + 2 * MOMENTA + 6) * count + HELD * hinges + 3 * own + 2) return null;
+      if (bound.length < relations.length || memory.length < at + (3 * STATE + 2 * MOMENTA + 6) * count + HELD * hinges + 3 * own + 2) return null;
       for (const all of [rigidsNow, rigidsBefore]) all.set(take(STATE * count), STATE * first);
       for (const all of [momenta, momentaBefore]) all.set(take(MOMENTA * count), MOMENTA * first);
       state.gains.set(take(6 * count), 6 * first);
@@ -181,11 +181,12 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
         spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
       }
     }
-    // Every memory holds the same of the holds, so the last one counts.
+    // Every memory holds the same of the holds and relations, so the last one counts.
     for (const [hold, { statement }] of holds.entries()) state.parted[hold] = Number(parted.has(statement));
     state.gone = [...parted].filter((statement) => holds.every((hold) => hold.statement !== statement));
     state.bonds.set(bonds);
     state.pulls.set(pulls, gives.length);
+    state.pulls.set(bound, joined + HELD * joints.length);
   }
   return {
     ...state, before, past, rates, rest, bases, attitudes, attitudesBefore, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,

@@ -24,8 +24,11 @@ export interface ILooseHit {
   /** Where, metres in the world. */
   readonly place: readonly [number, number, number];
 
-  /** Unit direction from the first to the second. */
+  /** Unit direction from the first to the second. All 0 for what passes. */
   readonly normal: readonly [number, number, number];
+
+  /** Metres per second of the first against the second there at the begin of the step. */
+  readonly approach: readonly [number, number, number];
 
   /** What both keep of the point. */
   readonly spot: ILooseSpot;

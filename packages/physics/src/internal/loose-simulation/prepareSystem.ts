@@ -2,19 +2,20 @@ import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseSystem } from "./ILooseSystem";
 import { prepareElimination } from "./prepareElimination";
 
 /**
  * Lay out the unknowns: the place of each point that nothing leads, place and attitude of
- * each rigid body, the twist of each piece with an attitude, the pull of each piece and joint and
- * the force of each hold that acts.
+ * each rigid body, the twist of each piece with an attitude, the pull of each piece, joint
+ * and relation and the force of each hold that acts.
  *
  * @param acts Whether each hold acts.
  * @param couplings What pushes each other.
  */
 export function prepareSystem(
-  { masses, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges }: ILooseCase,
+  { masses, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges, poses, relations, mates }: ILooseCase,
   acts: readonly boolean[],
   couplings: readonly ILooseCoupling[],
 ): ILooseSystem {
@@ -73,13 +74,26 @@ export function prepareSystem(
     join(rigids[child], rigids[parent]);
     return node;
   });
-  for (const { points: own, rigids: others } of couplings) {
-    const all: readonly number[] = [...own.map((point) => points[point]), ...others.map((rigid) => rigids[rigid])];
+  /** Nodes of what the joints of some loose coordinates join. */
+  function nodesAt(numbers: readonly number[]): readonly number[] {
+    const own: readonly ILooseJoint[] = hinges.filter(({ first, freedoms }) => numbers.some((number) => number >= first && number < first + freedoms.length));
+    return [...new Set(own.flatMap(({ child, parent }) => (parent < 0 ? [rigids[child]] : [rigids[child], rigids[parent]])))];
+  }
+  function joinAll(all: readonly number[]): void {
     for (const [at, one] of all.entries()) for (const other of all.slice(at + 1)) join(one, other);
+  }
+  const bound: readonly number[] = relations.map(({ pose, coordinates }) => {
+    const node: number = add(1, true);
+    for (const one of nodesAt(coordinates.map((coordinate) => poses[pose].numbers[coordinate]))) join(one, node);
+    return node;
+  });
+  for (const group of mates) joinAll(nodesAt(group));
+  for (const { points: own, rigids: others } of couplings) {
+    joinAll([...own.map((point) => points[point]), ...others.map((rigid) => rigids[rigid])]);
   }
   const elimination = prepareElimination(sizes, conditions, shared);
   return {
-    elimination, points, rigids, joints, pulls, twists, holds: nodes,
+    elimination, points, rigids, joints, relations: bound, pulls, twists, holds: nodes,
     values: new Float64Array(elimination.numbers), right: new Float64Array(elimination.unknowns), forces: new Float64Array(3 * masses.length),
   };
 }

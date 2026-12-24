@@ -39,7 +39,7 @@ export interface ILooseState {
   /** What only small steps keep, or `null` while everything is solved directly. */
   swept: ILooseSwept | null;
 
-  /** Newtons of each piece, then six numbers for each hold, then six for each joint. */
+  /** Newtons of each piece, then six numbers for each hold, then six for each joint, then one for each relation between coordinates. */
   pulls: Float64Array;
 
   /**

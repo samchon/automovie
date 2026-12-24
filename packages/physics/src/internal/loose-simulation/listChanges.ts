@@ -2,11 +2,12 @@ import { listJumps } from "../influence/listJumps";
 import type { ILooseCase } from "./ILooseCase";
 
 /** List the seconds at which something that is known begins, ends or jumps, in no order. */
-export function listChanges({ props: { contacts, changes }, movers, holds, laws, rigids, shifts }: ILooseCase): readonly number[] {
+export function listChanges({ props: { contacts, changes }, movers, holds, laws, rigids, shifts, poses, locks }: ILooseCase): readonly number[] {
   return [
-    ...[...holds, ...contacts, ...changes.filter((change) => change.type !== "cut"), ...laws.map(({ law }) => law)].flatMap(({ during }) => [during.start, during.end]),
+    ...[...holds, ...locks, ...contacts, ...changes.filter((change) => change.type !== "cut"), ...laws.map(({ law }) => law)].flatMap(({ during }) => [during.start, during.end]),
     ...[...movers, ...shifts].flatMap(({ move }) => listJumps(move)),
     ...laws.flatMap(({ law }) => listJumps(law.size)),
+    ...poses.flatMap(({ led }) => led.flatMap(({ curve }) => listJumps(curve))),
     ...rigids.flatMap(({ outside }) => outside?.jumps ?? []),
   ];
 }

@@ -17,7 +17,7 @@ import { stopState } from "./stopState";
 const ROUNDS: number = 32;
 
 /**
- * Bring a given begin to the lengths of its cords, its holds and its joints, at one second.
+ * Bring a given begin to the lengths of its cords, its holds, its joints and what these owe each other, at one second.
  *
  * What is firm cannot be longer or shorter than it is. A begin that is, by however little, would
  * be corrected within the first step, and the way of that correction over a short step is a great
@@ -46,9 +46,8 @@ export function layLengths(moving: ILooseCase, given: ILooseState, second: numbe
   const one: ILooseCase = {
     ...still, report: report.open(), laws: [], bends: [], curls: [], clamps: [], props: { ...still.props, gravity: { x: 0, y: 0, z: 0 } },
     rigids: still.rigids.map((rigid) => ({ ...rigid, outside: null })),
-    joints: still.joints.map((joint) => ({
-      ...joint, freedoms: joint.freedoms.map((freedom) => ({ ...freedom, stiffness: 0, damping: 0, friction: 0, least: -Infinity, most: Infinity })),
-    })),
+    joints: still.joints.map((joint) => ({ ...joint, freedoms: joint.freedoms.map((freedom) => ({ ...freedom, stiffness: 0, damping: 0, friction: 0 })) })),
+    bounds: false,
   };
   const { places, speeds, rigids, turns, bases, lengths } = given;
   const long: Float64Array = measurePieces(one.pieces, places);

@@ -14,6 +14,9 @@ export interface ILooseSystem {
   /** Node of each joint, six numbers wide. Those that its freedoms leave over are 0. */
   readonly joints: readonly number[];
 
+  /** Node of each relation between coordinates. */
+  readonly relations: readonly number[];
+
   /** Node of each piece, or -1 when both of its points are led. */
   readonly pulls: readonly number[];
 

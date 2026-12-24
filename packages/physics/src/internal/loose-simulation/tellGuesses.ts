@@ -55,5 +55,5 @@ export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, hi
     tell(sideOf(a), sideOf(b), rule, "friction");
     if (isSoft(rule) && !isEased(rule.sides, first, sinks)) tell(sideOf(a), sideOf(b), rule, "restitution");
   }
-  for (const { meet: { a, b, rule } } of strikes) tell(sideOf(a), sideOf(b), rule, "restitution");
+  for (const { meet: { a, b, rule } } of strikes) if (rule.kind === "meets") tell(sideOf(a), sideOf(b), rule, "restitution");
 }

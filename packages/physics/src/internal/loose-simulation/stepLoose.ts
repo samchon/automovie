@@ -21,6 +21,7 @@ import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { isPoint } from "./isPoint";
 import { listCouplings } from "./listCouplings";
+import { listLatched } from "./listLatched";
 import { listNearPairs } from "./listNearPairs";
 import { measurePieces } from "./measurePieces";
 import { measureStep } from "./measureStep";
@@ -105,7 +106,10 @@ export function stepLoose(
 ): ILooseStep | number {
   const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
-  const ratio: number = from.step > 0 && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
+  const latched: ReadonlySet<number> = listLatched(one, from.turns, second);
+  /** Whether a joint is latched or freed here, so that its speed jumps. */
+  const switched: boolean = from.step > 0 && [...listLatched(one, from.turnsBefore, second - from.step)].sort().join() !== [...latched].sort().join();
+  const ratio: number = from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
   const whole: number = 1 + 2 * ratio;
   const [near, far]: [number, number] = [((1 + ratio) * (1 + ratio)) / whole, (-ratio * ratio) / whole];
   const reach: number = (length * (1 + ratio)) / whole;
@@ -174,7 +178,7 @@ export function stepLoose(
   follow();
   /** Operations of the next round. The first one has listed the pairs too. */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
-  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length;
+  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length + 2000 * one.relations.length;
   while (change > SETTLED * distance) {
     if (round === lasts) break;
     if (lasts === null && (round === ROUNDS || grown === 3)) return change;
@@ -195,7 +199,7 @@ export function stepLoose(
     const turned: readonly ILooseLoad[] = writeCurls(one, system, places, attitudes, late);
     writeRigids(one, system, span.outside, states, from, near, far, reach, kicks, stop);
     const kept = writeHolds(one, system, places, states, from, pulls, end);
-    const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls);
+    const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls, latched);
     ({ turns, grips } = joined);
     holding = [...kept.loads, ...joined.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
@@ -231,6 +235,7 @@ export function stepLoose(
     for (const [hold, node] of [...system.holds, ...system.joints].entries())
       if (node >= 0)
         for (let row: number = 0; row < elimination.sizes[node]; ++row) pulls[gives.length + HELD * hold + row] += system.right[elimination.starts[node] + row];
+    for (const [relation, node] of system.relations.entries()) pulls[gives.length + HELD * (holds.length + one.joints.length) + relation] += system.right[elimination.starts[node]];
     // A number that is none is no smaller than anything and ends the rounds here.
     if (!(next < Infinity)) return change;
     grown = next > change ? grown + 1 : 0;
@@ -308,7 +313,7 @@ export function stepLoose(
     return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
-  const changed: boolean = parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
+  const changed: boolean = switched || parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));

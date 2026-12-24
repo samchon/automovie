@@ -14,8 +14,8 @@ import { readBase } from "./readBase";
 /**
  * Write the state of each cord, free root and part of loose joints as the contract hands it on.
  *
- * Every memory begins with ten numbers, the statements of the holds and ties that let go, and what the
- * holds keep and pull. The same head stands in each of them, so that each part tells of what
+ * Every memory begins with ten numbers, the statements of the holds and ties that let go, what the
+ * holds keep and pull, and what the relations between coordinates pull. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
  * Then a cord holds the last place, speed and rate of each point, the place of its rest and the
@@ -33,14 +33,14 @@ export function packMemory(
   state: ILooseState,
   second: number,
 ): readonly AutoMoviePhysicsLooseSimulation.IState[] {
-  const { cords, masses, solids, holds, gives, rigids: bodies, groups } = one;
+  const { cords, masses, solids, holds, gives, rigids: bodies, groups, joints: hinges, relations } = one;
   const shape: Float64Array = readBase(one, state.bases, second);
   const count: number = solids.length;
   const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(state.gone);
   const joined: number = gives.length + HELD * holds.length;
   const head: readonly number[] = [
     state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
-    ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined),
+    ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined), ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
   ];
   const lines = cords.map(({ part, first, count: own, start, pieces }): AutoMoviePhysicsLooseSimulation.IState => {
     function points(all: Float64Array): Float64Array {

@@ -72,10 +72,14 @@ export function strikeRigids(
 
   const met: readonly ILooseHit[] = hits.filter(({ meet: { rule } }) => rule.kind === "meets");
   const touches: AutoMoviePhysicsImpact.ITouch[] = [];
+  function approachAt({ a, b }: ILooseHit["meet"], place: readonly number[]): readonly [number, number, number] {
+    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => speedAt(solid, place));
+    return [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+  }
   for (const { meet: { a, b, rule }, place, normal, strikes, spot: { slides } } of met) {
     const { friction, sliding, restitution, stated, statement } = rule;
-    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => speedAt(solid, place));
-    const closes: number = normal.reduce((sum, value, axis) => sum + value * (u[axis] - v[axis]), 0);
+    const approach: readonly number[] = approachAt({ a, b, rule }, place);
+    const closes: number = normal.reduce((sum, value, axis) => sum + value * approach[axis], 0);
     const rises: boolean = (restitution * closes) ** 2 > 2 * weight * RISES * distance;
     touches.push({
       statement, a: sideOf(solids[a].rigid, carriers[a], solids[a].shift), b: sideOf(solids[b].rigid, carriers[b], solids[b].shift), point: vector(place, 0), normal: vector(normal, 0),
@@ -106,8 +110,11 @@ export function strikeRigids(
     tie(statement, [firm.rigid, firm.mover, firm.shift], sideOf(first.rigid, -1, first.shift), readEnd(one, first, state.places, state.rigids, second).place,
       turns ? [...ways, ...AXES.map((axis) => [...axis, 0, 0, 0])] : ways);
   }
-  for (const { meet: { a, b, rule }, place } of hits)
-    if (rule.kind === "sticks") tie(rule.statement, [solids[b].rigid, carriers[b], solids[b].shift], sideOf(solids[a].rigid, -1, solids[a].shift), place, AXES.map((axis) => [0, 0, 0, ...axis]));
+  const glued: readonly ILooseHit[] = hits.filter(({ meet: { rule } }) => rule.kind === "sticks");
+  /** Number of the condition of the first thing that sticks. */
+  const behind: number = joins.length;
+  for (const { meet: { a, b, rule }, place } of glued)
+    tie(rule.statement, [solids[b].rigid, carriers[b], solids[b].shift], sideOf(solids[a].rigid, -1, solids[a].shift), place, AXES.map((axis) => [0, 0, 0, ...axis]));
 
   const told: IFindingReport = report.open();
   const resolved: AutoMoviePhysicsImpact.IImpact = told.take(AutoMoviePhysicsImpact.resolve({
@@ -154,7 +161,14 @@ export function strikeRigids(
   const momenta: Float64Array = readMomenta(rigids, after, second);
   return {
     pushes,
-    strikes: met.flatMap(({ meet, place, strikes }, index) => (strikes ? [{ meet, place, impulse: impulses[index] }] : [])),
+    strikes: [
+      ...met.map((hit, index) => ({ hit, impulse: impulses[index] })),
+      // The rows of what sticks are the axes of the world, and its pull acts against them on the carrier.
+      ...glued.map((hit, index) => {
+        const [x, y, z] = resolved.joins[behind + index];
+        return { hit, impulse: [-x, -y, -z] as const };
+      }),
+    ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) => (strikes ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }] : [])),
     state: { ...state, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
   };
 }

@@ -3,6 +3,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCase } from "./ILooseCase";
+import { readPose } from "./readPose";
 
 /**
  * Let everything that leads stand as it does at one second, for ever.
@@ -57,6 +58,8 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       };
     }),
     holds: one.holds.map((hold) => ({ ...hold, during: keep(hold.during) })),
+    poses: one.poses.map((pose) => ({ ...pose, led: [], still: readPose({ ...pose, numbers: new Int32Array(pose.numbers.length).fill(-1) }, new Float64Array(0), second) })),
+    locks: one.locks.map((lock) => ({ ...lock, during: keep(lock.during) })),
     laws: one.laws.map((law) => ({
       ...law,
       law: { ...law.law, during: keep(law.law.during), size: law.law.size && stop(law.law.size) },

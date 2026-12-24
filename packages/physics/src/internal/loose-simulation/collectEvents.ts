@@ -15,8 +15,25 @@ interface IPush {
   /** Its places, each times the size of its push. */
   readonly moment: [number, number, number];
 
+  /** The directions from the first side to the second in the same way. */
+  readonly normal: [number, number, number];
+
+  /** The speeds of the first against the second in the same way. */
+  readonly approach: [number, number, number];
+
   /** Sum of the sizes. */
   size: number;
+}
+
+/** What is known of a touch at one point. */
+interface IPoint {
+  readonly place: readonly [number, number, number];
+  readonly normal: readonly [number, number, number];
+  readonly approach: readonly [number, number, number];
+}
+
+function createPush(): IPush {
+  return { impulse: [0, 0, 0], moment: [0, 0, 0], normal: [0, 0, 0], approach: [0, 0, 0], size: 0 };
 }
 
 /**
@@ -46,75 +63,89 @@ export function collectEvents(
     taken.add(keyOf(a, b));
     assumed.push({ a, b, friction, sliding, restitution });
   }
-  function add(sum: IPush, force: readonly number[], place: readonly number[], share: number): void {
+  function add(sum: IPush, force: readonly number[], { place, normal, approach }: IPoint, share: number): void {
     const size: number = Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2);
     for (let axis: number = 0; axis < 3; ++axis) {
       sum.impulse[axis] += share * force[axis];
       sum.moment[axis] += size * place[axis];
+      sum.normal[axis] += size * normal[axis];
+      sum.approach[axis] += size * approach[axis];
     }
     sum.size += size;
   }
   function tell(
-    second: number, statement: number, a: AutoMoviePhysicsLooseSimulation.IPart, b: AutoMoviePhysicsLooseSimulation.IPart, { impulse, moment, size }: IPush, fallback: readonly number[],
+    second: number, statement: number, a: AutoMoviePhysicsLooseSimulation.IPart, b: AutoMoviePhysicsLooseSimulation.IPart, { impulse, moment, normal, approach, size }: IPush, first: IPoint,
   ): void {
-    const [x, y, z]: readonly number[] = size > 0 ? moment.map((value) => value / size) : fallback;
-    events.push({ second, statement, kind: "impact", a, b, point: { x, y, z }, impulse: { x: impulse[0], y: impulse[1], z: impulse[2] } });
+    const [x, y, z]: readonly number[] = size > 0 ? moment.map((value) => value / size) : first.place;
+    const goes: readonly number[] = size > 0 ? approach.map((value) => value / size) : first.approach;
+    // What goes in without a surface, or from two sides alike, does so in the direction in which it moves.
+    const [u, v, w]: readonly number[] = [normal, first.normal, goes].map(unitOf).find((one) => one !== null) ?? [0, 0, 0];
+    events.push({
+      second, statement, kind: "impact", a, b, point: { x, y, z }, impulse: { x: impulse[0], y: impulse[1], z: impulse[2] },
+      normal: u === 0 && v === 0 && w === 0 ? null : { x: u, y: v, z: w }, speed: Math.max(0, u * goes[0] + v * goes[1] + w * goes[2]),
+    });
   }
 
   // While everything rests the same steps stand for each frame, and nothing happens in them.
   for (const steps of new Set(frames.map((frame) => frame.steps)))
     for (const { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state } of steps) {
-      for (const { pair: { cord, solid, rule }, load: { point } } of touches) {
+      for (const { pair: { cord, solid, rule }, load: { point }, normal, approach } of touches) {
         const [a, b]: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [cords[cord].part, solids[solid].part];
         const key: string = keyOf(a, b);
         if (met.has(key)) continue;
         met.add(key);
-        const sum: IPush = { impulse: [0, 0, 0], moment: [0, 0, 0], size: 0 };
-        for (const { pair, load } of touches) if (pair.cord === cord && keyOf(a, solids[pair.solid].part) === key) add(sum, load.force, load.point, length);
-        tell(second, rule.statement, a, b, sum, point);
+        const sum: IPush = createPush();
+        for (const { pair, load, ...own } of touches) if (pair.cord === cord && keyOf(a, solids[pair.solid].part) === key) add(sum, load.force, { ...own, place: load.point }, length);
+        tell(second, rule.statement, a, b, sum, { place: point, normal, approach });
         // A cord does not rebound.
         assume(a, b, { ...rule, restitution: 0 });
       }
 
-      const struck: Map<string, { readonly meet: ILooseMeet; readonly place: readonly number[]; readonly sum: IPush }> = new Map();
-      function gather(meet: ILooseMeet, force: readonly number[], place: readonly number[], share: number): void {
+      const struck: Map<string, { readonly meet: ILooseMeet; readonly first: IPoint; readonly sum: IPush }> = new Map();
+      function gather(meet: ILooseMeet, force: readonly number[], first: IPoint, share: number): void {
         const key: string = keyOf(solids[meet.a].part, solids[meet.b].part);
-        const own = struck.get(key) ?? { meet, place, sum: { impulse: [0, 0, 0], moment: [0, 0, 0], size: 0 } };
+        const own = struck.get(key) ?? { meet, first, sum: createPush() };
         struck.set(key, own);
-        add(own.sum, force, place, share);
+        add(own.sum, force, first, share);
       }
-      for (const { meet, impulse, place } of strikes) gather(meet, impulse, place, 1);
+      for (const { meet, impulse, ...own } of strikes) gather(meet, impulse, own, 1);
       const hard: ReadonlySet<string> = new Set(struck.keys());
-      for (const { meet, force, place } of hits) {
+      for (const { meet, force, place, normal, approach } of hits) {
         const key: string = keyOf(solids[meet.a].part, solids[meet.b].part);
         // What two solids do in an impact is known. Else the first touch tells what it hands over.
-        if (!hard.has(key) && !met.has(key)) gather(meet, force.map((value) => -value), place, length);
+        if (!hard.has(key) && !met.has(key)) gather(meet, force.map((value) => -value), { place, normal, approach }, length);
       }
-      for (const [key, { meet: { a, b, rule }, place, sum }] of struck) {
+      for (const [key, { meet: { a, b, rule }, first, sum }] of struck) {
         met.add(key);
-        tell(second, rule.statement, solids[a].part, solids[b].part, sum, place);
+        tell(second, rule.statement, solids[a].part, solids[b].part, sum, first);
         assume(solids[a].part, solids[b].part, rule);
       }
 
-      const none = { x: 0, y: 0, z: 0 };
+      const none = { impulse: { x: 0, y: 0, z: 0 }, normal: null, speed: null };
       for (const hold of parted) {
         const { statement, a, b } = holds[hold];
         const [x, y, z] = readEnd(one, a, state.places, state.rigids, second).place;
-        events.push({ second, statement, kind: "parted", a: side(a), b: side(b), point: { x, y, z }, impulse: none });
+        events.push({ second, statement, kind: "parted", a: side(a), b: side(b), point: { x, y, z }, ...none });
       }
       for (const { statement, rigid } of snapped) {
         const { body, link } = rigids[rigid];
         const [x, y, z] = state.rigids.subarray(STATE * rigid, STATE * rigid + 3);
-        events.push({ second, statement, kind: "parted", a: { body, link, loose: null }, b: null, point: { x, y, z }, impulse: none });
+        events.push({ second, statement, kind: "parted", a: { body, link, loose: null }, b: null, point: { x, y, z }, ...none });
       }
       for (const { cord, solid, statement } of loosened) {
         const [x, y, z] = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.load.point;
-        events.push({ second, statement, kind: "parted", a: cords[cord].part, b: solids[solid].part, point: { x, y, z }, impulse: none });
+        events.push({ second, statement, kind: "parted", a: cords[cord].part, b: solids[solid].part, point: { x, y, z }, ...none });
       }
       for (const meet of freed) {
         const [x, y, z] = hits.find((hit) => hit.meet === meet)!.place;
-        events.push({ second, statement: meet.rule.statement, kind: "parted", a: solids[meet.a].part, b: solids[meet.b].part, point: { x, y, z }, impulse: none });
+        events.push({ second, statement: meet.rule.statement, kind: "parted", a: solids[meet.a].part, b: solids[meet.b].part, point: { x, y, z }, ...none });
       }
     }
   return { events, assumed };
+}
+
+/** A direction as a unit vector, or `null` for none. */
+function unitOf([x, y, z]: readonly number[]): readonly number[] | null {
+  const size: number = Math.sqrt(x * x + y * y + z * z);
+  return size > 0 ? [x / size, y / size, z / size] : null;
 }

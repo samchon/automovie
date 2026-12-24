@@ -35,6 +35,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Cuts and new rest shapes. */
     readonly changes: readonly IChange[];
 
+    /** Coordinates of loose joints that keep the value of the begin for a time. */
+    readonly locks?: readonly ILock[];
+
     /**
      * What acts beside weight on everything that is moved here: on free bodies, on links behind
      * loose joints and on loose parts. A frame on something that is not moved here is given by
@@ -229,6 +232,21 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly loose: number | null;
   }
 
+  /** A coordinate of a loose joint that stands. What stops it is a push within the body. */
+  export interface ILock {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in the rig of the body. */
+    readonly coordinate: number;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+  }
+
   /** Something that changes a loose part itself. */
   export type IChange = ICut | IEdge | IShaped;
 
@@ -369,6 +387,16 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Push on `b`, newton seconds. */
     readonly impulse: IAutoMovieVector3;
+
+    /**
+     * Unit normal of the touch in the world, from `a` to `b`, of several points their mean by what
+     * they push. Without a surface it is the way in which `a` goes in. `null` for `parted`, and where
+     * nothing tells a direction.
+     */
+    readonly normal: IAutoMovieVector3 | null;
+
+    /** Speed with which both came together along the normal, metres per second. `null` for `parted`. */
+    readonly speed: number | null;
   }
 
   /** A pair about which nobody stated anything. What its materials do not tell either is told in a finding. */

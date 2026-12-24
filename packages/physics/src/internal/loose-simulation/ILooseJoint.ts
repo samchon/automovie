@@ -49,11 +49,5 @@ export namespace ILooseJoint {
 
     /** Newton metres or newtons below which it does not start to move. */
     readonly friction: number;
-
-    /** Least value, or negative infinity. */
-    readonly least: number;
-
-    /** Greatest value, or infinity. */
-    readonly most: number;
   }
 }

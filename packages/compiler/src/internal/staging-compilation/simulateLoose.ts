@@ -21,8 +21,10 @@ import { contactsOfLoose } from "./contactsOfLoose";
 import { findingsOf } from "./findingsOf";
 import { holdOf } from "./holdOf";
 import { holdsOfLoose } from "./holdsOfLoose";
+import { joinCoordinates } from "./joinCoordinates";
 import { joinKnots } from "./joinKnots";
 import { ledOfLoose } from "./ledOfLoose";
+import { locksOfLoose } from "./locksOfLoose";
 import { looseLinks } from "./looseLinks";
 import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
@@ -64,6 +66,8 @@ interface IFits {
  * @param movement The movement. What leads the request is finished in it up to `until`.
  * @param until Second at which the run ends, if the request does not end before.
  * @param before The run that ends where this one begins, or `null` at the begin of the request.
+ * @param behind What let `before` end, in a name that other seconds leave as it is. Runs of one request
+ *   that share it share a record too, which costs time and changes no answer.
  */
 export function simulateLoose(
   timed: ITimed,
@@ -71,6 +75,7 @@ export function simulateLoose(
   request: ILooseRequest,
   until: number,
   before: ILooseRun | null,
+  behind: string = "",
 ): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
   const { staging, schedule: { seconds } } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -114,7 +119,10 @@ export function simulateLoose(
       if (!isFree && led === undefined) return [];
       const loose: readonly number[] = members.flatMap(({ part }) => (part.body === body && part.loose !== null ? [part.loose] : []));
       const moves = movesOfLoose({ timed: heard, pieces, body, members, interval: stage, tell });
-      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: isFree ? null : led!, shape: [], moves }];
+      const curves: IAutoMovieResolvedPieces = isFree
+        ? { body, interval: stage, holder: -1, place: null, attitude: null, ...joinCoordinates(timed, pieces, body, stage) }
+        : led!;
+      return [{ body, rig: staging.bodies[body]!.rig, loose, pieces: curves, shape: [], moves }];
     });
     if (bodies.length === 0) continue;
 
@@ -169,12 +177,13 @@ export function simulateLoose(
 
     // @todo A lone free body by its flight, as long as nothing but a plain touch comes.
     const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
-    const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(asked.start === stage.start ? unit : `${unit}/${asked.start}`, {
+    const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(asked.start === stage.start ? unit : `${unit}/on/${behind}`, {
       bodies,
       led,
       holds: holds.map(({ hold }) => ({ ...hold, during: last(hold.during) })),
       contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
       changes: changes.changes.map((one) => (one.type === "edge" ? { ...one, move: joinKnots(one.move) } : one)),
+      locks: locksOfLoose(timed, members).map((one) => ({ ...one, during: last(one.during) })),
       laws: laws.map((law) => ({ ...law, during: law.type === "impulse" ? law.during : last(law.during) })),
       gravity,
       tolerance,
