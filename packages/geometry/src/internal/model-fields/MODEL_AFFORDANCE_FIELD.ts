@@ -1,6 +1,7 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { MODEL_PLACE } from "./MODEL_PLACE";
+import { MODEL_SURFACE_FIELD } from "./MODEL_SURFACE_FIELD";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
 
@@ -22,6 +23,7 @@ export const MODEL_AFFORDANCE_FIELD: ModelField.IRecord<Pick<
   | "direction"
   | "symmetry"
   | "surface"
+  | "surfaceFrame"
   | "holds"
 >> = {
   fields: {
@@ -39,19 +41,11 @@ export const MODEL_AFFORDANCE_FIELD: ModelField.IRecord<Pick<
     load: { number: "N" },
     direction: MODEL_PLACE.fixed,
     symmetry: MODEL_PLACE.fixed,
-    surface: {
-      types: {
-        point: { type: MODEL_PLACE.fixed },
-        line: {
-          type: MODEL_PLACE.fixed,
-          points: { list: modelAxesField("m") },
-          closed: MODEL_PLACE.fixed,
-          radius: MODEL_PLACE.metres,
-        },
-        patch: {
-          type: MODEL_PLACE.fixed,
-          outline: { list: { fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres } } },
-        },
+    surface: MODEL_SURFACE_FIELD,
+    surfaceFrame: {
+      fields: {
+        position: modelAxesField("m"),
+        rotation: { fields: { x: MODEL_PLACE.ratio, y: MODEL_PLACE.ratio, z: MODEL_PLACE.ratio, w: MODEL_PLACE.ratio } },
       },
     },
     holds: { record: "plain" },

@@ -55,11 +55,13 @@ export function modelSites(
   });
 }
 
-/** The frame of a contact in the model, with its outward normal along `+Y`. */
+/** The frame of the surface of a contact in the model, with its outward normal along `+Y`. */
 function frameOf(contact: IAutoMovieAffordance): IAutoMovieRigidTransform {
   const frame: IAutoMovieRigidTransform = rigidFrame(contact.frame);
-  // A stated surface has its outward normal along +Y of the frame already.
-  if (contact.surface !== undefined || contact.kind !== "aperture") return frame;
+  // A stated surface has its outward normal along +Y of its own frame.
+  if (contact.surface !== undefined)
+    return contact.surfaceFrame === undefined ? frame : AutoMovieGeometryRigidTransform.prepareCompose(frame)(contact.surfaceFrame);
+  if (contact.kind !== "aperture") return frame;
   // An opening without one is stated from the middle of its lower edge, with +Z the way through.
   return AutoMovieGeometryRigidTransform.prepareCompose(frame)({
     position: { x: 0, y: (contact.height ?? 0) / 2, z: 0 },

@@ -232,6 +232,29 @@ test("aperture height follows the site's Y axis and preserves distances between 
   assert.ok(nclose(wall.value.frame.translation.y, 1.5, 1e-14));
 });
 
+test("a surface takes its sizes from a part along its own axes", (): void => {
+  const at = { part: "leaf" };
+  const model = compile({ ...panel, sites: [
+    { id: "edge", kind: "handle", at, surface: { type: "span", length: { part: "leaf" }, radius: { part: "leaf" } } },
+    { id: "sharp", kind: "ledge", at, surface: { type: "span", length: 0.4 } },
+    { id: "face", kind: "surface", at, surface: { type: "rectangle", width: { part: "leaf" }, depth: { part: "leaf" } } },
+    // A quarter turn about +X lays the +Z of the surface along the height of the leaf.
+    { id: "turned", kind: "aperture", at, surface: { type: "rectangle", width: 1, depth: { part: "leaf" } },
+      surfaceFrame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+    { id: "stated", kind: "hook", at, surface: { type: "point" } },
+  ] }).model;
+  const [edge, sharp, face, turned, stated] = ["edge", "sharp", "face", "turned", "stated"]
+    .map((id) => model.affordances.find((one) => one.id === id)?.surface);
+  // The leaf is 2 m wide, 3 m high and 1 m deep.
+  assert.ok(edge?.type === "line" && !edge.closed && nclose(edge.radius, 0.5, 1e-14));
+  assert.deepEqual(edge.points.map(({ x }) => Math.round(x * 1e9) / 1e9), [-1, 1]);
+  assert.deepEqual(sharp, { type: "line", points: [{ x: -0.2, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }], closed: false, radius: 0 });
+  assert.ok(face?.type === "patch" && turned?.type === "patch");
+  for (const { x, z } of face.outline) assert.ok(nclose(Math.abs(x), 1, 1e-14) && nclose(Math.abs(z), 0.5, 1e-14));
+  for (const { x, z } of turned.outline) assert.ok(nclose(Math.abs(x), 0.5, 1e-14) && nclose(Math.abs(z), 1.5, 1e-14));
+  assert.deepEqual(stated, { type: "point" });
+});
+
 test("collapsed and unresolved opening heights report their own sites", (): void => {
   const result = modelAttempt("model.assembly", () => compile({ ...panel, sites: [
     { id: "zero", kind: "aperture", at: { part: null }, height: 0 },

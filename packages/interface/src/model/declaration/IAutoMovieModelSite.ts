@@ -1,4 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieRigSurfaceLine } from "../../rig/IAutoMovieRigSurfaceLine";
+import type { IAutoMovieRigSurfacePatch } from "../../rig/IAutoMovieRigSurfacePatch";
+import type { IAutoMovieRigSurfacePoint } from "../../rig/IAutoMovieRigSurfacePoint";
 import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
@@ -34,6 +37,7 @@ export interface IAutoMovieModelSite<
   | "reverse"
   | "follows"
   | "rollingRadius"
+  | "surface"
 > {
   /** What the place is for. */
   kind:
@@ -50,6 +54,17 @@ export interface IAutoMovieModelSite<
     | "aperture"
     | "circular-aperture"
     | "cavity";
+
+  /**
+   * The surface at which it touches, as the affordance takes it, or one whose
+   * sizes parts give.
+   */
+  surface?:
+    | IAutoMovieRigSurfacePoint
+    | IAutoMovieRigSurfaceLine
+    | IAutoMovieRigSurfacePatch
+    | IAutoMovieModelSite.ISpan
+    | IAutoMovieModelSite.IRectangle;
 
   /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;
@@ -128,6 +143,41 @@ export interface IAutoMovieModelSite<
 export namespace IAutoMovieModelSite {
   /** A size in metres, or what gives it. */
   export type Size = number | IPartSize | IThrough | IBetween;
+
+  /**
+   * A straight edge or round bar along the `+X` of the surface, centred on its
+   * origin. It becomes a line of two points. A part gives its size along the axes
+   * of the surface.
+   */
+  export interface ISpan {
+    /** The variant. */
+    type: "span";
+
+    /** Length along `+X`, metres. */
+    length: Size;
+
+    /**
+     * Radius of the round body around it, metres; a part gives half its size along
+     * `+Z`. Absent, the edge is sharp.
+     */
+    radius?: Size;
+  }
+
+  /**
+   * A flat rectangle in the XZ plane of the surface, centred on its origin. It
+   * becomes a patch of four corners. A part gives its size along the axes of the
+   * surface.
+   */
+  export interface IRectangle {
+    /** The variant. */
+    type: "rectangle";
+
+    /** Size along `+X`, metres. */
+    width: Size;
+
+    /** Size along `+Z`, metres. */
+    depth: Size;
+  }
 
   /** The own size of a part. */
   export interface IPartSize {

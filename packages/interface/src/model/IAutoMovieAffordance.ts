@@ -1,3 +1,4 @@
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
@@ -41,10 +42,17 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   frame: IAutoMovieTransform;
 
   /**
-   * The surface at which it touches, in its own frame with `+Y` outward. The rig
+   * The surface at which it touches, in `surfaceFrame` with `+Y` outward. The rig
    * takes it as it is. Absent, the rig derives one from the `kind` and its sizes.
    */
   surface?: IAutoMovieRigSurfacePoint | IAutoMovieRigSurfaceLine | IAutoMovieRigSurfacePatch;
+
+  /**
+   * Where the `surface` lies, in the frame of the contact, with `+Y` outward of the
+   * surface. `holds` counts in the same axes. Absent, it is the frame of the
+   * contact. Without a `surface` it has no meaning.
+   */
+  surfaceFrame?: IAutoMovieRigidTransform;
 
   /**
    * What a relation with it holds when the relation does not state it, as

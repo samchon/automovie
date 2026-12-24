@@ -7,6 +7,7 @@ import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
+import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
@@ -21,7 +22,7 @@ import type { placeModel } from "./placeModel";
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
 ): IAutoMovieAffordance {
-  const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, ...spec } = site;
+  const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, surface, ...spec } = site;
   let limbLength: number | undefined;
   let limbAperture: number | undefined;
   let frame: IAutoMovieTransform = layout.anchor(at, (length, aperture) => {
@@ -61,7 +62,8 @@ export function modelSite(
     if (support?.element.shape.type === "torus" && result.length === undefined)
       result.length = torusPlan(support.element.shape).chord;
   }
-  if (radius !== undefined) result.radius = size(radius, "z") / (typeof radius === "object" && "part" in radius ? 2 : 1);
+  if (radius !== undefined) result.radius = radiusOf(radius);
+  if (surface) result.surface = surfaceOf(surface);
   if (outline && outline !== "face") result.outline = [...outline];
   if (bears) {
     const id = site.materialPart ?? part;
@@ -113,23 +115,50 @@ export function modelSite(
   }
   return result;
 
-  function size(value: IAutoMovieModelSite.Size, axis: "x" | "y" | "z"): number {
+  /** The surface with its sizes as numbers, which parts give along its own axes. */
+  function surfaceOf(stated: NonNullable<IAutoMovieModelSite["surface"]>): NonNullable<IAutoMovieAffordance["surface"]> {
+    const own: IAutoMovieTransform = spec.surfaceFrame === undefined ? frame
+      : compose(frame, { ...identity(), translation: spec.surfaceFrame.position, rotation: spec.surfaceFrame.rotation });
+    switch (stated.type) {
+      case "point":
+      case "line":
+      case "patch": return stated;
+      case "span": {
+        const half: number = size(stated.length, "x", own) / 2;
+        return { type: "line", points: [{ x: 0 - half, y: 0, z: 0 }, { x: half, y: 0, z: 0 }], closed: false,
+          radius: stated.radius === undefined ? 0 : radiusOf(stated.radius, own) };
+      }
+      case "rectangle": {
+        const x: number = size(stated.width, "x", own) / 2;
+        const z: number = size(stated.depth, "z", own) / 2;
+        return { type: "patch", outline: [{ x: 0 - x, z: 0 - z }, { x, z: 0 - z }, { x, z }, { x: 0 - x, z }] };
+      }
+    }
+  }
+
+  /** A radius, for which a part gives half its size. */
+  function radiusOf(value: IAutoMovieModelSite.Size, along?: IAutoMovieTransform): number {
+    return size(value, "z", along) / (typeof value === "object" && "part" in value ? 2 : 1);
+  }
+
+  /** A size along an axis of the site, or of the given frame. */
+  function size(value: IAutoMovieModelSite.Size, axis: "x" | "y" | "z", along: IAutoMovieTransform = frame): number {
     if (typeof value === "number") return value;
     if ("between" in value) return length(subtract(layout.anchor(value.between[0]).translation,
       layout.anchor(value.between[1]).translation));
     if ("through" in value) {
       const piece = layout.placed.get(value.through);
       if (!piece || piece.element.drawn) throw new RangeError(`Unknown solid ${value.through}`);
-      return siteThickness(frame, piece);
+      return siteThickness(along, piece);
     }
-    const [min, max] = interval(value.part, axis);
+    const [min, max] = interval(value.part, axis, along);
     return max - min;
   }
 
-  function interval(id: string, axis: "x" | "y" | "z"): [number, number] {
+  function interval(id: string, axis: "x" | "y" | "z", along: IAutoMovieTransform): [number, number] {
     const piece: IModelPlacement | undefined = layout.placed.get(id);
     if (!piece) throw new RangeError(`Unknown site support ${id}`);
-    const direction: IAutoMovieVector3 = rotateVector(frame.rotation, {
+    const direction: IAutoMovieVector3 = rotateVector(along.rotation, {
       x: Number(axis === "x"), y: Number(axis === "y"), z: Number(axis === "z"),
     });
     let low: number = Infinity;
@@ -139,7 +168,7 @@ export function modelSite(
       low = Math.min(low, a);
       high = Math.max(high, b);
     }
-    const zero: number = dot(direction, frame.translation);
+    const zero: number = dot(direction, along.translation);
     return [low - zero, high - zero];
   }
 }

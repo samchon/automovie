@@ -65,6 +65,21 @@ describe("The sites of a model", (): void => {
     assert.deepEqual(site?.holds, { turnY: { type: "open" } });
   });
 
+  test("a surface with a frame of its own turns and moves the site, and one without a surface does not", (): void => {
+    const surface = { type: "point" } as const;
+    // A quarter turn about +X lays the outward normal along +Z of the contact.
+    const surfaceFrame = { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } };
+    for (const kind of ["aperture", "surface"] as const) {
+      const [site] = read({ kind, surface, surfaceFrame });
+      assert.ok(site?.on.type === "link");
+      assert.ok(nclose(site.on.frame.position.y, 1.5, 1e-12));
+      const outward = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, { x: 0, y: 1, z: 0 });
+      assert.ok(nclose(outward.z, 1, 1e-12) && nclose(outward.y, 0, 1e-12));
+    }
+    const [plain] = read({ kind: "surface", surfaceFrame });
+    assert.deepEqual(plain?.on.type === "link" && plain.on.frame.position, frame.translation);
+  });
+
   test("takes the material of the solid on which it lies and the load that it bears", (): void => {
     const [site] = read({ kind: "surface", width: 1, depth: 2, load: 900 }, {
       contacts: [{ id: "spot", part: "top", point: frame.translation, normal: { x: 0, y: 1, z: 0 } }],
