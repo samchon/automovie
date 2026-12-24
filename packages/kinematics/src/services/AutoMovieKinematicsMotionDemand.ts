@@ -11,7 +11,9 @@ import { traceMotionDemand } from "../internal/least-work/traceMotionDemand";
  * Find what of a motion is ever read.
  *
  * An author asks it before a staging is refined: which joints and statements count for the
- * bodies in a picture, and which could change or go without anyone seeing it.
+ * bodies in a picture, and which could change or go without anyone seeing it. The answer
+ * also goes into `AutoMovieKinematicsMotionFolding.fold`, for a motion that is stored for
+ * one shot alone. A compiled motion is folded whole, because any shot may show any of it.
  */
 export namespace AutoMovieKinematicsMotionDemand {
   /** What is asked. */
