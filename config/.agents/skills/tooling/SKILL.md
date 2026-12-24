@@ -27,6 +27,10 @@ Build from the current sources on every run. Reuse no output whose key omits a s
 
 Give each run its own output folder, so successive runs and CI shards share no output. Remove the folder when the run closes. Remove another run's folder only after its process has exited.
 
+### Limits
+
+Hold a test to its limit inside the worker and a file to its limit from outside, since a loop that never gives back control lets no timer of the worker fire. Record a stopped file as `not finished`, fail the run for it and play the files behind it. Take the limit of a file from the measured time of the slowest one, and keep it above every limit a test states for itself.
+
 ### Runner checks
 
 After changing the runner, run:

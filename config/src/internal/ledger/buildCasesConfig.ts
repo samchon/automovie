@@ -17,6 +17,8 @@ export function buildCasesConfig(
     ...base,
     test: {
       ...base.test,
+      // `runCases` holds each case to its own limit from outside.
+      pool: "forks",
       include: [...include],
       runner: path.join(__dirname, "CaseRunner.ts"),
       sequence: { sequencer: createCaseSequencer(folder) },

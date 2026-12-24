@@ -9,6 +9,7 @@ import { createTestRow } from "./createTestRow.ts";
 import { describeFatalReport } from "./describeFatalReport.ts";
 import { describeUnits } from "./describeUnits.ts";
 import { readFatalReports } from "./readFatalReports.ts";
+import { readJsonLines } from "./readJsonLines.ts";
 import { relativeFile } from "./relativeFile.ts";
 
 /**
@@ -17,17 +18,17 @@ import { relativeFile } from "./relativeFile.ts";
  *
  * Each verdict is appended to `units.jsonl` as it comes, after one line for
  * each selected file, so the record also survives the end of the whole run.
- * The run's log closes with the summary and with the diagnostic reports that
- * dead workers left in the folder.
+ * The verdict of a file stopped at its limit comes from the pool, so the
+ * summary counts the lines of `units.jsonl`. The run's log closes with it and
+ * with the diagnostic reports that dead workers left in the folder.
  *
  * @param folder The run's own output folder.
  */
 export function createUnitLedger(folder: string): Reporter {
-  const rows: IUnitRow[] = [];
+  const ledger: string = path.join(folder, "units.jsonl");
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
-    rows.push(row);
-    appendJsonLine(path.join(folder, "units.jsonl"), row);
+    appendJsonLine(ledger, row);
   }
   return {
     onInit(vitest: Vitest): void {
@@ -43,7 +44,7 @@ export function createUnitLedger(folder: string): Reporter {
     onTestRunEnd(modules: readonly TestModule[]): void {
       for (const module of modules)
         for (const test of module.children.allTests("pending")) record(createTestRow(test));
-      for (const line of describeUnits(rows)) log(line);
+      for (const line of describeUnits(readJsonLines<IUnitRow>(ledger))) log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
     },
