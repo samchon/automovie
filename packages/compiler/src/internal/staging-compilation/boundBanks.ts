@@ -10,6 +10,7 @@ import type { IAskedDuration } from "./IAskedDuration";
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
 import { boundPieces } from "./boundPieces";
+import { missingTime } from "./missingTime";
 import { playWay } from "./playWay";
 import { rollLimit } from "./rollLimit";
 
@@ -85,10 +86,11 @@ export function boundBanks(props: {
     };
 
     const now: ITrial | null = play(1);
-    // What would gain less time than the tolerance is no violation.
-    if (now === null || (now.roll / most - 1) * duration <= tolerance) return [];
+    if (now === null) return [];
     if (!("type" in now.bank))
       return boundPieces({ statement: way.statement, curve: now.bank, begin: start, moments, seconds, limit, tolerance });
+    // What lacks less time than the tolerance is no violation.
+    if (missingTime(now.roll, most, 3, duration) <= tolerance) return [];
 
     let short: ITrial = now;
     let long: ITrial | null = null;

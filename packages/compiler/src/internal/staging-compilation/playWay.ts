@@ -19,6 +19,7 @@ import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import { findingsOf } from "./findingsOf";
 import { lineCurve } from "./lineCurve";
+import { missingTime } from "./missingTime";
 import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { stagingFinding } from "./stagingFinding";
@@ -73,13 +74,14 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
+  const turns: Turns = turnsOf(props, resolved, interval);
   const answer: IAutoMovieStagingResult<
     AutoMovieKinematicsPathPlaying.IPlayed,
     AutoMovieKinematicsPathPlaying.IPlayed | null
   > = passes.playWay(unitOf(staging, way.statement), {
     place: laid.place,
     attitude: laid.attitude,
-    ...turnsOf(props, resolved, interval),
+    ...turns,
     progress,
     begin: interval.start,
     tolerance: staging.staging.tolerance,
@@ -88,14 +90,16 @@ export function playWay(props: {
   if (played === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
   findingsOf(answer).forEach(passes.tell);
   const limit: IAutoMovieStagingOpponentLimit | null = rollLimit(staging, way);
-  const needed: number = limit === null || played.roll === null ? 0 : (duration * played.roll) / limit.limit.value;
-  if (limit !== null && played.roll !== null && needed - duration > staging.staging.tolerance.time)
+  // A lean that balances the turning falls with the square of the time, and its rate with the third power.
+  const power: 1 | 3 = turns.bank !== null && "type" in turns.bank ? 3 : 1;
+  const missing: number = limit === null || played.roll === null ? 0 : missingTime(played.roll, limit.limit.value, power, duration);
+  if (limit !== null && played.roll !== null && missing > staging.staging.tolerance.time)
     passes.tell(
       stagingFinding({
         kind: "missed",
         segments: ["during"],
         value: duration,
-        expected: `About ${Number(needed.toPrecision(6))} s`,
+        expected: `About ${Number((duration + missing).toPrecision(6))} s`,
         reason: `The bank of this way changes by ${Number(played.roll.toPrecision(6))} degrees per second, and its rig allows ${limit.limit.value}. It is played as fast as that.`,
         fix: "Give the way more time, or a wider turn.",
       }),

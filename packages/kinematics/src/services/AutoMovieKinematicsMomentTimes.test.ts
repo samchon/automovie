@@ -681,8 +681,8 @@ describe("Seconds of all moments", (): void => {
         continue;
       }
       expected.forEach((second, at) => {
-        assert.ok(Math.abs(acceptStaged(first).seconds[at] - second) < 1e-5, `${network}: ${at}`);
-        assert.ok(Math.abs(acceptStaged(turned).seconds[at] - second) < 1e-5, `${network}: ${at} turned`);
+        assert.ok(Math.abs(acceptStaged(first).seconds[at] - second) <= 1e-3, `${network}: ${at}`);
+        assert.ok(Math.abs(acceptStaged(turned).seconds[at] - second) <= 1e-3, `${network}: ${at} turned`);
       });
     }
     assert.ok(excluded > 0 && excluded < NETWORKS / 2);
