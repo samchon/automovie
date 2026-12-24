@@ -1,4 +1,3 @@
-import { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
@@ -61,18 +60,6 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   /** Decode bytes produced by `AutoMovieCompiler.encode`. */
   public static decode(bytes: Uint8Array): unknown {
     return decode(bytes);
-  }
-
-  /** Hydrate a calibrated Human parameter rig from durable compiler storage or rebuild and store it. */
-  public static prepareParameterRig(
-    request: Omit<AutoMovieHumanModel.IParameterRigRequest, "digest"> & {
-      readonly digest?: AutoMovieHumanModel.IParameterRigRequest["digest"];
-    },
-  ): ReturnType<typeof AutoMovieHumanModel.prepareParameterRig> {
-    return AutoMovieHumanModel.prepareParameterRig({
-      ...request,
-      digest: request.digest ?? digest,
-    });
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */

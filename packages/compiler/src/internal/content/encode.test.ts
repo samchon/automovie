@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { BUFFERS } from "./BUFFERS";
 import { decode } from "./decode";
 import { digest } from "./digest";
 import { encode } from "./encode";
@@ -45,6 +46,20 @@ test("decode preserves lone surrogates, long strings, __proto__ own keys and typ
   assert.equal(Object.getPrototypeOf(decoded.protoRecord), Object.prototype);
   assert.equal(Object.getOwnPropertyDescriptor(decoded.protoRecord, "__proto__")?.value, "own-value");
   assert.equal(digest(decoded), digest(payload));
+});
+
+test("every type of number array comes back with its own type and content", (): void => {
+  for (const [name, kind] of BUFFERS) {
+    const bytes: Uint8Array<ArrayBuffer> = Uint8Array.from({ length: 16 }, (_, i) => i);
+    if (name === "Float16Array" && !Reflect.has(globalThis, name)) {
+      assert.throws(() => kind.create(bytes.buffer), /unavailable in this runtime/);
+      continue;
+    }
+    const value: ArrayBuffer | ArrayBufferView = kind.create(bytes.buffer);
+    const decoded: unknown = decode(encode(value).bytes);
+    assert.equal(Object.prototype.toString.call(decoded), `[object ${name}]`);
+    assert.deepEqual(decoded, value);
+  }
 });
 
 test("encode detects depth-1 and depth-2 cycles while admitting shared diamond subgraphs", (): void => {

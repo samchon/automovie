@@ -1,11 +1,14 @@
+import { BUFFERS, KIND } from "../content";
 import { HEADER } from "./HEADER";
 
-/** One value for each thing that the encoder tells apart, with the fields of the header. */
+/** One value for each thing that the encoder tells apart, with its tables and the fields of the header. */
 export function createLayoutSample(): Readonly<Record<string, unknown>> {
   const hole: unknown[] = [1];
   hole[2] = 2;
   return {
     header: HEADER,
+    kinds: KIND,
+    buffers: [...BUFFERS].map(([name, { width }]) => ({ name, width })),
     absent: undefined,
     nothing: null,
     truths: [true, false],

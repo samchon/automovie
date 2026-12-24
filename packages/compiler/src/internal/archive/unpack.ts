@@ -10,13 +10,13 @@ export function unpack(
   address: string,
   stored: IAutoMovieCompilerStorage.IStored | null,
 ): ReadonlyMap<string, ISavedAnswer> | undefined {
-  if (!stored || stored.bytes.length !== stored.size || stored.size <= address.length) return undefined;
-  const { bytes }: IAutoMovieCompilerStorage.IStored = stored;
-  const payload: Uint8Array = bytes.subarray(address.length);
-  const checksum: string = AutoMovieGeometryPicture.digestAutoMovieBytes(payload);
-  for (let i: number = 0; i < checksum.length; ++i)
-    if (bytes[i] !== checksum.charCodeAt(i)) return undefined;
+  if (!stored || stored.bytes.length !== stored.size) return undefined;
   try {
+    const parts: unknown = decode(stored.bytes);
+    if (!Array.isArray(parts) || parts.length !== 2) return undefined;
+    const [checksum, payload]: readonly unknown[] = parts;
+    if (!(payload instanceof Uint8Array) || checksum !== AutoMovieGeometryPicture.digestAutoMovieBytes(payload))
+      return undefined;
     const content: unknown = decode(payload);
     if (!Array.isArray(content) || content.length !== 2 || content[0] !== address || !(content[1] instanceof Map))
       return undefined;

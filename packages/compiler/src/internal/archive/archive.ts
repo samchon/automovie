@@ -11,6 +11,7 @@ import { finding } from "../diagnostics";
 import type { IArchiving } from "../records/IArchiving";
 import type { IDatabase } from "../records/IDatabase";
 import type { IForest } from "../records/inputs/IForest";
+import { describeRows } from "./describeRows";
 import { pack } from "./pack";
 import { unpack } from "./unpack";
 
@@ -44,7 +45,7 @@ export async function archive(
   }
   if (!identity) return failed("storage", "Archive reuse requires a compiler identity.");
   if (!source || stale()) return failed("stale", "The compiler session changed.");
-  const address: string = digest(["automovie-query-archive/5", entry, selection, initial]);
+  const address: string = digest([describeRows(), entry, selection, initial]);
   let stored: IAutoMovieCompilerStorage.IStored | null;
   try {
     stored = await storage.read(address);
