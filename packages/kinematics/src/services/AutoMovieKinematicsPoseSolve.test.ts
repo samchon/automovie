@@ -446,44 +446,55 @@ describe("The pose of one moment", (): void => {
   });
 
   test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
-    const lengths: readonly number[] = [0.3, 0.25, 0.2, 0.2, 0.15];
-    const base: readonly number[] = [20, 25, 30, 25, 20];
-    const start = endOf(base, lengths);
+    /** A chain, the turns that it departs from, the cost of each and the places of its end. */
+    interface IBent {
+      readonly lengths: readonly number[];
+      readonly base: readonly number[];
+      readonly costs: readonly number[];
+      readonly goals: readonly (readonly [y: number, z: number])[];
+    }
+    const [lengths, base]: readonly (readonly number[])[] = [[0.3, 0.25, 0.2, 0.2, 0.15], [20, 25, 30, 25, 20]];
+    const bent: IBent = { lengths: lengths!, base: base!, costs: [1, 1, 1, 1, 1], goals: DIRECTIONS.flatMap((direction) => [0.04, 0.12, 0.2].map((far) => beside(endOf(base!, lengths!), direction, far))) };
+    // Three equal links that are nearly straight are pressed together, as a rod that buckles. With these costs the
+    // least cost lies along (1, 0, -3) with the load 2 (1 - s0 / s), and the way beside it bends for the load 3.
+    // So from s0 = 2 to s = 12 degrees the pose is firm by 1 - (2 / 3) (1 - 1 / 6) = 0.44, for small turns.
+    const pressed: IBent = { lengths: [0.4, 0.4, 0.4], base: [2, 0, -6], costs: [3, 0.5, 1], goals: [endOf([12, 0, -36], [0.4, 0.4, 0.4])] };
     const speed: readonly [y: number, z: number] = [0.2, -0.3];
     const bodyOf = (y: number, z: number) => ({ linear: { x: 0, y, z }, angular: { x: 0, y: 0, z: 0 } });
-    /** The part of the departure along the turns that leave the end of the chain where it is, radians. */
-    const openPart = (values: ArrayLike<number>): readonly number[] => {
+    /** The part of the slope of the cost along the turns that leave the end of the chain where it is, radians. */
+    const openPart = ({ lengths, base, costs }: IBent, values: ArrayLike<number>): readonly number[] => {
       const product = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0);
       const without = (from: readonly number[], other: readonly number[]): readonly number[] => from.map((one, index) => one - (product(from, other) / product(other, other)) * other[index]!);
       const [y, z] = endOf(values, lengths);
       const hinges = lengths.map((_, link) => endOf(values, lengths, link));
       const up: readonly number[] = hinges.map(([, at]) => at - z);
       const along: readonly number[] = without(hinges.map(([at]) => y - at), up);
-      return without(without(base.map((value, index) => (values[index]! - value) / DEGREE), up), along);
+      return without(without(base.map((value, index) => (costs[index]! * (values[index]! - value)) / DEGREE), up), along);
     };
     let soft: number = 0;
-    for (const direction of DIRECTIONS)
-      for (const far of [0.04, 0.12, 0.2])
+    for (const chain of [bent, pressed])
+      for (const [y, z] of chain.goals)
         for (const wanted of [false, true]) {
-          const [y, z] = beside(start, direction, far);
+          const { lengths, base, costs } = chain;
           const stated = stateBodies({
             bodies: [{ rig: plane(lengths), fixed: true, values: joints(base) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, y, z) }],
             statements: [wanted
               ? wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y, z }, speed: { velocity: { linear: { x: 0, y: speed[0], z: speed[1] } }, speedTolerance: 0.001 } })
               : wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
           });
-          const solved = ask(stated, { rounds: 200, near: { bodies: stated.pose.bodies.map((one) => ({
+          const solved = ask(stated, { rounds: 200, costs: Float64Array.from(costs), near: { bodies: stated.pose.bodies.map((one) => ({
             ...one, velocity: one.body === 1 && !wanted ? bodyOf(...speed) : bodyOf(0, 0), rates: new Float64Array(one.values.length),
           })) } });
+          if (chain === pressed) assert.ok(meets(solved) && solved.eased && solved.firm !== null && solved.firm < 0.5, `firm ${solved.firm}, eased ${solved.eased}`);
           if (!meets(solved) || !solved.eased) continue;
           if (solved.firm !== null && solved.firm < 0.5) ++soft;
           const { rates, values } = solved.pose.bodies[0]!;
           assert.ok(rates !== null);
           const step: number = 1e-4;
-          const [then, later] = [-step, step].map((seconds) => openPart(values.map((value, index) => value + seconds * rates[index]!)));
+          const [then, later] = [-step, step].map((seconds) => openPart(chain, values.map((value, index) => value + seconds * rates[index]!)));
           const greatest: number = Math.max(...rates.map(Math.abs)) / DEGREE;
           // The pose itself is at rest within a thousandth of a range, as in the test above.
-          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${direction}, ${far} m, ${index}`));
+          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${y} ${z}, ${index}`));
           const [behind, ahead] = [-step, step].map((seconds) => endOf(values.map((value, index) => value + seconds * rates[index]!), lengths));
           speed.forEach((one, axis) => close((ahead![axis]! - behind![axis]!) / (2 * step), one, 1e-4));
         }
