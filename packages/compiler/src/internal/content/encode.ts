@@ -107,7 +107,8 @@ export function encode(
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype) throw new TypeError("Expected plain compiler data");
     tag(KIND.record);
-    const names: string[] = Object.keys(item).sort();
+    // By code units. The names of a record are unlike each other.
+    const names: string[] = Object.keys(item).sort((a: string, b: string): number => (a < b ? -1 : 1));
     length(names.length);
     for (const name of names) {
       string(name);
