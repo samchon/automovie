@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
 
-test("resolves a localized load along a finely sampled strip", (): void => {
+test("meets the closed solution of a localized load along a finely sampled strip", (): void => {
   const n: number = 512;
   const h: number = 1 / (n + 1);
   const rows: Int32Array = Int32Array.from(
@@ -31,14 +31,20 @@ test("resolves a localized load along a finely sampled strip", (): void => {
   const displacement: Float64Array = new Float64Array(3 * n);
   load[3 * (n / 2)] = 1;
   solve(load, displacement);
-  let square: number = 0;
-  for (let i: number = 0; i < load.length; i += 3) {
-    const x: number = displacement[i]!;
-    const left: number = displacement[i - 3] ?? 0;
-    const right: number = displacement[i + 3] ?? 0;
-    const error: number = x - left + (x - right) + h * h * x - load[i]!;
-    square += error * error;
+  // The row (2 + h^2) x[i] - x[i - 1] - x[i + 1] has the solutions sinh(i p) with
+  // 2 cosh p = 2 + h^2. Both ends are zero, and the load makes the kink.
+  const p: number = 2 * Math.asinh(h / 2);
+  const at: number = n / 2 + 1;
+  const closed = (i: number): number =>
+    (Math.sinh(Math.min(i, at) * p) * Math.sinh((n + 1 - Math.max(i, at)) * p)) /
+    (Math.sinh(p) * Math.sinh((n + 1) * p));
+  // Let the load lift the skin by 10 mm. It must stay right to the 0.25 mm that
+  // a contact keeps two skins apart.
+  const bound: number = (closed(at) * 0.25) / 10;
+  for (let i: number = 0; i < n; ++i) {
+    const error: number = Math.abs(displacement[3 * i]! - closed(i + 1));
+    assert.ok(error <= bound, `row ${i} is ${error} off, ${bound} allowed`);
+    assert.equal(displacement[3 * i + 1], 0);
+    assert.equal(displacement[3 * i + 2], 0);
   }
-  const residual: number = Math.sqrt(square);
-  assert.ok(residual <= 1e-3, `relative residual ${residual}`);
 });

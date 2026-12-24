@@ -697,8 +697,14 @@ describe("prepareImplicitContact", () => {
     const joined = fixture(2 * RADIUS - 0.005);
     const project = joined.prepare();
     assert.equal(project(joined.restBones, joined.restPositions).vertices.length, 0);
-    const posed: IAutoMovieResolvedBone[] = joined.pose(-0.0051, 0);
-    assert.ok(largest(project(posed, joined.skin(posed))) < 1e-3);
+    // Two equal parallel tubes meet in the plane midway between their axes. It
+    // follows the upper one by half of its way, and no vertex goes farther than
+    // the upper tube itself.
+    for (const sink of [1e-4, 5e-5, 2.5e-5]) {
+      const posed: IAutoMovieResolvedBone[] = joined.pose(-0.005 - sink, 0);
+      const push: number = largest(project(posed, joined.skin(posed)));
+      assert.ok(push <= sink, `${push} for ${sink}`);
+    }
   });
 
   test("bakes in-betweens that interpolation reproduces within a millimetre", () => {
@@ -995,7 +1001,9 @@ describe("prepareImplicitContact", () => {
   });
 
   test("order-2 Fast Winding Number matches exact signed distance on a closed sphere and stays continuous across a taco-folded open cut rim", (): void => {
-    // 1. Closed sphere of radius R = 0.08 m: signedDistance must agree with |q| - R within 1%.
+    // 1. Closed sphere of radius R = 0.08 m. Its flat faces lie between R c^2 and R
+    // from the centre, c being the cosine of half a step along and across. So the
+    // signed distance exceeds |q| - R by at most R (1 - c^2), 0.77 mm here.
     const R: number = 0.08;
     const rings: number = 16;
     const segs: number = 32;
@@ -1039,7 +1047,7 @@ describe("prepareImplicitContact", () => {
     ] as const) {
       const sd: number = closedSurf.signedDistance(qx, qy, qz, sPos);
       assert.ok(
-        Math.abs(sd - exact) <= 0.002,
+        sd - exact >= -1e-15 && sd - exact <= R * Math.sin(Math.PI / rings / 2) ** 2 + 1e-15,
         `sphere (${qx},${qy},${qz}): sd=${sd}, exact=${exact}`,
       );
     }

@@ -90,7 +90,8 @@ describe("solveMotionKeys", (): void => {
         const { keys, solved, most } = await solve(lanes, seed);
         assert.deepEqual(keys, expected);
         assert.ok(most <= (lanes === 1 ? 1 : lanes + 1), `${most} at once`);
-        assert.ok(most >= Math.min(lanes, 8), `${most} at once`);
+        // After the first split every moving pose may be asked for, more than the lanes.
+        assert.ok(most >= lanes, `${most} at once`);
         assert.equal(new Set(solved).size, solved.length, "no pose is solved twice");
         for (const pose of serial) assert.ok(solved.includes(pose));
         // The poses of the hold are solved for nobody.

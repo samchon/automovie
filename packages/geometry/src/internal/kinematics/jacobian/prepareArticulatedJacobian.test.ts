@@ -208,7 +208,15 @@ describe("prepareArticulatedJacobian", () => {
       evalCtx.comRows(segments, rows, 6);
       assert.equal(fkCalls, 1, "analytic Jacobian triggers zero extra FK calls");
 
-      const h: number = 1e-6;
+      // The largest third derivative of a point that turns by degrees is its reach
+      // times the cube of a degree. Fewer than 2^8 roundings of the reach enter a pose.
+      const h: number = 1e-2;
+      const reach: number =
+        Math.hypot(baseRootPos.x, baseRootPos.y, baseRootPos.z) +
+        Math.hypot(localTip.x, localTip.y, localTip.z) +
+        skeleton.bones.reduce((sum, { rest: { translation: t } }) => sum + Math.hypot(t.x, t.y, t.z), 0);
+      const bound: number =
+        (reach * (Math.PI / 180) ** 3 * h * h) / 6 + (2 ** 8 * Number.EPSILON * reach) / h;
       for (let i: number = 0; i < variables.length; ++i) {
         const up: number[] = [...q0];
         const dn: number[] = [...q0];
@@ -229,7 +237,7 @@ describe("prepareArticulatedJacobian", () => {
         ];
         for (let r: number = 0; r < 9; ++r) {
           assert.ok(
-            Math.abs(rows[r]![i]! - expected[r]!) <= 1e-6,
+            Math.abs(rows[r]![i]! - expected[r]!) <= bound,
             `row ${r} col ${i}: analytic ${rows[r]![i]} vs fd ${expected[r]}`,
           );
         }

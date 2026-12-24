@@ -147,8 +147,23 @@ describe("finishGarments", () => {
     assert.equal(surfaces[0]!.uvs.length / 2, normals!.length / 3);
     const at = (vertex: number): number[] => normals!.slice(3 * vertex, 3 * vertex + 3);
     for (const [one, other] of [[1, 4], [2, 7]] as const) assert.deepEqual(at(one), at(other));
-    // The lips turn the same way at both pieces, so the shared normal leans to both.
-    assert.ok(at(1)[0]! > 0.3 && at(1)[2]! > 0.3, `${at(1)}`);
+    // The shared normal is the sum of the doubled areas of every face at either copy.
+    for (const pair of [[1, 4], [2, 7]]) {
+      const sum: [number, number, number] = [0, 0, 0];
+      const { indices } = surfaces[0]!;
+      for (let i: number = 0; i < indices.length; i += 3) {
+        const corners: number[] = indices.slice(i, i + 3);
+        const shared: number = corners.filter((v) => pair.includes(v)).length;
+        const [a, b, c] = corners.map((v) => placed[0]!.slice(3 * v, 3 * v + 3)) as [Float64Array, Float64Array, Float64Array];
+        const [u, w] = [b, c].map((p) => p.map((value, k) => value - a[k]!)) as [Float64Array, Float64Array];
+        for (let k: number = 0; k < 3; ++k)
+          sum[k]! += shared * (u[(k + 1) % 3]! * w[(k + 2) % 3]! - u[(k + 2) % 3]! * w[(k + 1) % 3]!);
+      }
+      const size: number = Math.hypot(...sum);
+      for (let k: number = 0; k < 3; ++k) assert.ok(Math.abs(at(pair[0]!)[k]! - sum[k]! / size) < 1e-12, `${pair}`);
+      // One square turns to +Z and the other to +X, so it leans to both.
+      assert.ok(at(pair[0]!)[0]! > 0 && at(pair[0]!)[2]! > 0, `${at(pair[0]!)}`);
+    }
     for (let v: number = 0; v < 8; ++v) assert.ok(Math.abs(Math.hypot(...at(v)) - 1) < 1e-12);
   });
 

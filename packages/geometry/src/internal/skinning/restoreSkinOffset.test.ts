@@ -22,7 +22,9 @@ test("the blend turns the restored offset into the posed displacement", (): void
   const added: number[] = [offsets[3]! - 0.5, offsets[4]! - 0.25, offsets[5]! + 1];
   apply(bent, added).forEach((x, i): void =>
     assert.ok(Math.abs(x - posed[i]!) < 1e-12, `${i}: ${x}`));
-  assert.ok(Math.hypot(...added) > 0.05);
+  // Across the axis the blend shrinks by cos(angle / 2), so the offset grows by its inverse.
+  const across: number = Math.hypot(posed[0]!, posed[1]!) / Math.cos(angle / 2);
+  assert.ok(Math.abs(Math.hypot(...added) - Math.hypot(across, posed[2]!)) < 1e-12);
   assert.deepEqual([...offsets.subarray(0, 3)], [9, 9, 9]);
 });
 
@@ -33,5 +35,6 @@ test("a blend collapsed by a half turn keeps the direction it still has", (): vo
   restoreSkinOffset(matrices, 0, 0.02, -0.01, 0.015, offsets, 0);
   assert.equal(offsets[0], 0);
   assert.equal(offsets[1], 0);
-  assert.ok(Math.abs(offsets[2]! - 0.015) < 2e-5);
+  // A damping of 1e-3 takes at most that share from a direction of full scale.
+  assert.ok(offsets[2]! <= 0.015 && offsets[2]! >= 0.015 * (1 - 1e-3), `${offsets[2]}`);
 });

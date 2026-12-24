@@ -112,14 +112,18 @@ test("a button inside a piece stands on a vertex of the cloth, and one beside it
 
 test("a run bent by its middle passes through it and leaves square to its chord", (): void => {
   const piece = rectangle("front");
-  const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
-    run.id === "right" ? { ...run, segments: 64, bend: { middle: { x: 2.5, y: 0.5 } } } : run) }] } });
-  assert.ok(result.success, JSON.stringify(result));
-  const { points } = result.value.pattern.panels[0]!.edges.find(({ id }) => id === "right")!;
-  assert.deepEqual(points[32], { x: 2.5, y: 0.5 });
-  assert.equal(Math.max(...points.map(({ x }) => x)), 2.5);
-  // The first piece of 64 leaves along +X, off it by no more than its share of the turn.
-  assert.ok(points[1]!.y / (points[1]!.x - 2) < 0.03, JSON.stringify(points[1]));
+  const [coarse, fine] = [64, 128].map((segments): number => {
+    const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
+      run.id === "right" ? { ...run, segments, bend: { middle: { x: 2.5, y: 0.5 } } } : run) }] } });
+    assert.ok(result.success, JSON.stringify(result));
+    const { points } = result.value.pattern.panels[0]!.edges.find(({ id }) => id === "right")!;
+    assert.deepEqual(points[segments / 2], { x: 2.5, y: 0.5 });
+    assert.equal(Math.max(...points.map(({ x }) => x)), 2.5);
+    return points[1]!.y / (points[1]!.x - 2);
+  }) as [number, number];
+  // The slope of the first chord is that of the curve's start and a part that
+  // halves with the chord. Only the start is left, to the square of a chord's share.
+  assert.ok(Math.abs(2 * fine - coarse) <= 1 / 64 ** 2, `${coarse} ${fine}`);
 });
 
 test("match a copied notch across opposite edges and subdivide shared particles", (): void => {

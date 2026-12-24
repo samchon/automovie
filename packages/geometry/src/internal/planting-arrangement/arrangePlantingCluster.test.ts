@@ -123,8 +123,10 @@ describe("the atrium fern bed", () => {
   test("spaces and accounts for every slot of a 4,000-member meadow, reproducibly", () => {
     const meadow = (): IAutoMoviePlantingArrangement => arrangePlantingCluster(plantingCluster({ id: "meadow", count: 4_000, extent: { x: 40, z: 40 }, minSpacing: 1 }));
     const crowd: IAutoMoviePlantingArrangement = meadow();
-    assert.ok(crowd.placements.length > 3_900);
-    assert.equal(crowd.placements.length + crowd.rejected, 4_000);
+    // Disks thrown at random jam once they cover 0.547 of a plane (Feder 1980).
+    // This ground then holds 4,457 of them, so all 4,000 find a place.
+    assert.ok(4_000 < (0.547 * 80 * 80) / (Math.PI / 4));
+    assert.deepEqual([crowd.placements.length, crowd.rejected], [4_000, 0]);
     assert.ok(closestPair(crowd.placements) >= 1);
     assert.deepEqual(meadow(), crowd);
   });

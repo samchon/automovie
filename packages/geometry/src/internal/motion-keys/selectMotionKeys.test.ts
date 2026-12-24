@@ -69,19 +69,13 @@ describe("selectMotionKeys", (): void => {
     assert.deepEqual(keys.map(({ pose }): number => pose), [0, 30, 100]);
   });
 
-  test("the lines between the keys stay near the solved values", (): void => {
+  test("the lines between the keys stay within the tolerance of the value", (): void => {
     const poses: number[] = range(1201, (i: number): number => 2 * Math.sin(i / 160));
     const valueOf = (x: number): number => Math.max(0, x - 1) ** 2;
     const { keys, solved } = select(poses, valueOf, 0.02);
     assert.ok(solved.length < poses.length / 4, `${solved.length} solves`);
-    for (let i: number = 0; i < poses.length; ++i) {
-      const next: number = Math.max(1, keys.findIndex(({ pose }): boolean => pose >= i));
-      const from = keys[next - 1]!;
-      const to = keys[next]!;
-      const share: number = (i - from.pose) / (to.pose - from.pose);
-      const line: number = from.value + share * (to.value - from.value);
-      assert.ok(Math.abs(line - valueOf(poses[i]!)) < 0.025, `pose ${i}`);
-    }
+    const most: number = stray(poses, valueOf, keys);
+    assert.ok(most <= 0.02, `${most}`);
   });
 
   test("follows a contact that closes and opens beside a quarter", (): void => {

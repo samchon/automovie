@@ -181,9 +181,14 @@ describe("meshPlanting", () => {
     assert.ok(planned.success);
     const trunk = planned.value.limbs[0]!;
     assert.deepEqual(trunk.branches.map((branch) => branch.id), ["trunk", "trunk/lead", "trunk/lead/lead", "trunk/lead/lead/lead"]);
+    // Each branch narrows as its own cone. At a joint the child is thinner than the
+    // parent's end by the fork's ratio, and takes that up over one radius of it.
+    const cone: number = Math.max(...trunk.branches.map(({ start, end, radiusStart, radiusEnd }) =>
+      (radiusStart - radiusEnd) / apart(start, end)));
+    const steepest: number = 1 - tree().structure.forkRadiusRatio! + cone + 1e-12;
     for (let ring: number = 1; ring < trunk.radii.length; ++ring) {
       const slope: number = (trunk.radii[ring - 1]! - trunk.radii[ring]!) / apart(trunk.points[ring - 1]!, trunk.points[ring]!);
-      assert.ok(slope >= 0 && slope < 0.5, `ring ${ring} slopes ${slope}`);
+      assert.ok(slope >= 0 && slope <= steepest, `ring ${ring} slopes ${slope}, ${steepest} allowed`);
     }
     // A level that joins nothing sweeps each branch alone.
     const apartLimbs = preparePlantingMesh({ plant, detail: { ...LEVELS[0]!, joinDeg: 0 } });

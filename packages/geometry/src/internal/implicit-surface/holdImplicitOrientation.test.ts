@@ -53,7 +53,8 @@ describe("holdImplicitOrientation", () => {
     // The second column passes the third, which stays on x.
     const { z, areas } = held((column: number): number => column === 1 ? 0.015 : 0);
     assert.ok(areas.every((area: number): boolean => area > 0));
-    assert.ok(z[1]! > -0.0035);
+    // The push is held as a whole, to less than the way to the third column.
+    assert.ok(z[1]! > -0.005 * SIZE / 0.015, `${z[1]}`);
     for (let i: number = 20; i < COLUMNS; ++i) assert.equal(z[i], -0.005);
     // The hold fades: neighbours differ by at most half of the way between them.
     for (let i: number = 1; i < COLUMNS; ++i) assert.ok(Math.abs(z[i]! - z[i - 1]!) <= 0.5 * SIZE);
@@ -74,7 +75,8 @@ describe("holdImplicitOrientation", () => {
     // turn of 0.03 on, the shrinking area no longer reaches zero.
     const positions: number[] = [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0];
     let before: number[] | undefined;
-    for (let turn: number = 0; turn <= 0.06; turn += 0.0005) {
+    const step: number = 0.0005;
+    for (let turn: number = 0; turn <= 0.06; turn += step) {
       const shifts: number[] = [
         0, 0, 0,
         0.001, 0, 0,
@@ -84,16 +86,19 @@ describe("holdImplicitOrientation", () => {
       holdImplicitOrientation(positions, positions, Int32Array.of(0, 1, 2), Int32Array.of(3, 6, 9), shifts);
       if (before !== undefined)
         for (let k: number = 0; k < shifts.length; ++k)
-          assert.ok(Math.abs(shifts[k]! - before[k]!) < 5e-5, `a turn of ${turn}`);
+          // The asked push moves by `0.01 * step`. A hold only takes back, so it moves no faster.
+          assert.ok(Math.abs(shifts[k]! - before[k]!) <= 0.01 * step + 1e-15, `a turn of ${turn}`);
       before = shifts;
     }
   });
 
   test("a face at the edge of turning over grows its hold from zero", (): void => {
     let before: number = -0.005;
-    for (let push: number = 0.0075; push < 0.0095; push += 1e-5) {
+    const step: number = 1e-5;
+    for (let push: number = 0.0075; push < 0.0095; push += step) {
       const now: number = held((column: number): number => column === 1 ? push : 0).z[1]!;
-      assert.ok(Math.abs(now - before) < 2e-5);
+      // Held to a fixed way w, the share w / push changes by at most step / push.
+      assert.ok(Math.abs(now - before) <= 0.005 * step / push + 1e-15, `a push of ${push}`);
       before = now;
     }
     assert.ok(before > -0.005);

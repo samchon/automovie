@@ -395,7 +395,11 @@ describe("prepareMeshContact", () => {
         points[3 * v + d] = points[3 * v + d]! + result.shifts[3 * i + d]!;
     });
     const cosine: number = dot();
-    assert.ok(cosine >= 0.28 - 1e-10, `normal dot product ${cosine}`);
+    // A stretch limit of M lets each face lean from the driven skin by a slope of
+    // (M - 1 / M) / 2 at most. The two faces lean apart by twice that angle.
+    const slope: number = (2 - 1 / 2) / 2;
+    const bound: number = (1 - slope * slope) / (1 + slope * slope);
+    assert.ok(cosine >= bound - 1e-10, `normal dot product ${cosine}, ${bound} allowed`);
 
     function dot(): number {
       const y: number = points[7]!;
