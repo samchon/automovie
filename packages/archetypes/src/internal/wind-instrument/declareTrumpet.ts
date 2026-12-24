@@ -70,7 +70,6 @@ export function declareTrumpet(
       type: "torus" as const,
       radius: bend,
       tube,
-      segments: 12,
       arc: { from, to: from + 180 },
       round: true,
     },
@@ -122,7 +121,6 @@ export function declareTrumpet(
         id: "bell",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             {
               y: 0,
@@ -162,7 +160,6 @@ export function declareTrumpet(
         id: "mouthpiece",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.6, tubeDiameter) },
             { y: scaled(3, tubeDiameter), outer: scaled(0.45, tubeDiameter) },
@@ -182,7 +179,6 @@ export function declareTrumpet(
           type: "torus",
           radius: scaled(0.8, tubeDiameter),
           tube: scaled(0.15, tubeDiameter),
-          segments: 12,
           arc: { from: 0, to: 270 },
           round: true,
         },
@@ -262,6 +258,15 @@ export function declareTrumpet(
           z,
         }),
       ]),
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
+        from: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
+      },
+      // Room to draw the slide out for tuning.
+      { type: "apart", things: ["tuningSlide"], from: ["bell"], distance: 0.001 },
     ],
     joints: valves.map(({ id }) => ({
       id,

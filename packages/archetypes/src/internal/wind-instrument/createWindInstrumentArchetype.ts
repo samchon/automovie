@@ -10,7 +10,7 @@ import { WIND_UNITS } from "./WIND_UNITS";
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
 const KINDS = {
-  flute: ["length", "diameter", "keyDiameter", "mass"],
+  flute: ["length", "diameter", "keyDiameter", "keyTravel", "mass"],
   saxophone: [
     "bodyLength",
     "bodyDiameter",
@@ -19,6 +19,7 @@ const KINDS = {
     "bellDiameter",
     "bellLength",
     "keyDiameter",
+    "keyTravel",
     "mass",
   ],
   trumpet: [
@@ -54,11 +55,6 @@ export function createWindInstrumentArchetype(
       reason: "Each key is no wider than the tube it covers.",
     },
     {
-      terms: { length: 0.07, keyDiameter: -1 },
-      minimum: 0,
-      reason: "Neighbouring keys of the flute do not overlap.",
-    },
-    {
       terms: { bodyDiameter: 1, neckDiameter: -1 },
       minimum: 0,
       reason: "The body widens from the neck.",
@@ -74,19 +70,14 @@ export function createWindInstrumentArchetype(
       reason: "The keys lie above the bell.",
     },
     {
-      terms: { bodyLength: 0.07, keyDiameter: -1 },
+      terms: { keyDiameter: 0.5, keyTravel: -1 },
       minimum: 0,
-      reason: "Neighbouring keys of the saxophone do not overlap.",
+      reason: "An open key still lies under the finger.",
     },
     {
       terms: { neckLength: 0.3, neckDiameter: -0.5 },
       minimum: 0,
       reason: "The neck bends wider than its own radius.",
-    },
-    {
-      terms: { valveSpacing: 1, valveDiameter: -1.04 },
-      minimum: 0,
-      reason: "Neighbouring valves do not overlap.",
     },
     {
       terms: {
@@ -112,11 +103,6 @@ export function createWindInstrumentArchetype(
       terms: { length: 0.3, tubeDiameter: -7.5 },
       minimum: 0,
       reason: "The bell's rear bend stays ahead of the mouthpiece.",
-    },
-    {
-      terms: { valveDiameter: 1, tubeDiameter: 0.5, bellDiameter: -0.13 },
-      minimum: 0,
-      reason: "The tuning slide runs clear of the bell.",
     },
   ]);
   if (params.kind === "flute") return declareFlute(params, draw);

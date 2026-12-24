@@ -10,6 +10,7 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { hangKey } from "./hangKey";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -29,10 +30,14 @@ const KEYS = [
   { id: "rightKey3", share: 0.52 },
 ] as const;
 
+/** The posts of the keys' rod, clear of the keys, by the same share. */
+const ROD = [0.47, 0.715, 0.95] as const;
+
 /**
  * A saxophone standing upright facing `+Z`: the body widens downward, the bow
  * turns it back up into the bell at `+Z`, and the neck bends back to the player
- * at `-Z`. The keys lie on the body's front above the bell.
+ * at `-Z`. The keys stand open on the body's front above the bell, and each
+ * turns down on the rod beside them onto its tone hole.
  */
 export function declareSaxophone(
   params: AutoMovieArchetypeWindInstrument.IParams,
@@ -69,11 +74,27 @@ export function declareSaxophone(
   const bend = scaled(0.3, neckLength);
   const neckTop = sum(up(1), bend);
   const strapRadius = scaled(0.4, neckDiameter);
-  const keyThickness = scaled(0.4, keyDiameter);
   const rodAt = (share: number) => ({
     ...wallAt(share, 1),
     offset: { x: scaled(0.6, keyDiameter), z: scaled(0.2, keyDiameter) },
   });
+  const keys = KEYS.map(({ id, share }) =>
+    hangKey({
+      id,
+      // The rod leans back with the wall as the body narrows.
+      rod: {
+        ...rodAt(share),
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { to: rodAt(share + 0.03) } },
+      },
+      diameter: keyDiameter,
+      thickness: scaled(0.4, keyDiameter),
+      travel: quantity<Dimension>("keyTravel"),
+      drop: scaled(0.1, keyDiameter),
+      color: PEARL,
+      hole: { depth: scaled(0.35, keyDiameter), color: BRASS },
+      across: { x: -1, y: 0, z: 0 },
+    }),
+  );
   const front = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 1, y: 0, z: 0 },
@@ -94,7 +115,6 @@ export function declareSaxophone(
         id: "body",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.5, bodyDiameter) },
             { y: bodyLength, outer: scaled(0.5, neckDiameter) },
@@ -108,7 +128,6 @@ export function declareSaxophone(
           type: "torus",
           radius: bowRadius,
           tube: scaled(0.5, bodyDiameter),
-          segments: 12,
           arc: { from: 90, to: 270 },
           round: true,
         },
@@ -118,7 +137,6 @@ export function declareSaxophone(
         id: "bell",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             {
               y: 0,
@@ -171,7 +189,6 @@ export function declareSaxophone(
           type: "torus",
           radius: bend,
           tube: scaled(0.5, neckDiameter),
-          segments: 8,
           arc: { from: 0, to: 90 },
           round: true,
         },
@@ -189,7 +206,6 @@ export function declareSaxophone(
         id: "mouthpiece",
         shape: {
           type: "tube",
-          segments: 24,
           stations: [
             { y: 0, outer: scaled(0.6, neckDiameter) },
             { y: scaled(0.2, neckLength), outer: scaled(0.6, neckDiameter) },
@@ -204,25 +220,22 @@ export function declareSaxophone(
           type: "torus",
           radius: strapRadius,
           tube: scaled(0.08, neckDiameter),
-          segments: 16,
         },
         color: BRASS,
       },
-      ...KEYS.map(({ id }) =>
-        roundPart<Dimension>(id, scaled(0.5, keyDiameter), keyThickness, PEARL),
-      ),
+      ...keys.flatMap(({ parts }) => parts),
       {
         id: "keyRod",
         shape: {
           type: "strut",
           radius: scaled(0.1, keyDiameter),
-          from: rodAt(0.5),
-          to: rodAt(0.95),
+          from: rodAt(ROD[0]),
+          to: rodAt(ROD[2]),
           round: true,
         },
         color: BRASS,
       },
-      ...[0.5, 0.715, 0.95].map((share, index) => ({
+      ...ROD.map((share, index) => ({
         id: `keyPost${index}`,
         shape: {
           type: "strut" as const,
@@ -262,18 +275,20 @@ export function declareSaxophone(
         },
         child: { part: "strapRing" },
       },
-      // Each key lies flat on the wall, which leans back as it narrows.
-      ...KEYS.map(({ id, share }) => ({
-        parent: {
-          ...wallAt(share, 1),
-          facing: {
-            out: { x: 0, y: 0, z: 1 },
-            along: { to: wallAt(share + 0.03, 1) },
-          },
-        },
-        child: { part: id },
-      })),
+      ...keys.flatMap(({ connections }) => connections),
     ],
+    relations: [
+      {
+        type: "apart",
+        things: KEYS.map(({ id }) => id),
+        from: [
+          ...KEYS.map(({ id }) => id),
+          ...ROD.map((_, index) => `keyPost${index}`),
+          "bell",
+        ],
+      },
+    ],
+    joints: keys.map(({ joint }) => joint),
     sites: [
       {
         id: "mouthpiece",
@@ -306,9 +321,11 @@ export function declareSaxophone(
           align: { y: "max" as const },
           facing: front,
         },
+        rides: null,
         width: keyDiameter,
         depth: sum<Dimension>(scaled(0.14, bodyLength), keyDiameter),
       })),
+      ...keys.map(({ site }) => site),
       {
         id: "bell",
         kind: "socket",

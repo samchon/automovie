@@ -4,12 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { hangKey } from "./hangKey";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -51,6 +53,9 @@ const RINGS = [
 /**
  * A transverse flute lying along `X` on its joint rings, keys up, with its
  * embouchure hole near the `+X` end, the player's left.
+ *
+ * The keys stand open and each turns down on its hand's rod onto its tone hole.
+ * The right little finger's is a touch: its pad lies out of sight.
  */
 export function declareFlute(
   params: AutoMovieArchetypeWindInstrument.IParams,
@@ -64,12 +69,31 @@ export function declareFlute(
   const keyDiameter = quantity<Dimension>("keyDiameter");
   const axisY = scaled(0.56, diameter);
   const top = scaled(1.06, diameter);
+  /** The rims the keys close on, a little above the tube. */
+  const seat = scaled(1.12, diameter);
   const rodRadius = scaled(0.1, keyDiameter);
   const rodAt = (share: number) => ({
     x: scaled(share, length),
     y: sum(top, scaled(0.12, diameter)),
     z: scaled(-0.6, keyDiameter),
   });
+  const keys = KEYS.map(({ id, share }) =>
+    hangKey({
+      id,
+      rod: {
+        part: null,
+        offset: rodAt(share),
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
+      },
+      diameter: keyDiameter,
+      thickness: scaled(0.25, diameter),
+      travel: quantity<Dimension>("keyTravel"),
+      drop: difference(rodAt(share).y, seat),
+      color: KEY,
+      hole: id === "rightLittleKey" ? undefined : { depth: scaled(0.26, diameter), color: SILVER },
+      across: { x: 0, y: 0, z: -1 },
+    }),
+  );
   return {
     type: "model",
     location: params.location,
@@ -108,14 +132,7 @@ export function declareFlute(
         scaled(0.03, diameter),
         "#17171a",
       ),
-      ...KEYS.map(({ id }) =>
-        roundPart<Dimension>(
-          id,
-          scaled(0.5, keyDiameter),
-          scaled(0.25, diameter),
-          KEY,
-        ),
-      ),
+      ...keys.flatMap(({ parts }) => parts),
       ...RODS.flatMap(({ id, from, to }) => [
         rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), KEY, false),
         ...[from, to].map((share, index) => ({
@@ -156,10 +173,20 @@ export function declareFlute(
       ),
       placeAt("lipPlate", { x: scaled(0.3, length), y: top }),
       placeAt("embouchureHole", { x: scaled(0.3, length), y: top }),
-      ...KEYS.map(({ id, share }) =>
-        placeAt<Dimension>(id, { x: scaled(share, length), y: top }),
-      ),
+      ...keys.flatMap(({ connections }) => connections),
     ],
+    relations: [
+      {
+        type: "apart",
+        things: KEYS.map(({ id }) => id),
+        from: [
+          ...KEYS.map(({ id }) => id),
+          ...RINGS.map(({ id }) => id),
+          ...RODS.flatMap(({ id }) => [`${id}Post0`, `${id}Post1`]),
+        ],
+      },
+    ],
+    joints: keys.map(({ joint }) => joint),
     sites: [
       {
         id: "embouchure",
@@ -178,10 +205,17 @@ export function declareFlute(
         id,
         kind: "surface" as const,
         direction: "normal" as const,
-        at: { part: key, align: { y: "max" as const }, facing: UP },
+        at: {
+          part: key,
+          axes: "model" as const,
+          align: { y: "max" as const },
+          facing: UP,
+        },
+        rides: null,
         width: sum<Dimension>(scaled(0.14, length), keyDiameter),
         depth: keyDiameter,
       })),
+      ...keys.map(({ site }) => site),
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };

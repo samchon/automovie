@@ -38,6 +38,31 @@ const refusal = (
   refused: reason,
 });
 
+/** One key goes down onto its tone hole while the rest stay open. */
+const closed = (
+  kind: "flute" | "saxophone",
+  key: AutoMovieArchetypeWindInstrument.Key,
+  promises: readonly IArchetypePromise[],
+): IArchetypeCase => ({
+  create: () => instrument(kind),
+  state: travelEndState(`${key}Hinge`),
+  promises: [
+    {
+      name: `the ${key} closes its tone hole`,
+      read: { type: "gap", from: [key], to: [`${key}Hole`] },
+      most: 1e-6,
+    },
+    ...promises,
+  ],
+});
+
+/** A key left alone stands open. */
+const open = (key: AutoMovieArchetypeWindInstrument.Key): IArchetypePromise => ({
+  name: `the ${key} stands open`,
+  read: { type: "gap", from: [key], to: [`${key}Hole`] },
+  least: 0.0001,
+});
+
 /** Neighbouring keys keep clear of each other. */
 const keysApart = (left: string, right: string): IArchetypePromise => ({
   name: `${left} and ${right} are pressed one by one`,
@@ -75,6 +100,19 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("embouchure", "y", 0),
       facingPromise("leftKeyRow", "y", 0),
       facingPromise("rightKeyRow", "y", 0),
+      open("leftKey1"),
+      open("rightKey3"),
+      {
+        name: "the far edge of an open key stands its travel over the rim it closes on",
+        read: {
+          type: "distance",
+          from: { parts: ["leftKey1Hole"], align: { y: "max" } },
+          to: { site: "leftKey1", offset: { y: -0.25 * F.diameter, z: F.keyDiameter / 2 } },
+          along: "y",
+        },
+        equals: F.keyTravel,
+        within: 1e-6,
+      },
       siteOnTop("embouchure", "lipPlate"),
       partReaches("tube", "x", "min", -F.length / 2),
       partReaches("tube", "x", "max", F.length / 2),
@@ -82,6 +120,27 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       keysApart("rightKey2", "rightKey3"),
     ],
   },
+  "windInstrument-flute-left-index": closed("flute", "leftKey1", [
+    facingPromise("leftKey1", "y", 0),
+    facingPromise("leftKeyRow", "y", 0),
+    open("leftKey2"),
+  ]),
+  "windInstrument-flute-right-ring": closed("flute", "rightKey3", [
+    facingPromise("rightKey3", "y", 0),
+    open("rightKey2"),
+  ]),
+  "windInstrument-flute-little-finger": {
+    create: () => instrument("flute"),
+    state: travelEndState("rightLittleKeyHinge"),
+    promises: [facingPromise("rightLittleKey", "y", 0), open("rightKey3")],
+  },
+  "windInstrument-saxophone-left-index": closed("saxophone", "leftKey1", [open("leftKey2")]),
+  "windInstrument-saxophone-right-ring": closed("saxophone", "rightKey3", [open("rightKey2")]),
+  "windInstrument-flute-keys-gape": refusal(
+    "flute",
+    { keyTravel: 0.012 },
+    "An open key still lies under the finger.",
+  ),
   "windInstrument-saxophone": {
     create: () => instrument("saxophone"),
     promises: [
@@ -141,8 +200,8 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "windInstrument-flute-keys-overlap": refusal(
     "flute",
-    { length: 0.24 },
-    "Neighbouring keys of the flute do not overlap.",
+    { length: 0.2 },
+    "leftKey1 enters",
   ),
   "windInstrument-saxophone-wide-neck": refusal(
     "saxophone",
@@ -161,8 +220,8 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "windInstrument-saxophone-keys-overlap": refusal(
     "saxophone",
-    { keyDiameter: 0.04 },
-    "Neighbouring keys of the saxophone do not overlap.",
+    { keyDiameter: 0.045 },
+    "leftKey1 enters",
   ),
   "windInstrument-saxophone-tight-neck": refusal(
     "saxophone",
@@ -172,7 +231,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-valves-overlap": refusal(
     "trumpet",
     { valveSpacing: 0.01 },
-    "Neighbouring valves do not overlap.",
+    "valve1TopCap enters",
   ),
   "windInstrument-trumpet-long-bell": refusal(
     "trumpet",
@@ -197,7 +256,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-trumpet-wide-bell": refusal(
     "trumpet",
     { bellDiameter: 0.25 },
-    "The tuning slide runs clear of the bell.",
+    "tuningSlide",
   ),
   "windInstrument-keys-on-trumpet": refusal(
     "trumpet",
