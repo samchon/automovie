@@ -20,9 +20,9 @@ export namespace wornOn {
     return shifted(onPart("a", "noseBridge"), { y: ahead, z: up }, turnedBy("x", tips));
   }
 
-  /** A hat on the crown. The place in a hat runs ahead along its own first axis. */
-  export function crown({ tips = 0 }: Pick<IOff, "tips"> = {}): IAutoMovieFrameOffset {
-    return shifted(shifted(onPart("a", "crown"), undefined, turnedBy("x", tips)), undefined, turnedBy("y", 90));
+  /** A hat on the crown of the person `a`, or of another one. The place in a hat runs ahead along its own first axis. */
+  export function crown({ tips = 0, person = "a" }: Pick<IOff, "tips"> & { readonly person?: string } = {}): IAutoMovieFrameOffset {
+    return shifted(shifted(onPart(person, "crown"), undefined, turnedBy("x", tips)), undefined, turnedBy("y", 90));
   }
 
   /** A watch on the inside of the case, some metres along the arm toward the hand. */
