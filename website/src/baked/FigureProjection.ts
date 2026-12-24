@@ -61,7 +61,7 @@ export namespace FigureProjection {
     /** World-space triples of the projected cloth, when one was baked. */
     cloth?: readonly number[];
 
-    /** World-space triples of the soft props placed by a human performance. */
+    /** World-space triples of each soft prop, in the take's order; empty for one without a sample here. */
     textiles: readonly (readonly number[])[];
   }
 
@@ -226,8 +226,7 @@ export namespace FigureProjection {
     const textiles: (readonly number[])[] = [];
     if (take.textiles !== undefined)
       for (let i: number = 0; i < take.textiles.length; ++i) {
-        const positions = take.textiles[i]!.frames[frame]?.mesh.positions;
-        if (positions !== undefined) textiles.push(positions);
+        textiles.push(take.textiles[i]!.frames[frame]?.mesh.positions ?? []);
       }
     return {
       seconds, figures, hips, props, water, spray,

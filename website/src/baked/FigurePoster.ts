@@ -48,16 +48,6 @@ export namespace FigurePoster {
     /** Seconds before which nothing is drawn, such as a trial's opening stand. */
     from?: number;
 
-    /** Faint poses drawn behind each figure's key pose. */
-    ghosts?: number;
-
-    /**
-     * Seconds around the key pose that the faint poses and the paths cover; the
-     * whole drawn take when absent. A long scene keeps them near the key pose,
-     * so a walk across the floor does not scatter them.
-     */
-    window?: number;
-
     /** The props' meshes, in the take's prop order; none drawn when absent. */
     props?: readonly PropShapes.IShape[];
   }
@@ -78,6 +68,55 @@ export namespace FigurePoster {
     ["leftFoot", "hips"],
     ["rightFoot", "hips"],
   ];
+
+  /**
+   * How far a point must have moved on the screen since the last drawn pose
+   * before the next faint pose is drawn, as a share of what moves. A slow bow
+   * and a fast spin both get poses that stand apart.
+   */
+  const STEP: number = 0.25;
+
+  /**
+   * Faint poses drawn at most. They are the nearest to the key pose, so a walk
+   * across the floor does not scatter them.
+   */
+  const GHOSTS: number = 4;
+
+  /** Points of one soft surface that are followed at most. */
+  const FOLLOWED: number = 64;
+
+  /**
+   * The colours of a surface without a material of its own.
+   *
+   * @todo Read them from `render`, once it publishes the materials it gives a
+   *   cloth and a water surface that name none. Water in a take names no
+   *   material yet, so all of it is drawn in this one colour.
+   */
+  const PLAIN: { cloth: string; water: string } = {
+    cloth: "#855b3e",
+    water: "#439dc6",
+  };
+
+  /** How one soft surface is painted. */
+  interface IPaint {
+    /** Its colour. */
+    colour: string;
+
+    /** Triangles drawn one by one, which keep an opening between two legs; hulled when absent. */
+    triangles?: readonly number[];
+  }
+
+  /** The poses drawn around the key pose and the frames they span. */
+  interface ISpread {
+    /** The faint poses' frames, in film order. */
+    chosen: number[];
+
+    /** The first frame looked at. */
+    lo: number;
+
+    /** The last frame looked at. */
+    hi: number;
+  }
 
   /** A box on the screen. */
   interface IBox {
@@ -103,19 +142,15 @@ export namespace FigurePoster {
    */
   export function draw(take: ITake, options: IOptions): string {
     const from: number = Math.min(options.from ?? 0, take.duration);
-    const ghosts: number = options.ghosts ?? 4;
     const camera: FigureProjection.ICamera = FigureProjection.camera(
       options.view,
     );
 
     // Sample the take at its own rate from the first drawn second.
     const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(take, camera);
-    const colour = take.cloth?.finish?.baseColor;
-    const triangles = take.cloth?.topology.physicalVertices && take.cloth.topology.indices;
-    const garment = {
-      colour: colour ? "#" + new Color(colour.r, colour.g, colour.b).getHexString() : "#855b3e",
-      ...(triangles ? { triangles } : {}),
-    };
+    const cloth: IPaint | undefined =
+      take.cloth === undefined ? undefined : paint(take.cloth);
+    const textiles: readonly IPaint[] = (take.textiles ?? []).map(paint);
     const time = (k: number): number => Math.min(take.duration, k / take.track.fps);
     let first: number = 0;
     let limit: number = take.track.frames;
@@ -134,18 +169,18 @@ export namespace FigurePoster {
       : Array.from({ length: count }, (_, index) => read(index));
 
     // The key frame is where the limbs reach farthest from the trunk; the
-    // ghosts and paths cover the window around it.
+    // ghosts and paths cover the frames around it.
     const key: number = take.figures.length === 0 ? Math.floor(count / 2) : extreme(frames);
-    const half: number =
-      options.window === undefined
-        ? count
-        : Math.round((options.window * take.track.fps) / 2);
-    const lo: number = Math.max(0, key - half);
-    const hi: number = Math.min(count - 1, key + half);
-    const span: FigureProjection.IFrame[] = frames.slice(lo, hi + 1);
-    const chosen: number[] = spread(hi - lo + 1, key - lo, ghosts).map(
-      (k: number): number => k + lo,
+    const shapes: readonly PropShapes.IShape[] = options.props ?? [];
+    const witnesses: readonly (readonly number[])[] = shapes.map(corners);
+    const { chosen, lo, hi }: ISpread = spread(
+      count,
+      key,
+      (index: number): number[] =>
+        follow((frames[index] ??= read(index)), witnesses, camera),
     );
+    const span: FigureProjection.IFrame[] =
+      take.figures.length === 0 ? [] : frames.slice(lo, hi + 1);
 
     // Fit every drawn point.
     const box: IBox = {
@@ -154,13 +189,12 @@ export namespace FigurePoster {
       x1: -Infinity,
       y1: -Infinity,
     };
-    const shapes: readonly PropShapes.IShape[] = options.props ?? [];
     const drawn: Map<number, IOutline[]> = new Map();
     for (const index of new Set([...chosen, key])) {
       frames[index] ??= read(index);
       for (const figure of frames[index]!.figures)
         for (const point of Object.values(figure)) grow(box, point);
-      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera, garment);
+      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera, cloth, textiles);
       drawn.set(index, geometry);
       for (const polygon of geometry)
         for (const point of polygon.points) grow(box, point);
@@ -235,15 +269,160 @@ export namespace FigurePoster {
     return best;
   }
 
-  /** Ghost frames spread over a span, leaving out those next to the key frame. */
-  function spread(count: number, key: number, ghosts: number): number[] {
-    if (count < 3 || ghosts <= 0) return [];
-    const out: Set<number> = new Set<number>();
-    for (let i: number = 0; i < ghosts; i++) {
-      const k: number = Math.round(((i + 0.5) / ghosts) * (count - 1));
-      if (Math.abs(k - key) > count / (ghosts * 3)) out.add(k);
+  /** The colour and the triangles a soft surface of a take is drawn with. */
+  function paint(surface: ITake.ICloth): IPaint {
+    const colour = surface.material?.baseColor;
+    const indices: readonly number[] | null = surface.topology.indices;
+    return {
+      colour:
+        colour === undefined
+          ? PLAIN.cloth
+          : `#${new Color(colour.r, colour.g, colour.b).getHexString()}`,
+      ...(surface.topology.physicalVertices !== undefined && indices !== null
+        ? { triangles: indices }
+        : {}),
+    };
+  }
+
+  /**
+   * Walk away from the key frame to both sides at once and take a frame when
+   * what is followed has moved a `STEP` of its own size since the last frame
+   * taken on that side, until `GHOSTS` are taken or the take ends.
+   *
+   * @param count The frames that may be drawn.
+   * @param key The key frame.
+   * @param at The followed points of a frame, screen metres in pairs.
+   * @returns The frames taken and the span walked.
+   */
+  function spread(
+    count: number,
+    key: number,
+    at: (index: number) => number[],
+  ): ISpread {
+    const from: number[] = at(key);
+    const step: number = STEP * extent(from);
+    const chosen: number[] = [];
+    let lo: number = key;
+    let hi: number = key;
+    if (step > 0) {
+      let before: number[] = from;
+      let after: number[] = from;
+      while (chosen.length < GHOSTS && (lo > 0 || hi < count - 1)) {
+        if (lo > 0) {
+          const points: number[] = at(--lo);
+          if (moved(before, points) >= step) {
+            before = points;
+            chosen.push(lo);
+          }
+        }
+        if (hi < count - 1 && chosen.length < GHOSTS) {
+          const points: number[] = at(++hi);
+          if (moved(after, points) >= step) {
+            after = points;
+            chosen.push(hi);
+          }
+        }
+      }
     }
-    return [...out].sort((a: number, b: number): number => a - b);
+    chosen.sort((a: number, b: number): number => a - b);
+    return { chosen, lo, hi };
+  }
+
+  /** The larger side of the box around points given in pairs; 0 for none. */
+  function extent(points: readonly number[]): number {
+    let x0: number = Infinity;
+    let y0: number = Infinity;
+    let x1: number = -Infinity;
+    let y1: number = -Infinity;
+    for (let i: number = 0; i < points.length; i += 2) {
+      x0 = Math.min(x0, points[i]!);
+      x1 = Math.max(x1, points[i]!);
+      y0 = Math.min(y0, points[i + 1]!);
+      y1 = Math.max(y1, points[i + 1]!);
+    }
+    return points.length === 0 ? 0 : Math.max(x1 - x0, y1 - y0);
+  }
+
+  /** The longest way of one point between two readings of the same points. */
+  function moved(a: readonly number[], b: readonly number[]): number {
+    const length: number = Math.min(a.length, b.length);
+    let most: number = 0;
+    for (let i: number = 0; i < length; i += 2)
+      most = Math.max(most, Math.hypot(b[i]! - a[i]!, b[i + 1]! - a[i + 1]!));
+    return most;
+  }
+
+  /**
+   * The points of a frame whose way is followed: every joint of its figures,
+   * or, in a take without a figure, the corners of its props and some points
+   * of its cloth. A prop in a hand moves with the figure, and a thrown ball
+   * would leave a pose at every frame, so props are not followed beside a
+   * figure.
+   */
+  function follow(
+    frame: FigureProjection.IFrame,
+    props: readonly (readonly number[])[],
+    camera: FigureProjection.ICamera,
+  ): number[] {
+    const out: number[] = [];
+    for (const figure of frame.figures)
+      for (const point of Object.values(figure)) out.push(point.x, point.y);
+    if (frame.figures.length !== 0) return out;
+    function add(point: readonly [number, number, number]): void {
+      const { x, y }: FigureProjection.IPoint = FigureProjection.project(point, camera);
+      out.push(x, y);
+    }
+    for (let i: number = 0; i < props.length; ++i) {
+      const group: SceneTrack.IPlacement[] | undefined = frame.props[i];
+      const placed: SceneTrack.IPlacement | undefined = group?.[0];
+      if (placed === undefined) continue;
+      const points: readonly number[] = props[i]!;
+      for (let k: number = 0; k < points.length; k += 4) {
+        const own: [number, number, number] = [points[k + 1]!, points[k + 2]!, points[k + 3]!];
+        const entry: number = points[k]!;
+        const part: SceneTrack.IPlacement | undefined =
+          entry === 0 ? undefined : group?.[entry];
+        add(
+          FigureProjection.place(
+            part === undefined ? own : FigureProjection.place(own, part),
+            placed,
+          ),
+        );
+      }
+    }
+    const surfaces: (readonly number[])[] =
+      frame.cloth === undefined ? [...frame.textiles] : [frame.cloth, ...frame.textiles];
+    for (const positions of surfaces) {
+      const count: number = Math.floor(positions.length / 3);
+      const stride: number = Math.max(1, Math.ceil(count / FOLLOWED));
+      for (let i: number = 0; i < count; i += stride)
+        add([positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!]);
+    }
+    return out;
+  }
+
+  /**
+   * The outermost points of each part of a prop along the axes of the part, as
+   * runs of the part's track entry and the point: 0 for a part that moves with
+   * the prop's own frame.
+   */
+  function corners(shape: PropShapes.IShape): number[] {
+    const out: number[] = [];
+    for (const { points, entry } of shape.parts)
+      for (let axis: number = 0; axis < 3; ++axis) {
+        let least: number = axis;
+        let most: number = axis;
+        for (let i: number = axis; i < points.length; i += 3) {
+          if (points[i]! < points[least]!) least = i;
+          if (points[i]! > points[most]!) most = i;
+        }
+        if (points.length < 3) continue;
+        for (const found of [least, most]) {
+          const start: number = found - axis;
+          out.push(entry ?? 0, points[start]!, points[start + 1]!, points[start + 2]!);
+        }
+      }
+    return out;
   }
 
   /**
@@ -281,7 +460,8 @@ export namespace FigurePoster {
     frame: FigureProjection.IFrame,
     shapes: readonly PropShapes.IShape[],
     camera: FigureProjection.ICamera,
-    garment: { colour: string; triangles?: readonly number[] },
+    cloth: IPaint | undefined,
+    textiles: readonly IPaint[],
   ): IOutline[] {
     const out: IOutline[] = [];
     const rx: number = camera.right[0], ry: number = camera.right[1], rz: number = camera.right[2];
@@ -359,14 +539,11 @@ export namespace FigurePoster {
       }
     }
     const surfaces: { positions: readonly number[]; colour: string; opacity: number; triangles?: readonly number[] }[] =
-      frame.water.map((positions) => ({ positions, colour: "#439dc6", opacity: 0.42 }));
-    if (frame.cloth !== undefined) {
-      surfaces.push({
-        positions: frame.cloth, opacity: 1, ...garment,
-      });
-    }
-    for (const positions of frame.textiles)
-      surfaces.push({ positions, colour: "#855b3e", opacity: 1 });
+      frame.water.map((positions) => ({ positions, colour: PLAIN.water, opacity: 0.42 }));
+    if (frame.cloth !== undefined && cloth !== undefined)
+      surfaces.push({ positions: frame.cloth, opacity: 1, ...cloth });
+    for (let i: number = 0; i < frame.textiles.length; ++i)
+      surfaces.push({ positions: frame.textiles[i]!, opacity: 1, ...textiles[i]! });
     for (const { positions, colour, opacity, triangles } of surfaces) {
       const count: number = Math.ceil(positions.length / 3);
       if (count === 0) continue;
@@ -395,7 +572,7 @@ export namespace FigurePoster {
       );
       const half: number = size / 2;
       out.push({
-        colour: "#439dc6",
+        colour: PLAIN.water,
         opacity: 0.7,
         points: [
           { ...point, x: point.x - half, y: point.y - half },

@@ -29,11 +29,10 @@ import { BakedTake, SCENE_FPS } from "@automovie/gallery";
 import type { ITake } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
-import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
-import { PropShapes } from "../src/baked/PropShapes";
 import { bakeCache } from "../src/baked/bakeCache";
+import { drawBakeStill } from "../src/baked/drawBakeStill";
 import { orderBakeJobs } from "../src/baked/orderBakeJobs";
 import { serveBake } from "../src/baked/bakeTakeProfile";
 import {
@@ -497,13 +496,7 @@ function publish(
         fs.writeFileSync(path.join(folder, `${job.id}.take`), result.bytes);
         fs.writeFileSync(
           path.join(folder, `${job.id}.svg`),
-          FigurePoster.draw(take, {
-            view: job.view,
-            from: job.from,
-            ghosts: job.kind === "scene" ? 3 : 5,
-            window: job.kind === "scene" ? 1.6 : undefined,
-            props: PropShapes.of(job.composition.objects ?? [], take, posterCompiler),
-          }),
+          drawBakeStill(job, take, posterCompiler),
         );
         manifest[`${job.kind}s`][job.id] = {
           duration: take.duration,

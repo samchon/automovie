@@ -16,9 +16,8 @@ import {
   SceneStatus,
   TakeCompute,
 } from "@automovie/gallery/compute";
-import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
-import { PropShapes } from "../src/baked/PropShapes";
+import { drawBakeStill } from "../src/baked/drawBakeStill";
 import { MotionUsage } from "../src/motions/MotionUsage";
 
 /** Existing consumers of the changed travel, striking and swimming laws. */
@@ -242,13 +241,7 @@ function qualify(id: string): void {
     const start: number = performance.now();
     const encoded: Uint8Array = BakedTake.encode(made);
     const compressed: Buffer = gzipSync(encoded, { level: 9 });
-    const poster: string = FigurePoster.draw(made, {
-      view: item.view,
-      from: item.from,
-      ghosts: item.kind === "scene" ? 3 : 5,
-      window: item.kind === "scene" ? 1.6 : undefined,
-      props: PropShapes.of(item.composition.objects ?? [], made, compiler),
-    });
+    const poster: string = drawBakeStill(item, made, compiler);
     const bakeMs: number = performance.now() - start;
     const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
     assert(poster.startsWith("<svg"), "the take has no SVG poster");

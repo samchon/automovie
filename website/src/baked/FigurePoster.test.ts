@@ -91,7 +91,16 @@ describe("FigurePoster.draw", () => {
       cloth: {
         subject: "cape",
         status: "solved",
-        finish: { id: "cape", baseColor: { r: 0.5, g: 0.25, b: 0.125, a: 1, hex: "#804020" }, metallic: 0, roughness: 0.8 },
+        material: {
+          id: "cape",
+          name: null,
+          baseColor: { r: 0.5, g: 0.25, b: 0.125, a: 1, hex: "#804020" },
+          metallic: 0,
+          roughness: 0.8,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
         topology: {
           indices: [0, 1, 2],
           uvs: null,
@@ -138,6 +147,7 @@ describe("FigurePoster.draw", () => {
     assert.ok(svg.includes("#445566"));
     assert.ok(svg.includes("#778899"));
     assert.ok(svg.includes("#439dc6"));
+    assert.ok(svg.includes("#bc8963"), "the cape is drawn in its material's colour, as sRGB");
 
     // Verify exact transform+projection parity for the driven prop corner against FigureProjection helpers.
     const camera = FigureProjection.camera("three-quarter");
@@ -152,4 +162,80 @@ describe("FigurePoster.draw", () => {
     assert.ok(Number.isFinite(ref.x) && Number.isFinite(ref.y) && Number.isFinite(ref.depth));
     assert.equal(FigurePoster.draw(take, { view: "three-quarter", props }), svg);
   });
+
+  test("the poses around the key pose stand apart at any speed, and a still surface has none", () => {
+    for (const pace of [0.011, 0.11]) {
+      const faint: number[][] = ghosts(FigurePoster.draw(drift(pace), { view: "front" }));
+      assert.ok(faint.length > 1, `${pace} m per frame leaves faint poses`);
+      for (let i: number = 1; i < faint.length; ++i) {
+        const [before, after]: number[][] = [faint[i - 1]!, faint[i]!];
+        const size: number = Math.max(...after!) - Math.min(...after!);
+        const gap: number = Math.min(...after!) - Math.min(...before!);
+        // Each printed coordinate is rounded to a tenth.
+        assert.ok(gap >= size / 4 - 0.2, `poses ${i - 1} and ${i} stand ${gap} of ${size} apart`);
+      }
+    }
+    assert.deepEqual(ghosts(FigurePoster.draw(drift(0), { view: "front" })), []);
+  });
+
+  test("a textile without a material keeps the plain cloth colour", () => {
+    const take: ITake = drift(0);
+    const plain: string = FigurePoster.draw(take, { view: "front" });
+    const dyed: string = FigurePoster.draw({
+      ...take,
+      textiles: take.textiles!.map((textile: ITake.ITextile): ITake.ITextile => ({
+        ...textile,
+        material: {
+          id: "dye",
+          name: null,
+          baseColor: { r: 0, g: 0, b: 1, a: 1, hex: "#0000ff" },
+          metallic: 0,
+          roughness: 1,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      })),
+    }, { view: "front" });
+    assert.ok(!plain.includes("#0000ff"));
+    assert.ok(dyed.includes("#0000ff"));
+  });
 });
+
+/** A square metre of cloth alone that moves `pace` metres along +X every frame. */
+function drift(pace: number): ITake {
+  const frames: number = 101;
+  const fps: number = 25;
+  const duration: number = (frames - 1) / fps;
+  return {
+    duration,
+    reflection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    figures: [],
+    props: [],
+    track: { fps, frames, duration, orders: [], values: new Int16Array(0) },
+    textiles: [{
+      subject: "sheet",
+      part: "panel",
+      status: "solved",
+      topology: { indices: [0, 1, 2, 0, 2, 3], uvs: null },
+      frames: Array.from({ length: frames }, (_, step: number): ITake.ITextile["frames"][number] => {
+        const x: number = pace * step;
+        return {
+          domain: "sheet",
+          step,
+          bounds: null,
+          mesh: { positions: [x, 0, 0, x + 1, 0, 0, x + 1, 1, 0, x, 1, 0], normals: null },
+        };
+      }),
+    }],
+    timeline: { duration, tracks: [] },
+  };
+}
+
+/** The horizontal coordinates of each faint pose of a take without figures, in film order. */
+function ghosts(svg: string): number[][] {
+  return [...svg.matchAll(/<g opacity="[\d.]+"><path d="M([^"]+)Z"/gu)].map(
+    (match: RegExpExecArray): number[] =>
+      match[1]!.split("L").map((pair: string): number => Number(pair.split(" ")[0])),
+  );
+}
