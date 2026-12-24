@@ -160,8 +160,7 @@ export function observeRecoverySourceTerminals(
     const bracketed: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
-        uniqueHeights,
-        high - low,
+        [...uniqueHeights, seed.coordinateMm],
         levels,
         record.diagnostics,
         gaps,
@@ -176,10 +175,7 @@ export function observeRecoverySourceTerminals(
       const regular: boolean =
         !bracketed.unsupportedVertices.has(event.vertex) &&
         event.manifold &&
-        !event.flat &&
-        ((event.lower === 0 && event.upper === 1) ||
-          (event.lower === 1 && event.upper === 0) ||
-          (event.lower === 2 && event.upper === 2));
+        !event.flat;
       record.events.push({
         name: `source-critical.${i}`,
         coordinateMm: event.level,

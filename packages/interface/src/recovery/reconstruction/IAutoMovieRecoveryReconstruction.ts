@@ -2,6 +2,7 @@ import type {
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryAnalyticReport,
   IAutoMovieRecoveryError,
+  IAutoMovieRecoveryLevelJoin,
   IAutoMovieRecoveryTensorConstruction,
   IAutoMovieRecoveryTensorReport,
   IAutoMovieSuppliedModel,
@@ -43,6 +44,9 @@ export interface IAutoMovieRecoveryReconstruction {
   primitiveRanges: NonNullable<
     IAutoMovieContourLoft64.IResult["primitiveRanges"]
   >;
+
+  /** Joints at the heights that have two sections in one plane. */
+  levelJoins?: IAutoMovieRecoveryLevelJoin[];
 
   /** Observed interactions between realized contour strips. */
   interactionObservations: NonNullable<

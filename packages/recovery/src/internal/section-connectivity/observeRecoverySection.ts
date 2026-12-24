@@ -5,6 +5,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMoviePolylineFit,
+  IAutoMoviePolylineFitInput,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySectionObservation,
@@ -14,6 +15,7 @@ import type {
 
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
+import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
@@ -50,11 +52,9 @@ export function observeRecoverySection(
   for (let ci: number = 0; ci < contours.length; ci++) {
     if (interrupted?.success === false) return interrupted;
     const contour: (typeof contours)[number] = contours[ci]!;
-    const faceSupport: Set<number> = collectRecoveryContourFaceSupport(
-      contour.pts,
-      vertexFaces,
-      faceEdges,
-    );
+    const faceSupport: Set<number> = input.level === undefined
+      ? collectRecoveryContourFaceSupport(contour.pts, vertexFaces, faceEdges)
+      : new Set(input.level.faces[ci]);
     let publication: IAutoMovieRecoverySourceLineage["publication"] | undefined;
 
     /**
@@ -89,6 +89,8 @@ export function observeRecoverySection(
         );
         if (area < 0) {
           points.reverse();
+          // Every curve along the same border starts at the same point.
+          if (input.level !== undefined) points.unshift(points.pop()!);
           reversed = true;
         }
       }
@@ -97,16 +99,24 @@ export function observeRecoverySection(
         contour.closed,
         policy.cornerDegrees,
       );
-      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
-        {
-          name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,
-          pointsMm: points,
-          closed: contour.closed,
-          corners,
-          toleranceMm: policy.toleranceMm,
-          maxSpans: policy.maxSpans,
-          parameterization: "chord",
-        },
+      const path: IAutoMoviePolylineFitInput = {
+        name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,
+        pointsMm: points,
+        closed: contour.closed,
+        corners,
+        toleranceMm: policy.toleranceMm,
+        maxSpans: policy.maxSpans,
+        parameterization: "chord",
+      };
+      const breaks: readonly number[] = contour.closed
+        ? (input.level?.breaks[ci] ?? []).map((at: number): number =>
+            reversed ? (points.length - at) % points.length : at,
+          )
+        : [];
+      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = breaks.length > 0
+        ? fitRecoveryLevelCurve(path, reversed ? [...breaks].reverse() : breaks)
+        : fitRecoveryBezierPolyline(
+        path,
         input.onAcceptedFit === undefined
           ? undefined
           : (
@@ -203,7 +213,7 @@ export function observeRecoverySection(
       interrupted = input.onSourceLineage?.({
         coordinateMm,
         contourIndex: ci,
-        sourceTriangleIds: [...faceSupport],
+        sourceTriangleIds: input.level === undefined ? [...faceSupport] : [...contour.exactSourceTriangleIds!],
         ...(contour.exactSourceTriangleIds === undefined
           ? {}
           : { exactSourceTriangleIds: [...contour.exactSourceTriangleIds] }),

@@ -24,6 +24,8 @@ export type * from "./IAutoMovieRecoveryHermiteSpan";
 export type * from "./IAutoMovieRecoveryIndexedCrease";
 export type * from "./IAutoMovieRecoveryInput";
 export type * from "./IAutoMovieRecoveryInputHashes";
+export type * from "./IAutoMovieRecoveryLevel";
+export type * from "./IAutoMovieRecoveryLevelJoin";
 export type * from "./IAutoMovieRecoveryLinkedTrack";
 export type * from "./IAutoMovieRecoveryLocalContinuationPreparation";
 export type * from "./IAutoMovieRecoveryMetaball";

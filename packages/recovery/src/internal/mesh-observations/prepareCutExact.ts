@@ -17,7 +17,8 @@ import type {
  * excluding endpoint-star neighbors. retainOrderedSource additionally
  * preserves directed segments and original edge alias witnesses. Both default
  * false; omitted mode retains original properties and numeric paths. Binary64
- * predicates are not certified exact arithmetic.
+ * predicates are not certified exact arithmetic. A crossing nearer to a vertex
+ * than its coordinates can tell lies at the vertex, still addressed by its edge.
  */
 export function prepareCutExact(
   skin: IAutoMovieRecoveryIndexedMesh,
@@ -165,8 +166,6 @@ export function prepareCutExact(
           db: number = Math.abs(distance(j));
         const ratio: number = Math.min(da, db) / Math.max(da, db);
         const t: number = da <= db ? ratio / (1 + ratio) : 1 / (1 + ratio);
-        if (t <= 0 || t >= 1)
-          throw new Error("Exact section edge fraction is unresolved");
         const p: AutoMovieVector3Tuple = [
           a[0] * (1 - t) + b[0] * t,
           a[1] * (1 - t) + b[1] * t,
@@ -186,8 +185,6 @@ export function prepareCutExact(
           a[1] * (1 - t) + b[1] * t,
           a[2] * (1 - t) + b[2] * t,
         ];
-        if (t <= 0 || t >= 1)
-          throw new Error("Ordered original-edge witness is unresolved");
         remember(id, i, j, t, p);
       }
       return id;

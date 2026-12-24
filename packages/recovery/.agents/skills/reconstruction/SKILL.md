@@ -11,7 +11,7 @@ The saved coefficients define the recovered model.
 
 Cut the frozen registered millimetre mesh at distinct physical planes, in the requested order, and keep each loop's winding and cross-section correspondence. Open contacts, local failures and unsupported slab evidence make the result partial. They never drop silently.
 
-In an automatic sweep, cut immediately below and above each critical height, never through it. Record a plateau, a nonmanifold or higher-order critical vertex and an unresolvable height as a topology gap.
+In an automatic sweep, cut each height where the curves change twice, as the limit from below and from above, and fill what lies between the two in its plane. Count heights that differ only by rounding as equal. Record a vertex whose faces do not form one closed fan as a topology gap.
 
 Choose the cubic basis by what must survive editing. Bernstein is the default. Hermite preserves physical span widths and records endpoint derivatives, so use it when a later edit or a smooth join needs those values.
 

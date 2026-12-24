@@ -2,6 +2,7 @@ import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
+  IAutoMovieMeshPlaneIntersection,
   IAutoMoviePlaneFrame,
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryContourResume,
@@ -11,8 +12,6 @@ import type {
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
-  IAutoMovieRecoverySavedSectionCutsBinding,
-  IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySectionObservation,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -36,13 +35,9 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
-import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
-import {
-  bindRecoverySavedSectionCuts,
-} from "../section-connectivity/bindRecoverySavedSectionCuts";
 import { isRecoverySavedFrame } from "../section-connectivity/isRecoverySavedFrame";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
-import { prepareCutExact } from "./prepareCutExact";
+import { prepareRecoverySavedCuts } from "../section-connectivity/prepareRecoverySavedCuts";
 
 /**
  * Refit selected failed raw contours against their saved section addresses,
@@ -130,18 +125,7 @@ export function resumeRecoveryContours<
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
-    const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-      createRecoveryScalarIndex(input.triangles, heights);
-    const cut: (
-      plane: IAutoMoviePlaneFrame,
-      level: number,
-      candidates?: readonly number[],
-      select?: (triangle: number) => boolean,
-    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
-      prepared.mesh,
-      heights,
-      true,
-    );
+    const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame);
     const cuts: Map<number, IAutoMovieMeshPlaneContour[]> = new Map();
     const findings: IAutoMovieRecoveryError[] = [];
     const value: IAutoMovieRecoveryContourResume<Format> = {
@@ -189,18 +173,7 @@ export function resumeRecoveryContours<
       const saved = input.savedSections[sectionIndex]!;
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
-      const contours: IAutoMovieMeshPlaneContour[] = cut(
-        moveRecoveryPlaneFrame(frame, saved.coordinateMm),
-        saved.coordinateMm,
-        index.cut(saved.coordinateMm),
-      );
-      const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        bindRecoverySavedSectionCuts({
-          saved,
-          contours,
-          prepared,
-          checkpoint,
-        });
+      const { bound, contours }: ReturnType<typeof cut> = cut(saved, checkpoint);
       if (!bound.success) return interrupted(bound);
       if (bound.value === null)
         throw new Error("Saved section binding produced no section.");
@@ -326,9 +299,18 @@ export function resumeRecoveryContours<
       const target = targets[targetIndex]!;
       stopped = checkpoint("contour-resume-fit");
       if (stopped?.success === false) return interrupted(stopped);
-      const raw: IAutoMovieMeshPlaneContour = cuts.get(target.coordinateMm)![
+      const source: IAutoMovieMeshPlaneContour = cuts.get(target.coordinateMm)![
         target.originalRawContourIndex
       ]!;
+      // A cut that passes a vertex has several crossings in its one place.
+      const raw: IAutoMovieMeshPlaneContour = {
+        ...source,
+        pts: source.pts.filter(({ p }: IAutoMovieMeshPlaneIntersection, i: number): boolean => {
+          const before: IAutoMovieMeshPlaneIntersection | undefined =
+            i > 0 ? source.pts[i - 1] : source.closed && source.pts.length > 1 ? source.pts.at(-1) : undefined;
+          return before === undefined || p.some((x: number, axis: number): boolean => x !== before.p[axis]);
+        }),
+      };
       if (raw.pts.length < (raw.closed ? 3 : 2)) {
         target.outcome = {
           success: false,

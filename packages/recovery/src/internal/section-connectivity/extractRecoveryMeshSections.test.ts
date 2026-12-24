@@ -22,16 +22,22 @@ describe("extractRecoveryMeshSections", (): void => {
     cornerDegrees: 45,
   };
 
-  test("cuts mid-step stations and replaces the guards by critical brackets at both extremes", (): void => {
+  test("cuts mid-step stations and both sides of the flat foot, and ends in the apex", (): void => {
     const sections: IAutoMovieRecoveryMeshSections = requireRecoveryValue(extractRecoveryMeshSections(input));
     const stations: number[] = sections.loft.sections.map((section): number => section.coordinateMm);
-    // The minimum (z = 0) and maximum (z = 3) are bracketed at step/100 = 0.01 mm, and those
-    // brackets delete the guards at min(step/4, extent/1000) = 0.003 mm that fall inside them.
-    assert.deepEqual(stations, [0 - 0.01, 0 + 0.01, 0.5, 1.5, 2.5, 3 - 0.01, 3 + 0.01]);
+    // The solid is cut half a step beyond both ends, on both sides of its flat foot (z = 0) and
+    // at every half step. Its apex (z = 3) is a point, which no cut has to surround.
+    assert.deepEqual(stations, [-0.5, 0, Number.MIN_VALUE, 0.5, 1.5, 2.5, 3.5]);
     assert.deepEqual(
       sections.loft.sections.map((section): number => section.loops.length),
-      [0, 1, 1, 1, 1, 1, 0],
+      [0, 0, 1, 1, 1, 1, 0],
     );
+    assert.deepEqual(sections.levels, [{ coordinateMm: 0, beforeMm: 0, afterMm: Number.MIN_VALUE }]);
+    assert.deepEqual(
+      sections.loft.events.map(({ coordinateMm, kind, terminal }) => [coordinateMm, kind, terminal]),
+      [[3, "maximum", [0, 0, 3]]],
+    );
+    assert.deepEqual([sections.topologyGaps, sections.unconsumedEvents], [[], []]);
     assert.equal(sections.reports.length, stations.length);
     assert.equal(sections.policy.stepMm, input.stepMm);
   });

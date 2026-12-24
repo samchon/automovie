@@ -147,7 +147,8 @@ export namespace AutoMovieRecoveryShape {
 
   /**
    * Extract cubic contour observations from a registered source mesh in
-   * millimetres at automatic stations and critical brackets. An optional
+   * millimetres at the caller's step and wherever the shape changes. A height
+   * of change has two sections in one plane, listed in `levels`. An optional
    * section limit keeps a sorted prefix and reports the omitted coverage. A
    * lineage callback receives copied source face addresses, including local
    * failures and isolated contacts. Progress or lineage failure propagates.
@@ -249,15 +250,14 @@ export namespace AutoMovieRecoveryShape {
   }
 
   /**
-   * Replace eligible critical sweep levels with neighboring brackets. Levels
-   * and step use millimetres. Return the selected brackets and source vertices
-   * that remain unsupported. Flat or unresolved local topology retains a
-   * diagnostic.
+   * Put one cut below and one above each critical height, in the middle to the
+   * neighbouring heights. All use millimetres. Return the brackets and the
+   * source vertices that remain unsupported because their faces do not form one
+   * closed fan or no height lies next to them.
    */
   export function prepareCriticalBrackets(
     criticals: IAutoMovieMeshCriticalVertex[],
     heights: readonly number[],
-    stepMm: number,
     levels: Set<number>,
     diagnostics: string[],
     topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"],
@@ -265,7 +265,6 @@ export namespace AutoMovieRecoveryShape {
     return prepareRecoveryCriticalBrackets(
       criticals,
       heights,
-      stepMm,
       levels,
       diagnostics,
       topologyGaps,

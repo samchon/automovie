@@ -87,8 +87,8 @@ describe("observeRecoverySourceSlabs", (): void => {
       [apex.id, apex.coordinateMm, apex.pointMm, apex.lowerComponents, apex.upperComponents],
       ["source-critical.3", 3, [0, 0, 3], 1, 0],
     );
-    // The bracket half-width is min(span / 100, gaps / 4) for the unit span.
-    assert.deepEqual([apex.beforeMm, apex.afterMm], [3 - 1 / 100, 3 + 1 / 100]);
+    // Half way from the apex to the lower bound at 2 mm, and as far beyond the apex.
+    assert.deepEqual([apex.beforeMm, apex.afterMm], [2.5, 3.5]);
   });
 
   test("returns nothing without pairs and refuses unobserved bounds and missing cut faces", (): void => {

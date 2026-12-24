@@ -1,14 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOrderedContour,
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
-  IAutoMovieRecoverySavedSectionCutsBinding,
-  IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -18,12 +15,9 @@ import {
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
-import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
-import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
-import { bindRecoverySavedSectionCuts } from "./bindRecoverySavedSectionCuts";
 import { isRecoverySavedFrame } from "./isRecoverySavedFrame";
+import { prepareRecoverySavedCuts } from "./prepareRecoverySavedCuts";
 
 /**
  * Reobserve named saved section planes in the original registered millimetre
@@ -78,19 +72,7 @@ export function observeRecoveryOrderedCuts(
     return { success: true, value: mapped };
   }
   const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
-  const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-    createRecoveryScalarIndex(input.triangles, heights);
-  const cut: (
-    plane: IAutoMoviePlaneFrame,
-    level: number,
-    candidates?: readonly number[],
-    select?: (triangle: number) => boolean,
-  ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
-    prepared.mesh,
-    heights,
-    true,
-    true,
-  );
+  const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame, true);
   const value: IAutoMovieRecoveryOrderedCuts = {
     name: input.name,
     sourceIdentity: input.sourceIdentity,
@@ -122,12 +104,6 @@ export function observeRecoveryOrderedCuts(
         `Saved ordered cut ${saved.coordinateMm} has a duplicate plane or foreign source/frame binding`,
       )]);
     seen.add(saved.coordinateMm);
-    const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, saved.coordinateMm);
-    const raw: IAutoMovieMeshPlaneContour[] = cut(
-      plane,
-      saved.coordinateMm,
-      index.cut(saved.coordinateMm),
-    );
     const sourceLineage: IAutoMovieRecoverySourceLineage[] = [];
     for (const row of saved.sourceLineage) {
       const source: ReturnType<typeof local> = local(row.sourceTriangleIds);
@@ -143,13 +119,7 @@ export function observeRecoveryOrderedCuts(
         ...(exact === undefined ? {} : { exactSourceTriangleIds: exact.value }),
       });
     }
-    const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-      bindRecoverySavedSectionCuts({
-        saved: { ...saved, sourceLineage },
-        contours: raw,
-        prepared,
-        checkpoint: (): undefined => undefined,
-      });
+    const { bound, contours: raw }: ReturnType<typeof cut> = cut({ ...saved, sourceLineage }, (): undefined => undefined);
     if (!bound.success) return refuse(bound.errors);
     const section = bound.value;
     if (section === null)

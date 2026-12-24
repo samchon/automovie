@@ -36,9 +36,9 @@ describe("observeRecoverySourceTerminals", (): void => {
       [event.coordinateMm, event.lowerComponents, event.upperComponents, event.regular],
       [3, 1, 0, true],
     );
-    // The bracket half-width is min(range / 100, gaps / 4) = 3 / 100 mm.
-    assert.deepEqual([event.beforeMm, event.afterMm], [3 - 3 / 100, 3 + 3 / 100]);
-    assert.deepEqual(terminal.coordinatesMm, [3 - 3 / 100, 3, 3 + 3 / 100]);
+    // Half way from the apex to the loop at 1 mm, and as far beyond the apex.
+    assert.deepEqual([event.beforeMm, event.afterMm], [2, 4]);
+    assert.deepEqual(terminal.coordinatesMm, [2, 3, 4]);
     assert.equal(terminal.singleTipQualified, true);
     assert.deepEqual(terminal.diagnostics, []);
   });
@@ -58,7 +58,7 @@ describe("observeRecoverySourceTerminals", (): void => {
     assert.deepEqual(terminal.extremum, { coordinateMm: -3, pointsMm: [[0, 0, -3]] });
     const [event] = terminal.events;
     assert.deepEqual([event?.lowerComponents, event?.upperComponents, event?.regular], [0, 1, true]);
-    assert.deepEqual(terminal.coordinatesMm, [-3 - 3 / 100, -3, -3 + 3 / 100]);
+    assert.deepEqual(terminal.coordinatesMm, [-4, -3, -2]);
     assert.equal(terminal.singleTipQualified, true);
     assert.deepEqual(terminal.diagnostics, []);
   });

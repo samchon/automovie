@@ -59,6 +59,12 @@ export namespace IAutoMovieRecoverySectionObservation {
       "cornerDegrees" | "toleranceMm" | "maxSpans"
     >;
 
+    /**
+     * What the cut of a level already knows of each contour, in the order of
+     * `contours`. Omitted for a cut that finds its faces from the points.
+     */
+    level?: IInputLevel;
+
     /** Optional curve name prefix, with section used when omitted. */
     name?: string;
 
@@ -109,6 +115,18 @@ export namespace IAutoMovieRecoverySectionObservation {
 
     /** Count of cubic spans across the successful open and closed fits. */
     spans: number;
+  }
+
+  /** Faces and breaks of the contours of one level. */
+  export interface IInputLevel {
+    /** Source faces each contour runs through. */
+    faces: readonly ReadonlySet<number>[];
+
+    /**
+     * Places in each contour's points where the curves of the level part. The
+     * pieces between them are fitted alone, so that curves share them exactly.
+     */
+    breaks: readonly (readonly number[])[];
   }
 
   /** The `spans` of the `trace` argument of `onAcceptedFit` of `IInput`. */
