@@ -332,6 +332,9 @@ export function inspectFilmProduction(
           sample.witnessWindow,
           sample.mode === "capture" && sample.time.outputFrame === undefined,
         );
+  // The motion checks placed the drawn second again, so these are of the picture.
+  const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
+    props.bodyDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     layers.length === 1 && layers[0]!.shotPath !== undefined
       ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
@@ -354,6 +357,7 @@ export function inspectFilmProduction(
       ...camera.findings,
       ...human.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
+      ...(bodies?.findings ?? []),
       ...(preparedMotion?.findings ?? []),
       ...(attention?.findings ?? []),
       ...(authored?.findings ?? []),
@@ -365,6 +369,7 @@ export function inspectFilmProduction(
       ...camera.coverage,
       ...human.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
+      ...(bodies?.coverage ?? []),
       ...(preparedMotion?.coverage ?? []),
       ...(attention?.coverage ?? []),
       ...(authored?.coverage ?? []),

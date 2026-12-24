@@ -32,9 +32,12 @@ import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFi
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
+import type { IFilmBodies } from "./IFilmBodies";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
+import { playedCue } from "./playedCue";
+import { prepareFilmBodies } from "./prepareFilmBodies";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
 
@@ -44,7 +47,8 @@ import { refuseFilmMount } from "./refuseFilmMount";
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
  * shot-local second. Declared shot effects and water are drawn after every
- * placement, and declared event sound is lowered onto the film's frames. When
+ * placement, the bodies of a staged play are written onto their models, and
+ * declared event sound is lowered onto the film's frames. When
  * supplied, `readVerdicts` reads a mounted human performance once across
  * capture and delivery samples.
  */
@@ -94,27 +98,19 @@ export function selectFilmSubject<VerdictSource>(
         production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
+      let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
         const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
           timeline = productionTimeline(reader.layout);
+          bodies = prepareFilmBodies(reader, playback?.bodies);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
-              if (!event.interaction) continue;
-              const entry = reader.entryIndex(event.entryId);
-              if (entry === undefined) throw new Error("Unknown event occurrence " + event.entryId);
-              const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = event.interaction;
-              playedCues.push({
-                ...source, entry, shot: event.shotId, shotTime: event.shotSecond,
-                time: event.shotSecond, globalTime: event.productionSecond,
-                ...(velocity ? { velocity } : {}),
-                ...(normal ? { normal } : {}),
-                ...(impulse ? { impulse } : {}),
-                ...(exit ? { exit } : {}),
-              });
+              const cue: IAutoMoviePlaybackEvent | null = playedCue(event, reader);
+              if (cue !== null) playedCues.push(cue);
             }
           }
           if (!cues.success)
@@ -228,9 +224,14 @@ export function selectFilmSubject<VerdictSource>(
             custody: observed.custody,
           }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
+          ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics }),
           sample,
         });
       };
+      function place(seconds: number): void {
+        production.seek(clamp(seconds));
+        bodies?.place(clamp(seconds));
+      }
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -325,9 +326,9 @@ export function selectFilmSubject<VerdictSource>(
         prepareMarks,
         seek: async (seconds: number): Promise<void> => {
           await production.ready?.(clamp(seconds));
-          production.seek(clamp(seconds));
+          place(seconds);
         },
-        place: (seconds: number): void => production.seek(clamp(seconds)),
+        place,
         ...(seekShot === undefined
           ? {}
           : {
@@ -338,6 +339,7 @@ export function selectFilmSubject<VerdictSource>(
               ): Promise<void> => {
                 await production.ready?.(clamp(seconds));
                 seekShot(shot, time, clamp(seconds));
+                bodies?.place(clamp(seconds), { shot, time });
               },
             }),
         dispose: (): void => production.dispose(),

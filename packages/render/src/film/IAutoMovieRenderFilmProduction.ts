@@ -36,6 +36,8 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspectio
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyPlayer } from "../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 
 /**
@@ -233,7 +235,17 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   playback?: Pick<
     IAutoMovieRenderSelectPlacedChecksContinuity,
     "production" | "discontinuities"
-  >;
+  > & {
+    /**
+     * Supply the drawn model of each body of a play whose scene names a staging,
+     * by the id of the body. Read once per play, when it is first shown.
+     *
+     * After each placement the host writes the bodies of the shown play and hides
+     * those of the play before. A body without a model, and what a model does not
+     * show, is a finding of the picture.
+     */
+    readonly bodies?: (entryId: string) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>;
+  };
 
   /**
    * Inspection mark kinds that may first appear after second zero; `marks`
@@ -335,6 +347,14 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
 /** The support, verdict and camera records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
+  /**
+   * What draws one body of a staging: a binding of `AutoMovieRenderBody.bind`, or
+   * its player for a skin that is prepared before the film plays.
+   */
+  export interface IStagedBody
+    extends Pick<IAutoMovieRenderBodyPlayer, "write">,
+      Partial<Pick<IAutoMovieRenderBodyBinding, "bare" | "silent" | "loose">> {}
+
   /** The film's worn garments and the rule that chooses their levels. */
   export interface IGarments {
     /** Limits of the choice. The levels come from the wearers. */

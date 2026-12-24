@@ -51,6 +51,9 @@ export interface IInspectFilmProductionProps {
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
+  /** What the last placement could not show of the bodies of a staged play. */
+  bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+
   /**
    * Milliseconds that the checks of a viewer sample may take, a quarter of a
    * 60 Hz frame when absent. A capture or delivery has no limit.
