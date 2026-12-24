@@ -4,13 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
+import { validateFractal } from "./validateFractal";
 
 /**
  * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1],
  * an angle between 0 and 180 degrees, at least one layer, and in each layer a
  * direction with a length for one that states it, a linear colour, a roughness within [0, 1], a width above
- * zero and an amount within (0, 1]. An absent record is left alone; findings are
- * reported at each field's own path.
+ * zero, an amount within (0, 1] and the octaves of a noise that it states. An
+ * absent record is left alone; findings are reported at each field's own path.
  *
  * @param wear The `wear` field.
  * @param path Diagnostic path of the field.
@@ -63,5 +64,7 @@ export function validateMaterialWear(
         "wear amount must lie within (0, 1]",
         layer.amount,
       );
+    if (layer.noise !== undefined)
+      validateFractal(layer.noise, `${at}.noise`, collector);
   }
 }

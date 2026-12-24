@@ -148,7 +148,7 @@ export namespace AutoMovieGeometryMaterial {
     return proceduralPieceOffsetInternal(seed, id, scale);
   }
 
-  /** The noise `wearWeight` breaks up a layer with. */
+  /** The noise `wearWeight` breaks up a layer with that states none. */
   export const wearNoise: IAutoMovieProceduralPattern.IFractal = WEAR_NOISE;
 
   /**

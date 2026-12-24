@@ -67,6 +67,18 @@ describe("applyWearShading", (): void => {
     assert.match(shader.fragmentShader, /float autoMovieWear0 = smoothstep\( 1\.0 - uWearAmount0, 1\.0, 1\.0 - autoMovieWearEdge\.y/u);
   });
 
+  test("breaks a layer up by its own noise, in a program of its own", (): void => {
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    applyWearShading(new THREE.BoxGeometry(), material, {
+      seed: 5, angle: 30,
+      layers: [layer, { ...layer, at: "everywhere", noise: { layer: 7, octaves: 2, lacunarity: 3, gain: 0.25 } }],
+    });
+    const { fragmentShader }: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
+    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 1u, 4, 2e+0, 5e-1, vWearPoint / uWearWidth0 )"));
+    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 7u, 2, 3e+0, 2.5e-1, vWearPoint / uWearWidth1 )"));
+    assert.equal(material.customProgramCacheKey(), "automovie-wear:convex,everywhere(7u, 2, 3e+0, 2.5e-1)");
+  });
+
   test("measures no edges for layers that do not lie on them", (): void => {
     const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(
       new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), { seed: 5, angle: 30, layers: [{ ...layer, at: "facing" }] },

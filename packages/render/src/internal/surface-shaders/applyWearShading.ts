@@ -21,12 +21,16 @@ import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
 
-/** The arguments of the noise the engine's wear weight reads. */
-const WEAR_NOISE: string = proceduralFractalGlsl(
-  AutoMovieGeometryMaterial.wearNoise,
-  (value: number): string => value.toExponential(),
-);
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
+
+/** The arguments of the noise that the engine's wear weight reads for a layer. */
+function noiseOf(
+  { noise = AutoMovieGeometryMaterial.wearNoise }: IAutoMovieMaterialWear.ILayer,
+): string {
+  return proceduralFractalGlsl(noise, (value: number): string =>
+    value.toExponential(),
+  );
+}
 
 /**
  * Measure the feature edges that the layers read, prepare worn geometry and
@@ -138,8 +142,9 @@ export function applyWearShading(
           .normalize(),
       };
   });
-  function weight({ at }: IAutoMovieMaterialWear.ILayer, i: number): string {
-    const noise: string = `( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, ${WEAR_NOISE}, vWearPoint / uWearWidth${i} ) )`;
+  function weight(layer: IAutoMovieMaterialWear.ILayer, i: number): string {
+    const { at } = layer;
+    const noise: string = `( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, ${noiseOf(layer)}, vWearPoint / uWearWidth${i} ) )`;
     function cover(share: string): string {
       return `smoothstep( 1.0 - uWearAmount${i}, 1.0, ${share} )`;
     }
@@ -152,7 +157,12 @@ export function applyWearShading(
   }
   material.userData.wear = wear;
   addReadableVertexPatch(material, {
-    key: `automovie-wear:${layers.map(({ at }): string => at).join(",")}`,
+    // The octaves are text of the program, and so belong to its key.
+    key: `automovie-wear:${layers
+      .map((layer): string =>
+        layer.noise === undefined ? layer.at : `${layer.at}(${noiseOf(layer)})`,
+      )
+      .join(",")}`,
     uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

@@ -1,5 +1,6 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieProceduralPattern } from "./IAutoMovieProceduralPattern";
 
 /**
  * How use, weather and growth have changed an object's surface: layers laid
@@ -8,8 +9,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * up, and burns, damp or moss stand in patches anywhere.
  *
  * Each layer mixes the base colour and roughness toward its own by a weight at
- * each fragment. With `n` the four-octave noise of procedural surfaces, mapped
- * to [0, 1] and read at the bind-pose point over `width` under `seed`:
+ * each fragment. With `n` the layer's `noise`, mapped to [0, 1] and read at the
+ * bind-pose point over `width` under `seed`:
  *
  * - `convex` and `concave`: `smoothstep(1 − amount, 1, 1 − d / width) × n`, with
  *   `d` the distance to the nearest feature edge of that sign
@@ -89,5 +90,14 @@ export namespace IAutoMovieMaterialWear {
      * @maximum 1
      */
     amount: number;
+
+    /**
+     * Octaves of the noise that breaks the layer up: more of them, or a gain
+     * nearer to one, fray its edge like rust, and a single one leaves it as smooth
+     * as damp. Layers of one `layer` number break up in the same places. Absent,
+     * four octaves of stream 1, each of twice the frequency and half the amplitude
+     * of the one before.
+     */
+    noise?: IAutoMovieProceduralPattern.IFractal;
   }
 }

@@ -46,5 +46,7 @@ describe("validateMaterialWear", (): void => {
       ["$w.layers[1].toward", "$w.layers[1].roughness", "$w.layers[1].width", "$w.layers[1].amount"],
     );
     assert.deepEqual(paths({ seed: 0, layers: [{ ...layer, at: "convex", amount: 1.01 }] }), ["$w.layers[0].amount"]);
+    const noise = { layer: 0, octaves: 0, lacunarity: 2, gain: 0 };
+    assert.deepEqual(paths({ seed: 0, layers: [{ ...layer, at: "convex", noise }] }), ["$w.layers[0].noise.octaves", "$w.layers[0].noise.gain"]);
   });
 });

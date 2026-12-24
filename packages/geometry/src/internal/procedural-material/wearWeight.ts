@@ -25,7 +25,7 @@ export function wearWeight(
     0.5 *
       proceduralFractal(
         seed,
-        WEAR_NOISE,
+        layer.noise ?? WEAR_NOISE,
         point.x / layer.width,
         point.y / layer.width,
         point.z / layer.width,
