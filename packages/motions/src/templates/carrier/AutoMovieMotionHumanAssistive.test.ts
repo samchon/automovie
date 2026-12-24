@@ -51,6 +51,17 @@ test("every push takes the point of the rim that has come to the catch", () => {
   for (const side of ["left", "right"] as const) assert.deepEqual(taken(play, side), [-30, -210, -30]);
 });
 
+test("the way back passes a place in the size of the rim", () => {
+  for (const rimRadius of [0.2, 0.26]) {
+    const stage = hands(Assistive.wheelchairSelfPropel({
+      mode: "propel", ...PUSH, rimRadius, recovery: { up: 0.5, ahead: 0.25, out: 0.05 },
+    })).right.stages?.find(({ start }) => start === "return1");
+    assert.ok(stage?.type === "goal" && "type" in stage.goal.target && stage.goal.target.type === "proportional");
+    const { x, y, z } = stage.goal.target;
+    assert.deepEqual([x?.metres, y?.metres, z?.metres], [-0.05, 0.5 * rimRadius, 0.25 * rimRadius]);
+  }
+});
+
 test("a turn goes by the outer wheel and the inner hand brakes or pulls", () => {
   const turn = { mode: "turn", ...PUSH, toward: "left", grip: 40 } as const;
   const braked = Assistive.wheelchairSelfPropel({ ...turn, inner: "brake" });

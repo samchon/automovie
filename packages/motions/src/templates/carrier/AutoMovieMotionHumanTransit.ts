@@ -300,7 +300,14 @@ export namespace AutoMovieMotionHumanTransit {
     };
   }
 
-  /** Answers of a standing passenger to an even stretch, to hard braking and to two curves. */
+  /**
+   * Answers of a standing passenger to an even stretch, to hard braking and to two curves, as
+   * degrees of lean and thigh lengths of sinking. One's own answers replace them.
+   *
+   * @todo Waits for a body that keeps its balance on a support whose own movement carries it.
+   *   Then the lean and its instants follow from the vehicle, and an answer states only how
+   *   firmly the passenger stands.
+   */
   export const RIDES = RIDE_MOVES;
 
   /**
@@ -388,6 +395,9 @@ export namespace AutoMovieMotionHumanTransit {
      * Where the origin of the suitcase is while it rolls, and how it is turned, in the frame
      * of the walker's root: +Z ahead, +X left. The tilt and the place that keep its wheels on
      * the floor and behind the heels are the author's.
+     *
+     * @todo Waits for a pushed load whose wheels are held on the ground. Then the tilt
+     *   follows from the hand, the bar and the floor, and only the place is stated.
      */
     readonly rolling: IAutoMovieRigidTransform;
 

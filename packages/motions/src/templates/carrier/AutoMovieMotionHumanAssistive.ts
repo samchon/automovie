@@ -204,10 +204,10 @@ export namespace AutoMovieMotionHumanAssistive {
 
   /** The place a hand passes halfway on its way back, from the middle of the rear wheel. */
   export interface IRecovery {
-    /** Metres above the axle; the rim itself is about 0.26 metres above it. */
+    /** Radii of the rim above the axle; the top of the rim is at 1. */
     readonly up: number;
 
-    /** Metres ahead of the axle. */
+    /** Radii of the rim ahead of the axle. */
     readonly ahead: number;
 
     /** Metres outside the rim. */
@@ -327,7 +327,7 @@ export namespace AutoMovieMotionHumanAssistive {
 
   /** One hand that catches the rim, goes with it and comes back, over and over. */
   function pushed(props: IStrokes, side: AutoMovieHumanSide, way: "forward" | "backward"): Arm {
-    const { wheelchair, pushes, perTurn, recovery } = props;
+    const { pushes, perTurn } = props;
     const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
     for (let k = 1; k <= pushes; ++k) {
       // The wheel has turned since the start, so another point of the rim is there now.
@@ -338,7 +338,7 @@ export namespace AutoMovieMotionHumanAssistive {
       });
       if (k < pushes) stages.push({
         type: "goal", start: `return${k}`, end: `return${k}`,
-        goal: { effector: { type: "hand", side, surface: "grip" }, target: passed(wheelchair, side, recovery), track: "live" },
+        goal: { effector: { type: "hand", side, surface: "grip" }, target: passed(props, side), track: "live" },
       });
     }
     return { side, start: "start", stages, back: "end" };
@@ -371,11 +371,11 @@ export namespace AutoMovieMotionHumanAssistive {
   }
 
   /** A place beside the wheel that goes with the chair and not with the wheel. */
-  function passed(entity: string, side: AutoMovieHumanSide, { up, ahead, out }: IRecovery): IAutoMovieMotionFrameTarget {
+  function passed({ wheelchair: entity, rimRadius, recovery: { up, ahead, out } }: IStrokes, side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
     const rim = site(entity, `${side}Rim`);
     return {
       type: "proportional", of: { type: "root", entity }, axes: "of",
-      x: { from: rim, metres: side === "left" ? out : -out }, y: { from: rim, metres: up }, z: { from: rim, metres: ahead },
+      x: { from: rim, metres: side === "left" ? out : -out }, y: { from: rim, metres: up * rimRadius }, z: { from: rim, metres: ahead * rimRadius },
     };
   }
 
@@ -424,16 +424,16 @@ export namespace AutoMovieMotionHumanAssistive {
   }
 
   /**
-   * Three ways back from a push on a rim of 0.52 metres, named by what the hand draws
-   * from the side. The metres are authored choices.
+   * Three ways back from a push, named by what the hand draws from the side. The shares of
+   * the rim and the metres beside it are authored choices.
    */
   export const RECOVERIES = {
     /** Below the rim, the way that spares the shoulder. */
-    semicircular: { up: 0.12, ahead: 0.08, out: 0.06 },
+    semicircular: { up: 0.45, ahead: 0.3, out: 0.06 },
     /** Back along the rim. */
-    arc: { up: 0.27, ahead: 0.05, out: 0.03 },
+    arc: { up: 1.05, ahead: 0.2, out: 0.03 },
     /** Over the rim. */
-    singleLoop: { up: 0.38, ahead: 0.02, out: 0.04 },
+    singleLoop: { up: 1.45, ahead: 0.1, out: 0.04 },
   } as const satisfies Record<string, IRecovery>;
 
   /** A move from one seat to the next beside it. */
@@ -623,12 +623,26 @@ export namespace AutoMovieMotionHumanAssistive {
     return { type: "proportional", of, axes: "of", z: { metres: -metres } };
   }
 
-  /** One way to move across. The numbers are authored choices. */
+  /**
+   * One way to move across. The slants of the trunk and the bend of the knees that carry the
+   * hips over are authored choices. The hips and the ankles, and the knees on a seat, are not
+   * stated: they follow from the two seats, the places of the soles and the mover's own legs.
+   *
+   * @todo Waits for a support fit that takes an angle a posture leaves out from the contacts
+   *   alone. Until then it starts from the angle the play was entered with, and an ankle can
+   *   pay for a hip.
+   */
   export const TRANSFER = {
     posture: {
-      forward: { trunk: { pitch: 35, spine: [20, 0, 0], neck: -5 }, both: { hip: 105, knee: 95, ankle: 10 } },
-      lifted: { trunk: { pitch: 48, spine: [18, 8, 0], neck: -5 }, both: { hip: 100, knee: 80, ankle: 15 } },
-      seated: { trunk: { pitch: 0 }, both: { hip: 88, knee: 85 } },
+      forward: { pitch: 35, joints: { spine: [20, 0, 0], neck: { flexion: -5 } } },
+      lifted: {
+        pitch: 48, joints: { spine: [18, 8, 0], neck: { flexion: -5 }, leftLowerLeg: { flexion: 80 }, rightLowerLeg: { flexion: 80 } },
+      },
+      // The hands have left their places, so the arms hang.
+      seated: {
+        pitch: 0,
+        joints: { leftUpperArm: [0, 5, 0], rightUpperArm: [0, 5, 0], leftLowerArm: { flexion: 12 }, rightLowerArm: { flexion: 12 } },
+      },
     },
     seconds: { step: 0.6, scoot: 0.9, brace: 0.9, press: 0.4, pivot: 0.6, settle: 0.5, rise: 0.9 },
   } as const satisfies { posture: ITransferPosture; seconds: ITransferSeconds };

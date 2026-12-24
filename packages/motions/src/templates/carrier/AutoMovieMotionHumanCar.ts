@@ -283,15 +283,29 @@ export namespace AutoMovieMotionHumanCar {
     });
   }
 
-  /** One unhurried way out of a low car. The numbers are authored choices. */
+  /**
+   * One unhurried way out of a low car. The slants of the trunk and the bend of the knees
+   * under the roof are authored choices. The hips and the ankles, and the knees on the seat,
+   * are not stated: they follow from the seat, the places of the soles and the leaver's own
+   * legs.
+   *
+   * @todo Waits for a support fit that takes an angle a posture leaves out from the contacts
+   *   alone. Until then it starts from the angle the play was entered with, and an ankle can
+   *   pay for a hip.
+   */
   export const EXIT = {
     leaf: { pull: 0.02, pushed: 40, open: 60 },
     lift: 0.06,
     gap: 0.02,
     posture: {
-      turned: { trunk: { pitch: 5 }, both: { hip: 88, knee: 80 } },
-      forward: { trunk: { pitch: 38, spine: [18, 0, 0], neck: -5 }, both: { hip: 110, knee: 95, ankle: 12 } },
-      stooped: { trunk: { pitch: 45, spine: [18, 0, 0], neck: 0 }, both: { hip: 80, knee: 55, ankle: 15 } },
+      turned: {
+        pitch: 5,
+        joints: { leftUpperArm: [0, 5, 0], rightUpperArm: [0, 5, 0], leftLowerArm: { flexion: 12 }, rightLowerArm: { flexion: 12 } },
+      },
+      forward: { pitch: 38, joints: { spine: [18, 0, 0], neck: { flexion: -5 } } },
+      stooped: {
+        pitch: 45, joints: { spine: [18, 0, 0], neck: { flexion: 0 }, leftLowerLeg: { flexion: 55 }, rightLowerLeg: { flexion: 55 } },
+      },
       standing: { trunk: { pitch: 0 } },
     },
     seconds: {
