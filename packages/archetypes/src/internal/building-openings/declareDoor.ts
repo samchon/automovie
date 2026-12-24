@@ -16,8 +16,8 @@ import { shutUntil } from "../rig-ties/shutUntil";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
 /**
- * A leaf in a frame of two jambs and a head. A sliding frame has no jamb on the
- * side its leaf runs out past.
+ * A leaf in a frame of two jambs and a head. A sliding leaf runs out between the
+ * two halves of the jamb on its side, as into the pocket of a wall.
  *
  * The latch's bolt stands out of the leaf's edge and goes in as the lever or the
  * knob turns; the deadbolt's comes out as its thumbturn does. Each lies in an
@@ -83,6 +83,10 @@ export function declareDoor(
       { id: "jamb-right", of: "min", on: "max", side: "left" },
     ] as const
   ).filter((jamb) => !sliding || jamb.side !== hinge);
+  const halves = [
+    { id: "jamb-pocket-front", out: 1, near: "min" },
+    { id: "jamb-pocket-back", out: -1, near: "max" },
+  ] as const;
   const faces = [
     { id: "pull", edge: "max", out: 1 },
     { id: "push", edge: "min", out: -1 },
@@ -147,6 +151,22 @@ export function declareDoor(
           : { type: "box", width: JAMB, height: tall, depth: build.frame },
       }),
     ),
+    ...(sliding ? halves : []).map(
+      (half): Node<IAutoMovieModelElement> => ({
+        id: half.id,
+        color: build.frameColor,
+        shape: {
+          type: "box",
+          width: JAMB,
+          height: tall,
+          depth: {
+            operator: "-",
+            left: build.frame / 2 - strike,
+            right: scaled(0.5, thickness),
+          },
+        },
+      }),
+    ),
     {
       id: "head",
       color: build.frameColor,
@@ -176,6 +196,23 @@ export function declareDoor(
               parent: { part: "leaf", align: { x: jamb.of, y: "min" } },
               child: { part: jamb.id, align: { x: jamb.on, y: "min" } },
             },
+    ),
+    ...(sliding ? halves : []).map(
+      (half): Node<IAutoMovieModelConnection> => ({
+        parent: {
+          part: "leaf",
+          align: {
+            x: side.hinge,
+            y: "min",
+            z: half.near === "min" ? "max" : "min",
+          },
+          offset: { z: half.out * strike },
+        },
+        child: {
+          part: half.id,
+          align: { x: side.latch, y: "min", z: half.near },
+        },
+      }),
     ),
     {
       parent: { part: "leaf", align: { y: "max" } },

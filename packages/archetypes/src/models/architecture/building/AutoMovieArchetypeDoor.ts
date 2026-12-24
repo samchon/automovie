@@ -92,8 +92,8 @@ export namespace AutoMovieArchetypeDoor {
    * The affordance ids:
    *
    * - `hinge`: a hinged leaf's axis; its travel swings the leaf toward `+Z`.
-   * - `slide`: a sliding leaf's run toward the side `hinge` names, out past the
-   *   frame, which has no jamb on that side.
+   * - `slide`: a sliding leaf's run toward the side `hinge` names, out between the
+   *   two halves of the jamb on that side.
    * - `aperture`: the clear opening, passed through along `+Z` or against it.
    * - `pull`: what a hand takes on the `+Z` face: the lever's arm, the knob, or
    *   the pull bar.
@@ -238,7 +238,7 @@ export namespace AutoMovieArchetypeDoor {
     /** The deadbolt's bolt and small parts. */
     deadbolt: IDeadboltBuild;
 
-    /** What stays free round a bolt in the jamb. */
+    /** What stays free round a bolt or a sliding leaf in the jamb. */
     strike: number;
 
     /** The energy of a blow that breaks a hinged leaf out, joules. */

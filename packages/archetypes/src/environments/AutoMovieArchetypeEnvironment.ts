@@ -16,6 +16,7 @@ import { declareEnvironmentPassage } from "../internal/environment-declaration/d
 import { declareTreeSpecies } from "../internal/environment-declaration/declareTreeSpecies";
 import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
@@ -90,9 +91,9 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly offset: number;
   }
 
-  /** Hinged leaf and frame from the existing door producer. */
+  /** A door in its frame, whose leaf turns or slides into the wall. */
   export interface IBuildingDoorOpening extends IBuildingOpeningBase {
-    /** Selects the hinged-door opening variant. */
+    /** Selects the door variant. */
     readonly kind: "door";
     /** Not admitted: the door's leaf sets the opening's width. */
     readonly width?: never;
@@ -101,13 +102,13 @@ export namespace AutoMovieArchetypeEnvironment {
     /** Not admitted: a doorway's sill is at floor level. */
     readonly sill?: never;
     /**
-     * Nominal leaf and hardware choices; this producer owns placement identity
-     * and hinge kind.
+     * The leaf, its hardware and whether it turns or slides; the opening gives the
+     * door its ID.
      */
     readonly door: IBuildingDoorOptions;
     /**
-     * Degrees the leaf stands open about its hinge, below 180 and within the
-     * hinge's travel. Absent, it stands closed.
+     * How far the leaf stands open, within its joint's travel: degrees about its
+     * hinge, below 180, or metres into the wall. Absent, it stands closed.
      *
      * A leaf that stands clear of the doorway makes it a passage: its threshold
      * is walkable and, between two rooms, its passage connector is open. Any
@@ -115,8 +116,8 @@ export namespace AutoMovieArchetypeEnvironment {
      *
      * The opening states the leaf's travel as an `operation`: one revolute
      * panel `leaf` on the leaf element, turning from 0 to the hinge's travel
-     * toward the side the door opens to, with states `closed` (0) and `open`
-     * (this angle, or the hinge's travel without one). The swept volume and
+     * toward the side the door opens to, or one prismatic panel `slide`, with
+     * states `closed` (0) and `open` (this value, or the whole travel without one). The swept volume and
      * the environment's `clearance` findings read it.
      *
      * @exclusiveMinimum 0
@@ -125,19 +126,27 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly open?: number;
   }
 
-  /**
-   * The hinged door's leaf and hardware variants a doorway accepts. The
-   * building assigns its ID and kind, so a sliding door is not accepted.
-   */
+  /** Any door without its ID, which its opening gives. One without a `kind` is hinged. */
   export type IBuildingDoorOptions =
-    | Omit<AutoMovieArchetypeDoor.ILeverParams, "id" | "kind">
-    | Omit<AutoMovieArchetypeDoor.IKnobParams, "id" | "kind">
-    | Omit<AutoMovieArchetypeDoor.IPlateParams, "id" | "kind">;
+    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.ILeverParams>
+    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.IKnobParams>
+    | IBuildingHingedDoorOptions<AutoMovieArchetypeDoor.IPlateParams>
+    | Omit<AutoMovieArchetypeDoor.ISlidingParams, "id">;
+
+  /** A hinged door without its ID. */
+  export type IBuildingHingedDoorOptions<
+    Params extends AutoMovieArchetypeDoor.IHingedParams,
+  > = Omit<Params, "id" | "kind"> & {
+    /** A hinged door, as when absent. */
+    readonly kind?: "hinged";
+  };
 
   /** Clear aperture with ground at its sill. */
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
+    /** Not admitted: a passage has no window. */
+    readonly window?: never;
     /** Not admitted: a passage has no door. */
     readonly door?: never;
     /** Not admitted: a passage has no leaf to stand open. */
@@ -150,10 +159,39 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly height: number;
   }
 
+  /** A window in its frame above the floor, whose sash turns or slides. */
+  export interface IBuildingGlazedOpening extends IBuildingOpeningBase {
+    /** Selects an opening without a floor threshold. */
+    readonly kind: "window";
+    /** Not admitted: a window opening has no door. */
+    readonly door?: never;
+    /** Not admitted: the window's frame sets the opening's width. */
+    readonly width?: never;
+    /** Not admitted: the window's frame sets the opening's height. */
+    readonly height?: never;
+    /** Height of the opening's foot above the finished floor, in metres. */
+    readonly sill: number;
+    /**
+     * The window, without its ID and its sill's height, which the opening gives.
+     * The hole is as large as its frame, and the frame as deep as the wall unless
+     * the window's own `build` states another depth.
+     */
+    readonly window: Omit<AutoMovieArchetypeWindow.IParams, "id" | "sillHeight">;
+    /**
+     * How far the sash stands open, within its travel: degrees for a casement,
+     * metres for one that slides. Absent, it stands closed.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly open?: number;
+  }
+
   /** Air opening above the floor, with no walking threshold. */
   export interface IBuildingWindowOpening extends IBuildingOpeningBase {
     /** Selects a window opening without a floor threshold. */
     readonly kind: "window";
+    /** Not admitted: an opening that a window fills is the glazed one. */
+    readonly window?: never;
     /** Not admitted: a window opening has no door. */
     readonly door?: never;
     /** Not admitted: a window opening has no leaf to stand open. */
@@ -166,10 +204,11 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly sill: number;
   }
 
-  /** A typed door, clear passage or window opening. */
+  /** A door, a clear passage, a window or a bare hole for one. */
   export type IBuildingOpening =
     | IBuildingDoorOpening
     | IBuildingPassageOpening
+    | IBuildingGlazedOpening
     | IBuildingWindowOpening;
 
   /** One storey with named floor regions and optional wall openings. */

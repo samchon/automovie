@@ -14,6 +14,7 @@ import type {
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import { declareBuildingDoor } from "./declareBuildingDoor";
+import { declareBuildingWindow } from "./declareBuildingWindow";
 
 /**
  * A building of levels or an exterior mass, as a declaration for the environment
@@ -47,7 +48,9 @@ export function declareEnvironmentBuilding(
   ): IAutoMovieEnvironmentOpeningFill =>
     opening.kind === "door"
       ? declareBuildingDoor(location, opening, seed)
-      : { type: "void", width: opening.width, height: opening.height };
+      : opening.window !== undefined
+        ? declareBuildingWindow(location, opening, props.wallThickness, seed)
+        : { type: "void", width: opening.width, height: opening.height };
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
       id,

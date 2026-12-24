@@ -406,6 +406,38 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "window-in-the-hole-of-a-wall": {
+    create: () => {
+      const { sillHeight: _, ...casement } = BUILDING_INPUTS.casement;
+      return AutoMovieArchetypeWindow.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
+          ...casement,
+        },
+        1,
+      );
+    },
+    promises: [
+      {
+        name: "the frame stands on the hole's foot",
+        read: { type: "extent", along: "y" },
+        // The opening and the head of its frame.
+        equals: 1.05 + 0.1,
+        within: 1e-9,
+      },
+      {
+        name: "the handle stands halfway up the sash",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: 1.05 / 2,
+        within: 1e-9,
+      },
+    ],
+  },
   "window-breaks-at-its-energy": {
     create: () =>
       AutoMovieArchetypeWindow.create(

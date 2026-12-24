@@ -330,6 +330,35 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [knockPanelClears(["pull-bar"])],
   },
+  "door-hardware-slid-into-its-pocket": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        { location: { file: FILE, line: 30, column: 3 }, hinge: "right", kind: "sliding", width: 0.9 },
+        31,
+      ),
+    state: { slide: 0.8 },
+    promises: [
+      {
+        name: "the leaf runs free between the halves of its jamb",
+        read: {
+          type: "gap",
+          from: ["leaf"],
+          to: ["jamb-pocket-front", "jamb-pocket-back"],
+        },
+        equals: AutoMovieArchetypeDoor.BUILD.strike,
+        within: 1e-6,
+      },
+      {
+        name: "the pull bars stay in the opening",
+        read: {
+          type: "gap",
+          from: ["pull-bar", "push-bar"],
+          to: ["jamb-pocket-front", "jamb-pocket-back"],
+        },
+        least: 0,
+      },
+    ],
+  },
   "door-hardware-lock-open": {
     create: () => lever(),
     state: { hinge: 70 },

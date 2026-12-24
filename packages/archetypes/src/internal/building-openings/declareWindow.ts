@@ -14,8 +14,9 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
 /**
- * A piece of wall up to the sill, two jambs and a head round the opening, and
- * its sashes, each of four rails round one pane.
+ * Two jambs and a head round the opening and its sashes, each of four rails round
+ * one pane. A window that states its sill's height stands on a piece of wall up to
+ * there. One without stands in the hole of a wall, its foot at the origin.
  *
  * A casement's one sash fills the opening. A hung or a sliding window has two on
  * neighbouring tracks, which overlap by a rail where they meet: the one nearer
@@ -32,7 +33,8 @@ export function declareWindow(
   const { rail, depth, pane, wall, frame, handle } = build;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
-  const sillHeight = quantity<Dimension>("sillHeight");
+  const walled: boolean = params.sillHeight !== undefined;
+  const sillHeight: Length = walled ? quantity<Dimension>("sillHeight") : 0;
   const right = scaled<Dimension>(0.5, width);
   const left = scaled<Dimension>(-0.5, width);
   const head = sum<Dimension>(sillHeight, height);
@@ -133,6 +135,11 @@ export function declareWindow(
       z: track + depth / 2 + off,
     },
   });
+  /** The middle of the opening's foot, or the front edge there. */
+  const foot = (z: 0 | "max"): Node<IAutoMovieModelAnchor> =>
+    walled
+      ? { part: "wall", align: { y: "max", ...(z && { z }) } }
+      : { part: null, offset: { z: z && wall / 2 } };
   const mounts = [
     { id: "handle-mount-right", x: handle.radius - handle.length / 2 },
     { id: "handle-mount-left", x: handle.length / 2 - handle.radius },
@@ -144,7 +151,9 @@ export function declareWindow(
     name: `${kind} window`,
     draw,
     parts: [
-      box("wall", sum(width, 2 * frame), sillHeight, wall),
+      ...(walled
+        ? [box("wall", sum(width, 2 * frame), sillHeight, wall)]
+        : []),
       box("jamb-left", frame, jamb, wall),
       box("jamb-right", frame, jamb, wall),
       box("head", width, frame, wall),
@@ -174,7 +183,7 @@ export function declareWindow(
       ),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "wall", align: { y: "min" } } },
+      ...(walled ? [place("wall", { y: 0 }, { y: "min" })] : []),
       place("jamb-left", { x: right, y: sillHeight }, { x: "min", y: "min" }),
       place("jamb-right", { x: left, y: sillHeight }, { x: "max", y: "min" }),
       place("head", { y: head }, { y: "min" }),
@@ -188,7 +197,12 @@ export function declareWindow(
             {
               type: "apart" as const,
               things: ["sash-left", "sash-right", "sash-bottom", "sash-top"],
-              from: ["wall", "head", "jamb-left", "jamb-right"],
+              from: [
+                ...(walled ? ["wall"] : []),
+                "head",
+                "jamb-left",
+                "jamb-right",
+              ],
             },
           ],
         }
@@ -251,14 +265,13 @@ export function declareWindow(
       },
       {
         id: "sill",
-        at: { part: "wall", align: { y: "max", z: "max" } },
+        at: foot("max"),
         length: width,
       },
       {
         id: "aperture",
         at: {
-          part: "wall",
-          align: { y: "max" },
+          ...foot(0),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
         width,

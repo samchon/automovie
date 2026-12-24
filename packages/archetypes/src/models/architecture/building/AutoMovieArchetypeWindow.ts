@@ -11,7 +11,7 @@ import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
 
-/** Constructs a composite window with a movable glazed sash and fixed sill. */
+/** A window in its frame, whose glazed sash turns about a stile or slides. */
 export namespace AutoMovieArchetypeWindow {
   /**
    * The kinds of window sash:
@@ -30,7 +30,8 @@ export namespace AutoMovieArchetypeWindow {
 
   /**
    * Opening width and height, sill height, applicable handle height and linear
-   * travel in metres. `swing` is in degrees and mass in kilograms.
+   * travel in metres. The handle's height counts from the floor, or from the
+   * opening's foot where the window states no sill height. `swing` is in degrees and mass in kilograms.
    * `fractureEnergy` is the author's pane calibration in joules, never drawn and
    * present only when given.
    */
@@ -53,7 +54,16 @@ export namespace AutoMovieArchetypeWindow {
     mass: number;
     width: number;
     height: number;
-    sillHeight: number;
+
+    /**
+     * The sill's height above the floor, which stands the window on a piece of
+     * wall of its own. Absent, the window fills the hole of a wall that is there:
+     * its frame alone, the opening's foot at the origin, and its handle halfway up
+     * the sash unless `handleHeight` is stated.
+     *
+     * @exclusiveMinimum 0
+     */
+    sillHeight?: number;
 
     /** Selects the sash structure, travel axis and applicable bands. */
     kind: Kind;
@@ -128,7 +138,8 @@ export namespace AutoMovieArchetypeWindow {
   export const BUILD: Readonly<IBuild> = WINDOW_BUILD;
 
   /**
-   * Build a casement, hung or sliding window above its floor-level base.
+   * Build a casement, hung or sliding window above its floor-level base, or in the
+   * hole of a wall.
    *
    * A casement turns about its right edge on the `-Y` hinge axis. A hung sash
    * slides along `+Y`, and a sliding sash moves along `-X`, each on a track

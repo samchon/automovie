@@ -133,6 +133,36 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     assert.ok(!building.connectors.some(({ id }) => id === view.id));
   });
 
+  test("fills a window and slides a door into the wall, each in a hole of its frame's size", (): void => {
+    const level = HOUSE.levels[0]!;
+    const result = compose([{ id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 137, column: 42 }, content: declare({
+      ...HOUSE,
+      levels: [{
+        ...level,
+        openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
+          opening.kind === "door"
+            ? { ...opening, door: { kind: "sliding", hinge: "right", width: 0.9, height: 2.1 }, open: 0.8 }
+            : opening.id === "view"
+              ? {
+                  id: opening.id, kind: "window", between: opening.between, offset: 0, edge: opening.edge!, sill: 0.9,
+                  window: { kind: "hung", width: 1, height: 1.2, mass: 40, travel: 0.4 }, open: 0.3,
+                }
+              : opening),
+      }],
+    }) }]);
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const built = requireArchetypeFixture(environmentCompiler.environment.architecture(result.value))[0]!;
+    for (const [id, joint, open, width] of [["door", "slide", 0.8, 0.9 + 2 * 0.05], ["view", "sash", 0.3, 1 + 2 * 0.1]] as const) {
+      const hole = built.openings.find((entry) => entry.id === `ground/${id}`)!;
+      const [panel] = hole.operation!.panels;
+      assert.equal(panel!.id, joint);
+      assert.equal(panel!.motion.kind, "prismatic");
+      assert.ok(nclose(hole.operation!.states[1]!.panels[0]!.value, open, 1e-9), id);
+      const across = hole.profile!.outline.map(({ x }) => x);
+      assert.ok(nclose(Math.max(...across) - Math.min(...across), width, 1e-9), `${id} ${across}`);
+    }
+  });
+
   test("takes the author's floor and wall finish, and dull ones where none is stated", (): void => {
     const floor = { color: "#6b4a2b", roughness: 0.3, material: "wood" } as const;
     const own = declare({ ...HOUSE, floor, finish: { roughness: 0.5 } });
