@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieExpressionRecipe, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDance as Dance } from "./AutoMovieMotionHumanDance";
 
@@ -58,11 +58,17 @@ test("a step and touch throws one arm and then the other in the air", () => {
   assert.deepEqual(heights("right"), [["beat.1", "hipRight"], ["beat.2", "shoulderRight"], ["beat.3", "hipRight"], ["beat.4", "shoulderRight"]]);
 });
 
+/** The clock of a dance: its own when it is danced alone, its role's part of the agreed one in a couple. */
+const clockOf = (play: IAutoMovieMotionHumanPlay): readonly string[] => {
+  const { timing } = play.law;
+  const clock = timing.type === "agreed" ? timing.roles[timing.role]?.props : play.binding?.timing;
+  assert.ok(clock !== undefined && "phases" in clock);
+  return clock.phases.map(({ name }) => name);
+};
+
 /** The instants a dance names and its clock does not have, of its face alone. */
 const unnamed = (play: IAutoMovieMotionHumanPlay): readonly string[] => {
-  const { timing } = play.binding ?? {};
-  assert.ok(timing !== undefined && "phases" in timing);
-  const names: readonly string[] = ["start", "end", ...timing.phases.map(({ name }) => name)];
+  const names: readonly string[] = ["start", "end", ...clockOf(play)];
   return workOf(play).flatMap((part) => part.type === "expression" && part.props.face.type === "envelope"
     ? [part.props.face.end].filter((name) => !names.includes(name)) : []);
 };
@@ -79,10 +85,7 @@ test("a dance that its music stops inside a routine or a figure asks how it ends
 
 test("a stopped dance finishes its figure, closes on the last whole step, or is cut with the feet as they are", () => {
   const timed = (play: IAutoMovieMotionHumanPlay) => footworkOf(play).map(({ side, time }) => [side, time]);
-  const ends = (play: IAutoMovieMotionHumanPlay): string | undefined => {
-    const { timing } = play.binding ?? {};
-    return timing !== undefined && "phases" in timing ? timing.phases.at(-1)?.name : undefined;
-  };
+  const ends = (play: IAutoMovieMotionHumanPlay): string | undefined => clockOf(play).at(-1);
   const party = (ending: "finish" | "close" | "cut") => Dance.partyGroove({ ...MUSIC, meter: 3, ending });
   const three = [["left", "beat.1"], ["right", "beat.2"], ["right", "beat.3"]];
   assert.deepEqual(timed(party("finish")), timed(Dance.partyGroove(MUSIC)));
@@ -174,11 +177,14 @@ test("a celebration turns one way from its first bar to its end on either foot",
 
 test("a celebration wears the face it is given", () => {
   const face = { name: "calm", bases: [], channels: { mouthSmileLeft: 0.1 } };
+  // The whole face is worn, at its full weight and with nothing of the dance's own beside it.
   const looks = (play: IAutoMovieMotionHumanPlay) => workOf(play).flatMap((part) =>
-    part.type === "expression" && part.props.face.type === "envelope" ? [part.props.face.target.channels] : []);
-  assert.deepEqual(looks(Dance.celebratoryDance({ ...MUSIC, pivot: "left", hands: "fist", face })), [face.channels]);
-  assert.deepEqual(looks(Dance.jazzCharleston({ ...MUSIC, face })), [face.channels]);
-  assert.deepEqual(looks(Dance.jazzCharleston(MUSIC)), [Dance.GRIN.channels]);
+    part.type === "expression" && part.props.face.type === "envelope"
+      ? [[part.props.face.target.bases, part.props.face.target.channels]] : []);
+  const worn = (recipe: IAutoMovieExpressionRecipe) => [[[{ type: "recipe", recipe, weight: 1 }], {}]];
+  assert.deepEqual(looks(Dance.celebratoryDance({ ...MUSIC, pivot: "left", hands: "fist", face })), worn(face));
+  assert.deepEqual(looks(Dance.jazzCharleston({ ...MUSIC, face })), worn(face));
+  assert.deepEqual(looks(Dance.jazzCharleston(MUSIC)), worn(Dance.GRIN));
 });
 
 test("a celebration flies twice in a bar with no foot down and turns on its pivot alone", () => {

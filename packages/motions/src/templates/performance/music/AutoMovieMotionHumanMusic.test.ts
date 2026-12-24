@@ -301,7 +301,7 @@ test("a singer draws the microphone away at full voice, and a stand tips over it
   assert.ok(arm?.type === "reachArm");
   assert.deepEqual(arm.props.stages.map((stage) =>
     stage.type === "goal" && stage.goal.target.type === "proportional" ? stage.goal.target.z : undefined),
-  [{ metres: 0.03 }, { metres: 0.06 }]);
+  [0.03, 0.06].map((metres) => ({ from: { type: "site", site: "mouth" }, metres })));
   // One face goes through the song, from nothing and to nothing.
   const faces = (held.binding?.groups?.work ?? []).flatMap((part) =>
     part.type === "expression" && part.props.face.type === "keys" ? [part.props.face.keys] : []);
