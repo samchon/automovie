@@ -22,6 +22,7 @@ import { locateFindings } from "./locateFindings";
 import { playMovement } from "./playMovement";
 import { playSteps } from "./playSteps";
 import { readDeclaration } from "./readDeclaration";
+import { refuseFree } from "./refuseFree";
 import { refuseMissing } from "./refuseMissing";
 import { setTimes } from "./setTimes";
 import { stagingFinding } from "./stagingFinding";
@@ -70,6 +71,8 @@ export function compileStaging(props: {
   let state: IPassState = { durations: [], wanted: [], refused: new Set(), counts: new Map() };
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
+  const free: ReturnType<typeof refuseFree> = refuseFree(first.value);
+  if (free.length > 0) return { success: false, value: null, errors: free };
   let timed: ITimed = first.value;
   let played: IPlayed;
   for (;;) {
