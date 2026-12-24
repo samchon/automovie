@@ -51,6 +51,7 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
       continue;
     }
     const shut: readonly string[] = layer.support.fastened ?? [];
+    /** @todo State the triangles of each count of plies in `panels`, once the simulation of sheets reads these. The loss then goes. */
     if (topology.plies?.some((count) => count !== 1)) losses.push([layer.id, "Cloth of several plies is as thick and as stiff as one."]);
     if (topology.folds?.length) losses.push([layer.id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
     if (shut.length > 0) losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);

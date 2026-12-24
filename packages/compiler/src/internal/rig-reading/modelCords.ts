@@ -139,6 +139,7 @@ export function modelCords(
       return AutoMovieGeometryVector3.addScaled(from.at, along, way);
     });
     losses.push([line.id, `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
+    /** @todo State the flat side and its stiffness in `flat`, once the simulation of cords reads it. The loss then goes. */
     if (line.section !== null) losses.push([line.id, "A flat line is a round cord of the same cross section."]);
     return {
       type: "cord",
