@@ -607,12 +607,10 @@ export function declareSiegeEngine(
     sites: touching([
       {
         id: "pouch",
-        kind: "socket",
         at: { part: "pouch", align: { y: "max" } },
       },
       {
         id: "frame",
-        kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width,
         depth: long,

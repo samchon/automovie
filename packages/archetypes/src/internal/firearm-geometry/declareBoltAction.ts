@@ -72,7 +72,6 @@ export function declareBoltAction(
     sites: [
       {
         id: "magazine",
-        kind: "socket",
         at: {
           ...breech,
           offset: { y: well, z: -0.5 * stroke },

@@ -171,7 +171,6 @@ export function declarePistol(
       ...hold.sites,
       {
         id: "sight",
-        kind: "surface",
         at: {
           part: "slide",
           align: { y: "max", z: "min" },
@@ -180,7 +179,6 @@ export function declarePistol(
       },
       {
         id: "frontSight",
-        kind: "surface",
         at: {
           part: "slide",
           align: { y: "max", z: "min" },
@@ -196,7 +194,6 @@ export function declarePistol(
       {
         // The barrel stays when the slide is drawn back.
         id: "muzzle",
-        kind: "surface",
         direction: "along",
         at: {
           part: "barrel",
@@ -209,7 +206,6 @@ export function declarePistol(
       {
         // A spent case leaves here once the slide is back.
         id: "ejection",
-        kind: "socket",
         at: {
           part: null,
           offset: {
@@ -222,7 +218,6 @@ export function declarePistol(
       },
       {
         id: "magazine",
-        kind: "socket",
         at: {
           part: null,
           offset: { z: scaled(0.5, gripDepth) },
