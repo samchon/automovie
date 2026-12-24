@@ -15,9 +15,9 @@ import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
 import { influencedBody } from "./influencedBody";
+import { joinLaws } from "./joinLaws";
 import { linkFrame } from "./linkFrame";
 import { readLaws } from "./readLaws";
-import { stagingFinding } from "./stagingFinding";
 import { trackFrames } from "./trackFrames";
 
 type IReader = AutoMoviePhysicsInfluencePreparing.IReader;
@@ -27,8 +27,9 @@ type IReader = AutoMoviePhysicsInfluencePreparing.IReader;
  * none.
  *
  * They act on the body with the attitude of its root and its origin at the centre of what flies, so the
- * time of the flight is that of this centre and no turning has to be known. They are read up to the
- * end of the body, because the flight may last longer than it does now.
+ * time of the flight is that of this centre and no turning has to be known. What it carries flies along as
+ * if its links were links of the body. They are read up to the end of the body, because the flight may last
+ * longer than it does now. What it carries stays where it is there when it ends before.
  *
  * @param root The state from which it leaves.
  * @param centre The centre of mass of all that flies, metres in the world.
@@ -46,23 +47,9 @@ export function forcesOnFlight(props: {
 }): IReader | null {
   const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, tell } = props;
   const { staging, schedule: { seconds } } = timed;
-  const { id, rig, to } = staging.bodies[body]!;
-  const interval: IAutoMovieMotionInterval = { start, end: seconds[to]! };
-  const read = (bodies: readonly number[], report: IPasses["tell"]): ReturnType<typeof readLaws> =>
-    readLaws({ timed, pieces, bodies, owns: () => true, interval, tell: report });
-  // @todo A body that carries others with the forces on them, as one body of all their links.
-  if (carried.length > 0 && read(carried, () => undefined).length > 0)
-    tell(
-      stagingFinding({
-        kind: "uncalculated",
-        segments: ["bodies", body],
-        value: carried.map((one) => staging.bodies[one]!.id).join(", "),
-        expected: "The time of a flight under all forces on what flies",
-        reason: `What ${id} carries is reached by influences, and the engine does not count them yet when it looks for the time of the flight.`,
-        fix: "State the second at which the flight ends.",
-      }),
-    );
-  const laws: ReturnType<typeof readLaws> = read([body], tell);
+  const interval: IAutoMovieMotionInterval = { start, end: seconds[staging.bodies[body]!.to]! };
+  const group: readonly number[] = [body, ...carried];
+  const laws: ReturnType<typeof readLaws> = readLaws({ timed, pieces, bodies: group, owns: () => true, interval, tell });
   if (laws.length === 0) return null;
 
   const base: IAutoMovieResolvedFrameFixed = {
@@ -72,15 +59,23 @@ export function forcesOnFlight(props: {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
-  const links: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-    timed, pieces, interval, tell, frames: rig.links.map((_, link) => linkFrame(body, link)), within: base, name: `A link of ${id}`,
-  });
-  if (!links.success) {
-    links.errors.forEach((finding) => tell(finding));
-    return null;
+  const links: AutoMoviePhysicsInfluencePreparing.ILink[] = [];
+  for (const one of group) {
+    const { id, rig, to } = staging.bodies[one]!;
+    const moves: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
+      timed, pieces, interval: { start, end: Math.min(interval.end, seconds[to]!) }, tell,
+      frames: rig.links.map((_, link) => linkFrame(one, link)), within: base, name: `A link of ${id}`,
+    });
+    if (!moves.success) {
+      moves.errors.forEach((finding) => tell(finding));
+      return null;
+    }
+    links.push(...influencedBody(one, rig, moves.value).links);
   }
   const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare({
-    body: influencedBody(body, rig, links.value), laws, gravity: staging.staging.gravity, interval, tolerance: staging.staging.tolerance.distance,
+    body: { body, links },
+    laws: joinLaws(laws, group.map((one) => ({ body: one, links: staging.bodies[one]!.rig.links.length }))),
+    gravity: staging.staging.gravity, interval, tolerance: staging.staging.tolerance.distance,
   });
   for (const finding of findingsOf(prepared)) tell({ ...finding, segments: ["bodies", body] });
   return prepared.value;
