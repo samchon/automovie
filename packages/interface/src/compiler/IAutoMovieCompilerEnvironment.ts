@@ -25,6 +25,7 @@ import type {
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
+  IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
@@ -53,6 +54,22 @@ export interface IAutoMovieCompilerEnvironment {
     IAutoMoviePassageObstacle.IBlock | null,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
     IAutoMoviePassageObstacle.IBlock | null
+  >;
+
+  /**
+   * First solid that a body touches on any way, while it and the others move and turn. Null means that it
+   * touches nothing that could be read. A solid or a stop that cannot be read is named in the errors, and
+   * the others are measured.
+   *
+   * It answers for shapes and ways that are given. {@link route} finds a way, and {@link firstBlock}
+   * measures a breadth and a height on one straight line through openings.
+   */
+  firstTouch(
+    request: IAutoMovieCompilerEnvironment.ITravel,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerEnvironment.ITouch | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    IAutoMovieCompilerEnvironment.ITouch | null
   >;
 
   /**
@@ -240,6 +257,78 @@ export declare namespace IAutoMovieCompilerEnvironment {
    */
   export interface IObstacle extends Omit<IAutoMoviePassageObstacle, "motion"> {
     readonly motion?: never;
+  }
+
+  /**
+   * A body on its way and what it may touch. It is followed from its own first stop to the last stop of
+   * any of them.
+   */
+  export interface ITravel {
+    /** The body that is followed. */
+    readonly body: IAutoMovieCompilerEnvironment.ITraveller;
+
+    /**
+     * What it may touch. A ground on which it rests or rolls is touched from the beginning, so
+     * leave that one out.
+     */
+    readonly others: readonly IAutoMovieCompilerEnvironment.ITraveller[];
+
+    /**
+     * Metres between two solids below which they count as touching, 0.001 when absent. The second found
+     * is at most as early as this distance takes at the speed of the two.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly margin?: number;
+  }
+
+  /** Solids that move together. */
+  export interface ITraveller {
+    /** Its id, which a touch names. */
+    readonly id: string;
+
+    /** Its solids in its own axes. */
+    readonly solids: readonly IAutoMovieRigSolid[];
+
+    /**
+     * Where its axes are, each stop later than the one before it. One stop stands still. Between two its
+     * origin runs straight and it turns the shorter way, both evenly, so a bent way takes as many stops
+     * as it needs. Before the first and after the last it rests.
+     */
+    readonly stops: readonly IAutoMovieCompilerEnvironment.ITravelStop[];
+  }
+
+  /** A place on a way. */
+  export interface ITravelStop {
+    /** Seconds, on one clock for all. */
+    readonly time: number;
+
+    /** Its own axes to world, metres. */
+    readonly place: IAutoMovieRigidTransform;
+  }
+
+  /** The first touch on a way. */
+  export interface ITouch {
+    /** What is touched. */
+    readonly id: string;
+
+    /** The solid of the body. */
+    readonly own: string;
+
+    /** The solid that it touches. */
+    readonly solid: string;
+
+    /** Second of the touch. */
+    readonly time: number;
+
+    /** Metres between both then. Below 0 where they overlap already at the first stop. */
+    readonly gap: number;
+
+    /** The place on what is touched, world metres. */
+    readonly at: IAutoMovieVector3;
+
+    /** Unit direction from the body to it. */
+    readonly normal: IAutoMovieVector3;
   }
 
   /** A detached set of explicit transforms, with no further draws required. */

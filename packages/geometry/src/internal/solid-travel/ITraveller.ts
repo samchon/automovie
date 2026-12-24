@@ -1,0 +1,33 @@
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
+
+/** A body with the places that it passes, prepared for gaps. */
+export interface ITraveller {
+  readonly id: string;
+  readonly solids: readonly ITraveller.ISolid[];
+  /** Seconds of its first and of its last stop. */
+  readonly start: number;
+  readonly end: number;
+  /** Where it is at a second. Before its first stop and after its last one it rests there. */
+  place(time: number): IAutoMovieRigidTransform;
+  /** How it moves from a second on. */
+  pace(time: number): ITraveller.IPace;
+}
+export namespace ITraveller {
+  export interface ISolid {
+    readonly id: string;
+    readonly body: ISurfaceGapBody;
+    /** Metres from the origin of the traveller within which the solid lies. */
+    readonly reach: number;
+  }
+
+  export interface IPace {
+    /** Second up to which it goes on so, `Infinity` after the last stop. */
+    readonly until: number;
+    /** Metres per second of its origin. */
+    readonly velocity: IAutoMovieVector3;
+    /** Radians per second about its origin. */
+    readonly turn: number;
+  }
+}

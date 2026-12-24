@@ -17,6 +17,7 @@ import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { pathValues } from "../path-tree/pathValues";
 import { planRoute } from "../route-plan/planRoute";
+import { firstTouch } from "../solid-travel/firstTouch";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
@@ -126,6 +127,21 @@ export function installEnvironment(
       return errors.length ? { success: false, value, errors } : { success: true, value };
     },
   });
+  const touch = registry.register<IAutoMovieCompilerEnvironment.ITravel, IAutoMovieCompilerEnvironment.ITouch | null,
+    AutoMovieEnvironmentFindingKind, "content", IAutoMovieCompilerEnvironment.ITouch | null>({
+    name: "environment.touch", keying: "content",
+    execute(context, { input }) {
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
+        finiteInputs("environment.touch", input);
+      // A thing that holds a number that is none is left out. A body that does has no answer.
+      const broken: number[] = errors.flatMap(({ segments }) => segments[0] === "others" ? [Number(segments[1])] : []);
+      if (broken.length < errors.length) return { success: false, value: null, errors };
+      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.touch", fault)); };
+      const value = context.service("environment.touch", (asked: IAutoMovieCompilerEnvironment.ITravel) =>
+        firstTouch(asked, tell, new Set(broken)), input);
+      return errors.length ? { success: false, value, errors } : { success: true, value };
+    },
+  });
   // A refused plan is a value here, since its error names a placement and no authored line.
   const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
     AutoMovieEnvironmentFindingKind, "content", ReturnType<typeof planRoute> | null>({
@@ -141,6 +157,7 @@ export function installEnvironment(
     return {
       compile,
       firstBlock: (input) => request.run({}, (context) => passage(context, { type: "content", input })),
+      firstTouch: (input) => request.run({}, (context) => touch(context, { type: "content", input })),
       anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
       anchors: (key) => read(key, (state) => state.anchors),
       architecture: (key) => read(key, (state) => state.buildings),
