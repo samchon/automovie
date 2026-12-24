@@ -45,7 +45,8 @@ export function createWheelServiceHub(
       },
       {
         terms: { flangeRadius: 1, boreRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The flange bears on the wheel round its bore.",
       },
       {

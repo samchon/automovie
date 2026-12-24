@@ -8,7 +8,8 @@ type Row = IAutoMovieModelConstraint<AutoMovieArchetypeBoat.Dimension>;
 const HULL: readonly Row[] = [
   {
     terms: { depth: 1, draft: -1 },
-    minimum: 0.01,
+    minimum: 0,
+    open: "minimum",
     reason: "The gunwale stands over the water.",
   },
   {
@@ -69,7 +70,8 @@ function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number):
       return [
         {
           terms: { depth: 1, seatHeight: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The seats hang under the gunwale.",
         },
         {
@@ -102,7 +104,8 @@ function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number):
       return [
         {
           terms: { lockOverSeat: 1, lock: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The thwarts stand under the gunwale.",
         },
         {
@@ -125,7 +128,8 @@ function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number):
             thwartDepth: -1,
             post: -0.5,
           },
-          minimum: 0.05,
+          minimum: 0,
+          open: "minimum",
           reason: "The forward thwart stands behind the stem.",
         },
         {

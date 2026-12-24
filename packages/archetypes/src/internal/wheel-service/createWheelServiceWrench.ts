@@ -51,7 +51,8 @@ export function createWheelServiceWrench(
     constraints: [
       {
         terms: { socketOuterRadius: 1, fastenerRadius: -1, socketClearance: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The socket has a wall round its recess.",
       },
       {

@@ -150,7 +150,8 @@ export function createWheelServiceJack(
       },
       {
         terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackLift: -1 },
-        minimum: 0.01,
+        minimum: 0,
+        open: "minimum",
         reason: "The raised rack's foot stays in its guide.",
       },
     ],

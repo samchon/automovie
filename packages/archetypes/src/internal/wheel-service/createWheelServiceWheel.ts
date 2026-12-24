@@ -45,22 +45,26 @@ export function createWheelServiceWheel(
     constraints: [
       {
         terms: { radius: 1, shoulder: -1, rimRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The tyre's wall stands on the rim.",
       },
       {
         terms: { width: 1, shoulder: -2 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The tread lies between the tyre's two shoulders.",
       },
       {
         terms: { rimRadius: 1, seatRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The rim's disc lies round the seat.",
       },
       {
         terms: { seatRadius: 1, boreRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The seat lies round the bore.",
       },
       {

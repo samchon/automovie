@@ -57,12 +57,14 @@ export function drawBicycle(
         },
         {
           terms: { bottomBracket: 1, crank: -1 },
-          minimum: 0.02,
+          minimum: 0,
+          open: "minimum",
           reason: "The pedals pass over the ground.",
         },
         {
           terms: { saddleHeight: 1, seatTube: -1 },
-          minimum: 0.03,
+          minimum: 0,
+          open: "minimum",
           reason: "A seat post carries the saddle over the seat tube.",
         },
         {

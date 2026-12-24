@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
@@ -128,13 +127,13 @@ export function createTransitBusArchetype(
     rig: { channels: lamps.channels },
     lights: lamps.lights,
     outputs: lamps.outputs,
-    draw: takeStatedSizes<BusDimension>({
+    draw: {
       family: "transitBus",
       units: { aisleWidth: "m" },
       seed,
       fixed: { aisleWidth: params.aisleWidth },
       bands: { aisleWidth: TRANSIT_BUS_AISLE_BAND },
-    }),
+    },
     parts: [
       ...parts,
       ...runs.flatMap((run) => run.parts),
