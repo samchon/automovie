@@ -10,14 +10,12 @@ import type { ILooseSeat } from "./ILooseSeat";
 import { boundCurve } from "./boundCurve";
 import { leavesOf } from "./leavesOf";
 
-/** All directions, for an end without axes. */
-const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
-
 /**
  * Prepare the holds of a request that have an end on something that is moved here.
  *
- * The points of a cord do not tell how it is twisted. So where no rigid body is held to it, its turn about its own line
- * stays free. So does the turn of an end that a rule places on something loose, since its axes do not go with that.
+ * The points of a cord do not tell how it is twisted, so its axes there have the twist that it had at rest. Where no rigid
+ * body is held to it, nothing answers a turn about its own line, which stays free. An end that a rule places turns with
+ * what carries it as the rule says.
  *
  * A way that is never longer than a length is a hold with one bound, on that length. One that stretches is the same with
  * its pull.
@@ -38,13 +36,14 @@ export function prepareHolds(
       ({ points, rigid }) => points.length === 0 && rigid === leaves[0].rigid,
     );
   }
-  /** Whether an end is placed by a rule on something loose, whose turn it does not take. */
-  function isAside({ made }: ILooseEnd): boolean {
-    return made !== undefined &&
-      (made.rule.axes === "all"
-        ? made.members.some(({ end }) => isAside(end))
-        : made.members.some(({ end, weight }) =>
-            weight > 0 && leavesOf(end, true).some(({ mover }) => mover < 0)));
+  /** Whether something that is moved here turns an end. That of a common mass keeps the axes of the world. */
+  function isTurned(end: ILooseEnd): boolean {
+    const { made, mover } = end;
+    if (!made) return mover < 0;
+    if (made.rule.axes === "all")
+      return made.members.some(({ end, weight }) => weight > 0 && isTurned(end));
+    return made.rule.axes === "first" &&
+      leavesOf(end, true).some(({ mover }) => mover < 0);
   }
   function lack(statement: number): void {
     report.tell(
@@ -59,7 +58,7 @@ export function prepareHolds(
 
   const holds: ILooseHold[] = [];
   for (
-    const { statement, during, a, b, directions: ways, turns: stated, rows: bounds = [], breaks, closes } of
+    const { statement, during, a, b, directions, turns, rows = [], breaks, closes } of
     props.holds
   ) {
     // A hold between two led links, or inside of one body, is no matter of what is loose.
@@ -72,19 +71,6 @@ export function prepareHolds(
       seats[0]?.rigid === seats[1]?.rigid
     )
       continue;
-    // A place that runs along a cord tells neither a turn nor axes, so without these all of the place is held.
-    const free: boolean = b.type === "along" &&
-      (bounds.length > 0 || (ways.length > 0 && ways.length < 9));
-    const plain: boolean = free ||
-      ((a.type === "along" || b.type === "along") &&
-      (stated || bounds.some(({ axis }) => axis > 2)));
-    if (plain)
-      report.tell("uncalculated", statement, "an end whose axes something tells", `Relation ${statement} holds a place that runs along a cord, which has no axes. ${free ? "All of its place is held" : "Its turn stays free"}.`, "Hold the place alone, and state the axes at the other end.", [statement]);
-    const directions: Float64Array = free ? EVERY : ways;
-    const turns: boolean = stated && !plain;
-    const rows: typeof bounds = plain
-      ? bounds.filter(({ axis }) => axis < 3 && !free)
-      : bounds;
     // The axes of the directions are those of the second end, and a turn needs both.
     const asked: readonly ILooseRow[] = rows.filter(
       ({ least, most }) => least !== null || most !== null,
@@ -109,27 +95,27 @@ export function prepareHolds(
       turned &&
       leaves.every(({ rigid }) => rigid < 0) &&
       [one, other].some((
-      { site },
-    ) => site?.site.tangent)
+      { site, along },
+    ) => site?.site.tangent || along?.axes)
     )
       report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
-    const aside: boolean = turned && [one, other].some(isAside);
-    if (aside)
-      report.tell("uncalculated", statement, "an end whose axes turn with what carries it", `Relation ${statement} holds the turn of a frame that a rule places on something loose. That frame does not turn with what carries it, so its turn stays free.`, "Hold the place alone, or the turn of the thing itself.", [statement]);
+    const firm: boolean = turned && ![one, other].some(isTurned);
+    if (firm)
+      report.tell("conflict", statement, "an end that something moved here turns", `Relation ${statement} holds the turn between two ends, and nothing that is moved here turns one of them: a frame at a common mass keeps the axes of the world. Their turn stays as it is.`, "Hold the turn of the thing itself.", [statement]);
     // Two conditions on one number have no single answer, and three directions leave no fourth.
     const held: number = directions.length / 3;
     const kept: readonly ILooseRow[] = asked.filter(({ axis }, at) =>
-      (axis > 2 ? !turns && !aside : held + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((
+      (axis > 2 ? !turns && !firm : held + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((
         row,
       ) => row.axis === axis) === at);
-    if (kept.length < asked.length && !aside)
+    if (kept.length < asked.length && !firm)
       report.tell("conflict", statement, "one condition for each number between both ends", `Relation ${statement} states ${asked.length - kept.length} conditions more than there are free numbers between its ends. The first ones count.`, "State each direction once.", [statement]);
     const hold: ILooseHold = {
       statement,
       a: one,
       b: other,
       directions,
-      turns: turns && !aside,
+      turns: turns && !firm,
       rows: kept,
       closes,
       breaks: breaks === null ? null : { force: breaks, moment: Infinity },

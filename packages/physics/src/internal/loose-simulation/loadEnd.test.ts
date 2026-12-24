@@ -11,6 +11,7 @@ import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseRigid } from "./ILooseRigid";
+import { createStillMove } from "./createStillMove";
 import { gripEnd } from "./gripEnd";
 import { loadEnd } from "./loadEnd";
 import { readEnd } from "./readEnd";
@@ -108,5 +109,44 @@ describe("An end that is made of others", (): void => {
       }
       assert.deepEqual(one.report.findings, []);
     }
+  });
+
+  test("turns with what carries it as its rule says, however unlike that turns", (): void => {
+    for (let number: number = 0; number < 100; ++number)
+      for (const kind of ["mean", "aimed", "mass"] as const) {
+        const target: Float64Array = still(V.add({ x: 5, y: 0, z: 0 }, vector()), turn());
+        const one = { movers: [{ body: 9, link: 0, move: createStillMove(target, 0) }], shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd") };
+        const on = (rigid: number): ILooseEnd => ({ ...NONE, rigid, own: still(vector(), turn()) });
+        const aimed: boolean = kind === "aimed";
+        const weights: readonly number[] = aimed ? [1, 0] : [0.3, 0.7];
+        const ends: readonly ILooseEnd[] = aimed ? [on(0), { ...NONE, mover: 0, own: still(vector(0), { x: 0, y: 0, z: 0, w: 1 }) }] : [on(0), on(1)];
+        const end: ILooseEnd = {
+          ...NONE, own: still(vector(), turn()),
+          made: {
+            statement: 1, members: ends.map((member, k) => ({ end: member, weight: weights[k] })),
+            rule: prepareFrameRule(kind === "mean" ? undefined : aimed ? { type: "aimed", axis: { x: 1, y: 0, z: 0 }, upright: null } : { type: "mass" }, weights),
+          },
+        };
+        const draft: IDraft = { places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => vector()) };
+        const [step, now]: [number, Float64Array] = [1e-4, statesAt(draft, 0)];
+        const [before, after]: readonly ILooseEndReading[] = [-step, step].map((at) => readEnd(one, end, empty, statesAt(draft, at), 0));
+        const { place } = readEnd(one, end, empty, now, 0);
+        const [[a, b, c, d], [x, y, z, w]] = [readFrameTurn(before.frame!), readFrameTurn(after.frame!)];
+        const change: IAutoMovieQuaternion = Q.multiply({ x, y, z, w }, { x: -a, y: -b, z: -c, w: d });
+        const spin: IAutoMovieVector3 = V.scale({ x: change.x, y: change.y, z: change.z }, 1 / (change.w * step));
+        const goes: number[] = place.map((_, axis) => (after.place[axis] - before.place[axis]) / (2 * step));
+        const [force, moment]: readonly IAutoMovieVector3[] = [vector(), vector()];
+        // The source of the wanted work is the movement of the frame alone, found from two places of its carriers.
+        const wanted: number = dot(list(force), goes) + dot(list(moment), list(spin));
+        const grips: number = readGrips(gripEnd(one, { points: [], rigids: [0, 1, 2] }, end, 1, place, empty, now, 0).grips, [...list(force), ...list(moment)])
+          .reduce((sum, { node, numbers }) => sum + dot(numbers, [...list(draft.speeds[node]), ...list(draft.spins[node])]), 0);
+        assert.ok(Math.abs(grips - wanted) < 1e-5, `${kind} ${number}: ${grips} instead of ${wanted}`);
+        const work: number = loadEnd(one, end, { statement: 1, force: list(force), moment: list(moment), point: [place[0], place[1], place[2]] }, empty, now, 0)
+          .reduce((sum, { rigid, force: push, moment: turns = [0, 0, 0], point }) => {
+            const arm: IAutoMovieVector3 = V.subtract({ x: point[0], y: point[1], z: point[2] }, draft.places[rigid]);
+            return sum + dot(push, list(V.add(draft.speeds[rigid], V.cross(draft.spins[rigid], arm)))) + dot(turns, list(draft.spins[rigid]));
+          }, 0);
+        assert.ok(Math.abs(work - wanted) < 1e-5, `loads of ${kind} ${number}: ${work} instead of ${wanted}`);
+      }
   });
 });

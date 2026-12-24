@@ -1,7 +1,9 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseLoad } from "./ILooseLoad";
+import { passPush } from "./passPush";
 import { readMade } from "./readMade";
+import { spotEnd } from "./spotEnd";
 import { turnEndSite } from "./turnEndSite";
 import { turnSwing } from "./turnSwing";
 
@@ -10,19 +12,20 @@ import { turnSwing } from "./turnSwing";
  *
  * Points bear their part by themselves, so only what leads and what is rigid stands in the answer, and the root
  * of a body as far as it takes part in the turn of a place on points. What carries an end that is made of
- * others gets its share of the push at its own place. The shares add up to the push, their moments too.
+ * others gets its share of the push at its own place, as `readMade` tells.
  */
 export function loadEnd(
   one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
-  { points, weights, mover, rigid, own, site, made }: ILooseEnd,
+  given: ILooseEnd,
   push: IPush,
   places: Float64Array,
   states: Float64Array,
   second: number,
 ): readonly ILooseLoad[] {
+  const { points, weights, mover, rigid, own, site, made }: ILooseEnd = spotEnd(given, second);
   const { statement, force, moment, point } = push;
   if (made) {
-    const { reading, shares, seats } = readMade(
+    const { reading, shares, seats, passTo } = readMade(
       one,
       { made, own },
       places,
@@ -30,14 +33,17 @@ export function loadEnd(
       second,
     );
     /** From the end to the place of the push, which goes with it. */
-    const ahead: readonly number[] = point.map(
-      (value, axis) => value - reading.place[axis],
-    );
+    const ahead: readonly [number, number, number] = [
+      point[0] - reading.place[0],
+      point[1] - reading.place[1],
+      point[2] - reading.place[2],
+    ];
     return made.members.flatMap(({ end }, member) => {
       const share: number = shares[member];
       if (share === 0) return [];
       const [a, b, c]: readonly number[] = seats[member].map((value, axis) => value + ahead[axis]);
-      return loadEnd(one, end, { statement, force: [share * force[0], share * force[1], share * force[2]], moment: [share * moment[0], share * moment[1], share * moment[2]], point: [a, b, c] }, places, states, second);
+      const [x, y, z, u, v, w] = passPush(passTo(member, ahead), [...force, ...moment]);
+      return loadEnd(one, end, { statement, force: [share * x, share * y, share * z], moment: [share * u, share * v, share * w], point: [a, b, c] }, places, states, second);
     });
   }
   if (rigid >= 0) return [{ ...push, mover: -1, rigid }];

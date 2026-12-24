@@ -45,7 +45,7 @@ const NONE: ILooseEnd = {
  * Prepare the finding of what carries the ends of holds and the frames of laws.
  *
  * An end on a part that is only carried is a place on the root of its body. An end on points has the axes that
- * the matter around them tells, and those are read only where somebody asks for them.
+ * the matter around them tells, and so has one that runs along a cord. They are read only where somebody asks for them.
  *
  * @param movers What leads so far. The led ends are added.
  * @param seatOf What finds the rigid body that carries a link.
@@ -89,11 +89,9 @@ export function prepareEnds(
       return known ? own : null;
     }
     if (end.type === "along") {
-      // A place that runs along a cord has no axes of its own.
-      const along: ILooseEndAlong | null = framed
-        ? null
-        : layAlong(report, statement, matters, end);
+      const along: ILooseEndAlong | null = layAlong(report, statement, matters, end);
       if (!along) return null;
+      writeStillFrame(HERE, at, 0);
       const points: readonly number[] = [
         ...new Set(along.reaches.flatMap(({ a, b }) => [a, b])),
       ];
@@ -102,7 +100,7 @@ export function prepareEnds(
         index: matters.find(({ part }) => part.body === end.body && part.loose === end.part)!.index,
         points,
         weights: points.map(() => 0),
-        along,
+        along: framed ? { ...along, axes: { statement, root: place(end.body, 0, at).end } } : along,
       };
     }
     if (end.type === "made") {

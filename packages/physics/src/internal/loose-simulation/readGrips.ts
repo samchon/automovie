@@ -1,8 +1,11 @@
 import type { ILooseGrip } from "./ILooseGrip";
+import { passPush } from "./passPush";
 import { turnSwing } from "./turnSwing";
 
 /**
  * Tell how a movement of a place in one direction grows with the nodes that carry the place.
+ *
+ * What carries the place through a frame of a rule gets the way as `passPush` hands it on.
  *
  * @param way Six numbers in world axes: three for the way of the place and three for a turn, which only
  *   rigid bodies have, and points that tell the axes of the place.
@@ -12,10 +15,11 @@ export function readGrips(
   grips: readonly ILooseGrip[],
   way: readonly number[],
 ): readonly { readonly node: number; readonly point: number; readonly numbers: readonly number[] }[] {
-  const [a, b, c, d, e, f]: readonly number[] = way;
-  return grips.map(({ node, point, share, arm, swing }) => {
+  return grips.map(({ node, point, share, arm, swing, passes = [] }) => {
+    const own: readonly number[] = passes.reduce<readonly number[]>((push, pass) => passPush(pass, push), way);
+    const [a, b, c, d, e, f]: readonly number[] = own;
     if (swing) {
-      const turned: readonly [number, number, number] = turnSwing(swing, way);
+      const turned: readonly [number, number, number] = turnSwing(swing, own);
       return {
         node,
         point,

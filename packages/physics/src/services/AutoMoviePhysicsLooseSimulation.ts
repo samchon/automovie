@@ -211,8 +211,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
   /**
    * An end that a rule places from others, as a frame of a law. What pulls it reaches each of its carriers by its share.
    *
-   * The axes of a mean turn with its carriers. Those of the other rules do not, so a hold on something loose keeps the
-   * place of such an end and leaves its turn free, which is told.
+   * It turns with its carriers as its rule says: a mean by their mean turn, an aimed frame by where its carrier and its
+   * target lie, and that of a common mass not at all. A moment on it reaches them by the work that it does there. What
+   * the world tells of such a frame, or a member that carries nothing, bears its part of the moment.
    */
   export interface IEndMade {
     /** The variant. */
@@ -235,7 +236,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * A place at a length along a cord, which runs through it as that length changes: a rope that a hand takes up, a cable
    * that a drum lets out.
    *
-   * It has no axes, so a hold on it keeps its place and no turn.
+   * Its axes are those of the part at rest, turned with the direction of the cord there by the least turn. The points of
+   * a cord do not tell its twist, so it is the one that it had there at rest.
    */
   export interface IEndAlong {
     /** The variant. */

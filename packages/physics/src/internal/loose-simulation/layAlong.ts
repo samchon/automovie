@@ -56,7 +56,11 @@ export function layAlong(
         );
         return ways[parent] + share * (ways[parent + 1] - ways[parent]);
       });
-      return { piece: start + piece, a: first + a, b: first + b, from, to };
+      const places: Float64Array = Float64Array.from({ length: 6 }, (_, at) => {
+        const point: number = at < 3 ? a : b;
+        return [0, 1, 2].reduce((sum, k) => sum + mesh.weights[3 * point + k] * rest[3 * mesh.points[3 * point + k] + (at % 3)], 0);
+      });
+      return { piece: start + piece, a: first + a, b: first + b, from, to, rest: places };
     }).sort((p, q) => p.from - q.from);
     const [least, most] = boundCurve(at, at.times[0], at.times[at.times.length - 1]);
     if (least < 0 || most > whole)

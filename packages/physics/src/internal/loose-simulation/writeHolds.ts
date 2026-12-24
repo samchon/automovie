@@ -25,11 +25,12 @@ import { writeStrand } from "./writeStrand";
  * the first end, so that it turns the pair of them by nothing.
  *
  * A hold on a rigid body gives way as little as a touch does. So two of them on one body
- * share its weight, where rigid ones would have no single answer. A turn that only points can answer gives way
- * alike, because they may not be able to follow all of it.
+ * share its weight, where rigid ones would have no single answer. A turn that only points can answer, or a frame
+ * that a rule turns by where something lies, gives way alike, because these may not be able to follow all of it.
  *
  * What turns the axes of a place on points is borne by these points, and by the root of their body where it
- * takes part in that turn. So the forces of a hold add up to nothing, their moments too.
+ * takes part in that turn. So the forces of a hold add up to nothing, their moments too, but for what `readMade` says
+ * that the world bears.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
@@ -75,7 +76,7 @@ export function writeHolds(
       continue;
     }
     /** A turn gives way as a touch does at the end of the smaller body. */
-    const { near, far, lever, bare, across } = readHold(
+    const { near, far, lever, bare, soft, across } = readHold(
       one,
       holds[hold],
       places,
@@ -138,7 +139,7 @@ export function writeHolds(
           node,
           row: rows + axis,
           miss: miss[axis],
-          give: bare ? from.give / (lever * lever) : 0,
+          give: soft ? from.give / (lever * lever) : 0,
         });
       }
     }
@@ -177,11 +178,11 @@ export function writeHolds(
         moment[axis] += pull * able[3 + axis];
       }
       addRow(system, grips, able, pull, 0, { node, row, miss, give: yields });
-      if (!isTurn || !bare)
+      if (!isTurn || !soft)
         depth = Math.max(depth, yields * Math.abs(pull) * reach);
     }
-    // Of a turn that points answer only what they can follow gives way.
-    if (bare && lever < Infinity)
+    // Of such a turn only what they can follow gives way.
+    if (soft && lever < Infinity)
       depth =
         Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] ** 2 + moment[1] ** 2 + moment[2] ** 2));
     for (const { node: own, share, arm } of grips)

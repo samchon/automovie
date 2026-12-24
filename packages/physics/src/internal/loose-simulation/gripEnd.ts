@@ -2,6 +2,7 @@ import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseGrip } from "./ILooseGrip";
+import type { ILoosePass } from "./ILoosePass";
 import type { ILooseSwing } from "./ILooseSwing";
 import type { ILooseSystem } from "./ILooseSystem";
 import { readMade } from "./readMade";
@@ -12,7 +13,8 @@ import { turnEndSite } from "./turnEndSite";
  * Tell how a place that goes with an end of a hold moves with the nodes of the system.
  *
  * Where the points of an end have axes, the place goes with these, so it moves with every point that tells them.
- * Of an end that is made of others each one that carries it moves the place by its share.
+ * Of an end that is made of others each one that carries it moves the place by its share, and turns it as the rule
+ * says.
  *
  * @param sign 1 for the first end, -1 for the second one, and for a part of an end that times its share.
  * @param place The place, metres in the world.
@@ -36,7 +38,7 @@ export function gripEnd(
     return [place[0] - centre[0], place[1] - centre[1], place[2] - centre[2]];
   }
   if (made) {
-    const { reading, shares, seats } = readMade(
+    const { reading, shares, seats, passTo } = readMade(
       one,
       { made, own: at },
       places,
@@ -47,11 +49,14 @@ export function gripEnd(
     const ahead: readonly [number, number, number] = armFrom(reading.place);
     return {
       root: null,
-      grips: made.members.flatMap(({ end }, member): readonly ILooseGrip[] =>
-        (shares[member] === 0 ? [] : gripEnd(one, system, end, sign * shares[member], seats[member].map((
-          value,
-          axis,
-        ) => value + ahead[axis]), places, states, second).grips)),
+      grips: made.members.flatMap(({ end }, member): readonly ILooseGrip[] => {
+        if (shares[member] === 0) return [];
+        const pass: ILoosePass = passTo(member, ahead);
+        const spot: readonly number[] = seats[member].map((value, axis) => value + ahead[axis]);
+        return gripEnd(one, system, end, sign * shares[member], spot, places, states, second).grips.map(
+          (grip) => ({ ...grip, passes: [pass, ...(grip.passes ?? [])] }),
+        );
+      }),
     };
   }
   if (rigid >= 0)

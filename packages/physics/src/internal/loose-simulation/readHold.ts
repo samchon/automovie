@@ -23,11 +23,17 @@ export function readHold(
   );
   const leaves: readonly ILooseEnd[] = [a, b].flatMap((end) => leavesOf(end, true));
   const bare: boolean = leaves.every(({ rigid }) => rigid < 0);
+  /** Whether a rule turns an end by where something lies, or a mean of such ends. */
+  function isAimed({ made }: ILooseEnd): boolean {
+    return made !== undefined && (made.rule.axes === "first" ||
+      (made.rule.axes === "all" && made.members.some(({ end }) => isAimed(end))));
+  }
   const line: ILooseEndReading["line"] = bare ? (near.line ?? far.line) : null;
   return {
     near,
     far,
     bare,
+    soft: bare || isAimed(a) || isAimed(b),
     lever: Math.min(
       near.reach,
       far.reach,
@@ -51,6 +57,9 @@ interface IHoldReading {
 
   /** Whether neither end is a rigid body, so that only points could turn. */
   readonly bare: boolean;
+
+  /** Whether what carries the ends may not be able to follow all of a turn, because points or a rule turn them. */
+  readonly soft: boolean;
 
   /** Take out of a turn what no point there can follow: that about the line of a cord. */
   readonly across: (turn: readonly number[]) => readonly number[];
