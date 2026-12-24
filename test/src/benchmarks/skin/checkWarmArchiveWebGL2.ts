@@ -4,8 +4,9 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModelPart,
-  IAutoMoviePose,
-  IAutoMovieTransform,
+  IAutoMovieRigJoint,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -79,10 +80,7 @@ export async function checkWarmArchiveWebGL2(
   const prepareMs: number = performance.now() - prepareStart;
 
   const instantiateStart: number = performance.now();
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(
-    preparedSkin.jointAxes,
-    preparedSkin.restFrames,
-  );
+  const instance: IAutoMovieRenderModelInstance = template.instantiate();
   const instantiateMs: number = performance.now() - instantiateStart;
 
   const reader: IAutoMovieRenderSkinReadback =
@@ -130,17 +128,14 @@ export async function checkWarmArchiveWebGL2(
       ["mouthSmileRight", 0.45],
       ["browInnerUp", 0.3],
     ]);
-    const activePose: IAutoMoviePose = {
-      skeleton: preparedSkin.skeleton.id,
-      root: null,
-      joints: [
-        { bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 },
-        { bone: "rightLowerArm", flexion: 35, abduction: 0, twist: 0 },
-      ],
-    };
+    const activePose: IAutoMovieRigPose = bendElbows(60, 35);
 
     AutoMovieRenderSceneMotion.applyWeights(instance.model.object, activeWeights);
-    instance.applyPose(activePose);
+    const [fault] = instance.applyPose(activePose);
+    if (fault !== undefined)
+      throw new Error(
+        `The warm skin does not take the measured pose: ${JSON.stringify(fault)}`,
+      );
     rootGroup.updateMatrixWorld(true);
 
     // Verify conservative O(J + T_active) culling spheres succeed without CPU
@@ -240,19 +235,7 @@ export async function checkWarmArchiveWebGL2(
         ["mouthSmileRight", 0.3 + 0.35 * t],
         ["browInnerUp", 0.2 + 0.25 * t],
       ]));
-      instance.applyPose({
-        skeleton: preparedSkin.skeleton.id,
-        root: null,
-        joints: [
-          { bone: "leftLowerArm", flexion: 45 + 30 * t, abduction: 0, twist: 0 },
-          {
-            bone: "rightLowerArm",
-            flexion: 25 + 25 * t,
-            abduction: 0,
-            twist: 0,
-          },
-        ],
-      });
+      instance.applyPose(bendElbows(45 + 30 * t, 25 + 25 * t));
       const elapsed: number = performance.now() - frameStart;
       applyPoseTotalMs += elapsed;
       if (elapsed > applyPoseMaxMs) applyPoseMaxMs = elapsed;
@@ -266,14 +249,9 @@ export async function checkWarmArchiveWebGL2(
     const baseBodyNormals: Float32Array | undefined = copy.normals
       ? Float32Array.from(copy.normals)
       : undefined;
-    const spineBone:
-      | IAutoMovieHumanPreparedSkin["skeleton"]["bones"][number]
-      | undefined = preparedSkin.skeleton.bones.find(
-      (
-        bone: IAutoMovieHumanPreparedSkin["skeleton"]["bones"][number],
-      ): boolean => bone.bone === "spine",
-    );
-    const baseSpineRest: IAutoMovieTransform | undefined = spineBone?.rest;
+    const rig: IAutoMovieSkinRig | undefined = preparedSkin.model.rig;
+    if (rig === undefined)
+      throw new Error("Decoded warm skin model is missing its rig.");
     const sampleTarget: IAutoMovieMeshMorphTarget | undefined =
       pickSparseTargetForUpdate(preparedSkin.bodyMesh);
     const targetPosScratch: Float32Array | null =
@@ -327,21 +305,7 @@ export async function checkWarmArchiveWebGL2(
         ]);
       }
 
-      const restTransforms:
-        | { readonly spine: IAutoMovieTransform }
-        | undefined =
-        baseSpineRest === undefined
-          ? undefined
-          : {
-              spine: {
-                ...baseSpineRest,
-                translation: {
-                  x: baseSpineRest.translation.x,
-                  y: baseSpineRest.translation.y + yShift,
-                  z: baseSpineRest.translation.z,
-                },
-              },
-            };
+      const raisedRig: IAutoMovieSkinRig = raiseSpine(rig, yShift);
 
       const cpuStart: number = performance.now();
       instance.applyShape({
@@ -356,7 +320,7 @@ export async function checkWarmArchiveWebGL2(
               ]),
             }),
         ...(morphDeltas === undefined ? {} : { morphDeltas }),
-        ...(restTransforms === undefined ? {} : { restTransforms }),
+        rig: raisedRig,
       });
       instance.applyPose(activePose);
       rootGroup.updateMatrixWorld(true);
@@ -486,6 +450,41 @@ export async function checkWarmArchiveWebGL2(
 const APPLY_SHAPE_STEPS: number = 10;
 
 const APPLY_POSE_FRAMES: number = 10;
+
+/** Bend both elbows by degrees, and leave everything else at rest. */
+function bendElbows(left: number, right: number): IAutoMovieRigPose {
+  return {
+    root: null,
+    values: [
+      { coordinate: { of: "leftLowerArm", axis: "flexion" }, value: left },
+      { coordinate: { of: "rightLowerArm", axis: "flexion" }, value: right },
+    ],
+  };
+}
+
+/** The same rig with the spine higher on its parent by metres. */
+function raiseSpine(skin: IAutoMovieSkinRig, metres: number): IAutoMovieSkinRig {
+  return {
+    ...skin,
+    rig: {
+      ...skin.rig,
+      joints: skin.rig.joints?.map((joint): IAutoMovieRigJoint =>
+        joint.child === "spine"
+          ? {
+              ...joint,
+              frame: {
+                ...joint.frame,
+                position: {
+                  ...joint.frame.position,
+                  y: joint.frame.position.y + metres,
+                },
+              },
+            }
+          : joint,
+      ),
+    },
+  };
+}
 
 function pickSparseTargetForUpdate(
   mesh: IAutoMovieMesh,

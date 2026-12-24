@@ -1,8 +1,7 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieTransform,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -13,9 +12,12 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { pairPose } from "./pairPose";
+import { pairRig } from "./pairRig";
+
 /**
  * Compare GPU and scene queries on a translated and rotated patch and a
- * shoulder-height strip. The scale acts around a rotated pivot after a live
+ * shoulder-height strip. The joint turns about a rotated pivot after a live
  * relative morph. A near half turn makes errors in pivot cancellation visible.
  */
 export function checkSkinReadback(): number[] {
@@ -24,11 +26,6 @@ export function checkSkinReadback(): number[] {
   renderer.setRenderTarget(target);
   renderer.setClearColor(0x698532, 0.35);
   const errors: number[] = [];
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
   try {
     for (const influences of [4, 8] as const) {
       for (const method of ["linear", "dual-quaternion"] as const) {
@@ -122,22 +119,11 @@ export function checkSkinReadback(): number[] {
               transform: null,
             },
           ],
-          skeleton: {
-            id: "rig",
-            bones: [{ bone: "a", parent: null, rest, constraint: null }],
-            helpers: [
-              {
-                bone: "b",
-                parent: "a",
-                rest: {
-                  ...rest,
-                  translation: { x: 0.25, y: 1.75, z: 0 },
-                  rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-                },
-                constraint: { flexion: null, abduction: null, twist: null },
-              },
-            ],
-          },
+          skeleton: null,
+          rig: pairRig({
+            position: { x: 0.25, y: 1.75, z: 0 },
+            rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+          }),
         };
         const prepared: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(
           model,
@@ -147,42 +133,25 @@ export function checkSkinReadback(): number[] {
           instance.model,
         );
         try {
-          const neutral: IAutoMoviePose = {
-            skeleton: "rig",
-            root: null,
-            joints: [],
+          const root: IAutoMovieRigPose["root"] = {
+            position: { x: 1, y: 2, z: -1 },
+            rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
           };
-          const scaled: IAutoMoviePose = {
-            ...neutral,
-            root: {
-              translation: { x: 1, y: 2, z: -1 },
-              rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-              scale: rest.scale,
-            },
-            helpers: [
-              {
-                bone: "b",
-                flexion: null,
-                abduction: null,
-                twist: null,
-                scale: { x: 1.5, y: 0.5, z: 1.25 },
-              },
-            ],
-          };
-          const turns: IAutoMoviePose[] = [];
+          const neutral: IAutoMovieRigPose = { root: null, values: [] };
+          const bent: IAutoMovieRigPose = pairPose(
+            { flexion: 90, abduction: 0, twist: 0 },
+            root,
+          );
+          const turns: IAutoMovieRigPose[] = [];
           for (const axis of ["flexion", "abduction", "twist"] as const)
-          for (let angle: number = 125; angle < 180; ++angle)
-            turns.push({
-              ...scaled,
-              helpers: [{
-                bone: "b",
-                flexion: 10,
-                abduction: 15,
-                twist: 20,
-                [axis]: angle,
-              }],
-            });
-          for (const pose of [neutral, scaled, ...turns, neutral, scaled]) {
+            for (let angle: number = 125; angle < 180; ++angle)
+              turns.push(
+                pairPose(
+                  { flexion: 10, abduction: 15, twist: 20, [axis]: angle },
+                  root,
+                ),
+              );
+          for (const pose of [neutral, bent, ...turns, neutral, bent]) {
             instance.applyPose(pose);
             const part: THREE.SkinnedMesh = instance.model.parts.get(
               "skin",
@@ -197,12 +166,14 @@ export function checkSkinReadback(): number[] {
               const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
               const cpu: THREE.Vector3 = piece.getVertexPosition(i, new THREE.Vector3());
               errors.push(gpu.distanceTo(cpu));
-              if (i === 0 && (pose === neutral || pose === scaled)) {
+              if (i === 0 && (pose === neutral || pose === bent)) {
                 // The morphed point (0.5, 2.125, 0) has displacement
-                // (0.25, 0.375, 0) from the pivot. Rest X points along +Y.
+                // (0.25, 0.375, 0) from the pivot. The joint turns about its
+                // X, which points along +Y at rest. The points are read in the
+                // frame of the model, which its root does not move.
                 const expected: THREE.Vector3 = pose === neutral
                   ? new THREE.Vector3(0.5, 2.125, 0)
-                  : new THREE.Vector3(0.375, 2.3125, 0);
+                  : new THREE.Vector3(0.25, 2.125, -0.25);
                 errors.push(gpu.distanceTo(expected));
               }
             }

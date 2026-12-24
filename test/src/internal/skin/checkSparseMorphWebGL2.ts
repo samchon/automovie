@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilmIndirectStage,
@@ -21,12 +21,14 @@ import * as THREE from "three";
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
 import type { IUploads } from "./IUploads";
 import { countUploads } from "./countUploads";
+import { pairPose } from "./pairPose";
+import { pairRig } from "./pairRig";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
  * switching (`useProgram(null)`), RGBA16F normal deltas, worn + unskinned +
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
- * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
+ * `rig` and `morphDeltas`-only) GPU readback parity, 1,000-step
  * `renderer.info.memory` leak invariance, and the morph bytes of a model and
  * its instance up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
  */
@@ -43,11 +45,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     64,
     64,
   );
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
+  /** The two links, the second one straight above the first. */
+  function rigAt(height: number): IAutoMovieSkinRig {
+    return pairRig({
+      position: { x: 0, y: height, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
+  }
 
   let glErrorCount: number = 0;
   function drainGlErrors(): number {
@@ -166,21 +170,8 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [
-          { bone: "a", parent: null, rest, constraint: null },
-          {
-            bone: "b",
-            parent: "a",
-            rest: {
-              ...rest,
-              translation: { x: 0, y: heightOfB, z: 0 },
-            },
-            constraint: null,
-          },
-        ],
-      },
+      skeleton: null,
+      rig: rigAt(heightOfB),
     };
   }
 
@@ -224,11 +215,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
 
   try {
     drainGlErrors();
-    const bentPose: IAutoMoviePose = {
-      skeleton: "rig",
-      root: null,
-      joints: [{ bone: "b", flexion: 35, abduction: 15, twist: -20 }],
-    };
+    const bentPose: IAutoMovieRigPose = pairPose({
+      flexion: 35,
+      abduction: 15,
+      twist: -20,
+    });
 
     const scene: THREE.Scene = new THREE.Scene();
     scene.add(instance.model.object);
@@ -312,12 +303,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         positions: new Map([["body", reshapedMesh.positions]]),
         normals: new Map([["body", reshapedMesh.normals!]]),
         morphDeltas: new Map([["body", shapeDeltas]]),
-        restTransforms: {
-          b: {
-            ...rest,
-            translation: { x: 0, y: 1.05, z: 0 },
-          },
-        },
+        rig: rigAt(1.05),
       });
       instance.applyPose(bentPose);
       setMultiRegionWeights(instance);
@@ -434,12 +420,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       instance.applyShape({
         positions: new Map([["body", posScratch]]),
         morphDeltas: new Map([["body", stepDeltas]]),
-        restTransforms: {
-          b: {
-            ...rest,
-            translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
-          },
-        },
+        rig: rigAt(0.95 + 0.1 * ((step % 10) / 9)),
       });
       if (step === 0 || step === 999) {
         renderer.setRenderTarget(colorTarget);
@@ -458,7 +439,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     // Count what one frame uploads when only the pose and the weights move,
     // and what it uploads when the shape changes too.
     const readUploads: () => IUploads = countUploads(gl);
-    function drawFrame(pose: IAutoMoviePose, share: number): IUploads {
+    function drawFrame(pose: IAutoMovieRigPose, share: number): IUploads {
       instance.applyPose(pose);
       setMultiRegionWeights(instance, share);
       renderer.setRenderTarget(colorTarget);
@@ -468,10 +449,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     }
     drawFrame(bentPose, 1);
     const poseUploads: IUploads = drawFrame(
-      {
-        ...bentPose,
-        joints: [{ bone: "b", flexion: 10, abduction: 5, twist: 0 }],
-      },
+      pairPose({ flexion: 10, abduction: 5, twist: 0 }),
       0.5,
     );
     let writtenRestBytes: number = 0;
@@ -684,18 +662,8 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [
-          { bone: "a", parent: null, rest, constraint: null },
-          {
-            bone: "b",
-            parent: "a",
-            rest: { ...rest, translation: { x: 0, y: 1.2, z: 0 } },
-            constraint: null,
-          },
-        ],
-      },
+      skeleton: null,
+      rig: rigAt(1.2),
     };
     const densePrep: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(denseModel);
@@ -709,11 +677,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     let filmOcclusionGlError: number = 0;
     let filmOcclusionLitPixels: number = 0;
     try {
-      const densePose: IAutoMoviePose = {
-        skeleton: "rig",
-        root: null,
-        joints: [{ bone: "b", flexion: 30, abduction: -15, twist: 25 }],
-      };
+      const densePose: IAutoMovieRigPose = pairPose({
+        flexion: 30,
+        abduction: -15,
+        twist: 25,
+      });
       denseInst.applyPose(densePose);
       const headMesh: THREE.SkinnedMesh = denseInst.model.parts.get(
         "head",
