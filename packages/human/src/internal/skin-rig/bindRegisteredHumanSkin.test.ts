@@ -1,7 +1,6 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
-  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -18,7 +17,6 @@ import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
 import { registeredSkinMesh } from "./registeredSkinMesh";
-import { registeredToePalette } from "./registeredToePalette";
 
 test("a rotated T station carries the same point through a limb and its twist helper", (): void => {
   const rest: IAutoMovieTransform = {
@@ -81,151 +79,28 @@ test("a rotated T station carries the same point through a limb and its twist he
   assert.throws(() => registeredHumanSkinRig(skeleton, [], "arm"), /leftUpperArm/u);
 });
 
-test("paired toe charts bind both copies of each web seam to the digit pivot", (): void => {
-  const owners: string[] = ["foot", ...["right", "left"].flatMap((side) => [1, 2, 3, 4, 5].map((toe) => `toe.${side}.${toe}`))];
-  const coordinates: number[] = [];
-  const boneIndices: number[] = [];
-  const expected: string[] = [];
-  for (const side of ["right", "left"] as const)
-    for (const digit of ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"]) {
-      const index = expected.length / 2;
-      coordinates.push(0, 0, 0, index + 1, 0, 0);
-      const slot = side === "right" ? 0 : 1;
-      boneIndices.push(slot, slot);
-      expected.push(side + digit + "Proximal", side + digit + "Proximal");
-    }
-  const result = registeredToePalette({
-    method: "linear", joints: ["rightToes", "leftToes"],
-    weights: boneIndices.flatMap(() => [1, 0, 0, 0]),
-    boneIndices: boneIndices.flatMap((slot) => [slot, slot, slot, slot]),
-  }, {
-    owners, coordinates: new Float64Array(coordinates),
-    bodyMesh: { physicalVertices: {
-      sources: owners.slice(1).map((_, id) => ({ domain: "human.skin.seam", id })),
-      vertices: boneIndices.map((_, i) => Math.floor(i / 2)),
-    } },
-  });
-  assert.deepEqual(boneIndices.map((_, i) => result.joints[result.boneIndices[4 * i]!]), expected);
-});
-
-test("the last web station anchors the toe and both palettes share the free pad weights", () => {
-  // The oblique web meets the wall at stations 1 and 3. Station 4 lies
-  // halfway through the transition to the distal pad at stations 5 to 7.
-  const skin: IAutoMovieMeshSkin = {
-    method: "linear", joints: ["rightFoot", "rightToes"],
-    weights: Array.from({ length: 7 }, () => [0.2, 0.8, 0, 0]).flat(),
-    boneIndices: Array.from({ length: 7 }, () => [0, 1, 0, 0]).flat(),
-  };
-  const indices = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5];
-  const palette = registeredToePalette(skin, {
-    owners: ["leg.right", "toe.right.2"],
-    coordinates: new Float64Array([0, 0, 0, 1, 1, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 7, 0, 0, 0, 0]),
-    bodyMesh: { indices, physicalVertices: {
-      vertices: [null, null, null, 0, null, null, 0],
-      sources: [{ domain: "human.skin.seam", id: 0 }],
-    } },
-  });
-  const restored = registeredBodyMesh({
-    positions: new Array<number>(21).fill(0), indices, skin, normals: null, uvs: null,
-  }, { joints: palette.joints, boneIndices: palette.boneIndices });
-  assert.equal(restored.skin!.weights, palette.weights);
-  assert.equal(skin.boneIndices[13], 1);
-  assert.equal(skin.boneIndices[14], 1);
-  assert.equal(Math.round(skin.weights[13]! * 65535) + Math.round(skin.weights[14]! * 65535), 52428);
-  for (let i = 0; i < 7; ++i) {
-    let total = 0;
-    let digit = 0;
-    for (let j = 4 * i; j < 4 * i + 4; ++j) {
-      total += palette.weights[j]!;
-      if (palette.joints[palette.boneIndices[j]!] === "rightToe2Proximal")
-        digit += palette.weights[j]!;
-    }
-    assert.ok(Math.abs(total - 1) < 1e-6);
-    assert.ok(Math.abs(digit - [0, 0, 0, 0.4, 0.8, 0.8, 0.4][i]!) < 1e-6);
-  }
-});
-
-test("a vertex without a free influence follows the web or its toe and is named", (): void => {
-  const strip = (influences: number[], slots: number[], notes?: IAutoMovieConstructionDiagnostic[]): number[] => {
-    // The web reaches station 1, and the ray turns whole at station 3.5.
-    const count = 8;
-    const result: IAutoMovieMeshSkin = registeredToePalette({
-      method: "linear", joints: ["leftFoot", "leftLowerLeg", "hips", "leftToes"],
-      weights: Array.from({ length: count }, () => influences).flat(),
-      boneIndices: Array.from({ length: count }, () => slots).flat(),
-    }, {
-      owners: ["leg.left", "toe.left.2"],
-      coordinates: new Float64Array([0, 9, 0, 1, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 6, 0]),
-      bodyMesh: { indices: Array.from({ length: count - 2 }, (_, i) => [i, i + 1, i + 2]).flat() },
-    }, notes);
-    return Array.from({ length: count }, (_, v) => [0, 1, 2, 3].reduce((sum, k) =>
-      sum + (result.joints[result.boneIndices[4 * v + k]!] === "leftToe2Proximal" ? result.weights[4 * v + k]! : 0), 0));
-  };
-  const free: IAutoMovieConstructionDiagnostic[] = [];
-  const shared: number[] = strip([1, 0, 0, 0], [3, 0, 0, 0], free);
-  assert.deepEqual(free, []);
-  const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const crowded: number[] = strip([0.25, 0.25, 0.25, 0.25], [0, 1, 2, 3], notes);
-  assert.deepEqual(crowded, shared.map((share) => (share < 0.5 ? 0 : 0.25)));
-  assert.equal(notes.length, 1);
-  assert.match(notes[0]!.detail, new RegExp(`^${shared.filter((share) => share > 0 && share < 1).length} vertices`, "u"));
-});
-
-test("a nail turns with its toe entirely and its border does not move the web", (): void => {
-  // A strip runs from the foot along stations 0 to 6 of the toe. Its last
-  // vertex belongs to the nail, whose own station starts again at zero.
-  const count = 9;
-  const skin: IAutoMovieMeshSkin = {
-    method: "linear", joints: ["leftToes"],
-    weights: Array.from({ length: count }, () => [1, 0, 0, 0]).flat(),
-    boneIndices: new Array<number>(4 * count).fill(0),
-  };
-  const result: IAutoMovieMeshSkin = registeredToePalette(skin, {
-    owners: ["leg.left", "toe.left.2", "toe.left.2.nail"],
-    coordinates: new Float64Array([
-      0, 9, 0, 1, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 6, 0, 2, 0, 0,
-    ]),
-    bodyMesh: { indices: Array.from({ length: count - 2 }, (_, i) => [i, i + 1, i + 2]).flat() },
-  });
-  const shares: number[] = Array.from({ length: count }, (_, v) => {
-    let sum = 0;
-    for (let k = 4 * v; k < 4 * v + 4; ++k)
-      if (result.joints[result.boneIndices[k]!] === "leftToe2Proximal") sum += result.weights[k]!;
-    return sum;
-  });
-  // The web reaches station 1, so half of the free ray ends at station 3.5.
-  assert.deepEqual([shares[0], shares[1], shares[2]], [0, 0, 0]);
-  assert.ok(shares[3]! > 0 && shares[3]! < shares[4]! && shares[4]! < 1);
-  assert.deepEqual([shares[5], shares[6], shares[7], shares[8]], [1, 1, 1, 1]);
-});
-
-test("toe charts retain separate pivots without changing the normalized drawing weights", (): void => {
+test("each toe is a pivot of its own beside the bone that moves them all", (): void => {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(
     survey.skeleton, survey.bind!, survey.identity,
   );
-  const carrier: IAutoMovieMeshSkin = {
-    method: "linear", joints: ["leftFoot", "leftToes", "rightToes"],
-    weights: [0.25, 0.75, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
-    boneIndices: [0, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1],
-  };
-  const result: IAutoMovieMeshSkin = registeredToePalette(carrier, {
-    owners: ["toe.right.5", "toe.left.2", "foot.left"],
-    coordinates: new Float64Array([1, 0, 0, 0, 1, 0, 2, 0, 0]),
-  });
-  assert.equal(result.weights, carrier.weights);
-  assert.equal(result.joints[result.boneIndices[0]!], "leftFoot");
-  assert.equal(carrier.boneIndices[1], 1);
-  assert.equal(result.joints[result.boneIndices[1]!], "leftToe2Proximal");
-  assert.equal(result.joints[result.boneIndices[4]!], "rightToe5Proximal");
-  assert.equal(result.joints[result.boneIndices[8]!], "leftToes");
+  const chart = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: z, y, z: -x });
+  const stations = survey.bind!.flatMap((path) => path.stations);
+  assert.deepEqual(
+    rig.pivots.map(({ bone }) => bone).sort(),
+    ["left", "right"].flatMap((side) => ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"].map((toe) => `${side}${toe}Proximal`)),
+  );
+  // The bone of the toes is no joint of the anatomy and stands at the first toe.
   assert.equal(rig.bindings.get("leftToes")!.pivot, "leftHalluxProximal");
-  for (const joint of ["leftToe2Proximal", "rightToe5Proximal", "leftHalluxProximal"] as const) {
-    const p: IAutoMovieVector3 = survey.bind!.flatMap((path) => path.stations)
-      .find((station) => station.joints.includes(joint))!.position;
-    const local: IAutoMovieVector3 = R.preparePoint(rig.bindings.get(joint)!.inverseBind)(
-      { x: p.z, y: p.y, z: -p.x },
-    );
+  for (const { bone, carrier, parent, path } of rig.pivots) {
+    const side: string = bone.startsWith("left") ? "left" : "right";
+    assert.deepEqual([carrier, parent], [`${side}Toes`, `${side}Foot`]);
+    const at: number = stations.findIndex(({ joints }) => joints.some((joint) => joint === bone));
+    assert.deepEqual(path, stations.slice(at, at + path.length).map(({ position }) => chart(position)));
+    // The way passes the joints of the toe and ends at its measured tip, which is no joint.
+    assert.equal(path.length, bone.includes("Hallux") ? 3 : 4);
+    assert.deepEqual(stations[at + path.length - 1]!.joints, []);
+    const local: IAutoMovieVector3 = R.preparePoint(rig.bindings.get(bone)!.inverseBind)(path[0]!);
     assert.ok(vclose(local, { x: 0, y: 0, z: 0 }, 1e-12));
   }
 });

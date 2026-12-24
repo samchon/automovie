@@ -42,7 +42,7 @@ describe("skinJointThickness", (): void => {
   test("a bone without an end or a rider turns no segment, and one with an end does", (): void => {
     const places = (...given: Parameters<typeof thickness>): number[] => thickness(...given).map(({ at }) => at.x);
     assert.deepEqual(places(), [1]);
-    assert.deepEqual(places({ ends: new Map([["bucket", { x: 4, y: 0, z: 0 }]]) }), [1, 3]);
+    assert.deepEqual(places({ ends: new Map([["bucket", [{ x: 4, y: 0, z: 0 }]]]) }), [1, 3]);
   });
 
   test("the thickness is measured half way along the segment, and a side without skin counts for none", (): void => {

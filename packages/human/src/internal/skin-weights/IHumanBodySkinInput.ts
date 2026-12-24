@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
+import type { IHumanSkinPivot } from "./IHumanSkinPivot";
 
 /** Everything that decides the binding of the body's skin. */
 export interface IHumanBodySkinInput extends Pick<
@@ -42,8 +43,11 @@ export interface IHumanBodySkinInput extends Pick<
    */
   readonly given: ReadonlyMap<string, string>;
 
-  /** Where a bone ends on the body, metres. */
-  readonly ends: ReadonlyMap<string, IAutoMovieVector3>;
+  /** The points through which a bone runs from its joint to its end on the body, metres. */
+  readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
+
+  /** The joints that one bone of the palette moves together, each with skin of its own. */
+  readonly pivots: readonly IHumanSkinPivot[];
 
   /** The slot that a vertex follows alone, by the first vertex of its seam position. */
   readonly held: ReadonlyMap<number, number>;

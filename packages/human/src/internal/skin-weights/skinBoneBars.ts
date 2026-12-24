@@ -10,11 +10,13 @@ import type {
 /**
  * Lay the straight pieces by which each bone gives heat to the skin.
  *
- * A bone runs from its own joint to the joint of each bone that rides it, and to its
- * stated end. A piece stops short of the joint that it runs to, so what lies around the
- * outside of a joint, such as a heel, a knuckle or the tip of an elbow, is nearest to the
- * bone that turns there. A bone that no other rides reaches from its joint half of the way
- * to the skin along each of its rest axes, except back towards the bone that it rides.
+ * A bone runs from its own joint to the joint of each bone that rides it, and through the
+ * stated points to its end. A piece stops short of the joint that it runs to, so what lies
+ * around the outside of a joint, such as a heel, a knuckle or the tip of an elbow, is nearest
+ * to the bone that turns there. A bone that no other rides and that states no end reaches from
+ * its joint half of the way to the skin along each of its rest axes, except back towards the
+ * bone that it rides. One with a stated end lies along its own way alone, so a finger does not
+ * reach across to the next one.
  *
  * The law reads the tree of the joints and the skin alone, so a hand, a hoof and a paw are
  * the same to it.
@@ -23,7 +25,7 @@ import type {
  * @param parents The bone that each bone rides, or `null` for the root.
  * @param given Bones whose skin moves by a law of its own, each with the bone to which its
  *   heat goes.
- * @param ends Where a bone ends on the body, metres.
+ * @param ends The points through which a bone runs from its joint to its end, metres.
  * @param depth The way from a point to the skin along a direction, or `null` where the
  *   direction meets none.
  * @returns The pieces of each bone. A bone in `given` has none.
@@ -32,7 +34,7 @@ export function skinBoneBars({ rest, parents, given, ends, depth }: {
   readonly rest: readonly IAutoMovieResolvedBone[];
   readonly parents: ReadonlyMap<string, string | null>;
   readonly given: ReadonlyMap<string, string>;
-  readonly ends: ReadonlyMap<string, IAutoMovieVector3>;
+  readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
   readonly depth: (
     from: IAutoMovieVector3,
     direction: IAutoMovieVector3,
@@ -53,11 +55,10 @@ export function skinBoneBars({ rest, parents, given, ends, depth }: {
       ridden.add(parent);
       lay(parent, places.get(parent)!, place, 1 - JOINT_GAP);
     }
-    const end: IAutoMovieVector3 | undefined = ends.get(bone);
-    if (end !== undefined) lay(bone, place, end, 1);
+    (ends.get(bone) ?? []).forEach((to, i, way): void => lay(bone, i === 0 ? place : way[i - 1]!, to, 1));
   }
   for (const { bone, worldPosition: place, worldRotation } of rest) {
-    if (given.has(bone) || ridden.has(bone)) continue;
+    if (given.has(bone) || ridden.has(bone) || ends.get(bone)?.length) continue;
     const parent: IAutoMovieVector3 | undefined = places.get(
       parents.get(bone) ?? "",
     );

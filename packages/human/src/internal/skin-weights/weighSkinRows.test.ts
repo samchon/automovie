@@ -55,7 +55,7 @@ function weigh(change: Partial<Parameters<typeof weighSkinRows>[0]> = {}): (vert
     palette: ["post", "boom", "near", "far"],
     rest: REST,
     parents: new Map([["post", null], ["boom", "post"]]),
-    helpers: [], given: new Map(), ends: new Map([["boom", { x: 1.95, y: 0, z: 0 }]]),
+    helpers: [], given: new Map(), ends: new Map([["boom", [{ x: 1.95, y: 0, z: 0 }]]]),
     held: new Map(), plates: new Int32Array(count).fill(-1),
     ...change,
   };
@@ -134,7 +134,7 @@ function chain(
       bone, localRotation: still, worldPosition: { x, y, z: 0 }, worldRotation: still,
     })),
     parents: new Map(places.map(([bone, parent]) => [bone, parent])),
-    ends: new Map(ends.map(([bone, x, y]) => [bone, { x, y, z: 0 }])),
+    ends: new Map(ends.map(([bone, x, y]) => [bone, [{ x, y, z: 0 }]])),
     plates: new Int32Array(positions.length / 3).fill(-1),
   });
 }

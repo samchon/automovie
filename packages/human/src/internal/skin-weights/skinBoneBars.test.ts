@@ -56,8 +56,13 @@ describe("skinBoneBars", (): void => {
 
   test("a stated end is a piece of its bone, or of the bone that takes its heat", (): void => {
     const end = { x: 2, y: -0.5, z: 0 };
-    assert.deepEqual(bars({ ends: new Map([["lamp", end]]) }).get("post")!.at(-1), [{ x: 2, y: 0, z: 0 }, end]);
-    assert.deepEqual(bars({ ends: new Map([["bucket", end]]) }).get("bucket")![0], [{ x: 3, y: 0, z: 0 }, end]);
+    assert.deepEqual(bars({ ends: new Map([["lamp", [end]]]) }).get("post")!.at(-1), [{ x: 2, y: 0, z: 0 }, end]);
+    // The way is all that the bucket lays, through each of its points.
+    const knee = { x: 3, y: -0.5, z: 0 };
+    assert.deepEqual(
+      bars({ ends: new Map([["bucket", [knee, end]]]) }).get("bucket"),
+      [[{ x: 3, y: 0, z: 0 }, knee], [knee, end]],
+    );
   });
 
   test("a bone that no way leads to the skin pulls from its joint", (): void => {

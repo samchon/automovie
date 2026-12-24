@@ -161,8 +161,8 @@ interface IInput {
   /** Bones whose skin moves by a law of its own, each with the bone that takes their heat. */
   readonly given: ReadonlyMap<string, string>;
 
-  /** Where a bone ends on the body, metres. */
-  readonly ends: ReadonlyMap<string, IAutoMovieVector3>;
+  /** The points through which a bone runs from its joint to its end on the body, metres. */
+  readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
 
   /** The slot that a vertex follows alone, by the first vertex of its seam position. */
   readonly held: ReadonlyMap<number, number>;

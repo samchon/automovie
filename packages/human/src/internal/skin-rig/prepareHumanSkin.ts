@@ -82,11 +82,14 @@ import { trimHumanSkin } from "./trimHumanSkin";
  * Each stage's wall-clock time is recorded in `stages`.
  * The internal row observer sees the final raw-to-retained map, or null
  * when all source rows survive. Its own work is excluded from stage time.
+ * The pivot observer sees which pivot of the rig each influence of the skin
+ * follows, or -1 (`IHumanBodySkin.pivots`).
  */
 export function prepareHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   registered: IRegisteredHumanSkinRig,
   onRemap?: (rawToRetained: Int32Array | null) => void,
+  onPivots?: (pivots: Int16Array) => void,
 ): IAutoMovieHumanPreparedSkin {
   const { mesh: source, options } = construction;
   const revision: string = options.revision ?? "default";
@@ -208,7 +211,7 @@ export function prepareHumanSkin(
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
-  const { boneIndices: bodySlots, weights: bodyWeights, borrowed, correctives }: IHumanBodySkin = keep(
+  const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
     (input: IHumanBodySkinInput): IHumanBodySkin => bindHumanBodySkin(input, observer),
     {
@@ -225,12 +228,14 @@ export function prepareHumanSkin(
       // The jaw is weighed with the face, and an eye moves its own globe.
       given: new Map([["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"]]),
       ends: new Map([
-        ["jaw", { x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }],
+        ["jaw", [{ x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }]],
       ]),
+      pivots: registered.pivots,
       held,
       plates,
     },
   );
+  onPivots?.(pivots);
   admitHumanSkinRows({
     positions, joints: palette.length, boneIndices: bodySlots, weights: bodyWeights,
     owners: mesh.owners, coordinates: mesh.coordinates,

@@ -14,7 +14,6 @@ import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
 import { registeredSkinMesh } from "./registeredSkinMesh";
-import { registeredToePalette } from "./registeredToePalette";
 
 /**
  * Bind a registered skin to its skeleton and list the rows of its meshes.
@@ -33,11 +32,15 @@ export function bindRegisteredHumanSkin(
     options.skeletonId ?? identity,
   );
   let remap: Int32Array | null = null;
+  let followed: Int16Array = new Int16Array(0);
   const bound: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     construction,
     rig,
     (map: Int32Array | null): void => {
       remap = map;
+    },
+    (pivots: Int16Array): void => {
+      followed = pivots;
     },
   );
   if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
@@ -49,17 +52,16 @@ export function bindRegisteredHumanSkin(
   });
 
   // The drawing and its archive address normalized motion channels. The
-  // anatomical binding additionally identifies which toe each row follows.
-  // Share all base buffers and weights. Only the joint indices change.
-  const skin: IAutoMovieMeshSkin = registeredToePalette(
-    bound.bodyMesh.skin,
-    {
-      owners: bound.owners,
-      coordinates: bound.coordinates,
-      bodyMesh: bound.bodyMesh,
-    },
-    notes,
-  );
+  // anatomical binding additionally names the joint that each influence follows
+  // among those that one channel moves together. Only the joint indices change.
+  const { joints, boneIndices }: IAutoMovieMeshSkin = bound.bodyMesh.skin;
+  const skin: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices"> = {
+    joints: [...joints, ...rig.pivots.map(({ bone }) => bone)],
+    boneIndices: Uint16Array.from(boneIndices, (slot: number, k: number): number => {
+      const pivot: number = followed[k]!;
+      return pivot >= 0 && rig.pivots[pivot]!.carrier === joints[slot] ? joints.length + pivot : slot;
+    }),
+  };
   const prepared: IAutoMovieHumanPreparedSkin = notes.length
     ? {
         ...bound,

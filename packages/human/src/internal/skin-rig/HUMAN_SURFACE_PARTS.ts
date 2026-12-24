@@ -1,17 +1,7 @@
-import type { AutoMovieHumanJointName } from "@automovie/interface";
-
 import type { IHumanSurfacePart } from "./IHumanSurfacePart";
 
-/** A toe turns with its first joint, and the web beside it with the common joint of the toes. */
-const toe = (number: 1 | 2 | 3 | 4 | 5): IHumanSurfacePart => {
-  const root = (side: "left" | "right"): AutoMovieHumanJointName =>
-    number === 1 ? `${side}HalluxProximal` : `${side}Toe${number}Proximal`;
-  return {
-    owners: [`toe.left.${number}`, `toe.right.${number}`],
-    region: "foot",
-    turn: { carrier: ["leftToes", "rightToes"], root: [root("left"), root("right")] },
-  };
-};
+const toe = (number: 1 | 2 | 3 | 4 | 5): IHumanSurfacePart =>
+  ({ owners: [`toe.left.${number}`, `toe.right.${number}`], region: "foot" });
 
 const finger = (name: string): IHumanSurfacePart =>
   ({ owners: [`finger.left.${name}`, `finger.right.${name}`], region: "hand" });

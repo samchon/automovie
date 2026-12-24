@@ -18,7 +18,7 @@ import type {
  * @param rest The resolved bones of the rest pose.
  * @param parents The bone that each bone rides, or `null` for the root.
  * @param given Bones whose skin moves by a law of its own. They turn no segment.
- * @param ends Where a bone ends on the body, metres.
+ * @param ends The points through which a bone runs from its joint to its end, metres.
  * @param depth The way from a point to the skin along a direction, or `null` where the
  *   direction meets none.
  * @returns The joints with their thickness. The root turns against nothing and has none.
@@ -27,7 +27,7 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
   readonly rest: readonly IAutoMovieResolvedBone[];
   readonly parents: ReadonlyMap<string, string | null>;
   readonly given: { has(bone: string): boolean };
-  readonly ends: ReadonlyMap<string, IAutoMovieVector3>;
+  readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
   readonly depth: (
     from: IAutoMovieVector3,
     direction: IAutoMovieVector3,
@@ -44,7 +44,7 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
 
   /** The mean way from the middle of a bone's segment to the skin around it. */
   function thicknessOf(bone: string, at: IAutoMovieVector3): number | null {
-    const end: IAutoMovieVector3 | undefined = ends.get(bone);
+    const end: IAutoMovieVector3 | undefined = ends.get(bone)?.at(-1);
     const far: readonly IAutoMovieVector3[] = [
       ...turning
         .filter((one) => parents.get(one.bone) === bone)
