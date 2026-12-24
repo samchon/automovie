@@ -4,6 +4,7 @@ import { test } from "vitest";
 import { BUFFERS } from "./BUFFERS";
 import { decode } from "./decode";
 import { digest } from "./digest";
+import { digestPart } from "./digestPart";
 import { encode } from "./encode";
 
 test("canonical identity preserves SameValue, field presence and boundaries", (): void => {
@@ -24,6 +25,28 @@ test("identity observes a view while retention counts the entire owner once", ()
   const data: Uint8Array = new Uint8Array([1, 2, 3, 4, 5]);
   assert.equal(digest(data.subarray(1, 3)), digest(new Uint8Array([2, 3])));
   assert.deepEqual([...encode([data.subarray(1, 3), data.subarray(2)]).owners.values()], [5]);
+});
+
+test("a value is named by its content alone, whatever is known of its parts", (): void => {
+  const known: Map<object, { readonly digest: string | null }> = new Map();
+  const parts = (): readonly object[] => [
+    { a: 1 }, new Float64Array(4), new Float64Array(122), new Float64Array(123), new Uint8Array(4096),
+    Array.from({ length: 100 }, (_, i) => i), { deep: { rows: new Float32Array(2000) } },
+  ];
+  const kept: readonly object[] = parts();
+  for (const part of kept) known.set(part, { digest: digestPart(part, known) });
+  assert.deepEqual([...known.values()].map((one) => one.digest === null), [true, true, true, false, false, true, true]);
+  const nameOf = (value: unknown): Uint8Array => encode(value, undefined, known).bytes;
+  for (const [i, plain] of parts().entries())
+    for (const wrap of [(part: object): unknown => part, (part: object): unknown => ({ x: [part, 1] })])
+      assert.deepEqual(nameOf(wrap(kept[i]!)), nameOf(wrap(plain)));
+  // Two parts that differ in one number differ in their names too.
+  const [one, other]: readonly [Float64Array, Float64Array] = [new Float64Array(200), new Float64Array(200)];
+  other[7] = 1;
+  assert.notDeepEqual(nameOf([one]), nameOf([other]));
+  // Without known parts the bytes hold everything.
+  assert.equal(encode([one]).overhead, encode([new Float64Array(1)]).overhead);
+  assert.ok(nameOf([one]).length < 256);
 });
 
 test("decode preserves lone surrogates, long strings, __proto__ own keys and typed arrays", (): void => {
@@ -60,6 +83,18 @@ test("every type of number array comes back with its own type and content", (): 
     assert.equal(Object.prototype.toString.call(decoded), `[object ${name}]`);
     assert.deepEqual(decoded, value);
   }
+});
+
+test("an array read from a pooled Buffer owns its memory", (): void => {
+  const value: Float64Array = new Float64Array([1.5, -2]);
+  const encoded: Uint8Array = encode(value).bytes;
+  const pool: ArrayBuffer = new ArrayBuffer(encoded.length + 64);
+  const pooled: Buffer = Buffer.from(pool, 3, encoded.length);
+  pooled.set(encoded);
+  const decoded = decode(pooled) as Float64Array;
+  new Uint8Array(pool).fill(255);
+  assert.equal(decoded.buffer.byteLength, value.byteLength);
+  assert.deepEqual(decoded, value);
 });
 
 test("encode detects depth-1 and depth-2 cycles while admitting shared diamond subgraphs", (): void => {

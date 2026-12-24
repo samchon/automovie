@@ -47,7 +47,8 @@ export function decode(bytes: Uint8Array): unknown {
     const kind: IBufferKind | undefined = BUFFERS.get(text());
     if (!kind) throw new TypeError("Unknown compiler buffer");
     const start: number = take(count() * kind.width);
-    const copy: Uint8Array<ArrayBuffer> = bytes.slice(start, offset);
+    // The `slice` of a Node `Buffer` shares the memory of its pool.
+    const copy: Uint8Array<ArrayBuffer> = Uint8Array.prototype.slice.call(bytes, start, offset);
     if (kind.width > 1 && !IS_LITTLE_ENDIAN)
       for (let i: number = 0; i < copy.length; i += kind.width) copy.subarray(i, i + kind.width).reverse();
     return kind.create(copy.buffer);
