@@ -4,13 +4,19 @@
 
 Trains of pulses for a laugh, a sob or a sigh are laid over a performer. Their course at each second is the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The trains are listed and not mixed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A laugh is prepared and read in the suite, and the layer cases film one. The size of the shaking is not compared.
+The chest of two standing bodies bends by the stated angle times two amplitudes at the middle of the display, rests before and after it, and bends by the sum when two displays meet. A display whose keys go back in time is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.breath
 
@@ -18,13 +24,19 @@ A laugh is prepared and read in the suite, and the layer cases film one. The siz
 
 Breathing goes on under everything, at a stated rate or the performer's own. Exertion quickens it, as the compiler works out.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Without options nothing is invented.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is prepared with and without a bout of exertion, and facial and layer cases breathe with it.
+The chest of two standing bodies opens and closes at two rates, and deeper and sooner while they are spent. An effort that ends before it begins is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.follow
 
@@ -32,10 +44,16 @@ It is prepared with and without a bout of exertion, and facial and layer cases b
 
 A chain of bones swings after its driver like a loose limb. The oscillation is integrated from the driver's motion.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Frequency and damping stay absent when the author gives none.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The wrist has to swing behind a root that speeds up and be at rest again at the boundary, in a prepared film.
+The wrist of two unlike bodies has to swing behind a root that speeds up and be at rest at both ends of its window, farther when it is looser. A frequency of zero, a negative damping and their absence are refused at their own fields.
+
+- satisfied: true

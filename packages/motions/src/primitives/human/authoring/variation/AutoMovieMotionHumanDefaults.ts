@@ -7,7 +7,15 @@ import type {
 
 /** Declare a measured value at its use and keep the evidence on any override. */
 export namespace AutoMovieMotionHumanDefaults {
-  /** Request the resolved quantity and its provenance for the current performer. */
+  /**
+   * Request the resolved quantity and its provenance for the current performer.
+   *
+   * @param props The key and, for an entry that a load scales, the load's mass.
+   * @returns The request.
+   * @todo Waits for one table of cited values that the performer's size, the load
+   *   and the act's overrides resolve. Then this request is answered from it;
+   *   today no query of the compiler reads it.
+   */
   export function value(
     props: IAutoMovieMotionHumanDefault.IValue,
   ): IAutoMovieMotionHumanVariation.IDefaultQuery {
@@ -19,6 +27,9 @@ export namespace AutoMovieMotionHumanDefaults {
    *
    * @param props The key and, for an entry that a load scales, the load's mass.
    * @returns The quantity, in the entry's unit.
+   * @todo Waits for one table of cited values that the performer's size, the load
+   *   and the act's overrides resolve. Then the quantity plays as it stands; today
+   *   the compiler refuses it.
    */
   export function number(
     props: IAutoMovieMotionHumanDefault.INumericValue,
@@ -35,6 +46,9 @@ export namespace AutoMovieMotionHumanDefaults {
    *
    * @param props The overrides, each key at most once.
    * @returns The operation to compose.
+   * @todo Waits for one table of cited values that every law of the act reads.
+   *   Then the overrides replace its entries for the act; today the compiler
+   *   refuses the operation.
    */
   export function override(
     props: IAutoMovieMotionHumanDefault.IOverrides,

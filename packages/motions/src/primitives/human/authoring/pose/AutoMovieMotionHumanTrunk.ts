@@ -27,6 +27,11 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param props The interval, the direction and angle, how pelvis and spine
    *   share the lean, and the goals kept within reach.
    * @returns The lean.
+   * @todo Waits for an attitude of the trunk about any level axis and about the
+   *   ankles, for the least lean that keeps a hand's or a held prop's goal within
+   *   reach, and for a lead that opens it before the act it prepares. Then those
+   *   forms play as they stand. Today a lean plays ahead, back, as a weight shift
+   *   to any side, and for one goal of the head, the chest or the back.
    */
   export function lean<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.ILean<Instant>, "phases">,
@@ -79,6 +84,10 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param props The interval, the depth, the inclination in degrees and the
    *   planted legs.
    * @returns The crouch.
+   * @todo Waits for hips led to a stated place over the feet, one planted leg
+   *   among them, and for a lead that opens the crouch before the act it prepares.
+   *   Then `back`, `legs` and `prepares` play as they stand; today the compiler
+   *   refuses them.
    */
   export function crouch<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">,
@@ -92,6 +101,9 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param props The head point and its goal, the instants it leaves, meets,
    *   holds and returns, and what else of the body may help.
    * @returns The head's contact.
+   * @todo Waits for a point of the head that the spine and the neck lead to a goal,
+   *   with the hips and the heels as far as they are allowed. Then this declaration
+   *   plays as it stands; today the compiler refuses it.
    */
   export function head<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.IHead<Instant>, "phases">,

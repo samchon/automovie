@@ -13,6 +13,9 @@ export namespace AutoMovieMotionHumanLimits {
    *
    * @param props The narrowed ranges in clinical degrees and the interval.
    * @returns The narrowed ranges.
+   * @todo Waits for joint ranges that are narrowed for a time and read by every
+   *   law of the act. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function narrow<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanLimits.INarrow<Instant>, "phases">,

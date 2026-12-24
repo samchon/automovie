@@ -25,6 +25,11 @@ export namespace AutoMovieMotionHumanRepeat {
    *
    * @param props The stroke, its point, the count, the window and the events.
    * @returns The operation.
+   * @todo Waits for a cycle of any track repeated over a window, whose turns are
+   *   named instants. Then the strokes of joints, a circle, an aim, a slide, a
+   *   twist, a pivot and a trace play here as they stand, and `events` with them.
+   *   Today one hand between two places plays, without events; `Reach.arm` plays a
+   *   twist, a pivot and a trace as its stage.
    */
   export function of<Instant extends string>(
     props: IAutoMovieMotionHumanPartOf<Instant>["props"],
@@ -51,6 +56,8 @@ export namespace AutoMovieMotionHumanRepeat {
    *
    * @param props The bones and the signed share of each axis.
    * @returns The stroke to repeat.
+   * @todo Waits for joints led through shares of their own ranges on a repeated
+   *   cycle. Then this stroke plays as it stands; today the compiler refuses it.
    */
   export function jointOrbit(
     props: IJointOrbit,

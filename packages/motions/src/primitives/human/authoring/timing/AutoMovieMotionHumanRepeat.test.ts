@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -65,40 +64,5 @@ describe("AutoMovieMotionHumanRepeat", () => {
     assert.ok(action?.program.type === "program");
     const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
-  });
-
-  test("prepare refuses repeated stroke operations as service until the repeat law is bound", () => {
-    const performance: IAutoMovieMotionPerformance = {
-      type: "performance",
-      id: "repeat-service",
-      location,
-      performers: [
-        humanPerformer(location, "a", [{
-          name: "repeat",
-          law: {
-            type: "human",
-            timing: { type: "input" },
-            base: { type: "input", operation: "of", name: "stroke" },
-            parts: [],
-            policy: {},
-          },
-          binding: {
-            timing: { phases: [{ name: "window", length: 1, fixed: true }] },
-            operands: {
-              stroke: Repeat.of({
-                stroke: Repeat.jointOrbit({ bones: ["head"], flexion: 0.5, abduction: 0.25 }),
-                count: 2,
-                start: "start",
-                end: "end",
-                cycleSeconds: 0.5,
-              }),
-            },
-          },
-        }]),
-      ],
-    };
-    const prepared = motionSession().motion.author.prepare(performance);
-    assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
   });
 });

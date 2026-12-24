@@ -2,6 +2,7 @@ import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -20,13 +21,15 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 /**
  * Casual self-touch: curved fingers sweep from the temple along the side of
  * the head to the ear, and a precision grip pinches a worn jacket's collar
- * edge and draws it toward the chest.
+ * edge and draws it to where it is told. Each is done by two unlike people, the
+ * hair by either hand and the garment either way.
  */
 export function groomingFeatures(): readonly IMotionFeatureCase[] {
-  const performer: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };
   return [
-    hairTuck(performer),
-    garmentPinch(performer),
+    hairTuck("grooming-hair-tuck", "m-average", "right"),
+    hairTuck("grooming-hair-tuck-left", "f-small", "left"),
+    garmentPinch("grooming-garment-pinch", "m-average", 0.04),
+    garmentPinch("grooming-garment-pinch-aside", "f-small", -0.03),
   ];
 }
 
@@ -40,8 +43,12 @@ const WornPlace = {
   },
 } as const satisfies IAutoMovieMotionFrameTarget;
 
-/** A fingertip sweep from the temple along the head side to the ear. */
-function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase {
+/** A fingertip sweep of one hand from its temple along the head side to its ear. */
+function hairTuck(name: string, body: string, side: AutoMovieHumanSide): IMotionFeatureCase {
+  const left: boolean = side === "left";
+  const temple = left ? "templeLeft" : "templeRight";
+  const ear = left ? "earLeft" : "earRight";
+  const tip = left ? "indexTipLeft" : "indexTipRight";
   const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
     { name: "approach", length: 0.4, fixed: true, event: false },
     { name: "temple", length: 0.2, fixed: true },
@@ -52,24 +59,24 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
   ];
   const parts: IAutoMovieMotionHumanOperand[] = [
     AutoMovieMotionHumanGrooming.fingers<string>({
-      side: "right", shape: "point", curl: 25, start: "approach", end: "relax",
+      side, shape: "point", curl: 25, start: "approach", end: "relax",
     }),
     AutoMovieMotionHumanGrooming.head<string>({
-      side: "right", region: "templeRight", contact: "touch",
+      side, region: temple, contact: "touch",
       start: "temple", end: "along",
     }),
     AutoMovieMotionHumanGrooming.sweep<string>({
-      effector: { type: "hand", side: "right", surface: "indexTip" },
+      effector: { type: "hand", side, surface: "indexTip" },
       frame: {
         type: "proportional",
-        of: { type: "site", site: "templeRight" },
+        of: { type: "site", site: temple },
         axes: "heading",
       },
       path: {
         type: "polyline",
         points: [
           { x: 0, y: 0, z: 0 },
-          { x: -0.02, y: -0.01, z: -0.03 },
+          { x: left ? 0.02 : -0.02, y: -0.01, z: -0.03 },
         ],
       },
       touch: ["along", "towardEar"],
@@ -77,7 +84,7 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
       end: "towardEar",
     }),
     AutoMovieMotionHumanGrooming.head<string>({
-      side: "right", region: "earRight", contact: "touch",
+      side, region: ear, contact: "touch",
       start: "ear", end: "relax",
     }),
   ];
@@ -85,9 +92,9 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
     type: "event", subject: "a", event, action: "hairTuck",
   });
   return {
-    name: "grooming-hair-tuck",
+    name,
     location: here(),
-    performers: [performer],
+    performers: [{ subject: "a", body }],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "stand",
@@ -116,22 +123,40 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
       },
       {
         type: "meet",
-        a: { type: "region", subject: "a", region: "indexTipRight" },
-        b: { type: "region", subject: "a", region: "templeRight" },
+        a: { type: "region", subject: "a", region: tip },
+        b: { type: "region", subject: "a", region: temple },
         during: { type: "at", instants: [at("temple")] },
       },
       {
+        // The path is laid from the temple as it is held.
+        type: "travel",
+        point: { type: "region", subject: "a", region: tip },
+        along: { x: 0, y: 0, z: -1 },
+        from: at("along"),
+        to: at("towardEar"),
+        minimum: 0.025,
+        maximum: 0.035,
+      },
+      {
         type: "meet",
-        a: { type: "region", subject: "a", region: "indexTipRight" },
-        b: { type: "region", subject: "a", region: "earRight" },
+        a: { type: "region", subject: "a", region: tip },
+        b: { type: "region", subject: "a", region: ear },
         during: { type: "at", instants: [at("ear")] },
+      },
+      {
+        // One finger points while the others lie in the palm.
+        type: "bend",
+        bone: left ? "leftMiddleIntermediate" : "rightMiddleIntermediate",
+        axis: "flexion",
+        during: { type: "between", from: at("temple"), to: at("relax") },
+        minimum: 60,
       },
     ],
   };
 }
 
-/** The fingertips pinch a worn jacket's collar edge and draw it to the chest. */
-function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase {
+/** The fingertips pinch a worn jacket's collar edge and draw it so many metres to the wearer's left. */
+function garmentPinch(name: string, body: string, pull: number): IMotionFeatureCase {
   const jacket = () => AutoMovieArchetypeStageJacket.create({
     location: here(),
     id: "jacket",
@@ -163,7 +188,7 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
       path: [{
         time: "pulled",
         pose: {
-          position: { x: 0.04, y: 0, z: 0 },
+          position: { x: pull, y: 0, z: 0 },
           rotation: AutoMovieGeometryQuaternion.identity(),
         },
       }],
@@ -173,9 +198,9 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
     type: "event", subject: "a", event, action: "garmentPinch",
   });
   return {
-    name: "grooming-garment-pinch",
+    name,
     location: here(),
-    performers: [performer],
+    performers: [{ subject: "a", body }],
     get props() {
       return [
         AutoMovieMotionHumanObject.prop({
@@ -253,6 +278,15 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
         measure: "distance",
         minimum: 0.01,
         maximum: 0.08,
+      },
+      {
+        // The way the author gave, and not another.
+        type: "travel",
+        point: { type: "site", prop: "jacket", site: "hold" },
+        along: { x: Math.sign(pull), y: 0, z: 0 },
+        from: at("pinched"),
+        to: at("pulled"),
+        minimum: 0.01,
       },
     ],
   };

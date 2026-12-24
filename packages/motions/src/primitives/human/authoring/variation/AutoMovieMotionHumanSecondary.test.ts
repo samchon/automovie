@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanSecondary as Secondary } from "../../../../index";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import { unlikeHumans } from "../../../../internal/test/motions/unlikeHumans";
 
 const location = here();
 
@@ -91,12 +92,15 @@ describe("AutoMovieMotionHumanSecondary", () => {
     assert.equal(defaulted.props.frequency, undefined);
     assert.equal(defaulted.props.damping, undefined);
 
-    const moving = (swing: IAutoMovieMotionHumanPartFollow): IAutoMovieMotionPerformance => ({
+    const moving = (
+      swing: IAutoMovieMotionHumanPartFollow,
+      performer: typeof humanPerformer = humanPerformer,
+    ): IAutoMovieMotionPerformance => ({
       type: "performance",
       id: "secondary-follow",
       location,
       performers: [
-        humanPerformer(location, "a", [{
+        performer(location, "a", [{
           name: "follow",
           law: {
             type: "human",
@@ -129,18 +133,27 @@ describe("AutoMovieMotionHumanSecondary", () => {
     const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 
-    const prepared = motionSession().motion.author.prepare(performance);
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    function wrist(time: number): number {
-      const sample = readPerformance(prepared.value!, time).performers[0]!;
-      const hand = sample.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
-      return Math.hypot(hand?.flexion ?? 0, hand?.abduction ?? 0, hand?.twist ?? 0);
+    for (const [name, body] of unlikeHumans.BODIES) {
+      // How far the wrist is bent at each of the seconds, read again at the end.
+      const bent = (frequency: number, times: readonly number[]): readonly number[] => {
+        const prepared = motionSession().motion.author.prepare(
+          moving(Secondary.follow({ ...explicit.props, frequency }), unlikeHumans.performer(body)),
+        );
+        if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+        return times.map((time) => {
+          const sample = readPerformance(prepared.value, time).performers[0]!;
+          const hand = sample.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
+          return Math.hypot(hand?.flexion ?? 0, hand?.abduction ?? 0, hand?.twist ?? 0);
+        });
+      };
+      const [swung, opened, closed, again] = bent(2, [1.15, 0.6, 2, 1.15]);
+      assert.ok(swung! > 0, name);
+      assert.deepEqual([opened, closed, again], [0, 0, swung], name);
+      // A looser wrist is thrown farther as the root speeds up and brakes.
+      const times: readonly number[] = Array.from({ length: 13 }, (_, i) => 0.7 + i / 10);
+      const [tight, loose] = [2, 1.5].map((frequency) => Math.max(...bent(frequency, times)));
+      assert.ok(loose! > tight!, `${name}: ${loose} against ${tight}`);
     }
-    const swung = wrist(1.15);
-    assert.ok(swung > 0);
-    assert.equal(wrist(0.6), 0);
-    assert.equal(wrist(2), 0);
-    assert.equal(wrist(1.15), swung);
     const undamped = motionSession().motion.author.prepare(moving(Secondary.follow({ ...explicit.props, damping: 0 })));
     if (!undamped.success) assert.fail(JSON.stringify(undamped.errors));
     const invalid = motionSession().motion.author.prepare(moving(Secondary.follow({ ...explicit.props, frequency: 0, damping: -1 })));
