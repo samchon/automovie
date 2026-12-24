@@ -1,4 +1,4 @@
-/** Threads that `IAutoMovieRenderModelInstance.prepareMotion` solves a skin on. */
+/** Threads that `IAutoMovieRenderBodyBinding.prepare` solves a skin on. */
 export interface IAutoMovieRenderSkinWorkers {
   /** How many threads solve at once. */
   readonly count: number;

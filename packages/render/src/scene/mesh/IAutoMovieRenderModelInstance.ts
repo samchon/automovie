@@ -9,10 +9,7 @@ import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderSh
 import type { IAutoMovieRenderBody } from "./IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "./IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
-import type { IAutoMovieRenderModelMotion } from "./IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderMotionPlayer } from "./IAutoMovieRenderMotionPlayer";
-import type { IAutoMovieRenderSkinWorkers } from "./IAutoMovieRenderSkinWorkers";
 
 /**
  * One independent runtime instance instantiated from an immutable
@@ -86,28 +83,6 @@ export interface IAutoMovieRenderModelInstance {
    * @param sample A performer's sample, as a performance or a clip gives it.
    */
   applySample(sample: IAutoMovieMotionSample): void;
-
-  /**
-   * Solve the skin's correctives and contact for a motion before it plays.
-   *
-   * The returned player applies one sample as `applySample` does, but takes the
-   * skin's displacement from the prepared keys. Only that displacement is
-   * interpolated. The preparation places the keys so that it stays within 5 mm
-   * of the solved one, also where a contact closes or opens. The bones and the
-   * face are the sample's own.
-   *
-   * The preparation does not change what the instance draws. A second outside
-   * the interval and an instance whose shape has changed since are solved as
-   * `applySample` solves them.
-   *
-   * @param workers Threads that solve several poses at once. The keys and what
-   * they hold are the same with any number of them and without them. Without
-   * them the whole motion is solved before this returns.
-   */
-  prepareMotion(
-    motion: IAutoMovieRenderModelMotion,
-    workers?: IAutoMovieRenderSkinWorkers,
-  ): IAutoMovieRenderMotionPlayer;
 
   /**
    * Bind this instance to the body of a staging that it shows.

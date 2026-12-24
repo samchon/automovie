@@ -20,10 +20,11 @@ import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
  * Construct the tier resources and bind their declared repertoire once.
  *
  * A tier whose model is missing or cannot be drawn takes the nearest tier that can
- * be, the finer of two, and a cue whose gait a tier lacks plays that tier's first
- * gait. Each is named by an error beside the value, which is null only where no
- * tier has a model to draw. A formation without a tier has nothing to draw its
- * members with and gets an empty map, because its heroes stand without one.
+ * be, the finer of two. Where a tier lacks the motion that a cue names, it plays
+ * its first one, and it stands at rest where it has none. Each is named by an
+ * error beside the value, which is null only where no tier has a model to draw. A
+ * formation without a tier has nothing to draw its members with and gets an empty
+ * map, because its heroes stand without one.
  */
 export function createFormationRepresentations(
   input: IAutoMovieRenderBuildInstancedFormationProps,
@@ -106,20 +107,20 @@ export function createFormationRepresentations(
     for (const [index, cue] of (input.motions ?? []).entries()) {
       const gait: string | undefined = cue.gait;
       if (cue.formation !== input.formation.id || gait === undefined) continue;
-      // Every tier that cycles is drawn at some distance, so each must carry the gait.
+      // Every tier is drawn at some distance, so each must carry the motion.
       const lacking: string[] = [...representations]
         .filter(
           ([, { cycle }]: [string, IFormationTierRepresentation]): boolean =>
-            cycle !== null && cycle.takes.has(gait) === false,
+            cycle === null || !cycle.takes.has(gait),
         )
         .map(([tier]: [string, IFormationTierRepresentation]): string => tier);
       if (lacking.length !== 0)
         errors.push({
           domain: "constraint", kind: "coverage", severity: "error",
           path: `$input.motions[${index}].gait`, value: gait,
-          expected: "A gait every tier of the formation that cycles declares",
-          reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for gait "${gait}", which the runtime model of tier ${lacking.join(", ")} does not declare.`,
-          fix: "Use a gait every tier's model declares, or declare this gait in the named tiers.",
+          expected: "The name of a motion that every tier of the formation repeats",
+          reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for the motion "${gait}", which the runtime model of tier ${lacking.join(", ")} does not repeat.`,
+          fix: "Give one period of this motion to the model of each named tier in `cycles`, or name a motion that they have.",
         });
     }
     fillMissingTiers(input.formation.lod, representations);

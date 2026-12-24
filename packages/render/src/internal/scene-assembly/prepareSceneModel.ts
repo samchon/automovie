@@ -17,11 +17,8 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderMotionPlayer } from "../../scene/mesh/IAutoMovieRenderMotionPlayer";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
-import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -241,34 +238,6 @@ export function prepareSceneModel(
               `model "${model.id}" has no skeleton to apply a sample to`,
             );
           poseWriter.play(sample);
-        },
-        prepareMotion(
-          motion: IAutoMovieRenderModelMotion,
-          workers?: IAutoMovieRenderSkinWorkers,
-        ): IAutoMovieRenderMotionPlayer {
-          if (instanceDisposed)
-            throw new Error("IAutoMovieRenderModelInstance has been disposed");
-          if (poseWriter === null)
-            throw new Error(
-              `model "${model.id}" has no skeleton to prepare a motion for`,
-            );
-          const prepared: ReturnType<typeof poseWriter.prepare> =
-            poseWriter.prepare(motion, workers);
-          const solved: number = shapeRevision;
-          preparing.add(prepared.stop);
-          return Object.assign(
-            (sample: IAutoMovieMotionSample, second: number): void => {
-              if (instanceDisposed || shapeRevision !== solved)
-                instance.applySample(sample);
-              else prepared.play(sample, second);
-            },
-            {
-              done: prepared.done.finally((): void => {
-                preparing.delete(prepared.stop);
-              }),
-              ready: prepared.ready,
-            },
-          );
         },
         bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding {
           if (instanceDisposed)

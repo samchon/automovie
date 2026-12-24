@@ -29,10 +29,9 @@ function hop(way: number, interval = motion.interval): IAutoMovieRenderFormation
 }
 
 function bake(motions: readonly IAutoMovieRenderFormationMotion[]): ReturnType<typeof bakeFormationCycle> {
-  const model = createSkinnedTubeModel();
-  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model);
+  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(createSkinnedTubeModel());
   built.object.updateMatrixWorld(true);
-  return bakeFormationCycle({ model, built, parts: collectSceneMeshes(built.object), samples: 4, motions });
+  return bakeFormationCycle({ built, parts: collectSceneMeshes(built.object), samples: 4, motions });
 }
 
 describe("a crowd that repeats a compiled motion", (): void => {

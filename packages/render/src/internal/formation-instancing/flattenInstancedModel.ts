@@ -33,9 +33,8 @@ import { flattenRigidParts } from "./flattenRigidParts";
  * cycle shader, costing four bytes per vertex of shared geometry rather than
  * per member; actual submission counts belong to renderer observation.
  *
- * Passing `bake` additionally bakes the model's whole repertoire
- * (bakeFormationCycle); a model without a motion, and without a skeleton
- * and a gait, returns a null cycle and renders exactly as before. The
+ * Passing `bake` also bakes the periods of its motions (bakeFormationCycle).
+ * Without a motion the cycle is null and the model stands at rest. The
  * generated model's original geometries/skeletons are temporary extraction
  * inputs and retire after successful merge/bake; materials and emitted tables
  * transfer to the returned representation. A failure independently rolls back all
@@ -49,7 +48,7 @@ import { flattenRigidParts } from "./flattenRigidParts";
 export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
-  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes" | "motions">,
+  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "motions">,
   path?: string,
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
@@ -96,12 +95,10 @@ export function flattenInstancedModel(
     // measured against.
     if (bake !== undefined && representation !== undefined) {
       const baked: ReturnType<typeof bakeFormationCycle> = bakeFormationCycle({
-        model,
         built,
         parts,
         samples: bake.samples,
-        ...(bake.takes === undefined ? {} : { takes: bake.takes }),
-        ...(bake.motions === undefined ? {} : { motions: bake.motions }),
+        motions: bake.motions,
       });
       cycle = baked.value;
       if (!baked.success) errors.push(...baked.errors);

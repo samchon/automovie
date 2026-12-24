@@ -2,8 +2,6 @@ import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationCadenceSegment,
-  IAutoMovieGait,
-  IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -13,7 +11,6 @@ import { bakeFormationCycle as bakeFormationCycleImplementation } from "../../in
 import { createFormationCycleShadowMaterials as createFormationCycleShadowMaterialsImplementation } from "../../internal/formation-instancing/createFormationCycleShadowMaterials";
 import { prepareApplyFormationCycleCadence as prepareApplyFormationCycleCadenceImplementation } from "../../internal/formation-instancing/prepareApplyFormationCycleCadence";
 import { readBoundFormationCycle } from "../../internal/formation-instancing/readBoundFormationCycle";
-import { readFormationCycleGait } from "../../internal/formation-instancing/readFormationCycleGait";
 import { reportSceneRetirement } from "../../internal/scene-assembly/reportSceneRetirement";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "./IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormationCadence";
@@ -51,49 +48,17 @@ export namespace AutoMovieRenderFormationCycle {
   }
 
   /**
-   * The cycle a runtime model performs by default, or null when it performs
-   * none.
+   * Bake periods of compiled motions into rigid part-matrix tables.
    *
-   * A gait is declarative profile data ({@link IAutoMovieGait}): per-limb phase,
-   * duty and amplitude, the same rows the engine synthesises a named
-   * performer's locomotion from. The first declared one is what a unit performs
-   * until a cue calls for another.
+   * `built` must be at rest with its world matrices current, because the merged
+   * geometry was baked from these rest matrices. What is stored per sample is
+   * the transform that carries a vertex at rest to where the motion puts it. The
+   * object is left at the last sample, so extract geometry before baking.
    *
-   * Returns null only when no profile declares gaits. This lookup does not
-   * check for a skeleton; bakeFormationCycle owns whether that model can be
-   * animated. The returned gait remains borrowed from the first nonempty
-   * profile list.
-   */
-  export function formationCycleGait(
-    model: IAutoMovieModel,
-  ): IAutoMovieGait | null {
-    return readFormationCycleGait(model);
-  }
-
-  /**
-   * Bake one runtime model's whole repertoire into rigid part-matrix tables.
-   *
-   * `built` must already be at rest with its world matrices current, because
-   * the merged instance geometry was baked from exactly those rest matrices:
-   * what is stored per sample is `posed * rest⁻¹`, the transform that carries a
-   * rest-space vertex to where the cycle puts it. The object is left at the
-   * last sampled pose; callers extract geometry before baking, never after.
-   *
-   * The poses are the given pose takes
-   * (`IAutoMovieRenderBakeFormationCycleProps.takes`, a performed member's
-   * cycle) or, without them, come from the compiler motion gait reader, whose keyframe `i` of
-   * `samples` sits exactly at cycle position `i / samples`. The loop-closing
-   * duplicate is omitted because texture playback wraps the last column to the
-   * first. This bake uses the pose writer from {@link prepareApplyPose}, as
-   * named performers do, with default joint axes and no clinical rest
-   * frames; a caller using different explicit axes/rest frames may therefore
-   * obtain a different attitude at the same phase.
-   *
-   * The table is a sampled Float32 affine approximation, not an exact
-   * continuous rigid rotation or a proof of no-slip foot contact. Its stride
-   * uses the existing lowest-part trajectory heuristic. Returned take textures
-   * transfer to the representation owner; a later take's refusal retires
-   * earlier textures.
+   * The table holds even samples of the motion, and the picture blends between
+   * two of them. Its textures belong to the caller. Without a motion there is no
+   * cycle. A motion that cannot be used throws; `prepareFormationCycle` tells of
+   * it beside the cycles that can.
    */
   export function bakeFormationCycle(
     input: IAutoMovieRenderBakeFormationCycleProps,
@@ -116,7 +81,7 @@ export namespace AutoMovieRenderFormationCycle {
     throw error;
   }
 
-  /** Bake valid takes and locate those that cannot use the cycle's common sample grid. */
+  /** Bake the motions that can be used, and tell where the others cannot. */
   export function prepareFormationCycle(
     input: IAutoMovieRenderBakeFormationCycleProps,
   ): IAutoMovieResult<

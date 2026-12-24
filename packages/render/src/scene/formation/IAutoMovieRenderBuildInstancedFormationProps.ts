@@ -27,7 +27,7 @@ export interface IAutoMovieRenderBuildInstancedFormationProps {
   /**
    * Compiled motions that the members repeat, by the id of the runtime model. A cue
    * selects one by its name, and without a cue the first is played. A model that is
-   * not listed repeats the gaits it declares.
+   * not listed stands at rest.
    */
   cycles?: ReadonlyMap<string, readonly IAutoMovieRenderFormationMotion[]>;
 

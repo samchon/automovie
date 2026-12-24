@@ -1,31 +1,21 @@
-import type {
-  IAutoMovieFormationPoseTake,
-  IAutoMovieModel,
-} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderFormationMotion } from "./IAutoMovieRenderFormationMotion";
 
 /**
- * One figure's rest model and ordered rigid parts used to bake its repertoire.
- * Geometry extraction precedes the bake because sampling changes the supplied
- * runtime object's pose and leaves it at the last sampled frame.
+ * One model at rest, its ordered rigid parts and the motions that a crowd of it
+ * repeats. Extract the geometry before the bake, which leaves the object at the
+ * last sample.
  */
 export interface IAutoMovieRenderBakeFormationCycleProps {
-  /** Caller-owned compiled model, with the skeleton and gait profiles it may have. */
-  model: IAutoMovieModel;
-
-  /**
-   * Mutable built model initially at rest with world matrices current; the bake
-   * samples poses through applyPose and leaves the final sample applied.
-   */
+  /** Built model at rest with its world matrices current. The bake moves it. */
   built: IAutoMovieRenderModelObject;
 
   /**
    * Rigid meshes in collectSceneMeshes traversal order, matching the flattened
-   * geometry's part attribute. Their world-rest matrices are read before
-   * poses.
+   * geometry's part attribute. Their world-rest matrices are read before any
+   * motion.
    */
   parts: readonly THREE.Mesh[];
 
@@ -36,14 +26,8 @@ export interface IAutoMovieRenderBakeFormationCycleProps {
   samples?: number;
 
   /**
-   * Cycles of given poses to bake instead of the model's gaits, each sampled at
-   * its own poses' count (all the same count); the model's gaits when absent.
-   */
-  takes?: readonly IAutoMovieFormationPoseTake[];
-
-  /**
-   * Periods of compiled motions to bake beside `takes`, and instead of the model's
-   * gaits. They need no skeleton.
+   * Periods of compiled motions. They need no skeleton. Without any there is no
+   * cycle, and a crowd stands at rest.
    */
   motions?: readonly IAutoMovieRenderFormationMotion[];
 }

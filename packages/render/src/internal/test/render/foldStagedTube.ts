@@ -11,8 +11,10 @@ import { stageOne } from "./stageOne";
 /**
  * Create a {@link createSkinnedTubeModel} whose halves touch when it folds, with the
  * motion that folds it to 140 degrees by the first second and opens it by the next.
+ *
+ * @param strained Whether the skin evens its strain too.
  */
-export function foldStagedTube(): { readonly model: IAutoMovieModel; readonly staged: IAutoMovieRenderBody; readonly motion: IAutoMovieRenderBodyMotion } {
+export function foldStagedTube(strained: boolean = false): { readonly model: IAutoMovieModel; readonly staged: IAutoMovieRenderBody; readonly motion: IAutoMovieRenderBodyMotion } {
   const model: IAutoMovieModel = createSkinnedTubeModel("dual-quaternion");
   const { geometry } = model.parts[0]!;
   assert.equal(geometry.type, "mesh");
@@ -29,6 +31,7 @@ export function foldStagedTube(): { readonly model: IAutoMovieModel; readonly st
     }),
     vertexRegions, carriers: ["hips", "spine"], pairs: [[0, 1]], clearance: 0.00025,
   };
+  if (strained) mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
 
   const { flexion, abduction, twist } = AutoMovieGeometryDefaultJointAxes;
   const motion: IAutoMovieStagedMotion = stageOne({

@@ -68,8 +68,8 @@ function fold(instance: IAutoMovieRenderModelInstance, second: number): void {
 }
 
 describe("prepareStagedSkin", (): void => {
-  test("draws a contact near its solved surface and solves nothing while it plays", (): void => {
-    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+  test.each([false, true])("draws a contact near its solved surface and solves nothing while it plays, strained: %s", (strained: boolean): void => {
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(foldStagedTube(strained).model);
     try {
       const [played, live, posed]: readonly IAutoMovieRenderModelInstance[] = [prepared.instantiate(), prepared.instantiate(), prepared.instantiate()];
       const { binding, solves } = bind(played!);

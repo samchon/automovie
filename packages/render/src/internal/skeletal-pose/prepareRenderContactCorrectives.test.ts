@@ -9,7 +9,6 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
-  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -22,6 +21,7 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
@@ -346,10 +346,8 @@ describe("a drawn skin with a corrective network", (): void => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     const solved: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const read = (second: number): IAutoMovieMotionSample => ({
-      pose: poseOf(model, 70 * second),
-      expression: null,
-    });
+    // The staged tube reaches 70 degrees after half a second.
+    const { staged, motion } = foldStagedTube();
     const drawn = (one: IAutoMovieRenderModelInstance): number[] => {
       const values: number[] = [];
       one.model.object.traverse((piece: THREE.Object3D): void => {
@@ -361,15 +359,14 @@ describe("a drawn skin with a corrective network", (): void => {
     };
     try {
       const rest: number[] = drawn(solved);
-      const play: ReturnType<typeof instance.prepareMotion> =
-        instance.prepareMotion({ interval: { start: 0, end: 1 }, read });
-      for (const second of [1, 0]) {
-        play(read(second), second);
-        solved.applySample(read(second));
+      const { write } = instance.bindBody(staged).prepare({ ...motion, interval: { start: 0, end: 0.5 } });
+      for (const second of [0.5, 0]) {
+        write(motion.read(second, "right"), second, "left");
+        solved.applyPose(poseOf(model, 140 * second));
         const expected: number[] = drawn(solved);
         assert.equal(
           expected.some((x: number, i: number): boolean => Math.abs(x - rest[i]!) > 0.01),
-          second === 1,
+          second === 0.5,
         );
         // A key rounds to 32,767ths of its largest displacement and of a normal.
         const most: number = Math.max(
