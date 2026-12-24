@@ -1,4 +1,6 @@
 import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -10,6 +12,7 @@ import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_BINDING } from "../../internal/stage-prop-geometry/SHIELD_BINDING";
 import { SHIELD_BOARD } from "../../internal/stage-prop-geometry/SHIELD_BOARD";
 import { SHIELD_BOSS } from "../../internal/stage-prop-geometry/SHIELD_BOSS";
+import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
 import { SHIELD_GRIP } from "../../internal/stage-prop-geometry/SHIELD_GRIP";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
@@ -19,7 +22,8 @@ import { createShieldArchetype } from "../../internal/stage-prop-geometry/create
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {
   /**
-   * A buckler, round shield or strapped digital stage shield.
+   * A round shield: a fist-held buckler, a larger round shield, or one strapped to
+   * the forearm.
    *
    * The board stands on its centre with its face toward `+Z`, under a hollow
    * `boss`. A buckler and a round shield have a hole behind the boss, and the
@@ -64,6 +68,34 @@ export namespace AutoMovieArchetypeShield {
 
   /** How a shield's edge ends: in a strip round it or in the board itself. */
   export type Edge = "bound" | "plain";
+
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = SHIELD_FORMS;
+
+  /** What a shield is built of and how it is held. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /**
+     * How it is held: by a bar across a hole behind the boss, at its `centre`, or
+     * `strapped`, by a grip to one side and a loop round the forearm.
+     */
+    hold: "centre" | "strapped";
+
+    /** How its edge ends. */
+    edge: Edge;
+
+    /** What it is of as a whole; the boss and the binding of a foam one are foam. */
+    material: AutoMovieModelMaterial;
+
+    /** What it sounds as. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /** The board's colour, as `#rrggbb`, and its density against the other parts'. */
+    color: string;
+    density: number;
+  }
 
   /** Authored thickness of the board by kind, metres, where the author states none. */
   export const BOARD: Readonly<Record<Kind, number>> = SHIELD_BOARD;
@@ -118,7 +150,7 @@ export namespace AutoMovieArchetypeShield {
    *   `bossRadius` long when absent, and on a strapped shield clear between its
    *   posts.
    *
-   * A buckler and a round shield only:
+   * Of a shield held at its centre only:
    *
    * - `holeRadius`: the hand's hole; `bossRadius` less twice `bossWall` when
    *   absent.
@@ -244,6 +276,9 @@ export namespace AutoMovieArchetypeShield {
      * `plain`.
      */
     edge?: Edge;
+
+    /** What differs from the kind's build in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;

@@ -26,12 +26,11 @@ const CENTRE: Laws = {
   gripLength: scaled(2.4, bossRadius),
 };
 
-/** How each shield's sizes follow one another; every share is authored. */
+/** How a shield's sizes follow one another, by its hold; every share is authored. */
 export const SHIELD_LAWS: Readonly<
-  Record<AutoMovieArchetypeShield.Kind, Laws>
+  Record<AutoMovieArchetypeShield.IForm["hold"], Laws>
 > = {
-  buckler: CENTRE,
-  round: CENTRE,
+  centre: CENTRE,
   strapped: {
     ...ROUND,
     gripOffset: scaled(0.225, diameter),

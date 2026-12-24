@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
+import { POLEARM_FORMS } from "../../internal/stage-prop-geometry/POLEARM_FORMS";
 import { POLEARM_GRIP } from "../../internal/stage-prop-geometry/POLEARM_GRIP";
 import { POLEARM_HEAD_THICKNESS } from "../../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "../../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
@@ -64,6 +65,21 @@ export namespace AutoMovieArchetypePolearm {
     spear: true,
     lance: true,
   });
+
+  /** Which parts each kind has where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = POLEARM_FORMS;
+
+  /** The parts beside the shaft, from which the sizes that are asked for follow. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /** Whether a steel head stands on the shaft. */
+    headed: boolean;
+
+    /** Whether one hand has a `grip` of its own on the shaft. */
+    gripped: boolean;
+  }
 
   /**
    * Authored thickness of a head as a share of its width, where the author
@@ -155,7 +171,7 @@ export namespace AutoMovieArchetypePolearm {
    * - `diameter`: the shaft's thickness.
    * - `mass`: kilograms.
    *
-   * The head's shape, a spear's and a lance's only:
+   * The head's shape, where there is a head:
    *
    * - `headThickness`: the blade through, at its widest; a quarter of
    *   `headWidth` when absent.
@@ -168,7 +184,7 @@ export namespace AutoMovieArchetypePolearm {
    *   0.45 of `headLength` when absent.
    * - `pointWidth`: the blade across at its point.
    *
-   * A lance's hand:
+   * The one hand's `grip`, where there is one:
    *
    * - `gripHeight`: the grip's middle above the butt; half of `length` when
    *   absent.
@@ -226,7 +242,10 @@ export namespace AutoMovieArchetypePolearm {
      */
     model?: IKindModels[K];
 
-    /** The model's id, unique in a scene; `polearm` when absent. */
+    /** The parts that differ from the kind's in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 

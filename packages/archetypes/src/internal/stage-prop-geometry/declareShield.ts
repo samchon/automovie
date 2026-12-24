@@ -19,36 +19,24 @@ type Dimension = AutoMovieArchetypeShield.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-const { foamRubber, leather, pine, steel, ash } = MATERIAL_DENSITIES;
+const { foamRubber, leather, steel, ash } = MATERIAL_DENSITIES;
 const LEATHER = "#645579";
 
-/** What each board is of. */
-const BOARDS = {
-  buckler: { color: "#8a8d91", density: steel },
-  round: { color: "#a9825a", density: pine },
-  strapped: { color: "#a9825a", density: foamRubber },
-} as const;
-
-const NAMES = {
-  buckler: "buckler",
-  round: "round shield",
-  strapped: "strapped stage shield",
-} as const;
-
 /**
- * A round board facing `+Z` under a hollow boss. A buckler and a round shield
- * have a hole behind the boss and a grip bar across it; a strapped one is
- * whole, with a grip on two posts to one side and a loop for the forearm to the
- * other.
+ * A round board facing `+Z` under a hollow boss. One held at its centre has a hole
+ * behind the boss and a grip bar across it; a strapped one is whole, with a grip
+ * on two posts to one side and a loop for the forearm to the other. The boss and
+ * the binding of a foam shield are foam too.
  */
 export function declareShield(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeShield.IParams,
-  edge: AutoMovieArchetypeShield.Edge,
+  form: AutoMovieArchetypeShield.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = params;
-  const strapped: boolean = kind === "strapped";
-  const bound: boolean = edge === "bound";
+  const { color, density } = form;
+  const strapped: boolean = form.hold === "strapped";
+  const bound: boolean = form.edge === "bound";
+  const padded: boolean = form.material === "foam";
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("boardThickness");
   const binding = quantity<Dimension>("binding");
@@ -83,7 +71,6 @@ export function declareShield(
   } as const;
   const behind = { x: 0, y: 0, z: -1 } as const;
   const facing = { out: { x: 0, y: 0, z: 1 } } as const;
-  const { color, density } = BOARDS[kind];
 
   const parts: Node<IAutoMovieModelElement>[] = [
     {
@@ -95,7 +82,7 @@ export function declareShield(
     {
       id: "boss",
       color: "#6c7076",
-      density: strapped ? foamRubber : steel,
+      density: padded ? foamRubber : steel,
       shape: {
         type: "dome",
         radii: {
@@ -136,7 +123,7 @@ export function declareShield(
     parts.push({
       id: "binding",
       color: "#5b4230",
-      density: strapped ? foamRubber : leather,
+      density: padded ? foamRubber : leather,
       shape: ring(sum(scaled(0.5, thickness), binding), radius, outer),
     });
     connections.push({
@@ -301,8 +288,8 @@ export function declareShield(
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: NAMES[kind],
+    id: params.id ?? params.kind,
+    name: form.name,
     draw,
     parts,
     connections,
@@ -319,8 +306,8 @@ export function declareShield(
     ],
     physics: {
       mass: quantity<Dimension>("mass"),
-      material: strapped ? "foam" : "composite",
-      acoustic: strapped ? "soft" : kind === "buckler" ? "metal" : "wood",
+      material: form.material,
+      acoustic: form.acoustic,
     },
   };
 }
