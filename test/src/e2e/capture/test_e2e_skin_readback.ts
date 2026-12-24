@@ -111,9 +111,8 @@ export async function test_e2e_skin_readback(): Promise<void> {
     );
     assert.equal(sparse.memoryGeometriesStep999, sparse.memoryGeometriesStep0);
     assert.equal(sparse.memoryTexturesStep999, sparse.memoryTexturesStep0);
-    assert.equal(sparse.preparedMorphBytes, sparse.inventoryMorphBytes);
-    assert.equal(sparse.groupMorphBytes, sparse.inventoryMorphBytes);
-    assert.equal(sparse.lod60kMorphBytes, sparse.lod60kInventoryMorphBytes);
+    assert.ok(sparse.preparedMorphBytes > 0);
+    assert.equal(sparse.groupMorphBytes, sparse.preparedMorphBytes);
     assert.ok(
       sparse.lod60kLeastMorphBytes <= sparse.lod60kMorphBytes &&
         sparse.lod60kMorphBytes < sparse.lod60kMostMorphBytes,

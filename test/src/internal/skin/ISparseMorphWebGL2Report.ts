@@ -70,14 +70,8 @@ export interface ISparseMorphWebGL2Report {
   /** `group.userData.automovieMorphBytes` reported on the multi-region instance. */
   readonly groupMorphBytes: number;
 
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the multi-region model. */
-  readonly inventoryMorphBytes: number;
-
   /** `prepared.morphBytes` reported on the 60k-vertex master-LOD sparse morph fixture. */
   readonly lod60kMorphBytes: number;
-
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the 60k-vertex fixture. */
-  readonly lod60kInventoryMorphBytes: number;
 
   /** Bytes the moved vertices and row starts of the 60k-vertex fixture take. */
   readonly lod60kLeastMorphBytes: number;

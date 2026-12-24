@@ -38,9 +38,6 @@ export interface IWarmArchiveWebGL2Report {
   /** `group.userData.automovieMorphBytes` reported on the live render instance. */
   readonly groupMorphBytes: number;
 
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the decoded model. */
-  readonly inventoryMorphBytes: number;
-
   /** Total accumulated WebGL2 error codes across all passes. */
   readonly glErrorCount: number;
 

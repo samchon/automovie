@@ -1,14 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanPreparedSkin } from "@automovie/human";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePose,
-  IAutoMovieRenderSubject,
-  IAutoMovieSemanticMask,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
@@ -437,9 +433,6 @@ export async function checkWarmArchiveWebGL2(
     const groupMorphBytes: number = Number(
       instance.model.object.userData.automovieMorphBytes ?? -1,
     );
-    const inventoryMorphBytes: number = measureInventoryMorphBytes(
-      preparedSkin.model,
-    );
 
     const device: WEBGL_debug_renderer_info | null = gl.getExtension(
       "WEBGL_debug_renderer_info",
@@ -458,7 +451,6 @@ export async function checkWarmArchiveWebGL2(
       morphTargetCount,
       preparedMorphBytes,
       groupMorphBytes,
-      inventoryMorphBytes,
       glErrorCount,
       litNonEmptyPixels,
       cullingExactFallbacks,
@@ -522,53 +514,4 @@ function pickSparseTargetForUpdate(
       target.indices !== null &&
       target.positions.length > 0,
   );
-}
-
-function measureInventoryMorphBytes(model: IAutoMovieModel): number {
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-  const subject: IAutoMovieRenderSubject = {
-    scene: {
-      id: "warm-archive-scene",
-      name: null,
-      nodes: [
-        {
-          id: "warm-node",
-          model: model.id,
-          transform: rest,
-          pose: null,
-          motion: null,
-        },
-      ],
-      cameras: [],
-      lights: [],
-    },
-    models: [model],
-  };
-  const mask: IAutoMovieSemanticMask = {
-    version: 2,
-    protocol: "automovie.semantic-mask.v2",
-    background: "#000000",
-    entries: [],
-    unaddressed: [],
-    digest: "warm-archive",
-  };
-  const compiler = new AutoMovieCompiler();
-  try {
-    const measured = compiler.film.inventory({ subject, mask });
-    if (!measured.success)
-      throw new Error(measured.errors.map((error) => error.reason).join("\n"));
-    const row = measured.value.owners.find(
-      (entry) =>
-        entry.owner === `model:${model.id}` &&
-        entry.source === `models["${model.id}"].morphs` &&
-        entry.metric === "textureBytes",
-    );
-    return row?.cost ?? 0;
-  } finally {
-    compiler.close();
-  }
 }

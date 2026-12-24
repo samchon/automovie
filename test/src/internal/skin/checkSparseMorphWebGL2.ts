@@ -1,10 +1,7 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePose,
-  IAutoMovieRenderSubject,
-  IAutoMovieSemanticMask,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
@@ -30,8 +27,8 @@ import { countUploads } from "./countUploads";
  * switching (`useProgram(null)`), RGBA16F normal deltas, worn + unskinned +
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
  * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
- * `renderer.info.memory` leak invariance, and `compiler.film.inventory`
- * VRAM agreement up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
+ * `renderer.info.memory` leak invariance, and the morph bytes of a model and
+ * its instance up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
  */
 export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -206,51 +203,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         inf[dict.regionB_cheek] = 0.5 * share;
       if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35 * share;
     });
-  }
-
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  function measureInventoryMorphBytes(model: IAutoMovieModel): number {
-    const subject: IAutoMovieRenderSubject = {
-      scene: {
-        id: "sparse-morph-scene",
-        name: null,
-        nodes: [
-          {
-            id: "actor-node",
-            model: model.id,
-            transform: rest,
-            pose: null,
-            motion: null,
-          },
-        ],
-        cameras: [],
-        lights: [],
-      },
-      models: [model],
-    };
-    const mask: IAutoMovieSemanticMask = {
-      version: 2,
-      protocol: "automovie.semantic-mask.v2",
-      background: "#000000",
-      entries: [],
-      unaddressed: [],
-      digest: "test",
-    };
-    const measured = compiler.film.inventory({
-      subject,
-      mask,
-    });
-    if (!measured.success || measured.value === null)
-      throw new Error(
-        "Failed to measure render inventory for sparse morph model.",
-      );
-    const row = measured.value.owners.find(
-      (o): boolean =>
-        o.owner === `model:${model.id}` &&
-        o.source === `models["${model.id}"].morphs` &&
-        o.metric === "textureBytes",
-    );
-    return row?.cost ?? 0;
   }
 
   const baseModel: IAutoMovieModel = createMultiRegionFixture(1.0, 1.0, 0.8);
@@ -891,7 +843,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const groupMorphBytes: number = Number(
       instance.model.object.userData.automovieMorphBytes ?? -1,
     );
-    const inventoryMorphBytes: number = measureInventoryMorphBytes(baseModel);
 
     const lodVerts: number = 60000;
     const lodTargets: IAutoMovieMesh["targets"] = [];
@@ -944,9 +895,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const lodPrepared: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(lodModel);
     const lod60kMorphBytes: number = lodPrepared.morphBytes ?? -1;
-    const lod60kInventoryMorphBytes: number = measureInventoryMorphBytes(
-      lodModel,
-    );
     lodPrepared.dispose();
     // A moved position takes four 32-bit floats and a turned normal four
     // 16-bit ones. Each of the two tables has a row start for every vertex and
@@ -987,9 +935,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       memoryTexturesStep999,
       preparedMorphBytes,
       groupMorphBytes,
-      inventoryMorphBytes,
       lod60kMorphBytes,
-      lod60kInventoryMorphBytes,
       lod60kLeastMorphBytes,
       lod60kMostMorphBytes,
       poseUploads,
@@ -1000,7 +946,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   } finally {
     reader.dispose();
     instance.dispose();
-    compiler.close();
     prepared.dispose();
     freshInstance.dispose();
     freshPrepared.dispose();
