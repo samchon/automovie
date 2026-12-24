@@ -338,7 +338,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieHumanSide) => IRow>> = {
     shows: ({ effort }) => [...hinged(effort), ...SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}Palm`, UP, effort, { least: 0.15 }))],
   }),
   shrug: () => {
-    const hang: handAt.IPlace = armAt(0, 3);
+    const hang: handAt.IPlace<number> = armAt(0, 3);
     return {
       tempo: [0.5, 0.3, 0.6], start: { hips: {}, ...hands(hang) }, effort: { hips: {}, ...hands({ ...hang, up: hang.up + 0.045 }), feet: SIDES.map((side) => floorWay.raised(`${side}UpperArm`, { y: 1.475 })) },
       shows: ({ start, effort, back }) => SIDES.flatMap((side) => [seen.moved(`${side}UpperArm`, start, effort, { least: 0.02 }, UP), seen.moved(`${side}UpperArm`, effort, back, { most: -0.02 }, UP), seen.bent(`${side}LowerArm`, effort, -2, 15)]),
