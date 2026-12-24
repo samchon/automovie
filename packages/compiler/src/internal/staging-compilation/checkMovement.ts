@@ -9,6 +9,7 @@ import { findingsOf } from "./findingsOf";
 import { forcesOfPhases } from "./forcesOfPhases";
 import { measureClearance } from "./measureClearance";
 import { simulatedIn } from "./simulatedIn";
+import { trackLoose } from "./trackLoose";
 import { wantedWays } from "./wantedWays";
 
 /**
@@ -24,16 +25,18 @@ import { wantedWays } from "./wantedWays";
  */
 export function checkMovement(
   timed: ITimed,
-  { pieces, masses, outside }: IMovement,
+  { pieces, masses, outside, runs }: IMovement,
   step: number | null,
   last: ILook | null,
   moved: readonly IMovedFrame[] = [],
 ): IAutoMovieStagingResult<ILook> {
-  const { passes, staging, reads, schedule, tracks } = timed;
+  const { passes, staging, reads, schedule } = timed;
   const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(timed, pieces);
   if (!ways.success) return ways;
   const wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[] = [...ways.value, ...moved.flatMap((one) => one.wanted)];
   const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] = forcesOfPhases(timed, outside);
+  const followed: ILook["followed"] = trackLoose(timed, { pieces, masses, runs }, last);
+  const tracks: ILook["tracks"] = [...timed.tracks, ...followed];
   const distances: ReturnType<typeof measureClearance> = measureClearance(timed, { pieces }, step, last?.distances ?? null);
   findingsOf(distances).forEach((finding) => passes.tell(finding));
   const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(staging.staging.id, {
@@ -52,5 +55,5 @@ export function checkMovement(
     last,
   });
   if (!checked.success) return checked;
-  return { success: true, value: { pieces, masses, wanted, tracks, forces, checked: checked.value, distances: distances.value! } };
+  return { success: true, value: { pieces, masses, wanted, tracks, forces, checked: checked.value, distances: distances.value!, runs, followed } };
 }

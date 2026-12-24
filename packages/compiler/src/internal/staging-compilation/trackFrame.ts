@@ -10,6 +10,7 @@ import type { IWorld } from "./IWorld";
 import { WORLD } from "./WORLD";
 import { bendsOf } from "./bendsOf";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { fineSpeeds } from "./fineSpeeds";
 import { fineTolerance } from "./fineTolerance";
 import { fitMotion } from "./fitMotion";
 import { followLoose } from "./followLoose";
@@ -61,9 +62,4 @@ export function trackFrame(
   if (curves.success) return { frame, interval: life, ...curves.value };
   curves.errors.forEach(tellAt({ tell }, segments));
   return null;
-}
-
-/** The same part of the errors of speeds that `fineTolerance` leaves to a curve of the error of a place. */
-function fineSpeeds({ linear, angular }: IBaseRead.ISpeeds): IBaseRead.ISpeeds {
-  return { ...(linear === undefined ? {} : { linear: linear / 16 }), ...(angular === undefined ? {} : { angular: angular / 16 }) };
 }
