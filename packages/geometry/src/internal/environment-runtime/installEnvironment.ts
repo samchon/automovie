@@ -22,6 +22,7 @@ import { environmentAttempt } from "./environmentAttempt";
 import { environmentGround } from "./environmentGround";
 import { environmentInput } from "./environmentInput";
 import { environmentLayout } from "./environmentLayout";
+import { environmentLooks } from "./environmentLooks";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { environmentScene } from "./environmentScene";
@@ -52,8 +53,10 @@ export function installEnvironment(
     execute(context, { input }) {
       const errors = finiteInputs("environment.layout", input.source);
       if (errors.length) return { success: false, value: null, errors };
-      return environmentAttempt("environment.layout", () => environmentLayout(input,
+      const made = environmentAttempt("environment.layout", () => environmentLayout(input,
         (value: unknown): string => context.digest(value)));
+      const warnings = made.success ? environmentLooks(input.source) : [];
+      return warnings.length ? { ...made, warnings } : made;
     },
   });
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
@@ -268,7 +271,7 @@ export function installEnvironment(
         ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
       retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value,
         placements: snapshot.placements });
-      return { success: true, value: snapshot };
+      return { success: true, value: snapshot, ...(result.warnings && { warnings: result.warnings }) };
     }
 
     /** Place the solids of a placed model with its joints at a state. */

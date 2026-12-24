@@ -22,6 +22,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
@@ -66,6 +67,7 @@ export function assembleModel(
   const physics = input.physics;
   checkPartContacts(input, issues);
   const made = checkModelMaterials(input, substances, issues);
+  checkModelLooks(input, made, issues);
   if (physics?.outcome?.fracture !== undefined) {
     if (physics.outcome.fracture <= 0)
       issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
