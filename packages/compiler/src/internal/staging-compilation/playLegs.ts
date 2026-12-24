@@ -118,10 +118,15 @@ export function playLegs(props: {
       else opened.set(world, one);
       return one?.opened ?? null;
     };
+    const touched: ILegAsked["touched"] = (world) => {
+      const ended: IEndedLeg | undefined = last === null ? undefined : endedOf(world, last);
+      if (ended === undefined) return last === null ? [] : null;
+      return carryTouches({ touches: ended.touches, from: ended.timed.staging, to: staging, second: leg.second });
+    };
     const decide = (timed: ITimed, loose: readonly ILooseLeg[], done: ReadonlySet<number>, motion: () => IAutoMovieStagedMotion | null) =>
       nextDecision({ staging, timed, cut: timed.cut, motion, leg, finished: finishedSeconds(timed, loose, done) });
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
-      staging, reads: reading.reads, passes, leg, state, earlier, open,
+      staging, reads: reading.reads, passes, leg, state, earlier, open, touched,
       ends: ({ timed, movement, loose, done }) => {
         const runs: readonly ILooseRun[] = [...(opened.get(null)?.opened.loose ?? []), ...loose].flatMap((one) => one.runs);
         return decide(timed, loose, done, () => write(timed, movement, runs).value).value?.second ?? Infinity;
@@ -196,7 +201,7 @@ export function playLegs(props: {
       before: {
         staging,
         state: answer.value.state,
-        declared: { timed, finished, open: left, state: () => there.value },
+        declared: { timed, finished, open: left, touches: answer.value.state.touches ?? [], state: () => there.value },
         worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second, leg.by, write)])),
       },
     };

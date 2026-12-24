@@ -1,12 +1,11 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import type { IHappened } from "./IHappened";
 import type { ITimed } from "./ITimed";
 import type { IWorld } from "./IWorld";
 import type { IWorlds } from "./IWorlds";
-import { coursesOfLegs } from "./coursesOfLegs";
 import { passesAside } from "./passesAside";
-import { restageTimed } from "./restageTimed";
-import { silenceStatements } from "./silenceStatements";
+import { playTouched } from "./playTouched";
 import { worldName } from "./worldName";
 
 /**
@@ -14,8 +13,8 @@ import { worldName } from "./worldName";
  *
  * What is silent in the movement that asks stays silent, so each movement that another one asks
  * for has more silent statements, and the asking ends without an order of the bodies. An equal
- * one is played once. It judges no event and moves no second, since it has to answer a question
- * about these seconds.
+ * one is played once. It judges no event and moves no declared second, since it has to answer a
+ * question about these seconds. Its bodies touch where they meet in it.
  *
  * @param declared The staging that asks, before any contact has got its place.
  * @param without Numbers of the statements that are left out beside those that are silent already.
@@ -30,19 +29,15 @@ export function playWithout(declared: ITimed, without: Iterable<number>, worlds:
   return answer;
 
   function play(): IAutoMovieStagingResult<IWorld> {
-    const timed: IAutoMovieStagingResult<ITimed> = restageTimed(
-      { ...declared, passes: passesAside(worlds.passes, `/without/${name}`), tracks: [] },
-      silenceStatements(declared.staging, silent),
-    );
-    if (!timed.success) return timed;
-    const played: ReturnType<IWorlds["play"]> = worlds.play(timed.value, { ...worlds, silent });
-    if (!played.success) return played;
-    const { movement, tracks, loose } = played.value;
-    return {
-      success: true,
-      value: {
-        timed: { ...timed.value, tracks }, movement, loose: coursesOfLegs(timed.value, loose), requests: loose.map(({ request }) => request),
-      },
-    };
+    const happened: IAutoMovieStagingResult<IHappened> =
+      worlds.begin?.beside(silent).happened(declared.staging) ?? { success: true, value: { second: -Infinity, touches: [] } };
+    if (!happened.success) return happened;
+    return playTouched({
+      declared,
+      passes: passesAside(worlds.passes, `/without/${name}`),
+      silent,
+      happened: happened.value,
+      play: (timed) => worlds.play(timed, { ...worlds, silent }),
+    });
   }
 }

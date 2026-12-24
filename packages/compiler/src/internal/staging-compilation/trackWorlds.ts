@@ -2,7 +2,6 @@ import type { IAutoMovieResolvedFrameDerived, IAutoMovieResolvedStaging, IAutoMo
 import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
 
 import type { ITimed } from "./ITimed";
-import type { ITouch } from "./ITouch";
 import type { IWorld } from "./IWorld";
 import type { IWorlds } from "./IWorlds";
 import { groundTracks } from "./groundTracks";
@@ -37,18 +36,16 @@ export function trackWorlds(declared: ITimed, worlds: IWorlds): IAutoMovieStagin
     if (world.success) {
       const track: AutoMovieKinematicsFrameReading.ITrack | null = trackFrame(world.value, read, tell);
       if (track !== null) tracks.push(track);
-      // @todo Find the touches of that movement for itself.
-      const kept: ITouch | undefined = declared.touches?.find(({ meeting, second }) => second <= read.interval.end && !statements.includes(meeting) && !worlds.silent.has(meeting));
-      if (kept !== undefined)
+      if (world.value.isOpen)
         tell(
           stagingFinding({
-            kind: "uncalculated",
+            kind: "undecided",
             severity: "warning",
             segments: read.segments,
             value: rule.without.join(", "),
-            expected: "The touches of the movement without these statements",
-            reason: `Without ${rule.without.join(", ")} the bodies may touch elsewhere or not at all. The frame counts with the touch at ${kept.second} s of the whole staging.`,
-            fix: "State the contact with its moment, so that it does not depend on what is left out.",
+            expected: "A movement without these statements whose touches stay the same",
+            reason: `Without ${rule.without.join(", ")} the bodies touched otherwise each time that they were played again, until the rounds were used up. The frame is read from the last movement.`,
+            fix: "State the contacts between these bodies with their moments.",
           }),
         );
       continue;

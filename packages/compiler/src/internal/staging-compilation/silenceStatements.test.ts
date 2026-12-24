@@ -43,16 +43,6 @@ describe("A staging without some of its statements", (): void => {
     assert.equal(silent.moments, staging.moments);
   });
 
-  test("what a touch has added to one of them goes with it", (): void => {
-    const staging = stage(cartWithout(["evades"]));
-    const { address } = staging.statements[EVADES]!;
-    const added = { ...staging.statements[DRIVES]!, address: { ...address, path: [...address.path, "touch-0"] } };
-    const typesOf = (silent: number): readonly string[] =>
-      silenceStatements({ ...staging, statements: [...staging.statements, added] }, new Set([silent])).statements.map(({ statement }) => statement.type);
-    assert.equal(typesOf(EVADES).at(-1), "instant");
-    assert.equal(typesOf(DRIVES).at(-1), "path");
-  });
-
   test("a frame that leaves out nothing else is an ordinary one", (): void => {
     const staging = stage(cartWithout(["evades"]), cartWithout(["drives", "evades"]), offsetFrom(cartWithout(["evades"]), { x: 0, y: 1, z: 0 }));
     assert.deepEqual([bodyOf(staging, REACHES), bodyOf(staging, REACHES + 1)], [null, null]);

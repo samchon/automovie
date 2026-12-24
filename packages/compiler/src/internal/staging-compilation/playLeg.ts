@@ -7,9 +7,11 @@ import type { ILooseRun } from "./ILooseRun";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IRetimed } from "./IRetimed";
+import type { IStepsBegin } from "./IStepsBegin";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import type { IWorlds } from "./IWorlds";
+import { TOUCHES_OF_BODY } from "./TOUCHES_OF_BODY";
 import { beginLeg } from "./beginLeg";
 import { findTouches } from "./findTouches";
 import { finishedSeconds } from "./finishedSeconds";
@@ -23,12 +25,6 @@ import { writeMovement } from "./writeMovement";
 
 /** What the rounds are counted by that play the leg again with other touches. */
 const TOUCHES: string = "touches";
-
-/**
- * Rounds with other touches for each body of the staging. A round adds one touch to a body at most, so a
- * body may touch so often in one leg before what follows is left open and told.
- */
-const TOUCHES_OF_BODY: number = 8;
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
@@ -81,12 +77,13 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
   let timed: ITimed = first.value;
+  const begin: IStepsBegin = beginLeg(asked);
   for (;;) {
     told = [];
     // Other seconds need other movements beside this one.
     const worlds: IWorlds["played"] = new Map();
     const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve, {
-      passes: timed.passes, silent: new Set(), played: worlds, begin: beginLeg(asked),
+      passes: timed.passes, silent: new Set(), played: worlds, begin,
     });
     if (!one.success) return one;
     if (one.value.type !== "played") {

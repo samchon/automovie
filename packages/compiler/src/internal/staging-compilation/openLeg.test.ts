@@ -43,7 +43,7 @@ const courseOf = (end: number, ...bodies: readonly number[]): ILooseCourse => ({
 /** Nobody looks into the state here. It is only handed on. */
 const STATE = {} as IAutoMovieStagedState;
 const endedOf = (loose: readonly ILooseCourse[], rest: Partial<IEndedLeg> = {}): IEndedLeg => ({
-  timed: TIMED, open: new Set(), state: () => STATE,
+  timed: TIMED, open: new Set(), touches: [], state: () => STATE,
   finished: {
     movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: [], slips: [], runs: [], outside: EMPTY_OUTSIDE },
     loose, held: [], rounds: [], assumed: [], untested: [], told: [],

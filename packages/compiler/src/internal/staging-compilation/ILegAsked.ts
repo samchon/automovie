@@ -1,3 +1,4 @@
+import type { IFoundTouch } from "./IFoundTouch";
 import type { ILeg } from "./ILeg";
 import type { ILegRead } from "./ILegRead";
 import type { ILooseLeg } from "./ILooseLeg";
@@ -32,6 +33,12 @@ export interface ILegAsked extends ILegRead {
    * through the earlier legs first and asked for again with `before`.
    */
   readonly open: (plan: ILegAsked.IPlan) => IOpenedLeg | null;
+
+  /**
+   * Tell what has touched before the leg in a world by its name, in the numbers of this reading, or
+   * `null` where nobody has played it yet.
+   */
+  readonly touched: (world: string) => readonly IFoundTouch[] | null;
 
   /**
    * Tell the second at which the leg ends as far as is known, or infinity. It is asked behind each

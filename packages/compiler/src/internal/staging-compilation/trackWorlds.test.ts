@@ -13,6 +13,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { withTimed } from "../test/trial/withTimed";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
+import type { IWorld } from "./IWorld";
 import type { IWorlds } from "./IWorlds";
 import { groundMovement } from "./groundMovement";
 import { playSteps } from "./playSteps";
@@ -85,7 +86,7 @@ describe("Frames that are read from a movement without some statements", (): voi
         spoke.push(speaking(own.staging));
         const { tracks } = valueOf(trackWorlds(own, inside));
         const { movement } = valueOf(groundMovement({ ...own, tracks }));
-        return { success: true, value: { movement, tracks, loose: [] } };
+        return { success: true, value: { timed: own, movement, tracks, loose: [], done: new Set(), distances: { measured: [] } } };
       });
       valueOf(trackWorlds(timed, worlds));
       assert.deepEqual(spoke, [["drives", "strikes", "leaves", "again"], ["drives", "strikes", "evades", "again"], ["drives", "strikes", "again"]]);
@@ -125,18 +126,18 @@ describe("Frames that are read from a movement without some statements", (): voi
     });
   });
 
-  test("a touch that is taken over from the whole staging is told where its frame is read", (): void => {
+  test("one whose touches still change when the rounds are used up is told where its frame is read", (): void => {
     withTimed(createDrive([EVADES, reach("strikes", "box", cartWithout(["evades"]))]), (timed) => {
-      for (const [second, kinds] of [[1, ["uncalculated"]], [100, []]] as const) {
-        const told: IPasses.IFinding[] = [];
-        const passes: IPasses = { ...timed.passes, tell: (finding) => told.push(finding) };
-        const [a, b] = [0, 1].map((body) => ({ type: "fixed", body, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }) as const);
-        // Statement 5 asks for the frame, and none of these is left out with the evasion.
-        const touches: ITimed["touches"] = [{ meeting: 5, relation: -1, second, a: a!, b: b! }];
-        const { tracks } = valueOf(trackWorlds({ ...timed, passes, touches }, worldsOf(timed, (own, inside) => whole({ ...own, touches: [] }, inside))));
-        assert.equal(tracks.length, 1);
-        assert.deepEqual(told.map(({ kind }) => kind), kinds);
-      }
+      const told: IPasses.IFinding[] = [];
+      const own: ITimed = { ...timed, passes: { ...timed.passes, tell: (finding) => told.push(finding) } };
+      const worlds: IWorlds = worldsOf(own, whole);
+      valueOf(trackWorlds(own, worlds));
+      assert.deepEqual(told, []);
+      const [[name, world]] = [...worlds.played] as [[string, IAutoMovieStagingResult<IWorld>]];
+      worlds.played.set(name, { success: true, value: { ...valueOf(world), isOpen: true } });
+      const { tracks } = valueOf(trackWorlds(own, worlds));
+      assert.equal(tracks.length, 1);
+      assert.deepEqual(told.map(({ kind, severity, segments }) => [kind, severity, segments]), [["undecided", "warning", ["statements", 5]]]);
     });
   });
 

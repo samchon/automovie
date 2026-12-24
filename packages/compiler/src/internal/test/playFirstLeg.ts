@@ -37,6 +37,7 @@ export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
       state: { durations: [], limits: new Map(), wanted: [], counts: new Map() },
       earlier: [],
       open: () => null,
+      touched: () => [],
       ends: () => Infinity,
     }));
     return { staging: declared.staging, timed, motion: valueOf(writeMovement(timed, played.movement, { part: "", loose: [] })) };

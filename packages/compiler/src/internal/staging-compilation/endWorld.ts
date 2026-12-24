@@ -36,5 +36,5 @@ export function endWorld(
     const { value } = write(timed, { ...finished.movement, pieces: layRuns(finished.movement.pieces, stopped) }, stopped, second);
     return value === null ? null : AutoMovieKinematicsMotionPlaying.state({ motion: value, second, side: "left" }).value;
   };
-  return { timed, finished, open: new Set(), state: () => (known === undefined ? (known = state()) : known) };
+  return { timed, finished, open: new Set(), touches: world.touches, state: () => (known === undefined ? (known = state()) : known) };
 }
