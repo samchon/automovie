@@ -7,7 +7,9 @@ import { describe, test } from "vitest";
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
+import { cordCurvature } from "./cordCurvature";
 import { cordError } from "./cordError";
+import { cordPiece } from "./cordPiece";
 import { modelRig } from "./modelRig";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
@@ -55,7 +57,9 @@ describe("The miss of the pieces of a hanging cord", (): void => {
     const [a, width] = [0.5, 1.2];
     const length: number = 2 * a * Math.sinh(width / 2 / a);
     const [from, to] = [{ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: width }];
-    const [coarse, fine] = [cordError(from, to, length, 0.04), cordError(from, to, length, 0.02)];
+    const curvature: number = cordCurvature(from, to, length);
+    const [coarse, fine] = [cordError(curvature, 0.04), cordError(curvature, 0.02)];
+    // Its lowest point has the radius a.
     const sagitta: number = 0.04 ** 2 / (8 * a);
     assert.ok(coarse >= sagitta && coarse < 1.1 * sagitta);
     assert.ok(nclose(coarse / fine, 4, 1e-9));
@@ -64,9 +68,15 @@ describe("The miss of the pieces of a hanging cord", (): void => {
   test("is nothing on a tight cord and half a piece where the cord hangs folded", (): void => {
     const [low, high] = [{ x: 0, y: 0, z: 0 }, { x: 0.6, y: 0.8, z: 0 }];
     // The slack of a tight cord is the rounding of its length, which enters by its root.
-    assert.ok(cordError(low, high, 1, 0.1) < 1e-8);
-    assert.equal(cordError(low, { x: 0, y: 1, z: 0 }, 1.5, 0.1), 0.05);
-    assert.equal(cordError(low, low, 1.5, 0.1), 0.05);
+    assert.ok(cordError(cordCurvature(low, high, 1), 0.1) < 1e-8);
+    assert.equal(cordError(cordCurvature(low, { x: 0, y: 1, z: 0 }, 1.5), 0.1), 0.05);
+    assert.equal(cordError(cordCurvature(low, low, 1.5), 0.1), 0.05);
+  });
+
+  test("equals a stated distance for the longest piece that keeps it", (): void => {
+    for (const curvature of [0.01, 2, 1000, Infinity])
+      assert.ok(nclose(cordError(curvature, cordPiece(curvature, 0.001)), 0.001, 1e-15));
+    assert.equal(cordPiece(0, 0.001), Infinity);
   });
 });
 
@@ -115,6 +125,20 @@ describe("A line of a model with matter and a length", (): void => {
     // Bends over 0.4 m, so 0.2 m is a piece.
     assert.ok([10, 11].includes(count(0.25 * 9.80665 * 0.064)));
     assert.equal(count(1e6), 2);
+  });
+
+  test("has as many pieces as its stated deviation needs, and never fewer than without one", (): void => {
+    const cordOf = (deviation?: number): IAutoMovieRigLooseCord =>
+      read({ ...crane, lines: [{ ...line, ...(deviation !== undefined && { deviation }) }] }).cord!;
+    const curvature: number = cordCurvature({ x: 0, y: 3, z: 0 }, { x: 1.2, y: 3, z: 0 }, 2);
+    for (const deviation of [1e-4, 1e-5]) {
+      const longest: number = Math.max(...steps(pointsOf(cordOf(deviation))));
+      assert.ok(cordError(curvature, longest) <= deviation * (1 + 1e-9));
+      // One piece less would miss by more.
+      const count: number = Math.round(2 / longest);
+      assert.ok(cordError(curvature, 2 / (count - 1)) > deviation);
+    }
+    assert.deepEqual(cordOf(1).rest, cordOf().rest);
   });
 
   test("becomes a round cord of the same cross section when it is flat", (): void => {

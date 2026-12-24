@@ -14,14 +14,16 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
+import { cordCurvature } from "./cordCurvature";
 import { cordError } from "./cordError";
+import { cordPiece } from "./cordPiece";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
 
-/** The least share of a cord that is one piece. */
+/** The least share of a cord that is one piece where no deviation is stated. */
 const LEAST_SHARE: number = 1 / 32;
 
 /** The share of a length that counts as rounding. */
@@ -49,8 +51,10 @@ interface ICordEnd {
  *
  * It is divided into pieces of half the length `(B / w)^(1/3)`, at which a cord of the
  * stiffness `B` and the weight `w` for each metre bends under it, or of 1/32 of its length
- * where that is longer. Nobody stated a tolerance, so a warning tells how far the pieces
- * miss the curve of a limp line. A stiff one is pressed into another curve.
+ * where that is longer. A stated `deviation` makes the pieces as short as the curve needs
+ * in which a limp line would hang there at rest. A stiff line is pressed into another curve,
+ * and a joint that moves changes it. So a warning tells how long the pieces are and what they
+ * miss.
  *
  * A flat line becomes a round cord of the same cross section, because a cord has one
  * stiffness to all sides. A line that makes no cord is named in a warning. One that is
@@ -92,7 +96,7 @@ export function modelCords(
 
   /** Lay a line out, or say why it is no cord. It is `null` where the line is refused. */
   function lay(line: IAutoMovieCompiledModel.ILine): IAutoMovieRigLooseCord | string | null {
-    const { matter, length } = line;
+    const { matter, length, deviation } = line;
     if (matter === null || length === null) return "A line that states no matter or no length of its own is drawn between its ends only.";
     const mass: number = source.masses[line.id] ?? 0;
     if (mass <= 0) return "A line without a mass is drawn between its ends only.";
@@ -112,7 +116,11 @@ export function modelCords(
       return null;
     }
     const density: number = mass / length;
-    const piece: number = Math.max(cellOf(matter, density), length * LEAST_SHARE);
+    const curvature: number = cordCurvature(from.at, to.at, free);
+    const piece: number = Math.min(
+      Math.max(cellOf(matter, density), length * LEAST_SHARE),
+      deviation === undefined ? Infinity : cordPiece(curvature, deviation),
+    );
     const before: number = Math.ceil(from.beyond / piece);
     const inside: number = Math.max(2, Math.ceil(free / piece));
     const after: number = Math.ceil(to.beyond / piece);
@@ -127,7 +135,7 @@ export function modelCords(
       way += step;
       return AutoMovieGeometryVector3.addScaled(from.at, along, way);
     });
-    losses.push([line.id, `The tolerance of its shape is stated nowhere. Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(from.at, to.at, free, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
+    losses.push([line.id, `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
     if (line.section !== null) losses.push([line.id, "A flat line is a round cord of the same cross section."]);
     return {
       type: "cord",

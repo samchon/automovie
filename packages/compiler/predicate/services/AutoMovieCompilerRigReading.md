@@ -29,7 +29,7 @@ Methods, with MuJoCo read at `da8449a12f`:
 - Plane of a sheet: the least width of a polytope over its faces (`sheetForm.ts`). Its mesh is a structured grid between two sides of the outline with diagonals that change sides (`sheetMesh.ts`). A site on it lies at the barycentric coordinates of the nearest triangle (`carryingPoints.ts`).
 - Cells of a sheet and pieces of a cord: half of the length `(B / w)^(1/3)` at which matter of the bending stiffness `B` and the weight `w` bends under it, the scale of the heavy elastica (`modelSheets.ts`, `modelCords.ts`).
 - Rest of a cord: the line without a load, straight and in its whole length. Its links hold it at their own places, and the simulation of loose parts finds where it hangs (`modelCords.ts`).
-- Miss of the pieces of a cord: the sagitta `p² κ / 8` of a piece `p` at the greatest curvature `κ` of a catenary. `sinh(u) / u ≥ 1 + u² / 6 + u⁴ / 120` bounds that curvature from above (`cordError.ts`).
+- Miss of the pieces of a cord: the sagitta `p² κ / 8` of a piece `p` at the greatest curvature `κ` of a catenary. `sinh(u) / u ≥ 1 + u² / 6 + u⁴ / 120` bounds that curvature from above (`cordCurvature.ts`, `cordError.ts`). A stated deviation gives the longest piece by the same law (`cordPiece.ts`).
 - Warp of a worn garment: the affine map from the flat triangle to the worn one (`garmentSheet.ts`).
 - A cushion: the rows of its indentation test, taken over unchanged (`modelMaterials.ts`).
 
@@ -40,7 +40,7 @@ Constants:
 - 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
 - `√½`, `sheetForm.ts`. A thread closer to the normal of a sheet than to its plane does not run in the sheet.
 - 2 pieces between the holds of a cord, `modelCords.ts`. With fewer it could not hang.
-- 1/32 of a cord as its least piece, `modelCords.ts`. It is a choice without a source, for as long as nobody can state a tolerance of the shape. A warning tells what the pieces miss.
+- 1/32 of a cord as its least piece where its line states no `deviation`, `modelCords.ts`. It is a choice without a source, because a limp line has no length of its own. A warning tells what the pieces miss.
 - One half of the bending length, `modelSheets.ts` and `modelCords.ts`. It is a choice that gives a fold two cells.
 - 1e-9 of a length, `modelCords.ts`. It decides whether a cord is too short and whether its holds lie in one place. It is an allowance for rounding.
 
@@ -62,7 +62,7 @@ Missing:
 
 - The last run of these tests, on the tree of `c0cb6ea48c`, failed in one: `sheetMesh.test.ts` counted a side of whole cells as longer by the rounding of its turn. `sheetMesh.ts` now takes that rounding off. The repair has not been run.
 - The tests of a figure and its skin, of sheets, cushions, cords and dressings, and of stated surfaces, rolling radii and followers have never been run.
-- The number of pieces of a cord follows from no tolerance. Repair: state the tolerance of its shape and take the pieces from it.
+- A stated deviation of a cord is kept for a limp line while the joints are at rest. Neither a stiff line nor another pose is bounded, and a warning tells the length of the pieces. Repair: bound the curvature of a stiff line, and of a cord over the ranges of the joints that move its holds.
 - A garment counts as unstrained in the place in which it was fitted. That, plies, pressed folds, sewn overlays and shut closures are named in a warning and not carried. Repair: give a loose sheet a rest shape for each triangle and a begin, a thickness for each triangle and pairs of points that are fast to each other.
 
 - satisfied: false
