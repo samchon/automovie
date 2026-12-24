@@ -15,6 +15,7 @@ export namespace IAutoMovieMotionBody {
   export type Part =
     | (typeof PERSON_PARTS.middle)[number]
     | `${AutoMovieHumanSide}${(typeof PERSON_PARTS.sided)[number]}`
+    | `${AutoMovieHumanSide}Thumb${(typeof PERSON_PARTS.thumb)[number]}`
     | `${AutoMovieHumanSide}${(typeof PERSON_PARTS.digits)[number]}${(typeof PERSON_PARTS.segments)[number]}`;
 
   /** A body with other names. */
