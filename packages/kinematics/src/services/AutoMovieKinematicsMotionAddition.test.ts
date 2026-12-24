@@ -297,6 +297,24 @@ describe("Laws over a chain of hinges", (): void => {
     assert.deepEqual(unmeasured.curveOf(0), layAdditions({ ...asked, additions: [{ ...scaled, follows: undefined }] }).curveOf(0));
   });
 
+  test("a factor may be wrong by the tolerance over the greatest movement that it scales", (): void => {
+    const follows = { measure: { type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" } }, factors: [{ at: 0, factor: 0.5 }, { at: 1, factor: -2 }] } as const;
+    const shaken: Addition["on"][number] = { type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: 0.06, z: -0.08 } };
+    // One degree at a law of 1, then 5 degrees, then a tenth of a metre: the greatest one of its targets counts.
+    const laid = layAdditions({
+      rig: drawRig([-1, 0, 1]), end: 3,
+      additions: [
+        lay("one", sine(1, 3), [on(1)], { follows }), lay("without", sine(1, 3), [on(1)]),
+        lay("two", sine(1, 3), [on(1), on(2, 5)], { follows }), lay("frame", sine(1), [shaken], { follows }),
+        lay("nothing", sine(1, 0), [on(1)], { follows }),
+      ],
+    }).tolerate();
+    assert.deepEqual(laid.map(({ addition }) => addition), [0, 2, 3, 4]);
+    for (const [index, expected] of [ERROR / 3, ERROR / 15, 1e-4 / 0.1].entries())
+      assert.ok(Math.abs(laid[index]!.factor / expected - 1) < 0.01, `${laid[index]!.factor} of ${expected}`);
+    assert.equal(laid[3]!.factor, Infinity);
+  });
+
   test("a frame gets its shift and its turn over time, and no coordinate changes", (): void => {
     const { answer } = layAdditions({
       rig: drawRig([-1, 0]), end: 2,

@@ -100,6 +100,8 @@ describe("The layer of the additions", (): void => {
     assert.deepEqual([layer.findings, layer.follows.map(({ addition }) => addition)], [[], [NEXT]]);
     for (const second of [0.25, 1.75, 3.25])
       near(readAt(overlayAdded(stated, layer)[1]!.coordinates[0], second), 5 * second + 5 * Math.sin(2 * Math.PI * second) * (second / 4), 2 * angle, `flag at ${second} s`);
+    // The factor is wrong by no more than what the tolerance leaves for a sway of 5 degrees.
+    for (const second of [0.5, 1.3, 2.9]) near(readAt(layer.follows[0]!.values, second), 10 * second, (angle / 5) * 40, `the measure at ${second} s`);
     // It is read again when any way is another one, and else it stays.
     assert.equal(layAdded(timed, state(40, 20).map((one, body) => ({ ...one, place: stated[body]!.place, coordinates: stated[body]!.coordinates })), layer), layer);
     assert.notEqual(layAdded(timed, state(80, 20), layer), layer);

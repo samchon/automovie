@@ -14,6 +14,7 @@ import type { IAdditionSlot } from "./IAdditionSlot";
 import type { IAdditionWork } from "./IAdditionWork";
 import type { IDrawnPart } from "./IDrawnPart";
 import type { LaidAddition } from "./LaidAddition";
+import { UNTOLD } from "./UNTOLD";
 import { constantPieces } from "./constantPieces";
 import { coordinateName } from "./coordinateName";
 import { drawManner } from "./drawManner";
@@ -31,8 +32,6 @@ import { tellAddition } from "./tellAddition";
 
 type IPart = AutoMovieKinematicsMotionAddition.IPart;
 
-/** Share of its size to which an addition is written on a coordinate that tells no tolerance. */
-const UNTOLD: number = 1 / 1000;
 
 /** The greatest jump that an addition makes where it begins or ends. */
 interface IJump {

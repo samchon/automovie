@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { addLaws } from "../internal/motion-addition/addLaws";
+import { tolerateFactors } from "../internal/motion-addition/tolerateFactors";
 
 /** Lay the additions over a movement. */
 export namespace AutoMovieKinematicsMotionAddition {
@@ -45,6 +46,18 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /** The measured value over the staging's seconds. */
     readonly values: IAutoMovieStagedCurve;
+  }
+
+  /** How exact the factor of an addition has to be. */
+  export interface IFactorTolerance {
+    /** Number of the addition. */
+    readonly addition: number;
+
+    /**
+     * The greatest error of its factor that moves nothing by more than the tolerance. It is
+     * `Infinity` where the addition moves nothing.
+     */
+    readonly factor: number;
   }
 
   /** The movement with its additions. */
@@ -126,5 +139,17 @@ export namespace AutoMovieKinematicsMotionAddition {
    */
   export function add(props: IProps): IAutoMovieStagingResult<IAdded, IAdded> {
     return addLaws(props);
+  }
+
+  /**
+   * Give, for each addition that follows a measure, how far the factor may be wrong.
+   *
+   * It is the tolerance of what the addition moves, divided by the greatest movement that it
+   * makes at a factor of 1. Whoever measures divides it by the steepest part of the table to
+   * know how exactly to measure. The least of all its targets counts. The error of the written
+   * curves, which {@link add} keeps within the tolerance, comes on top.
+   */
+  export function tolerate(props: Omit<IProps, "follows">): readonly IFactorTolerance[] {
+    return tolerateFactors(props);
   }
 }

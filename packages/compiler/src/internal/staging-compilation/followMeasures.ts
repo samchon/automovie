@@ -6,7 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsMotionAddition,
+  AutoMovieKinematicsMotionAddition,
   AutoMovieKinematicsMotionMeasuring,
   AutoMovieKinematicsMotionWriting,
 } from "@automovie/kinematics";
@@ -20,11 +20,6 @@ import { locateStatement } from "./locateStatement";
 import { readsForce } from "./readsForce";
 import { stiffLoose } from "./stiffLoose";
 
-/**
- * How far a factor may be wrong, as a share of the greatest one of its table. An addition of 100
- * degrees is then right to a tenth.
- */
-const SHARE: number = 0.001;
 
 /** The measures over time, and what is wrong with them. */
 interface IFollows {
@@ -38,6 +33,8 @@ interface IFollows {
  * Without such an addition nothing is written and nothing is measured. A measure of a force needs
  * the masses. It is read from the first movement that has them and stays as it is from there on,
  * because an addition that changes the forces which it follows would chase itself.
+ *
+ * Each is measured as exactly as the tolerance of the staging asks of what its addition moves.
  *
  * @param stated The stated movement, without any addition.
  * @param numbers The additions and the manners that are laid.
@@ -53,6 +50,7 @@ export function followMeasures(
   const findings: IPasses.IFinding[] = [];
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
   let written: IAutoMovieStagedMotion | null | undefined;
+  let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
   for (const number of numbers) {
     const { statement, address, from, to } = staging.statements[number]!;
     if (statement.type !== "addition" || statement.follows === undefined) continue;
@@ -69,8 +67,12 @@ export function followMeasures(
     };
     // One that never lasts is not laid.
     if (!(interval.start < interval.end)) continue;
+    tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
+      staging, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
+    });
+    const allowed: number = tolerances.find(({ addition }) => addition === number)!.factor;
     const traced: ReturnType<typeof AutoMovieKinematicsMotionMeasuring.trace> = AutoMovieKinematicsMotionMeasuring.trace({
-      staging, schedule, motion: written, tracks, statement: number, measure: 0, interval, tolerance: toleranceOf(factors),
+      staging, schedule, motion: written, tracks, statement: number, measure: 0, interval, tolerance: toleranceOf(factors, allowed),
     });
     findings.push(...findingsOf(traced).map((one) => ({ ...one, segments: [...locateStatement(staging.staging.statements, address), "follows"] })));
     if (traced.value !== null) follows.push({ addition: number, values: traced.value.values });
@@ -91,9 +93,8 @@ export function followMeasures(
   }
 }
 
-/** How far the measured value may be wrong, in its own unit, so that no factor is wrong by more than its share. */
-function toleranceOf(factors: IAutoMovieStagingAddition.IFollow["factors"]): number {
-  const greatest: number = Math.max(...factors.map(({ factor }) => Math.abs(factor)));
+/** How far the measured value may be wrong, in its own unit, so that no factor is wrong by more than is allowed. */
+function toleranceOf(factors: IAutoMovieStagingAddition.IFollow["factors"], allowed: number): number {
   const steepest: number = Math.max(0, ...factors.slice(1).map(({ at, factor }, index) => Math.abs((factor - factors[index]!.factor) / (at - factors[index]!.at))));
-  return steepest === 0 ? Infinity : (SHARE * greatest) / steepest;
+  return steepest === 0 ? Infinity : allowed / steepest;
 }
