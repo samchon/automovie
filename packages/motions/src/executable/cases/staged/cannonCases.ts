@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -26,13 +26,16 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
+import { flies } from "./flies";
 import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { propAct } from "./propAct";
+import { standsUntil } from "./standsUntil";
 import { thingStays } from "./thingStays";
 import { upright } from "./upright";
+import { walkWay } from "./walkWay";
 
 /**
  * The crew of a six-pounder: each duty by itself with its own tool, all of them at once, and the
@@ -41,11 +44,13 @@ import { upright } from "./upright";
  * The gun stands with its muzzle toward `+Z`. All posts, degrees and seconds are chosen. The gun
  * and its tools have the measures of the Ordnance Manual of 1862.
  *
- * The drill ends with the pulled lanyard: the gun does not fire, and no charge of powder is loaded.
+ * The charge of powder is a bag that is fixed to the shot, as in the fixed rounds of a field gun. From
+ * the pulled lanyard on, the shot flies off and the gun rolls back by stated ways, and the bag has
+ * burnt inside the bore.
  */
 export function cannonCases(): readonly IStagedCase[] {
   return [
-    sponged("f-small"), sponged("m-tall"), rammed(), loaded(), pricked(), primed(), covered(), elevated("raise", 90), elevated("lower", -90), traversed(), pulled(), crew(), drill("cannon-drill", null), drill("cannon-drill-command", 14),
+    sponged("f-small"), sponged("m-tall"), rammed(), loaded(), pricked(), primed(), covered(), elevated("raise", 90), elevated("lower", -90), traversed(), pulled(), crew(), drill("cannon-drill", null), drill("cannon-drill-command", 19),
   ];
 }
 
@@ -81,7 +86,7 @@ function rammed(): IStagedCase {
 /** The shot comes into the mouth of the bore, and the hand goes away from it. */
 function loaded(): IStagedCase {
   return companyCase("cannon-load", {
-    seconds: 2.8, persons: [{ id: "a", ...POSTS.n2 }], things: () => [gun(), inHand.loose(roundShot())],
+    seconds: 2.8, persons: [{ id: "a", ...POSTS.n2 }], things: () => [gun(), inHand.loose(roundShot()), charge()],
     does: () => [
       ...stands(), ...hasShot("a", at("loads/leaves")), ...loads({ person: "a", id: "loads", from: BEGIN }, null),
       seen.apart(onPart("shot", "body"), MUZZLE, "loads/end", { most: 0.06 }), seen.apart("rightPalm", MUZZLE, "loads/end", { least: 0.15 }),
@@ -98,17 +103,16 @@ function pricked(): IStagedCase {
 }
 
 /**
- * Two fingers set the tube of a friction primer into the vent and leave its head on it.
- *
- * The primer is a plain tube. Its wire and the hook of the lanyard are not shown.
+ * Two fingers set the tube of a friction primer into the vent and leave its head on it, with the
+ * wire for the hook of the lanyard across its top.
  */
 function primed(): IStagedCase {
   const head = onPart("primer", "end");
   const { a, b } = gripOf({ on: head, at: { x: 0, y: -0.003, z: 0 } });
   return companyCase("cannon-prime-seat", {
-    seconds: 2.8, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), primer()],
+    seconds: 2.8, persons: [{ id: "a", ...POSTS.n3 }], things: () => [gun(), primer(), friction()],
     does: () => [
-      ...stands(), inHand.holds("primer", { a: b, b: a }, at("seats/leaves")), closes("primer closes", "a", "right", "pinched", STAGE_START, at("seats/leaves")),
+      ...stands(), inHand.holds("friction", { a: onPart("friction"), b: shifted(head, undefined, turnedBy("z", 90)) }), inHand.holds("primer", { a: b, b: a }, at("seats/leaves")), closes("primer closes", "a", "right", "pinched", STAGE_START, at("seats/leaves")),
       propAct.puts({ id: "seats", from: BEGIN, thing: "primer", on: shifted(VENT, { y: HEAD - TUBE.length }), hold: { turnY: { type: "open" } }, arrives: 1.2, clear: TUBE.length }),
       seen.apart(head, VENT, "seats/end", { most: HEAD + 0.002 }), seen.apart("rightPalm", VENT, "seats/end", { least: 0.15 }),
     ],
@@ -150,18 +154,39 @@ function traversed(): IStagedCase {
   });
 }
 
-/** The toggle comes back by the whole wire of the primer, and no farther. */
+/** The toggle comes back by the whole wire of the primer, and no farther. The loaded gun fires. */
 function pulled(): IStagedCase {
+  const fire = at("pulls/value0");
   return companyCase("cannon-pull-lanyard", {
-    seconds: 2.4, persons: [{ id: "a", ...POSTS.n4 }], things: () => [gun()],
-    does: () => [...stands(null, "pulls"), ...pulls({ person: "a", id: "pulls", from: BEGIN }), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, seen.AHEAD)],
+    seconds: 3, persons: [{ id: "a", ...POSTS.n4 }], things: () => [gun(), inHand.loose(roundShot()), charge()],
+    does: () => [
+      ...stands(null, "pulls", fire), inHand.holds("shot", { a: ROUND, b: shifted(MUZZLE, { y: -DEPTH - SHOT }, turnedBy("x", 180)) }, fire), inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, fire), ...breaks(fire), ...pulls({ person: "a", id: "pulls", from: BEGIN }), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { least: -PULL - 0.001, most: 0.001 - PULL }, seen.AHEAD),
+    ],
   });
+}
+
+/** The shot flies off, the gun rolls back on its wheels, and the bag of the charge stays in the bore. */
+function breaks(fire: ReturnType<typeof at>): IDoes {
+  const rolled = (share: number): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => {
+    const spun: number = ((-share * RECOIL) / WHEEL) * (180 / Math.PI);
+    return [{ of: "recoil", value: share * RECOIL }, { of: "leftSpin", value: spun }, { of: "rightSpin", value: spun }];
+  };
+  return [
+    flies({ id: "shot flies", thing: onPart("shot", "body"), in: held(MUZZLE, fire), from: fire, places: [[0, SPEED * FLIES, 0, FLIES]] }),
+    // Fast at first, and slower as the trail drags.
+    AutoMovieMotionPosture.play({
+      id: "gun rolls back", location: here(), from: fire, body: "gun", pace: { type: "keyed" }, keys: [{ when: 0, values: rolled(0) }, { when: 0.15, values: rolled(0.35) }, { when: 0.3, values: rolled(0.8) }, { when: 0.45, values: rolled(1) }],
+    }),
+    ...ROLLS.map((joint, index) => jointKept("gun", joint, rolled(1)[index]!.value as number, { from: at("gun rolls back/end") })),
+    propAct.joins("charge burnt", fire, { a: onPart("charge"), b: shifted(MUZZLE, { y: -DEPTH - 2 * SHOT }, turnedBy("x", 180)) }, null),
+    seen.moved(MUZZLE, "pulls/value0", "gun rolls back/end", { least: -RECOIL - 0.02, most: 0.02 - RECOIL }, seen.AHEAD), seen.moved(onPart("shot", "body"), "pulls/value0", "gun rolls back/end", { least: 50 }, seen.AHEAD),
+  ];
 }
 
 /** Everybody is busy at once, while the shot waits beside the muzzle. */
 function crew(): IStagedCase {
   return companyCase("cannon-crew", {
-    seconds: 4.6, persons: CREW.map((id) => ({ id, ...POSTS[id] })), things: () => [gun(), staff(), wire(), inHand.loose(roundShot())],
+    seconds: 4.6, persons: CREW.map((id) => ({ id, ...POSTS[id] })), things: () => [gun(), staff(), wire(), inHand.loose(roundShot()), charge()],
     does: () => [
       ...stands("points", "pulls"), ...hasStaff("n1"), ...hasWire("n3"), ...hasShot("n2", null),
       ...sponges({ person: "n1", id: "sponges", from: BEGIN }), ...pricks({ person: "n3", id: "pricks", from: BEGIN }), ...points({ person: "gunner", id: "points", from: BEGIN }, 90), ...pulls({ person: "n4", id: "pulls", from: BEGIN }),
@@ -172,27 +197,35 @@ function crew(): IStagedCase {
 }
 
 /**
- * Sponge, load, ram, prick, point and fire: nobody begins before the one ahead is done, and a finger
- * is on the vent while the sponge is in the bore.
+ * Sponge, load, ram, prick, point, step clear of the wheels and fire: nobody begins before the one
+ * ahead is done, and a finger is on the vent while the sponge is in the bore.
  *
- * @param word Seconds at which the chief of the piece gives the word for the last pull. `null`, it follows the pointing.
+ * @param word Seconds at which the chief of the piece gives the word for the last pull. `null`, it follows when all are clear.
  */
 function drill(name: string, word: number | null): IStagedCase {
   const chief = { id: "chief", person: "m-tall", at: { x: 1.5, y: 0, z: -3 }, facing: 0 } as const;
-  const fire = word === null ? at("points/end") : at("word");
+  const [begins, fire] = [word === null ? at("n3 clears/end") : at("word"), at("pulls/value0")];
   return companyCase(name, {
-    seconds: word === null ? 14.5 : word + 1.6, persons: [...CREW.map((id) => ({ id, ...POSTS[id] })), ...(word === null ? [] : [chief])], things: () => [gun(), staff(), wire(), inHand.loose(roundShot())],
+    seconds: word === null ? 20.5 : word + 2.4, persons: [...CREW.map((id) => ({ id, ...POSTS[id], moves: id === "gunner" || id === "n3" })), ...(word === null ? [] : [chief])], things: () => [gun(), staff(), wire(), inHand.loose(roundShot()), charge()],
     does: () => [
-      ...stands("points", "pulls"), ...hasStaff("n1"), ...hasWire("n3"), ...hasShot("n2", at("loads/leaves")), ...(word === null ? [] : [{ ...after("word", STAGE_START, word), location: here() }]),
+      ...stands("points", "pulls", fire), ...hasStaff("n1"), ...hasWire("n3"), ...hasShot("n2", at("loads/leaves"), fire), ...(word === null ? [] : [{ ...after("word", STAGE_START, word), location: here() }]),
       ...covers({ person: "n3", id: "covers", from: BEGIN }, "left", at("sponges/end")), ...sponges({ person: "n1", id: "sponges", from: at(STAGE_START.id, 0.8) }),
       // The staff is out of the way while the shot is loaded.
       AutoMovieMotionReach.bring({ ...propAct.comes(onPart("staff", "sponge"), worldAt({ x: 0.3, y: 1.4, z: 1.15 }), 0.6), id: "staff waits", location: here(), from: at("sponges/end"), stays: at("loads/end"), stance: UNSTATED }),
-      ...loads({ person: "n2", id: "loads", from: at("sponges/end") }, at("rams/begin")), ...rams({ person: "n1", id: "rams", from: at("loads/end") }), ...pricks({ person: "n3", id: "pricks", from: at("rams/end") }),
-      ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: fire }),
+      AutoMovieMotionReach.bring({ ...propAct.comes(onPart("staff", "sponge"), worldAt({ x: 0.45, y: 1.4, z: 1.4 }), 0.8), id: "staff is clear", location: here(), from: at("rams/end"), stays: null, stance: UNSTATED }),
+      ...loads({ person: "n2", id: "loads", from: at("sponges/end") }, at("rams/begin")), ...rams({ person: "n1", id: "rams", from: at("loads/end") }, { b: facing(ROUND), hold: { turnY: { type: "open" } } }, fire), ...pricks({ person: "n3", id: "pricks", from: at("rams/end") }),
+      ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: begins }), ...breaks(fire),
+      // Both go back from the breech first, and then out behind the wheel.
+      standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65 }, { x: -0.65, z: -1.05 }]),
       seen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), seen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, seen.AHEAD),
       ...inAndOut("pricks", onPart("wire", "face"), 0.065, seen.UP), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, seen.AHEAD),
     ],
   });
+}
+
+/** Somebody goes backward along corners, metres to the left and ahead of their post, and looks at the gun all the time. */
+function clears(person: string, from: IAutoMovieInstantReference, points: walkWay.IWay["points"]): IAutoMovieStagingGroup {
+  return walkWay.walks({ id: `${person} clears`, from, person, by: "scene", seconds: 0.55, arms: null, steps: walkWay.along({ points, step: 0.5, faces: 0 }) });
 }
 
 /** The sponge end first, both hands over the staff. */
@@ -201,9 +234,9 @@ function sponges(duty: IDuty): IDoes {
 }
 
 /** The staff is turned end for end about the right hand, and its other end drives the shot. */
-function rams(duty: IDuty): IDoes {
+function rams(duty: IDuty, round: { readonly b: IAutoMovieMotionJoin["b"]; readonly hold: NonNullable<IAutoMovieMotionJoin["hold"]> } = { b: onPart("shot", "body"), hold: propAct.ANYHOW }, holds: IAutoMovieInstantReference | null = null): IDoes {
   return strokes(duty, "rammer", {
-    guide: { a: MUZZLE, b: onPart("shot", "body"), hold: { ...propAct.ANYHOW, y: { type: "open" } } }, between: { a: { bodies: ["staff"] }, b: { bodies: ["shot"] } }, law: { type: "solid" }, holds: null,
+    guide: { a: MUZZLE, b: round.b, hold: { ...round.hold, y: { type: "open" } } }, between: { a: { bodies: ["staff"] }, b: { bodies: ["shot"] } }, law: { type: "solid" }, holds,
   });
 }
 
@@ -223,7 +256,7 @@ function strokes({ person, id, from }: IDuty, end: "sponge" | "rammer", pushes: 
 /** The shot is put just into the mouth, where it stays until a moment. `null`, to the end. */
 function loads({ person, id, from }: IDuty, stays: IAutoMovieInstantReference | null): IDoes {
   return [AutoMovieMotionHandling.putDown({
-    id, location: here(), from, grip: null, place: { a: shifted(MUZZLE, { y: -0.05 }), b: onPart("shot", "body"), clear: 0.12, hold: propAct.ANYHOW },
+    id, location: here(), from, grip: null, place: { a: shifted(MUZZLE, { y: -0.05 }), b: ROUND, clear: 0.12 + CHARGE.length, hold: { turnY: { type: "open" } } },
     arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person }), stays, stance: UNSTATED,
   })];
 }
@@ -269,10 +302,10 @@ function inAndOut(id: string, tip: ReturnType<typeof onPart>, metres: number, ou
   return [seen.moved(tip, `${id}/contact`, `${id}/home`, { most: -metres }, out), seen.moved(tip, `${id}/home`, `${id}/end`, { least: metres }, out)];
 }
 
-/** The gun stands, and none of its joints moves but the screw and the lanyard, from the contact of the act that works each. */
-function stands(turns: string | null = null, draws: string | null = null): IDoes {
-  const until = (joint: string): string | null => (joint === "screw" ? turns : joint === "lanyard" ? draws : null);
-  return [thingStays("gun"), ...JOINTS.map((joint) => jointKept("gun", joint, 0, { until: until(joint) === null ? null : at(`${until(joint)!}/contact`) }))];
+/** The gun stands, and none of its joints moves but the screw and the lanyard, from the contact of the act that works each, and those that roll, from the shot on. */
+function stands(turns: string | null = null, draws: string | null = null, fires: IAutoMovieInstantReference | null = null): IDoes {
+  const works = (id: string | null): IAutoMovieInstantReference | null => (id === null ? null : at(`${id}/contact`));
+  return [thingStays("gun"), ...JOINTS.map((joint) => jointKept("gun", joint, 0, { until: joint === "screw" ? works(turns) : joint === "lanyard" ? works(draws) : fires }))];
 }
 
 /** A hand comes to a thing and follows it for a time. */
@@ -294,8 +327,9 @@ function goesBack(person: string, side: AutoMovieHumanSide, from: IAutoMovieInst
 function hasStaff(person: string): IDoes {
   return [inHand.holds("staff", barGrip.join("right", { person, on: SHAFT, radius: STAFF, turn: 180 })), closes("staff closes", person, "right", "gripped", STAGE_START, null)];
 }
-function hasShot(person: string, lasts: IAutoMovieInstantReference | null): IDoes {
-  return [inHand.holds("shot", ballGrip.join("right", { person, on: onPart("shot", "body"), radius: SHOT }), lasts), closes("shot closes", person, "right", "rounded", STAGE_START, lasts)];
+/** The shot with its charge, until a moment at which the charge burns. `null`, to the end. */
+function hasShot(person: string, lasts: IAutoMovieInstantReference | null, burns: IAutoMovieInstantReference | null = null): IDoes {
+  return [inHand.holds("charge", { a: onPart("charge"), b: shifted(ROUND, { y: SHOT }) }, burns), inHand.holds("shot", ballGrip.join("right", { person, on: onPart("shot", "body"), radius: SHOT }), lasts), closes("shot closes", person, "right", "rounded", STAGE_START, lasts)];
 }
 
 /** The ring is between the pads, and the wire runs on beyond the fingers. */
@@ -305,7 +339,7 @@ function hasWire(person: string): IDoes {
 }
 
 function gun(): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeCannon.create({ location: here(), id: "gun", kind: "fieldGun", recoil: 1.6 }, 1), { at: { x: 0, y: 0, z: 0 } });
+  return inHand.lying(AutoMovieArchetypeCannon.create({ location: here(), id: "gun", kind: "fieldGun", recoil: RECOIL, wheelDiameter: 2 * WHEEL }, 1), { at: { x: 0, y: 0, z: 0 } });
 }
 function staff(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageSpongeRammer.create({ location: here(), id: "staff" }, 1));
@@ -315,6 +349,12 @@ function wire(): IPlacedModel {
 }
 function primer(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "primer", sizes: "specimen", ...TUBE }, 1));
+}
+function friction(): IPlacedModel {
+  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "friction", sizes: "specimen", length: PULL, diameter: 0.0012, mass: 0.0005 }, 1));
+}
+function charge(): IPlacedModel {
+  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "charge", sizes: "specimen", ...CHARGE }, 1));
 }
 function roundShot(): ReturnType<typeof AutoMovieArchetypeProjectile.create> {
   return AutoMovieArchetypeProjectile.create({ location: here(), id: "shot", kind: "roundShot", model: "sixPounder" }, 1);
@@ -340,7 +380,8 @@ const LANYARD = onPart("gun", "lanyard#contact");
 const SHAFT = onPart("staff", "shaft");
 
 /** The joints of the gun that nothing else moves. The breech follows the screw. */
-const JOINTS = ["recoil", "screw", "leftSpin", "rightSpin", "lanyard"] as const;
+const ROLLS = ["recoil", "leftSpin", "rightSpin"] as const;
+const JOINTS = [...ROLLS, "screw", "lanyard"] as const;
 
 /** A tool in a bore or in the vent goes along it and may turn about it. */
 const ALONG = { y: { type: "open" }, turnY: { type: "open" } } as const;
@@ -357,3 +398,15 @@ const STAFF: number = 0.75 * 0.0254;
 /** Metres of the radius of the shot, 3.58 in across, and of the wire that the lanyard draws out of the primer, 3.4 in. */
 const SHOT: number = (3.58 * 0.0254) / 2;
 const PULL: number = 3.4 * 0.0254;
+
+/** The bag of powder behind the shot, 1.25 lb, with a chosen length, and the middle of the shot with `+Y` toward the bag. */
+const CHARGE = { length: 0.15, diameter: 3.4 * 0.0254, mass: 1.25 * 0.45359237 } as const;
+const ROUND = shifted(onPart("shot", "body"), undefined, turnedBy("x", 90));
+
+/** Metres by which the gun rolls back, chosen, and of the radius of a wheel 57 in high. */
+const RECOIL: number = 1.6;
+const WHEEL: number = (57 * 0.0254) / 2;
+
+/** Metres a second of the shot, chosen near those of its time, and the seconds for which its way is stated. */
+const SPEED: number = 440;
+const FLIES: number = 0.25;

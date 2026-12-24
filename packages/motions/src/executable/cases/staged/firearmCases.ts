@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHandgun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
+import { AutoMovieArchetypeHandgun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -26,6 +26,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { chargedShot } from "./chargedShot";
 import { companyCase } from "./companyCase";
+import { flies } from "./flies";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
@@ -41,8 +42,8 @@ import { triggerPulled } from "./triggerPulled";
  * All places, degrees and seconds are chosen, and so are the way of the slide and the speed of
  * the bullet.
  *
- * The slide goes back and home by stated values from the pull of the trigger on. No bullet is shown
- * on its way out of the magazine.
+ * From the pull of the trigger on, the slide goes back and home, the spent case flies out to the
+ * right, and the next cartridge comes from the magazine into the barrel, all by stated ways.
  */
 export function firearmCases(): readonly IStagedCase[] {
   return [
@@ -109,7 +110,7 @@ function presented(name: string, carriage: ICarriage): IStagedCase {
 function fired(name: string, shown: boolean): IStagedCase {
   const launch: IAutoMovieInstantReference = at("fires/launch");
   return companyCase(name, {
-    seconds: 2.4, things: () => [pistol(), ...(shown ? [round()] : [])],
+    seconds: 2.4, things: () => [pistol(), cartridge("spent"), cartridge("next"), ...(shown ? [round()] : [])],
     does: () => [
       ...inRightHand(null), jointKept("gun", "slide", 0, { until: launch }), jointKept("gun", "trigger", 0, { until: at("fires/way/pulls/contact") }), brought(AIM, launch),
       AutoMovieMotionShooting.shoot({
@@ -123,11 +124,29 @@ function fired(name: string, shown: boolean): IStagedCase {
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
         keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.05, values: [{ of: "slide", value: 0 }] }],
       }),
+      ...cycles(),
       propAct.keeps("stays", at("fires/end"), propAct.comes(SIGHT, sighted(AIM.at, AIM.rise), 0.1, propAct.within(2))), { ...after("soon", launch, 0.05), location: here() },
       ...along("fires/break", 0), seen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, seen.UP), seen.apart(SIGHT, sighted(AIM.at, AIM.rise), "fires/end", { most: 0.02 }),
       ...(shown ? [seen.moved(onPart("round", "body"), "fires/launch", "soon", { least: 15 }, seen.AHEAD)] : []),
     ],
   });
+}
+
+/** The case is thrown out as the slide is back, and the next cartridge is in the barrel when it is home. */
+function cycles(): readonly IAutoMovieStagingStatement[] {
+  const { slide, bore } = AutoMovieArchetypeHandgun.BUILD;
+  const [opens, shuts] = [at("fires/launch", 0.03), at("fires/launch", 0.05)];
+  // The breech is as far ahead of the rear sight and as far below it as the build says.
+  const [x, y, z] = [AIM.at.x, AIM.at.y - bore, AIM.at.z + slide.face - slide.sight];
+  return [
+    inHand.holds("spent", { a: onPart("spent"), b: CHAMBER }, opens),
+    flies({ id: "case flies", thing: onPart("spent"), in: { type: "world" }, from: opens, places: [[x - 0.25, y + 0.12, z - 0.08, 0.15], [x - 0.8, y - 0.35, z - 0.25, 0.5], [x - 1.2, CASE.diameter / 2, z - 0.35, 0.75]] }),
+    // It lies along the barrel in the top of the magazine.
+    inHand.holds("next", { a: onPart("next"), b: shifted(onPart("gun", "magazine"), { y: -0.09 }, turnedBy("x", -90)) }, opens),
+    flies({ id: "next is fed", thing: onPart("next"), in: MUZZLE, from: opens, places: [[0, CASE.length - BREECH, 0, 0.02]], turned: turnedBy("x", 180) }),
+    propAct.joins("next waits", shuts, { a: onPart("next"), b: CHAMBER }, null),
+    seen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), seen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
+  ];
 }
 
 /** Both open hands go up, stay there and come down again. Places and directions are those of the left hand, and the right one mirrors them. */
@@ -201,12 +220,23 @@ function round(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageBallProp.create({ location: here(), id: "round", diameter: BULLET.diameter, mass: BULLET.mass }, 1));
 }
 
+function cartridge(id: string): IPlacedModel {
+  return inHand.loose(AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id, sizes: "specimen", ...CASE }, 1));
+}
+
 const BEGIN = at(STAGE_START.id, 0.3);
 
 const GRIP = onPart("gun", "grip");
 const SIGHT = onPart("gun", "sight");
 const MUZZLE = onPart("gun", "muzzle");
 const MOUTH = onPart("holster", "socket");
+
+/** A case of 9 mm Luger, 19.15 mm long and 9.93 mm across, with a chosen mass. */
+const CASE = { length: 0.01915, diameter: 0.00993, mass: 0.0045 } as const;
+
+/** Metres from the muzzle back to the breech of a pistol 202 mm long, and where a cartridge lies there, its head to the back. */
+const BREECH: number = 0.202 - AutoMovieArchetypeHandgun.BUILD.slide.face;
+const CHAMBER = shifted(MUZZLE, { y: CASE.length - BREECH }, turnedBy("x", 180));
 
 /** The rear sight as the tail of the pistol: `+Y` runs back along it and `+Z` up from it. */
 const TAIL = shifted(SIGHT, undefined, turnedBy("x", -90));
