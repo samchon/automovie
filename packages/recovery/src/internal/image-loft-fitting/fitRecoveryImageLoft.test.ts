@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryImageFit,
   IAutoMovieRecoveryImageFitPolicy,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryResult,
@@ -35,34 +36,82 @@ describe("fitRecoveryImageLoft", (): void => {
       );
   });
 
-  test("refuses fewer than three views and more views than the budget", (): void => {
+  test("fits two views without a check of the family and refuses one view or more than the budget", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    const [front, , side] = observation.views;
+    const result = fitRecoveryImageLoft({ ...observation, views: [front!, side!] }, ellipse);
+    assert.ok(result.success, recoveryReasons(result).join(" "));
+    assertRound(result.value, [0.015, 0.045]);
+    assert.ok(recoveryReasons(result).some((reason: string): boolean => reason.startsWith("insufficient-directions")));
     assertRefusal(
-      fitRecoveryImageLoft({ ...observation, views: observation.views.slice(0, 2) }, ellipse),
-      /invalid-image-fit:/u,
-      "two views",
+      fitRecoveryImageLoft({ ...observation, views: [front!] }, ellipse),
+      /invalid-image-support:/u,
+      "one view",
     );
-    assertRefusal(fitRecoveryImageLoft(observation, { ...ellipse, maxViews: 2 }), /invalid-image-fit:/u, "budget of two");
+    assertRefusal(fitRecoveryImageLoft(observation, { ...ellipse, maxViews: 2 }), /invalid-image-support:/u, "budget of two");
   });
 
-  test("says how many heights a cubic span needs when the views share fewer", (): void => {
+  test("fits a line or a parabola when the views share two or three heights", (): void => {
+    for (const count of [3, 2]) {
+      const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+      for (const view of observation.views) view.rows.splice(count);
+      const result = fitRecoveryImageLoft(observation, ellipse);
+      assert.ok(!result.success && result.type === "partial");
+      assert.match(recoveryReasons(result).join(" "), new RegExp(`${count} common heights, and one cubic span needs 4`, "u"));
+      assertRound(result.value, [0.015, count === 3 ? 0.035 : 0.025]);
+    }
+    const single: IAutoMovieRecoveryImageObservation = measuredSections();
+    for (const view of single.views) view.rows.splice(1);
+    assertRefusal(fitRecoveryImageLoft(single, ellipse), /insufficient-heights: a loft runs between two heights/u, "one row");
+  });
+
+  test("fits an unnamed object in an unnamed frame", (): void => {
+    const result = fitRecoveryImageLoft({ ...measuredSections(), objectId: " ", frame: "" }, ellipse);
+    assert.ok(!result.success && result.type === "partial");
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.objectId", "$input.frame"]);
+    assert.deepEqual([result.value.recipe.objectId, result.value.recipe.frame], ["unnamed-object", "unnamed-frame"]);
+    assertRound(result.value, [0.015, 0.045]);
+  });
+
+  test("returns the closest sections when the views fit no ellipse", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
-    for (const view of observation.views) view.rows.splice(3);
-    assertRefusal(fitRecoveryImageLoft(observation, ellipse), /3 common heights, and one cubic span needs 4/u, "three rows");
+    // Radii of 20 mm at 0 and 90 degrees need 20 mm at 45 degrees too, not 40 mm.
+    for (const row of observation.views[1]!.rows) [row.lowerMm, row.upperMm] = [-40, 40];
+    const result = fitRecoveryImageLoft(observation, ellipse);
+    assert.ok(!result.success && result.type === "partial");
+    assert.deepEqual(
+      result.errors.map(({ path, reason }) => [path, reason.split(":")[0]]),
+      [
+        ["$input.policy.maximumResidualPx", "unsupported-family"],
+        ["$input.policy.maximumResidualPx", "fit-budget-exhausted"],
+      ],
+    );
+    // The squared radii r^2 of both axes are equal. The least squares fit of the
+    // squared half widths 400, 1600, 400 to r^2 is their mean 800, so the view at
+    // 45 degrees misses 40 - sqrt(800) mm.
+    assert.ok(Math.abs(result.value.familyResidualPx - (40 - Math.sqrt(800)) / 10) < 1e-9);
+    assert.ok(Math.abs(result.value.maximumResidualPx - result.value.familyResidualPx) < 1e-9);
   });
 
-  test("refuses an unnamed object or frame", (): void => {
-    assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), objectId: " " }, ellipse), /invalid-image-fit:/u, "object");
-    assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), frame: "" }, ellipse), /invalid-image-fit:/u, "frame");
+  test("leaves out heights where no ellipse has the measured widths", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    // At 45 degrees r^2 sin^2 needs 2 * 100 - 1600 < 0 behind a 40 mm front.
+    observation.views[0]!.rows[3] = { yMm: 45, lowerMm: -40, upperMm: 40, runs: 1 };
+    observation.views[1]!.rows[3] = { yMm: 45, lowerMm: -10, upperMm: 10, runs: 1 };
+    const result = fitRecoveryImageLoft({ ...observation, views: observation.views.slice(0, 2) }, ellipse);
+    assert.ok(!result.success && result.type === "partial");
+    assert.match(result.errors[0]!.reason, /inconsistent-support: .* at 1 of 4 heights/u);
+    assert.deepEqual(result.errors[0]!.value, { heightsMm: [45] });
+    assertRound(result.value, [0.015, 0.035]);
   });
 
-  test("reports the original view row rejected by its metric pixel chart", (): void => {
+  test("reports the original view row off its metric pixel chart and fits the others", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
     const row = observation.views[0]!.rows[0]!;
     row.lowerMm! += 0.1;
     const result = fitRecoveryImageLoft(observation, ellipse);
-    assert.ok(!result.success && result.type === "refused");
-    assert.equal(result.value, null);
+    assert.ok(!result.success && result.type === "partial");
+    assertRound(result.value, [0.025, 0.045]);
     assert.equal(result.errors[0]?.kind, "admission");
     assert.equal(result.errors[0]?.path, "$input.views[0].rows[0]");
     assert.equal(result.errors[0]?.value, row);
@@ -112,6 +161,15 @@ describe("fitRecoveryImageLoft", (): void => {
     const fitted: ReturnType<typeof fitRecoveryImageLoft> = fitRecoveryImageLoft(waist(), { ...policy, maxSpans: 8 });
     assert.ok(fitted.value !== null && fitted.value.recipe.loft.spans.length > 1);
   });
+
+  /** One span of a centred cylinder with a radius of 20 mm between two heights in metres. */
+  function assertRound(value: IAutoMovieRecoveryImageFit, [lowerY, upperY]: [number, number]): void {
+    assert.equal(value.recipe.loft.spans.length, 1);
+    const [span] = value.recipe.loft.spans;
+    assert.ok(Math.abs(span!.interval.lowerY - lowerY) < 1e-12 && Math.abs(span!.interval.upperY - upperY) < 1e-12);
+    for (const [controls, expected] of [[span!.radiusX, 0.02], [span!.radiusZ, 0.02], [span!.centreX, 0], [span!.centreZ, 0]] as const)
+      for (const control of controls) assert.ok(Math.abs(control - expected) < 1e-12, `${control} for ${expected}`);
+  }
 
   /** A round body of 200 rows whose half width falls from 80 to 1 pixel and back. */
   function waist(): IAutoMovieRecoveryImageObservation {

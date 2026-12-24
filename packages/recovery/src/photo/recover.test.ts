@@ -61,7 +61,7 @@ test("images produce editable dimensions from confirmed views and the selected p
   assert.ok(nclose(breadth.ratios[0]!.ratio, 0.1875, 1e-12));
 });
 
-test("invalid requests do no live work and detector failure stops before confirmation", async () => {
+test("a request without photos keeps the baseline and an unreadable photo is never confirmed", async () => {
   const calls: string[] = [];
   const request: Photo.IPhotoRequest = {
     ...fixture(),
@@ -75,11 +75,32 @@ test("invalid requests do no live work and detector failure stops before confirm
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map((e) => e.path), ["$input.images", "$input.portrait.index", "$input.stature"]);
   assert.deepEqual(calls, []);
+  assert.equal(invalid.value.parameters.head.faceWidth, request.baseline.head.faceWidth);
   const failed = await Photo.recover(request);
   assert.ok(!failed.success);
-  assert.equal(failed.errors[0]!.path, "$input.images[0].image");
+  assert.deepEqual(failed.errors.map((e) => e.path), ["$input.images[0].image", "$input.images[1].image"]);
   assert.equal(failed.errors[0]!.value, "decode");
-  assert.deepEqual(calls, ["read"]);
+  assert.deepEqual(calls, ["read", "read"]);
+  assert.equal(failed.value.views.length, 2);
+});
+
+test("one unreadable photo keeps its place and the next one is measured", async () => {
+  const request: Photo.IPhotoRequest = fixture();
+  let reads: number = 0;
+  const result = await Photo.recover({
+    ...request,
+    reader: { async read(...args) {
+      return reads++ === 0
+        ? { success: false, reason: "decode", message: "Image unavailable." }
+        : request.reader!.read(...args);
+    } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.path), ["$input.images[0].image"]);
+  // The side photo still spans 1600 mm over 800 pixels.
+  assert.ok(nclose(result.value.parameters.body.anatomy.chestDepth!, 300, 1e-9));
+  assert.equal(result.value.parameters.body.anatomy.chestBreadth, undefined);
+  assert.equal(result.value.parameters.head.faceWidth, request.baseline.head.faceWidth);
 });
 
 test("aborting confirmation prevents later reads and incomplete references cannot silently change scale", async () => {
@@ -119,14 +140,21 @@ test("editing a recovered baseline cannot mutate the caller's head or the other 
   assert.ok(nclose(result.value.measurement.anatomy.waistHeight!, 990, 1e-9));
 });
 
-test("an invalid portrait crop cannot start a detector", async () => {
+test("an invalid portrait crop reaches no detector and leaves the body measured", async () => {
   const request: Photo.IPhotoRequest = fixture();
-  const rejected = await Photo.recover({
+  const crops: (Photo.IPhotoRegion | null)[] = [];
+  const result = await Photo.recover({
     ...request, portrait: { index: 0, region: { top: 0, left: 0, width: NaN, height: 4 } },
-    reader: { async read(): Promise<never> { throw new Error("Crop must be admitted first"); } },
+    reader: { async read(image, region, signal) {
+      crops.push(region);
+      return request.reader!.read(image, region, signal);
+    } },
   });
-  assert.ok(!rejected.success);
-  assert.equal(rejected.errors[0]!.path, "$input.portrait.region");
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.path), ["$input.portrait.region"]);
+  assert.deepEqual(crops, [null, null]);
+  assert.ok(nclose(result.value.parameters.body.anatomy.chestBreadth!, 300, 1e-9));
+  assert.equal(result.value.faceFindings, null);
 });
 
 test("corrected landmarks refit without another read or confirmation", async () => {
@@ -191,7 +219,7 @@ test("calibrated views fill an omitted jaw while the selected cheek width wins u
   assert.equal(combined.value.faceSources?.faceWidth, 1);
 });
 
-test("missing, unscaled, turned, expressive or inconsistent portraits refuse the joint fit", () => {
+test("missing, unscaled, turned, expressive or inconsistent portraits are named and leave the comparable one", () => {
   for (const face of [
     null, createPhotoFace({ yaw: 20, pixelsPerCentimetre: 20 }),
     createPhotoFace({ lipGap: 1, pixelsPerCentimetre: 20 }), createPhotoFace(),
@@ -201,22 +229,26 @@ test("missing, unscaled, turned, expressive or inconsistent portraits refuse the
     const result = Photo.fit(request);
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.path, "$input.views[0].face");
+    assert.ok(nclose(result.value.parameters.head.faceWidth, 140, 1e-9));
+    assert.equal(result.value.faceSources?.faceWidth, 1);
   }
   const request: Photo.IPhotoFitRequest = neutralRequest();
   request.views[1]!.marks = { levels: {}, spans: {} };
   const unscaled = Photo.fit(request);
   assert.ok(!unscaled.success);
   assert.equal(unscaled.errors[0]!.path, "$input.views[1].face");
+  // The additional view alone shapes the head. Its cheek chord is half a millimetre wider.
+  assert.deepEqual(new Set(Object.values(unscaled.value.faceSources!)), new Set([0]));
+  assert.ok(nclose(unscaled.value.parameters.head.faceWidth, 140.5, 1e-9));
 });
 
-test("invalid neutral selections report independent failures before reading", async () => {
+test("invalid neutral selections report independent failures and leave the selected portrait", async () => {
   const request: Photo.IPhotoRequest = fixture();
   const result = await Photo.recover({
     ...request,
     portrait: { ...request.portrait!, neutral: {
       tolerance: -1, views: [request.portrait!, { ...request.portrait!, index: 1 }],
     } },
-    reader: { async read(): Promise<never> { throw new Error("Unexpected read"); } },
   });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ path }) => path), [
@@ -224,6 +256,7 @@ test("invalid neutral selections report independent failures before reading", as
     "$input.portrait.neutral.views[0].index",
     "$input.portrait.neutral.views[1].index",
   ]);
+  assert.ok(nclose(result.value.parameters.head.faceWidth, 150, 1e-9));
 });
 
 test("live recovery reads each selected crop once and attributes the supplemental field", async () => {

@@ -15,7 +15,8 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * A photo's scale is its reference's. Another photo takes it from a known
  * length it shows, or from a scale measure read on the photos before. Oblique
  * photos of one section or landmark pair are solved together. A dimension they
- * do not separate stays `undetermined`.
+ * do not separate stays `undetermined`. A mark, length or declaration that
+ * cannot be used is left out and named, and the rest is measured.
  *
  * @param subject The landmarks, sections and measures of the subject.
  * @param views Marked photos.
@@ -25,6 +26,6 @@ export function measureSubject<Field extends string>(
   subject: IAutoMovieRecoveryPhotoSubject<Field>,
   views: readonly (IPhotoMarks | IAutoMovieRecoveryPhotoView)[],
   known?: Readonly<Partial<Record<Field, number>>>,
-): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission> {
   return measurePhotoMarks(subject, views, known, (field: string): string => `$input.known.${field}`);
 }

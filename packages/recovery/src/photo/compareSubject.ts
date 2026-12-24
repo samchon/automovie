@@ -19,6 +19,8 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * exact for every direction of a level camera. Measures combine by the
  * section's outline where the camera is oblique.
  *
+ * What cannot be compared is left out and named. Null for a broken surface.
+ *
  * @param known Observed lengths by measure, millimetres. They keep the scale
  *   fixed while the model changes. Without a scale only proportions are
  *   compared.
@@ -31,6 +33,6 @@ export function compareSubject(
     | { readonly mesh: AutoMovieGeometryMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">> },
   known: Readonly<Record<string, number>> = {},
-): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
   return comparePhotoMarks(subject, views, model, known, (field: string): string => `$input.known.${field}`);
 }

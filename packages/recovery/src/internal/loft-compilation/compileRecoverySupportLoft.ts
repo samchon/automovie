@@ -12,13 +12,17 @@ import type {
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
+import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**
  * Compiles saved support curves into a lateral mesh, normal fans and
- * construction curves in metres.
+ * construction curves in metres. An offset belongs to its plane's normal, so a
+ * normal of another length keeps its plane. A blank name gets a stand-in and is
+ * named.
  */
 export function compileRecoverySupportLoft(
   recipe: IAutoMovieRecoverySupportLoft,
@@ -28,8 +32,6 @@ export function compileRecoverySupportLoft(
     "image-support-loft-v1";
   try {
     if (
-      !recipe.objectId.trim() ||
-      !recipe.frame.trim() ||
       !recipe.loft.spans.length ||
       ![
         recipe.dimensions.widthScale,
@@ -40,13 +42,15 @@ export function compileRecoverySupportLoft(
       recipe.loft.planes.length > budget.maxPlanes
     )
       throw new Error(
-        "invalid-support-recipe: named object and frame, support spans, independent scales and a plane budget required",
+        "invalid-support-recipe: support spans, independent scales and a plane budget required",
       );
-    for (const plane of recipe.loft.planes)
-      if (Math.abs(Math.hypot(...plane.normal) - 1) > 64 * Number.EPSILON)
-        throw new Error(
-          "invalid-support-recipe: original plane normals must already be unit vectors",
-        );
+    if (recipe.loft.planes.some(({ normal }): boolean => Math.hypot(...normal) === 0))
+      throw new Error("invalid-support-recipe: a plane without a normal has no direction");
+    const named: IRecoveryCaptureName = nameRecoveryCapture(
+      recipe.objectId,
+      recipe.frame,
+      "$input.recipe",
+    );
     const intervals: IAutoMoviePhysicalYInterval[] = scaleRecoveryLoftIntervals(
       recipe.loft.spans,
       recipe.dimensions.heightScale,
@@ -92,15 +96,17 @@ export function compileRecoverySupportLoft(
       AutoMovieGeometryConvexSupportLoft.realize({
         ...budget,
         loft,
-        topologyDomain: `support-loft:${recipe.objectId}`,
+        topologyDomain: `support-loft:${named.objectId}`,
       });
     const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ??
       [];
     if (!realized.success && realized.value === null)
-      return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
+      return interruptedRecovery(operator, {
+        ...realized, value: null, errors: [...named.findings, ...realized.errors.map(recoveryGeometryFinding)], warnings,
+      });
     const generated: NonNullable<(typeof realized)["value"]> = realized.value!;
     const value: IAutoMovieRecoverySupportRealization = {
-      model: recoveredModel(recipe.objectId, "compileRecoverySupportLoft.ts", [
+      model: recoveredModel(named.objectId, "compileRecoverySupportLoft.ts", [
         {
           id: "lateral-surface",
           name: null,
@@ -120,7 +126,9 @@ export function compileRecoverySupportLoft(
       },
     };
     if (!realized.success)
-      return interruptedRecovery(operator, { ...realized, value, errors: realized.errors.map(recoveryGeometryFinding), warnings });
+      return interruptedRecovery(operator, {
+        ...realized, value, errors: [...named.findings, ...realized.errors.map(recoveryGeometryFinding)], warnings,
+      });
     const completed: IAutoMovieRecoveryResult<IAutoMovieRecoverySupportRealization> = completeRecovery(
       operator,
       "partial",
@@ -128,6 +136,7 @@ export function compileRecoverySupportLoft(
       [
         "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
       ],
+      named.findings,
     );
     return {
       ...completed,

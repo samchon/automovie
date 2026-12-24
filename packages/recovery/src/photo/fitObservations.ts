@@ -12,9 +12,10 @@ import type { IPhotoRecovery } from "./IPhotoRecovery";
  * require measured scales, frontal poses, lip contact and compatible estimates.
  * The selected portrait wins each field, followed by the first available
  * additional estimate. Pose, lip gap and scale describe the selected portrait.
+ * A mark or portrait that cannot be used is left out and named.
  */
 export function fitObservations(
   request: IPhotoFitRequest,
-): IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission> {
   return fitPhotoObservations(request);
 }

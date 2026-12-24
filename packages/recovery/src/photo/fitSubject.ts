@@ -19,12 +19,13 @@ import type { IPhotoSubjectView } from "./IPhotoSubjectView";
  * The search follows the slope from the start values. An outline needs a start
  * whose picture overlaps the subject.
  *
- * @returns The fit, or admission errors for inputs that cannot be compared.
+ * @returns The fit, with a finding for every input that was left out of it. Null
+ *   without a photo or without a shape at the start.
  */
 export function fitSubject(
   model: IPhotoSubjectModel,
   views: readonly IPhotoSubjectView[],
   options: IPhotoSubjectOptions = {},
-): IAutoMovieResult<IPhotoSubjectFit, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoSubjectFit, IAutoMovieRecoveryError.IAdmission, IPhotoSubjectFit | null> {
   return fitPhotoSubject(model, views, options);
 }

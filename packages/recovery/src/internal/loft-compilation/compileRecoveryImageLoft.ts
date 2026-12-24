@@ -13,6 +13,8 @@ import type {
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
+import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
@@ -20,7 +22,7 @@ import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**
  * Compiles saved aligned-ellipse coefficients into a bicubic model and its
- * construction curves, in metres.
+ * construction curves, in metres. A blank name gets a stand-in and is named.
  */
 export function compileRecoveryImageLoft(
   recipe: IAutoMovieRecoveryImageLoft,
@@ -31,23 +33,26 @@ export function compileRecoveryImageLoft(
   try {
     const { widthScale, depthScale, heightScale } = recipe.dimensions;
     if (
-      !recipe.objectId.trim() ||
-      !recipe.frame.trim() ||
       !recipe.loft.spans.length ||
       ![widthScale, depthScale, heightScale].every(
         (scale: number): boolean => scale > 0 && scale < Infinity,
       )
     )
       return interruptedRecovery(operator, refuseRecoveryAdmission("$input.recipe",
-        { object: recipe.objectId, frame: recipe.frame, spans: recipe.loft.spans.length, dimensions: recipe.dimensions },
-        "Named object and frame, support spans and a positive finite scale of each independent dimension.",
-        "invalid-image-recipe: named object and frame, aligned-section spans and admissible independent dimensions required",
+        { spans: recipe.loft.spans.length, dimensions: recipe.dimensions },
+        "Support spans and a positive finite scale of each independent dimension.",
+        "invalid-image-recipe: aligned-section spans and admissible independent dimensions required",
         "Supply a registered image recipe with admissible metric scales."));
     if (budget.tolerance <= 0 || budget.maxCells < 1 || budget.maxVertices < 3)
       return interruptedRecovery(operator, refuseRecoveryAdmission("$input.budget", budget,
         "A positive tolerance, at least one cell and at least three vertices.",
         "invalid-image-loft-budget: positive tolerance, a cell cap and at least three vertices required",
         "Declare enough generation capacity and a positive tolerance."));
+    const named: IRecoveryCaptureName = nameRecoveryCapture(
+      recipe.objectId,
+      recipe.frame,
+      "$input.recipe",
+    );
     const intervals: IAutoMoviePhysicalYInterval[] = scaleRecoveryLoftIntervals(
       recipe.loft.spans,
       recipe.dimensions.heightScale,
@@ -69,14 +74,14 @@ export function compileRecoveryImageLoft(
     const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas> =
       AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas({
         loft: scaled,
-        topologyDomain: `image-loft:${recipe.objectId}`,
+        topologyDomain: `image-loft:${named.objectId}`,
         tolerance: budget.tolerance,
         maxCells: budget.maxCells,
         maxVertices: budget.maxVertices,
       });
     if (!realization.success)
       return interruptedRecovery(operator, { ...realization, value: null,
-        errors: realization.errors.map(recoveryGeometryFinding),
+        errors: [...named.findings, ...realization.errors.map(recoveryGeometryFinding)],
         warnings: realization.warnings?.map(recoveryGeometryFinding) ?? [] });
     const atlas: IAutoMovieCreateEllipticLoftAtlas.IResult = realization.value;
     const geometry: IAutoMovieBicubicAtlasGeometry = atlas.geometry;
@@ -160,7 +165,7 @@ export function compileRecoveryImageLoft(
       operator,
       "partial",
       {
-        model: recoveredModel(recipe.objectId, "compileRecoveryImageLoft.ts", [
+        model: recoveredModel(named.objectId, "compileRecoveryImageLoft.ts", [
           {
             id: "lateral-surface",
             name: null,
@@ -176,6 +181,7 @@ export function compileRecoveryImageLoft(
       [
         "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
       ],
+      named.findings,
     );
     return {
       ...completed,

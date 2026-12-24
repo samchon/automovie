@@ -10,9 +10,16 @@ import { calibrateRecoveryPhotoBoards } from "./calibrateRecoveryPhotoBoards";
 import { prepareRecoveryPhotoCorrection } from "./prepareRecoveryPhotoCorrection";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 
+/**
+ * Fit the lens and prepare its inverse.
+ *
+ * A lens whose inverse is not certified still comes back with that finding. It
+ * then corrects no site, and its mask excludes every pixel.
+ */
 export function preparePhotoCalibration(
   input: Calibration.IInput,
-): IAutoMovieResult<Calibration.IPrepared, IAutoMovieRecoveryError, null> {
+): IAutoMovieResult<Calibration.IPrepared, IAutoMovieRecoveryError, Calibration.IPrepared | null> {
+  const errors: IAutoMovieRecoveryError[] = [];
   function refuse(
     path: string,
     reason: string,
@@ -24,28 +31,29 @@ export function preparePhotoCalibration(
     };
   }
   const { mode, width, height, boards, policy, budget, tolerancePx, maxIterations } = input;
-  if (!mode.trim() || !Number.isSafeInteger(width * height))
-    return refuse("$input.mode", "Identify a capture mode and representable pixel grid.");
-  if (
-    tolerancePx <= 0 ||
-    !Number.isSafeInteger(maxIterations) ||
-    maxIterations <= 0
-  )
-    return refuse("$input", "Specify a positive finite inversion tolerance and a positive integer iteration limit.");
+  if (!Number.isSafeInteger(width * height))
+    return refuse("$input.width", "Use a representable pixel grid.");
+  if (!mode.trim())
+    errors.push(...refuse("$input.mode", "Identify the capture mode.").errors);
+  const invertible: boolean = tolerancePx > 0 && Number.isSafeInteger(maxIterations) && maxIterations > 0;
+  if (!invertible)
+    errors.push(...refuse("$input", "Specify a positive finite inversion tolerance and a positive integer iteration limit.").errors);
   const result: ReturnType<typeof calibrateRecoveryPhotoBoards> =
     calibrateRecoveryPhotoBoards(boards, width, height, policy, budget);
-  if (!result.success) return result;
-  const { radius } = result.value;
-  const fitted: Calibration.IEvidence["lens"] = result.value.lens;
+  if (!result.success) errors.push(...result.errors);
+  if (result.value === null) return { success: false, value: null, errors };
+  const evidence: Calibration.IEvidence = result.value;
+  const { radius } = evidence;
+  const fitted: Calibration.IEvidence["lens"] = evidence.lens;
   const lens: Calibration.IEvidence["lens"] = {
     ...fitted,
     matrix: [...fitted.matrix],
     distortion: fitted.distortion === null ? null : [...fitted.distortion],
   };
   const invert: ReturnType<typeof prepareRecoveryPhotoCorrection> =
-    prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations);
-  if (!invert)
-    return refuse("$input.boards", "The fitted lens has no certified inverse on the observed disk.");
+    invertible ? prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations) : null;
+  if (invertible && !invert)
+    errors.push(...refuse("$input.boards", "The fitted lens has no certified inverse on the observed disk.").errors);
   const k: readonly number[] = lens.matrix;
   function inside([x, y]: Readonly<AutoMovieVector2Tuple>): boolean {
     return x >= -0.5 && x < width - 0.5 && y >= -0.5 && y < height - 0.5;
@@ -55,52 +63,50 @@ export function preparePhotoCalibration(
       capture.width === width &&
       capture.height === height;
   }
-  return {
-    success: true,
-    value: {
-      mode, width, height, evidence: result.value,
-      camera: {
-        type: "pinhole", calibration: "supplied-intrinsics", distortion: "caller-corrected",
-        focalPx: [k[0]!, k[4]!], principalPointPx: [k[2]!, k[5]!], skewPx: k[1]!, uncertaintyPx: null,
-      },
-      correct(capture, pixel) {
-        if (!matches(capture))
-          return refuse("$input.capture", "Use the calibrated capture mode and original grid.");
-        if (!inside(pixel))
-          return refuse("$input.pixel", "The original site is outside the capture.");
-        const corrected: AutoMovieVector2Tuple | null = invert(pixel);
-        if (!corrected)
-          return refuse("$input.pixel", "The lens inverse is unverified at this site.");
-        if (!inside(corrected))
-          return refuse("$input.pixel", "The corrected site falls outside the output crop.");
-        return { success: true, value: corrected };
-      },
-      mask(capture, labels) {
-        if (!matches(capture))
-          return refuse("$input.capture", "Use the calibrated capture mode and original grid.");
-        if (
-          labels.length !== width * height || !labels.every((
-          n: number,
-        ): boolean => n <= 1 || n === 255)
-        )
-          return refuse("$input.labels", "Supply one background, foreground or excluded label per source pixel.");
-        const output: Uint8Array = new Uint8Array(labels.length).fill(255);
-        const scratch: ReturnType<typeof sampleRecoveryPhotoLens> = sampleRecoveryPhotoLens(0, 0, lens);
-        // Pull each corrected centre back to a source cell. Nearest-neighbour
-        // sampling preserves discrete exclusions and never blends them into hair.
-        for (let row: number = 0; row < height; ++row) {
-          const y: number = (row - k[5]!) / k[4]!;
-          const origin: number = k[2]! + k[1]! * y;
-          for (let column: number = 0; column < width; ++column) {
-            const x: number = (column - origin) / k[0]!;
-            if (!(Math.hypot(x, y) <= radius)) continue;
-            const { pixel } = sampleRecoveryPhotoLens(x, y, lens, scratch);
-            if (inside(pixel))
-              output[row * width + column] = labels[Math.round(pixel[1]) * width + Math.round(pixel[0])]!;
-          }
+  const value: Calibration.IPrepared = {
+    mode, width, height, evidence,
+    camera: {
+      type: "pinhole", calibration: "supplied-intrinsics", distortion: "caller-corrected",
+      focalPx: [k[0]!, k[4]!], principalPointPx: [k[2]!, k[5]!], skewPx: k[1]!, uncertaintyPx: null,
+    },
+    correct(capture, pixel) {
+      if (!matches(capture))
+        return refuse("$input.capture", "Use the calibrated capture mode and original grid.");
+      if (!inside(pixel))
+        return refuse("$input.pixel", "The original site is outside the capture.");
+      const corrected: AutoMovieVector2Tuple | null = invert && invert(pixel);
+      if (!corrected)
+        return refuse("$input.pixel", "The lens inverse is unverified at this site.");
+      if (!inside(corrected))
+        return refuse("$input.pixel", "The corrected site falls outside the output crop.");
+      return { success: true, value: corrected };
+    },
+    mask(capture, labels) {
+      if (!matches(capture))
+        return refuse("$input.capture", "Use the calibrated capture mode and original grid.");
+      if (labels.length !== width * height)
+        return refuse("$input.labels", "Supply one label per source pixel.");
+      const output: Uint8Array = new Uint8Array(labels.length).fill(255);
+      const scratch: ReturnType<typeof sampleRecoveryPhotoLens> = sampleRecoveryPhotoLens(0, 0, lens);
+      // Pull each corrected centre back to a source cell. Nearest-neighbour
+      // sampling preserves discrete exclusions and never blends them into hair.
+      for (let row: number = 0; invert && row < height; ++row) {
+        const y: number = (row - k[5]!) / k[4]!;
+        const origin: number = k[2]! + k[1]! * y;
+        for (let column: number = 0; column < width; ++column) {
+          const x: number = (column - origin) / k[0]!;
+          if (!(Math.hypot(x, y) <= radius)) continue;
+          const { pixel } = sampleRecoveryPhotoLens(x, y, lens, scratch);
+          if (!inside(pixel)) continue;
+          const label: number = labels[Math.round(pixel[1]) * width + Math.round(pixel[0])]!;
+          // An unknown label says nothing about its pixel.
+          output[row * width + column] = label <= 1 ? label : 255;
         }
-        return { success: true, value: output };
-      },
+      }
+      return labels.every((label: number): boolean => label <= 1 || label === 255)
+        ? { success: true, value: output }
+        : { ...refuse("$input.labels", "Label each pixel as background 0, foreground 1 or excluded 255."), value: output };
     },
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

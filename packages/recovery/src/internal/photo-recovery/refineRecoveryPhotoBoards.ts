@@ -27,6 +27,9 @@ import { stepRecoveryPhotoBoards } from "./stepRecoveryPhotoBoards";
  *
  * Require full undamped rank before each trial. Singular camera modes
  * cannot be settled by regularization, so an unseen one is refused.
+ *
+ * A search that stops early or misses the tolerance returns its last state with
+ * that finding.
  */
 export function refineRecoveryPhotoBoards(
   initial: IRecoveryPhotoBoardState,
@@ -38,7 +41,7 @@ export function refineRecoveryPhotoBoards(
 ): IAutoMovieResult<
   IRecoveryPhotoBoardSolution,
   IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IDiagnostic,
-  null
+  IRecoveryPhotoBoardSolution | null
 > {
   const measured: IRecoveryPhotoBoardTrial | null = evaluateRecoveryPhotoTrial(
     views,
@@ -83,8 +86,9 @@ export function refineRecoveryPhotoBoards(
     bound: policy.tolerancePx,
     unit: "px",
   } as const;
+  const errors: (IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IDiagnostic)[] = [];
   if (termination === "iteration-budget")
-    return undecidedRecoveryFinding(
+    errors.push(...undecidedRecoveryFinding(
       path,
       {
         termination: "exhausted",
@@ -95,35 +99,27 @@ export function refineRecoveryPhotoBoards(
       "Convergence within the declared refinement iteration budget.",
       "photo-board: refinement budget exhausted",
       "Increase maxRefinementIterations or improve the initial board seed.",
-    );
-  if (termination === "nonfinite")
-    return undecidedRecoveryFinding(
+    ).errors);
+  else if (termination === "nonfinite")
+    errors.push(...undecidedRecoveryFinding(
       path,
       { termination: "nonfinite", ...measurement },
       "A representable Gauss-Newton gradient and increment.",
       "photo-board: undecided calibration step overflow",
       "Rescale board geometry or supply better-separated board orientations.",
-    );
-  if (termination !== "gradient" || record.last === null)
-    return undecidedRecoveryFinding(
+    ).errors);
+  else if (termination !== "gradient" || record.last === null)
+    errors.push(...undecidedRecoveryFinding(
       path,
       { termination: "stalled", ...measurement },
       "A convergent trust-region step before the damping is exhausted.",
       "photo-board: trust region exhausted before convergence",
       "Supply better-conditioned views or relax the gradient stopping tolerance.",
-    );
-  if (evaluation.maximumErrorPx > policy.tolerancePx)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        recoveryFinding(
-          path,
-          "refused",
-          "photo-board: anchor reprojection exceeds tolerance",
-        ),
-      ],
-    };
+    ).errors);
+  if (record.last === null) return { success: false, value: null, errors };
+  const settled: boolean = errors.length === 0;
+  if (settled && evaluation.maximumErrorPx > policy.tolerancePx)
+    errors.push(recoveryFinding(path, "refused", "photo-board: anchor reprojection exceeds tolerance"));
   let radius: number = 0;
   for (const group of evaluation.rays)
     for (const ray of group)
@@ -131,16 +127,14 @@ export function refineRecoveryPhotoBoards(
   const { design, factor } = record.last;
   const surplus: number = design.right.length - columns.length - 6 * state.poses.length;
   const spread: number = Math.hypot(...design.right) / Math.sqrt(surplus);
-  return {
-    success: true,
-    value: {
-      ...state,
-      radius,
-      maximumErrorPx: evaluation.maximumErrorPx,
-      designRatio: factor.designRatio,
-      deviations: surplus > 0
-        ? columns.map((_: readonly number[], k: number): number => spread * factor.unitDeviations[k]!)
-        : null,
-    },
+  const value: IRecoveryPhotoBoardSolution = {
+    ...state,
+    radius,
+    maximumErrorPx: evaluation.maximumErrorPx,
+    designRatio: factor.designRatio,
+    deviations: settled && surplus > 0
+      ? columns.map((_: readonly number[], k: number): number => spread * factor.unitDeviations[k]!)
+      : null,
   };
+  return settled && errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

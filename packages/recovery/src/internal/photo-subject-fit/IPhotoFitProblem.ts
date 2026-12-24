@@ -2,7 +2,7 @@ import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 
-/** An admitted request. */
+/** The usable part of a request. */
 export interface IPhotoFitProblem {
   readonly model: IPhotoSubjectModel;
   readonly views: readonly IPhotoSubjectView[];
@@ -10,6 +10,9 @@ export interface IPhotoFitProblem {
 
   /** Residual in standard deviations from which a mark counts less, or infinity. */
   readonly outlier: number;
+
+  /** Most trial steps, or null for the usual limit. */
+  readonly iterations: number | null;
 
   /** Rows `W` over all parameters with `|W (p - mean)|` in standard deviations. */
   readonly prior: readonly { readonly row: readonly number[]; readonly right: number }[];

@@ -18,13 +18,15 @@ import { PHOTO_ROTATION_ERROR } from "./PHOTO_ROTATION_ERROR";
 import { refusePhotoOverflow } from "./refusePhotoOverflow";
 
 /**
- * Admit one photo and list its marked lengths.
+ * Read one photo and list its marked lengths.
  *
- * It refuses, in this order: an unknown direction, a reference that is not
- * positive, a landmark or width that is repeated or not the subject's, a
- * distance that runs the wrong way, two landmarks in the wrong order and edges
- * in the wrong order. Only without any of these it refuses a length the
- * arithmetic cannot represent.
+ * A mark that cannot be used is left out and named, in this order: an unknown
+ * direction, a reference that is not positive, a landmark or width that is
+ * repeated or not the subject's, a distance that runs the wrong way, two
+ * landmarks in the wrong order, edges in the wrong order and a length the
+ * arithmetic cannot represent. Of repeated marks the first counts. A wrong order
+ * does not say which landmark is misplaced, so both keep their place. A photo of
+ * unknown direction shows nothing.
  */
 export function preparePhotoView(
   view: IAutoMovieRecoveryPhotoView,
@@ -32,8 +34,7 @@ export function preparePhotoView(
   families: readonly IPhotoFamily[],
   path: string,
   errors: IAutoMovieRecoveryError.IAdmission[],
-): IPhotoPreparedView | null {
-  const before: number = errors.length;
+): IPhotoPreparedView {
   function refuse(at: string, value: unknown, expected: string, fix: string): void {
     errors.push(refuseRecoveryHumanPhoto(path + at, value, expected, fix));
   }
@@ -42,8 +43,10 @@ export function preparePhotoView(
     ? `one of the views ${Object.keys(subject.views).join(", ")}, or a rotation`
     : checkPhotoRotation(rotation);
   if (rotation === null || problem !== null) {
-    refuse(".type", view.type, problem!, "Name a declared view or supply the camera's rotation.");
-    return null;
+    // A declared view with a wrong rotation is the subject's finding.
+    if (rotation === null || typeof view.type !== "string")
+      refuse(".type", view.type, problem!, "Name a declared view or supply the camera's rotation.");
+    return { rows: [], levels: new Map(), reference: null, down: [0, 0, 0] };
   }
   const { reference } = view;
   if (reference !== undefined && reference.length <= 0)
@@ -121,10 +124,14 @@ export function preparePhotoView(
       add(family, family.axes.map((axis: AutoMovieVector3Tuple): number => share(right, axis)), b.x - a.x, source,
         places.get(to)! + ".x", [["x:" + to, 1], ["x:" + from, -1]]);
   }
-  for (const { axis, family, pixels, path: at } of rows)
-    if (axis !== null && family.fields[axis] !== undefined && pixels <= 0)
-      errors.push(refuseRecoveryHumanPhoto(at, pixels, `"${family.fields[axis]}" running from "${family.ends!.from}" to "${family.ends!.to}"`,
-        "Move either landmark so that the distance has its declared direction."));
+  const backward: Set<IPhotoRow> = new Set();
+  for (const row of rows) {
+    const { axis, family, pixels, path: at } = row;
+    if (axis === null || family.fields[axis] === undefined || pixels > 0) continue;
+    backward.add(row);
+    errors.push(refuseRecoveryHumanPhoto(at, pixels, `"${family.fields[axis]}" running from "${family.ends!.from}" to "${family.ends!.to}"`,
+      "Move either landmark so that the distance has its declared direction."));
+  }
   const rising: number = -share(down, subject.up);
   if (Math.abs(rising) === 1)
     for (const [upper, lower] of subject.order ?? []) {
@@ -144,8 +151,10 @@ export function preparePhotoView(
       refuse(at + ".field", width.field, "a section of the subject or one of its measures", "Correct the name or declare the section.");
       continue;
     }
-    if (widths.has(width.field))
+    if (widths.has(width.field)) {
       refuse(at + ".field", width.field, "one width per section or measure in a photo", "Remove the repeated width or name its own measure.");
+      continue;
+    }
     widths.add(width.field);
     const shares: number[] = family.axes.map((axis: AutoMovieVector3Tuple): number => Math.abs(share(right, axis)));
     const own: number = family.fields.indexOf(width.field);
@@ -174,15 +183,22 @@ export function preparePhotoView(
       y: width.y ?? null, limit, field: single ? (family.fields[axis] ?? family.name) : family.name,
     });
   }
-  if (errors.length > before) return null;
 
-  if (reference !== undefined && !isPhotoLength(reference.length / reference.pixels))
-    errors.push(refusePhotoOverflow(path + ".reference", reference.length / reference.pixels));
-  for (const { axis, pixels, path: at } of rows)
+  let scale: IAutoMovieRecoveryPhotoView.IReference | null =
+    reference !== undefined && reference.length > 0 && reference.pixels > 0 ? reference : null;
+  if (scale !== null && !isPhotoLength(scale.length / scale.pixels)) {
+    errors.push(refusePhotoOverflow(path + ".reference", scale.length / scale.pixels));
+    scale = null;
+  }
+  const usable: IPhotoRow[] = rows.filter((row: IPhotoRow): boolean => {
+    const { axis, pixels, path: at } = row;
+    if (backward.has(row)) return false;
     // Detects overflow of the difference of two coordinates.
-    if (axis === null ? Math.abs(pixels) === Infinity : !isPhotoLength(Math.abs(pixels)) && pixels !== 0)
-      errors.push(refusePhotoOverflow(at, pixels));
-  return errors.length > before ? null : { rows, levels, reference: reference ?? null, down };
+    const lost: boolean = axis === null ? Math.abs(pixels) === Infinity : !isPhotoLength(Math.abs(pixels)) && pixels !== 0;
+    if (lost) errors.push(refusePhotoOverflow(at, pixels));
+    return !lost;
+  });
+  return { rows: usable, levels, reference: scale, down };
 }
 
 /** Part of a unit vector along a camera axis, without the rounding of the rotation. */

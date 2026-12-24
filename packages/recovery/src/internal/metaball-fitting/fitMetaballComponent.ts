@@ -7,6 +7,7 @@ import type {
 
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballProbe } from "./IMetaballProbe";
+import type { IMetaballSampling } from "./IMetaballSampling";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { metaballResiduals } from "./metaballResiduals";
 import { sampleMetaballSurface } from "./sampleMetaballSurface";
@@ -24,7 +25,7 @@ export function fitMetaballComponent(
   cancelled: () => boolean,
 ): Artifact.IPart {
   const tolerance: number = policy.toleranceMm / 1000;
-  const samples: IMetaballProbe[] = sampleMetaballSurface(
+  const { probes: samples, skipped }: IMetaballSampling = sampleMetaballSurface(
     surface,
     tolerance,
     policy.maxSamples,
@@ -50,8 +51,9 @@ export function fitMetaballComponent(
       V.scale(probe.normal, probe.thickness * fraction),
     );
   }
-  const first: IAutoMovieMetaball.IBall | null =
-    seed(surface.center) ?? seed(inward(samples[0]!, 0.5));
+  let first: IAutoMovieMetaball.IBall | null = seed(surface.center);
+  for (let i: number = 0; first === null && i < samples.length; ++i)
+    first = seed(inward(samples[i]!, 0.5));
   if (first === null) throw new RangeError("No verified interior seed.");
   field.balls.push(first);
   function objective(values: number[]): number {
@@ -137,7 +139,12 @@ export function fitMetaballComponent(
       iterations,
       coverage,
       residual: rms,
-      diagnostics: termination === "tolerance" ? [] : [termination],
+      diagnostics: [
+        ...(skipped > 0
+          ? [`${(100 * skipped).toFixed(1)} % of the area has no wall behind it and was not fitted.`]
+          : []),
+        ...(termination === "tolerance" ? [] : [termination]),
+      ],
     };
   }
   // A decade of damping per rejected sweep keeps even rank-deficient

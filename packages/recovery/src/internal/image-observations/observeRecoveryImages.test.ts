@@ -193,6 +193,7 @@ describe("observeRecoveryImages", (): void => {
           value.objectId = " ";
         },
         reason: "invalid-capture: named object",
+        retained: 3,
       },
       {
         name: "duplicate view identity",
@@ -200,7 +201,7 @@ describe("observeRecoveryImages", (): void => {
           value.views[1].id = value.views[0].id;
         },
         reason: "invalid-capture: distinct view identities",
-        retained: 1,
+        retained: 3,
       },
     ];
     const unrefused: string[] = [];
@@ -318,6 +319,21 @@ describe("observeRecoveryImages", (): void => {
     const cut = observe((x, y) => x < 6 && y >= 3 && y < 6);
     assert.deepEqual(cut.outlines.map(({ hole, cropped }) => [hole, cropped]), [[false, true]]);
     assert.deepEqual(cut.rows.map(({ lowerMm, upperMm }) => [lowerMm, upperMm]), [[null, 0], [null, 0], [null, 0]]);
+  });
+
+  test("measures views without a name of their own like the others", (): void => {
+    const named = observeRecoveryImages(recoveryImageFixture());
+    assert.ok(named.success);
+    const input: IAutoMovieRecoveryImageInput = recoveryImageFixture();
+    input.frame = "";
+    input.views[1].id = input.views[0].id;
+    input.views[2].id = " ";
+    const result = observeRecoveryImages(input);
+    assert.ok(!result.success && result.type === "partial");
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.frame", "$input.views[1]", "$input.views[2]"]);
+    assert.deepEqual([result.value.objectId, result.value.frame], [input.objectId, "unnamed-frame"]);
+    assert.deepEqual(result.value.views.map(({ id }) => id), ["view.0", "view-1", "view-2"]);
+    assert.deepEqual(result.value.views.map(({ rows }) => rows), named.value.views.map(({ rows }) => rows));
   });
 
   test("retains measured views and their sibling findings when a later scan is cancelled", (): void => {

@@ -91,7 +91,7 @@ describe("observeRecoverySourceSlabs", (): void => {
     assert.deepEqual([apex.beforeMm, apex.afterMm], [2.5, 3.5]);
   });
 
-  test("returns nothing without pairs and refuses unobserved bounds and missing cut faces", (): void => {
+  test("returns nothing without pairs and skips unobserved bounds and missing cut faces", (): void => {
     const seen: IAutoMovieRecoverySlabObservation[] = [];
     assert.deepEqual(observe([], undefined, seen), []);
     assert.deepEqual(seen, []);
@@ -113,6 +113,13 @@ describe("observeRecoverySourceSlabs", (): void => {
     const partial = attempt([{ beforeMm: 1, afterMm: 2 }, { beforeMm: 2, afterMm: 2.5 }]);
     assert.equal(partial.success, false);
     assert.deepEqual(partial.value?.map(({ boundsMm }) => boundsMm), [[1, 2]]);
+    // A wrong pair does not cost the ones after it.
+    const skipped = attempt([
+      { beforeMm: 2, afterMm: 1 }, { beforeMm: 1, afterMm: 2 }, { beforeMm: 0.5, afterMm: 2 }, { beforeMm: 2, afterMm: 3 },
+    ]);
+    assert.equal(skipped.success, false);
+    assert.deepEqual(skipped.errors.map(({ path }) => path), ["$input.pairs[0].afterMm", "$input.pairs[2].beforeMm"]);
+    assert.deepEqual(skipped.value?.map(({ boundsMm }) => boundsMm), [[1, 2], [2, 3]]);
   });
 
   test("indexes sections and publications once across repeated slab pairs without O(P*N) rescanning (#4834)", (): void => {

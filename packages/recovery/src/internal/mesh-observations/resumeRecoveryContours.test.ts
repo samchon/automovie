@@ -118,19 +118,51 @@ describe("resumeRecoveryContours", (): void => {
     }
   });
 
-  test("refuses unfailed targets, unbound or unused policies and cancels before work", (): void => {
-    const diagnostics = (request: IAutoMovieRecoveryContourResumeInput): string[] =>
-      recoveryReasons(resumeRecoveryContours(request, { curveFormat: "bezier" }));
+  test("leaves out foreign sections, unfailed targets and unused policies and cancels before work", (): void => {
+    /** What was found, and how many sections and fits are left. */
+    const observe = (request: IAutoMovieRecoveryContourResumeInput): unknown[] => {
+      const result = resumeRecoveryContours(request, { curveFormat: "bezier" });
+      assert.ok(!result.success);
+      return [
+        result.type,
+        result.errors.map(({ path }): string => path),
+        result.value && [result.value.sections.length, result.value.fits.length],
+      ];
+    };
     const published: IAutoMovieRecoverySavedSection = {
       ...saved,
       sourceLineage: [{ ...failed, publication: { success: true, type: "closed", loopIndex: 0, curveName: "tet" } }],
     };
-    assert.deepEqual(diagnostics({ ...input, savedSections: [published] }), ["Target 1/0 is not an original failed raw contour"]);
+    assert.deepEqual(observe({ ...input, savedSections: [published] }), ["partial", ["$input.targets[0]"], [1, 0]]);
     assert.deepEqual(
-      diagnostics({ ...input, fitPolicies: [{ ...policy, observationIdentity: "other" }] }),
-      ["Target artifact observation has no caller-bound actual original policy"],
+      observe({ ...input, fitPolicies: [{ ...policy, observationIdentity: "other" }] }),
+      ["partial", ["$input.targets[0]", "$input.fitPolicies[0]"], [1, 0]],
     );
-    assert.deepEqual(diagnostics({ ...input, targets: [] }), ["Unused original artifact policies are not admitted"]);
+    assert.deepEqual(observe({ ...input, targets: [] }), ["partial", ["$input.fitPolicies[0]"], [1, 0]]);
+    assert.deepEqual(
+      observe({ ...input, targets: [{ coordinateMm: 2, contourIndex: 0 }, ...input.targets] }),
+      ["partial", ["$input.targets[0]"], [1, 1]],
+    );
+    const foreign: IAutoMovieRecoverySavedSection = { ...saved, sourceIdentity: "other" };
+    assert.deepEqual(
+      observe({ ...input, savedSections: [foreign, saved] }),
+      ["partial", ["$input.savedSections[0]"], [1, 1]],
+    );
+    assert.deepEqual(observe({ ...input, savedSections: [foreign] }), ["refused", ["$input.savedSections[0]"], null]);
+    // The first triangle has no third corner, so the faces of the solid are numbered from one.
+    const shifted: IAutoMovieRecoverySourceLineage = {
+      ...failed,
+      sourceTriangleIds: [2, 3, 4],
+      exactSourceTriangleIds: [2, 3, 4],
+    };
+    const broken = resumeRecoveryContours(
+      { ...input, triangles: [[0, 1, 4], ...input.triangles], savedSections: [{ ...saved, sourceLineage: [shifted] }] },
+      { curveFormat: "bezier" },
+    );
+    assert.ok(!broken.success && broken.value !== null);
+    assert.deepEqual(broken.errors.map(({ path }): string => path), ["$input.triangles[0][2]"]);
+    assert.equal(broken.value.fits.length, 1);
+    assert.deepEqual([...broken.value.sections[0]!.sourceLineage[0]!.sourceTriangleIds].sort(), [2, 3, 4]);
     const cancelled = resumeRecoveryContours(input, { curveFormat: "bezier", cancelled: (): boolean => true });
     assert.equal(cancelled.success, false);
     assert.equal(cancelled.value, null);

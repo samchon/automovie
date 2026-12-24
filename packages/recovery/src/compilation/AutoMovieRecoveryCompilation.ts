@@ -23,7 +23,8 @@ export namespace AutoMovieRecoveryCompilation {
    * Each scale factor is positive and finite, with height anchored at the lowest
    * station. Construction curves sample the same atlas. The atlas retains the
    * realization budget. A valid recipe returns `partial` with unobserved caps
-   * and interior. Invalid inputs return a refusal without model data.
+   * and interior. A blank name gets a stand-in and is named by a finding. Other
+   * invalid inputs return a refusal without model data.
    */
   export function compileImageLoft(
     recipe: IAutoMovieRecoveryImageLoft,
@@ -38,7 +39,8 @@ export namespace AutoMovieRecoveryCompilation {
    * Each scale factor is positive and finite, with height anchored at the lowest
    * station. Horizontal plane equations are transformed and renormalized.
    * Emission uses the supplied Engine limits. Valid coverage is `partial` with
-   * unseen concavity, caps and interior. Refusals return no model.
+   * unseen concavity, caps and interior. A blank name gets a stand-in and is
+   * named by a finding. Refusals return no model.
    */
   export function compileSupportLoft(
     recipe: IAutoMovieRecoverySupportLoft,

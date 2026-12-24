@@ -44,7 +44,7 @@ describe("prepareRecoveryImageSupports", (): void => {
     assert.deepEqual(short.stations, [45, 55]);
   });
 
-  test("leaves out heights whose edge the picture cuts and refuses a section with several runs", (): void => {
+  test("leaves out heights whose edge the picture cuts and reads several runs by their outer edges", (): void => {
     const full = (): [number, number] => [-20, 20];
     const cut = observation([[25, 65, full], [25, 65, full], [25, 65, full]]);
     cut.views[1]!.rows[0]!.lowerMm = null;
@@ -54,24 +54,74 @@ describe("prepareRecoveryImageSupports", (): void => {
     assert.deepEqual(result.supports[1]!.length, 3);
     const holed = observation([[25, 65, full], [25, 65, full], [25, 65, full]]);
     holed.views[1]!.rows[2]!.runs = 2;
-    const refused = prepareRecoveryImageSupports(holed, limits);
-    assert.ok(!refused.success);
-    assert.match(refused.errors[0]!.reason, /several-sections/u);
-    assert.equal(refused.errors[0]!.path, "$input.views[1].rows[2]");
+    const outer = prepareRecoveryImageSupports(holed, limits);
+    assert.ok(!outer.success && outer.value !== null);
+    assert.deepEqual(outer.errors.map(({ path }) => path), ["$input.views[1].rows[2]"]);
+    assert.match(outer.errors[0]!.reason, /several-sections: .*; 1 of 5 rows$/u);
+    assert.deepEqual(outer.value.stations, [25, 35, 45, 55, 65]);
+    assert.deepEqual(outer.value.supports[1]![2], { lowerMm: -20, upperMm: 20 });
   });
 
-  test("refuses view counts, row budgets and view identities outside the admitted domain", (): void => {
+  test("leaves out rows off the chart and names a gap between the others", (): void => {
+    const full = (): [number, number] => [-20, 20];
+    const input = observation([[25, 65, full], [25, 65, full], [25, 65, full]]);
+    const rows = input.views[0]!.rows;
+    rows[1]!.lowerMm = -19;
+    rows[4]!.yMm = 55;
+    const result = prepareRecoveryImageSupports(input, limits);
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(
+      result.errors.map(({ path, reason }) => [path, reason.split(":")[0]]),
+      [
+        ["$input.views[0].rows[1]", "invalid-pixel-support"],
+        ["$input.views[0].rows[2]", "disconnected-rows"],
+        ["$input.views[0].rows[4]", "invalid-observation"],
+      ],
+    );
+    assert.equal(result.errors[0]!.value, rows[1]);
+    // The first view ends at 55 and has no row at 35, where its edges run straight.
+    assert.deepEqual(result.value.stations, [25, 35, 45, 55]);
+    assert.deepEqual(result.value.supports[0]![1], { lowerMm: -20, upperMm: 20 });
+  });
+
+  test("keeps views with a wrong name, hash or quantization and leaves out one without a chart", (): void => {
+    const full = (): [number, number] => [-20, 20];
+    const valid = observation([[25, 55, full], [35, 55, full], [25, 55, full]]);
+    const [first, second, third] = valid.views;
+    const kept = requireRecoveryValue(prepareRecoveryImageSupports(valid, limits));
+    const cases: [IAutoMovieRecoveryImageObservation, string][] = [
+      [{ ...valid, objectId: " " }, "$input.objectId"],
+      [{ ...valid, views: [first!, { ...second!, id: first!.id }, third!] }, "$input.views[1].id"],
+      [{ ...valid, views: [{ ...first!, sourceSha256: "none" }, second!, third!] }, "$input.views[0].sourceSha256"],
+      [{ ...valid, views: [{ ...first!, pixelProvenance: "" }, second!, third!] }, "$input.views[0].pixelProvenance"],
+      [{ ...valid, views: [{ ...first!, quantizationMm: 10 }, second!, third!] }, "$input.views[0].quantizationMm"],
+    ];
+    for (const [input, path] of cases) {
+      const result = prepareRecoveryImageSupports(input, limits);
+      assert.ok(!result.success, path);
+      assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+      assert.deepEqual(result.value, kept, path);
+    }
+    const chartless = prepareRecoveryImageSupports(
+      { ...valid, views: [first!, { ...second!, camera: { ...second!.camera, pixelPitchMm: 0 } }, third!] },
+      limits,
+    );
+    assert.ok(!chartless.success && chartless.value !== null);
+    assert.deepEqual(chartless.errors.map(({ path }) => path), ["$input.views[1].camera.pixelPitchMm"]);
+    // Without the second view, whose rows start at 35, the others share 25 too.
+    assert.deepEqual(chartless.value.stations, [25, 35, 45, 55]);
+    assert.deepEqual(chartless.value.directions, [kept.directions[0], kept.directions[2]]);
+  });
+
+  test("gives no supports for fewer than two views or beyond a stated budget", (): void => {
     const full = (): [number, number] => [-20, 20];
     const valid = observation([[25, 55, full], [25, 55, full], [25, 55, full]]);
-    const duplicate = { ...valid, views: [valid.views[0], valid.views[0], valid.views[2]] };
-    const coarse = { ...valid, views: [{ ...valid.views[0], quantizationMm: 10 }, ...valid.views.slice(1)] };
+
     const cases: [IAutoMovieRecoveryImageObservation, typeof limits, RegExp][] = [
-      [{ ...valid, views: valid.views.slice(0, 2) }, limits, /invalid-image-support/u],
+      [{ ...valid, views: valid.views.slice(0, 1) }, limits, /invalid-image-support/u],
       [valid, { ...limits, maxViews: 2 }, /invalid-image-support/u],
-      // Twelve rows cross a budget of eleven while the third view is read.
+      // Three views of four rows are twelve rows.
       [valid, { ...limits, maxRows: 11 }, /budget-exhausted/u],
-      [duplicate, limits, /invalid-observation: .* at 1/u],
-      [coarse, limits, /invalid-observation: .* at 0/u],
     ];
     for (const [input, budget, reason] of cases) {
       const refused = prepareRecoveryImageSupports(input, budget);

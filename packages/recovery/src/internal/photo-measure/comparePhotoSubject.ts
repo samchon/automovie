@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
-import type { IPhotoFamily } from "./IPhotoFamily";
+import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
 import type { IPhotoRow } from "./IPhotoRow";
 import type { IPhotoScale } from "./IPhotoScale";
@@ -22,7 +22,7 @@ import { scalePhotoViews } from "./scalePhotoViews";
 
 /**
  * Project measures, or sections of a surface, into marked photos and compare
- * them with the marks.
+ * them with the marks. What cannot be compared is left out and named.
  *
  * @param measures Values of the model, millimetres.
  * @param known Observed lengths that fix the scale, millimetres.
@@ -31,7 +31,7 @@ import { scalePhotoViews } from "./scalePhotoViews";
  *   point along a direction, millimetres. It replaces the measures of widths.
  */
 export function comparePhotoSubject(
-  subject: IAutoMovieRecoveryPhotoSubject,
+  declared: IAutoMovieRecoveryPhotoSubject,
   views: readonly IAutoMovieRecoveryPhotoView[],
   measures: Readonly<Partial<Record<string, unknown>>>,
   known: Readonly<Record<string, number>>,
@@ -41,20 +41,16 @@ export function comparePhotoSubject(
     direction: AutoMovieVector3Tuple,
     section: IAutoMovieRecoveryPhotoSubject.ISection,
   ) => number | undefined,
-): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  const families: IPhotoFamily[] = preparePhotoFamilies(subject, errors);
-  if (errors.length > 0) return { success: false, value: null, errors };
+  const { families, subject }: IPhotoPreparedSubject = preparePhotoFamilies(declared, errors);
+  const lengths: Record<string, number> = {};
   for (const [field, value] of Object.entries(known))
-    if (!isPhotoLength(value)) errors.push(refusePhotoOverflow(locate(field), value));
-  const photos: IPhotoPreparedView[] = [];
-  for (const [index, view] of views.entries()) {
-    const photo: IPhotoPreparedView | null = preparePhotoView(view, subject, families, `$input.views[${index}]`, errors);
-    if (photo !== null) photos.push(photo);
-  }
-  if (errors.length > 0) return { success: false, value: null, errors };
-  const { scales, links, order } = scalePhotoViews(photos, subject, known, errors);
-  if (errors.length > 0) return { success: false, value: null, errors };
+    if (isPhotoLength(value)) lengths[field] = value;
+    else errors.push(refusePhotoOverflow(locate(field), value));
+  const photos: IPhotoPreparedView[] = views.map((view: IAutoMovieRecoveryPhotoView, index: number): IPhotoPreparedView =>
+    preparePhotoView(view, subject, families, `$input.views[${index}]`, errors));
+  const { scales, links, order } = scalePhotoViews(photos, subject, lengths, errors);
 
   function measure(field: string | undefined): number | undefined {
     const value: unknown = field === undefined ? undefined : measures[field];
@@ -151,7 +147,7 @@ export function comparePhotoSubject(
       });
     }
   }
-  return errors.length > 0 ? { success: false, errors, value: null } : { success: true, value: rows };
+  return errors.length > 0 ? { success: false, errors, value: rows } : { success: true, value: rows };
 }
 
 /** Length of a row for given measures, or undefined where one that it shows is missing. */

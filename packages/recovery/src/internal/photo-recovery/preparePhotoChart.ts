@@ -8,10 +8,17 @@ import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../pho
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
-/** Camera registration and evaluation use one corrected pixel-centre chart. */
+/**
+ * Camera registration and evaluation use one corrected pixel-centre chart. A
+ * negative uncertainty is named, and the chart does not depend on it.
+ */
 export function preparePhotoChart(
   view: Calibration.IChart,
-): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryError, null> {
+): IAutoMovieResult<
+  IAutoMovieRecoveryCameraChartCreation.IResult,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryCameraChartCreation.IResult | null
+> {
   const { width, height, camera } = view;
   if (
     ![width, height, width * height].every((n: number): boolean => Number.isSafeInteger(n) && n > 0)
@@ -20,12 +27,13 @@ export function preparePhotoChart(
       success: false, value: null,
       errors: [recoveryFinding("$input.view", "refused", "Use a positive, representable image extent.")],
     };
-  if (camera.uncertaintyPx !== null && camera.uncertaintyPx < 0)
-    return {
-      success: false, value: null,
-      errors: [recoveryFinding(
-        "$input.view.camera.uncertaintyPx", "refused", "Supply a finite nonnegative uncertainty or null.",
-      )],
-    };
-  return createRecoveryCameraChart(view, "$input.view.camera");
+  const chart: ReturnType<typeof createRecoveryCameraChart> = createRecoveryCameraChart(view, "$input.view.camera");
+  if (camera.uncertaintyPx === null || camera.uncertaintyPx >= 0) return chart;
+  return {
+    success: false, value: chart.value,
+    errors: [
+      recoveryFinding("$input.view.camera.uncertaintyPx", "refused", "Supply a finite nonnegative uncertainty or null."),
+      ...(chart.success ? [] : chart.errors),
+    ],
+  };
 }

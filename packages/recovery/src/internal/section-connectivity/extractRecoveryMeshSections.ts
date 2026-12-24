@@ -37,6 +37,8 @@ import { settleRecoveryHeights } from "../mesh-measurement/settleRecoveryHeights
 import {
   createRecoveryObservationPolicy,
 } from "../mesh-observations/createRecoveryObservationPolicy";
+import type { IRecoveryTriangleSelection } from "../mesh-observations/IRecoveryTriangleSelection";
+import { selectRecoveryTriangles } from "../mesh-observations/selectRecoveryTriangles";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
@@ -50,6 +52,7 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
  * The mesh is cut at the caller's step, at every height where its shape changes
  * and at the foot of every cone. A height of change has two cuts, one from each
  * side, and is listed in `levels`; only pieces of its plane lie between them.
+ * A triangle that names a missing vertex is left out with a finding.
  */
 export function extractRecoveryMeshSections(
   input: IAutoMovieRecoveryInput,
@@ -96,13 +99,12 @@ export function extractRecoveryMeshSections(
   if (input.triangles.length === 0)
     return refuseRecoveryAdmission("$input.triangles", 0, "A nonempty source face list.",
       "Valid source triangle addresses required", "Supply the registered vertex addresses of the source triangles.");
-  for (const [face, triangle] of input.triangles.entries()) {
-    for (const [corner, index] of triangle.entries())
-      if (index < 0 || index >= vertices.length)
-        return refuseRecoveryAdmission(`$input.triangles[${face}][${corner}]`, index,
-          `A source vertex address in [0, ${vertices.length}).`, "Valid source triangle addresses required",
-          "Use an existing registered mesh vertex.");
-  }
+  const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+  if (selection.triangles.length === 0)
+    return { success: false, value: null, errors: selection.findings };
+  const observeLineage: typeof onSourceLineage = onSourceLineage &&
+    ((record: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+      onSourceLineage(selection.restoreLineage(record)));
   const {
     aliases,
     canon,
@@ -110,7 +112,10 @@ export function extractRecoveryMeshSections(
     faceEdges,
     vertexFaces,
   }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-    prepareRecoveryMeshIncidence(input, vertices);
+    prepareRecoveryMeshIncidence(
+      { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+      vertices,
+    );
   const scalarHeights: number[] = settleRecoveryHeights(
     measureRecoveryHeights(vertices, frame.n),
     vertices,
@@ -234,7 +239,7 @@ export function extractRecoveryMeshSections(
             ),
           ),
         policy: input,
-        onSourceLineage,
+        onSourceLineage: observeLineage,
       },
     );
     if (!observation.success) {
@@ -243,7 +248,7 @@ export function extractRecoveryMeshSections(
     }
     // The record names every curve of the cut, also one that ends in its plane.
     for (const [i, contour] of ended.entries()) {
-      const told: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = onSourceLineage?.({
+      const told: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = observeLineage?.({
         coordinateMm,
         contourIndex: contours.length + i,
         sourceTriangleIds: listFaces(contour),
@@ -452,9 +457,11 @@ export function extractRecoveryMeshSections(
     },
     ...(coverage ? { coverage } : {}),
   };
-  return stopped === undefined
+  if (stopped !== undefined)
+    return { ...stopped, value, errors: [...selection.findings, ...stopped.errors] };
+  return selection.findings.length === 0
     ? { success: true, value }
-    : { ...stopped, value };
+    : { success: false, value, errors: selection.findings };
 }
 
 /** Name the curves of both cuts of a height that belong to one piece of it. */

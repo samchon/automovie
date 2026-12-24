@@ -27,9 +27,9 @@ export function reconstructMetaballs(
     callback: false,
   };
   try {
-    const artifact: Artifact = parseMetaballArtifact(json);
-    const result: Artifact.IReplay = { artifact, parts: [] };
     const diagnostics: string[] = [];
+    const artifact: Artifact = parseMetaballArtifact(json, diagnostics);
+    const result: Artifact.IReplay = { artifact, parts: [] };
     let cancelled: boolean = false;
     for (const part of artifact.parts) {
       const row: Artifact.ISurface = {
@@ -41,7 +41,9 @@ export function reconstructMetaballs(
       result.parts.push(row);
       if (part.termination === "cancelled") cancelled = true;
       if (part.termination !== "tolerance")
-        diagnostics.push(part.id + ": " + part.termination, ...part.diagnostics);
+        diagnostics.push(part.id + ": " + part.termination);
+      for (const reason of part.diagnostics)
+        if (reason !== part.termination) diagnostics.push(part.id + ": " + reason);
       if (stop.requested || pollRecoveryCancellation(stop)) {
         row.extraction.push("cancelled");
         continue;

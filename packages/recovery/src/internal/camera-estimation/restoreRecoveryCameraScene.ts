@@ -1,19 +1,28 @@
 import type {
   IAutoMovieRecoveryCameraSceneEstimate,
+  IAutoMovieRecoveryCameraSource,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoverySceneAttempt,
   IAutoMovieRecoverySceneLandmark,
   IAutoMovieRecoverySceneRegistration,
 } from "@automovie/interface";
 
+import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
+
 /**
  * Express the estimate of an arranged scene in the caller's order of views.
  *
  * @param order Caller's index of each arranged view.
+ * @param given All views of the caller when some were left out of the scene.
+ * Those come back without a pose, with the reason why they were left out.
  */
 export function restoreRecoveryCameraScene(
   estimate: IAutoMovieRecoveryCameraSceneEstimate,
   order: readonly number[],
+  given: Pick<IRecoveryCameraViewSelection, "named" | "unusable"> = {
+    named: [],
+    unusable: new Map(),
+  },
 ): IAutoMovieRecoveryCameraSceneEstimate {
   function name(view: number): number {
     return order[view]!;
@@ -21,22 +30,50 @@ export function restoreRecoveryCameraScene(
   function list(views: readonly number[]): number[] {
     return views.map(name).sort((one: number, other: number): number => one - other);
   }
-  const place: number[] = [];
-  order.forEach((to: number, from: number): void => {
-    place[to] = from;
-  });
-  function restore<Item>(items: readonly Item[]): Item[] {
-    return place.map((from: number): Item => items[from]!);
+  const place: Map<number, number> = new Map(
+    order.map((to: number, from: number): [number, number] => [to, from]),
+  );
+  const count: number = order.length + given.unusable.size;
+  function restore<Item>(items: readonly Item[], absent: (view: number) => Item): Item[] {
+    return Array.from({ length: count }, (_: unknown, view: number): Item => {
+      const from: number | undefined = place.get(view);
+      return from === undefined ? absent(view) : items[from]!;
+    });
   }
   return {
     ...estimate,
-    sources: restore(estimate.sources),
-    poses: restore(estimate.poses),
-    featureCounts: restore(estimate.featureCounts),
+    sources: restore(estimate.sources, (view: number): IAutoMovieRecoveryCameraSource => {
+      const { id, sourceSha256, pixelProvenance, width, height, camera } = given.named[view]!;
+      return {
+        id,
+        sourceSha256,
+        pixelProvenance,
+        width,
+        height,
+        camera: {
+          ...camera,
+          focalPx: [...camera.focalPx],
+          principalPointPx: [...camera.principalPointPx],
+        },
+      };
+    }),
+    poses: restore(estimate.poses, (): null => null),
+    featureCounts: restore(estimate.featureCounts, (): number => 0),
     seedViews: [name(estimate.seedViews[0]), name(estimate.seedViews[1])],
     registeredViews: list(estimate.registeredViews),
-    unregisteredViews: list(estimate.unregisteredViews),
-    registration: restore(estimate.registration).map(
+    unregisteredViews: [...list(estimate.unregisteredViews), ...given.unusable.keys()].sort(
+      (one: number, other: number): number => one - other,
+    ),
+    registration: restore(
+      estimate.registration,
+      (viewIndex: number): IAutoMovieRecoverySceneRegistration => ({
+        viewIndex,
+        status: "not-attempted",
+        candidates: 0,
+        lastAttempt: null,
+        reasons: [given.unusable.get(viewIndex)!],
+      }),
+    ).map(
       (row: IAutoMovieRecoverySceneRegistration, viewIndex: number): IAutoMovieRecoverySceneRegistration => ({
         ...row,
         viewIndex,
@@ -67,7 +104,7 @@ export function restoreRecoveryCameraScene(
     ),
     others: estimate.others.map(
       (other: IAutoMovieRecoveryCameraSceneEstimate): IAutoMovieRecoveryCameraSceneEstimate =>
-        restoreRecoveryCameraScene(other, order),
+        restoreRecoveryCameraScene(other, order, given),
     ),
   };
 }

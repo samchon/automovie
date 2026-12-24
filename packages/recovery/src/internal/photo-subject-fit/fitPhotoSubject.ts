@@ -20,51 +20,76 @@ import { factorPhotoFit } from "./factorPhotoFit";
 import { listPhotoFitResiduals } from "./listPhotoFitResiduals";
 import { movePhotoFit } from "./movePhotoFit";
 
-/** Fit the parameters of a model and the free cameras to all photos at once. */
+/**
+ * Fit the parameters of a model and the free cameras to all photos at once.
+ *
+ * What cannot be compared is left out and named. There is no fit only without a
+ * photo or without a shape at the start.
+ */
 export function fitPhotoSubject(
   model: IPhotoSubjectModel,
   views: readonly IPhotoSubjectView[],
   options: IPhotoSubjectOptions,
-): IAutoMovieResult<IPhotoSubjectFit, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IPhotoSubjectFit, IAutoMovieRecoveryError.IAdmission, IPhotoSubjectFit | null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  const problem: IPhotoFitProblem = admitPhotoFit(model, views, options, errors);
-  if (errors.length > 0) return { success: false, value: null, errors };
+  const admitted: IPhotoFitProblem | null = admitPhotoFit(model, views, options, errors);
+  if (admitted === null) return { success: false, value: null, errors };
   const start: IPhotoFitState = {
-    values: model.parameters.map(({ start: value }: IPhotoSubjectModel.IParameter): number => value),
-    cameras: views.map(({ camera }: IPhotoSubjectView): IPhotoSubjectView.ICamera => camera),
+    values: admitted.model.parameters.map(({ start: value }: IPhotoSubjectModel.IParameter): number => value),
+    cameras: admitted.views.map(({ camera }: IPhotoSubjectView): IPhotoSubjectView.ICamera => camera),
   };
-  const shapes: IPhotoSubjectModel.IShape[] = admitPhotoShapes(problem, start.values, errors);
-  if (errors.length > 0) return { success: false, value: null, errors };
-  const measured: IPhotoFitEvaluation | null = evaluatePhotoFit(problem, start, shapes);
-  if (measured === null)
-    return {
-      success: false, value: null,
-      errors: [refuseRecoveryHumanPhoto("$input.views", views.length, "cameras that see the start shape",
-        "Move the cameras or the start values so that the subject lies in front of every camera.")],
+  const shown: ReturnType<typeof admitPhotoShapes> = admitPhotoShapes(admitted, start.values, errors);
+  if (shown === null) return { success: false, value: null, errors };
+  const { shapes } = shown;
+  let problem: IPhotoFitProblem = shown.problem;
+  let measured: IPhotoFitEvaluation | null = evaluatePhotoFit(problem, start, shapes);
+  if (measured === null) {
+    // One photo whose camera does not see its marks leaves the others as they are.
+    const { views: marked } = problem;
+    function alone(kept: number): IPhotoFitProblem {
+      return {
+        ...problem, lengths: [], prior: [],
+        views: marked.map((view: IPhotoSubjectView, i: number): IPhotoSubjectView => (i === kept ? view : { camera: view.camera })),
+      };
+    }
+    problem = {
+      ...problem,
+      views: marked.map((view: IPhotoSubjectView, i: number): IPhotoSubjectView => {
+        if (evaluatePhotoFit(alone(i), start, shapes) !== null) return view;
+        errors.push(refuseRecoveryHumanPhoto(`$input.views[${i}].camera`, view.camera, "a camera that sees the start shape",
+          "Move the camera or the start values so that the marks lie in front of it."));
+        return { camera: view.camera };
+      }),
     };
+    measured = evaluatePhotoFit(problem, start, shapes);
+  }
+  if (measured === null) {
+    errors.push(refuseRecoveryHumanPhoto("$input.model.parameters", start.values, "start values with a finite shape",
+      "Start from another shape."));
+    return { success: false, value: null, errors };
+  }
+  const compared: IPhotoFitProblem = problem;
   const fit: IRecoveryLeastSquaresFit<IPhotoFitState, IPhotoFitEvaluation> = refineRecoveryLeastSquares(
     start,
     measured,
     {
-      evaluate: (state: IPhotoFitState): IPhotoFitEvaluation | null => evaluatePhotoFit(problem, state),
-      factor: (state: IPhotoFitState, evaluation: IPhotoFitEvaluation): IPhotoFitDesign => factorPhotoFit(problem, state, evaluation),
-      move: (state: IPhotoFitState, step: number[]): IPhotoFitState => movePhotoFit(model.parameters, state, step),
+      evaluate: (state: IPhotoFitState): IPhotoFitEvaluation | null => evaluatePhotoFit(compared, state),
+      factor: (state: IPhotoFitState, evaluation: IPhotoFitEvaluation): IPhotoFitDesign => factorPhotoFit(compared, state, evaluation),
+      move: (state: IPhotoFitState, step: number[]): IPhotoFitState => movePhotoFit(compared.model.parameters, state, step),
     },
-    options.maxIterations ?? MAX_ITERATIONS,
+    compared.iterations ?? MAX_ITERATIONS,
     RECOVERY_LEAST_SQUARES_RULES,
   );
   const { state, evaluation, termination, iterations } = fit;
-  return {
-    success: true,
-    value: {
-      values: [...state.values],
-      parameters: describePhotoFit(model.parameters, state.values, factorPhotoFit(problem, state, evaluation)),
-      cameras: [...state.cameras],
-      residuals: listPhotoFitResiduals(problem, evaluation),
-      converged: termination === "gradient" || termination === "step" || termination === "cost",
-      iterations,
-    },
+  const value: IPhotoSubjectFit = {
+    values: [...state.values],
+    parameters: describePhotoFit(compared.model.parameters, state.values, factorPhotoFit(compared, state, evaluation)),
+    cameras: [...state.cameras],
+    residuals: listPhotoFitResiduals(compared, evaluation),
+    converged: termination === "gradient" || termination === "step" || termination === "cost",
+    iterations,
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }
 
 /**

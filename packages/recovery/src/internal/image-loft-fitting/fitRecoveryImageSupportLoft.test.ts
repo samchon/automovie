@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryResult,
+  IAutoMovieRecoverySupportFit,
   IAutoMovieRecoverySupportFitPolicy,
 } from "@automovie/interface";
 
@@ -53,10 +54,34 @@ describe("fitRecoveryImageSupportLoft", (): void => {
     assert.deepEqual(result.warnings, completed.warnings);
   });
 
-  test("says how many heights a cubic span needs when the views share fewer", (): void => {
+  test("fits a line or a parabola when the views share two or three heights", (): void => {
+    for (const count of [3, 2]) {
+      const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+      for (const view of observation.views) view.rows.splice(count);
+      const result = fitRecoveryImageSupportLoft(observation, support);
+      assert.ok(!result.success && result.type === "partial");
+      assert.match(recoveryReasons(result).join(" "), new RegExp(`${count} common heights, and one cubic span needs 4`, "u"));
+      assertOffsets(result.value, 0.02);
+    }
+    const single: IAutoMovieRecoveryImageObservation = measuredSections();
+    for (const view of single.views) view.rows.splice(1);
+    assertRefusal(fitRecoveryImageSupportLoft(single, support), /insufficient-heights: a loft runs between two heights/u, "one row");
+  });
+
+  test("returns the closest supports when no allowed span count meets the residual", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
-    for (const view of observation.views) view.rows.splice(3);
-    assertRefusal(fitRecoveryImageSupportLoft(observation, support), /3 common heights, and one cubic span needs 4/u, "three rows");
+    // One cubic through five rows cannot follow a single step of one pixel.
+    for (const view of observation.views) {
+      view.rows.push({ yMm: 55, lowerMm: -20, upperMm: 20, runs: 1 });
+      [view.rows[2]!.lowerMm, view.rows[2]!.upperMm] = [-30, 30];
+    }
+    const result = fitRecoveryImageSupportLoft(observation, { ...support, maxRows: 15, maximumResidualPx: 0.1 });
+    assert.ok(!result.success && result.type === "partial");
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.policy.maximumResidualPx"]);
+    assert.match(result.errors[0]!.reason, /^support-fit-budget-exhausted/u);
+    // A cubic over five equal steps leaves the residual (1, -4, 6, -4, 1) / 70 times
+    // the fourth difference, which is 6 pixels here: 36/70 of a pixel in the middle.
+    assert.ok(Math.abs(result.value.maximumResidualPx - 36 / 70) < 1e-9, String(result.value.maximumResidualPx));
   });
 
   test("refuses invalid shared counts, residual and rank limits", (): void => {
@@ -64,13 +89,13 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       assertRefusal(fitRecoveryImageSupportLoft(measuredSections(), { ...support, [key]: 0 }), /invalid-support-fit:/u, key);
   });
 
-  test("returns the original pixel chart finding before fitting support coefficients", (): void => {
+  test("returns the original pixel chart finding with the fit of the other rows", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
     const row = observation.views[0]!.rows[0]!;
     row.lowerMm! += 0.1;
     const result = fitRecoveryImageSupportLoft(observation, support);
-    assert.ok(!result.success && result.type === "refused");
-    assert.equal(result.value, null);
+    assert.ok(!result.success && result.type === "partial");
+    assertOffsets(result.value, 0.02);
     assert.equal(result.errors[0]?.kind, "admission");
     assert.equal(result.errors[0]?.path, "$input.views[0].rows[0]");
     assert.equal(result.errors[0]?.value, row);
@@ -138,6 +163,13 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       ["image-support-loft-v1", false, "failed", null, ["probe broke"]],
     );
   });
+
+  /** Every plane stands at one distance from the axis, in metres. */
+  function assertOffsets(value: IAutoMovieRecoverySupportFit, distance: number): void {
+    for (const span of value.recipe.loft.spans)
+      for (const offset of span.offsets.flat())
+        assert.ok(Math.abs(offset - distance) < 1e-12, String(offset));
+  }
 
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);

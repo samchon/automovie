@@ -79,7 +79,7 @@ export namespace AutoMovieRecoveryPhotoCalibration {
      * fix the camera. A mistaken anchor stands out there.
      */
     anchors: { errorPx: number; heldOutErrorPx: number | null }[];
-    /** Largest error at a validation site, or null without one. */
+    /** Largest error at a validation site, or null without one or with one behind the camera. */
     validationErrorPx: number | null;
   }
 
@@ -113,11 +113,15 @@ export namespace AutoMovieRecoveryPhotoCalibration {
     correct(
       capture: ICapture, pixel: Readonly<AutoMovieVector2Tuple>,
     ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieRecoveryError, null>;
-    /** Resample categorical labels from the capture. Unverified pixels become 255. */
+    /**
+     * Resample categorical labels from the capture. Unverified pixels become 255,
+     * and so do pixels with an unknown label, which is named. Null for another
+     * capture or another number of labels.
+     */
     mask(
       capture: ICapture,
       labels: Uint8Array,
-    ): IAutoMovieResult<Uint8Array, IAutoMovieRecoveryError, null>;
+    ): IAutoMovieResult<Uint8Array, IAutoMovieRecoveryError, Uint8Array | null>;
   }
 
   /**
@@ -125,10 +129,14 @@ export namespace AutoMovieRecoveryPhotoCalibration {
    * consumes an original pixel centre and returns a pinhole pixel centre for
    * AutoMovieRecoveryHumanPhoto.project. This does not determine the size
    * of the subject, its pose or its distance from the camera.
+   *
+   * Unusable corners and boards are left out and named. A lens that misses the
+   * tolerance or that nothing checked comes back with that finding, and null
+   * where the boards determine no lens.
    */
   export function prepare(
     input: IInput,
-  ): IAutoMovieResult<IPrepared, IAutoMovieRecoveryError, null> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieRecoveryError, IPrepared | null> {
     return preparePhotoCalibration(input);
   }
 
@@ -169,10 +177,13 @@ export namespace AutoMovieRecoveryPhotoCalibration {
    * to four poses and more points one. Points on one line cannot tell a turn
    * about it, so verify another site off this line. Reserve further sites for
    * evaluating the regenerated subject.
+   *
+   * Where no pose meets the tolerance, the closest one comes back with the site
+   * that it misses most. Null where the anchors fix no pose.
    */
   export function locate(
     input: ILocation,
-  ): IAutoMovieResult<ISeed, IAutoMovieRecoveryError, null> {
+  ): IAutoMovieResult<ISeed, IAutoMovieRecoveryError, ISeed | null> {
     return locatePhotoCamera(input);
   }
 
@@ -185,10 +196,18 @@ export namespace AutoMovieRecoveryPhotoCalibration {
     pose: ISeed["pose"];
   }
 
-  /** Correct one fixed set of observations once for all subsequent candidate projections. */
+  /**
+   * Correct one fixed set of observations once for all subsequent candidate
+   * projections. A site that cannot be corrected is left out and named. Null
+   * without any observation.
+   */
   export function observe(
     prepared: IPrepared, input: IObservation,
-  ): IAutoMovieResult<AutoMovieRecoveryHumanPhoto.IProjectionView, IAutoMovieRecoveryError, null> {
+  ): IAutoMovieResult<
+    AutoMovieRecoveryHumanPhoto.IProjectionView,
+    IAutoMovieRecoveryError,
+    AutoMovieRecoveryHumanPhoto.IProjectionView | null
+  > {
     return preparePhotoObservation(prepared, input);
   }
 }

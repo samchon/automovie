@@ -154,7 +154,7 @@ test("other referenced views fix the scale of an envelope across stature edits",
   assert.equal(relative.value[0]!.scaleSource, undefined);
 });
 
-test("incomplete spans remain absent and invalid rows or scales cannot qualify a fit", () => {
+test("incomplete spans remain absent and an invalid row or scale leaves the other marks", () => {
   const invalid: IPhotoMarks = {
     type: "front",
     marks: {
@@ -167,9 +167,21 @@ test("incomplete spans remain absent and invalid rows or scales cannot qualify a
     assert.ok(!result.success);
     assert.equal(result.errors[0].path, "$input.views[0].widths[0].right");
   }
+  // The stature still spans 800 px, so the waist at 400 px is 800 mm high.
+  const measured = measureMarks([invalid], 1600);
+  assert.ok(nclose(measured.value.anatomy.waistHeight!, 800, 1e-9));
+  assert.equal(measured.value.anatomy.chestBreadth, undefined);
+  const compared = compareMarks([invalid], { ...model, waistHeight: 800 });
+  assert.deepEqual(compared.value?.map(({ field }) => field), ["waistHeight"]);
+  assert.ok(nclose(compared.value![0]!.residual, 0, 1e-9));
   delete invalid.marks.spans.chestBreadth!.right;
   const missing = compareMarks([invalid], model);
   assert.ok(missing.success && missing.value.length === 0);
-  assert.ok(!compareMarks([FRONT], model, 0).success);
+  // Without the stated stature the edited one relates the 180 px chest to 800 px.
+  const unscaled = compareMarks([FRONT], model, 0);
+  assert.ok(!unscaled.success);
+  assert.deepEqual(unscaled.errors.map(({ path }) => path), ["$input.observedStature"]);
+  assert.equal(unscaled.value![0]!.scale, "relative");
+  assert.ok(nclose(unscaled.value![0]!.residual, 0, 1e-9));
   assert.ok(!compareMarks([FRONT], { stature: 1, chestBreadth: Number.MAX_VALUE }).success);
 });

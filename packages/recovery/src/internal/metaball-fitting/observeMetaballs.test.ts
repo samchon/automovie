@@ -78,41 +78,71 @@ describe("observeMetaballs", () => {
     assert.ok(comparison.value[0]!.sourceToMesh!.uncoveredMm2 > 0);
   });
 
-  test("rejects invalid geometry while retaining other IDs and exact aliases", () => {
+  test("fits a faulty surface, names each fault and joins exact aliases", () => {
     const source: Artifact.ISource = createMetaballSource();
     const part: Artifact.IComponent = source.components[0]!;
     const vertex: number = part.triangles[0]![0];
     part.triangles[0]![0] = part.verticesMm.push([...part.verticesMm[vertex]!]) - 1;
-    assert.equal(Observation.observeMetaballs(source, policy).type, "refused");
+    // The torn corner opens its two edges on both sides.
+    const torn = Observation.observeMetaballs(source, policy);
+    assert.ok(torn.success && torn.type === "partial");
+    assert.ok(torn.value.parts[0]!.field);
+    assert.ok(torn.value.parts[0]!.diagnostics.includes("Open edges: 4."));
     const aliases: Artifact.IPolicy = { ...policy, exactCoordinateAliases: true };
     assert.equal(Observation.observeMetaballs(source, aliases).type, "complete");
     const other: Artifact.IComponent = createMetaballSource(50, 200).components[0]!;
     other.id = "cap";
     source.components.push(other);
-    for (const invalid of [
-      (): void => { part.triangles[0]!.reverse(); },
-      (): void => { part.triangles.push(part.triangles[1]!); },
-      (): void => { part.triangles[0]![0] = -1; },
-      (): void => {
+    for (const [invalid, expected] of [
+      [(): void => { part.triangles[0]!.reverse(); }, "Edges with inconsistent winding: 3."],
+      [(): void => { part.triangles.push(part.triangles[1]!); }, "Edges shared by more than two triangles: 3."],
+      [(): void => { part.triangles[0]![0] = -1; }, "Triangles left out for a missing or repeated corner: 1."],
+      [(): void => {
         const [a, b] = part.triangles[0]!;
         part.verticesMm[a] = [...part.verticesMm[b]!];
-      },
+      }, "Triangles left out for a missing or repeated corner: 1."],
       // Drive the north pole through a face of the opposite hemisphere.
-      (): void => { part.verticesMm[4] = [4, 7, -75]; },
-    ]) {
+      [(): void => { part.verticesMm[4] = [4, 7, -75]; }, "Self-crossing surface."],
+    ] as const) {
       const original: Artifact.IComponent = structuredClone(part);
       invalid();
       const result = Observation.observeMetaballs(source, aliases);
       assert.ok(result.success && result.type === "partial");
-      assert.equal(result.value.parts[0]!.termination, "invalid");
+      assert.ok(result.value.parts[0]!.field, expected);
+      assert.ok(result.value.parts[0]!.diagnostics.includes(expected), expected);
       assert.equal(result.value.parts[1]!.id, "cap");
       assert.ok(result.value.parts[1]!.field);
       Object.assign(part, original);
     }
-    for (const t of part.triangles) t.reverse();
     source.components.pop();
-    assert.equal(Observation.observeMetaballs(source, aliases).type, "refused");
+    const outward = Observation.observeMetaballs(source, aliases);
+    for (const t of part.triangles) t.reverse();
+    const inward = Observation.observeMetaballs(source, aliases);
+    assert.ok(outward.success && inward.success && inward.type === "partial");
+    assert.equal(inward.value.parts[0]!.termination, outward.value.parts[0]!.termination);
+    assert.equal(inward.value.parts[0]!.field!.balls.length, outward.value.parts[0]!.field!.balls.length);
+    assert.deepEqual(inward.value.parts[0]!.diagnostics, ["The surface pointed inward and was turned."]);
     assert.equal(Observation.observeMetaballs(source, { ...aliases, sourceOrientationSign: -1 }).type, "complete");
+    // Without a triangle that has an area nothing can be fitted.
+    part.triangles = [[0, 0, 1], [0, 1, part.verticesMm.length]];
+    const empty = Observation.observeMetaballs(source, aliases);
+    assert.ok(empty.type === "refused" && empty.value === null);
+  });
+
+  test("fits components without a name of their own and compares them with their source", () => {
+    const source: Artifact.ISource = createMetaballSource();
+    source.components.push(createMetaballSource(50, 200).components[0]!);
+    source.registration.frame = " ";
+    const result = Observation.observeMetaballs(source, policy);
+    assert.ok(result.success && result.type === "partial");
+    assert.deepEqual(result.value.parts.map((p) => p.id), ["body", "part-1"]);
+    assert.equal(result.value.registration.frame, "unnamed-frame");
+    const replay = Reconstruction.reconstructMetaballs(JSON.stringify(result.value), { spacing: 0.01 });
+    assert.ok(replay.success && replay.type === "complete");
+    const comparison = Reconstruction.compareMetaballs(source, replay.value, 6);
+    assert.ok(comparison.success);
+    assert.deepEqual(comparison.value.map((row) => [row.id, row.topology]), [["body", []], ["part-1", []]]);
+    for (const row of comparison.value) assert.equal(row.sourceToMesh!.uncoveredMm2, 0);
   });
 
   test("retains a cancellation checkpoint and distinguishes probe failure", () => {

@@ -9,13 +9,13 @@ import type { IPhotoMarks } from "./IPhotoMarks";
 
 /**
  * Convert a person's confirmed marks to metric or relative readings. Incomplete
- * reference pairs are refused in view order. Incomplete spans, unknown edges and
- * clothing envelopes never supply anatomical widths. `measureSubject` does the
- * same for any other subject.
+ * reference pairs are named in view order and left out. Incomplete spans, unknown
+ * edges and clothing envelopes never supply anatomical widths. `measureSubject`
+ * does the same for any other subject.
  */
 export function measureMarks(
   views: readonly IPhotoMarks[],
   stature?: number,
-): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission> {
   return measureRecoveryHumanPhoto(views, stature);
 }

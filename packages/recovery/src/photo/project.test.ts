@@ -30,7 +30,12 @@ test("keeps the same observed sites at unequal depths and never treats confidenc
     const visible = new Map(candidate.visible);
     if (point) visible.set("b", point);
     else visible.delete("b");
-    assert.ok(!Photo.project(view, { visible }).success);
+    const { success, value } = Photo.project(view, { visible });
+    assert.ok(!success);
+    // The first site stays exact whatever happens to the second.
+    assert.equal(value?.sites.get("a")?.errorPx, 0);
+    // Only a point that leaves the picture still has a pixel.
+    assert.equal(value?.sites.has("b"), point !== undefined && point[2] < 4);
   }
   assert.ok(!Photo.project({ ...view, camera: { ...view.camera, focalPx: [0, 10] } }, candidate).success);
   assert.ok(!Photo.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
@@ -51,7 +56,9 @@ test("only an observed occlusion can exclude a pixel and empty support supplies 
   assert.equal(score.intersection, 1);
   assert.equal(score.union, 3);
   assert.equal(score.iou, 1 / 3);
-  assert.ok(!Photo.project(support, { visible }).success);
+  const single = Photo.project(support, { visible });
+  assert.ok(!single.success);
+  assert.equal(single.value?.iou, null);
   rendered[1] = 255;
   assert.ok(!Photo.project(support, { visible, mask: rendered }).success);
 });

@@ -368,7 +368,8 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Qualifies the relative pose of two corrected RGB8 views of a fixed scene.
+   * Qualifies the relative pose of the first two usable corrected RGB8 views of
+   * a fixed scene, and names every other view.
    *
    * Keep pixels unchanged until return. A completed `partial` result carries a
    * unit-baseline pose or refusal reasons. Cancellation retains any completed
@@ -462,11 +463,13 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Measures silhouettes from calibrated RGB8 views of one fixed object.
    *
-   * Provide a metric frame and unique views. A pixel is foreground when any
+   * Provide a metric frame and unique views. A missing or repeated name gets a
+   * stand-in, which a finding names. A pixel is foreground when any
    * channel differs from the background by at least the threshold. The result
    * uses millimetres. Its outlines have any number of parts and holes, and are
    * open where the picture cuts the subject. Its rows give the outer extent of
-   * each pixel row. A view without an edge and exhausted budgets yield refusals.
+   * each pixel row. A view without an edge or past a budget is left out with a
+   * finding, and the others are measured.
    * Cancellation is cooperative.
    */
   export function observeImages(
