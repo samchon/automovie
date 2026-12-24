@@ -26,9 +26,9 @@ import { humanHairTint } from "./humanHairTint";
  *   strands, and a sheen at roughness 0.54 of 0.12 of the hair's own colour, without
  *   its index of 1.39; https://github.com/azakhary/humanoit
  * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/strand-detail.js,
- *   `shadeFiber`: a shaft reflects `0.28 + 0.72 f` of its gloss of 0.45. The
- *   share `f` of light from the front averages one half around a fibre, which
- *   gives 0.288; https://github.com/azakhary/humanoit
+ *   `shadeFiber`: a hair reflects `0.28 + 0.72 f` of its gloss of 0.45. The
+ *   share `f` of light from the front is one on a head of strands, whose far sides
+ *   are hidden, and averages one half around a shaft, which gives 0.288; https://github.com/azakhary/humanoit
  * @reference any-hair at 9279ff13 (Apache-2.0), addon/any_hair/core/card_setup.py,
  *   `CardConfig`: roughness 0.38 of combed hair, without its thin coat.
  * @reference Marschner et al. 2003, "Light Scattering from Human Hair Fibers",
@@ -59,7 +59,7 @@ export function humanHairMaterial(
     ior: 1.55,
     // U runs across a strand, the way its round side spreads the light.
     ...(strands
-      ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null } }
+      ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null }, specularIntensity: 0.45 }
       : { specularIntensity: 0.288 }),
     sheen: {
       color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },

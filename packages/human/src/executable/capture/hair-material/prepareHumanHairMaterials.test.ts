@@ -74,7 +74,8 @@ test("cards read their pictures over the strands' colour and release both", (): 
   assert.ok(material.color.equals(owner.strands("brown").color));
   assert.equal(material.alphaTest, 0.4);
   assert.equal(material.vertexColors, true);
-  assert.equal(material.side, THREE.DoubleSide);
+  // Cards bring a back of their own as strands do.
+  assert.equal(material.side, THREE.FrontSide);
   assert.equal(material.map!.colorSpace, THREE.SRGBColorSpace);
   assert.equal(material.anisotropyMap!.colorSpace, THREE.NoColorSpace);
   assert.ok(material.specularIntensityMap !== null);

@@ -20,7 +20,7 @@ function strip(rows: number): IHumanHairStrip {
 test("cards share no vertex and use each of theirs", (): void => {
   const { positions, indices } = emitHumanHairCards([strip(2), strip(4)]);
   assert.equal(positions.length, 3 * 6 * HUMAN_HAIR_STRIP_COLUMNS);
-  assert.equal(indices!.length, 6 * (HUMAN_HAIR_STRIP_COLUMNS - 1) * (1 + 3));
+  assert.equal(indices!.length, 12 * (HUMAN_HAIR_STRIP_COLUMNS - 1) * (1 + 3));
   assert.equal(new Set(indices!).size, positions.length / 3);
   const second: number = 2 * HUMAN_HAIR_STRIP_COLUMNS;
   for (let i: number = 0; i < indices!.length; i += 3)
