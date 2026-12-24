@@ -90,9 +90,7 @@ describe("The pose of one moment", (): void => {
     const part = partOf(staging, ["left-stands", "right-stands"]);
     const once = solve(staging, part, rest(staging)).pose;
     const near: IAutoMovieResolvedPose = { bodies: rest(staging).bodies.map((body) => once.bodies.find((one) => one.body === body.body) ?? body) };
-    const { pose: twice, firm } = solve(staging, part, near);
-    // Nothing has to be corrected, so the rows do not bend the cost.
-    assert.ok(firm === null || Math.abs(firm - 1) < 1e-6);
+    const { pose: twice } = solve(staging, part, near);
     twice.bodies.forEach((body, index) => assert.deepEqual([...body.values], [...(once.bodies[index]?.values ?? [])]));
   });
 
@@ -220,7 +218,7 @@ describe("The pose of one moment", (): void => {
   const beside = ([y, z]: readonly [number, number], [a, b]: readonly [number, number], far: number): readonly [number, number] => [y + far * a, z + far * b];
   const valuesOf = ({ pose }: Solved, body: number = 0): Float64Array => pose.bodies.find((one) => one.body === body)!.values;
 
-  test("the departure is the least that a scan of the free turn finds, and firm is the bend of its cost", (): void => {
+  test("the departure is the least that a scan of the free turn finds", (): void => {
     for (const costs of [[1, 1, 1], [1, 1, 100]])
       for (const direction of DIRECTIONS)
         for (const far of [0.02, 0.05]) {
@@ -231,10 +229,7 @@ describe("The pose of one moment", (): void => {
           assert.ok(apart(endOf(valuesOf(solved)), goal) <= 1e-3);
           // Below a thousandth of its range a step is small and the solve ends.
           found.values.forEach((value, index) => close(valuesOf(solved)[index]!, value, 0.35, `${costs} ${goal} ${index}`));
-          close(solved.firm!, found.firm, 0.03, `firm at ${costs} ${goal}`);
         }
-    const here = ask(reachTo(endOf(BASE)));
-    close(here.firm!, 1, 1e-6);
   });
 
   test("a turn is divided by the costs of those that share it", (): void => {
@@ -242,7 +237,6 @@ describe("The pose of one moment", (): void => {
     for (const [costs, wanted] of [[[1, 1, 1], [20, 20, 20]], [[1, 1, 100], [60 / 2.01, 60 / 2.01, 0.6 / 2.01]]] as const) {
       const solved = ask(stated, { costs: Float64Array.from(costs) });
       wanted.forEach((value, index) => close(valuesOf(solved)[index]!, value, 1e-3));
-      close(solved.firm!, 1, 1e-6);
     }
   });
 
@@ -366,7 +360,10 @@ describe("The pose of one moment", (): void => {
         const now = ask(reachTo(beside(start, direction, step / 100)), { rounds: 200 });
         if (!meets(now)) break;
         const jump: number = valuesOf(now).reduce((most, value, index) => Math.max(most, Math.abs(value - valuesOf(before)[index]!)), 0);
-        if (jump > 10) assert.ok(before.firm !== null && before.firm < 0.5, `${direction}, ${step} cm: ${jump} degrees after ${before.firm}`);
+        if (jump > 10) {
+          const { firm } = scanPlaneChain({ lengths: LENGTHS, base: BASE, costs: [1, 1, 1], place: beside(start, direction, (step - 1) / 100) });
+          assert.ok(firm < 0.5, `${direction}, ${step} cm: ${jump} degrees after ${firm}`);
+        }
         if (step <= 10) valuesOf(now).forEach((value, index) => close(value, BASE[index]!, 10 * step, `${direction}, ${step} cm`));
         before = now;
       }
@@ -436,10 +433,13 @@ describe("The pose of one moment", (): void => {
       const { rates } = solved.pose.bodies[0]!;
       assert.ok(rates !== null);
       const step: number = 1e-3;
-      const [behind, ahead] = [-step, step].map((seconds) => scanPlaneChain({ lengths: LENGTHS, base: BASE, costs: [1, 1, 1], place: [start[0] + seconds * vy, start[1] + seconds * vz] }).values);
-      const wanted: readonly number[] = ahead!.map((value, index) => (value - behind![index]!) / (2 * step));
-      const greatest: number = Math.max(...wanted.map((rate) => Math.abs(rate)));
-      wanted.forEach((rate, index) => close(rates[index]!, rate, 0.02 * greatest, `${vy} ${vz} ${index}`));
+      // The base stands still, so the least rates have no part along the turns that leave the tip where it is.
+      const values = valuesOf(solved);
+      const [tip, hinges] = [endOf(values), LENGTHS.map((_, link) => endOf(values, LENGTHS, link))];
+      const [up, along] = [hinges.map(([, z]) => z - tip[1]), hinges.map(([y]) => tip[0] - y)];
+      const free: readonly number[] = [0, 1, 2].map((index) => up[(index + 1) % 3]! * along[(index + 2) % 3]! - up[(index + 2) % 3]! * along[(index + 1) % 3]!);
+      const part: number = free.reduce((sum, one, index) => sum + one * rates[index]!, 0);
+      close(part / (Math.hypot(...free) * Math.hypot(...rates)), 0, 1e-6, `${vy} ${vz}`);
       const [then, later] = [-step, step].map((seconds) => endOf(valuesOf(solved).map((value, index) => value + seconds * rates[index]!)));
       close((later![0] - then![0]) / (2 * step), vy, 1e-4);
       close((later![1] - then![1]) / (2 * step), vz, 1e-4);
@@ -472,62 +472,6 @@ describe("The pose of one moment", (): void => {
         close(passes!, 0, 1e-9, `joint ${joint}, ${vy} ${vz}`);
       }
     assert.ok(inward >= 2, "no rate that leads inward was tried");
-  });
-
-  test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
-    /** A chain, the turns that it departs from, the cost of each and the places of its end. */
-    interface IBent {
-      readonly lengths: readonly number[];
-      readonly base: readonly number[];
-      readonly costs: readonly number[];
-      readonly goals: readonly (readonly [y: number, z: number])[];
-    }
-    const [lengths, base]: readonly (readonly number[])[] = [[0.3, 0.25, 0.2, 0.2, 0.15], [20, 25, 30, 25, 20]];
-    const bent: IBent = { lengths: lengths!, base: base!, costs: [1, 1, 1, 1, 1], goals: DIRECTIONS.flatMap((direction) => [0.04, 0.12, 0.2].map((far) => beside(endOf(base!, lengths!), direction, far))) };
-    // Three equal links that are nearly straight are pressed together, as a rod that buckles. With these costs the
-    // least cost lies along (1, 0, -3) with the load 2 (1 - s0 / s), and the way beside it bends for the load 3.
-    // So from s0 = 2 to s = 12 degrees the pose is firm by 1 - (2 / 3) (1 - 1 / 6) = 0.44, for small turns.
-    const pressed: IBent = { lengths: [0.4, 0.4, 0.4], base: [2, 0, -6], costs: [3, 0.5, 1], goals: [endOf([12, 0, -36], [0.4, 0.4, 0.4])] };
-    const speed: readonly [y: number, z: number] = [0.2, -0.3];
-    const bodyOf = (y: number, z: number) => ({ linear: { x: 0, y, z }, angular: { x: 0, y: 0, z: 0 } });
-    /** The part of the slope of the cost along the turns that leave the end of the chain where it is, radians. */
-    const openPart = ({ lengths, base, costs }: IBent, values: ArrayLike<number>): readonly number[] => {
-      const product = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0);
-      const without = (from: readonly number[], other: readonly number[]): readonly number[] => from.map((one, index) => one - (product(from, other) / product(other, other)) * other[index]!);
-      const [y, z] = endOf(values, lengths);
-      const hinges = lengths.map((_, link) => endOf(values, lengths, link));
-      const up: readonly number[] = hinges.map(([, at]) => at - z);
-      const along: readonly number[] = without(hinges.map(([at]) => y - at), up);
-      return without(without(base.map((value, index) => (costs[index]! * (values[index]! - value)) / DEGREE), up), along);
-    };
-    let soft: number = 0;
-    for (const chain of [bent, pressed])
-      for (const [y, z] of chain.goals)
-        for (const wanted of [false, true]) {
-          const { lengths, base, costs } = chain;
-          const stated = stateBodies({
-            bodies: [{ rig: plane(lengths), fixed: true, values: joints(base) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, y, z) }],
-            statements: [wanted
-              ? wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y, z }, speed: { velocity: { linear: { x: 0, y: speed[0], z: speed[1] } }, speedTolerance: 0.001 } })
-              : wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
-          });
-          const solved = ask(stated, { rounds: 200, costs: Float64Array.from(costs), near: { bodies: stated.pose.bodies.map((one) => ({
-            ...one, velocity: one.body === 1 && !wanted ? bodyOf(...speed) : bodyOf(0, 0), rates: new Float64Array(one.values.length),
-          })) } });
-          if (chain === pressed) assert.ok(meets(solved) && solved.eased && solved.firm !== null && solved.firm < 0.5, `firm ${solved.firm}, eased ${solved.eased}`);
-          if (!meets(solved) || !solved.eased) continue;
-          if (solved.firm !== null && solved.firm < 0.5) ++soft;
-          const { rates, values } = solved.pose.bodies[0]!;
-          assert.ok(rates !== null);
-          const step: number = 1e-4;
-          const [then, later] = [-step, step].map((seconds) => openPart(chain, values.map((value, index) => value + seconds * rates[index]!)));
-          const greatest: number = Math.max(...rates.map(Math.abs)) / DEGREE;
-          // The pose itself is at rest within a thousandth of a range, as in the test above.
-          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${y} ${z}, ${index}`));
-          const [behind, ahead] = [-step, step].map((seconds) => endOf(values.map((value, index) => value + seconds * rates[index]!), lengths));
-          speed.forEach((one, axis) => close((ahead![axis]! - behind![axis]!) / (2 * step), one, 1e-4));
-        }
-    assert.ok(soft > 0, "no pose with a small bend of its cost was tried");
   });
 
   test("a speed that a stretched chain cannot give is told and moves no pose", (): void => {
@@ -643,7 +587,6 @@ describe("The pose of one moment", (): void => {
       const missed = answersOf(stated, solved, "asked");
       assert.ok(missed.some(({ outcome }) => outcome.type === "nearest"));
       assert.ok(againstOf(missed).includes("keeps"), `${JSON.stringify(missed)} at ${valuesOf(solved)}`);
-      assert.equal(solved.firm, null);
     }
   });
 
@@ -672,7 +615,6 @@ describe("The pose of one moment", (): void => {
     assert.ok(meets(pressed));
     close(valuesOf(pressed)[2]!, 42, 1e-9);
     assert.deepEqual(pressed.limits, [{ type: "limit", body: "plane", part: "joint-3", field: "range", limit: { value: 42, unit: "deg" } }]);
-    assert.equal(pressed.firm, null);
     assert.deepEqual(ask(reachTo(endOf([25, 35, 35]), BASE, narrow()), { costs: cheap }).limits, []);
 
     // With the attitude asked too, both sides of the elbow need more than the last joint has.

@@ -209,8 +209,8 @@ export namespace AutoMovieKinematicsPoseSolve {
      * The bodies whose unknowns belong to the part. This is the pose that was
      * tested, to the last bit. When `near` has rates, so has this: those that keep
      * the statements true while everything outside the part moves on, on the asked
-     * side of the moment. Two solved moments can then be joined over a longer
-     * time without a further solve between them.
+     * side of the moment, and are the nearest to those of `near` that do. Two solved
+     * moments can then be joined over a longer time without a further solve between them.
      */
     readonly pose: IAutoMovieResolvedPose;
 
@@ -232,24 +232,10 @@ export namespace AutoMovieKinematicsPoseSolve {
     /**
      * Whether it is also the easiest near where the solve started, among those that serve
      * the wishes equally. A separate pose may be easier. A pose can meet every wish and
-     * still not have come to rest in this. It is false too when no rates were found with
-     * which the pose stays the easiest. Those that it has then keep the statements true and
-     * no more.
+     * still not have come to rest in this. It is false too when no rates were found that keep
+     * the statements true.
      */
     readonly eased: boolean;
-
-    /**
-     * How firm the pose is against a small change of what is asked. `null` when the rows
-     * that are met and the limits that are reached leave nothing free, when a wish is
-     * missed, and when a pair of solids presses.
-     *
-     * It is the least curvature of the cost along what they leave free, with their own
-     * bend counted, over the curvature that the cost has there by itself. So it is 1
-     * where `near` already serves the wishes, and 0 where this answer ceases to exist and
-     * the next one lies elsewhere. Below 0 the pose is no least of the cost, and `eased` is
-     * false.
-     */
-    readonly firm: number | null;
   }
 
   /** What one statement got. */

@@ -7,38 +7,28 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import { answerSpeeds } from "./answerSpeeds";
-import { driftPose } from "./driftPose";
-import { keyRows } from "./keyRows";
 import { prepareBalance } from "./prepareBalance";
-import { prepareMixing } from "./prepareMixing";
 import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
 import { rateRows } from "./rateRows";
-import { readState } from "./readState";
 import { speedRows } from "./speedRows";
 
 /**
  * Find the rates that keep a finished pose true while everything outside the part moves on.
  *
- * The rows stay at what is asked of them, and of all such rates those are taken that keep the
- * pose the easiest. For that the slope of the cost has to go on being balanced by the rows,
- * and the rows themselves turn with the pose. How fast they turn is read just before and just
- * after the moment and depends on the rates in turn, along a straight line. So the rates are
- * solved as one block, from a few such readings, and what is left of the balance ends that and
- * not the size of a step. Where the program of the rates has no answer, those are taken that
- * nothing holds, and the problem tells why.
+ * The rows stay at what is asked of them, and of all such rates those are taken that are the
+ * nearest to those of `near` by the cost of each unknown. So a joint that no row holds goes on
+ * with its base. This is one linear solve. Where the program of the rates has no answer, those
+ * are taken that nothing holds, and the problem tells why.
  *
  * @param rests Whether the pose meets all its rows and is at rest. Without that the loads of
- *   the rows have no size, and the rates are the nearest to those of `near`.
- * @param firm How firm the pose is. What is left of the balance counts `1 / firm` times in the
- *   rates.
+ *   the rows have no size, and which bounds press is asked with the rates.
  */
 export function rateOfPose(
   problem: IPoseProblem,
   state: IPoseState,
   hold: IPoseHold,
   rests: boolean,
-  firm: number | null,
 ): IRatedPose {
   const { props, bodies, freedoms, findings } = problem;
   const { bends } = state.ease;
@@ -151,82 +141,14 @@ export function rateOfPose(
         );
   };
 
-  const first: Float64Array | null = find(base);
-  let rates: Float64Array = first ?? base;
-  const loaded = kept.filter(({ row, load }) => row !== null && load !== 0);
-  let settled: boolean = first !== null;
-  if (rests && settled && loaded.length > 0) {
-    const names: readonly string[] = keyRows(state.rows);
-    const places: ReadonlyMap<string, number> = new Map(
-      state.rows.flat().map(
-        (row, index: number) => [names[index]!, loaded.find((one) => one.row === row)?.load ?? 0] as const,
-      ),
-    );
-    const pullAt = (going: Float64Array, seconds: number): Float64Array => {
-      const read: IPoseState = readState(
-        problem,
-        driftPose(ratePose(problem, state.pose, going), seconds),
-      );
-      const pull: Float64Array = new Float64Array(freedoms.length);
-      const keys: readonly string[] = keyRows(read.rows);
-      read.rows.flat().forEach(({ change }, index: number): void => {
-        const load: number = places.get(keys[index]!) ?? 0;
-        if (load !== 0) change.forEach((
-          share: number,
-          unknown: number,
-        ): void => {
-          pull[unknown] = pull[unknown]! + load * share;
-        });
-      });
-      return pull;
-    };
-    const greatest = (all: Float64Array): number => all.reduce(
-      (most: number, one: number): number => Math.max(most, Math.abs(one)),
-      0,
-    );
-    const exact: number = EXACT * Math.min(1, Math.max(0, firm ?? 1));
-    const mix = prepareMixing(bends);
-    let tried: Float64Array = rates;
-    settled = false;
-    for (
-      let round: number = BLOCKS *
-      (freedoms.length +
-      1);
-      round > 0 && !settled;
-      --round
-    ) {
-      const [before, after] = [pullAt(tried, -STEP), pullAt(tried, STEP)];
-      const next: Float64Array | null = find(
-        base.map(
-          (rate: number, unknown: number): number => rate + (after[unknown]! - before[unknown]!) / (2 * STEP * bends[unknown]!),
-        ),
-      );
-      if (next === null) break;
-      // What was found keeps the rows and the bounds, and what is tried next may not.
-      rates = next;
-      settled =
-        greatest(rates.map((rate: number, unknown: number): number => rate - tried[unknown]!)) <= Math.max(STILL, exact * greatest(rates));
-      tried = mix(tried, rates);
-    }
-  }
+  const found: Float64Array | null = find(base);
+  const rates: Float64Array = found ?? base;
   return {
     pose: ratePose(problem, state.pose, rates),
     answers: answerSpeeds(problem, asked, bends, rates),
-    settled,
+    settled: found !== null,
   };
 }
-
-/** Seconds before and after the moment at which the change of the rows is read. */
-const STEP: number = 1e-4;
-
-/**
- * How often the rates are asked, for each unknown and once more. Once solves them as long as
- * no bound comes in or goes out on the way, and each time that one does begins it anew.
- */
-const BLOCKS: number = 3;
-
-/** Greatest error of a rate, as a part of the greatest rate. */
-const EXACT: number = 1e-3;
 
 /** Rate below which nothing moves, radians or metres per second. */
 const STILL: number = 1e-9;
@@ -239,6 +161,6 @@ interface IRatedPose {
   /** One answer for each wanted speed, as long as there are rates. */
   readonly answers: readonly AutoMovieKinematicsPoseSolve.IAnswer[];
 
-  /** Whether the pose stays the easiest with these rates, as far as it was that. */
+  /** Whether the program of the rates had an answer. */
   readonly settled: boolean;
 }
