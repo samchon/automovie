@@ -20,7 +20,7 @@ When a page is slow because it computes a long performance, prepare that perform
 
 ## Passage review
 
-<!-- @reference Installed playback and contact readers. Production acting rhythm checks. -->
+<!-- @reference Installed playback and contact readers. Production motion audit. -->
 
 Seek to the outcome first. Scrub back through contact and replay at delivery speed. Compare the same instant after each seek. Check slip at each support, grip drift and penetration throughout contact, and each object's hold events against the holder carrying it.
 

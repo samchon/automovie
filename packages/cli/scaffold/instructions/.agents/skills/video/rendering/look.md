@@ -32,4 +32,4 @@ Use `occlusion` in the film's `shading`, with a radius of the gap's scale, when 
 
 <!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air or a place in it. -->
 
-Add a medium to the scene's `media` when haze, smoke or steam should reveal a light or attenuate distant shapes, and check through the camera move what it hides. State its place in `within` unless it fills the whole air.
+Add a medium to the scene's `media` when haze, smoke or steam should reveal a light or attenuate distant shapes, and check through the camera move what it hides.

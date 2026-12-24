@@ -22,7 +22,7 @@ Sample the delivery camera before opening the renderer: declare the subjects it 
 
 Confirm unmeasured subjects in the rendered view. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
 
-## Acting rhythm checks
+## Motion audit
 
 <!-- @reference `AutoMovieCompiler.audit` in `@automovie/compiler`; `IAutoMovieStagingAudit` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 

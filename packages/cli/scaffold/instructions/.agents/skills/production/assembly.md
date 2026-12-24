@@ -20,7 +20,7 @@ Leave the production unchanged while frames are drawn, and finish other edits be
 
 <!-- @reference `IAutoMovieStagingAudit` in `@automovie/interface`; `IAutoMovieRenderFilmProduction.inspectionChecks` and `IAutoMovieRenderSelectPlacedChecksContinuity` in `@automovie/render`. -->
 
-The [audit of the film](checks.md#acting-rhythm-checks) judges a contact only where a staging states it. Before rendering, state these in the stagings and require the audit to pass:
+The [motion audit](checks.md#motion-audit) judges a contact only where a staging states it. Before rendering, state these in the stagings and require the audit to pass:
 
 - each support contact of a performer or vehicle, such as a foot, hoof, wheel or seat
 - each attachment of an object to the performer or object that carries it
