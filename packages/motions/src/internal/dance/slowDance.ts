@@ -64,6 +64,8 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
             first: role === "first" ? "left" : "right",
           }],
         }),
+        // @todo Waits for a touch that two bodies share while each moves by its own base.
+        // Then neither part says that it leads the link.
         Meeting.link<string>({
           role: "lead", partner, start: at(-2), end: last,
           holds: holds[role].map(({ type, side, on, joined }): IAutoMovieMotionHumanMeeting.ILinkHold<string> => ({

@@ -77,6 +77,8 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
     };
     return Meeting.link<string>({
       // Both step on their own: a follower of a link would walk after the leader's steps.
+      // @todo Waits for a touch that two bodies share while each moves by its own base.
+      // Then neither part says that it leads the link.
       role: "lead", partner, start: at(-2), end: last,
       holds: holds.flatMap(({ hold, start, end }): readonly Hold[] => [
         {
