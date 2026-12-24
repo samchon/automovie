@@ -41,6 +41,7 @@ function correctives(): IAutoMovieMeshSkinCorrectives {
       {
         center: { x: 0, y: 1, z: 0 },
         radius: { x: 1, y: 0.4, z: 1 },
+        plateau: 0.38,
         share: 0.6,
         passes: 4,
         swings: [

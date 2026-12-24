@@ -17,8 +17,8 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
 /**
  * Prepare the fairing of a skin's folds as rest displacements.
  *
- * A fold's share is the product of one bell per axis, whole up to `PLATEAU` of
- * the radius. Each pass is a Jacobi step of the umbrella operator on the mesh
+ * A fold's share is the product of one bell per axis, whole up to the
+ * plateau of its radius. Each pass is a Jacobi step of the umbrella operator on the mesh
  * welded by position, so a texture seam stays closed. A place inside several
  * folds follows the one that works it most in the pose, for the passes of that
  * one.
@@ -59,14 +59,14 @@ export function prepareSkinFolds(
     const own: [number, number][] = [];
     folds.forEach(
       (
-        { center, radius, share: whole }: IAutoMovieMeshSkinCorrectives.IFold,
+        { center, radius, plateau, share: whole }: IAutoMovieMeshSkinCorrectives.IFold,
         k,
       ) => {
         const s: number =
           whole *
-          bell((positions[3 * v]! - center.x) / radius.x) *
-          bell((positions[3 * v + 1]! - center.y) / radius.y) *
-          bell((positions[3 * v + 2]! - center.z) / radius.z);
+          bell((positions[3 * v]! - center.x) / radius.x, plateau) *
+          bell((positions[3 * v + 1]! - center.y) / radius.y, plateau) *
+          bell((positions[3 * v + 2]! - center.z) / radius.z, plateau);
         if (s <= 0) return;
         own.push([k, s]);
         share[v] = Math.max(share[v]!, s);
@@ -273,12 +273,10 @@ export function prepareSkinFolds(
   }
 }
 
-/** Relative distance from a fold's middle up to which its share is whole. */
-const PLATEAU: number = 0.38;
-
-function bell(distance: number): number {
+/** The share at a relative distance from a fold's middle, whole up to the plateau. */
+function bell(distance: number, plateau: number): number {
   return smoothstep(
-    Math.min(1, Math.max(0, (1 - Math.abs(distance)) / (1 - PLATEAU))),
+    Math.min(1, Math.max(0, (1 - Math.abs(distance)) / (1 - plateau))),
   );
 }
 

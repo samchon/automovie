@@ -461,7 +461,7 @@ describe("joint hierarchy and inverse binds", (): void => {
       correctives: {
         moved: [1],
         folds: [{
-          center: { x: 0, y: 0, z: 0 }, radius: { x: 1, y: 1, z: 1 }, share: 1, passes: 1, from: 0.5, to: 1,
+          center: { x: 0, y: 0, z: 0 }, radius: { x: 1, y: 1, z: 1 }, plateau: 0, share: 1, passes: 1, from: 0.5, to: 1,
           swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 0, z: 1 } }],
         }],
       },

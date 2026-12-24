@@ -36,6 +36,7 @@ function bones(axis: "x" | "y" | "z", angle: number): IAutoMovieResolvedBone[] {
 const FOLD: IAutoMovieMeshSkinCorrectives.IFold = {
   center: { x: 0, y: 0.3, z: 0 },
   radius: { x: 0.8, y: 0.8, z: 0.8 },
+  plateau: 0.38,
   share: 0.4,
   passes: 3,
   // A turn about +Z takes +Y towards -X.
@@ -123,6 +124,14 @@ describe("prepareSkinOffsets", (): void => {
     check(fan(), bones("z", 1.7), 1 - 0.6 ** 3);
     check(fan([forward]), bones("x", 1.7), 1 - 0.6 ** 3);
     check(fan([{ ...FOLD, passes: 1 }]), bones("z", 1.7), 0.4);
+  });
+
+  test("the share is whole up to the plateau and falls smoothly behind it", (): void => {
+    // The centres lie halfway from the fold's middle to its end.
+    const beside = (plateau: number): IAutoMovieMesh =>
+      fan([{ ...FOLD, center: { x: 0.4, y: 0.3, z: 0 }, plateau, passes: 1 }], [0, 1]);
+    check(beside(0.5), bones("z", 1.7), 0.4);
+    check(beside(0), bones("z", 1.7), 0.4 / 2);
   });
 
   test("the fairing sets in with the bend to its side and ignores a twist", (): void => {

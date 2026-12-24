@@ -49,6 +49,15 @@ export namespace IAutoMovieMeshSkinCorrectives {
     radius: IAutoMovieVector3;
 
     /**
+     * Part of `radius` along each axis up to which the share is whole. From there it falls
+     * smoothly to zero at `radius`.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    plateau: number;
+
+    /**
      * Share of the way to the neighbours' mean at the middle.
      *
      * @exclusiveMinimum 0

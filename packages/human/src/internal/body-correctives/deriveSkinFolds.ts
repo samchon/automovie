@@ -32,8 +32,8 @@ import type {
  * @param given Bones whose skin moves by a law of its own. They make no fold.
  * @returns The folds and the vertices inside them. A joint that meets no skin to a side
  *   has no fold there.
- * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`: the range of
- *   bend over which a fold sets in, and the passes on a mesh of its size, which `SPREAD`
+ * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`: the plateau,
+ *   the range of bend over which a fold sets in, and the passes on a mesh of its size, which `SPREAD`
  *   states free of that size. The source lists the folds of one body by hand.
  */
 export function deriveSkinFolds(
@@ -128,6 +128,7 @@ export function deriveSkinFolds(
     folds.push({
       center,
       radius: { x: depth, y: depth, z: depth },
+      plateau: PLATEAU,
       share: SHARE,
       passes: Math.max(1, Math.round(SPREAD * (depth / edgeAt(new Set(inside))) ** 2)),
       swings: [{
@@ -186,6 +187,9 @@ const ONSET: number = 0.3;
 
 /** Turn from rest at which it is pressed whole, radians. */
 const WHOLE: number = 0.91;
+
+/** Part of a fold's reach that takes its whole share. */
+const PLATEAU: number = 0.38;
 
 /** Share of the way to the neighbours' mean at the middle of a fold. */
 const SHARE: number = 0.5;

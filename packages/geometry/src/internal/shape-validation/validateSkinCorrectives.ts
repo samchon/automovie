@@ -34,6 +34,13 @@ export function validateSkinCorrectives(
             `a fold's radius must be above zero, but was ${fold.radius[axis]}`,
             fold.radius[axis],
           );
+      if (!(fold.plateau >= 0 && fold.plateau < 1))
+        collector.push(
+          "range",
+          `${at}.plateau`,
+          `a fold's plateau must lie from 0 to below 1, but was ${fold.plateau}`,
+          fold.plateau,
+        );
       if (fold.to <= fold.from)
         collector.push(
           "range",
