@@ -15,8 +15,8 @@ const HOOK: Shape = {
 const BICYCLE: Shape = {
   pitch: -75,
   joints: {
-    spine: { flexion: 20, twist: 25 },
-    chest: { flexion: 15, twist: 20 },
+    spine: { flexion: 20, twist: 10 },
+    chest: { flexion: 15, twist: 35 },
     leftUpperLeg: { flexion: 95 },
     leftLowerLeg: { flexion: 95 },
     rightUpperLeg: { flexion: 20 },
@@ -38,8 +38,8 @@ const TWIST: Shape = {
   ...VSIT,
   joints: {
     ...VSIT.joints,
-    spine: { twist: -25 },
-    chest: { twist: -20 },
+    spine: { twist: -10 },
+    chest: { twist: -35 },
   },
 };
 
