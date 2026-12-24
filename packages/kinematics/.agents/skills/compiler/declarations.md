@@ -9,12 +9,12 @@ A pass of the [general engine](../../../../../.agents/skills/project/SKILL.md#ge
 
 ## Add an operation
 
-1. Look for a combination of existing operations that declares the outcome. If a feasible combination is refused, add no operation. Correct the pass that refuses it, for every combination it wrongly refuses.
+1. Look for a combination of existing operations that declares the outcome. If a feasible combination is missed, add no operation. Correct the pass that misses it, for every combination it wrongly misses.
 2. Name a missing operation after the outcome it declares, never after the action that first needs it.
 3. Declare its types under [the type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type). Name shared instants by reference to their owning clock.
 4. State the operands, binding stages and result. Include every read, write, unit, frame, guard and effect.
 5. Express the operation in the terms the existing passes read. Extend a pass only for what those terms cannot carry. Use the model, environment and physics services for their own products.
-6. Return a refusal as data, so other work can continue.
+6. Return a finding as data, so other work can continue.
 
 A service reads only its declared inputs. Only the compiler dispatches compiler services.
 
@@ -24,13 +24,11 @@ Index a shared definition once by content. Give each occurrence its own argument
 
 ## Validate before pruning
 
-Validate the structure of every branch without running templates or reading live inputs. A structural error refuses the declaration even in a branch that is never selected. Check for duplicate declarations, missing references, references to the wrong kind of target, incompatible frames and incomplete choices.
+Validate the structure of every branch without running templates or reading live inputs, also in a branch that is never selected. Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
 
-Report independent structural errors as [findings](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
+Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path from consumer through prerequisites back to itself. Reusing a completed definition is legal.
 
-Reject recursive calls and unsolved dependency cycles. Show the closed path from consumer through prerequisites back to itself and locate the closing edge. Reusing a completed definition is legal.
-
-Settle mutually dependent poses inside one compiler query only under a supported policy, and accept or report the result under [solve and search](../../../../../.agents/skills/optimization/solving.md#accept).
+Settle mutually dependent poses inside one compiler query.
 
 Check newly discovered dependencies against active calls before using them.
 

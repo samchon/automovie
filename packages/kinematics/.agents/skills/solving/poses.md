@@ -5,7 +5,7 @@ A film fixes its targets, contacts and clocks before playback. Solve each event 
 1. Set the event time, contact frame and relative velocity.
 2. Identify the axes left free.
 3. Establish supports before reaches.
-4. Reject infeasible keys against the actual geometry before building a path.
+4. Check each key against the actual geometry before building a path. Replace an infeasible key by the nearest feasible one and report the distance.
 
 ## Reduce the search
 
@@ -19,7 +19,7 @@ For a rigid grasp, capture the relative transform at contact and carry it until 
 
 ## Meet a partner or a moving surface
 
-Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Apply only declared or sourced correction shares. Give a fixed role zero correction. Check translation and rotation separately. Reject any residual the movable roles cannot absorb within their limits.
+Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Apply only declared or sourced correction shares. Give a fixed role zero correction. Check translation and rotation separately. Report any residual the movable roles cannot absorb within their limits.
 
 Request a moving impact surface's response from the physics contact service under [moving surfaces](../../../../physics/.agents/skills/dynamics/contact.md#respond-to-a-moving-surface).
 
@@ -33,8 +33,6 @@ Check the passage of a segment through a garment against the opening at its curr
 
 Measure residual translation and rotation in the contact frame, allowing only the freedoms the grip declares.
 
-## Report a failure
+## Report a miss
 
-Report the failure as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
-
-Measure the refused path on its own. Label a nearer trial as rejected and report it separately.
+Play the nearest pose, measure what it misses on the played path and report it as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).

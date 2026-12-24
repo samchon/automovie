@@ -7,7 +7,7 @@ description: Solves poses, fits paths, prepares playback and retargets clips ins
 
 | Task | Read |
 | --- | --- |
-| Solve a pose, reach, contact or meeting at an event, or report a failure | [Solve decisive poses](poses.md) |
+| Solve a pose, reach, contact or meeting at an event, or report a miss | [Solve decisive poses](poses.md) |
 | Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
 | Choose when a target, a joint limit or balance is met | [Pose tolerances](tolerances.md) |
 

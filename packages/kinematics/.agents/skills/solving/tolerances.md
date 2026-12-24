@@ -1,6 +1,6 @@
 # Pose tolerances
 
-Use these accuracies for every rig.
+Use the tolerance that the staging states. Where it states none, use these accuracies for every rig. The solver and the verdict read the same value.
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
@@ -8,9 +8,11 @@ Use these accuracies for every rig.
 | Shared target reached | 0.001 m, at most 30 iterations | A target that joints outside the chain also serve | Adopted value |
 | Joint limit | 0.001 rad | An angle past its range | Adopted value |
 
+A slide past its range takes the staging's tolerance of a distance, and an instant its tolerance of time. A speed or acceleration counts as within its limit while keeping it would take no more than that time longer.
+
 ## Accept the best pose
 
-When a target lies beyond a chain's reach, extend the chain toward it. Refuse only when the remaining distance exceeds the consumer's tolerance after the joints outside the chain that are free to help have moved within their ranges.
+When a target lies beyond a chain's reach, extend the chain toward it and move the joints outside the chain that are free to help within their ranges. Play the nearest pose. When the remaining distance exceeds the tolerance, report it in a finding.
 
 ## Hold balance
 
@@ -18,7 +20,7 @@ The capture point of a body moving from one support to the next can leave the fi
 
 - For a static hold, keep the center of mass over the support.
 - For a moving body, keep the center of pressure over the support across the planned motion.
-- On a violation, move the root, the instant a support is released or the next support before refusing.
+- On a violation, move the root, the instant a support is released or the next support. Report what then remains in a finding.
 
 These margins depend on the size of the body:
 

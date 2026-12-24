@@ -4,7 +4,7 @@
 
 Resolve each duration from its prerequisites. A placed target can determine travel time. A successor may need only the prefix through a cue. Keep the clock mapping separate from progress along the path.
 
-Project each shared instant once from its owning clock. Preserve coincident events and their order. Reject conversions that collapse distinct required instants. Frame rounding or an epsilon can transfer control to the wrong action.
+Project each shared instant once from its owning clock. Preserve coincident events and their order. Report a conversion that collapses distinct required instants. Frame rounding or an epsilon can transfer control to the wrong action.
 
 Select the interval in film seconds before mapping to local seconds. Use `[start, end)` for adjacent spans. Preserve explicit terminal samples, point contacts and one-sided limits. A rounded inverse can fall on either side of the seam.
 
@@ -14,7 +14,7 @@ Identify each participant and its role before measuring it. Derive each role's m
 
 Solve departure directly from the known event time and prepared approach when the lead is fixed. For a moving target, restrict the timing equation to the feasible interval. Compute each role's duration bounds before solving the group's clock. Apply that schedule to the timed paths. Never make the bounds depend on the schedule they constrain.
 
-Use a full placement to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles. If it fails, refuse it or report it as undecided under [solve and search](../../../../../.agents/skills/optimization/solving.md#accept).
+Use a full placement to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles. If the roles cannot agree, publish the nearest agreement and name which role misses it and by how much.
 
 ## Transform rates
 

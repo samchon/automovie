@@ -1,14 +1,10 @@
 # Kinematics
 
-`@automovie/kinematics` turns authored motion declarations into certified, time-continuous trajectories and prepared playback readers. It owns motion compilation, decisive pose solves, shared-clock coordination, path fitting, layered composition, retargeting, simulation orchestration and checks of compiled motion. Simulation orchestration orders, binds and calls physics services. The physical laws of impact, flight, balance and cloth stay in `@automovie/physics`. Motion declarations belong to `@automovie/motions`, and sessions and stores to `@automovie/compiler`.
-
-Apply these rules to every change in the package.
+`@automovie/kinematics` turns authored motion declarations into certified, time-continuous trajectories and prepared playback readers. It owns motion compilation, decisive pose solves, shared-clock coordination, path fitting, layered composition, retargeting, the ordering of simulations and checks of compiled motion. The physical laws of impact, flight, balance and cloth stay in `@automovie/physics`. Motion declarations belong to `@automovie/motions`, and sessions and stores to `@automovie/compiler`.
 
 - Let no pass know an action, body part or human, under the [general engine](../../.agents/skills/project/SKILL.md#general-engine).
-- Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
-- Import implementation packages only through their public roots, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
-- Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
-- Where an open-source implementation exists, cite the implementation and tests that the optimization research read for each domain algorithm, solver and numerical coefficient, with its revision and source location, under [evidence](../../.agents/skills/development/foreign-source.md#evidence).
+- Play every declaration as near as it can be played, and name in a finding what is missed and by how much. Leave out only the statement that cannot be read.
+- [Cite](../../.agents/skills/development/foreign-source.md#evidence) the source of each domain algorithm, solver and numerical coefficient.
 
 | Task | Skill |
 | --- | --- |

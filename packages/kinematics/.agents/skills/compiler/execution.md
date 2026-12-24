@@ -22,6 +22,18 @@ Count entry state, contacts, cuts, subscribed events and mandatory checks among 
 
 ## Preserve outcomes
 
-A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. Scope a refusal under [refusal](../../../../../.agents/skills/project/SKILL.md#refusal). Recheck a shortened prefix against its own supports and clock.
+A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action that is left out takes along only what depends on it under [refusal](../../../../../.agents/skills/project/SKILL.md#refusal). Recheck a shortened prefix against its own supports and clock.
 
 Keep planned events distinct from performed ones. Dispatch no event when seeking a pose.
+
+## Share a value
+
+Record frame ancestry and side when a result reads them. Include the interpolation support keys and coefficients on both sides of a playback window and the ancestors of each requested joint. A changed key outside the window can change a sample inside it.
+
+Repeated cycles can share a root-relative pose at the same local phase if the endpoints and constraints agree. Keep world contacts and events separate.
+
+## Settle a placement
+
+Compare entry, support, ownership, timing and targets independently. A changed partner can invalidate a world transform while leaving the local grip and its joint fit valid. Recompute the transform before the fit.
+
+Bind a trial to its occurrence, entry, placement prefix and clock, and keep its changes private until accepted. Recheck refinements in order against each constraint at the instants it applies to. Reuse a curve only after its interpolated motion passes the current checks. A matching duration alone proves nothing about its path.
