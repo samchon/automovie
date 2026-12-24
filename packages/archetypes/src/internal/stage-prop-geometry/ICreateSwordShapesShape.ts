@@ -27,6 +27,9 @@ export interface ICreateSwordShapesShape {
    */
   ridge: number;
 
+  /** The hollow along both flats, or none. */
+  fuller: null | ICreateSwordShapesShape.IFuller;
+
   /** Share of the width left where the point begins. */
   narrowing: number;
 
@@ -79,6 +82,27 @@ export interface ICreateSwordShapesShape {
   hilt: readonly [guard: number, grip: number, pommel: number];
 }
 export namespace ICreateSwordShapesShape {
+  /** A hollow that runs along both flats of a blade from its shoulder. */
+  export interface IFuller {
+    /**
+     * Where its middle runs, as a share of the blade's width from the middle line:
+     * 0.5 at the true edge, -0.5 at the back.
+     */
+    place: number;
+
+    /** Its width as a share of the blade's. */
+    width: number;
+
+    /** Share of half the blade's thickness there that each side takes away, below 1. */
+    depth: number;
+
+    /** Share of the blade's length up to which it keeps its whole depth. */
+    full: number;
+
+    /** Share of the blade's length at which it has run out, no less than `full`. */
+    ends: number;
+  }
+
   /** A knuckle bow. */
   export interface IBow {
     /** How far its middle line stands before the grip's axis. */

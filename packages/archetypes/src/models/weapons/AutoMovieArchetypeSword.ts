@@ -28,7 +28,8 @@ export namespace AutoMovieArchetypeSword {
    * curves back toward `-Z`, so the edge is the outside of the curve, and
    * `bladeLength` is the straight line from the shoulder to the point. The
    * blade is one part, `blade`, ground from its thickest line to its edge or
-   * edges and narrowing to a point. The hilt is the parts `guard`, `grip` and
+   * edges and narrowing to a point, with a hollow along its flats where the author
+   * states a `fuller`. The hilt is the parts `guard`, `grip` and
    * `pommel`, and on a sabre `bow` and `bowEnd` before the knuckles.
    *
    * Mass and balance are cited: the centre of mass lies at the drawn `balance`
@@ -64,7 +65,7 @@ export namespace AutoMovieArchetypeSword {
   export const NAMES: Readonly<Record<Kind, string>> = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
-   * curve, section, point, guard, bow, grip, pommel and hilt mass split.
+   * curve, section, fuller, point, guard, bow, grip, pommel and hilt mass split.
    */
   export type IShape = ICreateSwordShapesShape;
   /**

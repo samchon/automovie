@@ -70,6 +70,18 @@ export function createSwordArchetype(
         minimum: shape.curve,
         reason: "The point lies farther from the guard than the blade bends.",
       },
+      ...(shape.fuller === null
+        ? []
+        : [
+            {
+              terms: {
+                bladeWidth:
+                  0.5 - Math.abs(shape.fuller.place) - 0.5 * shape.fuller.width,
+              },
+              minimum: 0,
+              reason: "The fuller lies between the edge and the back.",
+            },
+          ]),
     ],
     choices: {
       kind: {

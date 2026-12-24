@@ -226,6 +226,36 @@ test("edges a curved blade on the outside of its curve", (): void => {
   }
 });
 
+test("lays a fuller along the blade and keeps the balance and the mass", (): void => {
+  for (const kind of ["longsword", "sabre"] as const) {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeSword.create({
+          ...NAMED[kind],
+          build: {
+            fuller: { place: -0.05, width: 0.35, depth: 0.5, full: 0.6, ends: 0.75 },
+          },
+        }),
+      ),
+    );
+    const { mass, centerOfMass } = model.properties!;
+    assert.ok(Math.abs(mass - model.dimensions.mass!) <= 1e-9, kind);
+    assert.ok(Math.abs(centerOfMass.y - model.dimensions.balance!) <= 1e-6, kind);
+  }
+});
+
+test("names a fuller that is wider than its blade", (): void => {
+  const built = compiler.model.compile(
+    AutoMovieArchetypeSword.create({
+      ...NAMED.longsword,
+      build: { fuller: { place: 0.3, width: 0.5, depth: 0.5, full: 0.6, ends: 0.75 } },
+    }),
+  );
+  assert.ok(
+    JSON.stringify(built).includes("The fuller lies between the edge and the back."),
+  );
+});
+
 test("turns a reverse grip end for end", (): void => {
   for (const kind of ["dagger", "knife"] as const) {
     const publication = requireArchetypeFixture(

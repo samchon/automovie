@@ -31,7 +31,7 @@ export function declareSword(
   const bladeLength = quantity<Dimension>("bladeLength");
   const bladeWidth = quantity<Dimension>("bladeWidth");
   const hiltLength = quantity<Dimension>("hiltLength");
-  const { bow, guardForm, guardHeight } = shape;
+  const { bow, fuller, guardForm, guardHeight } = shape;
   const pommelHeight: number = shape.cap ?? 2 * shape.pommel;
   const grip: Bind = difference(hiltLength, guardHeight + pommelHeight);
   const radius: number = 0.5 * shape.guard;
@@ -193,6 +193,7 @@ export function declareSword(
   });
   const start: number = 1 - shape.pointLength;
   const reached: number = Math.min(MIDDLE / start, 1);
+  const broad: number = 1 - (1 - shape.narrowing) * reached;
   /** The blade's middle line where it is met, off the line to the point. */
   const middle: Bind = sum(
     shape.curve * MIDDLE * (1 - MIDDLE),
@@ -239,9 +240,23 @@ export function declareSword(
       ),
     {
       id: "flat",
-      at: met({ x: shape.thickness, z: middle }, "x", 1),
+      // Something flat lies on the rim of a fuller and not in it.
+      at: met(
+        {
+          x: shape.thickness,
+          z:
+            fuller === null
+              ? middle
+              : sum(
+                  middle,
+                  scaled((fuller.place + 0.5 * fuller.width) * broad, bladeWidth),
+                ),
+        },
+        "x",
+        1,
+      ),
       width: bladeLength,
-      depth: scaled(1 - (1 - shape.narrowing) * reached, bladeWidth),
+      depth: scaled(broad, bladeWidth),
     },
     {
       id: "tip",
