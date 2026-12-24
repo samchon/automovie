@@ -91,6 +91,8 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
 
   // The trolley's handle bar stands 0.575 m behind its origin: the pusher takes
   // it from 0.92 m back and walks the cart's 0.35 m with it.
+  // @todo Waits for `kinematics` to search the station from which a body reaches
+  //   both handles. Then the station and the last place are not stated.
   const cartSteps = { lead: "left" as const, length: 0.65, period: 0.55, swing: 0.4, lift: 0.08 };
   stage("push", [person("pusher", "m1", 0, -1.28, 0, [
     act("approachCart", {

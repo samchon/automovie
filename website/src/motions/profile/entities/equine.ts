@@ -1,5 +1,6 @@
 import {
   AutoMovieArchetypeDog,
+  AutoMovieArchetypeDragged,
   AutoMovieArchetypeEquine,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeOx,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementLegged,
   IAutoMovieMotionTrajectory,
-  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import {
   AutoMovieMotionEquine,
@@ -29,9 +29,9 @@ import {
   origin,
   posed,
   profileEntityLocation,
-  rest,
   type ProfileEntityFactory,
 } from "./plan";
+import { PROFILE_SPECIMENS } from "../profileSpecimens";
 
 const HORSE_BASE = {
   body: AutoMovieArchetypeHorse.BODY,
@@ -133,38 +133,6 @@ function riddenFigure(figure: IAutoMovieMotionLeggedFigure): ProfileEntityFactor
       },
       [horse.model],
     );
-  };
-}
-
-function suppliedPlough(): IAutoMovieSuppliedModel {
-  const hook = (id: string) => ({
-    id,
-    link: "base",
-    affordance: {
-      id,
-      kind: "hook" as const,
-      frame: rest(),
-      extent: null,
-    },
-  });
-  return {
-    type: "supplied-model",
-    id: "plough",
-    location: profileEntityLocation,
-    source: {
-      type: "rig",
-      entity: {
-        profile: null,
-        rig: {
-          id: "plough",
-          bones: [{ bone: "base", parent: null, rest: rest(), joint: { type: "fixed" } }],
-        },
-        bodies: [],
-        sites: [hook("coupling"), hook("share"), hook("rightHandle")],
-        slots: [],
-        effectors: [],
-      },
-    },
   };
 }
 
@@ -500,11 +468,13 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   ),
   "AutoMovieMotionEquineRide.plough": () => {
     const horse = horseWalk("drafter", "harness", 8);
-    const plough = suppliedPlough();
+    const plough = AutoMovieArchetypeDragged.create({
+      ...PROFILE_SPECIMENS.plough, id: "plough", location: profileEntityLocation,
+    });
     const leader = AutoMovieMotionLegged.move({ ...horse.subject, trajectory: horse.route });
     return posed(
       AutoMovieMotionEquineRide.plough({
-        model: modelRef("plough", "supplied-model"),
+        model: modelRef("plough", "model"),
         leader,
         site: "leftDraft",
         length: 2,

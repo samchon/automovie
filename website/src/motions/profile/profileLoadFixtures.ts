@@ -22,6 +22,8 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
   // The m1 carry study starts 100 mm below the elbow, one forearm
   // forward. Use fixed millimetre marks so listing jobs never builds m1.
+  // @todo Waits for `kinematics` to search the place from which a body reaches
+  //   the sites of a load. Then the load stands anywhere, and both marks go.
   const y: number = 1.073;
   const z: number = 0.288;
   const destination = to(0, 1.5);

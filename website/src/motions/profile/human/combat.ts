@@ -10,7 +10,12 @@ import { origin, profileEntityLocation } from "../entities/plan";
 import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import { held, humanPlan, inHand, pose, rigProp, site, stage, stock, type HumanCases } from "./stage";
 
-/** A knife with grip, bladeHandle and point affordances for hostage pairs. */
+/**
+ * A knife with grip, bladeHandle and point affordances for hostage pairs.
+ *
+ * @todo Waits for a knife of the archetypes that is taken by its handle and by
+ *   its blade. Then that knife replaces this rig.
+ */
 function hostageKnife(holder: string): IAutoMovieMotionPerformance.IProp {
   return rigProp(
     "knife",

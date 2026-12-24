@@ -104,6 +104,8 @@ function climbing(cases: HumanCases): void {
       pressPose: press, stepPose: crouch, transferPose: crouch, finishPose,
     }), rail, [mount]);
   }
+  // @todo Waits for `kinematics` to search the place from which a body reaches a
+  //   given line. Then the rope hangs at its own height.
   stage(cases, act("monkeyTraverse", { rope: "rope", line: "line", along: 0.75 }), () => {
     const shoulderHeight = bodyMeasure("m1", "shoulderHeight");
     const upperArm = bodyMeasure("m1", "upperArm");

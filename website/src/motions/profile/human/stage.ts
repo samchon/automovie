@@ -1,5 +1,9 @@
 import { createProfileCompiler } from "../profileCompiler";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
@@ -222,7 +226,15 @@ export function shaft(start: number, end: number, radius: number): IAutoMoviePhy
   };
 }
 
-/** Stage a synthetic rig prop backed by an inline supplied-model declaration. */
+/**
+ * Stage a synthetic rig prop backed by an inline supplied-model declaration.
+ *
+ * @todo Waits for `motions` to publish the cases it plays its actions with, which
+ *   hold a real model for each prop. Then the stagings of this folder and this
+ *   rig go. The things without an archetype until then are a hoe, a brick, a
+ *   cordless drill, a screw cap, an inhaler, a separating zipper and a carried
+ *   plank.
+ */
 export function rigProp(
   id: string,
   frame: IAutoMovieRigidTransform,
@@ -307,24 +319,6 @@ export function held(
   });
 }
 
-/** A round implement with its working tip at the end of the grip axis. */
-export function rod(
-  subject: string,
-  side: AutoMovieHumanSide,
-  length: number,
-  diameter: number,
-): IAutoMovieMotionPerformance.IProp {
-  const radius = diameter / 2;
-  const tail = Math.min(0.06, length);
-  return rigProp(subject, origin, [
-    { ...site("grip", "bar"), aperture: diameter, symmetry: "round",
-      grip: diameter < 0.015 ? "precision" : "power" },
-    site("tip", "socket", { x: length, y: 0, z: 0 }),
-  ], [shaft(-tail, length, radius)], {
-    held: { subject: "a", side, site: "grip" },
-  });
-}
-
 /** Read one named body measure for a playground body through the compiler. */
 export function bodyMeasure(bodyId: string, name: keyof IAutoMovieBodyMeasure): number {
   const compiler = createProfileCompiler();
@@ -354,6 +348,44 @@ export function stock(
   });
 }
 
+/** A stock prop on its place, and where its sites are then. */
+export interface IPlacedStock {
+  readonly prop: IAutoMovieMotionPerformance.IProp;
+
+  /** A site's world frame. */
+  frame(site: string): IAutoMovieRigidTransform;
+
+  /** A step of the world, metres, read in a site's frame. */
+  within(site: string, step: IAutoMovieVector3): IAutoMovieVector3;
+}
+
+/** Stand a stock prop so that its root, or one of its sites, is at a world frame. */
+export function placedStock(
+  subject: string,
+  producer: string,
+  params: Record<string, unknown>,
+  at: IAutoMovieRigidTransform,
+  anchor?: string,
+): IPlacedStock {
+  const model: ArchetypeRegistry.Model = ArchetypeRegistry.build(producer, params);
+  function local(name: string): IAutoMovieRigidTransform {
+    const { translation, rotation }: IAutoMovieTransform = model.affordance(name).frame;
+    return { position: translation, rotation };
+  }
+  const root: IAutoMovieRigidTransform =
+    anchor === undefined ? at : AutoMovieGeometryRigidTransform.prepareParent(local(anchor))(at);
+  function frame(name: string): IAutoMovieRigidTransform {
+    return AutoMovieGeometryRigidTransform.prepareCompose(root)(local(name));
+  }
+  return {
+    prop: AutoMovieMotionHumanObject.prop({
+      id: subject, location: profileEntityLocation, subject: model.declaration, frame: root,
+    }),
+    frame,
+    within: (name, step) => AutoMovieGeometryRigidTransform.prepareLocalDirection(frame(name))(step),
+  };
+}
+
 export function inHand(
   subject: string,
   producer: string,
@@ -368,6 +400,24 @@ export function inHand(
 }
 
 export type HumanCases = Map<string, IProfileHumanPlan>;
+
+/**
+ * Register a plan that reads its marks from built models. They are built inside
+ * the preparation clock, so the motions and their count are stated beside it.
+ */
+export function stageRead(
+  cases: HumanCases,
+  name: string,
+  { motions, actionCount }: Pick<IProfileHumanPlan, "motions" | "actionCount">,
+  plan: () => IProfileHumanPlan,
+): void {
+  if (cases.has(name)) throw new Error("Duplicate human profile " + name);
+  cases.set(name, {
+    motions, actionCount,
+    prepare: () => plan().prepare(),
+    perform: () => plan().perform!(),
+  });
+}
 
 /** Register each action under the exact public name the dispatcher will invoke. */
 export function stage(

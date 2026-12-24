@@ -304,6 +304,9 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
     return { duration: body.end, read: (t: number) => body.pose(t).root };
   },
   "AutoMovieMotionProp.bake": deck.bake,
+  // @todo The sledge of the archetypes names no site where its runners touch the
+  //   ground, which `drag` rests it on. Once it does, that sledge behind a
+  //   harness horse replaces both rigs.
   "AutoMovieMotionProp.drag": () => {
     const hook = (id: string) => ({
       id,

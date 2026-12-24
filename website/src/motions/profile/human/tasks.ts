@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeClinicalMedical } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
 import type {
@@ -10,7 +11,20 @@ import type {
 
 import { origin, profileEntityLocation } from "../entities/plan";
 import { PROFILE_SPECIMENS } from "../profileSpecimens";
-import { bodyMeasure, inHand, pose, rigProp, shaft, site, stage, type HumanCases } from "./stage";
+import {
+  bodyMeasure,
+  humanPlan,
+  type IPlacedStock,
+  inHand,
+  placedStock,
+  pose,
+  rigProp,
+  shaft,
+  site,
+  stage,
+  stageRead,
+  type HumanCases,
+} from "./stage";
 
 /** A round work implement placed at the work surface so pickUp enters at working height. */
 function workRod(
@@ -47,29 +61,63 @@ export function tasks(cases: HumanCases): void {
   function takeRight(prop: string): SceneBuild.Action[] {
     return [act("pickUp", { prop, handle: "grip", hand: "right", lift: 0 })];
   }
-  stage(cases, act("paintStroke", {
-    brush: "brush", tip: "tip", surface: tipSurface(0.12), seconds: 1.25,
-    path: { type: "polyline", points: [zero, { x: 0.03, y: 0, z: 0 }, { x: 0.06, y: 0, z: 0.03 }] },
-  }), () => [workRod("brush", 0.12, 0.012, surface.transform)], takeRight("brush"));
+  /**
+   * One action of a stock tool that the right hand takes at the work surface.
+   * `end` is the site that works. The marks are steps of the world from where
+   * that site is when the tool is taken.
+   */
+  function work(
+    name: string,
+    tool: { id: string; producer: string; params: Record<string, unknown>; handle: string; end: string },
+    action: (placed: {
+      target: IAutoMovieMotionFrameTargetWorld;
+      mark(step: IAutoMovieVector3): IAutoMovieVector3;
+    }) => SceneBuild.Action,
+  ): void {
+    stageRead(cases, name, { motions: ["pickUp", name], actionCount: 2 }, () => {
+      const placed: IPlacedStock = placedStock(tool.id, tool.producer, tool.params, surface.transform, tool.handle);
+      return humanPlan([person("a", "m1", 0, 0, 0, [
+        act("pickUp", { prop: tool.id, handle: tool.handle, hand: "right", lift: 0 }),
+        action({
+          target: { type: "world", transform: placed.frame(tool.end) },
+          mark: (step) => placed.within(tool.end, step),
+        }),
+      ])], [placed.prop]);
+    });
+  }
+  work("paintStroke", {
+    id: "brush", producer: "createCraftTool", params: { kind: "paintbrush" }, handle: "grip", end: "tip",
+  }, ({ target, mark }) => act("paintStroke", {
+    brush: "brush", tip: "tip", surface: target, seconds: 1.25,
+    path: { type: "polyline", points: [zero, { x: 0.03, y: 0, z: 0 }, { x: 0.06, y: 0, z: 0.03 }].map(mark) },
+  }));
   stage(cases, act("hoeBed", {
     hoe: "hoe", blade: "tip", bed: tipSurface(0.18), raised: { x: 0, y: 0.05, z: 0.05 },
     bite: { x: 0, y: -0.01, z: 0.05 }, pullEnd: { x: 0, y: -0.01, z: -0.04 },
     lifted: { x: 0, y: 0.05, z: -0.04 }, lowerSeconds: 0.45, pullSeconds: 0.75, liftSeconds: 0.45,
   }), () => [workRod("hoe", 0.18, 0.025, surface.transform)], takeRight("hoe"));
-  stage(cases, act("wrapBandage", {
-    roll: "roll", site: "tip", limb: tipSurface(0.03),
+  work("wrapBandage", {
+    id: "roll", producer: "createClinicalMedical", handle: "rollCore", end: "tailEnd",
+    params: { kind: "bandageRoll", ...AutoMovieArchetypeClinicalMedical.REFERENCE.bandageRoll },
+  }, ({ target, mark }) => act("wrapBandage", {
+    roll: "roll", site: "tailEnd", limb: target,
     path: { type: "polyline", points: [
       zero, { x: 0.035, y: 0.035, z: 0 }, { x: 0, y: 0.07, z: 0.005 },
       { x: -0.035, y: 0.035, z: 0.01 }, { x: 0, y: 0, z: 0.015 },
-    ] }, seconds: 1.5,
-  }), () => [workRod("roll", 0.03, 0.045, surface.transform)], takeRight("roll"));
-  stage(cases, act("sewStitch", {
-    needle: "needle", tip: "tip", side: "right", fabric: tipSurface(0.035),
-    ready: zero, pierced: contact, underFabric: { x: 0.015, y: -0.008, z: 0.008 },
-    emerged: pulled, drawn: raised,
+    ].map(mark) }, seconds: 1.5,
+  }));
+  work("sewStitch", {
+    id: "needle", producer: "createCraftTool", params: { kind: "needle" }, handle: "grip", end: "tip",
+  }, ({ target, mark }) => act("sewStitch", {
+    needle: "needle", tip: "tip", side: "right", fabric: target,
+    ready: zero, pierced: mark(contact), underFabric: mark({ x: 0.015, y: -0.008, z: 0.008 }),
+    emerged: mark(pulled), drawn: mark(raised),
     insertSeconds: 0.25, passSeconds: 0.25, emergeSeconds: 0.25, drawSeconds: 0.25,
     digits: [{ time: "pierced", digits: [digit], event: "pinchAdjusted" }],
-  }), () => [workRod("needle", 0.035, 0.006, surface.transform)], takeRight("needle"));
+  }));
+  // @todo The knitting needles of the archetypes cross at the `stitch` of the
+  //   resting one. `knitStitch` reads that needle's root alone. Once it takes a
+  //   site of it, two stock needles replace these rods.
   stage(cases, act("knitStitch", {
     needle: "needle", tip: "tip", side: "right", restingNeedle: { type: "held", prop: "resting" },
     ready: zero, inserted: contact, wrapped: pulled, drawn: raised,

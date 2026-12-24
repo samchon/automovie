@@ -20,6 +20,9 @@ const guardGloves = {
   right: { lead: guardGlove, rear: guardGlove },
 };
 
+// @todo Waits for `motions` to publish the cases it plays every action with. Then
+//   the page of an action plays its own case and the three tables of this file go.
+
 /** Actions that can open on the empty stage with their published defaults. */
 const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("athletics", {

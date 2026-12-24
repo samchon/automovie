@@ -1,16 +1,34 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieArchetypeVacuumCleaner } from "@automovie/archetypes";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { origin, profileEntityLocation } from "../entities/plan";
 import { PROFILE_SPECIMENS } from "../profileSpecimens";
-import { held, humanPlan, type IProfileHumanPlan, inHand, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
+import {
+  held,
+  humanPlan,
+  type IPlacedStock,
+  type IProfileHumanPlan,
+  inHand,
+  placedStock,
+  pose,
+  rigProp,
+  shaft,
+  site,
+  stage,
+  stageRead,
+  stock,
+  type HumanCases,
+} from "./stage";
 
 /** A hand tool placed at working height so pickUp enters with a working wrist. */
 function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
@@ -36,9 +54,32 @@ function trigger(name: string): IAutoMovieMotionPerformance.IProp {
   ], "a", [{ id: "slide", axis: { x: 1, y: 0, z: 0 }, travel: 0.002 }]);
 }
 
-/** Local turns about the vessel axis or the fastener axis. */
-function turn(degrees: number, y: number = 0): IAutoMovieRigidTransform {
-  return { position: { x: 0, y, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees) };
+/**
+ * An upright round vessel or closure on its base, held round its middle, with its
+ * mouth at its top.
+ *
+ * @todo Waits for a screw jar, a screw cap and a bottle that takes it in the
+ *   archetypes. Then those models replace this rig.
+ */
+function round(
+  name: string,
+  side: AutoMovieHumanSide,
+  radius: number,
+  height: number,
+): IAutoMovieMotionPerformance.IProp {
+  const upright: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+  const middle: IAutoMovieVector3 = { x: 0, y: height / 2, z: 0 };
+  const grip: IAutoMovieAffordance = {
+    ...site("grip", "handle", middle), grip: "power", aperture: 2 * radius, length: height, symmetry: "round",
+  };
+  return rigProp(name, origin, [
+    { ...grip, frame: { ...grip.frame, rotation: upright } },
+    { ...site("mouth", "socket", { x: 0, y: height, z: 0 }), direction: "along" },
+  ], [{
+    id: "body", kind: "capsule", material: "glass", radius, halfLength: Math.max(0, height / 2 - radius),
+    transform: { position: middle, rotation: origin.rotation },
+  }], { held: { subject: "a", side, site: "grip" } });
 }
 
 export function tools(cases: HumanCases): void {
@@ -64,12 +105,9 @@ export function tools(cases: HumanCases): void {
     chopsticks: "sticks", side: "right", indexSite: "index",
     pinchSeconds: 0.25, dwellSeconds: 0.25, openSeconds: 0.375,
   }), () => [inHand("sticks", "createChopsticks", "grip")]);
-  cases.set("cutWithKnifeAndFork", {
-    motions: ["pickUp", "cutWithKnifeAndFork"],
-    actionCount: 3,
-    prepare: () => tableSetting().prepare(),
-    perform: () => tableSetting().perform!(),
-  });
+  stageRead(cases, "cutWithKnifeAndFork", {
+    motions: ["pickUp", "cutWithKnifeAndFork"], actionCount: 3,
+  }, tableSetting);
   stage(cases, act("chopOnBoard", {
     knife: "knife", side: "right", board: frame, height: 0.025, count: 1,
     pace: { raise: 0.4, cut: 0.35, lift: 0.35 },
@@ -86,35 +124,61 @@ export function tools(cases: HumanCases): void {
     inhaler: "inhaler", side: "right", gap: 0, press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
     pace: { raise: 1, press: 0.25, release: 0.25, breathe: 0.5, lower: 1 },
   }), () => [held("inhaler", "right", [{ ...mouthpiece, frame: { ...mouthpiece.frame, rotation: outward } }])]);
+  // The mouth comes before the chest. A right-hand thread opens against the
+  // clock seen from above, half of the turn on each side of the wrist's middle.
   const closure = {
-    side: "right", steady: "left", frame, loosened: turn(35), lifted: turn(35, 0.065),
-    turnSeconds: 0.65, liftSeconds: 0.5,
+    side: "right", steady: "left", mouth: "mouth",
+    before: { type: "world", transform: pose(0.04, 1.12, 0.32) },
+    seat: { position: origin.position, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-30) },
+    turnDegrees: 60, lifted: { x: 0, y: 0.04, z: 0 },
+    approachSeconds: 0.7, turnSeconds: 0.6, liftSeconds: 0.35,
   } as const;
-  stage(cases, act("openJar", { jar: "jar", lid: "lid", ...closure }),
-    () => [held("lid", "right"), inHand("jar", "createDrinkware", "body", "left", PROFILE_SPECIMENS.glass)]);
-  stage(cases, act("openBottle", { bottle: "bottle", cap: "cap", ...closure }),
-    () => [held("cap", "right"), inHand("bottle", "createDrinkware", "body", "left", PROFILE_SPECIMENS.waterBottle)]);
+  const { jar, waterBottle } = PROFILE_SPECIMENS;
+  stage(cases, act("openJar", { ...closure, jar: "jar", lid: "lid" }), () => [
+    round("jar", "left", jar.diameter / 2, jar.height),
+    round("lid", "right", jar.diameter / 2 + 0.002, 0.02),
+  ]);
+  stage(cases, act("openBottle", { ...closure, bottle: "bottle", cap: "cap" }), () => [
+    inHand("bottle", "createDrinkware", "body", "left", PROFILE_SPECIMENS.waterBottle),
+    round("cap", "right", waterBottle.neckDiameter / 2 + 0.001, 0.02),
+  ]);
+  // The fastener's axle is upright at the height of a bench.
+  const nutAt: IAutoMovieRigidTransform = {
+    position: { x: 0.02, y: 0.92, z: 0.4 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+  };
   stage(cases, act("wrenchTurn", {
-    wrench: "wrench", side: "right", frame, via: turn(10), turned: turn(20),
-    firstSeconds: 0.4, finishSeconds: 0.4,
-  }), () => [inHand("wrench", "createLugWrench", "grip", "right", PROFILE_SPECIMENS.lugWrench)]);
-  const floor = {
-    frame: { type: "world", transform: pose(-0.12, 1.02, 0.36) }, ready: origin,
-    far: pose(0, 0, 0.05), recovered: origin, strokeSeconds: 0.65, recoverSeconds: 0.65,
-  } as const;
-  stage(cases, act("vacuum", { ...floor, tool: "vacuum", side: "right", grip: "grip" }), () => [
-    rigProp("vacuum", floor.frame.transform, [
-      { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
-      site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
-    ], [shaft(-0.07, 0.07, 0.015)]),
-  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45 })]);
+    wrench: { type: "site", entity: "wrench", site: "drive" },
+    fastener: { type: "site", entity: "nut", site: "drive", joint: "turn" },
+    side: "right", throws: 1, angle: 60, clearance: 0.04,
+    approachSeconds: 0.7, seatSeconds: 0.25, throwSeconds: 0.7,
+  }), () => [
+    { ...stock("nut", "createWheelFastener", nutAt, PROFILE_SPECIMENS.wheelFastener), fixed: true },
+    inHand("wrench", "createLugWrench", "grip", "right", PROFILE_SPECIMENS.lugWrench),
+  ]);
+  const stroke = { strokeSeconds: 0.65, recoverSeconds: 0.65 } as const;
+  // The cleaner stands on the floor, and the hand pushes it by its own handle.
+  stageRead(cases, "vacuum", { motions: ["pickUp", "vacuum"], actionCount: 2 }, () => {
+    const cleaner: IPlacedStock = placedStock(
+      "vacuum", "createVacuumCleaner", { ...AutoMovieArchetypeVacuumCleaner.REFERENCE }, pose(-0.12, 0, 0.5),
+    );
+    return humanPlan([SceneBuild.person("a", "m1", 0, 0, 0, [
+      act("pickUp", { prop: "vacuum", handle: "handle", hand: "right", lift: 0, reach: 0.45 }),
+      act("vacuum", {
+        ...stroke, tool: "vacuum", side: "right", grip: "handle",
+        frame: { type: "world", transform: cleaner.frame("handle") },
+        ready: origin, recovered: origin,
+        far: { position: cleaner.within("handle", { x: 0, y: 0, z: 0.05 }), rotation: origin.rotation },
+      }),
+    ])], [cleaner.prop]);
+  });
   const broomAt = {
     position: { x: -0.44, y: 0.08, z: 0.36 },
     rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-18),
   };
   const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: origin };
   stage(cases, act("sweep", {
-    ...floor,
+    ...stroke,
     frame: sweep,
     ready: broomAt,
     far: { ...broomAt, position: { ...broomAt.position, x: broomAt.position.x + 0.03 } },

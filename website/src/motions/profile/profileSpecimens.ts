@@ -11,8 +11,9 @@
 export const PROFILE_SPECIMENS = {
   knife: { kind: "knife", bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
   bat: { kind: "bat", diameter: 0.065, handleDiameter: 0.024 },
-  waterBottle: { kind: "waterBottle", mass: 0.023 },
-  glass: { kind: "glass", mass: 0.23 },
+  waterBottle: { kind: "waterBottle", mass: 0.023, neckDiameter: 0.028 },
+  /** A preserving jar for one hand, without an archetype yet. */
+  jar: { diameter: 0.075, height: 0.12 },
   cup: { kind: "cup" },
   cymbal: {
     height: 0.85, thickness: 0.002, joint: 0.18, leg: 0.009, bellRadius: 0.055,
@@ -23,11 +24,14 @@ export const PROFILE_SPECIMENS = {
     radius: 0.004, grip: 0.042, frogWidth: 0.038, frogDepth: 0.013,
     tipWidth: 0.01, ribbonThickness: 0.001, ribbonWidth: 0.008,
   },
+  /** A walking plough with a beam 0.45 m high and handles at the hip. */
+  plough: { kind: "plough", length: 2, width: 0.25, height: 0.45, handleHeight: 0.95, handleSpread: 0.6, mass: 70 },
   gamingChip: { diameter: 0.039, thickness: 0.0033, mass: 0.01 },
   playingCard: { thickness: 0.0003, mass: 0.0018 },
   fingerRing: { wire: 0.002, mass: 0.005 },
   infant: { length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 },
   lugWrench: { mass: 1.1 },
+  wheelFastener: { mass: 0.24 },
   trolley: { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 },
   coffeeTable: { kind: "coffee", height: 0.425, mass: 14 },
   /** A square table for two, 0.8 m deep like every dining table. */

@@ -2,7 +2,7 @@ import { SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { PROFILE_SPECIMENS } from "../profileSpecimens";
-import { inHand, pose, rigProp, rod, site, stage, stock, type HumanCases } from "./stage";
+import { inHand, pose, rigProp, site, stage, stock, type HumanCases } from "./stage";
 
 /** A scored passage, percussion, and the small objects of the close-up acts. */
 export function music(cases: HumanCases): void {
@@ -22,7 +22,9 @@ export function music(cases: HumanCases): void {
     down: { inward: 0, up: -0.6 },
     up: { inward: 0, up: 0.6 },
   }),
-    () => [rod("baton", "right", 0.1, 0.012)]);
+    () => [inHand("baton", "createCraftTool", "grip", "right", { kind: "baton" })]);
+  // @todo The floor harp of the archetypes is played seated, its box on a
+  //   shoulder. Its staging comes with the published cases of `motions`.
   stage(cases, act("harp", {
     prop: "harp", duration: 3,
     notes: [

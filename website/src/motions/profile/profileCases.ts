@@ -66,7 +66,14 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
   return { motions: [...found], actionCount };
 }
 
-/** Use the published trials and every take, including hidden and refused scenes. */
+/**
+ * Use the published trials and every take, including hidden and refused scenes.
+ *
+ * @todo Waits for `motions` to publish the cases it plays every action with, and
+ *   a case for each motion that is no human act. Then the scenes and those cases
+ *   are the only two sources, the fixtures beside this file go, and a motion
+ *   without a case fails in its own package.
+ */
 function inventory(): IProfileJob[] {
   const jobs: IProfileJob[] = [];
   const covered: Set<string> = new Set();
