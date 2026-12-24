@@ -124,6 +124,7 @@ function knotAt(second: number, outcome?: IAutoMovieStagingOutcome): ISolvedKnot
     second,
     pose: { bodies: [] },
     asked: [],
+    unsteady: [],
     parts:
       outcome === undefined
         ? []
@@ -157,6 +158,8 @@ function spanOf(seconds: readonly number[]): ISpanWork {
     between: [],
     knots: seconds.map((second) => knotAt(second)),
     corrections: [],
+    swings: [],
+    findings: [],
     halved: [],
     under: null,
   };

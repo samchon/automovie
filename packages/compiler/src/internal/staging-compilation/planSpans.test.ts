@@ -70,8 +70,10 @@ function solvedOf(span: IAutoMovieResolvedSpan): ISpanWork {
   return {
     span,
     between: [],
-    knots: Array.from(span.seconds, (second) => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
+    knots: Array.from(span.seconds, (second) => ({ second, pose: { bodies: [] }, asked: [], parts: [], unsteady: [] })),
     corrections: [],
+    swings: [],
+    findings: [],
     halved: [],
     under: [],
   };

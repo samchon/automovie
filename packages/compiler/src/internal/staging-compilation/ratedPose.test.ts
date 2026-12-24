@@ -46,7 +46,7 @@ describe("The rates from which those of a target are found", (): void => {
     const target: IPosedTarget = {
       second: 2, statements: [], open: [], roots: [], laid: [], near: { bodies: [] }, stated: () => true,
       knot: {
-        second: 2, asked: [], parts: [],
+        second: 2, asked: [], parts: [], unsteady: [],
         pose: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(20, 20), velocity: null, rates: null }] },
       },
     };

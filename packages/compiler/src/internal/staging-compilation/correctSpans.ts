@@ -28,7 +28,8 @@ import { tellAt } from "./tellAt";
  *
  * It ends by itself, because each time between two solved seconds is divided a counted number
  * of times, and spans grow a counted number of times. What is then left is told. When a solve
- * finds nothing at all, the movement stays as the round before has left it.
+ * finds nothing at all, the movement stays as the round before has left it. Of what the joining of
+ * a span tells, only that of the corrections which stay is told.
  *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
@@ -54,8 +55,11 @@ export function correctSpans(
     const { checked }: AutoMovieKinematicsBaseChecking.ILast = last;
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked);
     const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
-    if (plan.works === null)
+    const end = (): IAutoMovieStagingResult<ICorrected> => {
+      works.forEach(({ findings }) => findings.forEach(timed.passes.tell));
       return { success: true, value: { movement, works, checked, grown, larger, rounds: plan.ended } };
+    };
+    if (plan.works === null) return end();
     if (plan.grown) {
       ++grown;
       larger.push(
@@ -64,7 +68,7 @@ export function correctSpans(
     }
     const stop = (failed: Extract<IAutoMovieStagingResult<unknown>, { readonly success: false }>, { span }: ISpanWork): IAutoMovieStagingResult<ICorrected> => {
       failed.errors.forEach(tellAt(timed.passes, ["bodies", span.unknowns[0]!.body]));
-      return { success: true, value: { movement, works, checked, grown, larger, rounds: plan.ended } };
+      return end();
     };
 
     const next: ISpanWork[] = [...plan.works];

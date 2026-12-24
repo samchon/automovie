@@ -15,6 +15,7 @@ import { collectHeld } from "./collectHeld";
 import { firstWay } from "./firstWay";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
+import { nameSwings } from "./nameSwings";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { settleSeconds } from "./settleSeconds";
@@ -82,10 +83,20 @@ export function playSteps(
     ({ movement, checked } = corrected.value);
     const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap((work) => work.knots);
     // A pose that was solved again says itself what stood against a statement.
-    knots.push(...targets.map(({ knot }) => knot).filter((knot) => !solved.some((one) => one.second === knot.second)), ...solved);
+    const played: readonly ISolvedKnot[] = [
+      ...targets.map(({ knot }) => knot).filter((knot) => !solved.some((one) => one.second === knot.second)),
+      ...solved,
+    ];
+    knots.push(...played);
     held.push(...corrected.value.held);
     rounds.push(...settled.value.rounds, ...corrected.value.rounds);
-    assumed.push(...led.value.assumed);
+    assumed.push(
+      ...led.value.assumed,
+      ...nameSwings(timed, corrected.value.works),
+      ...played.flatMap(({ second, unsteady }) =>
+        unsteady.map(({ statement, moved, firm }) => ({ statement, what: { type: "unsteady" as const, second, moved, firm } })),
+      ),
+    );
   }
   if (checked === null) {
     const only: ReturnType<typeof checkMovement> = checkMovement(timed, movement, null);

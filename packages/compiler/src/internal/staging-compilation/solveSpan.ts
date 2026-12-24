@@ -1,6 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -105,29 +104,26 @@ export function solveSpan(
     }
     return { success: true, value: knots };
   };
-  const join = (all: readonly ISolvedKnot[]): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =>
-    joinSpan(timed, span, below.pieces, all);
+  const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(timed, span, below.pieces, all);
 
   const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve([...span.seconds], below, null);
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
-  let corrections: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = join(knots);
-  if (!corrections.success) return corrections;
+  let joined: ReturnType<typeof joinSpan> = join(knots);
   if (work.between.length > 0) {
     const grown: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...below,
-      corrections: [...below.corrections, ...corrections.value],
+      corrections: [...below.corrections, ...joined.corrections],
     });
     if (!grown.success) return grown;
     const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(work.between, grown.value, first.value);
     if (!others.success) return others;
     knots = [...first.value, ...others.value].sort((a, b) => a.second - b.second);
-    corrections = join(knots);
-    if (!corrections.success) return corrections;
+    joined = join(knots);
   }
   return {
     success: true,
-    value: { ...work, knots, corrections: corrections.value, under: below.corrections },
+    value: { ...work, ...joined, knots, under: below.corrections },
   };
 
   function holdsAt(statement: number, second: number): boolean {

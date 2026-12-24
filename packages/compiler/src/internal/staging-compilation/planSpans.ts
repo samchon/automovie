@@ -84,7 +84,7 @@ export function planSpans(
   // One that is solved again as a whole begins without what it has halved.
   const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((span): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = halvings.get(span);
-    if (halving === undefined) return { span, between: [], knots: [], corrections: [], halved: [], under: null };
+    if (halving === undefined) return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
     ended.push(...halving.ended);
     return halving.work;
   });
