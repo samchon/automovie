@@ -1,6 +1,6 @@
 ---
 name: project
-description: Defines the AutoMovie product contract, package boundaries and commands.
+description: Defines the AutoMovie product contract and package boundaries.
 ---
 
 # Project
@@ -102,8 +102,6 @@ The packages own every behavior a production needs, each as an exported function
 
 The scaffold ships no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository, such as a release version, license, private catalog name or unused build policy.
 
-## Runtime and commands
+## Runtime
 
 Keep Node 22.23.2 as the `engines.node` floor of every package and generated project, because older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
-
-Build packages with `pnpm run build`, which also runs their correctness lint.
