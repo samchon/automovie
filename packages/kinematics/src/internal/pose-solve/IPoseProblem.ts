@@ -1,0 +1,175 @@
+import type { AutoMovieStagingUnit, IAutoMovieResolvedRig } from "@automovie/interface";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IComfortPart } from "../motion-measuring/IComfortPart";
+import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
+
+/** Everything of one solve that stays while the pose is searched. */
+export interface IPoseProblem {
+  /** What was asked. */
+  readonly props: AutoMovieKinematicsPoseSolve.IProps;
+
+  /** The statements as they ask at this second. What a rig keeps stands under numbers below 0. */
+  readonly ground: IMeasuringGround;
+
+  /** Numbers of the statements that wish something, ascending. */
+  readonly statements: readonly number[];
+
+  /** Numbers of the additions that move a frame, ascending. */
+  readonly additions: readonly number[];
+
+  /** The unknowns in the order of the costs, in radians and metres. */
+  readonly freedoms: readonly IPoseProblem.IFreedom[];
+
+  /** The bodies that have unknowns. */
+  readonly bodies: readonly IPoseProblem.IBody[];
+
+  /** The ranks behind the limits of the rigs, the strongest first. */
+  readonly ranks: readonly IPoseProblem.IRank[];
+
+  /** Pairs of frames that a rig keeps joined, or that lie on each other. */
+  readonly joints: readonly IPoseProblem.IKeptFrames[];
+
+  /** Chains whose free turn has a rule that counts here. */
+  readonly bends: readonly IPoseProblem.IBend[];
+
+  /** Numbers of the common masses in the ground, in their order. */
+  readonly masses: readonly number[];
+
+  /** Speeds that the statements want. Only the rates of the answer serve them. */
+  readonly speeds: readonly IPoseProblem.ISpeed[];
+}
+export namespace IPoseProblem {
+  /** One unknown. */
+  export interface IFreedom {
+    /** Place of its body in `bodies`. */
+    readonly body: number;
+
+    /** The kind of its value. */
+    readonly kind: "shift" | "spin" | "turn" | "slide";
+
+    /** Axis of the world for a root, 0 to 2, and -1 for a coordinate. */
+    readonly axis: number;
+
+    /** Number of the coordinate, -1 for a root. */
+    readonly coordinate: number;
+
+    /** Own units in one radian or metre. */
+    readonly scale: number;
+
+    /** Radians or metres against which a change is small. */
+    readonly width: number;
+
+    /** Greatest change in one step, radians or metres. */
+    readonly step: number;
+
+    /** Cost of a squared radian or metre of departure. */
+    readonly cost: number;
+
+    /** Its comfort where nobody states its value, or `null`. */
+    readonly comfort: IComfort | null;
+
+    /** Whether nobody states its value. */
+    readonly habit: boolean;
+  }
+
+  /** What a coordinate costs by itself, in its own unit. */
+  export interface IComfort {
+    /** Squares in rising order. */
+    readonly parts: readonly IComfortPart[];
+
+    /** The value of least cost that is nearest to rest. */
+    readonly best: number;
+  }
+
+  /** One body with unknowns. */
+  export interface IBody {
+    /** Number in the staging. */
+    readonly body: number;
+
+    /** Its rig. */
+    readonly rig: IAutoMovieResolvedRig;
+
+    /** Whether its root is unknown. */
+    readonly root: boolean;
+
+    /** Its first unknown. */
+    readonly first: number;
+
+    /** Number of the unknown of each coordinate, -1 for a known one. */
+    readonly columns: Int32Array;
+
+    /** Greatest sum of joint distances from the root to a site, metres. */
+    readonly reach: number;
+
+    /** Values from which a shared turn is divided, within the ranges. */
+    readonly near: Float64Array;
+  }
+
+  /** One rank with what makes its rows. */
+  export interface IRank {
+    /**
+     * 0 what a rig keeps, 1 what is stated, 2 what an addition moves, 3 the free turn of a
+     * chain, 4 the way of a common mass.
+     */
+    readonly phase: number;
+
+    /** The stated rank, or 0. */
+    readonly rank: number;
+  }
+
+  /** Two frames that a rig keeps in place against each other. */
+  export interface IKeptFrames {
+    /** Number under which the ground has the frames. */
+    readonly number: number;
+
+    /** Place of the body in `bodies`. */
+    readonly body: number;
+
+    /** Name in the rig. */
+    readonly part: string;
+
+    /** The frames and what holds between them. */
+    readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
+
+    /** The outline of `a` in its own plane that `b` may not leave, or `null` for a loop. */
+    readonly outline: readonly (readonly [x: number, z: number])[] | null;
+  }
+
+  /** The free turn of one chain. */
+  export interface IBend {
+    /** Number under which the ground has the frames. */
+    readonly number: number;
+
+    /** Place of the body in `bodies`. */
+    readonly body: number;
+
+    /** Number of the end in the rig. */
+    readonly end: number;
+  }
+
+  /** One wanted speed. */
+  export interface ISpeed {
+    /** Number under which the ground has what changes. */
+    readonly number: number;
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Name of the wish in the report, or `null`. */
+    readonly part: string | null;
+
+    /** Unit of the speed. */
+    readonly unit: AutoMovieStagingUnit;
+
+    /** Greatest error that counts as met. */
+    readonly tolerance: number;
+
+    /** Two frames whose relative speed counts, or a measure whose rate does. */
+    readonly ask: Extract<StatementAsk, { readonly type: "hold" | "measure" }>;
+
+    /** The bounds: of the measure, or of a direction, 0 to 5, of the second frame seen from the first. */
+    readonly rows: readonly { readonly row: number; readonly least: number; readonly most: number }[];
+  }
+}

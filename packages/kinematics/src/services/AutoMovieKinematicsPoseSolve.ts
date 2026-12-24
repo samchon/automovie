@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingRank,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { solvePose } from "../internal/pose-solve/solvePose";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Solve the poses of one part at one moment. */
@@ -259,11 +259,6 @@ export namespace AutoMovieKinematicsPoseSolve {
    * and with the links above the frames that are read.
    */
   export function solve(props: IProps): IAutoMovieStagingResult<ISolved> {
-    // @todo State each wish as rows over the unknowns, take steps from the
-    // ranked program until none improves, bring the result into its ranges
-    // exactly and measure every wish on it. Goals, contacts and carried bodies
-    // are all met here, and a correction of a base is this solve with few
-    // unknowns.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPoseSolve.solve", props);
+    return solvePose(props);
   }
 }

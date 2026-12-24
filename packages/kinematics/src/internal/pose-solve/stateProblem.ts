@@ -1,0 +1,70 @@
+import type { IAutoMovieResolvedFrameDerived, IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
+import { prepareGround } from "../statement-measuring/prepareGround";
+import type { IPoseProblem } from "./IPoseProblem";
+import { askSpeeds } from "./askSpeeds";
+import { bendFrames } from "./bendFrames";
+import { chooseBends } from "./chooseBends";
+import { findJoints } from "./findJoints";
+import { listFreedoms } from "./listFreedoms";
+import { readFrames } from "./readFrames";
+
+/**
+ * Gather once what stays while the pose is searched: the unknowns, what the statements ask at
+ * this second, what the rigs keep, and the ranks.
+ *
+ * Statements stand in the order of their numbers, whatever order the part lists them in. What
+ * the rigs keep, the common masses and the wanted speeds get numbers below 0, so that one
+ * sweep of a pose serves everything that is read there.
+ */
+export function stateProblem(props: AutoMovieKinematicsPoseSolve.IProps): IAutoMovieStagingResult<IPoseProblem> {
+  const { staging, part, masses, moved, solids } = props;
+  const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort((a: number, b: number): number => a - b);
+  const listed = listFreedoms(props);
+  if (!listed.success) return listed;
+  const { bodies, freedoms } = listed.value;
+  const statements: readonly number[] = ascending([...part.statements].filter((number: number): boolean => staging.statements[number]!.rank !== null));
+  const additions: readonly number[] = ascending(moved.map(({ statement }) => statement));
+  const ground = prepareGround(props, [...statements, ...additions]);
+  if (!ground.success) return ground;
+
+  const asks: Map<number, readonly StatementAsk[]> = new Map(ground.value.asks);
+  const wanted: readonly (readonly StatementAsk[])[] = statements.map((number: number) => asks.get(number)!);
+  let next: number = -1;
+  const centres: readonly number[] = masses.map(({ bodies: group }): number => {
+    const mass: IAutoMovieResolvedFrameDerived = {
+      type: "derived", rule: { type: "mass", bodies: Array.from(group, (body: number): string => staging.bodies[body]!.id) },
+      of: [], bodies: group, statements: new Int32Array(), moment: -1,
+    };
+    asks.set(next, [readFrames(mass)]);
+    return next--;
+  });
+  const joints = findJoints(bodies, staging.staging.tolerance, next);
+  if (!joints.success) return joints;
+  for (const { number, ask } of joints.value) asks.set(number, [ask]);
+  next -= joints.value.length;
+  const bends: readonly IPoseProblem.IBend[] = chooseBends(bodies, freedoms, wanted, next);
+  for (const { number, body, end } of bends) {
+    const { root, joint, site, from } = bendFrames(bodies[body]!, end);
+    asks.set(number, [readFrames(root, joint)]);
+    asks.set(number - 1, [readFrames(site, from)]);
+  }
+  next -= 2 * bends.length;
+  const speeds: readonly IPoseProblem.ISpeed[] = askSpeeds(props, statements, next);
+  for (const { number, ask } of speeds) asks.set(number, [ask]);
+
+  const declared: readonly number[] = ascending([
+    ...statements.map((number: number): number => staging.statements[number]!.rank!), ...masses.map(({ rank }) => rank), ...(solids?.pairs ?? []).map(({ rank }) => rank),
+  ]);
+  const ranks: readonly IPoseProblem.IRank[] = [
+    { phase: 0, rank: 0 }, ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
+    ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []), ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
+    ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
+  ];
+  return {
+    success: true,
+    value: { props, ground: { ...ground.value, asks }, statements, additions, freedoms, bodies, ranks, joints: joints.value, bends, masses: centres, speeds },
+  };
+}
