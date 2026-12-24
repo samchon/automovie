@@ -11,6 +11,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionSelectiveSetDown } from "./AutoMovieMotionSelectiveSetDown";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -27,11 +28,15 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     const played = playActs({
       // The second post is the part of the holder in which the first thing is stowed.
       seconds: 5.5, bodies: [placeReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube("kept", 0.15), cube("put", -0.15)],
-      statements: [AutoMovieMotionSelectiveSetDown.stage({
+      statements: [
+        // The second thing lies on the table until the act turns to it.
+        AutoMovieMotionContact.rest({ id: "waits", location, from: STAGE_START, a: onTable(-0.15), b: onPart("put", "bottom"), lasts: { type: "instant", id: "sorts/stowed" }, stance: null }),
+        AutoMovieMotionSelectiveSetDown.stage({
         id: "sorts", location, from: STAGE_START, takes: takes("kept", 0.15, { x: 0.1, y: 0.85, z: 0.6 }), selects: takes("put", -0.15, { x: -0.1, y: 0.85, z: 0.6 }),
         stowed: 0.8, stows: { to: { a: onPart("palm", "tip"), b: onPart("kept", "bottom"), hold: OPEN }, overlap: 0.1, holds: null, closes: null },
         sets: { place: { a: onTable(0), b: onPart("put", "bottom"), clear: 0.04 }, arrives: 0.8, releases: 0.1, opens: null, returns: null, stays: null, stance: null },
-      })],
+        }),
+      ],
     });
     const seconds: readonly (readonly [string, number])[] = [["retained", 0.8], ["stowed", 2.5], ["selected", 3.3], ["settled", 4.9], ["leaves", 5], ["end", 5]];
     for (const [name, second] of seconds) assertNear(played.second(`sorts/${name}`), second, name);

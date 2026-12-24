@@ -16,6 +16,7 @@ import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
+import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
@@ -63,7 +64,7 @@ export namespace AutoMovieMotionPosture {
       return {
         moments,
         way: bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
-          ...valued(`shows${index}`, during(at("arrival"), end), bend), approach: { from: at("begin"), ...approach },
+          ...valued(`shows${index}`, keeping("arrival", stays, end), bend), approach: { from: at("begin"), ...approach },
         })),
       };
     });

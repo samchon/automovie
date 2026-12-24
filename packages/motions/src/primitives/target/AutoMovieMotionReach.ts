@@ -25,6 +25,7 @@ import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
 import { facing } from "../../internal/statement/facing";
 import { joined } from "../../internal/statement/joined";
+import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
@@ -90,12 +91,13 @@ export namespace AutoMovieMotionReach {
    */
   export function bring(props: IBring): IAutoMovieStagingGroup {
     return act(props, ({ arrives, stays, stance, ...target }) => {
-      const { moments, end } = meets("arrival", arrives, stays === undefined ? 0 : stays);
+      const kept: AutoMovieMotionWhen | null = stays === undefined ? 0 : stays;
+      const { moments, end } = meets("arrival", arrives, kept);
       return {
-        moments: stays === undefined ? [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)] : moments,
+        moments,
         lasting: stance === null ? [] : borne(stance.bearings, end),
         way: [
-          wish("arrives", stays === undefined ? at("arrival") : during(at("arrival"), end), target, at("begin")),
+          wish("arrives", keeping("arrival", kept, end), target, at("begin")),
           ...(stance === null ? [] : posed(at("arrival"), stance)),
         ],
       };
@@ -293,7 +295,7 @@ export namespace AutoMovieMotionReach {
       return {
         moments,
         way: [stated({
-          type: "goal" as const, id: "points", when: during(at("arrival"), end), by, rank, approach: { from: at("begin"), ...approach },
+          type: "goal" as const, id: "points", when: windowOf(keeping("arrival", stays, end)), by, rank, approach: { from: at("begin"), ...approach },
           aim: {
             type: "measure" as const, within: { least: 0, most: within },
             measure: { type: "angle" as const, a: frame, axisA: axis, b: { type: "aimed" as const, from: frame, axis, toward }, axisB: axis },

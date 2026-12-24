@@ -288,7 +288,7 @@ export namespace AutoMovieMotionContact {
       /**
        * Seconds for which it stays.
        *
-       * @minimum 0
+       * @exclusiveMinimum 0
        */
       readonly lasts: number;
     }

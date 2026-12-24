@@ -12,6 +12,7 @@ import { facing } from "../../../internal/statement/facing";
 import type { IActParts } from "../../../internal/statement/IActParts";
 import { posed } from "../../../internal/statement/posed";
 import { shifted } from "../../../internal/statement/shifted";
+import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -73,8 +74,11 @@ export namespace AutoMovieMotionHandling {
     /** What bears the thing until then. `null`, a statement of the author does, at least until `lifts`. */
     readonly support: IRest | null;
 
-    /** Where a frame of the thing is brought, counted from `lifts`. It stays there while it is held. `null`, nobody states it. */
+    /** Where a frame of the thing is brought, counted from `lifts`. `null`, nobody states it. */
     readonly carry: AutoMovieMotionReach.IThrough.IPlace | null;
+
+    /** How long it is kept there. A next act that moves it needs an end no later than its begin. `null`, while it is held. */
+    readonly stays: AutoMovieMotionWhen | null;
   }
 
   /**
@@ -85,7 +89,7 @@ export namespace AutoMovieMotionHandling {
    */
   export function pickUp(props: IPickUp): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ support, grip, arrives, loads, closes, holds, carry, stance }) => ({
+    return act(props, ({ support, grip, arrives, loads, closes, holds, carry, stays, stance }) => ({
       moments: [
         after("contact", at("way/takes/contact"), 0), after("lifts", at("way/takes/parts"), 0),
         after("end", carry === null ? at("lifts") : at("way/carries/arrival"), 0),
@@ -99,7 +103,7 @@ export namespace AutoMovieMotionHandling {
         ...(closes === null ? [] : [AutoMovieMotionClosing.close({
           ...closes, id: "closes", location, from: at("begin"), arrives: at("takes/contact"), closes: at("takes/parts"), lasts: holds === null ? null : at("takes/end"),
         })]),
-        ...(carry === null ? [] : [brought("carries", location, at("takes/parts"), carry, holds === null ? null : at("takes/end"))]),
+        ...(carry === null ? [] : [brought("carries", location, at("takes/parts"), carry, stays === null && holds !== null ? at("takes/end") : stays)]),
       ],
     }));
   }
@@ -236,7 +240,7 @@ export namespace AutoMovieMotionHandling {
     /**
      * Seconds for which all of them stay there.
      *
-     * @minimum 0
+     * @exclusiveMinimum 0
      */
     readonly stays: number;
   }
@@ -413,10 +417,5 @@ export namespace AutoMovieMotionHandling {
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {
     return { ...bears, b: facing(b), end: { over: 0, clear } };
-  }
-
-  /** The stance of a part of an act, whose bearings the whole act states. */
-  function standing(stance: IAutoMovieMotionStance | null): IAutoMovieMotionStance | null {
-    return stance === null ? null : { ...stance, bearings: [] };
   }
 }

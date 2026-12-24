@@ -13,7 +13,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
   /** The two things and what becomes of each. */
   export interface IStage extends IAutoMovieMotionStart {
     /** How the thing that is kept is taken. Its grip lasts until it is stowed. */
-    readonly takes: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds">;
+    readonly takes: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds" | "stays">;
 
     /** Where in the holder it is stowed, such as under the outer digits. */
     readonly stows: Omit<AutoMovieMotionFingerActs.IChanges, "type" | "from">;
@@ -22,7 +22,7 @@ export namespace AutoMovieMotionSelectiveSetDown {
     readonly stowed: AutoMovieMotionWhen;
 
     /** How the second thing is taken with what is left free. Its grip lasts until it is put down. */
-    readonly selects: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds">;
+    readonly selects: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds" | "stays">;
 
     /** Where the second thing is put down. */
     readonly sets: Omit<AutoMovieMotionHandling.IPutDown, keyof IAutoMovieMotionStart | "grip">;
@@ -43,9 +43,9 @@ export namespace AutoMovieMotionSelectiveSetDown {
         after("settled", at("way/sets/contact"), 0), after("leaves", at("way/sets/leaves"), 0), after("end", at("way/sets/end"), 0),
       ],
       way: [
-        AutoMovieMotionHandling.pickUp({ ...takes, id: "takes", location, from: at("begin"), holds: at("stows/end") }),
+        AutoMovieMotionHandling.pickUp({ ...takes, id: "takes", location, from: at("begin"), holds: at("stows/end"), stays: 0 }),
         AutoMovieMotionFingerActs.regrasp({ id: "stows", location, from: at("takes/end"), arrives: stowed, move: { ...stows, type: "changes", from: null } }),
-        AutoMovieMotionHandling.pickUp({ ...selects, id: "selects", location, from: at("stows/end"), holds: at("sets/leaves") }),
+        AutoMovieMotionHandling.pickUp({ ...selects, id: "selects", location, from: at("stows/end"), holds: at("sets/leaves"), stays: 0 }),
         AutoMovieMotionHandling.putDown({ ...sets, id: "sets", location, from: at("selects/end"), grip: null }),
       ],
     }));

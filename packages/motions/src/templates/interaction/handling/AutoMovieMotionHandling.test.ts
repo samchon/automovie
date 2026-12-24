@@ -45,7 +45,7 @@ const grip = { a: tip, b: onPart("cube", "top"), hold: OPEN };
 const brings = (at: IAutoMovieVector3, arrives: number) => ({ end: onPart("cube", "top"), target: worldAt(at), arrives, stance: null });
 const picks = {
   id: "picks", location, from: STAGE_START, support: { a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), clear: 0.05 },
-  grip: { ...grip, lead: 1 }, arrives: 1, loads: 0.1, closes: null, stance: null, carry: brings(CARRIED, 0.9),
+  grip: { ...grip, lead: 1 }, arrives: 1, loads: 0.1, closes: null, stance: null, carry: brings(CARRIED, 0.9), stays: 0,
 };
 
 describe("Things that are taken, used and put down", (): void => {

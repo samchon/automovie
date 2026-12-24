@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -12,7 +11,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/test/staging/turnedBy";
-import { walkerHips } from "../../../internal/test/staging/walkerHips";
+import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPropActs } from "./AutoMovieMotionPropActs";
 
@@ -60,21 +59,10 @@ describe("Things that are let go and loads that are worked against", (): void =>
   });
 
   test("a load goes its way, and what steps behind it goes along", (): void => {
-    const [height, stride, share, legs, passes] = [0.52, 0.24, 0.6, 4, 2];
+    const [height, stride, legs] = [0.52, 0.24, 4];
+    const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
     const ground = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
     const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: stride } });
-    const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
-    // Each foot stands where the hip passes over it in the middle of its stance.
-    const spot = (leg: number, pass: number) => ({
-      type: "offset" as const, from: onPart("ground", "top"),
-      by: { position: { x: hips[leg]?.x ?? 0, y: 0, z: (hips[leg]?.z ?? 0) + stride * (pass + leg / legs + share / 2) }, rotation: STILL },
-    });
-    const [first, ...others] = hips.map((_, leg) => ({
-      id: `leg${leg}`, phase: leg / legs, limb: null,
-      contacts: [{ a: spot(leg, 0), b: onPart("walker", `foot${leg}`), from: 0, to: share, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }] as const,
-    }));
-    assert.ok(first);
-    const last: number = passes - 1 + (legs - 1) / legs + share;
     const played = playActs({
       seconds: last, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride })],
       statements: [AutoMovieMotionPropActs.pushPull({
@@ -86,11 +74,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
             pace: { type: "even", ramp: 0 },
             course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
           },
-          steps: {
-            ends: [first, ...others], period: { least: 1, most: 1 }, count: passes, balanced: [], carrier: null,
-            shift: { in: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: stride }, rotation: STILL } },
-            beside: hips.flatMap((_, leg) => (leg / legs + share <= 1 ? [] : [{ a: spot(leg, -1), b: onPart("walker", `foot${leg}`), from: STAGE_START, to: { ...STAGE_START, offset: leg / legs + share - 1 } }])),
-          },
+          steps: { ...steps, carrier: null },
         },
       })],
     });

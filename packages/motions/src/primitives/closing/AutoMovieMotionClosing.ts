@@ -11,11 +11,14 @@ import { act } from "../../internal/statement/act";
 import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
+import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { meets } from "../../internal/statement/meets";
 import { valued } from "../../internal/statement/valued";
+import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
 /** Members that open, close until they touch, or stand between others. */
@@ -117,6 +120,15 @@ export namespace AutoMovieMotionClosing {
   /** Which members close on what, for an act that gives the times itself. */
   export interface IGrasp extends Pick<IClose, "on" | "opens" | "members" | "depth"> {}
 
+  /** A holder with its members, for an act that takes hold with several. */
+  export interface IGrip {
+    /** What holds. */
+    readonly grip: IAutoMovieMotionJoin;
+
+    /** The members that close behind it. `null`, further statements or nobody say it. */
+    readonly closes: IGrasp | null;
+  }
+
   /** Members that stand between others. */
   export interface IThread extends IAutoMovieMotionStart {
     /**
@@ -167,7 +179,7 @@ export namespace AutoMovieMotionClosing {
       return {
         moments,
         way: members.map(({ frame, gap, hold, by }: IThread.IMember, index: number): StatementDraft => ({
-          type: "goal", id: `gap${index}`, when: during(at("arrival"), end), by, approach: { from: at("begin") },
+          type: "goal", id: `gap${index}`, when: windowOf(keeping("arrival", stays, end)), by, approach: { from: at("begin") },
           aim: { type: "frame", in: { type: "between", members: gap.map((one: IAutoMovieFrameReference) => ({ frame: one, weight: 1 })) }, frame, hold },
         })),
       };

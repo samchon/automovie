@@ -195,7 +195,7 @@ export namespace AutoMovieMotionExchange {
     /**
      * Seconds for which the end stays offered.
      *
-     * @minimum 0
+     * @exclusiveMinimum 0
      */
     readonly dwell: number;
   }
