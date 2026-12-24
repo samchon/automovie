@@ -27,4 +27,4 @@ Keep a store across requests and edits only in the `@automovie/compiler` session
 
 Build a precomputed table with a program from its source calculation, and keep both in the table's package. State its range, and refuse an input outside it or pass it to the source calculation. Test the interpolation error between the table's points.
 
-A table of measured values states, instead of a source calculation, its citation or another basis the project's evidence rules accept, its population or conditions, and its range. A table with neither is hardcoding.
+A table of measured values names its source, conditions and range instead of a source calculation. A table with neither is hardcoding.

@@ -10,4 +10,4 @@ Compare the staged action, entity or sound with the corresponding phases of the 
 
 ## Sources
 
-Use original rulebooks, teaching texts, measurements, practitioner footage or production accounts. Verify consequential claims in context and cross-check disputes. Record creator, URL, date, locator, rights and use in the [source index](document-layout.md#documents), and keep footage under [media records](../production/media-records.md#files).
+Use original rulebooks, teaching texts, measurements, practitioner footage or production accounts. Verify consequential claims in context and cross-check disputes. Record each source's name, link, rights and use in a few words in the [source index](document-layout.md#documents), and keep footage under [media records](../production/media-records.md#files).
