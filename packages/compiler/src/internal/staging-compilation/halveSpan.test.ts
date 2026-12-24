@@ -6,7 +6,7 @@ import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import { halveSpan } from "./halveSpan";
 
-describe("Halving the time between solved seconds", (): void => {
+describe("Dividing the time between solved seconds", (): void => {
   test("a miss that falls with its time needs few solves and leaves nothing to tell", (): void => {
     // The error of a cubic falls with the fourth power, to 1/4096 after three halvings.
     const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (end - start) ** 4);
@@ -14,23 +14,47 @@ describe("Halving the time between solved seconds", (): void => {
     assert.deepEqual(ended, []);
   });
 
-  test("a miss that no halving takes away ends after ten vain ones, and all of it is told", (): void => {
-    const { solves, ended } = refine(spanOf([0, 1]), () => 1);
-    assert.equal(solves, 1 + 10);
-    assert.equal(ended.length, 1 + solves);
-    assert.deepEqual([ended[0]!.work, ended[0]!.bodies, ended[0]!.rounds], ["refinement", ["b"], 10]);
-    assert.deepEqual(ended[0]!.remains, { value: 1, unit: "m" });
+  test("a miss that no solve makes smaller ends after two of them, and all of it is told", (): void => {
+    for (const size of [1, Infinity]) {
+      const { solves, ended } = refine(spanOf([0, 1]), () => size);
+      assert.equal(solves, 1 + 2);
+      assert.equal(ended.length, 1 + solves);
+      assert.deepEqual([ended[0]!.work, ended[0]!.bodies, ended[0]!.rounds], ["refinement", ["b"], 2]);
+      assert.deepEqual(ended[0]!.remains, { value: size, unit: "m" });
+    }
   });
 
-  test("each time between two first seconds has its own ten", (): void => {
-    assert.equal(refine(spanOf([0, 1, 3]), () => 1).solves, 2 * (1 + 10));
+  test("each time between two first seconds has its own tries", (): void => {
+    assert.equal(refine(spanOf([0, 1, 3]), () => 1).solves, 2 * (1 + 2));
   });
 
-  test("a single narrow miss is followed through ten halvings", (): void => {
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : 0));
-    assert.equal(solves, 10);
+  test("a jump between two poses is told once, and what lies beside it goes on", (): void => {
+    // The jump at 0.3 keeps its size in every part, and the most is missed in the middle of it.
+    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : (end - start) ** 4));
+    // 0.5 and 0.25 for the jump, then 0.75 for what falls with the fourth power, and its halves.
     assert.equal(ended.length, 1);
-    assert.equal(ended[0]!.interval.end - ended[0]!.interval.start, 1 / 1024);
+    assert.deepEqual(ended[0]!.interval, { start: 0.25, end: 0.5 });
+    assert.ok(solves < 10);
+  });
+
+  test("a miss that falls with the root of its time is no jump, and ends after ten vain solves", (): void => {
+    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => Math.sqrt(end - start));
+    assert.equal(solves, 1 + 10);
+    assert.equal(ended[0]!.rounds, 10);
+  });
+
+  test("a narrow miss is solved where it lies", (): void => {
+    const narrow = (at: number): ReturnType<typeof refine> =>
+      refine(spanOf([0, 1]), (start, end) => (start < at && at < end ? 1 : 0), () => at);
+    assert.deepEqual([narrow(0.3).solves, narrow(0.3).ended], [1, []]);
+    // Near a solved second the times beside it are quartered until it has room to both sides.
+    assert.deepEqual([narrow(0.01).solves, narrow(0.01).ended], [4, []]);
+  });
+
+  test("misses that lie together get one second", (): void => {
+    const other: IAutoMovieResolvedViolation = { ...missOf(0, 1, 1), statement: 4, worst: 0.55 };
+    assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), other], IDS).work.between, [0.5]);
+    assert.deepEqual(halveSpan(spanOf([0, 1]), [missOf(0, 1, 1), { ...other, worst: 0.7 }], IDS).work.between, [0.5, 0.7]);
   });
 
   test("a miss between two seconds goes on where only one of them could not be met", (): void => {
@@ -65,13 +89,15 @@ const NEAREST: IAutoMovieStagingOutcome = { type: "nearest", remains: { value: 1
 function refine(
   start: ISpanWork,
   missed: (start: number, end: number) => number,
+  worst: (start: number, end: number) => number = (start, end) => (start + end) / 2,
 ): { readonly solves: number; readonly ended: ReturnType<typeof halveSpan>["ended"] } {
   let work: ISpanWork = start;
   for (;;) {
     const { knots } = work;
     const violations: readonly IAutoMovieResolvedViolation[] = knots.slice(1).flatMap(({ second }, index) => {
       const amount: number = missed(knots[index]!.second, second);
-      return amount > 0.001 ? [missOf(knots[index]!.second, second, amount)] : [];
+      const from: number = knots[index]!.second;
+      return amount > 0.001 ? [{ ...missOf(from, second, amount), worst: worst(from, second) }] : [];
     });
     const next: ReturnType<typeof halveSpan> = halveSpan(work, violations, IDS);
     if (next.work === work) return { solves: work.between.length, ended: next.ended };
