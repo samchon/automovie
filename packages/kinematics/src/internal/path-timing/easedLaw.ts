@@ -61,7 +61,7 @@ export function easedLaw(
       scales: start === 0 && end === 0,
       draw: (
         duration: number,
-      ): Pick<ITimingPieces, "times" | "coefficients"> => {
+      ): ITimingPieces => {
         const way: number = length - (start * duration) / 2;
         if (way < -SPEED_ROUNDING * length)
           return forwardPieces(stretch, duration);

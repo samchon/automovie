@@ -2,9 +2,9 @@ import type { ITimingPieces } from "./ITimingPieces";
 
 /** The same course with its time multiplied by a factor. */
 export function stretchPieces(
-  { times, coefficients }: Pick<ITimingPieces, "times" | "coefficients">,
+  { times, coefficients }: ITimingPieces,
   factor: number,
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const scales: readonly number[] = [
     1,
     factor,

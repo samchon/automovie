@@ -20,7 +20,7 @@ export function easedPieces(
   start: number,
   share: number,
   duration: number,
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const cuts: number[] = [...step.bends.map((bend: number): number => (bend / share) * duration), ...(start > 0 ? [duration / 2] : [])]
     .filter((second: number): boolean => second > 0 && second < duration)
     .sort((a: number, b: number): number => a - b);

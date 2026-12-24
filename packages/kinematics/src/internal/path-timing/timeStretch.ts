@@ -31,12 +31,13 @@ export function timeStretch(
   const follow = (
     law: IAutoMovieStagingResult<ITimingLaw, ITimingLaw | null>,
   ): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> => {
-    if (law.success) return lawRun(along, tracks, law.value);
+    if (law.success) return lawRun(along, tracks, law.value, tolerance);
     if (law.value === null) return { ...law, value: null };
     const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = lawRun(
       along,
       tracks,
       law.value,
+      tolerance,
     );
     return {
       success: false,
@@ -56,8 +57,8 @@ export function timeStretch(
       return {
         success: true,
         value: rests
-          ? restRun(run.value, tracks)
-          : movingRun(run.value, tracks, stretch),
+          ? restRun(run.value)
+          : movingRun(run.value, stretch),
       };
     }
     case "even":

@@ -36,7 +36,7 @@ export interface IWay {
   /** Its shape, or `null` when that waits for the seconds of its points. */
   readonly laid: AutoMovieKinematicsPathLaying.ILaid | null;
 
-  /** What moves along it with its limits, in the order of `limited`. */
+  /** What moves along it with its limits, in the order in which its timing numbers them. */
   readonly along: readonly AutoMovieKinematicsPathTiming.ITrack[];
 
   /** Its timing without a stated duration, or `null` when no limit gives one. */

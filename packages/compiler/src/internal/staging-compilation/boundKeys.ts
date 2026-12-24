@@ -87,12 +87,12 @@ export function boundKeys(
             );
             continue;
           }
-          const { least, limited } = timed.value;
+          const { least, tight } = timed.value;
           const name: string = `${before.moment}/${key.moment}`;
           if (least <= (slowest.get(name)?.bound.least ?? 0)) continue;
-          const limit: IAutoMovieStagingOpponentLimit | null = limited[0] === undefined
+          const limit: IAutoMovieStagingOpponentLimit | null = tight === null
             ? null
-            : along[limited[0].track]!.limit;
+            : along[tight.track]!.limit;
           slowest.set(name, {
             statement: number,
             bound: {

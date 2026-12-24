@@ -51,7 +51,7 @@ export function evenLaw(
       scales: false,
       draw: (
         duration: number,
-      ): Pick<ITimingPieces, "times" | "coefficients"> => {
+      ): ITimingPieces => {
         if (duration === fixed)
           return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
         return ramp === 0 || duration < 2 * ramp

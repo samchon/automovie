@@ -123,15 +123,12 @@ export namespace AutoMovieKinematicsPathTiming {
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 
-    /** What limits the speed, by interval. The rest of the time nothing does. */
-    readonly limited: readonly ILimited[];
+    /** The limit that forbids less time than `least`, or `null` when none does. */
+    readonly tight: ITight | null;
   }
 
-  /** A stretch in which one limit is reached. */
-  export interface ILimited {
-    /** Seconds since the begin. */
-    readonly interval: IAutoMovieMotionInterval;
-
+  /** The limit that makes a way slow. */
+  export interface ITight {
     /** Number of the curve in `along`. */
     readonly track: number;
 
@@ -142,9 +139,10 @@ export namespace AutoMovieKinematicsPathTiming {
   /**
    * Find how the parameter runs over time.
    *
-   * The way itself is never changed. An answer without an error keeps every limit at any
-   * time between begin and end, not only at samples. A limit counts as kept while one part in
-   * ten thousand more time would keep it, which is 1 ms in 10 s. The speed at the begin is the one that
+   * The way itself is never changed. An answer without an error keeps every limit. The limits
+   * of a stated pace, and those of the change of acceleration on a way that bends, are
+   * sampled: read at even steps of each piece and at the top between them. A limit counts as
+   * kept while one part in ten thousand more time would keep it, which is 1 ms in 10 s. The speed at the begin is the one that
    * is there, so a way that starts out of a motion does not jump. At every place
    * in `rests` the speed is 0. Marks are passed with the least squared acceleration,
    * as long as the parameter does not run back. Where it would, its rate is bounded

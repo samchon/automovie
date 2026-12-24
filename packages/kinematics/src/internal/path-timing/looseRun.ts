@@ -3,8 +3,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
-import type { ITimingTrack } from "./ITimingTrack";
-import { loosePieces } from "./loosePieces";
+import { forwardPieces } from "./forwardPieces";
 import { refuseLongTime } from "./refuseLongTime";
 
 /**
@@ -13,10 +12,7 @@ import { refuseLongTime } from "./refuseLongTime";
  * Without a stated time it takes that of an even change from the speed at the begin to the
  * one at the end, which asks for the least acceleration.
  */
-export function looseRun(
-  tracks: readonly ITimingTrack[],
-  stretch: ITimingStretch,
-): ITimingRun {
+export function looseRun(stretch: ITimingStretch): ITimingRun {
   const speeds: number = stretch.start + stretch.end;
   return {
     least: 0,
@@ -26,7 +22,7 @@ export function looseRun(
     tight: null,
     draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({
       success: true,
-      value: loosePieces(tracks, stretch, duration),
+      value: forwardPieces(stretch, duration),
     }),
     refuse: (duration: number): IAutoMovieStagingResult<never> =>
       refuseLongTime(duration, Infinity),

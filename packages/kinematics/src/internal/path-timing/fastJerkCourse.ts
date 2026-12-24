@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IJerkCourse } from "./IJerkCourse";
 import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingStretch } from "./ITimingStretch";
+import { ROOT_CLOSENESS } from "./ROOT_CLOSENESS";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { jerkCourse } from "./jerkCourse";
 import { jerkRamp } from "./jerkRamp";
@@ -39,9 +40,6 @@ export function fastJerkCourse(
     return jerkCourse(limits, stretch, highest);
   return jerkCourse(limits, stretch, AutoMovieGeometryMath.bracketedBisection(
     (speed: number): boolean => jerkCourse(limits, stretch, speed).way <= length,
-    greatest, highest, highest * SPEED_TOLERANCE, "lower",
+    greatest, highest, highest * ROOT_CLOSENESS, "lower",
   ));
 }
-
-/** Width to which the greatest speed is found, a share of it. */
-const SPEED_TOLERANCE = 1e-16;

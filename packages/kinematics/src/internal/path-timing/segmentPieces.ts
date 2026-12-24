@@ -6,7 +6,7 @@ export function segmentPieces(
   from: number,
   start: number,
   segments: readonly ITimingSegment[],
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const times: number[] = [0];
   const coefficients: number[] = [];
   const shortest: number = SHORTEST_SEGMENT *

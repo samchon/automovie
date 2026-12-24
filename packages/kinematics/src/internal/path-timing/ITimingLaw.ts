@@ -16,7 +16,7 @@ export interface ITimingLaw {
   /** Its course for any duration above 0. Outside of both it is the nearest one that goes only forward. */
   readonly draw: (
     duration: number,
-  ) => Pick<ITimingPieces, "times" | "coefficients">;
+  ) => ITimingPieces;
 
   /** The refusal of a duration above `most`. */
   readonly refuse: (duration: number) => IAutoMovieStagingResult<never>;

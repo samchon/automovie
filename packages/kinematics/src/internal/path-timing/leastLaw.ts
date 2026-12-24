@@ -16,11 +16,14 @@ import { scaleSeconds } from "./scaleSeconds";
  *
  * @param reach The worst limit at a duration.
  * @param guess The first duration that is tried.
+ * @param tolerance Greatest error of the duration, seconds. The search ends within it, or
+ *   within the closeness of a duration where that is more.
  */
 export function leastLaw(
   { least, most }: ITimingLaw,
   reach: (duration: number) => ITimingReach | null,
   guess: number,
+  tolerance: number,
 ): number | null {
   const bounded = (duration: number): number => Math.min(
     most ?? Infinity,
@@ -55,7 +58,7 @@ export function leastLaw(
   let next: number = high * factor;
   for (
     let step: number = 1;
-    high - low > DURATION_CLOSENESS * high && factor < 1 - DURATION_CLOSENESS;
+    high - low > Math.max(tolerance, DURATION_CLOSENESS * high) && factor < 1 - DURATION_CLOSENESS;
     ++step
   ) {
     // Every third step halves the bracket, whatever the guesses do.

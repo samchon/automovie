@@ -3,8 +3,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
-import type { ITimingTrack } from "./ITimingTrack";
-import { loosePieces } from "./loosePieces";
+import { forwardPieces } from "./forwardPieces";
 
 /**
  * Every duration of a run with a speed at an end. Outside of what its limits allow it is
@@ -12,7 +11,6 @@ import { loosePieces } from "./loosePieces";
  */
 export function movingRun(
   run: ITimingRun,
-  tracks: readonly ITimingTrack[],
   stretch: ITimingStretch,
 ): ITimingRun {
   return {
@@ -21,7 +19,7 @@ export function movingRun(
       duration: number,
     ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> =>
       duration < run.least || (run.most !== null && duration > run.most)
-        ? { success: true, value: loosePieces(tracks, stretch, duration) }
+        ? { success: true, value: forwardPieces(stretch, duration) }
         : run.draw(duration),
   };
 }

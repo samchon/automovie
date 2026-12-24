@@ -23,6 +23,6 @@ export function freeWay(way: IWay): IWay {
     })),
     shortest: shortest === null || shortest.most === null
       ? null
-      : { ...shortest, least: 0, limited: [] },
+      : { ...shortest, least: 0, tight: null },
   };
 }

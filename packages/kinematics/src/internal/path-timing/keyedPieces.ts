@@ -15,7 +15,7 @@ import { keyedRates } from "./keyedRates";
  */
 export function keyedPieces(
   knots: readonly IKeyedKnot[],
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const rates: readonly number[] = keyedRates(knots);
   const times: number[] = [knots[0].second];
   const coefficients: number[] = [];
@@ -35,7 +35,7 @@ export function keyedPieces(
       Math.max(start, end) * seconds > GREATEST_RATE * way * (1 +
       SPEED_ROUNDING)
     ) {
-      const pieces: Pick<ITimingPieces, "times" | "coefficients"> = forwardPieces(
+      const pieces: ITimingPieces = forwardPieces(
         { from: first.at, to: last.at, start, end },
         seconds,
       );

@@ -85,5 +85,8 @@ export function longJerkCourse(
   );
 }
 
-/** Width to which a factor or a speed is found, a share of it. */
-const CLOSENESS = 1e-16;
+/**
+ * Width to which a factor or a speed is found, a share of it. The duration was stated, so
+ * what it misses would move the end.
+ */
+const CLOSENESS = 1e-12;

@@ -112,7 +112,7 @@ export function dampedLaw(
       least,
       most: null,
       scales: false,
-      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> =>
+      draw: (duration: number): ITimingPieces =>
         duration > least
           ? {
               times: [...times, duration],

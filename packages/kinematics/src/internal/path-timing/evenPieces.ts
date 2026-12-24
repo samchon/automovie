@@ -15,7 +15,7 @@ export function evenPieces(
   { from, to, start, end }: ITimingStretch,
   ramp: number,
   duration: number,
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const speed: number = (to -
     from -
     (ramp *

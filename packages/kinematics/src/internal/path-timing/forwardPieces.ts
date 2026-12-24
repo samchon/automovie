@@ -13,7 +13,7 @@ import { evenPieces } from "./evenPieces";
 export function forwardPieces(
   stretch: ITimingStretch,
   duration: number,
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const { from, to, start, end }: ITimingStretch = stretch;
   const speeds: number = start + end;
   return evenPieces(

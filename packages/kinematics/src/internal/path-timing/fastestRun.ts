@@ -10,7 +10,6 @@ import { constantSlope } from "./constantSlope";
 import { isOneLength } from "./isOneLength";
 import { jerkRun } from "./jerkRun";
 import { lengthRun } from "./lengthRun";
-import { limitedSpans } from "./limitedSpans";
 import { profilePieces } from "./profilePieces";
 import { smoothMoving } from "./smoothMoving";
 import { smoothRest } from "./smoothRest";
@@ -41,7 +40,7 @@ export function fastestRun(
     return limits.jerk < Infinity
       ? jerkRun(along, limits, stretch, (pieces) => ({
           success: true,
-          value: { ...pieces, limited: limitedSpans(pieces, tracks) },
+          value: pieces,
         }))
       : straightRun(along, limits, stretch, (profile: ITimingProfile) => ({
           success: true,

@@ -43,7 +43,7 @@ export function keyedLaw(
   );
   const draw = (
     duration: number,
-  ): Pick<ITimingPieces, "times" | "coefficients"> => {
+  ): ITimingPieces => {
     // A mark at the end is the end itself, which the last part leads to.
     const over: number = anchors.findIndex((
       { at, second }: IKeyedAnchor,

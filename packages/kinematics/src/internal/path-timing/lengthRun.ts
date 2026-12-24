@@ -14,7 +14,6 @@ import { LENGTH_CLOSENESS } from "./LENGTH_CLOSENESS";
 import { jerkRun } from "./jerkRun";
 import { lengthPieces } from "./lengthPieces";
 import { lengthTable } from "./lengthTable";
-import { limitedSpans } from "./limitedSpans";
 import { profilePieces } from "./profilePieces";
 import { slopeAt } from "./slopeAt";
 import { slopeRange } from "./slopeRange";
@@ -80,31 +79,18 @@ export function lengthRun(
         }
       : run;
   const write = (
-    pieces: Pick<ITimingPieces, "times" | "coefficients">,
+    pieces: ITimingPieces,
   ): ReturnType<typeof lengthPieces> =>
     lengthPieces(track, table, stated, pieces);
   if (stated.jerk < Infinity)
-    return bound(jerkRun(along, limits, stretch, (
-      course,
-    ): IAutoMovieStagingResult<ITimingPieces> => {
-      const pieces: ReturnType<typeof lengthPieces> = write(course);
-      return pieces.success ? { success: true, value: { ...pieces.value, limited: limitedSpans(pieces.value, [track]) } } : pieces;
-    }));
+    return bound(jerkRun(along, limits, stretch, write));
   return bound(
     straightRun(
       along,
       limits,
       stretch,
-      (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> => {
-        const course: ITimingPieces = profilePieces(profile);
-        const pieces: ReturnType<typeof lengthPieces> = write(course);
-        return pieces.success
-          ? {
-              success: true,
-              value: { ...pieces.value, limited: course.limited },
-            }
-          : pieces;
-      },
+      (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> =>
+        write(profilePieces(profile)),
     ),
   );
 }

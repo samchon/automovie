@@ -9,7 +9,7 @@ import { JERK_CLOSENESS } from "./JERK_CLOSENESS";
  * count as errors of the fit.
  */
 export function findStep(
-  { times, coefficients }: Pick<ITimingPieces, "times" | "coefficients">,
+  { times, coefficients }: ITimingPieces,
 ): number | null {
   const ends: readonly (readonly [number, number])[] = times.slice(1).map(
     (to: number, piece: number): readonly [number, number] => {

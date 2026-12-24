@@ -5,16 +5,17 @@ import type { ITimingPieces } from "./ITimingPieces";
  * Join the timings of all stretches, with the pauses between them.
  *
  * @param least Least seconds of the whole way, or `null` when this is the fastest timing.
+ * @param tight The limit that forbids less time.
  */
 export function joinTiming(
   stretches: readonly ITimingPieces[],
   rests: readonly AutoMovieKinematicsPathTiming.IRest[],
   least: number | null,
   most: number | null,
+  tight: AutoMovieKinematicsPathTiming.ITight | null,
 ): AutoMovieKinematicsPathTiming.ITiming {
   const times: number[] = [0];
   const coefficients: number[] = [];
-  const limited: AutoMovieKinematicsPathTiming.ILimited[] = [];
   const wait = ({ at, seconds }: AutoMovieKinematicsPathTiming.IRest): void => {
     if (seconds === 0) return;
     times.push(times[times.length - 1] + seconds);
@@ -28,8 +29,6 @@ export function joinTiming(
     const begin: number = times[times.length - 1];
     for (const second of pieces.times.slice(1)) times.push(begin + second);
     coefficients.push(...pieces.coefficients);
-    for (const { interval, track, by } of pieces.limited)
-      limited.push({ interval: { start: begin + interval.start, end: begin + interval.end }, track, by });
     if (index < inner.length) wait(inner[index]);
   });
   rests.filter(({ at }): boolean => at >= 1).forEach(wait);
@@ -44,6 +43,6 @@ export function joinTiming(
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),
     },
-    limited,
+    tight,
   };
 }

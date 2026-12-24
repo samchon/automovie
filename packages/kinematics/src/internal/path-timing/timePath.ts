@@ -13,8 +13,8 @@ import { PLACE_ROUNDING } from "./PLACE_ROUNDING";
 import { boundTracks } from "./boundTracks";
 import { checkPace } from "./checkPace";
 import { findCorners } from "./findCorners";
+import { forwardPieces } from "./forwardPieces";
 import { joinTiming } from "./joinTiming";
-import { loosePieces } from "./loosePieces";
 import { looseRun } from "./looseRun";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
@@ -131,7 +131,7 @@ export function timePath(
         at === stretches.length - 1,
       );
       if (!run.success) tell(run.errors);
-      return run.value ?? looseRun(tracks, stretch);
+      return run.value ?? looseRun(stretch);
     },
   );
 
@@ -172,13 +172,13 @@ export function timePath(
     ({ from, to }: ITimingStretch): number => to - from,
   );
 
+  const tight: ITimingRun["tight"] = runs.find((run: ITimingRun): boolean => run.tight !== null)?.tight ??
+    null;
   const short: boolean = asked < least - tolerance || asked <= waits;
   const long: boolean = most !== null && asked > most + tolerance;
   if (short) {
     const proven: number = sumOf((run: ITimingRun): number => run.proven);
     const seconds: number = Number(least.toPrecision(6));
-    const tight: ITimingRun["tight"] = runs.find((run: ITimingRun): boolean => run.tight !== null)?.tight ??
-      null;
     const under: string = tight === null
       ? ""
       : ` under ${sayLimit(along, tight.track, tight.by)}`;
@@ -226,7 +226,7 @@ export function timePath(
       );
       if (pieces.success) return pieces.value;
       tell(pieces.errors);
-      return pieces.value ?? loosePieces(tracks, stretches[at], parts[at]);
+      return pieces.value ?? forwardPieces(stretches[at], parts[at]);
     },
   );
   const stands: readonly AutoMovieKinematicsPathTiming.IRest[] = pauses.map(
@@ -240,6 +240,7 @@ export function timePath(
     stands,
     fastest ? null : least,
     most,
+    tight,
   );
   return told.length === 0
     ? { success: true, value }

@@ -39,8 +39,8 @@ export function lengthPieces(
   track: ITimingTrack,
   table: ILengthTable,
   limits: IStraightLimits,
-  law: Pick<ITimingPieces, "times" | "coefficients">,
-): IAutoMovieStagingResult<Pick<ITimingPieces, "times" | "coefficients">> {
+  law: ITimingPieces,
+): IAutoMovieStagingResult<ITimingPieces> {
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue, writeCubicPiece }: typeof AutoMovieGeometryCubicPieceOperations =
     AutoMovieGeometryCubicPieceOperations;
   const cubics: readonly Float64Array[] = law.times.slice(1).map(

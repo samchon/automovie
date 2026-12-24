@@ -15,10 +15,10 @@ import { trackPiece } from "./trackPiece";
  * @param window Seconds of the window. The mean takes that much longer.
  */
 export function averagePieces(
-  { times, coefficients }: Pick<ITimingPieces, "times" | "coefficients">,
+  { times, coefficients }: ITimingPieces,
   { from, start, end }: Pick<ITimingStretch, "from" | "start" | "end">,
   window: number,
-): Pick<ITimingPieces, "times" | "coefficients"> {
+): ITimingPieces {
   const total: number = times[times.length - 1];
   // The state at a second, by the piece that holds another second near to it.
   const read = (

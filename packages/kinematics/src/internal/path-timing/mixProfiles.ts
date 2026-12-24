@@ -10,7 +10,7 @@ import { squareAt } from "./squareAt";
  * Every limit is a linear bound on squared rates, so each mix of two profiles that keep
  * it keeps it too. The seconds fall as the share of the fast one grows.
  *
- * @reference TOPP-RA 8a2a9252, python/toppra/algorithm/reachabilitybased/desired_duration_algorithm.py: a longer duration by mixing the fast and the slow profile. Departure: the share by bisection to the last step of a double.
+ * @reference TOPP-RA 8a2a9252, python/toppra/algorithm/reachabilitybased/desired_duration_algorithm.py: a longer duration by mixing the fast and the slow profile. Departure: the share by bisection.
  */
 export function mixProfiles(
   fast: ITimingProfile,
@@ -43,5 +43,5 @@ export function mixProfiles(
   };
 }
 
-/** Width to which the share of the fast profile is found. */
-const SHARE_TOLERANCE = 1e-15;
+/** Width to which the share of the fast profile is found. The duration was stated, so what it misses would move the end. */
+const SHARE_TOLERANCE = 1e-12;

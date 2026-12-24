@@ -8,7 +8,6 @@ import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
 import { averagePieces } from "./averagePieces";
-import { limitedSpans } from "./limitedSpans";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
@@ -43,8 +42,7 @@ export function windowedRun(
     ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> => {
       const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = core.draw(Math.max(core.least, duration - window));
       if (!course.success) return course;
-      const mean: Pick<ITimingPieces, "times" | "coefficients"> = averagePieces(course.value, stretch, window);
-      const pieces: ITimingPieces = { ...mean, limited: limitedSpans(mean, tracks) };
+      const pieces: ITimingPieces = averagePieces(course.value, stretch, window);
       const reach: ITimingReach | null = worstReach(pieces, tracks);
       if (reach !== null && scaleSeconds(reach) > 1 + DURATION_CLOSENESS)
         return { ...refusePath({

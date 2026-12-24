@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IJerkDips } from "./IJerkDips";
 import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingStretch } from "./ITimingStretch";
+import { ROOT_CLOSENESS } from "./ROOT_CLOSENESS";
 import { jerkCourse } from "./jerkCourse";
 
 /**
@@ -44,7 +45,7 @@ export function jerkDips(
     fits,
     top,
     middle,
-    top * SIDE_TOLERANCE,
+    top * ROOT_CLOSENESS,
     "lower",
   );
   if (!stops)
@@ -53,7 +54,7 @@ export function jerkDips(
     fits,
     0,
     middle,
-    top * SIDE_TOLERANCE,
+    top * ROOT_CLOSENESS,
     "lower",
   );
   return { upper, until: secondsAt(upper), lower, again: secondsAt(lower) };
@@ -61,6 +62,3 @@ export function jerkDips(
 
 /** Width to which the speed of the longest ramps is found, a share of the lower end's. Their way changes by its square. */
 const DEEPEST_TOLERANCE = 1e-4;
-
-/** Width to which the speeds at both sides of a gap are found, a share of the lower end's. */
-const SIDE_TOLERANCE = 1e-15;

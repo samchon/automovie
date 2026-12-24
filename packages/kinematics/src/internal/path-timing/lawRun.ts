@@ -9,7 +9,6 @@ import type { ITimingRun } from "./ITimingRun";
 import type { ITimingTrack } from "./ITimingTrack";
 import { findStep } from "./findStep";
 import { leastLaw } from "./leastLaw";
-import { limitedSpans } from "./limitedSpans";
 import { refusePath } from "./refusePath";
 import { refuseStill } from "./refuseStill";
 import { sayLimit } from "./sayLimit";
@@ -22,11 +21,14 @@ import { worstReach } from "./worstReach";
  * From rest to rest one course at one duration tells it, because time only scales. With
  * a speed at an end the course changes with the duration, and the least one is searched.
  * Where no duration keeps them, the law is drawn all the same and that is told.
+ *
+ * @param tolerance Greatest error of the least duration, seconds.
  */
 export function lawRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
   tracks: readonly ITimingTrack[],
   law: ITimingLaw,
+  tolerance: number,
 ): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> {
   const reach = (duration: number): ITimingReach | null => worstReach(
     law.draw(duration),
@@ -37,15 +39,9 @@ export function lawRun(
   const guess: number = first === null ? 0 : unit * scaleSeconds(first);
   if (first !== null && guess === Infinity)
     return refuseStill(`${sayLimit(along, first.track, first.by)} is 0 and holds the way where it is.`);
-  const draw = (duration: number): ITimingPieces => {
-    const pieces: Pick<ITimingPieces, "times" | "coefficients"> = law.draw(
-      duration,
-    );
-    return { ...pieces, limited: limitedSpans(pieces, tracks) };
-  };
   const least: number | null = law.scales || first === null
     ? Math.max(law.least, guess)
-    : leastLaw(law, reach, guess);
+    : leastLaw(law, reach, guess, tolerance);
   if (least === null) {
     const { track, by, ratio }: ITimingReach = reach(law.most ?? guess) ??
       { track: 0, by: "speed", ratio: 0 };
@@ -66,7 +62,7 @@ export function lawRun(
         tight: { track, by },
         draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({
           success: true,
-          value: draw(duration),
+          value: law.draw(duration),
         }),
         refuse: law.refuse,
       },
@@ -84,7 +80,7 @@ export function lawRun(
       draw: (
         duration: number,
       ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces> => {
-        const pieces: ITimingPieces = draw(duration);
+        const pieces: ITimingPieces = law.draw(duration);
         const sharp: ITimingTrack | undefined = tracks.find((
           { jerk }: ITimingTrack,
         ): boolean => jerk < Infinity);

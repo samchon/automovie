@@ -1,12 +1,14 @@
 import type { ILengthTable } from "./ILengthTable";
 import type { ITimingTrack } from "./ITimingTrack";
+import { ROOT_CLOSENESS } from "./ROOT_CLOSENESS";
 import { trackPiece } from "./trackPiece";
 import { wayLength } from "./wayLength";
 
 /**
  * The length of a way from one parameter to another, summed in parts of its pieces.
  *
- * A part is halved until its two halves give the same length as the part itself. The
+ * A part is halved until its two halves give the same length as the part itself, but for a
+ * difference that no picture shows. The
  * halves are then the parts of the table, because a place within a part is found by the
  * same sum. So the length has no jump between two parts, which would look like an
  * acceleration.
@@ -29,7 +31,7 @@ export function lengthTable(
       Math.max(from, knots[piece]),
       Math.min(to, knots[piece + 1]),
     ];
-    const near: number = SUM_CLOSENESS *
+    const near: number = ROOT_CLOSENESS *
       wayLength(track, piece, whole[0], whole[1]);
     const open: (readonly [begin: number, end: number, depth: number])[] = [
       [...whole, 0],
@@ -55,8 +57,5 @@ export function lengthTable(
   return { places, lengths, pieces };
 }
 
-/** Greatest difference of a part from its two halves, a share of the piece's length. */
-const SUM_CLOSENESS = 1e-13;
-
 /** Greatest number of times a piece is halved. */
-const HALVINGS = 40;
+const HALVINGS = 20;

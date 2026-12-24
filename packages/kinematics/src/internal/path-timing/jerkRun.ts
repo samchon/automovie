@@ -37,7 +37,7 @@ export function jerkRun(
   stated: IStraightLimits,
   stretch: ITimingStretch,
   paint: (
-    pieces: Pick<ITimingPieces, "times" | "coefficients">,
+    pieces: ITimingPieces,
   ) => IAutoMovieStagingResult<ITimingPieces>,
 ): IAutoMovieStagingResult<ITimingRun> {
   const { from, to, start, end }: ITimingStretch = stretch;
