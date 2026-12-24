@@ -9,8 +9,7 @@ import type { IAutoMovieRenderPrepareGroundImprintProps } from "../../scene/mesh
  * Build the ground mesh over a rectangle of an imprint's sample grid and the
  * reader that shows it at a film second.
  *
- * Grid coordinates are admitted as the imprint admits a press outline: a side
- * is `round(side / spacing)` columns from world zero only when that many
+ * A side is `round(side / spacing)` columns from world zero only when that many
  * spacings give the side back exactly, and each vertex stands at its column
  * times the spacing, the plan point the imprint lowers.
  */

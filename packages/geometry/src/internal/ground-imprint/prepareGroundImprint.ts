@@ -1,57 +1,202 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionGround,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryGroundImprint } from "../../space/AutoMovieGeometryGroundImprint";
-import { admitGroundImprintContacts } from "./admitGroundImprintContacts";
-import { prepareGroundImprintHistory } from "./prepareGroundImprintHistory";
-import { readNoGroundImprint } from "./readNoGroundImprint";
+import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
+import type { IImprintColumn } from "./IImprintColumn";
+import type { IImprintEvent } from "./IImprintEvent";
+import type { IImprintSpot } from "./IImprintSpot";
+import type { ImprintColumns } from "./ImprintColumns";
+import { createImprintColumns } from "./createImprintColumns";
+import { faultsOfImprint } from "./faultsOfImprint";
+import { liftOfLoad } from "./liftOfLoad";
+import { listImprintEvents } from "./listImprintEvents";
+import { readImprintSink } from "./readImprintSink";
+import { readImprintedGround } from "./readImprintedGround";
+import { readLowerSide } from "./readLowerSide";
+import { slideImprint } from "./slideImprint";
+import { spreadImprint } from "./spreadImprint";
 
-/**
- * Permanently lower the sample columns under each admitted press.
- *
- * Positive-depth presses require full compression and disjoint, simple
- * rectilinear XZ outlines. Supply each corner as an integer times the grid
- * spacing. Each outline encloses an interior grid vertex. Boundary vertices
- * keep their original height. Bilinear interpolation blends each lowered
- * vertex with its neighbours. The normal is unknown on the closed outline.
- * Author a wheel track as fixed sections with their own start times.
- *
- * Uniform pressure times compliance gives depth up to the material cap
- * (FHWA NHI-05-037 §4.4, Winkler foundation). That depth prescribes the
- * irreversible column lowering in Sumner, O'Brien and Hodgins 1999 §3.2,
- * in the full-compression case. Presses whose displacement would require
- * further erosion are refused. The displacement slope equals the actual
- * surface slope on level ground.
- *
- * A contact is fully pressed at its start and sunk through its half-open
- * interval. The surface keeps the impression after release. A contact that
- * makes no impression and an unknown contact index both read zero.
- * All seconds share one spatial index. Where footprints touch, the earliest
- * authored press that has started owns the shared edge or corner sample.
- *
- * @param props The support, material and ordered contacts on one clock.
- * @returns Prepared readers or the material and contact errors in input order.
- */
+/** Press every contact into the ground in the order of time. */
 export function prepareGroundImprint(
   props: AutoMovieGeometryGroundImprint.IProps,
-): IAutoMovieResult.ISuccess<AutoMovieGeometryGroundImprint.IPrepared, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  const admitted = admitGroundImprintContacts(props, "compressed");
-  if (!admitted.success) return admitted;
-  const { stamps, prints, sinks } = admitted.value;
-  const ground: IAutoMovieMotionGround = props.ground;
+): IAutoMovieResult<
+  AutoMovieGeometryGroundImprint.IPrepared,
+  IAutoMovieConstraintError,
+  null
+> {
+  const { ground, material, contacts }: AutoMovieGeometryGroundImprint.IProps = props;
+  const errors: IAutoMovieConstraintError[] = faultsOfImprint(material);
+  if (errors.length > 0) return { success: false, value: null, errors };
+  const { compliance, depth, compression, repose, spacing, deviation } = material;
+  // The slope of a bilinear cell is at most the root of 2 times that of its edges.
+  const limit: number =
+    repose === 90
+      ? Infinity
+      : (spacing * tanBinary64((repose * Math.PI) / 180)) / Math.SQRT2;
+
+  const warnings: IAutoMovieConstraintError[] = [];
+  const told: Set<string> = new Set();
+  function warn(
+    contact: number,
+    field: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    const path: string = `$input.contacts[${contact}]${field}`;
+    if (told.has(path)) return;
+    told.add(path);
+    warnings.push({
+      domain: "constraint",
+      kind: "range",
+      severity: "warning",
+      path,
+      value,
+      expected,
+      reason,
+      fix,
+    });
+  }
+
+  const columns: ImprintColumns = createImprintColumns(
+    (x: number, z: number): number => ground.height(x, z),
+    spacing,
+  );
+
+  const events: IImprintEvent[] = [];
+  for (const [index, contact] of contacts.entries())
+    if (!(contact.end >= contact.start))
+      warn(
+        index,
+        ".end",
+        contact.end,
+        `An end at or after ${contact.start} seconds.`,
+        "A contact that ends before it starts presses nothing and is left out.",
+        "End the contact after its start.",
+      );
+    else if (contact.load !== undefined && !(contact.load >= 0))
+      warn(
+        index,
+        ".load",
+        contact.load,
+        "A load of at least 0.",
+        "A body that is pulled up presses nothing and is left out.",
+        "State the load downwards.",
+      );
+    else events.push(...listImprintEvents(contact, index, spacing));
+  events.sort(
+    (a: IImprintEvent, b: IImprintEvent): number =>
+      a.time - b.time || a.contact - b.contact,
+  );
+
+  const changed: Set<IImprintColumn> = new Set();
+  const prints: AutoMovieGeometryGroundImprint.IPrint[] = [];
+  const sinks: [time: number, sink: number][][] = contacts.map(() => []);
+  // Columns on which each body presses now, and how many press on a column.
+  const under: Map<number, readonly IImprintColumn[]> = new Map();
+  const presses: Map<IImprintColumn, number> = new Map();
+  function leave(contact: number): readonly IImprintColumn[] {
+    const left: readonly IImprintColumn[] = under.get(contact) ?? [];
+    under.delete(contact);
+    for (const column of left) {
+      const count: number = presses.get(column)! - 1;
+      if (count === 0) presses.delete(column);
+      else presses.set(column, count);
+    }
+    return left;
+  }
+
+  for (const { time, contact, surface } of events) {
+    // What a body no longer covers can slide.
+    const active: Set<IImprintColumn> = new Set(leave(contact));
+    const moved: Set<IImprintColumn> = new Set();
+    if (surface !== null) {
+      const spots: IImprintSpot[] = [];
+      for (const [x, row] of readLowerSide(surface, spacing))
+        for (const [z, lower] of row) spots.push({ column: columns(x, z), lower });
+      if (spots.length === 0)
+        warn(
+          contact,
+          ".surface",
+          time,
+          "A body that covers a lattice point.",
+          `At this second the body lies between the points of the lattice of ${spacing} m, so it leaves no print there.`,
+          "Use a smaller spacing.",
+        );
+      const { load }: AutoMovieGeometryGroundImprint.IContact = contacts[contact]!;
+      const firm: number = spots.reduce(
+        (most: number, { column, lower }: IImprintSpot): number =>
+          Math.max(most, column.ground - depth - lower),
+        -Infinity,
+      );
+      const free: number =
+        load === undefined || spots.length === 0
+          ? 0
+          : liftOfLoad(spots, (compliance * load) / (spacing * spacing));
+      const lift: number = load === undefined ? free : Math.max(free, firm);
+      if (firm > free)
+        warn(
+          contact,
+          load === undefined ? ".surface" : ".load",
+          load ?? time,
+          `A print of at most ${depth} m.`,
+          load === undefined
+            ? "The stated pose reaches below the depth to which the ground yields, so the body stands in firm ground."
+            : "The ground carries only a part of the load above the depth to which it yields. The body stands on firm ground.",
+          load === undefined ? "Raise the body." : "Spread the load, or state a deeper ground.",
+        );
+      sinks[contact]!.push([time, 0 - lift]);
+      const pressed: Map<IImprintColumn, number> = new Map();
+      for (const { column, lower } of spots) {
+        const touch: number = column.height - lower;
+        if (touch < lift) continue;
+        // Where the body only rests, the column keeps its height to the last digit.
+        const height: number =
+          touch === lift
+            ? column.height
+            : Math.min(column.height, Math.max(lower + lift, column.ground - depth));
+        if (height < column.height) moved.add(column);
+        pressed.set(column, (column.height - height) * (1 - compression));
+        column.height = height;
+      }
+      under.set(contact, [...pressed.keys()]);
+      for (const column of pressed.keys())
+        presses.set(column, (presses.get(column) ?? 0) + 1);
+      if (moved.size > 0 && compression < 1)
+        for (const column of spreadImprint(columns, pressed)) moved.add(column);
+      for (const column of moved) active.add(column);
+    }
+    for (const column of slideImprint(
+      columns,
+      active,
+      (column: IImprintColumn): boolean => presses.has(column),
+      limit,
+      deviation,
+    ))
+      moved.add(column);
+    if (moved.size === 0) continue;
+    let deepest: number = 0;
+    for (const column of moved) {
+      const displacement: number = column.height - column.ground;
+      deepest = Math.max(deepest, -displacement);
+      column.history.push([time, displacement]);
+      changed.add(column);
+    }
+    prints.push({ contact, time, depth: deepest });
+  }
+
   return {
     success: true,
     value: {
-      at:
-        stamps.length === 0
-          ? (): IAutoMovieMotionGround => ground
-          : prepareGroundImprintHistory(ground, stamps),
+      at: readImprintedGround(ground, spacing, changed),
       prints,
       sunk: (contact: number): ((t: number) => number) =>
-        sinks[contact] ?? readNoGroundImprint,
+        readImprintSink(sinks[contact] ?? [], contacts[contact]?.end ?? 0),
     },
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }

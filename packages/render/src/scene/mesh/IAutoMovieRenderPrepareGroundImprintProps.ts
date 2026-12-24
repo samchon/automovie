@@ -3,10 +3,7 @@ import type * as THREE from "three";
 
 /** What `AutoMovieRenderGroundImprint.prepare` draws a pressed ground from. */
 export interface IAutoMovieRenderPrepareGroundImprintProps {
-  /**
-   * The prepared imprint, as `AutoMovieGeometryGroundImprint.prepare`,
-   * `AutoMovieMotionLegged.imprint` or the vehicle imprint returns it.
-   */
+  /** The prepared imprint, as `AutoMovieGeometryGroundImprint.prepare` returns it. */
   imprint: AutoMovieGeometryGroundImprint.IPrepared;
 
   /**
