@@ -24,4 +24,4 @@ Read what the receiver takes from the render's `controls/record.json`:
 - For point tracks, name each point with `--track` and read `tracks`. Pass `occluded` and `offscreen` samples as invisible, and start a new track after a cut.
 - For optical flow, render with `--flow` and read `flow`. It runs forward to the next frame in pixels, `x` right and `y` down. Pass a pixel whose value is `1e10`, black in its validity picture, as unknown.
 
-For a pose picture, render `--passes pose` with the `--pose` the receiver was trained on: `coco18` or `coco-wholebody` for people, a set that the rig of an animal or a machine states, or that the film's `passes` add with `AutoMovieRenderPass.pose` when it states none, or `bone-segments` for any rig.
+For a pose picture, render `--passes pose` with the `--pose` the receiver was trained on: `coco18` or `coco-wholebody` for people, another landmark set for an animal or a machine, or `bone-segments` for any rig. A body whose rig lacks the named set is left out, so add the set to the film's `passes` with `AutoMovieRenderPass.pose`.
