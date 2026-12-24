@@ -8,9 +8,9 @@ import type {
 
 import { DRILL_MOVES } from "../../../internal/exercise/DRILL_MOVES";
 import { exerciseArms } from "../../../internal/exercise/exerciseArms";
-import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
-import { sided } from "../../../internal/social-act/sided";
+import type { IDrillMove } from "../../../internal/exercise/IDrillMove";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /** Standing drills and held stretches of a warm-up, over the feet that bear. */
 export namespace AutoMovieMotionHumanDrill {
@@ -29,8 +29,15 @@ export namespace AutoMovieMotionHumanDrill {
    */
   export type Kind = keyof typeof DRILL_MOVES;
 
+  /** The movement of a drill, stated for the right side: a row of {@link MOVES} or the author's own. */
+  export type IMove = IDrillMove;
+
+  /** The named drills. A copy of a row with one part changed is a drill of its own. */
+  export const MOVES = DRILL_MOVES;
+
   export interface IDrill {
-    kind: Kind;
+    /** A drill by its name, or a movement of the author's own. */
+    kind: Kind | IMove;
 
     /** The side that works: the leg that rises, the arm that stretches, the shoulder the head bends to. */
     side: AutoMovieHumanSide;
@@ -72,19 +79,15 @@ export namespace AutoMovieMotionHumanDrill {
    *
    * @param props The drill, its side, its count and its seconds.
    * @returns The play. The effort stands at `bottom<n>` of a squat, `top<n>` of a knee
-   *   raise and `held<n>` of a stretch.
+   *   raise, `held<n>` of a stretch and the instant that a movement of the author's own names.
    */
   export function drill(props: IDrill): IAutoMovieMotionHumanPlay {
     const { side, kind, count, manner } = props;
-    const move: IExerciseMove = DRILL_MOVES[kind];
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const knee = kind === "kneeRaise";
-    const squat = kind === "squat";
-    const single = knee || kind === "quadStretch" || kind === "treePose";
-    const departure = squat ? "lower" : knee ? "raise" : "reach";
-    const effort = squat ? "bottom" : knee ? "top" : "held";
-    const returning = squat ? "rise" : knee ? "lower" : "withdraw";
-    const rest = squat ? "top" : "stood";
+    const move: IDrillMove = typeof kind === "string" ? DRILL_MOVES[kind] : kind;
+    const { leave: departure, effort, turn: returning, home: rest } = move.instants ?? STRETCHED;
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
+    const foot = (leg: AutoMovieHumanSide) =>
+      ({ type: "foot", side: leg, ...(move.bears === undefined ? {} : { point: move.bears }) }) as const;
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "enter", length: props.enter },
       { name: departure, length: props.reach },
@@ -121,16 +124,16 @@ export namespace AutoMovieMotionHumanDrill {
         operands: {
           stance: AutoMovieMotionHumanBase.support<string>({
             contacts: [
-              { effector: { type: "foot", side: other } },
-              ...(single ? [
-                { effector: { type: "foot" as const, side }, end: `${departure}1` },
-                { effector: { type: "foot" as const, side }, start: rest, end: "next" },
-                { effector: { type: "foot" as const, side }, start: "release" },
-              ] : [{ effector: { type: "foot" as const, side } }]),
+              { effector: foot(other) },
+              ...(move.lifts === undefined ? [{ effector: foot(side) }] : [
+                { effector: foot(side), end: `${departure}1` },
+                { effector: foot(side), start: rest, end: "next" },
+                { effector: foot(side), start: "release" },
+              ]),
             ],
-            ...(kind !== "treePose" ? {} : {
+            ...(move.sole === undefined ? {} : {
               selfContacts: [{
-                effector: { type: "foot", side, point: "sole" }, on: { type: "site", site: sided("thighInner", other) },
+                effector: { type: "foot", side, point: "sole" }, on: { type: "site", site: move.sole(side) },
                 start: effort, end: leave,
               }],
             }),
@@ -153,3 +156,6 @@ export namespace AutoMovieMotionHumanDrill {
     };
   }
 }
+
+/** The instants of a drill that names none of its own. */
+const STRETCHED: IDrillMove.IInstants = { leave: "reach", effort: "held", turn: "withdraw", home: "stood" };

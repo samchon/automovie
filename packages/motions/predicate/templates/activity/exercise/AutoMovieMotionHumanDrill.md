@@ -16,6 +16,6 @@ A movement states levels, right angles and shares of the joints' own ranges. The
 
 The `drill-<kind>-<side>` cases play each kind on both sides without giving an angle. They ask for level thighs in the squat and the knee raise, a heel at the seat with the hand on that foot, a raised hand and a head that go over to the other side, a straight arm across the breastbone with a palm on its elbow, a crown that goes toward the named shoulder while the shoulder stays, a sole on the other thigh with the hands overhead, and a standing end.
 
-Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+Unproven: the cases are written, not run, and none plays a movement of the author's own. Repair: write that case, and run all when the engine is finished.
 
 - satisfied: false

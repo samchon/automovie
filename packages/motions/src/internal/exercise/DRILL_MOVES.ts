@@ -6,6 +6,7 @@ import { sided } from "../social-act/sided";
 import { SQUATS } from "./SQUATS";
 import { overhead } from "./shapes/overhead";
 import { rangeShare } from "./shapes/rangeShare";
+import type { IDrillMove } from "./IDrillMove";
 import type { IExerciseMove } from "./IExerciseMove";
 
 /** The working hand round the heel behind, from its outer edge. */
@@ -36,11 +37,14 @@ const ON_ELBOW: IExerciseMove.Places = (side) => {
 
 /** The drills of a warm-up and of standing yoga, stated for the right side. */
 export const DRILL_MOVES = {
-  squat: SQUATS.parallel,
+  squat: {
+    effort: SQUATS.parallel.effort,
+    instants: { leave: "lower", effort: "bottom", turn: "rise", home: "top" },
+  },
   /** The thigh comes level with the shank hanging from it. */
   kneeRaise: {
-    lowers: "back",
-    rest: "entered",
+    lifts: true,
+    instants: { leave: "raise", effort: "top", turn: "lower", home: "stood" },
     effort: {
       pitch: 0,
       joints: { leftLowerLeg: { flexion: 0 }, rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } },
@@ -48,8 +52,7 @@ export const DRILL_MOVES = {
   },
   /** The heel is drawn up to the buttock under a thigh that stays beside the other. */
   quadStretch: {
-    lowers: "out",
-    rest: "entered",
+    lifts: true,
     effort: {
       pitch: 0,
       joints: {
@@ -62,8 +65,6 @@ export const DRILL_MOVES = {
   },
   /** The working arm goes over the head and the trunk bends away from it. */
   sideStretch: {
-    lowers: "out",
-    rest: "entered",
     effort: {
       pitch: 0,
       joints: {
@@ -74,8 +75,6 @@ export const DRILL_MOVES = {
   },
   /** The straight working arm lies across the chest. */
   shoulderStretch: {
-    lowers: "out",
-    rest: "entered",
     effort: {
       pitch: 0,
       joints: { rightUpperArm: { flexion: 90, abduction: rangeShare(-0.9) }, rightLowerArm: { flexion: 5 } },
@@ -84,8 +83,6 @@ export const DRILL_MOVES = {
   },
   /** The ear goes toward the working shoulder while both shoulders stay down. */
   neckStretch: {
-    lowers: "out",
-    rest: "entered",
     effort: {
       pitch: 0,
       joints: { neck: { abduction: rangeShare(0.7) }, head: { abduction: rangeShare(0.7) } },
@@ -93,8 +90,8 @@ export const DRILL_MOVES = {
   },
   /** The sole stands on the inner thigh of the bearing leg, the arms overhead. */
   treePose: {
-    lowers: "out",
-    rest: "entered",
+    lifts: true,
+    sole: (side) => sided("thighInner", AutoMovieMotionHumanSide.other(side)),
     effort: {
       pitch: 0,
       joints: {
@@ -105,4 +102,4 @@ export const DRILL_MOVES = {
       },
     },
   },
-} as const satisfies Readonly<Record<string, IExerciseMove>>;
+} as const satisfies Readonly<Record<string, IDrillMove>>;
