@@ -8,13 +8,14 @@ import type {
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 
 /**
  * The driver's raised floor behind the street side's front corner, the seat on
- * it and the steering wheel on its column, whose face looks back along the
- * column at the driver.
+ * it, the steering wheel on its column, whose face looks back along the
+ * column at the driver, and two pedals that turn about their heels on the floor.
  *
  * @param bus The bus it stands in.
  * @param cab The author's place of the driver.
@@ -28,7 +29,7 @@ export function declareTransitBusCab(
   joints: readonly IAutoMovieModelJoint<Affordance>[];
   sites: readonly IAutoMovieModelSite<Affordance>[];
 }> {
-  const { platform, wheel, seat, across } = cab;
+  const { platform, wheel, seat, across, pedals } = cab;
   const { dark } = bus;
   const look = { color: cab.seatColor };
   const top: number = bus.floor + platform.height;
@@ -36,6 +37,15 @@ export function declareTransitBusCab(
   const centre: number = bus.axle.front + wheel.ahead;
   const radius: number = 0.5 * wheel.diameter;
   const rim = { part: "steering-rim" } as const;
+  // The driver's right is `-X`.
+  const treadles = (["accelerator", "brake"] as const).map((id) => ({
+    id,
+    part: `pedal-${id}`,
+    heel: {
+      part: null,
+      offset: { x: across - pedals[id], y: top, z: centre + pedals.ahead },
+    },
+  }));
   const { parts, connections } = declareBoxes([
     {
       id: "cab-platform",
@@ -75,6 +85,13 @@ export function declareTransitBusCab(
       by: { y: "min", z: "max" },
       ...look,
     },
+    ...treadles.map(({ part, heel }): IBoxRow => ({
+      id: part,
+      size: [pedals.width, pedals.thickness, pedals.length],
+      on: { ...heel, turn: { x: -pedals.lean } },
+      by: { y: "min", z: "min" },
+      ...dark,
+    })),
   ]);
   const grip = (
     id: "leftSteeringGrip" | "rightSteeringGrip",
@@ -153,10 +170,30 @@ export function declareTransitBusCab(
         radius,
         travel: cab.lock * cab.ratio,
       },
+      ...treadles.map(({ id, part, heel }): IAutoMovieModelJoint<Affordance> => ({
+        id,
+        kind: "hinge",
+        at: {
+          ...heel,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: pedals.travel,
+        carries: [part],
+        rides: null,
+      })),
     ]),
     sites: [
       grip("leftSteeringGrip", 1),
       grip("rightSteeringGrip", -1),
+      ...touching(
+        treadles.map(({ id, part }): IAutoMovieModelSite<Affordance> => ({
+          id: `${id}Pad`,
+          kind: "surface",
+          at: { part, align: { y: "max" } },
+          width: pedals.width,
+          depth: pedals.length,
+        })),
+      ),
       {
         id: "driverSeat",
         kind: "seat",

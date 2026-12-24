@@ -25,6 +25,16 @@ export const TRANSIT_BUS_CAB: Readonly<AutoMovieArchetypeTransitBus.ICab> = {
     column: 0.06,
     spoke: 0.024,
   },
+  pedals: {
+    ahead: 0.15,
+    accelerator: 0.2,
+    brake: 0.09,
+    width: 0.08,
+    length: 0.25,
+    thickness: 0.012,
+    lean: 40,
+    travel: 20,
+  },
   seat: {
     behind: 0.45,
     height: 0.45,

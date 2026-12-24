@@ -149,6 +149,33 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "transit-bus-pedals-pressed": {
+    create: () =>
+      AutoMovieArchetypeTransitBus.create({
+        location: { file: "src/executable/cases/transitBusCases.ts", line: 60, column: 7 },
+        aisleWidth: 0.59,
+      }),
+    state: travelEndState({ accelerator: "travel", brake: "travel" }),
+    promises: [
+      travelPromise("accelerator"),
+      travelPromise("brake"),
+      {
+        name: "a pressed pedal still leans over the floor",
+        read: {
+          type: "distance",
+          from: { parts: ["cab-platform"], align: { y: "max" } },
+          to: { site: "brakePad" },
+          along: "y",
+        },
+        least: 0.03,
+      },
+      {
+        name: "the pedals keep clear of the steering column",
+        read: { type: "gap", from: ["pedal-brake"], to: ["steering-column"] },
+        least: 0.01,
+      },
+    ],
+  },
   "transit-bus-steers-past-its-housing": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({

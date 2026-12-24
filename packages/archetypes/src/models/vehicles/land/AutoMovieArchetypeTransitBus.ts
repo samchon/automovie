@@ -278,7 +278,7 @@ export namespace AutoMovieArchetypeTransitBus {
 
   /**
    * The driver's place on the street side, ahead of the front axle, metres and
-   * degrees. It has no pedals yet.
+   * degrees.
    */
   export interface ICab {
     /**
@@ -320,6 +320,23 @@ export namespace AutoMovieArchetypeTransitBus {
     };
 
     /**
+     * The two pedals, plates that turn about their heels on the raised floor: how
+     * far ahead of the steering wheel's centre the heels stand, how far each
+     * pedal's middle lies to the driver's right, the plates' width, length and
+     * thickness, their lean over the floor at rest and how far they turn down.
+     */
+    pedals: {
+      ahead: number;
+      accelerator: number;
+      brake: number;
+      width: number;
+      length: number;
+      thickness: number;
+      lean: number;
+      travel: number;
+    };
+
+    /**
      * The driver's seat: how far its middle lies behind the steering wheel's
      * centre, the cushion's height over the raised floor, its width and depth,
      * its back's height, the thickness of cushion and back, and the pedestal.
@@ -352,6 +369,8 @@ export namespace AutoMovieArchetypeTransitBus {
    *   follows `wheel` so that both roll about one centre.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each
    *   road wheel's roll about its axle. Left is `+X`.
+   * - `accelerator`, `brake`: a pedal's turn about its heel, a positive one down,
+   *   with `acceleratorPad` and `brakePad` on its face for the sole.
    * - `driverSeat`: the driver's seat, facing forward.
    * - `frontDoor`, `rearDoor`: each bay's leading leaf, a slider whose travel,
    *   one leaf's width, opens it along `+Z`.
@@ -380,6 +399,10 @@ export namespace AutoMovieArchetypeTransitBus {
   export type Affordance =
     | StandingRailAffordance
     | "wheel"
+    | "accelerator"
+    | "acceleratorPad"
+    | "brake"
+    | "brakePad"
     | "leftSteeringGrip"
     | "rightSteeringGrip"
     | "frontLeftWheel"
