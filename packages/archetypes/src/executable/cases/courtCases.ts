@@ -380,19 +380,19 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(tableTennisTable, {
     "court-table-tennis-legs-outside-the-top": [
       { inset: 0.01 },
-      "The legs stand under the top.",
+      "over the edge of a face of",
     ],
     "court-table-tennis-legs-through-each-other": [
       { inset: 0.49 },
-      "The legs stand apart across the table.",
+      "leg-left-near enters",
     ],
     "court-table-tennis-clamps-on-the-legs": [
-      { clampWidth: 1.5 },
-      "The net's clamps lie between the legs.",
+      { clamp: 0.15, clampWidth: 1.5 },
+      "clamp-left enters",
     ],
     "court-table-tennis-posts-in-the-table": [
       { post: 0.06 },
-      "The net's posts stand outside the side lines.",
+      "post-left enters",
     ],
     "court-table-tennis-clamps-in-the-floor": [
       { clampThickness: 0.63 },

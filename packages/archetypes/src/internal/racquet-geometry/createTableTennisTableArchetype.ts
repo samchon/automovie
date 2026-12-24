@@ -30,21 +30,6 @@ export function createTableTennisTableArchetype(
         }),
         constraints: [
           {
-            terms: { inset: 1, leg: -0.5 },
-            minimum: 0,
-            reason: "The legs stand under the top.",
-          },
-          {
-            terms: { width: 0.5, inset: -1, leg: -0.5 },
-            minimum: 0,
-            reason: "The legs stand apart across the table.",
-          },
-          {
-            terms: { length: 0.5, inset: -1, leg: -0.5, clampWidth: -0.5 },
-            minimum: 0,
-            reason: "The net's clamps lie between the legs.",
-          },
-          {
             terms: { net: 1, netBand: -1 },
             minimum: 0,
             reason: "The net's band is part of its height.",
@@ -53,11 +38,6 @@ export function createTableTennisTableArchetype(
             terms: { netMesh: 1, twine: -1 },
             minimum: 0,
             reason: "The net is open between its strings.",
-          },
-          {
-            terms: { overhang: 1, post: -2 },
-            minimum: 0,
-            reason: "The net's posts stand outside the side lines.",
           },
           {
             terms: { height: 1, top: -1, clampThickness: -1 },

@@ -201,6 +201,25 @@ export function declareTableTennisTable(
         at: { part: "top", align: { y: "max", z: "max" } },
       },
     ],
+    relations: [
+      { type: "on", things: legs.map(({ name }) => name), of: "top" },
+      {
+        type: "apart",
+        things: legs.map(({ name }) => name),
+        from: legs.map(({ name }) => name),
+      },
+      // An arm may pass between the legs or end outside them.
+      {
+        type: "apart",
+        things: sides.map(({ name }) => `clamp-${name}`),
+        from: legs.map(({ name }) => name),
+      },
+      {
+        type: "apart",
+        things: sides.map(({ name }) => `post-${name}`),
+        from: ["top"],
+      },
+    ],
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
