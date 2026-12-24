@@ -453,6 +453,40 @@ describe("occludeFilmIndirectStage", (): void => {
     }
   });
 
+  test("leaves out blended surfaces that write no depth and puts every material back", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const solid: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const blended: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false });
+    const pane: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ transparent: true });
+    const wall: THREE.Mesh = new THREE.Mesh(geometry, solid);
+    const sheet: THREE.Mesh = new THREE.Mesh(geometry, blended);
+    const both: THREE.Mesh = new THREE.Mesh(geometry, [solid, blended, pane]);
+    const materials: (THREE.Material | THREE.Material[])[] = [wall, sheet, both].map(({ material }) => material);
+    scene.add(wall, sheet, both);
+    let draws: number = 0;
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer((root: THREE.Object3D): void => {
+      if (root !== scene) return;
+      ++draws;
+      assert.equal(scene.overrideMaterial, null);
+      assert.equal(wall.material, stage.normal);
+      assert.equal((sheet.material as THREE.Material).visible, false);
+      assert.deepEqual((both.material as THREE.Material[]).map(({ visible }) => visible), [true, false, true]);
+    });
+    try {
+      occludeFilmIndirectStage(stage, renderer, scene, new THREE.PerspectiveCamera(), OCCLUSION,
+        { width: 16, height: 16, sample: 0 });
+      assert.equal(draws, 1);
+      assert.deepEqual([wall, sheet, both].map(({ material }) => material), materials);
+      assert.equal(sheet.material, blended);
+      assert.equal(blended.visible, true);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      for (const resource of [geometry, solid, blended, pane]) resource.dispose();
+    }
+  });
+
   test("uses stage.normal overrideMaterial on plain scenes and swaps cached vertex-matched normal variants for sparse-morphed 8-slot DQ skins", (): void => {
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);

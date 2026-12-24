@@ -1,5 +1,5 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
@@ -27,6 +27,9 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
  * prepass swaps each mesh onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
  * unpatched `scene.overrideMaterial`, keeping depth and view-space normals
  * aligned with the beauty pass (#5149).
+ *
+ * A blended surface that writes no depth covers only a share of what lies behind it. Its
+ * whole sheet would stand in the prepass as an opaque wall, so it is left out and hides nothing.
  */
 export function occludeFilmIndirectStage(
   stage: IFilmIndirectStage,
@@ -60,12 +63,15 @@ export function occludeFilmIndirectStage(
     const live: Set<THREE.MeshNormalMaterial> = new Set();
     const masks: FilmMaskSlots = new Map();
     let repeatedSample: boolean = props.sample > 0;
+    let omitted: THREE.Material | undefined;
     for (let i: number = 0; i < meshes.length; ++i) {
       const mesh: THREE.Mesh = meshes[i]!;
       const deformations: readonly IVertexDeformation[] =
         readVertexDeformations(mesh);
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
+        if (source.transparent && !source.depthWrite)
+          return omitted ??= new THREE.MeshNormalMaterial({ visible: false });
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
           stage,
           deformations,
@@ -96,7 +102,7 @@ export function occludeFilmIndirectStage(
       stage.lastNormalVariants = live;
     }
     prepared = true;
-    if (live.size !== 0) {
+    if (live.size !== 0 || omitted !== undefined) {
       scene.overrideMaterial = null;
       for (let i: number = 0; i < meshes.length; ++i) {
         const mesh: THREE.Mesh = meshes[i]!;
