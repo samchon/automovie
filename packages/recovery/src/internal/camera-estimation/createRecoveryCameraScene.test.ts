@@ -322,6 +322,16 @@ describe("createRecoveryCameraScene", (): void => {
     assert.ok(result.refusedTracks.every(({ reasons }): boolean => reasons.join() === "low-point-parallax"));
   });
 
+  test("starts from a pair that missed a check when no pair passes, and says so", (): void => {
+    // The two views share 24 points, all of them exact.
+    const fixture: Fixture = arrangeRecoverySceneFixture([[0, 0], [0, 1]]);
+    fixture.input.seedPolicy = { ...fixture.input.seedPolicy, minimumInliers: 25 };
+    const result: IAutoMovieRecoveryCameraSceneEstimate = build(fixture);
+    assert.equal(result.seed.success, false);
+    assert.deepEqual([result.status, result.registeredViews, result.refusalReasons], ["seed-only", [0, 1], ["seed-pair-refused"]]);
+    assertCameras(result, fixture, "refused pair");
+  });
+
   test("registers every view within hard pixel limits on request", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
     fixture.input.seedViews = [0, 1];
