@@ -1,8 +1,9 @@
-import { type AutoMovieGeometryRigRoomOperations, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieResolvedBody, IAutoMovieStagedBody } from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IForceSystem } from "./IForceSystem";
+import type { IGearTie } from "./IGearTie";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -14,12 +15,15 @@ import { coordinateFreedomOf } from "./coordinateFreedomOf";
 import { coordinateValue } from "./coordinateValue";
 import { directEffort } from "./directEffort";
 import { gatherForces } from "./gatherForces";
+import { heldCoordinate } from "./heldCoordinate";
 import { instantRange } from "./instantRange";
 import { leastShare } from "./leastShare";
+import { listGearTies } from "./listGearTies";
 import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { nameCoordinate } from "./nameCoordinate";
 import { rangeOf } from "./rangeOf";
+import { reachTied } from "./reachTied";
 import { readRelationForces } from "./readRelationForces";
 import { readStrength } from "./readStrength";
 import { weighBody } from "./weighBody";
@@ -32,7 +36,10 @@ import { weighBody } from "./weighBody";
  * share by which all coordinates of the body together bear the motion. It lies between that
  * with a pyramid of friction inside the cone and that with one around it.
  *
- * What a coupling holds in place needs no strength of its own.
+ * What a coupling holds in place needs no strength of its own. One that holds nothing passes the load
+ * of each side on to the other, by its ratio at that moment. So those that it ties bear their loads
+ * together, and one of them that states no strength gives none. Where several state one, the
+ * motion does not say who works, and the answer is the least share for all of them.
  *
  * @param coordinates Those that are asked. All of them state a strength.
  */
@@ -66,39 +73,55 @@ export function measureEffort(
     const value: number = coordinateValue(motion, played, coordinate, second, side);
     return { coordinate, raising: readStrength(stated, value, speed, true), lowering: readStrength(stated, value, speed, false) };
   };
+  const borne: readonly (number | null)[] = resolved.rig.couplings.map(heldCoordinate);
+  const bearing = (coordinate: number): boolean => !borne.includes(coordinate);
+  // A locked coordinate is held by its bounds and needs no strength.
+  const isHeld = (coordinate: number): boolean => {
+    const { least, most } = resolved.rig.coordinates[coordinate]!;
+    return least >= most || !bearing(coordinate);
+  };
+  const values: Float64Array = Float64Array.from(resolved.rig.coordinates, (_, coordinate) => coordinateValue(motion, played, coordinate, second, side));
+  const ties: readonly IGearTie[] = listGearTies(resolved.rig, own.moved, values);
+  /** Whether something that a coupling ties to a coordinate can take its load. */
+  const isServed = (coordinate: number): boolean => {
+    const reached: readonly number[] = reachTied(ties, [coordinate], isHeld);
+    return (
+      reached.some((one) => coordinateFreedomOf(resolved.rig, one)?.strength !== undefined) ||
+      ties.some(({ coordinates: tied }) => tied.some(isHeld) && tied.some((one) => reached.includes(one)))
+    );
+  };
   const strengths = (numbers: readonly number[]): readonly ICoordinateStrength[] | string => {
     const found: ICoordinateStrength[] = [];
     for (const number of numbers) {
       const strength: ICoordinateStrength | string = strengthOf(number);
-      if (typeof strength === "string") return strength;
-      found.push(strength);
+      if (typeof strength !== "string") found.push(strength);
+      else if (isServed(number)) found.push({ coordinate: number, raising: 0, lowering: 0 });
+      else return strength;
     }
     return found;
   };
-  const borne: readonly number[] = resolved.rig.couplings.flatMap((coupling: AutoMovieGeometryRigRoomOperations.RigCoupling): readonly number[] => {
-    if (coupling.type === "sum") return coupling.holds === undefined ? [] : [coupling.holds];
-    return (coupling.type === "table" || coupling.type === "rod") && coupling.holds ? [coupling.follower] : [];
-  });
-  const bearing = (coordinate: number): boolean => !borne.includes(coordinate);
   if (coordinates.length > 0 && !coordinates.some(bearing)) return instantRange(0);
-  const asked: readonly ICoordinateStrength[] | string = strengths(coordinates.filter(bearing));
-  if (typeof asked === "string") return open(asked);
+  const isTied = (coordinate: number): boolean => !isHeld(coordinate) && ties.some((tie) => tie.coordinates.includes(coordinate));
+  const asked: readonly number[] = coordinates.filter(bearing);
+  const alone: readonly ICoordinateStrength[] | string = strengths(asked.filter((one) => !isTied(one)));
+  if (typeof alone === "string") return open(alone);
+  const together: readonly ICoordinateStrength[] | string = strengths(reachTied(ties, asked.filter(isTied), isHeld));
+  if (typeof together === "string") return open(together);
   const influence: string | null = actingInfluence(context, [body], { start: second, end: second });
   if (influence !== null) return open(influence);
-  const direct: number | null = directEffort(own, resolved.fixed, forces, asked, gravity, tolerance.distance);
+  const direct: number | null = directEffort(own, resolved.fixed, forces, { alone, together, ties }, gravity, tolerance.distance);
   if (direct !== null) return instantRange(direct);
 
-  // A locked coordinate is held by its bounds and needs no strength.
-  const free: readonly number[] = resolved.rig.coordinates.flatMap(({ least, link, most }, coordinate) => (link >= 0 && least < most && bearing(coordinate) ? [coordinate] : []));
+  const free: readonly number[] = resolved.rig.coordinates.flatMap(({ link }, coordinate) => (link >= 0 && !isHeld(coordinate) ? [coordinate] : []));
   const all: readonly ICoordinateStrength[] | string = strengths(free);
   if (typeof all === "string") return open(all);
   const system: IForceSystem | IMeasureOpen = gatherForces(context, read, second, side, body);
   if ("type" in system) return system;
   const pushed: string | null = actingInfluence(context, system.members.map((member) => member.body), { start: second, end: second });
   if (pushed !== null) return open(pushed);
-  const least: number | null = leastShare(system, all, true);
+  const least: number | null = leastShare(system, all, ties, true);
   if (least === null) return open(`contacts that can bear the movement of ${resolved.id}`);
-  const most: number = Math.max(least, leastShare(system, all, false) ?? Infinity);
+  const most: number = Math.max(least, leastShare(system, all, ties, false) ?? Infinity);
   const value: number = most < Infinity ? (least + most) / 2 : least;
   return rangeOf({ least, most, first: value, last: value }, "proof");
 }

@@ -2,11 +2,25 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
+import type { IGearTie } from "./IGearTie";
 import type { IRelationForce } from "./IRelationForce";
 import type { IWeighedBody } from "./IWeighedBody";
 import type { IWrench } from "./IWrench";
 import { addWrench } from "./addWrench";
 import { loadCoordinates } from "./loadCoordinates";
+import { shareTied } from "./shareTied";
+
+/** What the asked coordinates can give. */
+interface IWorking {
+  /** Those that bear their own load alone. */
+  readonly alone: readonly ICoordinateStrength[];
+
+  /** The others, with all that couplings tie to them. They bear their loads together. */
+  readonly together: readonly ICoordinateStrength[];
+
+  /** What the couplings pass on. */
+  readonly ties: readonly IGearTie[];
+}
 
 /**
  * The greatest share of their strength that some coordinates need, where the motion states
@@ -23,7 +37,7 @@ export function directEffort(
   own: IWeighedBody,
   fixed: boolean,
   forces: readonly IRelationForce[],
-  strengths: readonly ICoordinateStrength[],
+  { alone, together, ties }: IWorking,
   gravity: IAutoMovieVector3,
   near: number,
 ): number | null {
@@ -51,8 +65,8 @@ export function directEffort(
     if (!(length(root.moment) <= near * whole && length(root.force) * height <= near * whole)) return null;
   }
   return Math.max(
-    0,
-    ...strengths.map(({ coordinate, raising, lowering }) => {
+    together.length > 0 ? shareTied(loads, together, ties) : 0,
+    ...alone.map(({ coordinate, raising, lowering }) => {
       const load: number = loads[coordinate]!;
       return load === 0 ? 0 : Math.abs(load) / (load > 0 ? raising : lowering);
     }),

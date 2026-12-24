@@ -9,6 +9,7 @@ import type { IAutoMovieQuadraticRow, IAutoMovieQuaternion, IAutoMovieVector3 } 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
+import type { IGearTie } from "./IGearTie";
 import type { IWeighedBody } from "./IWeighedBody";
 import { loadCoordinates } from "./loadCoordinates";
 
@@ -35,15 +36,21 @@ interface ITerms {
  * Find the least share of their strength with which all coordinates of a body can bear a
  * motion, whatever its contacts then do.
  *
- * The unknowns are that share and the force of each corner. Every body of the system is in
- * balance, no coordinate gives more than the share of its strength, and each force stays
- * within its friction and its limits.
+ * The unknowns are that share, the force of each corner and what each coupling passes on. Every
+ * body of the system is in balance, no coordinate gives more than the share of its strength, and
+ * each force stays within its friction and its limits.
  *
+ * @param ties What the couplings of the first body pass on between its coordinates.
  * @param round Whether the pyramid of friction encloses the cone. The share is then never
  * too great, and else never too small.
  * @returns `null` when no forces of the contacts bear the motion.
  */
-export function leastShare({ members, fixed, contacts }: IForceSystem, strengths: readonly ICoordinateStrength[], round: boolean): number | null {
+export function leastShare(
+  { members, fixed, contacts }: IForceSystem,
+  strengths: readonly ICoordinateStrength[],
+  ties: readonly IGearTie[],
+  round: boolean,
+): number | null {
   const { cross, dot, length, subtract } = AutoMovieGeometryVector3;
   const columns: IColumn[] = [];
   const owned: readonly (readonly IColumn[])[] = contacts.map(({ contact, sides, turns }) => {
@@ -92,8 +99,14 @@ export function leastShare({ members, fixed, contacts }: IForceSystem, strengths
     const { axis, point, slides } = own!.moved.freedoms[coordinate]!;
     const { link } = own!.rig.coordinates[coordinate]!;
     const { indices, weights } = sum(0, link, own!.rig.links[link]!.last, axis, slides ? null : point);
+    for (const [tie, { coordinates, factors }] of ties.entries())
+      for (const [term, one] of coordinates.entries())
+        if (one === coordinate) {
+          indices.push(1 + 3 * columns.length + tie);
+          weights.push(factors[term]!);
+        }
     const load: number = needs[0]!.loads[coordinate]! / size;
-    // The joint gives what its branch needs less what the contacts give there.
+    // The joint gives what its branch needs less what the contacts and the couplings give there.
     rows.push(
       { indices: [0, ...indices], weights: [-raising / size, ...weights.map((one) => -one)], lower: null, upper: -load },
       { indices: [0, ...indices], weights: [-lowering / size, ...weights], lower: null, upper: load },
@@ -123,7 +136,7 @@ export function leastShare({ members, fixed, contacts }: IForceSystem, strengths
       }
     }
   }
-  const count: number = 1 + 3 * columns.length;
+  const count: number = 1 + 3 * columns.length + ties.length;
   const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
     linear: new Array<number>(count).fill(0),
