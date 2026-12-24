@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One goal on a frame of any body, with the stance that the author gives for the same moment. The compiler finds pose and way.
+One goal on a frame of any body, with the bearings, base and wishes that the author gives for the same moment. The compiler finds pose and way.
 
 - satisfied: true
 

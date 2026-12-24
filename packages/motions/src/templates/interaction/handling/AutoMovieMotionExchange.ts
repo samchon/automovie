@@ -1,6 +1,7 @@
 import type { IAutoMovieFrameReference, IAutoMovieStagingAdditionWave, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -8,6 +9,7 @@ import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBearing } from "../../../primitives/act/IAutoMovieMotionBearing";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -107,7 +109,7 @@ export namespace AutoMovieMotionExchange {
           ? [
               AutoMovieMotionContact.handOver({
                 id: "passes", location, from: at("begin"), giver: grip, receiver: answer.grip, arrives: at("offers/arrival"), overlap: dwell,
-                lasts: answer.holds, place: null, stance: receives === null ? null : { ...receives, bearings: [] },
+                lasts: answer.holds, place: null, stance: standing(receives),
               }),
               ...(answer.closes === null ? [] : [AutoMovieMotionClosing.close({
                 ...answer.closes, id: "closes", location, from: at("begin"), arrives: at("passes/contact"), closes: at("passes/parts"),
@@ -115,7 +117,7 @@ export namespace AutoMovieMotionExchange {
               })]),
             ]
           : [
-              ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: null })]),
+              ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
               ...(answer.type === "declines" ? [] : [brought("stops", location, at("begin"), { ...answer.place, arrives: at("offers/arrival"), stance: receives }, dwell)]),
             ]),
         ...returning(props, returns),
@@ -242,7 +244,7 @@ export namespace AutoMovieMotionExchange {
           ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
           ...(answer.type === "refuses" ? [] : [
             AutoMovieMotionContact.hold({
-              ...answer.clasp, id: "clasps", location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: receives === null ? null : { ...receives, bearings: [] },
+              ...answer.clasp, id: "clasps", location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: standing(receives),
             }),
             ...answer.closes.map((grasp: AutoMovieMotionClosing.IGrasp, index: number): StatementDraft => AutoMovieMotionClosing.close({
               ...grasp, id: `closes${index}`, location, from: at("begin"), arrives: at("contact"), closes: at("closed"), lasts: at("leaves"),

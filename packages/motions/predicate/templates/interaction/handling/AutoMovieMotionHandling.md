@@ -128,7 +128,7 @@ Three `Reach.bring` hold the lip over the mouth: upright, tipped and upright aga
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Lip, mouth, gap, both attitudes and the seconds are parameters. What runs out is loose matter of the rig, which the compiler moves.
+Lip, mouth, gap, both attitudes, the stance and the seconds are parameters. What runs out is loose matter of the rig, which the compiler moves.
 
 - satisfied: true
 

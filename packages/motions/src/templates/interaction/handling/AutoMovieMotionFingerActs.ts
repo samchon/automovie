@@ -4,10 +4,13 @@ import type { StatementDraft } from "../../../internal/statement/StatementDraft"
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
+import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { IAutoMovieMotionWay } from "../../../primitives/act/IAutoMovieMotionWay";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -68,6 +71,9 @@ export namespace AutoMovieMotionFingerActs {
     /** When the leaf is turned, counted from then. */
     readonly turns: AutoMovieMotionWhen;
 
+    /** How the body stands when it holds the edge. */
+    readonly stance: IAutoMovieMotionStance;
+
     /** Where the holder goes then. `null`, further statements or nobody say it. */
     readonly returns: AutoMovieMotionReach.IThrough.IPlace | null;
   }
@@ -79,11 +85,12 @@ export namespace AutoMovieMotionFingerActs {
    */
   export function turnPage(props: ITurnPage): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, hinge, angle, arrives, turns, returns }) => ({
+    return act(props, ({ grip, hinge, angle, arrives, turns, stance, returns }) => ({
       moments: [after("held", at("way/turns/contact"), 0), after("turned", at("way/turns/end"), 0), after("end", returns === null ? at("turned") : at("way/returns/arrival"), 0)],
+      lasting: borne(stance.bearings, at("end")),
       way: [
         AutoMovieMotionContact.drive({
-          ...grip, id: "turns", location, from: at("begin"), arrives, lasts: 0, stance: null,
+          ...grip, id: "turns", location, from: at("begin"), arrives, lasts: 0, stance: standing(stance),
           coordinate: hinge, values: [{ value: angle, when: turns }], pace: { type: "eased" },
         }),
         ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),
@@ -183,6 +190,9 @@ export namespace AutoMovieMotionFingerActs {
 
     /** When it is there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
+
+    /** How the body stands when the new grip has it, or when it begins to slide. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -194,16 +204,18 @@ export namespace AutoMovieMotionFingerActs {
    */
   export function regrasp(props: IRegrasp): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ move, arrives }) => move.type === "slides"
+    return act(props, ({ move, arrives, stance }) => move.type === "slides"
       ? {
           moments: [after("regrasped", at("way/slides/end"), 0), after("end", at("regrasped"), 0)],
-          way: [AutoMovieMotionContact.slide({ ...move.grip, id: "slides", location, from: at("begin"), hold: move.hold, way: move.way, lasts: arrives, stance: null })],
+          lasting: borne(stance.bearings, at("end")),
+          way: [AutoMovieMotionContact.slide({ ...move.grip, id: "slides", location, from: at("begin"), hold: move.hold, way: move.way, lasts: arrives, stance: standing(stance) })],
         }
       : {
           moments: [after("regrasped", at("way/changes/contact"), 0), after("end", at("way/changes/parts"), 0)],
+          lasting: borne(stance.bearings, at("end")),
           way: [
             AutoMovieMotionContact.handOver({
-              id: "changes", location, from: at("begin"), giver: move.from, receiver: move.to, arrives, overlap: move.overlap, lasts: move.holds, place: null, stance: null,
+              id: "changes", location, from: at("begin"), giver: move.from, receiver: move.to, arrives, overlap: move.overlap, lasts: move.holds, place: null, stance: standing(stance),
             }),
             ...(move.closes === null ? [] : [AutoMovieMotionPosture.show({
               ...move.closes, id: "closes", location, from: at("changes/contact"), lasts: move.holds === null ? null : at("changes/end"),

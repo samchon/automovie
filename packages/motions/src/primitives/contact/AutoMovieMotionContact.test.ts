@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieStagingBody, IAutoM
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -17,7 +18,6 @@ import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
-const NO_POSE = { root: null, named: [], free: [] } as const;
 const tip = onPart("arm", "tip");
 const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 const cube = (at: IAutoMovieVector3): IAutoMovieStagingBody => placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at });
@@ -25,7 +25,7 @@ const LIES: IAutoMovieVector3 = { x: 0.15, y: 0.64, z: 0.6 };
 const lies = (until: string) => AutoMovieMotionContact.hold({
   id: "lies", location, from: STAGE_START, a: onPart("cube", "bottom"),
   b: { type: "offset", from: onPart("table", "top"), by: { position: { x: LIES.x, y: 0, z: LIES.z - 0.65 }, rotation: { x: 0, y: 0, z: 1, w: 0 } } },
-  lead: 0, lasts: { type: "instant", id: until }, stance: null,
+  lead: 0, lasts: { type: "instant", id: until }, stance: UNSTATED,
 });
 
 /** A wheel of 10 cm radius whose tread rolls about its X axis. */
@@ -61,8 +61,8 @@ describe("Frames that meet and stay together", (): void => {
       seconds: 3, bodies: [placeReacher({ id: "arm", length, at: ORIGIN }), table, cube(LIES)],
       statements: [
         lies("takes/contact"),
-        AutoMovieMotionContact.hold({ id: "takes", location, from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 1, lasts: null, stance: null }),
-        AutoMovieMotionReach.bring({ id: "lifts", location, from: { type: "instant", id: "takes/contact" }, end: onPart("cube", "top"), target: worldAt(goal), arrives: 1.2, stance: null }),
+        AutoMovieMotionContact.hold({ id: "takes", location, from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 1, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionReach.bring({ id: "lifts", location, from: { type: "instant", id: "takes/contact" }, end: onPart("cube", "top"), target: worldAt(goal), arrives: 1.2, stance: UNSTATED }),
       ],
     });
     assertNear(played.second("takes/contact"), 1, "contact");
@@ -73,13 +73,30 @@ describe("Frames that meet and stay together", (): void => {
     assertNear(distanceOf(played.frame("cube", "top", 2.2).position, goal), 0, "goal");
   });
 
+  test.each([20, -15])("a base tells how the body stands where the contact leaves it open, at a turn of %d", (turn): void => {
+    // The tip may touch anywhere across the table, 0.65 m ahead and as high as the post.
+    const lift: number = (Math.acos(0.65 / Math.cos((turn * Math.PI) / 180)) * 180) / Math.PI;
+    const played = playActs({
+      seconds: 1.5, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionContact.rest({
+        id: "touches", location, from: STAGE_START, a: onPart("table", "top"), b: tip, hold: { ...OPEN, x: { type: "open" } }, arrives: 1, lasts: null,
+        stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 1, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: turn }, { of: "lift", value: lift }, { of: "bend", value: -2 * lift }] }] }] },
+      })],
+    });
+    for (const second of [1, 1.5]) {
+      assertNear(played.value("arm", "turn", second), turn, `turn at ${second}`, 0.1);
+      const { y, z } = played.frame("arm", "tip", second).position;
+      assertNear(Math.hypot(y - 0.6, z - 0.65), 0, `it touches at ${second}`);
+    }
+  });
+
   test("one site rests on another one, face to face", (): void => {
     // Nothing but its weight moves the cube, so it falls for 0.4 s and arrives with the speed of the fall.
     const [falls, gravity] = [0.4, 9.81];
     const played = playActs({
       seconds: 1, gravity, bodies: [table, cube({ x: 0, y: 0.64 + (gravity * falls ** 2) / 2, z: 0.65 })],
       statements: [AutoMovieMotionContact.rest({
-        id: "lands", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lead: 1, arrives: falls, lasts: null, stance: null,
+        id: "lands", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lead: 1, arrives: falls, lasts: null, stance: UNSTATED,
         begin: { over: 0, speed: gravity * falls, speedTolerance: 0.01 },
       })],
     });
@@ -99,10 +116,10 @@ describe("Frames that meet and stay together", (): void => {
       statements: [
         lies("takes/contact"),
         AutoMovieMotionContact.hold({
-          id: "takes", location, from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 0.8, lasts: { type: "instant", id: "gives/begin" }, stance: null,
+          id: "takes", location, from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 0.8, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
-          id: "gives", location, from: { type: "instant", id: "takes/contact" }, arrives: 1, overlap: 0.2, lasts: null, stance: null,
+          id: "gives", location, from: { type: "instant", id: "takes/contact" }, arrives: 1, overlap: 0.2, lasts: null, stance: UNSTATED,
           giver: { a: tip, b: onPart("cube", "top"), hold: OPEN }, receiver: { a: onPart("other", "tip"), b: onPart("cube", "bottom"), hold: OPEN },
           place: { frame: onPart("cube", "middle"), target: worldAt(meets) },
         }),
@@ -123,7 +140,7 @@ describe("Frames that meet and stay together", (): void => {
     const played = playActs({
       seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
       statements: [AutoMovieMotionContact.slide({
-        id: "wipes", location, from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1, lasts: 1, stance: null,
+        id: "wipes", location, from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1, lasts: 1, stance: UNSTATED,
         hold: { ...OPEN, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
         way: { points: [{ place: { x: -0.1, y: 0, z: 0 } }, { place: { x: 0.2, y: 0, z: -0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
@@ -175,7 +192,7 @@ describe("Frames that meet and stay together", (): void => {
         { id: "door", location, rig: DOOR, fixed: true, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.8, z: 0.7 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } },
       ],
       statements: [AutoMovieMotionContact.drive({
-        id: "opens", location, from: STAGE_START, a: tip, b: onPart("door", "handle"), hold: OPEN, arrives: 1, lasts: 0.2, stance: null,
+        id: "opens", location, from: STAGE_START, a: tip, b: onPart("door", "handle"), hold: OPEN, arrives: 1, lasts: 0.2, stance: UNSTATED,
         coordinate: { body: "door", of: "hinge" }, values: [{ value: 20, when: 0.6 }, { value: 45, when: 0.7 }], pace: { type: "eased" },
       })],
     });
@@ -191,7 +208,7 @@ describe("Frames that meet and stay together", (): void => {
     const played = playActs({
       seconds: 2, bodies: [table, cube(LIES)],
       statements: [AutoMovieMotionContact.bear({
-        id: "stands", location, from: STAGE_START, lasts: null, balanced: ["cube"], pose: NO_POSE,
+        id: "stands", location, from: STAGE_START, lasts: null, balanced: ["cube"], pose: UNSTATED,
         ends: [{ a: { type: "offset", from: onPart("table", "top"), by: { position: { x: LIES.x, y: 0, z: LIES.z - 0.65 }, rotation: STILL } }, b: onPart("cube", "bottom") }],
       })],
     });

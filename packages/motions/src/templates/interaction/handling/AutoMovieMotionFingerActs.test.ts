@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -49,11 +50,11 @@ describe("Fine work on small places and light things", (): void => {
     const played = playActs({
       seconds: 3, gravity: 0, bodies: [arm, other, pad],
       statements: [
-        AutoMovieMotionContact.hold({ id: "keeps", location, from: STAGE_START, a: onPart("other", "tip"), b: onPart("pad", "bottom"), hold: { ...keptFrom(STAGE_START) }, lead: 1, lasts: null, stance: null }),
+        AutoMovieMotionContact.hold({ id: "keeps", location, from: STAGE_START, a: onPart("other", "tip"), b: onPart("pad", "bottom"), hold: { ...keptFrom(STAGE_START) }, lead: 1, lasts: null, stance: UNSTATED }),
         AutoMovieMotionFingerActs.text({
-          id: "types", location, from: STAGE_START, stance: null, voices: [{ id: "thumb", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [tap(1), tap(0.3)] }],
-          places: [{ end: onPart("pad", "middle"), target: worldAt(near), arrives: 0.8, stance: null }],
-          returns: [{ end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.4 }), arrives: 0.5, stance: null }],
+          id: "types", location, from: STAGE_START, stance: UNSTATED, voices: [{ id: "thumb", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [tap(1), tap(0.3)] }],
+          places: [{ end: onPart("pad", "middle"), target: worldAt(near), arrives: 0.8, stance: UNSTATED }],
+          returns: [{ end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.4 }), arrives: 0.5, stance: UNSTATED }],
         }),
       ],
     });
@@ -69,7 +70,7 @@ describe("Fine work on small places and light things", (): void => {
       bodies: [arm, { id: "book", location, rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", location, from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 170,
-        arrives: 0.8, turns: 0.9, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: null },
+        arrives: 0.8, turns: 0.9, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
       })],
     });
     for (const [name, second] of [["held", 0.8], ["turned", 1.7], ["end", 2.3]] as const) assertNear(played.second(`turns/${name}`), second, name);
@@ -81,12 +82,12 @@ describe("Fine work on small places and light things", (): void => {
   test("a card lands on its mark, and pieces land one after another", (): void => {
     const deals = (body: string, card: string, x: number): AutoMovieMotionFingerActs.ICountMoney.IPiece => ({
       grip: { a: onPart(body, "tip"), b: onPart(card, "top"), hold: OPEN, lead: 1 }, place: { a: onTable(x), b: onPart(card, "bottom"), clear: 0.02 },
-      arrives: 0.7, releases: 0.1, opens: null, stays: null, stance: null,
-      returns: { end: onPart(body, "tip"), target: worldAt({ x, y: 0.7, z: 0.6 }), arrives: 0.4, stance: null },
+      arrives: 0.7, releases: 0.1, opens: null, stays: null, stance: UNSTATED,
+      returns: { end: onPart(body, "tip"), target: worldAt({ x, y: 0.7, z: 0.6 }), arrives: 0.4, stance: UNSTATED },
     });
     const bodies = [arm, other, table, piece("one", HELD.z), piece("two", 1.2 - HELD.z)];
     const waits = AutoMovieMotionContact.hold({
-      id: "waits", location, from: STAGE_START, a: onPart("other", "tip"), b: onPart("two", "top"), hold: OPEN, lead: 1, lasts: { type: "instant", id: "counts/counted1" }, stance: null,
+      id: "waits", location, from: STAGE_START, a: onPart("other", "tip"), b: onPart("two", "top"), hold: OPEN, lead: 1, lasts: { type: "instant", id: "counts/counted1" }, stance: UNSTATED,
     });
     const counted = playActs({
       seconds: 3, bodies, statements: [waits, AutoMovieMotionFingerActs.countMoney({ id: "counts", location, from: STAGE_START, pieces: [deals("arm", "one", 0.1), { ...deals("other", "two", -0.1), grip: null }] })],
@@ -109,14 +110,14 @@ describe("Fine work on small places and light things", (): void => {
       seconds: 3, bodies: [arm, table, lying],
       statements: [
         AutoMovieMotionFingerActs.regrasp({
-          id: "slides", location, from: STAGE_START, arrives: 0.8,
+          id: "slides", location, from: STAGE_START, arrives: 0.8, stance: UNSTATED,
           move: {
             type: "slides", grip: { a: onPart("table", "top"), b: turned }, hold: { x: { type: "open" } },
             way: { points: [{ place: { x: -0.05, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
           },
         }),
         AutoMovieMotionFingerActs.regrasp({
-          id: "changes", location, from: { type: "instant", id: "slides/end" }, arrives: 0.7,
+          id: "changes", location, from: { type: "instant", id: "slides/end" }, arrives: 0.7, stance: UNSTATED,
           move: { type: "changes", from: { a: { type: "offset", from: onPart("table", "top"), by: { position: { x: -0.05, y: 0, z: 0 }, rotation: STILL } }, b: turned }, to: { a: tip, b: onPart("one", "top"), hold: OPEN }, overlap: 0.2, holds: null, closes: null },
         }),
       ],

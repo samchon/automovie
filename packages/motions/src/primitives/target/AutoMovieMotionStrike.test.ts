@@ -2,6 +2,7 @@ import type { IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVecto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -117,7 +118,7 @@ describe("Something that is met with speed", (): void => {
     const play = (pad: IAutoMovieStagingBody) => playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), pad, placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
       statements: [
-        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: null }),
+        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
         AutoMovieMotionStrike.outcomes({
           id: "hit", location, after: STAGE_START, latest: { type: "instant", id: "goes/arrival" },
           cases: [{ id: "touched", a: ARM, b: { bodies: ["pad"] }, statements: flag("up", -20) }], otherwise: flag("down", -140),

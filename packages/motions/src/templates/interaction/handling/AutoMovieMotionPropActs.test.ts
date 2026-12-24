@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -17,7 +18,6 @@ import { AutoMovieMotionPropActs } from "./AutoMovieMotionPropActs";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = turnedBy("y", 0);
-const STANCE = { bearings: [], root: null, named: [], free: [] } as const;
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 
 describe("Things that are let go and loads that are worked against", (): void => {
@@ -27,7 +27,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: 1, bodies: [shelf, cube],
       statements: [AutoMovieMotionPropActs.release({
-        id: "lets", location, from: STAGE_START, lets: 0.4, after: 0.3, opens: null,
+        id: "lets", location, from: STAGE_START, lets: 0.4, after: 0.3, opens: null, stance: UNSTATED,
         grip: {
           // A thing that only falls hangs below what holds it.
           a: speed === 0 ? { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } } : onPart("shelf", "top"),
@@ -48,9 +48,9 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
       statements: [AutoMovieMotionPropActs.pushPull({
-        id: "presses", location, from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: STANCE, recovers: 0.6,
+        id: "presses", location, from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: UNSTATED, recovers: 0.6,
         handles: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, load: { type: "force", normal: 40 } }],
-        returns: [{ end: tip, target: worldAt(back), arrives: 0.6, stance: null }],
+        returns: [{ end: tip, target: worldAt(back), arrives: 0.6, stance: UNSTATED }],
       })],
     });
     for (const [name, second] of [["contact", 0.8], ["release", 1.8], ["end", 2.4]] as const) assertNear(played.second(`presses/${name}`), second, name);
@@ -66,7 +66,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: last, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride })],
       statements: [AutoMovieMotionPropActs.pushPull({
-        id: "pushes", location, from: STAGE_START, arrives: 0, stance: STANCE, returns: [], recovers: 0,
+        id: "pushes", location, from: STAGE_START, arrives: 0, stance: UNSTATED, returns: [], recovers: 0,
         handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
         work: {
           type: "travels",

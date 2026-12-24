@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -12,6 +13,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 
 const LENGTHS: readonly number[] = [0.4, 0.55];
@@ -26,14 +28,37 @@ describe("An end that comes to targets", (): void => {
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length, at: ORIGIN })],
       statements: [
-        AutoMovieMotionReach.bring({ id: "first", location, from: STAGE_START, end: tip, target: worldAt(near), arrives: 0.8, stays: 0.4, stance: null }),
-        AutoMovieMotionReach.bring({ id: "second", location, from: { type: "instant", id: "first/end" }, end: tip, target: worldAt(far), arrives: 1, stance: null }),
+        AutoMovieMotionReach.bring({ id: "first", location, from: STAGE_START, end: tip, target: worldAt(near), arrives: 0.8, stays: 0.4, stance: UNSTATED }),
+        AutoMovieMotionReach.bring({ id: "second", location, from: { type: "instant", id: "first/end" }, end: tip, target: worldAt(far), arrives: 1, stance: UNSTATED }),
       ],
     });
     const seconds: readonly (readonly [string, number])[] = [["first/arrival", 0.8], ["first/end", 1.2], ["second/begin", 1.2], ["second/arrival", 2.2], ["second/end", 2.2]];
     for (const [name, second] of seconds) assertNear(played.second(name), second, name);
     for (const second of [0.8, 1, 1.2]) assertNear(distanceOf(played.frame("arm", "tip", second).position, near), 0, `near at ${second}`);
     assertNear(distanceOf(played.frame("arm", "tip", 2.2).position, far), 0, "far");
+  });
+
+  // The place across is open, so of all poses that meet the target only what is stated beside it tells which one is meant.
+  test.each<[string, number, (turn: number) => Partial<IAutoMovieMotionStance>]>([20, -30].flatMap((turn): [string, number, (turn: number) => Partial<IAutoMovieMotionStance>][] => [
+    ["the base", turn, (value) => ({ joints: [
+      { body: "arm", ramp: 0.6, pace: { type: "eased" }, keys: [{ before: 0.4, values: [{ of: "turn", value }] }] },
+      { body: "arm", ramp: 1, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "lift", value: 50 }, { of: "bend", value: -90 }] }] },
+    ] })],
+    ["a wish", turn, (value) => ({ free: [{
+      type: "goal", id: "aside", location, when: { type: "moment", at: { type: "instant", id: "goes/arrival" } },
+      aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "arm", of: "turn" } }, within: { least: value, most: value }, tolerance: 0.5 },
+    }] })],
+  ]))("%s tells which pose is meant, at a turn of %d", (kind, turn, stance): void => {
+    const meant: IAutoMovieVector3 = reacherTip(0.5, { turn, lift: 50, bend: -90 });
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: worldAt(meant), hold: { x: { type: "open" } }, arrives: 1, stance: { ...UNSTATED, ...stance(turn) } })],
+    });
+    assertNear(played.value("arm", "turn", 1), turn, "turn", 0.51);
+    // Its base has the joint there before the others.
+    if (kind === "the base") assertNear(played.value("arm", "turn", 0.6), turn, "turn at its own moment", 0.51);
+    const { y, z } = played.frame("arm", "tip", 1).position;
+    assertNear(Math.hypot(y - meant.y, z - meant.z), 0, "target");
   });
 
   test("an end that stays follows a target that moves", (): void => {
@@ -43,7 +68,7 @@ describe("An end that comes to targets", (): void => {
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
         placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.2, y: 0.8, z: 0.6 }, velocity: { x: 0.2, y: 0, z: 0 } }),
       ],
-      statements: [AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: onPart("box", "top"), arrives: 1, stays: null, stance: null })],
+      statements: [AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: onPart("box", "top"), arrives: 1, stays: null, stance: UNSTATED })],
     });
     // Nothing acts on the box, so it goes on evenly.
     for (const second of [1, 1.3, 1.6, 2]) {
@@ -56,7 +81,7 @@ describe("An end that comes to targets", (): void => {
     const target: IAutoMovieVector3 = { x: 0.3, y: 0.7, z: 0.6 };
     const cut = { type: "instant" as const, id: "start", offset: 0.5 };
     const bodies = [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })];
-    const whole = { id: "goes", location, from: STAGE_START, end: tip, target: worldAt(target), arrives: 1, stance: null };
+    const whole = { id: "goes", location, from: STAGE_START, end: tip, target: worldAt(target), arrives: 1, stance: UNSTATED };
     const full = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring(whole)] });
     const off = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring({ ...whole, until: cut })] });
     for (const second of [0.1, 0.3, 0.49]) {
@@ -69,7 +94,7 @@ describe("An end that comes to targets", (): void => {
   test.each(LENGTHS)("three targets are passed without a stop, with bars of %d m", (length): void => {
     // Every joint goes one way through all three, so none has to rest at the middle one.
     const poses = [{ turn: 10, lift: 50, bend: -100 }, { turn: 25, lift: 35, bend: -75 }, { turn: 40, lift: 20, bend: -50 }] as const;
-    const target = (index: 0 | 1 | 2) => ({ end: tip, target: worldAt(reacherTip(length, poses[index])), arrives: 0.6, stance: null });
+    const target = (index: 0 | 1 | 2) => ({ end: tip, target: worldAt(reacherTip(length, poses[index])), arrives: 0.6, stance: UNSTATED });
     const played = playActs({
       seconds: 2, bodies: [placeReacher({ id: "arm", length, at: ORIGIN })],
       statements: [AutoMovieMotionReach.through({ id: "goes", location, from: STAGE_START, targets: [target(0), target(1), target(2)] })],
@@ -131,7 +156,7 @@ describe("An end that comes to targets", (): void => {
         AutoMovieMotionReach.apart({
           id: "clear", location, from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.03, yields: "a", lasts: null,
         }),
-        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: null }),
+        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: UNSTATED }),
       ],
     });
     assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "target");

@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingBody
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -18,7 +19,6 @@ const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const HEIGHT: number = 0.52;
 const STRIDE: number = 0.24;
 const STANCE: number = 0.6;
-const NO_POSE = { root: null, named: [], free: [] } as const;
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const spot = (x: number, z: number): IAutoMovieFrameOffset => ({ type: "offset", from: onPart("ground", "top"), by: { position: { x, y: 0, z }, rotation: STILL } });
 const PASSES: number = 3;
@@ -95,7 +95,7 @@ describe("A body that goes from place to place", (): void => {
       seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.jump({
         id: "jumps", location, from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
-        low: { ...NO_POSE, root: at(0.4, 0) }, air: NO_POSE, turns: null,
+        low: { ...UNSTATED, root: at(0.4, 0) }, air: UNSTATED, turns: null,
       })],
     });
     assertNear(played.second("jumps/leave"), 0.65, "leave");
@@ -143,7 +143,7 @@ describe("A body that goes from place to place", (): void => {
         placeBox({ id: "rider", half: { x: 0.1, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.4, z: 0 } }),
       ],
       statements: [AutoMovieMotionPassage.ride({
-        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, pose: NO_POSE,
+        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, pose: UNSTATED,
         carrier: {
           pace: { type: "eased" },
           // The way leads aside by half of what it leads ahead, and the cart keeps facing ahead.

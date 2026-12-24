@@ -162,7 +162,7 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** A thing that is let go with speed. */
-  export interface ILaunch extends IAutoMovieMotionStart, IAutoMovieMotionStance, ITimes {
+  export interface ILaunch extends IAutoMovieMotionStart, Omit<IAutoMovieMotionStance, "joints">, ITimes {
     /** The frame of the thing that flies, such as its middle. */
     readonly thrown: IAutoMovieFrameReference;
 

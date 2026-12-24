@@ -28,7 +28,7 @@ A pad that another arm holds is brought near and stays there, and both taps meet
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The edge, the hinge, the angle and the seconds are parameters.
+The edge, the hinge, the angle, the stance and the seconds are parameters.
 
 - satisfied: true
 
@@ -88,7 +88,7 @@ Two pieces of two holders land one after the other, and each has its moment. The
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Grips, open directions, way, seconds and values are parameters.
+Grips, open directions, way, stance, seconds and values are parameters.
 
 - satisfied: true
 

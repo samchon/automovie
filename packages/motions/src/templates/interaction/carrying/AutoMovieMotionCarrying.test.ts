@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantNamed, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -36,13 +37,13 @@ const instant = (id: string): IAutoMovieInstantNamed => ({ type: "instant", id }
 describe("Loads that several holders move", (): void => {
   test("a load slides along the surface and takes both holders along", (): void => {
     const before: readonly IAutoMovieStagingStatement[] = [
-      AutoMovieMotionContact.rest({ id: "waits", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("load", "bottom"), lasts: instant("slides/begin"), stance: null }),
-      ...SIDES.map(([holder, z]) => AutoMovieMotionContact.hold({ ...grip(holder, z, 0), id: `takes-${holder}`, location, from: STAGE_START, arrives: 0.9, lasts: instant("slides/begin"), stance: null })),
+      AutoMovieMotionContact.rest({ id: "waits", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("load", "bottom"), lasts: instant("slides/begin"), stance: UNSTATED }),
+      ...SIDES.map(([holder, z]) => AutoMovieMotionContact.hold({ ...grip(holder, z, 0), id: `takes-${holder}`, location, from: STAGE_START, arrives: 0.9, lasts: instant("slides/begin"), stance: UNSTATED })),
     ];
     const played = playActs({
       seconds: 1.8, bodies: [...arms, table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
       statements: [...before, AutoMovieMotionCarrying.slideOnSurface({
-        id: "slides", location, from: { ...STAGE_START, offset: 1 }, grips: SIDES.map(([holder, z]) => grip(holder, z, 0)), lasts: 0.8, stance: null,
+        id: "slides", location, from: { ...STAGE_START, offset: 1 }, grips: SIDES.map(([holder, z]) => grip(holder, z, 0)), lasts: 0.8, stance: UNSTATED,
         surface: { a: onPart("table", "top"), b: onPart("load", "bottom"), hold: { x: { type: "open" }, z: { type: "open" } } },
         way: { points: [{ place: { x: 0.15, y: 0, z: -0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
@@ -58,18 +59,18 @@ describe("Loads that several holders move", (): void => {
 
   test("two holders lift a load, keep it level, set it down and come back each in its time", (): void => {
     const carried: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.65 };
-    const back = (holder: string, z: number, arrives: number) => ({ end: onPart(holder, "tip"), target: worldAt({ x: 0, y: 0.95, z }), arrives, stance: null });
+    const back = (holder: string, z: number, arrives: number) => ({ end: onPart(holder, "tip"), target: worldAt({ x: 0, y: 0.95, z }), arrives, stance: UNSTATED });
     const played = playActs({
       seconds: 4, bodies: [...arms, table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
       statements: [
         AutoMovieMotionCarrying.lift({
           id: "lifts", location, from: STAGE_START, support: { a: onPart("table", "top"), b: onPart("load", "bottom"), clear: 0.05 },
-          grip: grip("arm", -0.03, 1), others: [{ grip: grip("other", 0.03, 0), closes: null }], arrives: 1, loads: 0.1, closes: null, stance: null, stays: 0, holds: instant("sets/leaves"),
-          carry: { end: onPart("load", "middle"), target: worldAt(carried), hold: LEVEL, arrives: 0.7, stance: null },
+          grip: grip("arm", -0.03, 1), others: [{ grip: grip("other", 0.03, 0), closes: null }], arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
+          carry: { end: onPart("load", "middle"), target: worldAt(carried), hold: LEVEL, arrives: 0.7, stance: UNSTATED },
         }),
         AutoMovieMotionCarrying.setDown({
           id: "sets", location, from: instant("lifts/end"), grip: null, place: { a: beside("table", "top", { x: 0.1, y: 0, z: 0 }), b: onPart("load", "bottom"), clear: 0.05 },
-          arrives: 0.8, releases: 0.1, opens: null, stays: null, stance: null, returns: back("arm", 0.5, 0.5), others: [{ grip: null, opens: null, returns: back("other", 0.8, 0.7) }],
+          arrives: 0.8, releases: 0.1, opens: null, stays: null, stance: UNSTATED, returns: back("arm", 0.5, 0.5), others: [{ grip: null, opens: null, returns: back("other", 0.8, 0.7) }],
         }),
       ],
     });
@@ -110,7 +111,7 @@ describe("Loads that several holders move", (): void => {
     const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride, passes: 2 });
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const hung = { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 };
-    const level = { end: onPart("load"), target: { type: "world" as const }, arrives: 0, stance: null, hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } } };
+    const level = { end: onPart("load"), target: { type: "world" as const }, arrives: 0, stance: UNSTATED, hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } } };
     const base = { id: "goes", location, from: STAGE_START };
     const played = playActs({
       seconds, bodies: [
@@ -141,9 +142,9 @@ describe("Loads that several holders move", (): void => {
       ],
       statements: [AutoMovieMotionCarrying.carryHang({
         id: "holds", location, from: STAGE_START,
-        moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: { root: null, named: [], free: [] } } },
+        moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: UNSTATED } },
         loads: [
-          { grip: hung("arm", "kept"), place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.8, stance: null }, limb: null },
+          { grip: hung("arm", "kept"), place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.8, stance: UNSTATED }, limb: null },
           { grip: hung("other", "hanging"), place: null, limb: { arrives: 0.8, bends: [{ coordinate: { body: "other", of: "lift" }, value: 20 }, { coordinate: { body: "other", of: "bend" }, value: -40 }] } },
         ],
       })],

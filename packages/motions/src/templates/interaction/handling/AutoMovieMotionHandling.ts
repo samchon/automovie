@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -8,11 +9,12 @@ import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import type { IActParts } from "../../../internal/statement/IActParts";
-import { posed } from "../../../internal/statement/posed";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
+import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -65,8 +67,8 @@ export namespace AutoMovieMotionHandling {
     /** How long the grip holds after that. `null`, to the end of the staging. */
     readonly holds: AutoMovieMotionWhen | null;
 
-    /** How the body stands when it takes hold. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body stands when it takes hold. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /** A thing that is lifted off its place. */
@@ -94,7 +96,7 @@ export namespace AutoMovieMotionHandling {
         after("contact", at("way/takes/contact"), 0), after("lifts", at("way/takes/parts"), 0),
         after("end", carry === null ? at("lifts") : at("way/carries/arrival"), 0),
       ],
-      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      lasting: borne(stance.bearings, at("end")),
       way: [
         AutoMovieMotionContact.handOver({
           id: "takes", location, from: at("begin"), giver: support === null ? null : leaving(support), receiver: grip,
@@ -117,7 +119,7 @@ export namespace AutoMovieMotionHandling {
     const { location } = props;
     return act(props, ({ grip, arrives, loads, closes, holds, stance }) => ({
       moments: [after("contact", at("way/takes/contact"), 0), after("end", at("contact"), loads)],
-      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      lasting: borne(stance.bearings, at("end")),
       way: [
         AutoMovieMotionContact.handOver({
           id: "takes", location, from: at("begin"), giver: null, receiver: grip, arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
@@ -159,8 +161,8 @@ export namespace AutoMovieMotionHandling {
     /** How long the thing stays there after the holder has let go. `null`, to the end of the staging. */
     readonly stays: AutoMovieMotionWhen | null;
 
-    /** How the body stands when the thing lies there. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body stands when the thing lies there. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -220,7 +222,7 @@ export namespace AutoMovieMotionHandling {
     return act(props, ({ guide, free, carry }) => ({
       moments: [after("drawn", at("way/draws/arrival"), 0), after("end", carry === null ? at("drawn") : at("way/carries/arrival"), 0)],
       way: [
-        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), lasts: at("draws/arrival"), stance: null }),
+        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), lasts: at("draws/arrival"), stance: UNSTATED }),
         brought("draws", location, at("begin"), free),
         ...(carry === null ? [] : [brought("carries", location, at("draws/arrival"), carry)]),
       ],
@@ -282,6 +284,9 @@ export namespace AutoMovieMotionHandling {
 
     /** Seconds of the parts. */
     readonly times: IPour.ITimes;
+
+    /** How the body that tips it stands when the lip is over the mouth. */
+    readonly stance: IAutoMovieMotionStance;
   }
   export namespace IPour {
     /** An attitude. */
@@ -317,18 +322,19 @@ export namespace AutoMovieMotionHandling {
    */
   export function pour(props: IPour): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right } }) => {
-      const over = (hold: IPour.ITurns, arrives: AutoMovieMotionWhen): AutoMovieMotionReach.IThrough.IPlace =>
-        ({ end: lip, target: shifted(mouth, { y: gap }), hold, arrives, stance: null });
+    return act(props, ({ lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right }, stance }) => {
+      const over = (hold: IPour.ITurns, arrives: AutoMovieMotionWhen, stands: IAutoMovieMotionStance): AutoMovieMotionReach.IThrough.IPlace =>
+        ({ end: lip, target: shifted(mouth, { y: gap }), hold, arrives, stance: stands });
       return {
         moments: [
           after("over", at("way/comes/arrival"), 0), after("tipped", at("way/tips/arrival"), 0),
           after("rights", at("way/tips/end"), 0), after("end", at("way/rights/arrival"), 0),
         ],
+        lasting: borne(stance.bearings, at("end")),
         way: [
-          brought("comes", location, at("begin"), over(upright, approach)),
-          brought("tips", location, at("comes/arrival"), over(tipped, tip), flow),
-          brought("rights", location, at("tips/end"), over(upright, right)),
+          brought("comes", location, at("begin"), over(upright, approach, stance)),
+          brought("tips", location, at("comes/arrival"), over(tipped, tip, UNSTATED), flow),
+          brought("rights", location, at("tips/end"), over(upright, right, UNSTATED)),
         ],
       };
     });
@@ -346,8 +352,8 @@ export namespace AutoMovieMotionHandling {
     /** What bears the instrument while it is played, such as a lap, a strap or a stand. Both sites face each other. */
     readonly supports: readonly IAutoMovieMotionJoin[];
 
-    /** How the body sits or stands while it plays. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body sits or stands while it plays. */
+    readonly stance: IAutoMovieMotionStance;
   }
   export namespace IPlay {
     /** One end. */
@@ -373,13 +379,13 @@ export namespace AutoMovieMotionHandling {
       const [first] = voices;
       return {
         moments: [comesLast("end", voices.map(({ id }: IPlay.IVoice) => at(`way/${id}/end`)))],
-        lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+        lasting: borne(stance.bearings, at("end")),
         way: [
           ...(support === undefined ? [] : [AutoMovieMotionContact.bear({
-            id: "supports", location, from: at("begin"), ends: [support, ...further], lasts: at("end"), balanced: [], pose: { root: null, named: [], free: [] },
+            id: "supports", location, from: at("begin"), ends: [support, ...further], lasts: at("end"), balanced: [], pose: UNSTATED,
           })]),
           ...voices.map((voice: IPlay.IVoice): StatementDraft => AutoMovieMotionContact.press({ ...voice, location, from: at("begin") })),
-          ...(stance === null ? [] : posed(at(`${first.id}/contact0`), stance)),
+          ...stood(during(at("begin"), at(`${first.id}/contact0`)), at(`${first.id}/contact0`), stance),
         ],
       };
     });
@@ -398,7 +404,7 @@ export namespace AutoMovieMotionHandling {
         after("contact", at("way/places/contact"), 0), after("leaves", at("way/places/parts"), 0),
         after("end", returns === null ? at("leaves") : at("way/returns/arrival"), 0),
       ],
-      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      lasting: borne(stance.bearings, at("end")),
       way: [
         ...(first === undefined ? [] : [
           AutoMovieMotionReach.through({ id: "passes", location, from: at("begin"), targets: [first, ...others] }),

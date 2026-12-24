@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -27,8 +28,8 @@ const start: IAutoMovieVector3 = reacherTip(0.45, POSE);
 // The tip holds the middle of the top, so the cube hangs its half height below it.
 const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { ...start, y: start.y - 0.04 } });
 const offers = {
-  id: "gives", location, from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: null, bearings: [],
-  offers: { end: onPart("cube", "middle"), target: worldAt(MEETS), arrives: 1, stance: null },
+  id: "gives", location, from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: UNSTATED, bearings: [],
+  offers: { end: onPart("cube", "middle"), target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
 };
 
 describe("What passes between partners", (): void => {
@@ -37,7 +38,7 @@ describe("What passes between partners", (): void => {
       seconds: 3, bodies: [...both, cube],
       statements: [AutoMovieMotionExchange.handOver({
         ...offers, answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null },
-        returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.7, stance: null }],
+        returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.7, stance: UNSTATED }],
       })],
     });
     for (const [name, second] of [["gives/offered", 1], ["gives/leaves", 1.3], ["gives/end", 2]] as const) assertNear(played.second(name), second, name);
@@ -52,7 +53,7 @@ describe("What passes between partners", (): void => {
     const play = (answer: AutoMovieMotionExchange.IHandOver["answer"]) => playActs({
       seconds: 2.5, bodies: [...both, cube], statements: [AutoMovieMotionExchange.handOver({ ...offers, answer, returns: [] })],
     });
-    const stopped = play({ type: "stops", place: { end: takerTip, target: worldAt(short), stance: null } });
+    const stopped = play({ type: "stops", place: { end: takerTip, target: worldAt(short), stance: UNSTATED } });
     const declined = play({ type: "declines" });
     for (const played of [stopped, declined]) {
       assertNear(distanceOf(played.frame("cube", "middle", 1.2).position, MEETS), 0, "it is offered");
@@ -66,8 +67,8 @@ describe("What passes between partners", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: null, bearings: [], returns: [],
-        offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: null },
+        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], returns: [],
+        offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
         answer: {
           type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN }, closes: [], loads: 0.2, dwell: 0.3,
           shake: { frames: [giverTip, takerTip], along: { x: 0, y: 1, z: 0 }, amplitude: 0.03, period: 0.4, lasts: 0.8, ramp: 0 },
@@ -85,8 +86,8 @@ describe("What passes between partners", (): void => {
     const played = playActs({
       seconds: 3, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: null, bearings: [], answer: { type: "refuses", dwell: 0.5 },
-        offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: null }, returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.6, stance: null }],
+        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], answer: { type: "refuses", dwell: 0.5 },
+        offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED }, returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.6, stance: UNSTATED }],
       })],
     });
     for (const [name, second] of [["greets/contact", 1], ["greets/leaves", 1.5], ["greets/end", 2.1]] as const) assertNear(played.second(name), second, name);

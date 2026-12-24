@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovie
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import { standing } from "./standing";
 import { stated } from "./stated";
 
 /**
@@ -16,5 +17,5 @@ export function brought(
   { stance, ...place }: AutoMovieMotionReach.IThrough.IPlace,
   stays?: AutoMovieMotionWhen | null,
 ): IAutoMovieStagingGroup {
-  return AutoMovieMotionReach.bring(stated({ ...place, id, location, from, stays, stance: stance === null ? null : { ...stance, bearings: [] } }));
+  return AutoMovieMotionReach.bring(stated({ ...place, id, location, from, stays, stance: standing(stance) }));
 }

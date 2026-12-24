@@ -1,6 +1,7 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -46,9 +47,9 @@ describe("Work with a tool that is held", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm, table],
       statements: [AutoMovieMotionHeldTool.write({
-        id: "writes", location, from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN,
+        id: "writes", location, from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: UNSTATED,
         first: { x: -0.1, z: 0, when: 0.8 }, further: [{ x: 0.1, z: 0, when: 0.6, corner: true }, { x: 0.1, z: -0.1, when: 0.4 }],
-        lifts: { end: tip, target: worldAt(lifted), arrives: 0.5, stance: null },
+        lifts: { end: tip, target: worldAt(lifted), arrives: 0.5, stance: UNSTATED },
       })],
     });
     for (const [name, second, x, z] of [["vertex0", 0.8, -0.1, 0.65], ["vertex1", 1.4, 0.1, 0.65], ["vertex2", 1.8, 0.1, 0.55]] as const) {
@@ -68,9 +69,9 @@ describe("Work with a tool that is held", (): void => {
         start: { in: { type: "world" }, place: { position: { x: -0.1, y: 0.8, z: 0.5 }, rotation: STILL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
       }],
       statements: [AutoMovieMotionHeldTool.workHeld({
-        id: "works", location, from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: null },
+        id: "works", location, from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
         by: { a: tip, b: onPart("tool", "pad"), hold: OPEN, lead: 0 }, coordinate: { body: "tool", of: "trigger" },
-        worked: 30, released: 0, meets: 0.6, squeezes: 0.3, dwell: 0.4, releases: 0.5,
+        worked: 30, released: 0, meets: 0.6, squeezes: 0.3, dwell: 0.4, releases: 0.5, stance: UNSTATED,
       })],
     });
     for (const [name, second] of [["placed", 0.8], ["squeeze", 1.4], ["worked", 1.7], ["release", 2.1], ["end", 2.6]] as const) assertNear(played.second(`works/${name}`), second, name);

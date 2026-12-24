@@ -22,19 +22,20 @@ import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
 import { facing } from "../../internal/statement/facing";
 import { joined } from "../../internal/statement/joined";
+import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
 import { outward } from "../../internal/statement/outward";
-import { posed } from "../../internal/statement/posed";
 import { settled } from "../../internal/statement/settled";
 import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
+import { stood } from "../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionCarrier } from "../act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionPlacing } from "../act/IAutoMovieMotionPlacing";
-import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
 /**
@@ -199,7 +200,7 @@ export namespace AutoMovieMotionPassage {
     readonly crouches: AutoMovieMotionWhen;
 
     /** How it stands there. How deep it goes is the author's choice. */
-    readonly low: Pick<IAutoMovieMotionStance, "root" | "named" | "free">;
+    readonly low: IAutoMovieMotionPose;
 
     /** When it leaves, counted from then. */
     readonly pushes: AutoMovieMotionWhen;
@@ -208,7 +209,7 @@ export namespace AutoMovieMotionPassage {
     readonly flies: AutoMovieMotionWhen;
 
     /** How it is half way through the air. */
-    readonly air: Pick<IAutoMovieMotionStance, "root" | "named" | "free">;
+    readonly air: IAutoMovieMotionPose;
 
     /** Whole turns in the air, as a wish on a frame at the landing. `null`, it takes the shortest turn. */
     readonly turns: IJump.ITurns | null;
@@ -236,16 +237,14 @@ export namespace AutoMovieMotionPassage {
    * Where the body lands follows from `lands`. Its speed at the start follows from that
    * place, the time in the air and the weight.
    *
-   * @returns The act with the moments `begin`, `low`, `leave`, `land` and `end`.
+   * @returns The act with the moments `begin`, `low`, `leave`, `air` half way, `land` and `end`.
    */
   export function jump(props: IJump): IAutoMovieStagingGroup {
     return act(props, ({ leaves, lands, crouches, low, pushes, flies, air, turns, lasts: stays }) => {
       const { moments, end } = lasts("land", stays);
       const half: IAutoMovieInstantReference = { type: "between", from: at("leave"), to: at("land"), share: 0.5 };
-      const named = (moment: string, poses: readonly StatementDraft[]): readonly StatementDraft[] =>
-        poses.map((pose: StatementDraft): StatementDraft => ({ ...pose, id: `${pose.id}${moment}` }));
       return {
-        moments: [comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies), ...moments],
+        moments: [comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies), after("air", half, 0), ...moments],
         way: [
           ...leaves.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`leaves${index}`, during(at("begin"), at("leave")), a, facing(b), join)),
           ...lands.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), join)),
@@ -253,8 +252,8 @@ export namespace AutoMovieMotionPassage {
             type: "goal", id: "turns", when: { type: "moment", at: at("land") },
             aim: { type: "frame", in: turns.in, frame: turns.frame, hold: { ...OPEN_PLACE, ...OPEN_TURNS, ...turns.hold }, turns: { axis: turns.axis, count: turns.count } },
           } satisfies StatementDraft]),
-          ...named("Low", posed(at("low"), low)),
-          ...named("Air", posed(half, air)),
+          ...stood(during(at("begin"), at("low")), at("low"), low, "Low"),
+          ...stood(during(at("leave"), at("air")), at("air"), air, "Air"),
         ],
       };
     });
@@ -315,7 +314,7 @@ export namespace AutoMovieMotionPassage {
     readonly lasts: AutoMovieMotionWhen | null;
 
     /** How the body sits when it is seated. */
-    readonly pose: Pick<IAutoMovieMotionStance, "root" | "named" | "free">;
+    readonly pose: IAutoMovieMotionPose;
   }
 
   /**
@@ -331,7 +330,7 @@ export namespace AutoMovieMotionPassage {
         way: [
           ...seats.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`seat${index}`, during(at("contact"), end), a, facing(b), join)),
           ...(carrier === null ? [] : [carried(carrier, at("contact"), end)]),
-          ...posed(at("contact"), pose),
+          ...stood(leading("contact", arrives, end), at("contact"), pose),
         ],
       };
     });

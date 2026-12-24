@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The grip, its speed, the seconds and the open values are parameters. The flight belongs to the compiler.
+The grip, its speed, the seconds, the open values and the stance are parameters. The flight belongs to the compiler.
 
 - satisfied: true
 

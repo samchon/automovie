@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One relation between two frames of any bodies from a moment on, with the bearings and wishes that the author gives for that moment. The compiler finds the pose, the way there and which side gives way.
+One relation between two frames of any bodies from a moment on, with the bearings, base and wishes that the author gives for that moment. The compiler finds the pose, the way there and which side gives way.
 
 - satisfied: true
 
@@ -14,7 +14,7 @@ Frames, seconds, end of the hold, stance and every field of the relation are par
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At two lengths of an arm a cube lies still until it is taken, stays in the grip and reaches its goal. The stance is declared in no test here. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+At two lengths of an arm a cube lies still until it is taken, stays in the grip and reaches its goal. Where a contact leaves a place open, the base decides at two turns how the arm stands. Bearings, root and further frames are declared in no test here. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 

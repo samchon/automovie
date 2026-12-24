@@ -26,16 +26,18 @@ import { edge } from "../../internal/statement/edge";
 import { facing } from "../../internal/statement/facing";
 import { joined } from "../../internal/statement/joined";
 import { keeping } from "../../internal/statement/keeping";
+import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
 import { outward } from "../../internal/statement/outward";
-import { posed } from "../../internal/statement/posed";
 import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
+import { stood } from "../../internal/statement/stood";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
@@ -77,8 +79,8 @@ export namespace AutoMovieMotionReach {
     /** How long it stays there and follows the target. Absent, it only comes there. `null`, to the end of the staging. */
     readonly stays?: AutoMovieMotionWhen | null;
 
-    /** How the body stands when it is there. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body stands when it is there. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -95,10 +97,10 @@ export namespace AutoMovieMotionReach {
       const { moments, end } = meets("arrival", arrives, kept);
       return {
         moments,
-        lasting: stance === null ? [] : borne(stance.bearings, end),
+        lasting: borne(stance.bearings, end),
         way: [
           wish("arrives", keeping("arrival", kept, end), target, at("begin")),
-          ...(stance === null ? [] : posed(at("arrival"), stance)),
+          ...stood(leading("arrival", arrives, end), at("arrival"), stance),
         ],
       };
     });
@@ -119,8 +121,8 @@ export namespace AutoMovieMotionReach {
       /** When it is met, counted from the one before. */
       readonly arrives: AutoMovieMotionWhen;
 
-      /** How the body stands then. `null`, further statements or nobody say it. */
-      readonly stance: Omit<IAutoMovieMotionStance, "bearings"> | null;
+      /** How the body stands then. */
+      readonly stance: IAutoMovieMotionPose;
     }
   }
 
@@ -141,15 +143,10 @@ export namespace AutoMovieMotionReach {
           ...targets.map(({ arrives }: IThrough.IPlace, index: number): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
           after("end", at(`arrival${targets.length - 1}`), 0),
         ],
-        way: targets.flatMap(({ stance, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => {
-          const moment: IAutoMovieInstantReference = at(`arrival${index}`);
-          // The wishes for the body are told apart by the target to which they belong.
-          const poses: readonly StatementDraft[] = stance === null ? [] : posed(moment, stance);
-          return [
-            wish(`arrives${index}`, moment, target, index === 0 ? at("begin") : undefined),
-            ...poses.map((pose: StatementDraft): StatementDraft => ({ ...pose, id: `${pose.id}at${index}` })),
-          ];
-        }),
+        way: targets.flatMap(({ stance, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => [
+          wish(`arrives${index}`, at(`arrival${index}`), target, index === 0 ? at("begin") : undefined),
+          ...stood(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance, `at${index}`),
+        ]),
       };
     });
   }

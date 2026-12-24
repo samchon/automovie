@@ -15,8 +15,8 @@ export namespace AutoMovieMotionSelectiveSetDown {
     /** How the thing that is kept is taken. Its grip lasts until it is stowed. */
     readonly takes: Omit<AutoMovieMotionHandling.IPickUp, keyof IAutoMovieMotionStart | "holds" | "stays">;
 
-    /** Where in the holder it is stowed, such as under the outer digits. */
-    readonly stows: Omit<AutoMovieMotionFingerActs.IChanges, "type" | "from">;
+    /** Where in the holder it is stowed, such as under the outer digits, and how the body then stands. */
+    readonly stows: Omit<AutoMovieMotionFingerActs.IChanges, "type" | "from"> & Pick<AutoMovieMotionFingerActs.IRegrasp, "stance">;
 
     /** When it is stowed, counted from the moment at which it is where it is carried. */
     readonly stowed: AutoMovieMotionWhen;
@@ -37,14 +37,14 @@ export namespace AutoMovieMotionSelectiveSetDown {
    */
   export function stage(props: IStage): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ takes, stows, stowed, selects, sets }) => ({
+    return act(props, ({ takes, stows: { stance, ...grip }, stowed, selects, sets }) => ({
       moments: [
         after("retained", at("way/takes/contact"), 0), after("stowed", at("way/stows/end"), 0), after("selected", at("way/selects/contact"), 0),
         after("settled", at("way/sets/contact"), 0), after("leaves", at("way/sets/leaves"), 0), after("end", at("way/sets/end"), 0),
       ],
       way: [
         AutoMovieMotionHandling.pickUp({ ...takes, id: "takes", location, from: at("begin"), holds: at("stows/end"), stays: 0 }),
-        AutoMovieMotionFingerActs.regrasp({ id: "stows", location, from: at("takes/end"), arrives: stowed, move: { ...stows, type: "changes", from: null } }),
+        AutoMovieMotionFingerActs.regrasp({ id: "stows", location, from: at("takes/end"), arrives: stowed, stance, move: { ...grip, type: "changes", from: null } }),
         AutoMovieMotionHandling.pickUp({ ...selects, id: "selects", location, from: at("stows/end"), holds: at("sets/leaves"), stays: 0 }),
         AutoMovieMotionHandling.putDown({ ...sets, id: "sets", location, from: at("selects/end"), grip: null }),
       ],

@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference } from "@au
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import type { StatementDraft } from "./StatementDraft";
+import { UNSTATED } from "./UNSTATED";
 import { at } from "./at";
 
 /** Several holders that take hold together, each with the members that close behind it. */
@@ -18,7 +19,7 @@ export function gripped(
   },
 ): readonly StatementDraft[] {
   return grips.flatMap(({ grip, closes }: AutoMovieMotionClosing.IGrip, index: number): readonly StatementDraft[] => [
-    AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), arrives: contact, lasts: until(index), stance: null }),
+    AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), arrives: contact, lasts: until(index), stance: UNSTATED }),
     ...(closes === null ? [] : [AutoMovieMotionClosing.close({ ...closes, id: `closes${index}`, location, from: at("begin"), arrives: contact, closes: closed, lasts: until(index) })]),
   ]);
 }

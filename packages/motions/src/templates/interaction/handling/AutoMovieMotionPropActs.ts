@@ -1,10 +1,13 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { during } from "../../../internal/statement/during";
+import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -38,6 +41,9 @@ export namespace AutoMovieMotionPropActs {
      * @minimum 0
      */
     readonly after: number;
+
+    /** How the body stands when it lets go. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -47,10 +53,12 @@ export namespace AutoMovieMotionPropActs {
    */
   export function release(props: IRelease): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, lets, opens, after: rest }) => ({
+    return act(props, ({ grip, lets, opens, after: rest, stance }) => ({
       moments: [after("open", at("way/holds/end"), 0), after("end", at("open"), rest)],
+      lasting: borne(stance.bearings, at("end")),
       way: [
-        AutoMovieMotionContact.hold({ ...grip, id: "holds", location, from: at("begin"), lasts: lets, stance: null }),
+        AutoMovieMotionContact.hold({ ...grip, id: "holds", location, from: at("begin"), lasts: lets, stance: UNSTATED }),
+        ...stood(during(at("begin"), at("holds/end")), at("holds/end"), stance),
         ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("holds/end"), lasts: 0 })]),
       ],
     }));

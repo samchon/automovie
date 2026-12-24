@@ -1,6 +1,7 @@
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -52,8 +53,8 @@ export namespace AutoMovieMotionCarrying {
     /** How long the way takes. */
     readonly lasts: AutoMovieMotionWhen;
 
-    /** How the body stands at the begin. `null`, further statements or nobody say it. */
-    readonly stance: IAutoMovieMotionStance | null;
+    /** How the body stands at the begin. */
+    readonly stance: IAutoMovieMotionStance;
   }
 
   /**
@@ -65,7 +66,7 @@ export namespace AutoMovieMotionCarrying {
     const { location } = props;
     return act(props, ({ grips, surface, way, lasts, stance }) => ({
       moments: [after("end", at("way/slides/end"), 0)],
-      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      lasting: borne(stance.bearings, at("end")),
       way: [
         AutoMovieMotionContact.slide({ ...surface, b: facing(surface.b), id: "slides", location, from: at("begin"), way, lasts, stance: standing(stance) }),
         ...holding(props, grips),
@@ -93,7 +94,7 @@ export namespace AutoMovieMotionCarrying {
       const lets: IAutoMovieInstantReference | null = holds === null ? null : at("picks/way/takes/end");
       return {
         moments: [after("contact", at("way/picks/contact"), 0), after("lifts", at("way/picks/lifts"), 0), after("end", at("way/picks/end"), 0)],
-        lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+        lasting: borne(stance.bearings, at("end")),
         way: [
           AutoMovieMotionHandling.pickUp({ ...first, stance: standing(stance), id: "picks", location, from: at("begin") }),
           ...gripped(location, others, { contact: at("contact"), closed: at("lifts"), until: () => lets }),
@@ -127,11 +128,11 @@ export namespace AutoMovieMotionCarrying {
           after("contact", at("way/puts/contact"), 0), after("leaves", at("way/puts/leaves"), 0),
           comesLast("end", [at("way/puts/end"), ...others.flatMap(({ returns }: ISetDown.IOther, index: number) => (returns === null ? [] : [at(`way/returns${index}/arrival`)]))]),
         ],
-        lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+        lasting: borne(stance.bearings, at("end")),
         way: [
           AutoMovieMotionHandling.putDown({ ...first, stance: standing(stance), id: "puts", location, from: at("begin") }),
           ...others.flatMap(({ grip, opens, returns }: ISetDown.IOther, index: number): readonly StatementDraft[] => [
-            ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("puts/leaves"), stance: null })]),
+            ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("puts/leaves"), stance: UNSTATED })]),
             ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: `opens${index}`, location, from: at("puts/contact"), lasts: 0 })]),
             ...(returns === null ? [] : [brought(`returns${index}`, location, at("puts/leaves"), returns)]),
           ]),
@@ -250,7 +251,7 @@ export namespace AutoMovieMotionCarrying {
           ? AutoMovieMotionContact.bear({ ...moves.bears, id: "moves", location, from: at("begin") })
           : AutoMovieMotionPassage.steps({ ...moves.steps, id: "moves", location, from: at("begin") }),
         ...loads.flatMap(({ grip, place, limb }: ICarryHang.ILoad, index: number): readonly StatementDraft[] => [
-          ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("end"), stance: null })]),
+          ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("end"), stance: UNSTATED })]),
           ...(place === null ? [] : [brought(`places${index}`, location, at("begin"), place, at("end"))]),
           ...(limb === null ? [] : [AutoMovieMotionPosture.show({ ...limb, id: `limbs${index}`, location, from: at("begin"), lasts: at("end") })]),
         ]),
@@ -261,6 +262,6 @@ export namespace AutoMovieMotionCarrying {
   /** The grips of an act that lasts to its `end`. */
   function holding({ location }: IAutoMovieMotionStart, grips: readonly IAutoMovieMotionJoin[]): readonly StatementDraft[] {
     return grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft =>
-      AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("end"), stance: null }));
+      AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), lasts: at("end"), stance: UNSTATED }));
   }
 }
