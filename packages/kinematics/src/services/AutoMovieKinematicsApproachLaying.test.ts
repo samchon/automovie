@@ -24,7 +24,7 @@ describe("The way to a target", (): void => {
   ): IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid, AutoMovieKinematicsApproachLaying.ILaid> =>
     AutoMovieKinematicsApproachLaying.lay({
       from: pose(-20, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3) }],
-      targets: targets.map((target) => ({ half: null, own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null }, ...target })),
+      targets: targets.map((target) => ({ through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null }, ...target })),
     });
   const read = (laid: AutoMovieKinematicsApproachLaying.ILaid, second: number, order: 0 | 1 | 2): number =>
     evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
@@ -90,7 +90,7 @@ describe("The way to a target", (): void => {
     const [free, short] = [null, 0.05].map((stop) => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
       from: both(null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1), tolerances: Float64Array.of(1e-3, 1e-3) }],
       targets: [{
-        second: 3, pose: both(60), half: null, beside: [], time: { begin: 1, peak: 0.5, share: null, stop: null },
+        second: 3, pose: both(60), through: [], beside: [], time: { begin: 1, peak: 0.5, share: null, stop: null },
         own: [{ body: 0, coordinate: 1, begin: 1, peak: 0.5, share: null, stop }],
       }],
     })));
@@ -100,10 +100,13 @@ describe("The way to a target", (): void => {
     assert.ok(read(short, 3.05, 1) > 1);
   });
 
-  test("a pose half way is met and leaves both ends as they were", (): void => {
-    const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null), half: pose(8, null) }]));
-    assert.ok(Math.abs(read(pieces, 2, 0) - 8) < 1e-6);
-    assert.ok(Math.abs(read(pieces, 1, 1)) < 1e-6 && Math.abs(read(pieces, 3, 1)) < 1e-6);
+  test("poses on the way are passed and leave both ends as they were", (): void => {
+    const passed = [[1.4, -15], [2, 8], [2.7, 24]].map(([second = 0, value = 0]) => ({ second, pose: pose(value, null) }));
+    for (const through of [passed.slice(1, 2), passed]) {
+      const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null), through }]));
+      for (const { second, pose: met } of through) assert.ok(Math.abs(read(pieces, second, 0) - (met.bodies[0]?.values[0] ?? 0)) < 1e-6);
+      for (const second of [1, 3]) for (const order of [1, 2] as const) assert.ok(Math.abs(read(pieces, second, order)) < 1e-6);
+    }
   });
 
   test("a stated movement goes out and comes back, and the target is met all the same", (): void => {
@@ -139,7 +142,7 @@ describe("Ways through many targets", (): void => {
     bodies: [{ body: 0, root: { position: PLACE, rotation: UPRIGHT }, values: Float64Array.from(values), velocity: null, rates: rates && Float64Array.from(rates) }],
   });
   const target = (second: number, met: IAutoMovieResolvedPose, begin: number, more: Partial<Target["time"]> = {}): Target => ({
-    second, pose: met, half: null, own: [], beside: [], time: { begin, peak: 0.5, share: 1, stop: null, ...more },
+    second, pose: met, through: [], own: [], beside: [], time: { begin, peak: 0.5, share: 1, stop: null, ...more },
   });
   const moving = (from: IAutoMovieResolvedPose, tolerances: readonly number[] = []): Pick<AutoMovieKinematicsApproachLaying.IProps, "unknowns"> => {
     const coordinates = Int32Array.from(from.bodies[0]?.values.keys() ?? []);
@@ -310,13 +313,48 @@ describe("Ways through many targets", (): void => {
       near((evaluateStagedCurve(small, index / 20, 0)[0] ?? 0) * 1e5, evaluateStagedCurve(great, index / 20, 0)[0] ?? 1, 1e-8);
   });
 
-  test("a pose half way bends the way and leaves one rise and one fall", (): void => {
-    const curve = curveOf(lay(pose([0]), [{ ...target(1, pose([1]), 0), half: pose([0.7]) }]));
+  test("a pose in the middle bends the way and leaves one rise and one fall", (): void => {
+    const curve = curveOf(lay(pose([0]), [{ ...target(1, pose([1]), 0), through: [{ second: 0.5, pose: pose([0.7]) }] }]));
     near(evaluateStagedCurve(curve, 0.5, 0)[0] ?? 0, 0.7, 1e-9);
     const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0] ?? Number.NaN);
     const turns = speeds.filter((speed, index) => index > 0 && index < 100 && speed > (speeds[index - 1] ?? 0) && speed >= (speeds[index + 1] ?? 0));
     assert.equal(turns.length, 1);
     assert.ok(Math.min(...speeds) > -1e-9);
+  });
+
+  test("a way through poses at uneven seconds has no jump of value, rate or acceleration", (): void => {
+    const random = draw(5);
+    for (let index = 0; index < 50; index += 1) {
+      let second = 0;
+      const seconds = Array.from({ length: 1 + Math.floor(12 * random()) }, () => (second += 0.02 + random()));
+      const end = second + 0.02 + random();
+      const through = seconds.map((at) => ({ second: at, pose: pose([4 * random() - 2]) }));
+      const curve = curveOf(lay(pose([0]), [{ ...target(end, pose([1]), 0), through }]));
+      const size = Math.max(...curve.coefficients.map(Math.abs));
+      for (const { second: at, pose: met } of through) near(evaluateStagedCurve(curve, at, 0)[0] ?? Number.NaN, met.bodies[0]?.values[0] ?? 0, 1e-9 * size);
+      for (const order of [0, 1, 2] as const) {
+        near(evaluateStagedCurve(curve, 0, order)[0] ?? Number.NaN, 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, end, order)[0] ?? Number.NaN, order === 0 ? 1 : 0, 1e-9 * size);
+      }
+      for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
+        const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
+        const [a = 0, b = 0, c = 0, d = 0, value = 0, rate = 0, bend = 0] = curve.coefficients.slice(4 * piece - 4, 4 * piece + 3);
+        near(a + u * (b + u * (c + u * d)), value, 1e-9 * size);
+        near(b + u * (2 * c + 3 * u * d), rate, 1e-9 * size);
+        near(2 * c + 6 * u * d, 2 * bend, 1e-9 * size);
+      }
+    }
+  });
+
+  test("a coordinate that begins later stands in a pose before that, and is told where the pose has it elsewhere", (): void => {
+    const own = [{ body: 0, coordinate: 0, begin: 0.6, peak: 0.5, share: 1, stop: null }];
+    const at = (value: number): ReturnType<typeof AutoMovieKinematicsApproachLaying.lay> =>
+      AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), [{ ...target(1, pose([1]), 0), own, through: [{ second: 0.5, pose: pose([value]) }] }]));
+    const stands = acceptStaged(at(0));
+    near(evaluateStagedCurve(curveOf(stands), 0.6, 0)[0] ?? 1, 0, 1e-12);
+    const elsewhere = at(0.5);
+    assert.deepEqual(elsewhere.success ? [] : elsewhere.errors.map((one) => one.kind), ["conflict"]);
+    near(evaluateStagedCurve(curveOf(elsewhere.value), 0.5, 0)[0] ?? 1, 0, 1e-12);
   });
 
   test("a shifted target is taken over on the way without a jump", (): void => {
@@ -444,7 +482,7 @@ describe("Ways through many targets", (): void => {
       [[target(1, pose([1]), 0, { peak: 0.9 })], "range", [1]],
       [[target(1, pose([1]), 0, { stop: 0 })], "range", [1]],
       [[{ ...one, time: { ...one.time, stop: 0.1 } }, two], "conflict", [1, 2]],
-      [[{ ...one, half: pose([0.5]), own: [{ body: 0, coordinate: 0, ...one.time }] }], "conflict", [1]],
+      [[{ ...one, through: [{ second: 1, pose: pose([0.5]) }] }], "conflict", [1]],
       [[{ ...one, beside: [{ body: 0, coordinate: 0, begin: 0.5, end: 0.5, peak: 0.5, change: 1 }] }], "conflict", [1]],
     ] as const) {
       const answer = AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), targets));

@@ -7,13 +7,12 @@ import type { ITrack } from "./ITrack";
 import { bowTurn } from "./bowTurn";
 import { earlyLead } from "./earlyLead";
 import { meetTurn } from "./meetTurn";
-import { placeHalf } from "./placeHalf";
+import { passThrough } from "./passThrough";
 import { placeRate } from "./placeRate";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
 import { shareForWay } from "./shareForWay";
 import { solveSizes } from "./solveSizes";
-import { stepShareAt } from "./stepShareAt";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
 import { tellApproach } from "./tellApproach";
@@ -174,26 +173,32 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
 
   const anchors = [{ second: start, value: track.value }, ...targets];
   for (const k of every) {
-    const { bows, half, number, step, time, second, value } = targets[k]!;
+    const { bows, through, number, step, time, second, value } = targets[k]!;
     if (bows) terms.push(...bowTurn(terms, anchors[k]!.second, second, unitOf(anchors[k]!.value), value));
-    if (!half) continue;
+    if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
-    const middle: number = time.begin + whole * stepShareAt(step, time.share ?? 1, 0.5);
-    if (middle <= from) {
+    const base: Float64Array = sumTerms(terms, width, anchors[k]!.second, "right").values;
+    const missing = through.map((one) => {
+      const now: Float64Array = sumTerms(terms, width, one.second, "right").values;
+      return { second: one.second, value: one.value.map((wanted, c) => wanted - (anchors[k]!.value[c]! + now[c]! - base[c]!)) };
+    });
+    // Before it begins it stands, and a pose that has it there asks for nothing.
+    const early = missing.find((one) => one.second <= from && dot(one.value, one.value) > track.tolerance ** 2);
+    if (early !== undefined)
       findings.push(tellApproach({
         kind: "conflict",
-        value: middle,
-        expected: `The middle of the way behind ${from} s`,
-        reason: `The movement to the target at ${second} s has done half of its way at ${middle} s, before the target before it. The pose half way is left out.`,
-        fix: "Begin it later, or leave the pose half way out.",
+        value: early.second,
+        expected: `A pose behind ${from} s, where its movement begins`,
+        reason: `${track.name} shall pass a pose at ${early.second} s on its way to the target at ${second} s, and it does not move before ${from} s. It goes without that pose.`,
+        fix: "Begin its movement earlier, or leave it in that pose where it is.",
       }, number));
-      continue;
-    }
-    const [now, base] = [middle, anchors[k]!.second].map((at) => sumTerms(terms, width, at, "right").values);
-    const missing: Float64Array = half.map((one, c) => one - (anchors[k]!.value[c]! + now![c]! - base![c]!));
-    if (missing.some((one) => one !== 0))
-      terms.push(placeHalf(from, middle, second, [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], missing));
+    const passed = missing.filter((one) => one.second > from);
+    if (passed.some((one) => one.value.some((part) => part !== 0)))
+      terms.push(...passThrough(
+        from, passed.map((one) => one.second), second,
+        [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], passed.map((one) => one.value),
+      ));
   }
   const moving: boolean = terms.some((term) => term.times.at(-1)! > start && term.sizes.some((size) => size !== 0));
   return {

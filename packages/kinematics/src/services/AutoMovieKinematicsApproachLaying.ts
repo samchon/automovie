@@ -61,11 +61,12 @@ export namespace AutoMovieKinematicsApproachLaying {
     readonly pose: IAutoMovieResolvedPose;
 
     /**
-     * The solved pose when half of the way is done, or `null` when the way is
-     * straight in the coordinates. The way is drawn to it by an addition that is 0
-     * at both targets, so the speed still rises and falls once.
+     * Solved poses that are passed on the way to it, in rising order of their seconds,
+     * which lie between the target before it and this one. Without any the way is straight
+     * in the coordinates. The way is drawn to them by an addition that has neither value
+     * nor rate nor acceleration at both targets, so these are met as they are without it.
      */
-    readonly half: IAutoMovieResolvedPose | null;
+    readonly through: readonly IThrough[];
 
     /** The time of its movement. */
     readonly time: ITime;
@@ -75,6 +76,15 @@ export namespace AutoMovieKinematicsApproachLaying {
 
     /** Movements of stated size that are added to the ones that are found. */
     readonly beside: readonly IBeside[];
+  }
+
+  /** A pose between two targets. Its rates count for nothing. */
+  export interface IThrough {
+    /** Its second. */
+    readonly second: number;
+
+    /** The solved pose. */
+    readonly pose: IAutoMovieResolvedPose;
   }
 
   /** When a movement runs. */

@@ -3,14 +3,13 @@ import type { AutoMovieKinematicsStagingReporting } from "@automovie/kinematics"
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
+import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
-import type { IStraightHalf } from "./IStraightHalf";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
-import { findingsOf } from "./findingsOf";
 import { fitRates } from "./fitRates";
 import { holdFindings } from "./holdFindings";
 import { layApproaches } from "./layApproaches";
@@ -58,14 +57,14 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
-  let halves: readonly IStraightHalf[] = [];
+  let passed: readonly IPassedPose[] = [];
   let beyond: ILed["assumed"] = [];
   // Only the last ways are played, so what an earlier laying tells goes with it.
   let release: () => void = () => undefined;
 
   const lay = (): IAutoMovieStagingResult<null> => {
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
-    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, { ...start, added: movement.added }, targets, plans, halves);
+    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, { ...start, added: movement.added }, targets, plans, passed);
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
     ({ release } = held);
@@ -102,13 +101,12 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
     const laid: IAutoMovieStagingResult<null> = lay();
     if (!laid.success) return laid;
   }
-  const straight: ReturnType<typeof straightWays> = straightWays(timed, movement, targets, plans);
-  findingsOf(straight).forEach(timed.passes.tell);
-  if (straight.value.length > 0) {
-    halves = straight.value;
+  const straight: ReturnType<typeof straightWays> = straightWays(timed, movement, targets, plans, (poses) => {
+    passed = poses;
     const laid: IAutoMovieStagingResult<null> = lay();
-    if (!laid.success) return laid;
-  }
+    return laid.success ? { success: true, value: movement } : laid;
+  });
+  if (!straight.success) return straight;
   const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement, targets, plans);
   if (!assumed.success) return assumed;
   release();

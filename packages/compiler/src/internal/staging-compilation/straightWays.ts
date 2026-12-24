@@ -3,180 +3,234 @@ import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
-  IAutoMovieRigidTransform,
-  IAutoMovieStagingOutcome,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
-import type { IMoving } from "./IMoving";
-import type { IPasses } from "./IPasses";
+import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
-import type { IStraightHalf } from "./IStraightHalf";
+import type { IStraightRun } from "./IStraightRun";
 import type { ITimed } from "./ITimed";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
-import { answerWith } from "./answerWith";
 import { askFrames } from "./askFrames";
 import { directionsBetween } from "./directionsBetween";
 import { findingsOf } from "./findingsOf";
-import { frameMotion } from "./frameMotion";
-import { halfwaySecond } from "./halfwaySecond";
 import { placeFinding } from "./placeFinding";
 import { readPose } from "./readPose";
-import { relativeTo } from "./relativeTo";
+import { seeFrame } from "./seeFrame";
 import { solveSecond } from "./solveSecond";
 import { stagingFinding } from "./stagingFinding";
+import { straightLine } from "./straightLine";
 
-/** Everything that goes to one target by the approach of one statement. */
-interface IRun {
-  readonly target: number;
-  readonly statement: number;
-  readonly time: IApproachPlan.IMeet["time"];
+/** A time between two neighbouring poses of a way. */
+interface IGap {
+  readonly start: number;
+  readonly end: number;
 
-  /** The second at which it was last decided. */
-  readonly before: number;
-  readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+  /**
+   * What the gap from which it was cut has missed between its ends. Where a cut does not lessen that,
+   * another one does not either.
+   */
+  readonly missed: number;
+}
+
+/** A way that is being drawn. */
+interface IDrawn {
+  readonly run: IStraightRun;
+
+  /** The second from which on the frame is led to the target. */
+  readonly start: number;
+  readonly at: Extract<ReturnType<typeof straightLine>, { readonly success: true }>["value"]["at"];
+  readonly gaps: readonly IGap[];
 }
 
 /**
- * Pose the middle of every way whose approach asks for a straight one in space.
+ * Draw every way whose approach asks for a straighter one in space to its line.
  *
- * The wanted frame is drawn from where it is when half of the way is done to the middle of the line
- * between both ends of the way, by the stated share. Both are seen from the frame in which the wish is
- * stated, so the line goes along with a target that moves. `KApproachLaying` takes the pose as `half`,
- * so the way keeps its one rise and one fall of the speed and both its ends.
+ * A way passes more poses the farther it leaves the line between them. The first gap is the whole
+ * way. A gap in which the way misses the line by more than what both its ends miss gets a pose at its
+ * middle, until no gap does so by more than the tolerance of distance. All gaps of a round are posed
+ * together, and then the ways are laid once.
  *
- * All that holds at that second goes on holding. Behind every wish the frame keeps the attitude that it
- * has on the way. A way that is straight already within the tolerance gets no pose, and one that no
- * pose draws so far is told with the metres that are missing.
+ * All that holds at a second goes on holding there. Behind every wish the frame keeps the attitude that
+ * it has on the way without this. A way that is straight already gets no pose. What no pose or no cut
+ * draws nearer is told, with the greatest distance from the line and its second.
  *
  * @param movement The movement with the ways to all targets as they are without this.
  * @param targets In order of time.
+ * @param lay Lays all ways through the passed poses, which are in order of time, and gives the movement.
  */
 export function straightWays(
   timed: ITimed,
-  { pieces }: Pick<IMovement, "pieces">,
+  movement: IMovement,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
-): IAutoMovieStagingResult<readonly IStraightHalf[], readonly IStraightHalf[]> {
-  const { passes, staging, schedule: { seconds } } = timed;
+  lay: (passed: readonly IPassedPose[]) => IAutoMovieStagingResult<IMovement>,
+): IAutoMovieStagingResult<IMovement> {
+  const { passes, staging } = timed;
   const { tolerance } = staging.staging;
-  const halves: IStraightHalf[] = [];
-  const findings: IPasses.IFinding[] = [];
-  for (const { target, statement, time, before, unknowns } of runsOf()) {
-    const { second } = targets[target]!;
-    const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
-    const straight: number = straightOf(resolved);
-    const [within, frame] = resolved.frames;
-    if (within === undefined || frame === undefined) continue;
-    const tell = (found: IAutoMovieStagingResult<unknown, unknown>): void => {
-      findings.push(...findingsOf(found).map((finding) => placeFinding(staging, statement, finding)));
-    };
-    const half: IAutoMovieStagingResult<number> = halfwaySecond(passes, time, second, tolerance.time);
-    if (!half.success) {
-      tell(half);
-      continue;
+  const { add, length, scale, subtract } = AutoMovieGeometryVector3;
+  let drawn: IMovement = movement;
+  let passed: readonly IPassedPose[] = [];
+  let ways: readonly IDrawn[] = runsOf(timed, targets, plans).flatMap((run): readonly IDrawn[] => {
+    const { second } = targets[run.target]!;
+    const line: ReturnType<typeof straightLine> = straightLine(timed, movement.pieces, run, second);
+    if (!line.success) {
+      tell(run, line);
+      return [];
     }
-    // Half of a way that began long before the last target can be done before it. Nothing is left to draw then.
-    if (half.value <= before || half.value >= second) continue;
-    const seen: IAutoMovieRigidTransform[] = [];
-    for (const at of [before, second, half.value]) {
-      const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [within, frame], at, at === seconds[0] ? "right" : "left");
-      if (!placed.success) {
-        tell(placed);
-        break;
-      }
-      seen.push(relativeTo(placed.value[0]!.at, placed.value[1]!.at));
-    }
-    const [first, last, played] = seen;
-    if (first === undefined || last === undefined || played === undefined) continue;
-    const { add, scale, subtract, length } = AutoMovieGeometryVector3;
-    const middle: IAutoMovieVector3 = scale(add(first.position, last.position), 1 / 2);
-    const shift: IAutoMovieVector3 = scale(subtract(middle, played.position), straight);
-    if (length(shift) <= tolerance.distance) continue;
+    return [{ run, ...line.value, gaps: [{ start: line.value.start, end: second, missed: Infinity }] }];
+  });
 
-    const wanted: IAutoMovieVector3 = add(played.position, shift);
-    const [, , , turnX, turnY, turnZ] = directionsBetween({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, played);
+  for (;;) {
+    const posed: IPassedPose[] = [];
+    ways = ways.map((way): IDrawn => ({ ...way, gaps: way.gaps.flatMap((gap) => cutGap(way, gap, posed)) }));
+    if (posed.length === 0) break;
+    passed = [...passed, ...posed].sort((a, b) => a.second - b.second);
+    const laid: IAutoMovieStagingResult<IMovement> = lay(passed);
+    if (!laid.success) return laid;
+    drawn = laid.value;
+  }
+  ways.forEach(tellBeside);
+  return { success: true, value: drawn };
+
+  function tell({ statement }: IStraightRun, found: IAutoMovieStagingResult<unknown, unknown>): void {
+    findingsOf(found).forEach((finding) => passes.tell(placeFinding(staging, statement, finding)));
+  }
+
+  /** Cut a gap at a new pose, or leave it as it is. */
+  function cutGap(way: IDrawn, gap: IGap, posed: IPassedPose[]): readonly IGap[] {
+    const { start, end } = gap;
+    if (!(end - start > 2 * tolerance.time) || gap.missed === 0) return [gap];
+    const missed: number = missedIn(way, gap);
+    if (!(missed > tolerance.distance && missed < gap.missed)) return [gap];
+    const middle: number = (start + end) / 2;
+    const pose: IAutoMovieResolvedPose | null = poseAt(way, middle);
+    if (pose === null) return [{ ...gap, missed: 0 }];
+    posed.push({ target: way.run.target, statement: way.run.statement, second: middle, pose });
+    return [{ start, end: middle, missed }, { start: middle, end, missed }];
+  }
+
+  /** The farthest that the way is from where it is wanted in a gap, less what both ends of the gap miss. */
+  function missedIn(way: IDrawn, { start, end }: IGap): number {
+    const [from, to]: readonly (IAutoMovieVector3 | null)[] = [start, end].map((second) => missAt(way, second));
+    if (from == null || to == null) return 0;
+    return Math.max(...secondsIn({ start, end }).map((second, index, all) => {
+      const miss: IAutoMovieVector3 | null = missAt(way, second);
+      const part: number = (index + 1) / (all.length + 1);
+      return miss === null ? 0 : length(subtract(miss, add(scale(from, 1 - part), scale(to, part))));
+    }));
+  }
+
+  /** From where the frame is wanted to where the way has it, or `null` where nobody can tell. */
+  function missAt({ run, start, at }: IDrawn, second: number): IAutoMovieVector3 | null {
+    const wanted: ReturnType<typeof at> = at(second);
+    // At its first second a body has a movement on the right side alone.
+    const seen: ReturnType<typeof seeFrame> = seeFrame(timed, drawn.pieces, run.statement, second, second <= start ? "right" : "left");
+    return wanted.success && seen.success ? subtract(seen.value.place, wanted.value.place) : null;
+  }
+
+  function poseAt({ run, at }: IDrawn, second: number): IAutoMovieResolvedPose | null {
+    const { statement, target, movers } = run;
+    const { rank, frames: [within, frame] } = staging.statements[statement]!;
+    const wanted: ReturnType<typeof at> = at(second);
+    if (!wanted.success) {
+      tell(run, wanted);
+      return null;
+    }
+    const { place, attitude } = wanted.value;
+    const [, , , turnX, turnY, turnZ] = directionsBetween(
+      { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, { position: place, rotation: attitude },
+    );
     const held = (value: number): { readonly type: "held"; readonly value: number } => ({ type: "held", value });
+    const part: string = `straight/${target}/${statement}`;
     const asked: number = staging.statements.length;
-    const wished: IAutoMovieStagingResult<ITimed> = askFrames(timed, half.value, [
-      { statement, in: within, frame, hold: { ...OPEN_DIRECTIONS, x: held(wanted.x), y: held(wanted.y), z: held(wanted.z) }, rank: resolved.rank },
-      { statement, in: within, frame, hold: { ...OPEN_DIRECTIONS, turnX: held(turnX!), turnY: held(turnY!), turnZ: held(turnZ!) }, rank: null },
-    ], "straight");
+    const wished: IAutoMovieStagingResult<ITimed> = askFrames(timed, second, [
+      { statement, in: within!, frame: frame!, hold: { ...OPEN_DIRECTIONS, x: held(place.x), y: held(place.y), z: held(place.z) }, rank },
+      { statement, in: within!, frame: frame!, hold: { ...OPEN_DIRECTIONS, turnX: held(turnX!), turnY: held(turnY!), turnZ: held(turnZ!) }, rank: null },
+    ], part);
     if (!wished.success) {
-      tell(wished);
-      continue;
+      tell(run, wished);
+      return null;
     }
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes, staging, pieces, bodies: staging.bodies.keys(), second: half.value, side: "left",
+      passes, staging, pieces: drawn.pieces, bodies: staging.bodies.keys(), second, side: "left",
     });
     if (!near.success) {
-      tell(near);
-      continue;
+      tell(run, near);
+      return null;
     }
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished.value, {
-      unit: `${staging.staging.id}/${half.value}/straight`,
-      second: half.value,
-      pieces,
-      open: unknowns,
+      unit: `${staging.staging.id}/${second}/${part}`,
+      second,
+      pieces: drawn.pieces,
+      open: openAt(movers, second),
       stated: () => true,
       solved: targets.map(({ knot }) => knot),
       needed: [asked],
       near: near.value,
     });
-    if (!solved.success) {
-      tell(solved);
-      continue;
-    }
-    halves.push({ target, statement, second: half.value, pose: solved.value.pose });
-    const outcome: IAutoMovieStagingOutcome | undefined = solved.value.parts
-      .flatMap(({ answers }) => answers)
-      .find((answer) => answer.statement === asked)?.outcome;
-    if (outcome?.type === "met") continue;
-    const missing: number = outcome !== undefined && "remains" in outcome ? outcome.remains.value : length(shift);
-    findings.push(
-      placeFinding(staging, statement, stagingFinding({
-        kind: "missed",
-        segments: [...(resolved.statement.type === "relation" ? ["begin"] : []), "approach", "straight"],
-        value: missing,
-        expected: `A share of ${straight} of the straight line half way, at ${Number(half.value.toPrecision(6))} s`,
-        reason: `The frame stays ${Number(missing.toPrecision(6))} m beside it, because nothing that may move for the wish reaches it. The nearest pose is played.`,
-        fix: "Ask for a smaller share, or let more joints move for the wish.",
-      })),
-    );
+    if (solved.success) return solved.value.pose;
+    tell(run, solved);
+    return null;
   }
-  return answerWith(halves, findings);
 
-  /** What goes to each target together, for the approaches that ask for a straighter way. */
-  function runsOf(): readonly IRun[] {
-    const runs: Map<string, IRun> = new Map();
-    // The time of a root counts for all that goes with it.
-    for (const { body, freedom, start, meets, paced } of [...plans].sort((a, b) => Number(b.freedom === "root") - Number(a.freedom === "root")))
-      for (const [index, { target, statement, time }] of meets.entries()) {
-        if (paced !== null || straightOf(staging.statements[statement]!) === 0) continue;
-        const key: string = `${target}/${statement}`;
-        const run: IRun = runs.get(key) ?? {
-          target, statement, time, unknowns: [],
-          before: index === 0 ? start : targets[meets[index - 1]!.target]!.second,
-        };
-        const own: IAutoMovieResolvedPart.IUnknown = run.unknowns.find((one) => one.body === body) ?? { body, root: false, coordinates: new Int32Array(0) };
-        runs.set(key, {
-          ...run,
-          unknowns: [
-            ...run.unknowns.filter((one) => one !== own),
-            {
-              body,
-              root: own.root || freedom === "root",
-              coordinates: freedom === "root" ? own.coordinates : Int32Array.from([...own.coordinates, freedom]).sort(),
-            },
-          ].sort((a, b) => a.body - b.body),
-        });
-      }
-    return [...runs.values()].sort((a, b) => a.target - b.target || a.statement - b.statement);
+  /** Tell the greatest distance from the line that is left. */
+  function tellBeside({ run, at, gaps }: IDrawn): void {
+    const { statement, straight } = run;
+    let [most, worst]: [number, number] = [0, gaps[0]!.start];
+    for (const second of gaps.flatMap((gap) => [...secondsIn(gap), gap.end])) {
+      const wanted: ReturnType<typeof at> = at(second);
+      if (!wanted.success) return tell(run, wanted);
+      const seen: ReturnType<typeof seeFrame> = seeFrame(timed, drawn.pieces, statement, second, "left");
+      if (!seen.success) return tell(run, seen);
+      const beside: number = wanted.value.beside(seen.value.place);
+      if (beside > most) [most, worst] = [beside, second];
+    }
+    if (most <= tolerance.distance) return;
+    passes.tell(placeFinding(staging, statement, stagingFinding({
+      kind: "missed",
+      segments: [...(staging.statements[statement]!.statement.type === "relation" ? ["begin"] : []), "approach", "straight"],
+      value: most,
+      expected: `A share of ${straight} of the straight line, within ${tolerance.distance} m`,
+      reason: `The frame is up to ${Number(most.toPrecision(6))} m beside it, at ${Number(worst.toPrecision(6))} s. What may move for the wish does not lead it closer there with the speeds that it has at both ends of the way.`,
+      fix: "Ask for a smaller share, let more joints move for the wish, or pass the ends of the way along the line.",
+    })), worst);
   }
+}
+
+/** Seconds inside a gap at which a way is compared with its line. Three tell a bow to one side and one to both. */
+function secondsIn({ start, end }: Pick<IGap, "start" | "end">): readonly number[] {
+  return [1, 2, 3].map((quarter) => start + (quarter * (end - start)) / 4);
+}
+
+/** What goes to each target together, for the approaches that ask for a straighter way. */
+function runsOf({ staging }: ITimed, targets: readonly IPosedTarget[], plans: readonly IApproachPlan[]): readonly IStraightRun[] {
+  const runs: Map<string, IStraightRun> = new Map();
+  // The time of a root counts for all that goes with it.
+  for (const { body, freedom, start, meets, paced } of [...plans].sort((a, b) => Number(b.freedom === "root") - Number(a.freedom === "root")))
+    for (const [index, { target, statement, time }] of meets.entries()) {
+      const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
+      const straight: number = straightOf(resolved);
+      if (paced !== null || straight === 0 || resolved.frames.length < 2) continue;
+      const key: string = `${target}/${statement}`;
+      const run: IStraightRun = runs.get(key) ?? { target, statement, straight, time, movers: [] };
+      const before: number = index === 0 ? start : targets[meets[index - 1]!.target]!.second;
+      runs.set(key, { ...run, movers: [...run.movers, { body, freedom, start: Math.max(before, time.begin) }] });
+    }
+  return [...runs.values()].sort((a, b) => a.target - b.target || a.statement - b.statement);
+}
+
+/** What moves for the target already at a second between both ends of its way. */
+function openAt(movers: readonly IStraightRun.IMover[], second: number): readonly IAutoMovieResolvedPart.IUnknown[] {
+  const moving: readonly IStraightRun.IMover[] = movers.filter(({ start }) => start < second);
+  return [...new Set(moving.map(({ body }) => body))].sort((a, b) => a - b).map((body): IAutoMovieResolvedPart.IUnknown => {
+    const freedoms: readonly IStraightRun.IMover["freedom"][] = moving.filter((one) => one.body === body).map(({ freedom }) => freedom);
+    return { body, root: freedoms.includes("root"), coordinates: Int32Array.from(freedoms.filter((one) => one !== "root")).sort() };
+  });
 }
 
 /** The share of the straight line that the approach of a statement asks for. */

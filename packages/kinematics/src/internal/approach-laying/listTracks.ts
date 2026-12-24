@@ -58,15 +58,15 @@ export function listTracks(
 ): readonly ITrack[] {
   const bodyOf = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose.IBody | null => pose.bodies.find((one) => one.body === unknown.body) ?? null;
   const poses: readonly IAutoMovieResolvedPose.IBody[] = [from, ...targets.map((target) => bodyOf(target.pose)!)];
-  const halves: readonly (IAutoMovieResolvedPose.IBody | null)[] = targets.map(({ half, number, second }) => {
-    const body: IAutoMovieResolvedPose.IBody | null = half && bodyOf(half);
-    if (half !== null && body === null)
-      findings.push(tellApproach({
-        kind: "missing", value: unknown.body, expected: `Body ${unknown.body} in the pose half way`,
-        reason: `Body ${unknown.body} moves, and the pose half way to the target at ${second} s does not hold it. It goes straight there.`, fix: "Hand on solved poses with all bodies that move.",
-      }, number));
-    return body;
-  });
+  const passed = targets.map(({ through, number, second }) => through.flatMap((one) => {
+    const body: IAutoMovieResolvedPose.IBody | null = bodyOf(one.pose);
+    if (body !== null) return [{ second: one.second, body }];
+    findings.push(tellApproach({
+      kind: "missing", value: unknown.body, expected: `Body ${unknown.body} in each pose on the way`,
+      reason: `Body ${unknown.body} moves, and the pose at ${one.second} s on the way to the target at ${second} s does not hold it. It passes that second without one.`, fix: "Hand on solved poses with all bodies that move.",
+    }, number));
+    return [];
+  }));
   const roots = (body: IAutoMovieResolvedPose.IBody): IPoseState => {
     const state: IPoseState = { values: new Float64Array(7), rates: new Float64Array(7) };
     const still = { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
@@ -100,8 +100,7 @@ export function listTracks(
     let near: Float64Array = value;
     for (const [k, target] of targets.entries()) {
       const { value: met, rate } = read(poses[k + 1]!);
-      const half: IAutoMovieResolvedPose.IBody | null = halves[k]!;
-      let middle: Float64Array | null = half && read(half).value;
+      let through: readonly ITrack.IThrough[] = passed[k]!.map(({ second, body }) => ({ second, value: read(body).value }));
       let sign: number = 1;
       let bows: boolean = false;
       if (kind === "attitude") {
@@ -118,7 +117,12 @@ export function listTracks(
           }, target.number));
         // The numbers of an attitude carry a rounding of some 1e-16, which is 1e-6 of a degree here.
         bows = angle > MOST_TURN + 1e-6;
-        if (middle && cosine(near, middle) < 0) middle = middle.map((one) => -one);
+        // Each goes on from the one before it, so the four numbers never jump to those of the opposite sign.
+        let last: Float64Array = near;
+        through = through.map(({ second, value: one }) => {
+          last = cosine(last, one) < 0 ? one.map((part) => -part) : one;
+          return { second, value: last };
+        });
       }
       near = met.map((one) => sign * one);
       const own: AutoMovieKinematicsApproachLaying.ITime = settleTime(
@@ -126,7 +130,7 @@ export function listTracks(
       );
       list.push({
         number: target.number, second: target.second, value: near, rate: rate && rate.map((one) => sign * one),
-        time: own, step: stepOf(own.peak), half: middle, bows, beside: beside(target),
+        time: own, step: stepOf(own.peak), through, bows, beside: beside(target),
       });
     }
     return {
@@ -155,15 +159,7 @@ export function listTracks(
     tracks.push(build(
       `coordinate ${coordinate} of body ${unknown.body}`, "scalar", under?.coordinates[coordinate] ?? null,
       (body) => ({ value: body.values.slice(coordinate, coordinate + 1), rate: body.rates && body.rates.slice(coordinate, coordinate + 1) }),
-      (target) => {
-        const own: AutoMovieKinematicsApproachLaying.IOwn | undefined = target.own.find(mine);
-        if (own === undefined || halves[targets.indexOf(target)] === null) return own ?? target.time;
-        findings.push(tellApproach({
-          kind: "conflict", value: coordinate, expected: "One time for all coordinates of a pose half way",
-          reason: `Coordinate ${coordinate} of body ${unknown.body} has a time of its own, and the pose half way to ${target.second} s has one second for all. It takes the time of the others.`, fix: "Leave out the own time or the pose half way.",
-        }, target.number));
-        return target.time;
-      },
+      (target) => target.own.find(mine) ?? target.time,
       (target) => target.beside.filter(mine).flatMap((one) => {
         const begins: number = Math.max(one.begin, start);
         if (one.begin < start || !(one.end > begins))

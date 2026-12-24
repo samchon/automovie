@@ -6,18 +6,16 @@ import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
-import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
+import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { frameMotion } from "./frameMotion";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
-import { placeFramesIn } from "./placeFramesIn";
-import { straightWays } from "./straightWays";
 
 const { distance } = TRIAL_SETTING.tolerance;
 
@@ -27,59 +25,81 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 };
 
 interface IDrawn {
-  readonly answer: ReturnType<typeof straightWays>;
-
-  /** Where the end is on the way as it is, and where the pose half way has it. */
-  readonly played: (second: number) => IAutoMovieVector3;
-  readonly posed: readonly { readonly second: number; readonly place: IAutoMovieVector3 }[];
+  /** Where the end is at even seconds from the first to the last. */
+  readonly places: readonly IAutoMovieVector3[];
+  readonly told: readonly IPasses.IFinding[];
 }
 
-/** An arm of two hinges about +Y, each a metre long, goes from one side of its root to another place. */
-const draw = <Value>(straight: number | undefined, to: IAutoMovieVector3, work: (drawn: IDrawn) => Value): Value => {
+const STEPS: number = 97;
+
+/** An arm of two hinges about +Y, each a metre long, goes from +X beside its root to another place. */
+const draw = (straight: number | undefined, to: IAutoMovieVector3): IDrawn => {
   const goal: IAutoMovieStagingGoal = goalOnPlace("reaches", atMoment("end"), onBody("arm", "tip"), to);
   const staging: IAutoMovieStaging = {
     ...TRIAL_SETTING, id: "draws", end: atMoment("end"),
     bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 1, 60), {}, true)],
     statements: [momentAt("begin", 0), momentAt("end", 2), straight === undefined ? goal : { ...goal, approach: { straight } }],
   };
-  return withTimed(staging, (timed: ITimed) => {
+  return withTimed(staging, (timed: ITimed): IDrawn => {
+    const told: IPasses.IFinding[] = [];
     const start: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
-    const { movement, targets, plans } = valueOf(leadTargets(timed, start, 0));
-    const { passes, staging: resolved } = timed;
-    const tip = resolved.statements.at(-1)!.frames[1]!;
-    const answer = straightWays(timed, movement, targets, plans);
-    return work({
-      answer,
-      played: (second) => valueOf(frameMotion(timed, movement.pieces, [tip], second, second === 0 ? "right" : "left"))[0]!.at.position,
-      posed: answer.value.map(({ second, pose }) => ({
-        second, place: valueOf(placeFramesIn({ passes, staging: resolved, pose, frames: [tip], relations: [] }))[0]!.at.position,
-      })),
-    });
+    const { movement } = valueOf(leadTargets({ ...timed, passes: { ...timed.passes, tell: (finding) => void told.push(finding) } }, start, 0));
+    const tip = timed.staging.statements.at(-1)!.frames[1]!;
+    return {
+      told: told.filter(({ segments }) => segments.includes("straight")),
+      places: Array.from({ length: STEPS + 1 }, (_, index) =>
+        valueOf(frameMotion(timed, movement.pieces, [tip], (2 * index) / STEPS, index === 0 ? "right" : "left"))[0]!.at.position),
+    };
   });
+};
+
+/** How far a place lies along and beside the line between both ends of a way. */
+const onLine = (places: readonly IAutoMovieVector3[], { x, z }: IAutoMovieVector3): readonly [along: number, beside: number] => {
+  const [from, to] = [places[0]!, places.at(-1)!];
+  const [wayX, wayZ] = [to.x - from.x, to.z - from.z];
+  const size: number = Math.hypot(wayX, wayZ);
+  return [((x - from.x) * wayX + (z - from.z) * wayZ) / size, ((x - from.x) * wayZ - (z - from.z) * wayX) / size];
 };
 
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1.2 };
 
 describe("A way that is straight in space", (): void => {
-  for (const straight of [0.5, 1])
-    test(`half of the way the end is drawn to the middle of the line by a share of ${straight}`, (): void => {
-      draw(straight, AHEAD, ({ answer, played, posed }) => {
-        assert.ok(answer.success);
-        const [half] = posed;
-        assert.equal(posed.length, 1);
-        near(half!.second, 1, TRIAL_SETTING.tolerance.time, "half of an even step");
-        const [from, to, there] = [played(0), played(2), played(half!.second)];
-        for (const axis of ["x", "y", "z"] as const) {
-          const middle: number = (from[axis] + to[axis]) / 2;
-          near(half!.place[axis], there[axis] + straight * (middle - there[axis]), 2 * distance, `the place along ${axis}`);
+  for (const to of [AHEAD, { x: -0.6, y: 0, z: 1.5 }])
+    for (const straight of [0.5, 1])
+      test(`the end keeps a share of ${straight} of the line to ${to.x}, ${to.z} at every second`, (): void => {
+        const plain: IDrawn = draw(undefined, to);
+        const { places, told } = draw(straight, to);
+        assert.deepEqual(told, []);
+        let done: number = 0;
+        for (const [index, place] of places.entries()) {
+          const [along, beside] = onLine(places, place);
+          const [, bowed] = onLine(plain.places, plain.places[index]!);
+          // The pose and the way between two poses may each miss by the tolerance.
+          assert.ok(Math.abs(beside - (1 - straight) * bowed) <= 2 * distance, `${beside} m beside the line at step ${index}, ${bowed} without a share`);
+          assert.ok(along >= done - 2 * distance, `it goes back to ${along} m from ${done} m at step ${index}`);
+          done = Math.max(done, along);
         }
       });
-    });
 
-  test("a way that asks for nothing, or that is straight already, gets no pose", (): void => {
-    draw(undefined, AHEAD, ({ answer }) => assert.deepEqual(answer, { success: true, value: [] }));
-    draw(0, AHEAD, ({ answer }) => assert.deepEqual(answer, { success: true, value: [] }));
+  test("a way that asks for nothing, or that is straight already, stays as it is", (): void => {
+    const plain: IDrawn = draw(undefined, AHEAD);
+    assert.deepEqual(draw(0, AHEAD), plain);
     // Its end stays where it is.
-    draw(1, { x: Math.sqrt(3), y: 0, z: 0 }, ({ answer }) => assert.deepEqual(answer, { success: true, value: [] }));
+    const there: IAutoMovieVector3 = { x: Math.sqrt(3), y: 0, z: 0 };
+    assert.deepEqual(draw(1, there), draw(undefined, there));
+  });
+
+  test("a line that no pose keeps is told once, with the metres and the second at which it is left farthest", (): void => {
+    // Both hinges end at 170 degrees, so the end comes no nearer to the root than 2 sin 5 degrees.
+    const { places, told } = draw(1, { x: -Math.sqrt(3), y: 0, z: 0 });
+    assert.equal(told.length, 1);
+    const [{ kind, segments, value, reason }] = told as readonly [IPasses.IFinding];
+    assert.equal(kind, "missed");
+    assert.deepEqual(segments.slice(-2), ["approach", "straight"]);
+    const least: number = 2 * Math.sin((5 * Math.PI) / 180);
+    assert.ok(typeof value === "number" && value >= least - 2 * distance, `${String(value)} m, and at least ${least} m are missed`);
+    assert.match(reason ?? "", /at \d+(\.\d+)? s/);
+    const seen: number = Math.max(...places.map((place) => Math.abs(onLine(places, place)[1])));
+    assert.ok(seen <= value * 1.1, `${seen} m beside the line, and ${value} m are told`);
   });
 });
