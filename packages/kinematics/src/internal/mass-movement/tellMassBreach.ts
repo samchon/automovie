@@ -19,7 +19,7 @@ const TEXTS: Readonly<Record<States, readonly [expected: string, reason: string,
 /**
  * Tell by how much a movement passes what bounds it, and where.
  *
- * @param near Distance that counts as none, metres. A speed and an acceleration count by the
+ * @param tolerance Distance that counts as none, metres. A speed and an acceleration count by the
  *   way that they make in the time constant of the mass.
  * @returns Nothing where it passes it by no more than that.
  */
@@ -29,9 +29,9 @@ export function tellMassBreach(
   kind: States,
   { excess, pieces }: IMassBreach,
   { time }: IMassSize,
-  near: number,
+  tolerance: number,
 ): readonly StagedFinding[] {
-  if (excess <= near / (kind === "speed" ? time : kind === "load" ? time * time : 1)) return [];
+  if (excess <= tolerance / (kind === "speed" ? time : kind === "load" ? time * time : 1)) return [];
   const [expected, reason, fix] = TEXTS[kind];
   const [first] = pieces.map((piece) => phases[Math.min(spans[piece]?.phase ?? 0, phases.length - 1)]!);
   const size: number = kind === "load" ? excess * (first?.source.mass ?? 1) : excess;

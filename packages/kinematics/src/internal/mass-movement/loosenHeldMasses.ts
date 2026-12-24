@@ -1,4 +1,5 @@
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { HELD_PART } from "./HELD_PART";
 import type { HeldCones } from "./HeldCones";
 import type { IHeldAnswer } from "./IHeldAnswer";
 import type { IHeldModel } from "./IHeldModel";
@@ -21,12 +22,12 @@ const ROUNDS: number = 40;
  * Find the movement that passes least what bounds it, where none stays within.
  *
  * The known planes tell the least by which the contacts have to reach farther. With so much
- * more a movement is sought again, which may show further planes. So the reach grows from
- * below to the least that is enough. Where the contacts have nothing to do with it, as in a
+ * more, and the part of the tolerance that a search may take, a movement is sought again from
+ * the known planes on, which may show further ones. So the reach grows from below to the least
+ * that is enough. Where the contacts have nothing to do with it, as in a
  * flight, the end is missed by the least instead, first its place and then its speed.
  *
  * @param last The search that proved that there is none.
- * @param near Distance that counts as none, metres.
  * @returns `null` where the search ended without an answer.
  */
 export function loosenHeldMasses(
@@ -35,7 +36,6 @@ export function loosenHeldMasses(
   cones: HeldCones,
   last: IHeldSolution,
   tolerance: number,
-  near: number,
 ): IHeldAnswer | null {
   const { groups, size } = model;
   const phases = groups.flatMap(({ level }) => level.phases);
@@ -52,7 +52,7 @@ export function loosenHeldMasses(
     const farther: IMassBreach | undefined = measureMassBreach(program, "region");
     if (farther) {
       add("region", farther);
-      reach += farther.excess + near;
+      reach += farther.excess + HELD_PART * tolerance;
     } else {
       const away: IMassBreach | undefined = measureMassBreach(program, "end", "speed");
       if (!away) return null;
@@ -64,7 +64,7 @@ export function loosenHeldMasses(
       rows = widenMassRows(rows, "speed", faster.excess);
     }
 
-    const open: IHeldSolution = solveHeldPasses(model, { ...statics, rows }, cones, ranked, true, null, tolerance, reach);
+    const open: IHeldSolution = solveHeldPasses(model, { ...statics, rows }, cones, ranked, true, { values: [], laid: proven.laid }, tolerance, reach);
     if (open.type === "stalled") return null;
     if (open.type === "none") {
       proven = open;
@@ -72,7 +72,7 @@ export function loosenHeldMasses(
     }
     const found: IHeldSolution = solveHeldPasses(model, { ...statics, rows }, cones, ranked, false, open, tolerance, reach);
     if (found.type !== "solved") return null;
-    const findings: readonly StagedFinding[] = [...passed].flatMap(([kind, breach]) => tellMassBreach({ phases }, spanHeldPieces(model), kind, breach, size, near));
+    const findings: readonly StagedFinding[] = [...passed].flatMap(([kind, breach]) => tellMassBreach({ phases }, spanHeldPieces(model), kind, breach, size, tolerance));
     return { values: found.values, reach, findings };
   }
   return null;

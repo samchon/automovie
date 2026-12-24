@@ -11,12 +11,12 @@ import { tellMassBreach } from "./tellMassBreach";
  * search within these bounds has ended. Where even that has no answer each mass stays above
  * the place at which it begins, whose numbers are all 0.
  *
- * @param near Distance that counts as none, metres.
+ * @param tolerance Distance that counts as none, metres.
  */
 export function settleHeldMasses(
   model: IHeldModel,
   statics: Omit<IMassProgram, "units">,
-  near: number,
+  tolerance: number,
 ): { readonly values: readonly number[]; readonly findings: readonly StagedFinding[] } {
   const { groups, size, units } = model;
   const free: IMassSolution = solveMassWishes({ ...statics, units, rows: statics.rows.filter(({ states }) => states === undefined) });
@@ -29,7 +29,7 @@ export function settleHeldMasses(
         const sum: number = on.reduce((total, [unknown, factor]) => total + factor * values[unknown]!, 0);
         return Math.max(sum - upper, lower - sum);
       });
-      return tellMassBreach({ phases }, spanHeldPieces(model), kind, { excess: Math.max(0, ...away), pieces: [] }, size, near);
+      return tellMassBreach({ phases }, spanHeldPieces(model), kind, { excess: Math.max(0, ...away), pieces: [] }, size, tolerance);
     }),
   };
 }

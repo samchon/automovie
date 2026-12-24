@@ -18,6 +18,7 @@ import { widenMassRows } from "./widenMassRows";
  * What bounds it is widened in turn by the least that lets the rest hold. The first kind that
  * is enough counts. Where none is, all are left out.
  *
+ * @param tolerance Distance that counts as none, metres.
  * @returns The unknowns, or `null` where even that has no answer.
  */
 export function loosenMassHeight(
@@ -25,17 +26,17 @@ export function loosenMassHeight(
   spans: readonly IMassSpan[],
   program: IMassProgram,
   size: IMassSize,
-  near: number,
+  tolerance: number,
 ): { readonly values: readonly number[] | null; readonly findings: readonly StagedFinding[] } {
   for (const kind of ["height", "load", "end"] as const) {
     const breach: IMassBreach | undefined = measureMassBreach(program, kind, kind === "end" ? "speed" : undefined);
     if (!breach) continue;
     let rows: readonly IMassRow[] = widenMassRows(program.rows, kind, breach.excess);
-    const findings: StagedFinding[] = [...tellMassBreach(group, spans, kind, breach, size, near)];
+    const findings: StagedFinding[] = [...tellMassBreach(group, spans, kind, breach, size, tolerance)];
     const faster: IMassBreach | undefined = kind === "end" ? measureMassBreach({ ...program, rows }, "speed") : undefined;
     if (faster) {
       rows = widenMassRows(rows, "speed", faster.excess);
-      findings.push(...tellMassBreach(group, spans, "speed", faster, size, near));
+      findings.push(...tellMassBreach(group, spans, "speed", faster, size, tolerance));
     }
     const solution: IMassSolution = solveMassWishes({ ...program, rows });
     if (solution.type === "solved") return { values: solution.values, findings };

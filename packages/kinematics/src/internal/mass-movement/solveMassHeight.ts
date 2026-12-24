@@ -32,14 +32,12 @@ const REST: number = 3;
  * hardly acts back on it. Where nothing asks for a change nothing is solved. Where no height
  * stays within its bounds the nearest one is given, and told.
  *
- * @param near Distance that counts as none, metres.
  * @param rested Whether the spans of the rest behind a free end are given too.
  */
 export function solveMassHeight(
   group: ILevelGroup,
   size: IMassSize,
   tolerance: number,
-  near: number,
   rested: boolean = false,
 ): { readonly spans: readonly IMassSpan[]; readonly findings: readonly StagedFinding[] } {
   const { phases, start, end, repeats } = group;
@@ -55,7 +53,7 @@ export function solveMassHeight(
   }))];
   const program: IMassHeightProgram = stateMassHeight(group, asked, size, rests);
   const solution: IMassSolution = solveMassWishes(program);
-  const { values, findings } = solution.type === "solved" ? { values: solution.values, findings: [] } : loosenMassHeight(group, asked, program, size, near);
+  const { values, findings } = solution.type === "solved" ? { values: solution.values, findings: [] } : loosenMassHeight(group, asked, program, size, tolerance);
   if (!values) return { spans: (rested ? asked : spans).map((span) => ({ ...span, height: [start.centre.y] })), findings };
 
   const entry: IMassJump = jumpMassState(phases[0]!, "y");

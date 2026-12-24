@@ -34,9 +34,6 @@ const PIECE: number = 1 / 2;
 /** Part of the last miss that a finer cut may leave at most. A cut in halves leaves a quarter of a smooth one. */
 const FALLS: number = 1 / 2;
 
-/** Part of the tolerance by which a movement may pass what bounds it before that is told. */
-const NEAR: number = 1 / 100;
-
 /**
  * Move groups by the whole force and the whole moment of everything that bears them.
  *
@@ -59,10 +56,9 @@ export function moveHeldMasses(
 ): readonly IMovedMass[] {
   const sizes: readonly IMassSize[] = groups.map(sizeMassGroup);
   const size: IMassSize = sizes.reduce((best, one) => (one.length > best.length ? one : best));
-  const near: number = NEAR * tolerance;
   const findings: StagedFinding[] = [];
   const heights: (readonly IMassSpan[])[] = groups.map((group, index) => {
-    const own = solveMassHeight(group, sizes[index]!, tolerance, near, true);
+    const own = solveMassHeight(group, sizes[index]!, tolerance, true);
     findings.push(...own.findings);
     return own.spans;
   });
@@ -74,7 +70,7 @@ export function moveHeldMasses(
   for (;;) {
     const cuts: readonly (readonly IHeldCut[])[] = cutHeldCells(groups, heights, rests, PIECE * size.time, finer);
     const model: IHeldModel = layHeldUnknowns(groups, groups.map((group, index) => layHeldPieces(group, cuts[index]!, shares, size.length, tolerance)), size);
-    const solved: IHeldAnswer = solveHeldMasses(model, tolerance, near);
+    const solved: IHeldAnswer = solveHeldMasses(model, tolerance);
     const cones: HeldCones = prepareHeldCones(model, false);
     const miss: number = measureHeldError(model, cones, solved.values);
     const isProven: boolean = miss <= tolerance + solved.reach;
@@ -91,7 +87,7 @@ export function moveHeldMasses(
         "Let the contacts and the holds move more slowly, or allow a greater error.",
       ));
     const reach: number = isProven || miss === Infinity ? solved.reach : miss;
-    return writeHeldMasses(model, cones, solved.values, bodies, rests, tolerance, reach, !isProven || solved.reach > 0, findings);
+    return writeHeldMasses(model, cones, solved.values, bodies, rests, tolerance, reach, findings);
   }
 }
 
@@ -104,13 +100,12 @@ function writeHeldMasses(
   rests: readonly boolean[],
   tolerance: number,
   reach: number,
-  beyond: boolean,
   findings: readonly StagedFinding[],
 ): readonly IMovedMass[] {
   const { groups, size } = model;
   const cells: IAutoMovieResolvedMass[][][] = groups.map(({ pieces }) => pieces.map(() => []));
   for (const cell of new Set(groups.flatMap(({ pieces }) => pieces.filter(({ rest }) => !rest).map((piece) => piece.cell))))
-    for (const [group, records] of writeHeldCell(model, cones, values, cell, bodies, tolerance, beyond).entries())
+    for (const [group, records] of writeHeldCell(model, cones, values, cell, bodies, tolerance).entries())
       if (records.length) cells[group]![groups[group]!.pieces.findIndex((piece) => piece.cell === cell)] = [...records];
 
   return groups.map(({ level, pieces, knots }, number): IMovedMass => {

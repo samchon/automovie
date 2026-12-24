@@ -1,8 +1,9 @@
 import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
 
+import { coordinateAllowance } from "../internal/least-work/coordinateAllowance";
 import { coordinateTolerance } from "../internal/least-work/coordinateTolerance";
 
-/** Tell when two values of a coordinate are one. */
+/** Tell when two values of a coordinate are one, and when it is still within its range. */
 export namespace AutoMovieKinematicsCoordinateTolerance {
   /** What is asked. */
   export interface IProps {
@@ -26,5 +27,18 @@ export namespace AutoMovieKinematicsCoordinateTolerance {
    */
   export function read({ rig, coordinate, tolerance }: IProps): number {
     return coordinateTolerance(rig, coordinate, tolerance);
+  }
+
+  /**
+   * Give the greatest way past the end of its range that counts as none, in the unit of the
+   * coordinate.
+   *
+   * It is 0.001 rad for an angle of any rig. A slide has the tolerance of the staging for a
+   * distance, and a channel what {@link read} gives. The check and the report of a movement
+   * take the same number, so what is solved within it is never called a breach. It gives no
+   * more room to a pose, whose bound stays the end of the range.
+   */
+  export function allowance({ rig, coordinate, tolerance }: IProps): number {
+    return coordinateAllowance(rig, coordinate, tolerance);
   }
 }

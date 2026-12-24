@@ -23,18 +23,17 @@ const PRECISION: number = 1e-7;
  *
  * The least forces are taken. At the border of what the contacts can give the search for
  * them may end without an answer by its rounding. Then those of the nearest wrench that the
- * contacts can give stand for them. The solve has shown that it is as near as its precision.
+ * contacts can give stand for them.
  *
- * A movement that the contacts cannot bear is drawn all the same. What they do not give is
- * then laid on all of them alike, as a force and a moment beside their own, so that the loads
- * still sum to the balance.
+ * A solve stays within what the contacts can give by its tolerance, and a movement that they
+ * cannot bear is drawn all the same. What they do not give is laid on all of them alike, as a
+ * force and a moment beside their own, so that the loads always sum to the balance.
  *
  * @param side The end of the piece at that second, or `null` between its ends.
  * @param cone What the contacts can give there.
  * @param unit Unit of force, newtons.
  * @param length Unit of length, metres.
  * @param near Distance below which two places are one, metres.
- * @param beyond Whether the contacts may have to give more than they can.
  * @returns One for each contact of the phase in their order. One that does not bear has none.
  */
 export function shareHeldLoad(
@@ -44,23 +43,19 @@ export function shareHeldLoad(
   unit: number,
   length: number,
   near: number,
-  beyond: boolean,
 ): readonly IContactLoad[] {
   const loads: IContactLoad[] = contacts.map(({ corners }) => ({ force: NONE, point: V.mean(corners), moment: NONE }));
   for (const { contact, corners } of limited) loads[contact] = gatherCornerLoad(contacts[contact]!, corners);
   const bearing: readonly number[] = contacts.flatMap((_, contact) =>
     ((!side || side.contacts.includes(contact)) && !limited.some((one) => one.contact === contact) ? [contact] : []));
-  if (!cone || (!bearing.length && !beyond) || (V.length(force) <= PRECISION * unit && V.length(moment) <= PRECISION * unit * length)) return loads;
+  if (!cone || (V.length(force) <= PRECISION * unit && V.length(moment) <= PRECISION * unit * length)) return loads;
 
   const placed: readonly ILevelContact[] = bearing.map((contact) => contacts[contact]!);
   // Where every contact has a known force, nothing is left to share, and what is missing is laid on them below.
   const least: readonly IContactLoad[] | undefined = placed.length ? measureMassLoads(
     placed, readContactWrench({ mass: 0, gravity: NONE, acceleration: NONE, turning: moment, force: V.scale(force, -1), moment: NONE }), about, near,
   ) : [];
-  if (least) {
-    for (const [index, contact] of bearing.entries()) loads[contact] = least[index]!;
-    if (!beyond) return loads;
-  }
+  if (least) for (const [index, contact] of bearing.entries()) loads[contact] = least[index]!;
   if (!least) {
     const wrench: readonly number[] = writeWrench(V.scale(force, 1 / unit), V.scale(moment, 1 / (unit * length)));
     const parts: readonly number[] = projectOnCone(cone.ways, wrench.map((one, row) => one - cone.rest[row]!))?.parts ?? cone.ways.map(() => 0);
@@ -78,7 +73,6 @@ export function shareHeldLoad(
       }));
     }
   }
-  if (!beyond) return loads;
 
   let [push, turn]: [Vector, Vector] = [force, moment];
   for (const { force: own, point, moment: turned } of bearing.map((contact) => loads[contact]!)) {

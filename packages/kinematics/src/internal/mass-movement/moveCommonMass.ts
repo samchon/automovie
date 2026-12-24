@@ -38,7 +38,7 @@ export function moveCommonMass(
 ): IMovedMass | null {
   const { phases, start, repeats, wishes } = group;
   const size: IMassSize = sizeMassGroup(group);
-  const heights = solveMassHeight(group, size, tolerance, tolerance / 100);
+  const heights = solveMassHeight(group, size, tolerance);
   if (heights.findings.length) return null;
   const level: IMassLevel | null = solveMassLevel(group, heights.spans, size, tolerance);
   if (!level) return null;

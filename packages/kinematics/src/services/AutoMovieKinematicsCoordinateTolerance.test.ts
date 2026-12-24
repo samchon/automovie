@@ -24,6 +24,15 @@ describe("When two values of a coordinate are one", (): void => {
       });
   });
 
+  test("a turn may pass its range by 0.001 rad, and a slide and a channel by their tolerance", (): void => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, SIX_LEGGED_RIG].map(admit))
+      rig.coordinates.forEach(({ link, unit }, coordinate) => {
+        const allowance: number = AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate, tolerance: TOLERANCE });
+        if (link >= 0 && unit === "deg") assert.ok(Math.abs((allowance * Math.PI) / 180 - 0.001) < 1e-15);
+        else assert.equal(allowance, read(rig, coordinate));
+      });
+  });
+
   test("a channel has its own, then a thousandth of its range, and 0 without one", (): void => {
     const channel = (one: Omit<IAutoMovieRigChannel, "id" | "rest">): number => {
       const rig: IAutoMovieResolvedRig = admit({ ...SIX_LEGGED_RIG, channels: [{ id: "lamp", rest: 0, ...one }] });

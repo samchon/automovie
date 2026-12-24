@@ -41,6 +41,9 @@ type IProps = AutoMovieKinematicsBaseChecking.IProps;
 type ILast = AutoMovieKinematicsBaseChecking.ILast;
 type Name = Pick<IAutoMovieStagingValue, "of" | "axis">;
 
+/** What a turn may pass its range by, 0.001 rad in degrees. */
+const PAST: number = 0.18 / Math.PI;
+
 describe("What a movement does not meet", (): void => {
   /** The same machine without limits of speed, so that its range alone is left. */
   const unhurried = (props: IProps): IProps => ({
@@ -79,7 +82,8 @@ describe("What a movement does not meet", (): void => {
     assert.ok(found && found.of.type === "limit" && found.of.part === "boom");
     assert.ok(Math.abs(found.worst - 3) < 1e-3);
     assert.ok(Math.abs(Math.abs(found.remains.value) - 15) < 1e-6);
-    const half: number = 3 * Math.sqrt(1 - 65 / 80);
+    // The breach begins where the allowance of a turn is used up.
+    const half: number = 3 * Math.sqrt(1 - (65 + PAST) / 80);
     assert.ok(Math.abs(found.interval.start - (3 - half)) < 1e-9);
   });
 
@@ -98,8 +102,13 @@ describe("What a movement does not meet", (): void => {
     for (const highest of [46, 50, 90]) assert.deepEqual(open(highest), open(60));
   });
 
-  test("a fault of a few milliseconds is found", (): void => {
-    assert.equal(check(45.00001).violations.length, 1);
+  test("a range may be passed by 0.001 rad, and a fault of a few milliseconds beyond is found", (): void => {
+    const within: IChecked = check(45 + 0.99 * PAST);
+    assert.deepEqual([within.violations.length, within.spans.length], [0, 0]);
+    const { violations: [found, ...others] } = check(45 + 1.0001 * PAST);
+    assert.ok(found && others.length === 0 && found.interval.end - found.interval.start < 0.01);
+    // It is told from the end of the range, not from the end of the allowance.
+    assert.ok(Math.abs(found.remains.value - 1.0001 * PAST) < 1e-6);
   });
 
   test("behind another look the answer is that of a first one, and what did not move is not tested again", (): void => {
@@ -149,7 +158,7 @@ describe("What is solved for a movement of 60 seconds", (): void => {
       for (const second of [interval.start, interval.end]) {
         const value = new Float64Array(1);
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", value);
-        assert.ok(Math.abs(value[0]! - most) < 1e-9);
+        assert.ok(Math.abs(value[0]! - most - PAST) < 1e-9);
       }
       assert.ok(interval.start > 20 && interval.start < 27 && interval.end > 27 && interval.end < 34);
       // Before it and behind it the same limit is proven.
@@ -792,9 +801,9 @@ describe("What a ball bounds together", (): void => {
     const { violations: [found, ...others], holds, spans } = swing([[across!, 128], [along!, 64]]);
     assert.ok(found !== undefined && others.length === 0 && field(found) === "swing");
     assert.ok(Math.abs(found.worst - 30) < 0.002 && Math.abs(found.remains.value - 0.28) < 1e-6);
-    // Both go the share 3 u^2 - 2 u^3 of their way, and the border lies at 1 / 1.28 of its square.
+    // Both go the share 3 u^2 - 2 u^3 of their way, up to the border whose half-angles have their allowance.
     const u: number = (found.interval.start - 20) / 10;
-    assert.ok(Math.abs(1.28 * (3 * u * u - 2 * u ** 3) ** 2 - 1) < 1e-3);
+    assert.ok(Math.abs(((128 / (160 + PAST)) ** 2 + (64 / (80 + PAST)) ** 2) * (3 * u * u - 2 * u ** 3) ** 2 - 1) < 1e-3);
     assert.ok(holds.filter((one) => field(one) === "swing").length >= 2);
     assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
   });

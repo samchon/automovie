@@ -1,4 +1,5 @@
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { ILeadBorder } from "./ILeadBorder";
@@ -14,16 +15,16 @@ import { twistPlane } from "./twistPlane";
  * of bounds, and the twist by the swing.
  *
  * The single ranges stand with the other coordinates. The half-angles are widened by the
- * tolerance of angles, so the ellipse lets through what those ranges let through.
+ * allowance of angles, so the ellipse lets through what those ranges let through.
  */
 export function ballLimits(context: IMeasureContext, number: number): readonly IAskedLimit[] {
   const { rig } = context.staging.bodies[number]!;
-  const { angle } = context.staging.staging.tolerance;
   return rig.links.flatMap(({ first, joint }) => {
     if (joint < 0) return [];
     const { id, motion } = rig.rig.joints![joint]!;
     if (motion.type !== "ball") return [];
     const asked: IAskedLimit[] = [];
+    const angle: number = coordinateAllowance(rig, first, context.staging.staging.tolerance);
     const swings = [first, first + 1].map((coordinate) => {
       const { least, most } = rig.coordinates[coordinate]!;
       return { coordinate, range: { least: least < 0 ? least - angle : 0, most: most > 0 ? most + angle : 0 } };
