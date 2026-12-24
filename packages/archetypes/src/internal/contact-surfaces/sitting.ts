@@ -41,6 +41,6 @@ interface ISeat<Width, Depth> {
 }
 
 /** Half a depth behind the edge: a number for a number, else its expression. */
-type Back<Depth> = Depth extends number
+type Back<Depth> = [Depth] extends [number]
   ? number
-  : { operator: "*"; left: number; right: Depth };
+  : number | { operator: "*"; left: number; right: Exclude<Depth, number> };

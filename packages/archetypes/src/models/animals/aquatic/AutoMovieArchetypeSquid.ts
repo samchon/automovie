@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeSquid {
    * - `leftTentacle` and `rightTentacle`: a tentacle's ball joint at the
    *   head; `+X` is left. The joints along it are named alike.
    * - `leftFin` and `rightFin`: a fin's hinge along the mantle's axis. A positive
-   *   turn raises its edge.
+   *   turn raises its edge, and the fin bows the same way with it.
    *
    * The limbs swing and twist without a limit: a squid's limb has no bone and no
    * joint that would stop it. Positive flexion spreads a limb outward.
@@ -112,6 +112,13 @@ export namespace AutoMovieArchetypeSquid {
      * @minimum 0
      */
     finBeat: number;
+
+    /**
+     * How much further its edge turns than its root at the end of a beat, degrees.
+     *
+     * @exclusiveMinimum 0
+     */
+    finBow: number;
 
     /** Where the fins begin, a share of the mantle's length. */
     finRoot: number;

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { EQUINE_LUNGE_WHIP_BUILD } from "../../../internal/equine-equipment/EQUINE_LUNGE_WHIP_BUILD";
@@ -14,8 +15,9 @@ export namespace AutoMovieArchetypeLungeWhip {
    *
    * `grip` is the handle's middle on its surface, its line along the shaft,
    * where the whip hand closes. At rest the lash is gathered: it lies folded
-   * back beside the stock's end. `lash`, `lashEnd` and `popper` open its folds, and
-   * at the end of all three it runs straight on from the tip.
+   * back beside the stock's end. With a measured `matter` it is a cord that falls
+   * and swings from the tip. Otherwise `lash`, `lashEnd` and `popper` open its
+   * folds, and at the end of all three it runs straight on from the tip.
    *
    * @param params The model's id and its own sizes.
    * @returns The shaft and grip declaration.
@@ -30,11 +32,11 @@ export namespace AutoMovieArchetypeLungeWhip {
   }
 
   /**
-   * The contact `grip`, the handle a hand closes on; and the hinges, in degrees
-   * from gathered: `lash` at the stock's tip, `lashEnd` at the lash's middle and
-   * `popper` at its end.
+   * The contact `grip`, the handle a hand closes on; `tip`, where the lash is fast;
+   * and the hinges of a lash without `matter`, in degrees from gathered: `lash` at
+   * the stock's tip, `lashEnd` at the lash's middle and `popper` at its end.
    */
-  export type Affordance = "grip" | "lash" | "lashEnd" | "popper";
+  export type Affordance = "grip" | "tip" | "lash" | "lashEnd" | "popper";
 
   /** The whip's lengths, metres. */
   export type Dimension = "handle" | "shaft" | "lash" | "popper";
@@ -70,5 +72,8 @@ export namespace AutoMovieArchetypeLungeWhip {
 
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** The measured cord of the lash; without it the lash is stiff and hinged. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 }

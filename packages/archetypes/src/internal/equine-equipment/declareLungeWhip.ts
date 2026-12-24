@@ -7,14 +7,16 @@ import type {
 
 import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { EQUINE_LUNGE_WHIP_BUILD } from "./EQUINE_LUNGE_WHIP_BUILD";
 
 /**
  * A handle up from the butt, the long stock that carries on from it, and the lash
  * with its popper, folded back beside the stock's end as a handler gathers it.
  *
- * The lash is two stiff halves and a stiff popper on hinges, which a staging
- * swings one after the other.
+ * With a measured `matter` the lash is a cord that hangs from the stock's tip and
+ * carries its popper. Without it, the lash is two stiff halves and the popper on
+ * hinges, which a staging swings one after the other.
  */
 export function declareLungeWhip(
   params: AutoMovieArchetypeLungeWhip.IParams,
@@ -115,16 +117,49 @@ export function declareLungeWhip(
           to: at(shaft, 0),
         },
       },
-      cord("lash", lashRadius, first, shaft, fold),
-      cord("lashEnd", lashRadius, second, fold, shaft),
+      ...(params.matter === undefined
+        ? [
+            cord("lash", lashRadius, first, shaft, fold),
+            cord("lashEnd", lashRadius, second, fold, shaft),
+          ]
+        : [
+            {
+              id: "lash",
+              color: "#1c1c1c",
+              shape: {
+                type: "path",
+                points: [
+                  { x: 0, y: shaft, z: first },
+                  { x: 0, y: fold, z: first },
+                  { x: 0, y: fold, z: second },
+                  { x: 0, y: shaft, z: second },
+                ],
+                radius: lashRadius,
+                round: true,
+              },
+              ...cordOf(params.matter, ["tip"], ["popper"]),
+            } as const,
+          ]),
       cord("popper", popperRadius, third, shaft, shaft - popper),
     ],
-    joints: [
-      turn("lash", shaft, first, 1, ["lash"], null),
-      turn("lashEnd", fold, first - lashRadius, -1, ["lashEnd"], "lash"),
-      turn("popper", shaft, second - lashRadius, 1, ["popper"], "lashEnd"),
-    ],
+    joints:
+      params.matter === undefined
+        ? [
+            turn("lash", shaft, first, 1, ["lash"], null),
+            turn("lashEnd", fold, first - lashRadius, -1, ["lashEnd"], "lash"),
+            turn("popper", shaft, second - lashRadius, 1, ["popper"], "lashEnd"),
+          ]
+        : [],
     sites: touching([
+      {
+        id: "tip",
+        at: {
+          part: "stock",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
       {
         id: "grip",
         symmetry: "round",

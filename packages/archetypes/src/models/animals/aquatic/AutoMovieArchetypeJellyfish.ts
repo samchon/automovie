@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeJellyfish {
    * The origin is the centre of the margin and the bell points to `+Z`, the
    * way a pulse drives it. `build` states how many tentacles, arms and links
    * there are and their shares. The rig's channel `contraction` closes the bell
-   * from 0 at rest to 1, where it is narrower by the build's `pulse`; the
-   * tentacles' roots follow its margin.
+   * from 0 at rest to 1, where it is narrower by the build's `pulse` and higher
+   * by its `rise`; the tentacles' roots follow its margin.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the animal is made to.
@@ -91,6 +91,13 @@ export namespace AutoMovieArchetypeJellyfish {
      * @exclusiveMaximum 1
      */
     pulse: number;
+
+    /**
+     * How high the closed bell is, over its height at rest.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise: number;
 
     /**
      * Its tentacles.

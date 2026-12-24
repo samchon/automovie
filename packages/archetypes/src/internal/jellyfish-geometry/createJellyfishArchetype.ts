@@ -12,9 +12,9 @@ import { JELLYFISH_UNITS } from "./JELLYFISH_UNITS";
 /**
  * A domed bell with trailing tentacles and mouth arms.
  *
- * The channel `contraction` narrows the whole bell about its axis, and its slides
- * carry the tentacles' roots inward with the margin. The bell keeps its height and
- * its wall's share of the radius, so the margin does not curl under.
+ * The channel `contraction` carries the bell from its open to its closed form,
+ * narrower and higher with a wall as thick as before, and its slides carry the
+ * tentacles' roots inward with the margin.
  */
 export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
@@ -29,6 +29,16 @@ export function createJellyfishArchetype(
   // From the middle of the bell's wall.
   const margin = difference(radius, scaled(0.5, bellWall));
   const inward = scaled(made.pulse, margin);
+  const bell = (
+    out: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+    height: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ) =>
+    ({
+      type: "dome",
+      radii: { x: out, y: height, z: out },
+      wall: bellWall,
+      latitude: { from: 0, to: 90 },
+    }) as const;
   const rims = Array.from({ length: made.tentacles }, (_, index) => ({
     id: `margin${index + 1}` as const,
     angle: ((2 * Math.PI) / made.tentacles) * index,
@@ -100,12 +110,7 @@ export function createJellyfishArchetype(
         id: "bell",
         color: made.color,
         opacity: made.opacity,
-        shape: {
-          type: "dome",
-          radii: { x: radius, y: bellHeight, z: radius },
-          wall: bellWall,
-          latitude: { from: 0, to: 90 },
-        },
+        shape: bell(radius, bellHeight),
       },
       ...arms.parts,
       ...tentacles.parts,
@@ -150,11 +155,20 @@ export function createJellyfishArchetype(
         ],
       })),
     },
-    outputs: (["x", "z"] as const).map((axis) => ({
-      channel: "contraction",
-      factor: -made.pulse,
-      to: { type: "scale" as const, part: "bell", axis },
-    })),
+    formings: [
+      {
+        id: "closes",
+        part: "bell",
+        by: { of: "contraction" },
+        rows: [
+          { at: 0 },
+          {
+            at: 1,
+            shape: bell(difference(radius, inward), scaled(made.rise, bellHeight)),
+          },
+        ],
+      },
+    ],
     physics: {
       mass: { dimension: "mass" },
       material: "skin",
