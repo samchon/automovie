@@ -46,7 +46,7 @@ function carefulRises(): readonly IMotionFeatureCase[] {
     ...feetStay(), { type: "end", base: "standing" },
   ];
   const seated = AutoMovieMotionHumanSeatedTransitions.sit({
-    seat: siteOf("chair", "seat"), descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5,
+    seat: { carrier: "chair", point: "seat" }, descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5,
   });
   return [
     scene("age-careful-rise-armrests", Age.elderlyCarefulTransitions({ ...Age.CAREFUL.rise, hands: ARMRESTS }), [

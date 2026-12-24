@@ -7,7 +7,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { socialActCase } from "./socialActCase";
 
-const { at, fixture, siteOf } = socialActCase;
+const { at, fixture } = socialActCase;
 
 /**
  * Somebody sits down on a chair as high as their knee pit, its front edge over their heels.
@@ -26,12 +26,18 @@ export function satDown(
       location: here(), kind, mass: kind === "dining" ? 5 : 15, seatHeight: satDown.kneePit(body), seatDepth: depth,
     }, 1), at(0, 0, -body.heel - depth / 2))],
     chain: AutoMovieMotionHumanChain.subject("a", here()).play({
-      id: "sit", ...Seated.sit({ ...satDown.SITTING, seat: siteOf("chair", "seat") }),
+      id: "sit", ...Seated.sit({ ...satDown.SITTING, seat: satDown.SEAT }),
     }),
   };
 }
 
 export namespace satDown {
+  /**
+   * The seat of the prop `chair`, named by its carrier: the hips come to rest behind the
+   * front edge. The bare site would be that edge itself.
+   */
+  export const SEAT = { carrier: "chair", point: "seat" } as const;
+
   /** Seconds to go down, to lean forward over the feet, to settle and to stay. */
   export const SITTING = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
 

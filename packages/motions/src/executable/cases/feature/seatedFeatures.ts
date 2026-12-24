@@ -15,7 +15,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { actingAt, actingDuring, actingEvent, actingOrder, actingRises } from "./actingCase";
 
-const { at, fixture, siteOf } = socialActCase;
+const { at, fixture } = socialActCase;
 
 /**
  * Changes of support on a seat as high as the sitter's own knee pit: a rise, a
@@ -82,7 +82,7 @@ function mounting(): IMotionFeatureCase {
         }), at(0, 0, -body.heel - width / 2))],
         composition: AutoMovieMotionHumanChain.subject("a", here()).play({
           id: "act",
-          ...Seated.sitCarried({ ...satDown.SITTING, seat: siteOf("chair", "seat"), footrests: true }),
+          ...Seated.sitCarried({ ...satDown.SITTING, seat: satDown.SEAT, footrests: true }),
         }),
       };
     },

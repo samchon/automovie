@@ -16,7 +16,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { region, siteAt } from "./workCase";
 
-const { ONE, FACING, at, bystander, fixture, inHand, siteOf, withPartner, world } = socialActCase;
+const { ONE, FACING, at, bystander, fixture, inHand, withPartner, world } = socialActCase;
 
 const LOCATION = here();
 const TIMING = { approach: 0.7, withdraw: 0.6 } as const;
@@ -91,7 +91,7 @@ export function medicalFeatures(): readonly IMotionFeatureCase[] {
         location: LOCATION, kind: "office", mass: 14, seatWidth: 0.48,
       }, 1), at(0, 0, -0.32))],
       before: () => [AutoMovieMotionHumanSeatedTransitions.sit({
-        seat: siteOf("chair", "seat"), descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5,
+        seat: { carrier: "chair", point: "seat" }, descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5,
       })],
       seen: [
         { type: "contact", part: "seat", with: "chair", open: true, during: actingDuring("start", "end") },

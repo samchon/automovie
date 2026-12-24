@@ -67,7 +67,7 @@ function sittingDown(): IMotionFeatureCase {
     fitted: (body) => ({
       props: satDown(body).props,
       composition: AutoMovieMotionHumanChain.subject("a", here()).play({
-        id: "act", ...AutoMovieMotionHumanEveryday.sit({ ...seconds, seat: { type: "site", entity: "chair", site: "seat" } }),
+        id: "act", ...AutoMovieMotionHumanEveryday.sit({ ...seconds, seat: satDown.SEAT }),
       }),
     }),
     promises: [
