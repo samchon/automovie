@@ -76,7 +76,7 @@ describe("A sheet at the begin", (): void => {
     const from: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
     assert.ok(from.swept);
     const state: ILooseState = {
-      ...from, step: 1 / 960, calm: 3,
+      ...from, step: 1 / 960, jumped: true,
       swept: {
         ...from.swept, wear: from.swept.wear.map((_, k) => k / 100), radii: from.swept.radii.map((radius, k) => radius / (k + 1)),
         glues: [
@@ -89,8 +89,8 @@ describe("A sheet at the begin", (): void => {
     const read = unpackMemory(one, packMemory(one, state, 0));
     assert.equal(read.begins, false);
     assert.deepEqual(read.state.swept, state.swept);
-    assert.deepEqual([read.state.step, read.state.calm, read.state.level], [state.step, state.calm, state.level]);
-    for (const name of ["places", "speeds", "before", "past", "rates", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
+    assert.deepEqual([read.state.step, read.state.jumped], [state.step, state.jumped]);
+    for (const name of ["places", "speeds", "before", "past", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
 
     const [whole] = packMemory(one, state, 0);
     const short = unpackMemory(one, [{ ...whole, memory: whole.memory.subarray(0, whole.memory.length - 2) }]);

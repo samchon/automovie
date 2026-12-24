@@ -71,7 +71,7 @@ export function sweepMeshes(
   known: ILooseWatch | null,
   budget: { left: number },
 ): ISwept {
-  const { meshes, strung, masses, matters, solids, carriers, movers, rigids, holds, ties, cords, distance } = one;
+  const { meshes, strung, masses, matters, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
   const { second: end, length, state } = step;
   budget.left -=
@@ -329,7 +329,7 @@ export function sweepMeshes(
       force,
       point: placeOf(point),
     });
-    if (before.calm >= 0 && !isBorne(breaks, force, [0, 0, 0]))
+    if (!before.jumped && !isBorne(breaks, force, [0, 0, 0]))
       parted.push(hold);
   }
   const gone: Uint8Array = state.parted.slice();
@@ -433,7 +433,6 @@ export function sweepMeshes(
         ...run.unlapped.map(({ key, place }) => ({ cross: own.crosses.get(key)!, place })),
       ],
       way: Math.max(step.way, passed, farthest, missing / distance),
-      error: step.error ?? (cords.length + rigids.length === 0 ? 0 : null),
       loads: [...step.loads, ...loads, ...touches.map(({ load }) => load)],
       state: {
         ...state,

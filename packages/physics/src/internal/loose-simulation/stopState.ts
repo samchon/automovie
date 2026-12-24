@@ -20,14 +20,12 @@ export function stopState(
     past: speeds,
     before: state.places,
     attitudesBefore: state.attitudes,
-    rates: new Float64Array(speeds.length),
     rigids,
     rigidsBefore: rigids,
     momenta,
     momentaBefore: momenta,
-    gains: new Float64Array(6 * bodies.length),
     turnsBefore: state.turns,
     step: 0,
-    calm: 0,
+    jumped: false,
   };
 }

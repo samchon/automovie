@@ -3,7 +3,6 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { boundPoints } from "./boundPoints";
 import { carrySpeeds } from "./carrySpeeds";
-import { checkStability } from "./checkStability";
 import { comeToRest } from "./comeToRest";
 import { createState } from "./createState";
 import { endBase } from "./endBase";
@@ -57,7 +56,7 @@ export function settleLoose(
     laps: turnLaps(one, span, laid, start, true),
   };
 
-  const { state: found, span: holds, moves, frames } = comeToRest(
+  const { state: found, moves, frames } = comeToRest(
     one,
     span,
     begin,
@@ -69,7 +68,6 @@ export function settleLoose(
   if (moves !== null)
     report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin where they were laid.`, "Give the state at the begin, or something on which they can rest.");
   const state: ILooseState = moves === null ? found : begin;
-  if (moves === null) checkStability(one, holds, state, start, longest, budget);
 
   const { speeds, rigids } = carrySpeeds(moving, state, start);
   const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
@@ -81,15 +79,13 @@ export function settleLoose(
     speeds,
     before: state.places,
     past: speeds,
-    rates: new Float64Array(speeds.length),
     rigids,
     rigidsBefore: rigids,
     momenta,
     momentaBefore: momenta,
-    gains: new Float64Array(state.gains.length),
     turnsBefore: state.turns,
     step: 0,
-    calm: 0,
+    jumped: false,
     rest: state.places,
     rigidsRest: rigids,
     since: start,
@@ -97,9 +93,9 @@ export function settleLoose(
 }
 
 /** Seconds that everything gets to settle, however small it is. */
-const LEAST: number = 10;
+const LEAST: number = 1;
 
-/** How often the largest part may fall by its own size before nothing has settled. Ten metres do so in ten seconds. */
+/** How often the largest part may fall by its own size before nothing has settled. One metre does so in about three seconds. */
 const FALLS: number = 7;
 
 /** Read how many seconds everything gets to settle, by the time in which its largest part falls by its own size. */

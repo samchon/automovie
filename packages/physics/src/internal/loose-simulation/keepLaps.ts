@@ -16,17 +16,17 @@ export function keepLaps(
   one: ILooseCase,
   listed: readonly ILooseLapPair[],
   { touches, sunk }: { readonly touches: readonly ILooseLapTouch[]; readonly sunk: ReadonlyMap<ILooseLapPair, number> },
-  from: Pick<ILooseState, "laps" | "calm">,
+  from: Pick<ILooseState, "laps" | "jumped">,
   places: Float64Array,
 ): IKept {
-  const { cords, owners, masses, pieces } = one;
+  const { masses } = one;
   const pulls: Map<ILooseCross, [number, number, number]> = new Map();
   for (const { pair: { cross, last }, force } of touches) {
     if (
       cross.rule.kind !== "sticks" ||
       cross.rule.breaks === null ||
       last?.mark !== 3 ||
-      from.calm < 0
+      from.jumped
     )
       continue;
     const sum: [number, number, number] = pulls.get(cross) ?? [0, 0, 0];
@@ -66,18 +66,6 @@ export function keepLaps(
     )
       laps.push({ a, b, mark: 2, anchor: [0, 0, 0], feet: [0, 0], sunk: 0 });
 
-  /** The cords that touch each other. */
-  function touchesOf(all: readonly ILooseLap[]): string {
-    const keys: readonly number[] = all.filter(({ mark }) => mark % 2 > 0).map(
-      ({ a, b }) => {
-        const [first, second]: readonly number[] = [owners[a < masses.length ? a : pieces[2 * (a - masses.length)]], owners[pieces[2 * b]]].sort(
-          (x, y) => x - y,
-        );
-        return first * cords.length + second;
-      },
-    );
-    return [...new Set(keys)].sort((x, y) => x - y).join();
-  }
   return {
     laps,
     unlapped: [...loosed].map((cross) => ({
@@ -85,7 +73,6 @@ export function keepLaps(
       place: touches.find(({ pair }) => pair.cross === cross)!.place,
     })),
     strikes: touches.some(({ strikes }) => strikes),
-    changed: loosed.size > 0 || touchesOf(laps) !== touchesOf(from.laps),
     turns: touches.some(({ turns }) => turns),
     caught: touches.some(
       ({ pair: { cross, last } }) => cross.rule.kind === "sticks" && last?.mark !== 3,
@@ -109,9 +96,6 @@ interface IKept {
 
   /** Whether something firm ended a speed at once. */
   readonly strikes: boolean;
-
-  /** Whether two cords began or ceased to touch, or let go. */
-  readonly changed: boolean;
 
   /** Whether the friction of a touch jumps behind this step. */
   readonly turns: boolean;

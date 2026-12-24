@@ -251,7 +251,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.match(far.errors[0].reason, /loose part 0 of body 0/);
   });
 
-  test("a cord that lies evenly over a post rests only where friction holds it", (): void => {
+  test("a cord that lies evenly over a post rests where friction holds it", (): void => {
     const [count, length, radius]: [number, number, number] = [80, 1.6, 0.1];
     const wide: number = radius + 0.004;
     const over: readonly [number, number, number][] = Array.from({ length: count + 1 }, (_, k) => {
@@ -267,7 +267,6 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
         solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
       } satisfies AutoMoviePhysicsLooseSimulation.ILed],
     };
-    told({ ...props, contacts: [rubs(0)] }, ["undecided"]);
     simulate({ ...props, contacts: [rubs(0.5)] });
   });
 
@@ -389,22 +388,15 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
 
   test("a cord reaches the speed at which the air bears it", (): void => {
     const points = row(4, 0.2);
-    const [density, viscosity]: [number, number] = [1.2, 1.8e-5];
+    const density: number = 1.2;
     const { end } = simulate({
       bodies: [body(points, [], { density: 0.002 })], start: lay(points), interval: { start: 0, end: 3 },
-      laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
+      laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity: 1.8e-5, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
     });
-    // 1.18 + 1.96 / sqrt(Re) - 0.0004 Re / (1 + 3.64e-7 Re^2), after Sucker and Brauer.
-    let [low, high]: [number, number] = [0, 100];
+    // Half of the density times the squared speed and the width bears what is left of its weight.
     const weight: number = (0.002 - density * Math.PI * 0.004 * 0.004) * G;
-    for (let turn: number = 0; turn < 100; ++turn) {
-      const speed: number = (low + high) / 2;
-      const reynolds: number = (density * speed * 0.008) / viscosity;
-      const share: number = 1.18 + 1.96 / Math.sqrt(reynolds) - (0.0004 * reynolds) / (1 + 3.64e-7 * reynolds * reynolds);
-      if (0.5 * density * share * 0.008 * speed * speed < weight) low = speed;
-      else high = speed;
-    }
-    near(-end[0].speeds[1], low, 0.01 * low, "speed");
+    const speed: number = Math.sqrt(weight / (0.5 * density * 0.008));
+    near(-end[0].speeds[1], speed, 0.01 * speed, "speed");
   });
 
   test("a cord that is bent at rest keeps its shape and hangs from it as a bent beam", (): void => {

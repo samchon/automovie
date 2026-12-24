@@ -44,7 +44,6 @@ export function createState(
     ...laid,
     before: laid.places,
     past: laid.speeds,
-    rates: new Float64Array(laid.places.length),
     lengths,
     bases,
     attitudes,
@@ -56,7 +55,6 @@ export function createState(
     rigidsBefore: laid.rigids,
     momenta,
     momentaBefore: momenta,
-    gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns,
     grips: laid.turns,
     sides: new Float64Array(laid.turns.length),
@@ -64,8 +62,7 @@ export function createState(
     spots: [],
     loosed: new Set(),
     step: 0,
-    calm: 0,
-    level: one.meshes ? FINE : LEVEL,
+    jumped: false,
     give: (SINKS * distance) / (mass * FALL),
     marks: new Uint8Array(slots),
     anchors: new Float64Array(3 * slots),
@@ -81,9 +78,3 @@ export function createState(
 
 /** Fall of a body on the ground, metres per second squared. It sets a size and no weight. */
 const FALL: number = 9.80665;
-
-/** Halvings of a sixtieth of a second with which a movement is begun. In trials most needed no more. */
-const LEVEL: number = 2;
-
-/** The same with sheets or volumes: steps of a 960th of a second, in which each condition is met once. */
-const FINE: number = 4;

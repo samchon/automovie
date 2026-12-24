@@ -1,4 +1,4 @@
-/** Why steps of some length do not keep the laws. */
+/** What the steps of a frame left by more than the tolerance. */
 export interface ILooseFault {
   /** What was measured. */
   readonly value: number;

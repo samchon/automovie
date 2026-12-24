@@ -20,7 +20,7 @@ const WIDER: number = 1 / 1_048_576;
  * List the pairs that can meet within a step, with their distance at its begin.
  *
  * Nothing goes farther in a step than twice its present speed against the solid, plus what
- * the weight gives. A step that goes farther is seen by its way and done anew. A tree of boxes
+ * the weight gives. A step that goes farther is seen by its way. A tree of boxes
  * around the solids leaves out what is surely farther before any distance is read.
  *
  * @param frames The link of each solid at the begin of the step.

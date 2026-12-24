@@ -9,8 +9,7 @@ const WATCHED: number = 1 / 2;
 /**
  * Note where everything has stayed, and tell whether it has stayed long enough to rest.
  *
- * Of a rigid body no point may have moved farther, a turn included. What moves slowly has stayed
- * too, so whether it rests is then asked of its forces.
+ * Of a rigid body no point may have moved farther, a turn included.
  *
  * @param second Second of the state.
  */

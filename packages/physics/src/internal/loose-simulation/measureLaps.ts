@@ -64,5 +64,5 @@ export function measureLaps(
   return 0;
 }
 
-/** What a step gets whose cords passed each other. Above 1 it is made anew. */
+/** What a step gets whose cords passed each other. Above 1 it is told. */
 const PASSED: number = 2;

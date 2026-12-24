@@ -604,7 +604,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * An overlap at the begin that nobody ordered is a `conflict`. It stays and pushes nothing. A
    * mass, a friction or a restitution that nobody stated is assumed, and a warning names the
-   * number. Where steps of the finest length miss the laws, where nothing comes to rest and where
+   * number. Every frame is made of a fixed number of small steps, and none is made again. Where they leave more than
+   * the tolerance, where nothing comes to rest and where
    * `most` operations are used up, the best state so far is played as `undecided`. The cost grows
    * with the points and touches of what moves, and with the seconds.
    */

@@ -20,7 +20,6 @@ import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { isBorne } from "./isBorne";
-import { isPoint } from "./isPoint";
 import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
 import { listLatched } from "./listLatched";
@@ -28,7 +27,6 @@ import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
 import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
-import { measureStep } from "./measureStep";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
 import { readClamps } from "./readClamps";
@@ -70,19 +68,21 @@ import { writeWeights } from "./writeWeights";
  * everything that is joined, and the steps behind it look back over no speed before it. What joins two sides
  * then bears the push over the time that counts as nothing, however long the step is.
  *
+ * The rounds end when the places settle, and at last after a fixed number of them: the places then count as they are,
+ * and the step tells what the last round still moved. In the second half of them each round whose change grows halves
+ * the changes behind it, so that rounds that swing about an answer draw nearer to it.
+ *
  * Each round costs what the order of elimination and the pairs tell before it is made. One that
  * costs more than what is left is not begun.
  *
  * @param opens Whether solids that would strike each other push nothing yet, which finds the
  *   state in which they meet.
- * @param budget Operations that are left. They are counted down, also by rounds that do not settle.
- *   Below 0 they are used up, and the number is what the next round lacks.
- * @param lasts Rounds after which the places count as they are, or `null` to go on until they settle.
- *   With such an end each round whose change grows halves the changes behind it, so that rounds that
- *   swing about an answer draw nearer to it.
- * @returns The step, or the greatest change that was left in metres when it did not settle.
+ * @param budget Operations that are left. They are counted down. Below 0 they are used up, and the number is what
+ *   the next round lacks.
+ * @param rounds Most rounds.
+ * @returns The step, or `null` when the operations are used up or its conditions contradict each other.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
- *   edition, III.5: the backward formula of second order for unequal steps, and its error.
+ *   edition, III.5: the backward formula of second order for unequal steps.
  * @reference Moreau, Unilateral contact and dry friction in finite freedom dynamics, 1988: a step of
  *   first order takes the speed of an inelastic impact within the step, without looking for its second.
  * @reference Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
@@ -96,8 +96,8 @@ export function stepLoose(
   end: number,
   opens: boolean,
   budget: { left: number },
-  lasts: number | null = null,
-): ILooseStep | number {
+  rounds: number = ROUNDS,
+): ILooseStep | null {
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const latched: ReadonlySet<number> = listLatched(one, from.turns, second);
@@ -207,7 +207,6 @@ export function stepLoose(
   let attitudes: Float64Array = from.attitudes;
   let depth: number = 0;
   let change: number = Infinity;
-  let grown: number = 0;
   let round: number = 0;
   let share: number = 1;
   function follow(): void {
@@ -229,13 +228,11 @@ export function stepLoose(
     laps.length) +
     4000 * meets.length +
     2000 * one.relations.length;
-  while (change > SETTLED * distance) {
-    if (round === lasts) break;
-    if (lasts === null && (round === ROUNDS || grown === 3)) return change;
+  while (change > SETTLED * distance && round < rounds) {
     cost += each;
     if (cost > budget.left) {
       if (budget.left >= 0) budget.left -= cost;
-      return change;
+      return null;
     }
     budget.left -= cost;
     cost = 0;
@@ -296,7 +293,7 @@ export function stepLoose(
         axis] += system.forces[3 * point +
         axis];
     if (!eliminateBlocks(elimination, system.values, system.right))
-      return change;
+      return null;
     if (share < 1)
       for (let k: number = 0; k < system.right.length; ++k)
       system.right[k] *= share;
@@ -342,9 +339,8 @@ export function stepLoose(
       relation] +=
       system.right[elimination.starts[node]];
     // A number that is none is no smaller than anything and ends the rounds here.
-    if (!(next < Infinity)) return change;
-    grown = next > change ? grown + 1 : 0;
-    if (lasts !== null && next > change) share /= 2;
+    if (!(next < Infinity)) return null;
+    if (next > change && 2 * round > rounds) share /= 2;
     change = next;
     follow();
   }
@@ -353,7 +349,7 @@ export function stepLoose(
   const jumps: boolean = woven.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
-    return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, lasts);
+    return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);
 
   const led: readonly boolean[] = points.map((node) => node < 0);
   for (const [point, free] of led.entries())
@@ -419,7 +415,7 @@ export function stepLoose(
       : [hold];
   });
   // What brings a joint together behind a jump of the speeds is no lasting load.
-  const dropped: readonly number[] = from.calm < 0
+  const dropped: readonly number[] = from.jumped
     ? []
     : one.joints.flatMap(({ breaks, off }, joint) => {
         const load: Float64Array = borne.slice(HELD * joint, HELD * (joint + 1)).map((value) => lasting * value);
@@ -457,7 +453,7 @@ export function stepLoose(
     rule.kind === "sticks" &&
     rule.breaks !== null &&
     from.marks[slot] === 3 &&
-    from.calm >= 0
+    !from.jumped
   )
     gather(cord * solids.length + solid, force);
   const loosened = [...sums.keys()].flatMap((key) => {
@@ -498,22 +494,6 @@ export function stepLoose(
     ) => a * solids.length + b),
     ...freed.map(({ a, b }) => a * solids.length + b),
   ]);
-  function pairsOf(all: readonly ILooseSpot[]): string {
-    return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map((
-      { a, b },
-    ) => a * solids.length + b))].sort((
-      a,
-      b,
-    ) => a - b).join();
-  }
-
-  /** Whether a mark is that of a cord. Those of sheets and volumes are written behind this step. */
-  function isStrung(slot: number): boolean {
-    const item: number = Math.floor(slot / solids.length);
-    return item < strung || item >= masses.length;
-  }
-  const changed: boolean = switched || woven.changed || parted.length > 0 || dropped.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
-    || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0) && isStrung(slot));
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = woven.turns ||
     [touches, hits, rolls].some((
@@ -521,46 +501,16 @@ export function stepLoose(
   ) => all.some((
     { turns: other },
   ) => other));
-  // A step that looks back over one place has no jump behind it, only a lower order.
-  const calm: number = jumps || kicked
-    ? -1
-    : changed || turned || from.calm < 0
-      ? 0
-      : ratio === 0
-        ? CALM - 2
-        : Math.min(CALM, from.calm + 1);
+  const jumped: boolean = jumps || kicked;
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
-  const caught: boolean = jumps ||
+  const caught: boolean = jumped ||
     woven.caught ||
-    kicked ||
     turned ||
-    from.calm < 0 ||
+    from.jumped ||
     marks.some((
     mark,
     slot,
   ) => mark === 3 && from.marks[slot] !== 3);
-  const rates: Float64Array = speeds.map(
-    (value, k) => (value - from.speeds[k]) / length,
-  );
-  const gains: Float64Array = Float64Array.from(
-    { length: 6 * rigids.length },
-    (_, k) => {
-      const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
-      return (states[at] - from.rigids[at]) / length;
-    },
-  );
-  let error: number | null = null;
-  if (calm === CALM) {
-    error =
-      measureStep(rates.subarray(0, 3 * strung), from.rates.subarray(0, 3 * strung), length, from.step, 1);
-    for (const number of rigids.keys())
-      for (
-        const [at, size] of
-        [[6 * number, 1], [6 * number + 3, distance / angle]]
-      )
-        error =
-          Math.max(error, measureStep(gains.subarray(at, at + 3), from.gains.subarray(at, at + 3), length, from.step, size));
-  }
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
@@ -594,8 +544,7 @@ export function stepLoose(
     strikes: [],
     loads,
     pushes: [],
-    changed,
-    error,
+    left: change,
     depth,
     parted,
     dropped,
@@ -618,8 +567,7 @@ export function stepLoose(
       anchors,
       sunk,
       laps: woven.laps,
-      rates,
-      calm,
+      jumped,
       step: caught ? 0 : length,
       parted: gone,
       gone: [...from.gone, ...snapped.map(({ statement }) => statement)],
@@ -627,7 +575,6 @@ export function stepLoose(
       past: from.speeds,
       rigids: states,
       rigidsBefore: from.rigids,
-      gains,
       turns,
       turnsBefore: from.turns,
       grips,
@@ -640,15 +587,5 @@ export function stepLoose(
   };
 }
 
-/**
- * Greatest ratio of a step to the one before. The method stays stable up to 2.41, and steps
- * here differ by halving.
- */
+/** Greatest ratio of a step to the one before. The method stays stable up to 2.41. */
 const RATIO: number = 2;
-
-/**
- * Steps after a jump of the speeds from which on their changes tell an error. The formula
- * looks back over two places, a speed so belongs to three of them, and the error is read from
- * three speeds. With fewer steps behind the jump it would measure the jump.
- */
-const CALM: number = 5;

@@ -358,7 +358,7 @@ export function strikeRigids(
         return { hit, impulse: [-x, -y, -z] as const };
       }),
     ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) => (strikes ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }] : [])),
-    state: { ...state, parted: gone, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
+    state: { ...state, parted: gone, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, jumped: false },
   };
 }
 

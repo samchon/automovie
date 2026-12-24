@@ -18,8 +18,7 @@ import { traceSwept } from "./traceSwept";
  * numbers of those between which it is born, which keeps mass, momentum and centre, because all of
  * these are linear within a cell. A point that is there twice has everything twice.
  *
- * Nothing before counts for whether it rests, and the error of the next steps is measured, because
- * the forces jump where something came apart.
+ * Nothing before counts for whether it rests, because the forces jump where something came apart.
  *
  * @param changes For each matter its change, or `null`.
  */
@@ -69,7 +68,7 @@ export function changeMesh(
   return {
     one, growth,
     state: {
-      ...state, places, speeds: blend(state.speeds), before: blend(state.before), past: blend(state.past), rates: blend(state.rates), bases: blend(state.bases),
+      ...state, places, speeds: blend(state.speeds), before: blend(state.before), past: blend(state.past), bases: blend(state.bases),
       // What a cord yielded or was drawn stays the same share of each part of a piece.
       lengths: one.lengths.map((length, piece) => (length * state.lengths[growth.pieces[piece]]) / given.lengths[growth.pieces[piece]]),
       attitudes: take(state.attitudes, growth.pieces, 4), attitudesBefore: take(state.attitudesBefore, growth.pieces, 4),
@@ -77,7 +76,7 @@ export function changeMesh(
         hold,
       ) => (hold < 0 ? 0 : state.parted[hold])),
       ...traceMarks(given, state, growth), laps: traceLaps(given, one, state.laps, changes, growth), swept: state.swept && traceSwept(given, one, state.swept, changes, growth),
-      calm: Math.min(0, state.calm), rest: places, rigidsRest: state.rigids, since: second,
+      rest: places, rigidsRest: state.rigids, since: second,
     },
   };
 }

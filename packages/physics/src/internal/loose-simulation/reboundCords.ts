@@ -478,7 +478,7 @@ export function reboundCords(
       momenta,
       momentaBefore: momenta,
       step: 0,
-      calm: -1,
+      jumped: true,
     },
   };
 }

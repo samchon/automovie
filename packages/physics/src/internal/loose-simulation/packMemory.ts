@@ -19,17 +19,17 @@ import { readBase } from "./readBase";
 /**
  * Write the state of each part made of points, free root and part of loose joints as the contract hands it on.
  *
- * That of a part made of points begins with its mesh. Then every memory has ten numbers, the statements of the holds and ties that let go, what the
+ * That of a part made of points begins with its mesh. Then every memory has nine numbers, the statements of the holds and ties that let go, what the
  * holds keep and pull, and what the relations between coordinates pull. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
- * Then such a part holds the last place, speed and rate of each point, the place of its rest and the
+ * Then such a part holds the last place and speed of each point, the place of its rest and the
  * place on its rest shape. A cord holds the length and the pull of each piece, and how it was turned now and one
  * step before. Then come the marks, the anchors and the free depths of its points and pieces that are not
  * nothing, what small steps keep where a sheet or a volume is among the parts, and last the places at which it touches a cord.
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
- * momenta, the last gains, the place of their rest, what their joints pull, and the
+ * momenta, the place of their rest, what their joints pull, and the
  * coordinates of these now, before and where friction holds them, and where a drive is at its bound. Behind them stand the pairs
  * of solids that were let go, and the points at which their solids touch.
  */
@@ -48,8 +48,7 @@ export function packMemory(
   const joined: number = gives.length + HELD * holds.length;
   const head: readonly number[] = [
     state.step,
-    state.calm,
-    state.level,
+    Number(state.jumped),
     state.give,
     state.since,
     count,
@@ -84,7 +83,7 @@ export function packMemory(
         k,
       ) => value !== declared[k]) ? now : null,
       memory: Float64Array.from([
-        ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
+        ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
         ...packMarks(state, items, count), ...(state.swept ? packSwept(one, state.swept, number) : []), ...packLaps(one, state.laps, number),
@@ -124,7 +123,7 @@ export function packMemory(
       ) => (k < 3 ? value : degrees * value)))),
       memory: Float64Array.from([
         ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
-        ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
+        ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
         ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips), ...turns(state.sides),
         loosed.length, ...loosed, spots.length, ...spots.flatMap((
           { a, b, id, kind, slip, foot, sunk, slides },

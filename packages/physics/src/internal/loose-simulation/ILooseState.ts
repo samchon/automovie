@@ -16,9 +16,6 @@ export interface ILooseState {
   /** Speeds one step before. */
   past: Float64Array;
 
-  /** Change of the speeds over the last step, metres per second squared. */
-  rates: Float64Array;
-
   /** Metres of each piece without a pull. They change when a cord yields or is shaped anew. */
   lengths: Float64Array;
 
@@ -58,9 +55,6 @@ export interface ILooseState {
   /** The same one step before. */
   momentaBefore: Float64Array;
 
-  /** Change of the speeds of each rigid body over the last step, six numbers. */
-  gains: Float64Array;
-
   /** Coordinates of the loose joints, radians and metres. */
   turns: Float64Array;
 
@@ -88,11 +82,8 @@ export interface ILooseState {
   /** Seconds of the last step, or 0 when nothing before counts any more. */
   step: number;
 
-  /** Steps since a touch began or ended, up to five. -1 behind a step in which a speed jumped. */
-  calm: number;
-
-  /** How often a sixtieth of a second is halved. */
-  level: number;
+  /** Whether a speed jumped in the last step. What brings things together behind it is no lasting load. */
+  jumped: boolean;
 
   /** Metres by which a touch gives way for each newton. */
   give: number;

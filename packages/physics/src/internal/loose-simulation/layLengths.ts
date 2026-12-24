@@ -93,7 +93,7 @@ export function layLengths(
     round < ROUNDS && left > SETTLED * one.distance;
     ++round
   ) {
-    const read: ILooseStep | number = stepLoose(
+    const read: ILooseStep | null = stepLoose(
       one,
       span,
       found,
@@ -103,7 +103,7 @@ export function layLengths(
       budget,
       1,
     );
-    if (typeof read === "number") break;
+    if (!read) break;
     left = measureApart(one, read.state, found);
     found =
       { ...stopState(one, read.state, second), lengths: from.lengths, pulls: new Float64Array(from.pulls.length) };

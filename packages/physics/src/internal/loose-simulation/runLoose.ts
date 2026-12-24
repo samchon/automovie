@@ -1,10 +1,8 @@
-import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSevered } from "./ILooseSevered";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
-import { checkBalance } from "./checkBalance";
 import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
 import { flyFrame } from "./flyFrame";
@@ -32,8 +30,7 @@ import { watchRest } from "./watchRest";
  * Step everything that is loose from the begin of the request to its end.
  *
  * What rests is not stepped on. It stands exactly until something that leads moves or
- * something that is known changes. It rests when it has stayed for a while and its forces
- * balance there, so what only begins to move is stepped on.
+ * something that is known changes. It rests when it has stayed for a while.
  *
  * Bodies that are alone in the air are not stepped either. They go by their flight until something is near.
  *
@@ -92,15 +89,9 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, to));
         continue;
       }
-      let rests: boolean = watchRest(one, state, from).rests &&
+      const rests: boolean = watchRest(one, state, from).rests &&
         span.shape === null &&
         isQuiet(one, from, to);
-      if (rests && !kept && !isStopped(state)) {
-        rests = checkBalance(one, state, from, budget);
-        if (!rests)
-          state =
-            { ...state, rest: state.places, rigidsRest: state.rigids, since: from };
-      }
       if (rests && kept) {
         const [still] = kept.states;
         frames.push({
@@ -164,14 +155,4 @@ export function runLoose(
   }
   tellFaults(one, spans.flat(), "");
   return { one, spans, state };
-}
-
-/** Whether a request goes on with what was found at rest before. */
-function isStopped({ step, speeds, rigids }: ILooseState): boolean {
-  return step === 0 &&
-    speeds.every((value) => value === 0) &&
-    rigids.every((
-    value,
-    k,
-  ) => k % STATE < 7 || value === 0);
 }

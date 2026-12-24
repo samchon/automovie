@@ -7,7 +7,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStrike } from "./ILooseStrike";
 import type { ILooseTouch } from "./ILooseTouch";
 
-/** One step that settled. */
+/** One step. */
 export interface ILooseStep {
   /** Second of its end. */
   readonly second: number;
@@ -36,14 +36,8 @@ export interface ILooseStep {
   /** What the impacts give them, newton seconds in place of newtons. */
   readonly pushes: readonly ILooseLoad[];
 
-  /** Whether a touch began or ended or a hold let go. */
-  readonly changed: boolean;
-
-  /**
-   * Metres by which the step may miss the laws, or `null` when the steps before do not tell it
-   * because the speeds jumped too short a time ago.
-   */
-  readonly error: number | null;
+  /** Metres by which the last round of the step still moved something. */
+  readonly left: number;
 
   /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
   readonly way: number;

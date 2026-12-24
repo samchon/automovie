@@ -23,7 +23,7 @@ import { unpackMesh } from "./unpackMesh";
 import { unpackSwept } from "./unpackSwept";
 
 /** Numbers with which every memory begins, behind the mesh of a part made of points. */
-const HEAD: number = 10;
+const HEAD: number = 9;
 
 /** Numbers of one point at which solids touch, and of what one point or piece keeps against a solid. */
 const [SPOT, MARK]: readonly [number, number] = [12, 6];
@@ -252,7 +252,7 @@ function readMemory(
   const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(
     () => new Float64Array(4 * gives.length),
   );
-  const [before, past, rates, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3, 4].map(
+  const [before, past, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3].map(
     () => new Float64Array(3 * masses.length),
   );
   const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(
@@ -279,17 +279,17 @@ function readMemory(
     laps.push(...read.laps);
     if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
     if (
-      memory[5] !== solids.length ||
-      memory[6] !== holds.length ||
-      memory[8] !== masses.length ||
-      memory[9] !== bodies.length
+      memory[4] !== solids.length ||
+      memory[5] !== holds.length ||
+      memory[7] !== masses.length ||
+      memory[8] !== bodies.length
     )
       return null;
     const reader: IMemoryReader = createMemoryReader(memory);
     const { take, rows }: IMemoryReader = reader;
     readers.push(reader);
-    const [step, calm, level, give, since, , , gone] = take(HEAD);
-    Object.assign(state, { step, calm, level, give, since });
+    const [step, jumped, give, since, , , gone] = take(HEAD);
+    Object.assign(state, { step, jumped: jumped > 0, give, since });
     const parted: ReadonlySet<number> = new Set(take(gone));
     const [bonds, pulls, bound]: readonly Float64Array[] = [
       take(4 * holds.length),
@@ -299,7 +299,7 @@ function readMemory(
 
     if (number < matters.length) {
       const { first, count } = matters[number];
-      for (const all of [before, past, rates, rest, bases])
+      for (const all of [before, past, rest, bases])
         all.set(take(3 * count), 3 * first);
       if (number < cords.length) {
         const { start, pieces } = cords[number];
@@ -321,7 +321,6 @@ function readMemory(
         all.set(take(STATE * count), STATE * first);
       for (const all of [momenta, momentaBefore])
         all.set(take(MOMENTA * count), MOMENTA * first);
-      state.gains.set(take(6 * count), 6 * first);
       rigidsRest.set(take(STATE * count), STATE * first);
       state.pulls.set(take(HELD * hinges), joined + HELD * joint);
       for (const all of [turnsNow, turnsBefore, grips, sides])
@@ -348,7 +347,6 @@ function readMemory(
     swept,
     before,
     past,
-    rates,
     rest,
     bases,
     attitudes,

@@ -105,7 +105,7 @@ export function flyFrame(
   const marks: readonly number[] = [...seconds].sort((a, b) => a - b);
 
   const states: ILooseState[] = [];
-  for (const [at, second] of marks.entries()) {
+  for (const second of marks) {
     const now: Float64Array = new Float64Array(from.rigids.length);
     for (const [number, way] of ways.entries()) {
       const own: Float64Array = new Float64Array(STATE);
@@ -128,9 +128,7 @@ export function flyFrame(
           over(stop, writeRoot(shape, stop, now.subarray(STATE * number, STATE * (number + 1)), 1)) > 0
         )
           return null;
-    const before: Float64Array = at === 0 ? from.rigids : states[at - 1].rigids;
     const momenta: Float64Array = readMomenta(rigids, now, stop);
-    const length: number = second - (at === 0 ? start : marks[at - 1]);
     states.push({
       ...from,
       rigids: now,
@@ -138,13 +136,9 @@ export function flyFrame(
       momenta,
       momentaBefore: momenta,
       step: 0,
-      calm: 0,
+      jumped: false,
       spots: [],
       loosed: new Set(),
-      gains: Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
-        const own: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
-        return (now[own] - before[own]) / length;
-      }),
     });
   }
   budget.left -= WORK * rigids.length;
@@ -159,8 +153,7 @@ export function flyFrame(
     strikes: [],
     loads: [],
     pushes: [],
-    changed: false,
-    error: 0,
+    left: 0,
     way: 0,
     depth: 0,
     parted: [],

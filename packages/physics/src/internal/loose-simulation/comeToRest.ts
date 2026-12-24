@@ -3,7 +3,6 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
-import { checkBalance } from "./checkBalance";
 import { stepFrame } from "./stepFrame";
 import { watchRest } from "./watchRest";
 
@@ -42,11 +41,7 @@ export function comeToRest(
     ({ span: holds } = read);
     const watched = watchRest(one, read.state, stop);
     ({ state } = watched);
-    if (!watched.rests) continue;
-    if (checkBalance(one, state, stop, budget))
-      return { state, span: holds, moves: null, frames };
-    state =
-      { ...state, rest: state.places, rigidsRest: state.rigids, since: stop };
+    if (watched.rests) return { state, moves: null, frames };
   }
   let fastest: number = 0;
   for (
@@ -56,16 +51,13 @@ export function comeToRest(
     for (let at: number = first; at < all.length; at += stride)
       fastest =
         Math.max(fastest, Math.sqrt(all[at] ** 2 + all[at + 1] ** 2 + all[at + 2] ** 2));
-  return { state, span: holds, moves: fastest, frames };
+  return { state, moves: fastest, frames };
 }
 
 /** What was found: where everything rests, or how fast something still moves. */
 interface IRest {
   /** The last state. */
   readonly state: ILooseState;
-
-  /** What holds there. Something may have parted on the way. */
-  readonly span: ILooseSpan;
 
   /** `null` at rest, else the greatest speed that is left in metres per second. */
   readonly moves: number | null;

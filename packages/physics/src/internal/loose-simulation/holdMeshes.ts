@@ -32,7 +32,7 @@ export function holdMeshes(
   one: ILooseCase,
   sweep: ILooseSweep,
   numbers: readonly number[],
-  { calm, bonds, give }: ILooseState,
+  { jumped, bonds, give }: ILooseState,
   second: number,
 ): IHolding {
   const loads: ILooseLoad[] = [];
@@ -48,7 +48,7 @@ export function holdMeshes(
     const { statement, a, b, over, directions, turns, rows, breaks } = one.holds[hold];
     /** What brings both together where nothing before counts is no lasting pull. */
     function part(force: readonly number[], moment: readonly number[]): void {
-      if (calm >= 0 && !isBorne(breaks, force, moment)) parted.push(hold);
+      if (!jumped && !isBorne(breaks, force, moment)) parted.push(hold);
     }
     if (over) {
       const { stops, miss } = readStrand(

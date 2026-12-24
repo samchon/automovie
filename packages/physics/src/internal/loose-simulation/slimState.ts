@@ -18,7 +18,6 @@ export function slimState(state: ILooseState, places: boolean): ILooseState {
     speeds: NONE,
     before: NONE,
     past: NONE,
-    rates: NONE,
     marks: FEW,
     anchors: NONE,
     sunk: NONE,
