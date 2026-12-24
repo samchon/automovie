@@ -87,9 +87,19 @@ export function declareHumanOutfit(
   /** How far the sides of a garment's neck lie above the tips of its shoulders. */
   const rise = (cut: Pick<AutoMovieArchetypeShirt.IParams, "left" | "halfNeck">): number =>
     Math.tan(m.shoulderSlope * Math.PI / 180) * (cut.left.shoulder - cut.halfNeck);
-  /** Buttons at equal steps from above the hem to below the neck. */
-  const buttons = (cut: Pick<AutoMovieArchetypeShirt.IParams, "left" | "halfNeck" | "torso"> & { frontDrop: number }, count: number): number[] =>
-    Array.from({ length: count }, (_, i) => 0.1 + (cut.torso + rise(cut) - cut.frontDrop - 0.115) * i / (count - 1));
+  /**
+   * Buttons from above the hem to below the neck. One stands level with the bust, where the
+   * front pulls the most, and the others at equal steps below and above it.
+   */
+  const buttons = (cut: Pick<AutoMovieArchetypeShirt.IParams, "left" | "halfNeck" | "torso"> & { frontDrop: number }, count: number): number[] => {
+    const neck: number = cut.torso + rise(cut);
+    const [low, high, bust]: [number, number, number] = [0.1, neck - cut.frontDrop - 0.015, neck - m.hpsToBust];
+    // A front that ends below the bust has nothing to hold there.
+    if (bust <= low || bust >= high) return Array.from({ length: count }, (_, i) => low + (high - low) * i / (count - 1));
+    const below: number = Math.max(1, Math.min(count - 2, Math.round((count - 1) * (bust - low) / (high - low))));
+    return Array.from({ length: count }, (_, i) => i <= below
+      ? low + (bust - low) * i / below : bust + (high - bust) * (i - below) / (count - 1 - below));
+  };
 
   const layer = (
     id: string,
@@ -104,8 +114,9 @@ export function declareHumanOutfit(
   });
   const leg: AutoMovieArchetypeTrousers.ILeg = {
     thigh: m.upperLeg, ease: 0.08, knee: waist.y - fork - joint("leftLowerLeg").y,
-    // A hem no wider than the foot needs, so that the leg narrows below the knee.
-    kneeGirth: kneeCircumference / 1000, hem: 0.36, passage: 0.34,
+    // Straight legs. With a knee as close as the thigh the pieces flare from there to the seat
+    // by twice the slope of the body, and the side seam is up to 5% too long to lie on it.
+    kneeGirth: kneeCircumference / 1000 + 0.08, hem: 0.4, passage: 0.34,
     inseam: waist.y - fork - joint("leftFoot").y,
   };
   // FreeSewing's penelope (MIT), `designs/penelope/src/utils.mjs` 1-27 and `shape.mjs` 8-60 and
@@ -124,7 +135,7 @@ export function declareHumanOutfit(
     density: TWILL.density, waist: quarters(m.waist / 4), waistEase: quarters(Math.PI / 2 * 0.001),
     seat: quarters(m.seat / 4), seatEase: quarters(SEAT_EASE * m.seat / 4),
     crotch: { front: m.crossSeamFront, back: m.crossSeam - m.crossSeamFront },
-    crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: CENTRE_BACK },
+    crotchEase: { front: 0.01, back: 0.02 }, centre: { front: 0.01, back: CENTRE_BACK },
     rise: fork, depth: m.waistToSeat, side: m.waistToSeatSide, band: 0.035, left: leg, right: leg, levels: [], darts,
     pockets: { front: true, back: true },
     allowance: { seam: 0.01, waist: 0.035, hem: 0.03 }, segments: 8, spacing: SPACING,
