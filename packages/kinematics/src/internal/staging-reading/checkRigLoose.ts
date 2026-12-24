@@ -11,6 +11,7 @@ import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
 import { checkNumber } from "./checkNumber";
 import { checkPanels } from "./checkPanels";
+import { checkPointsOnLoose } from "./checkPointsOnLoose";
 import { checkSheetMatter } from "./checkSheetMatter";
 import { measureLoose } from "./measureLoose";
 import { refuseMaterial } from "./refuseMaterial";
@@ -19,7 +20,7 @@ import { refuseName } from "./refuseName";
 /**
  * Test the loose parts of a rig: their numbers, their elements and what they are fixed to.
  *
- * @returns Their mass, kilograms. Loose joints weigh nothing beside their links.
+ * @returns Their mass with what they carry, kilograms. Loose joints weigh nothing beside their links.
  */
 export function checkRigLoose(
   layout: IRigLayout,
@@ -92,6 +93,18 @@ export function checkRigLoose(
     if (part.begin !== undefined && part.begin.length !== rest.length)
       refuse("range", [...segments, "begin"], part.begin.length, `${rest.length} numbers, as many as "rest" has`, `The list has ${part.begin.length} numbers.`, "State where each point begins, or leave the list out.", { at: [...segments, "begin"], note: `"${id}" begins at rest.` });
     checkWeaker(part, segments, count);
+    part.carries?.forEach((carried, index: number): void => {
+      const place: ReadingPath = [...segments, "carries", index];
+      checkPointsOnLoose(report, place, carried.points, count);
+      checkNumber(report, [...place, "mass"], carried.mass, {
+        above: 0,
+        unit: "kg",
+      });
+      checkNumber(report, [...place, "reach"], carried.reach, {
+        above: 0,
+        unit: "m",
+      });
+    });
     checkKind(part, segments);
     const seen: Set<number> = new Set<number>();
     fixed.forEach(({ link, points, at }, index: number): void => {
@@ -128,7 +141,10 @@ export function checkRigLoose(
     const mass: number = measureLoose(report, segments, part);
     if (part.type === "sheet" && report.errors.length === before)
       checkSheetMatter(report, segments, part);
-    return mass;
+    return (part.carries ?? []).reduce(
+      (sum: number, carried): number => sum + (carried.mass ?? 0),
+      mass,
+    );
   }
 
   /** Test the lines on which a part is weaker than its matter. */
@@ -173,6 +189,10 @@ export function checkRigLoose(
       checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
       checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
         least: 0,
+      });
+      checkNumber(report, [...segments, "flat", "thickness"], part.flat?.thickness, {
+        above: 0,
+        unit: "m",
       });
       return;
     }
