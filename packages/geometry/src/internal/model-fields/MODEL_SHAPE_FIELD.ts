@@ -61,7 +61,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
           minimum: MODEL_PLACE.metres,
         },
       },
-      section: { fields: { width: MODEL_PLACE.metres, depth: MODEL_PLACE.metres } },
+      section: { fields: { width: MODEL_PLACE.metres, depth: MODEL_PLACE.metres, across: modelAxesField(null) } },
       from: MODEL_ANCHOR_FIELD,
       to: MODEL_ANCHOR_FIELD,
       length: { fields: { radii: MODEL_PLACE.ratio } },
