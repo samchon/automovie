@@ -13,7 +13,7 @@ Expose Node operations through the package root. Keep the [executable](src/comma
 
 Declare each command once in the [command table](src/internal/command/HOST_COMMANDS.ts), with its options and defaults in the records that its parser and help read. Load a command's operation only when it runs. Declare each tool or sibling package a command uses as an optional peer, and require it only for commands that use it.
 
-Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). Deliver what it returns together with its findings, unchanged, and retry only on a plan the compiler issues. A film that no one has approved is still delivered with its findings.
+Submit declarations in one batch to the compiler SDK, imported only from `@automovie/compiler`. Deliver what it returns together with its findings, unchanged, and retry only on a plan the compiler issues. A film that no one has approved is still delivered with its findings. The host supplies declarations and I/O and calculates no result of its own. When the compiler lacks something, add it there in general form or report it to its owner. Never make a substitute, a copy or a workaround here, not even for a time.
 
 Fix drawing in `render`, never by adapting a host.
 

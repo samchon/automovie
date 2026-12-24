@@ -5,7 +5,7 @@ description: Supplies identity inputs to the compiler and transfers stored artif
 
 # Reuse prepared work
 
-Under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership), the host supplies observations, performs storage and process operations and returns their outcomes.
+The compiler decides what is reused. The host supplies observations, performs storage and process operations and returns their outcomes.
 
 ## Supply identity inputs
 
