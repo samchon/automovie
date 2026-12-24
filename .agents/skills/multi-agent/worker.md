@@ -24,11 +24,9 @@ All agents work in one checkout, so it holds other agents' unfinished changes.
 
 ## Prohibitions
 
-All agents also share one machine and one user, so never:
-
-- run `tsc`, `ttsc` or a command that starts one, such as `pnpm build`, even for one file. Read the log of the shared type watch;
-- run a command that asks the user for approval, such as one of several lines, or squeeze a script into one line to avoid that;
-- run the tests of a whole package or of the workspace, which [CI runs](../development/testing/running.md#local-runs).
+- Type checks with `tsc` or `ttsc`, builds included. Read the shared watch's log.
+- Commands that ask the user for approval, such as multi-line ones.
+- Test runs of a whole package or the workspace.
 
 ## Final report
 
