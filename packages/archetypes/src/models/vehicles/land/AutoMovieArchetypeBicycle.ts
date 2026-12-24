@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
 import { BICYCLE_BUILD } from "../../../internal/vehicle-structures/BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
@@ -41,7 +40,8 @@ export namespace AutoMovieArchetypeBicycle {
   }
 
   /**
-   * The stem's rise from the steering axis's perpendicular, degrees: the
+   * The stem's rise where its author's build states none, from the steering axis's
+   * perpendicular, degrees: the
    * common road stem's -6 degrees, so the stem climbs from the head of the fork
    * to the handlebar at `90 - headAngle + STEM_RISE` degrees above the
    * horizontal (BikeRadar, Bike stems explained,
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeBicycle {
    * road stem, 70 to 130 mm at -6 degrees,
    * https://bike-components.de/en/Syncros/RR-2-0-31-8-Stem-p87132).
    */
-  export const STEM_RISE: number = BICYCLE_STEM_RISE;
+  export const STEM_RISE: number = BICYCLE_BUILD.stemRise;
 
   /**
    * The affordance ids:
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeBicycle {
    * - `reach`: the handlebar's middle ahead of the saddle's front, the fit's
    *   saddle-to-bar distance.
    * - `stem`: the stem's length, steering axis to handlebar clamp, rising at
-   *   `STEM_RISE`.
+   *   `stemRise` of {@link IBuild}.
    * - `handlebarWidth`: end to end.
    * - `gripDiameter`: the bar where the hands hold it.
    * - `chainstay`: the rear axle from the bottom bracket's centre.
@@ -108,8 +108,8 @@ export namespace AutoMovieArchetypeBicycle {
    * - `lean`: the most the bicycle leans into a bend, degrees.
    * - `mass`: kilograms.
    * - `seatTube`: the frame's seat tube from the bottom bracket's centre to its
-   *   top, where the top tube and the seat stays meet it; 0.72 of the saddle's
-   *   height when left out, which leaves a seat post above it.
+   *   top, where the top tube and the seat stays meet it; `seatTube`
+   *   of {@link IBuild} when left out, which leaves a seat post above it.
    * - `frameTube`, `frameWall`: the frame's tubes and their wall; `stayTube` the
    *   thinner stays, fork blades and seat post.
    * - `tyreWidth`, `tyreDepth`, `wheelRim`: a tyre along the axle and from its
@@ -244,6 +244,15 @@ export namespace AutoMovieArchetypeBicycle {
 
     /** Length of either grip along the handlebar, from its end. */
     grip: number;
+
+    /**
+     * How far the stem rises from square to the steering axis, degrees, negative for
+     * one that drops.
+     */
+    stemRise: number;
+
+    /** Length of the seat tube where its author states none, of the saddle's height. */
+    seatTube: number;
 
     /** The saddle. */
     saddle: ISaddle;

@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * The build of the fictional craft. Every figure is authored, and the density is
- * the nominal one of aluminium.
+ * that of aluminium.
  */
 export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
   skin: 0.08,
@@ -36,7 +37,7 @@ export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
     slide: 0.06,
   },
   engine: { mouth: 0.3, throat: 0.12, length: 0.5, wall: 0.02, height: 1.2 },
-  density: 2700,
+  density: MATERIAL_DENSITIES.aluminium,
   hullColor: "#aab6bb",
   deckColor: "#64717a",
   hatchColor: "#d18a47",

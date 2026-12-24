@@ -13,7 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
-import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import type { IBarRow } from "./IBarRow";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareBars } from "./declareBars";
@@ -75,8 +74,8 @@ export function createBicycleArchetype(
   );
   const beside: Value = sum(clear, stay);
   // The turn that lays the stem back below the horizontal, degrees: its rise is
-  // `90 + BICYCLE_STEM_RISE - headAngle` above it.
-  const stemTurn: Value = difference(headAngle, 90 + BICYCLE_STEM_RISE);
+  // `90 + build.stemRise - headAngle` above it.
+  const stemTurn: Value = difference(headAngle, 90 + build.stemRise);
   // The seat tube's and the steering axis's lean from upright, degrees.
   const lean: Value = difference(quantity<Dimension>("seatAngle"), 90);
   const raked = { x: difference(headAngle, 90) };
@@ -211,7 +210,7 @@ export function createBicycleArchetype(
     type: "model",
     location: params.location,
     name: "bicycle",
-    draw: drawBicycle(params, seed),
+    draw: drawBicycle(params, build, seed),
     parts: [
       ...wheels.flatMap(({ wheel }) => wheel.parts),
       ...declareBars<Dimension>([

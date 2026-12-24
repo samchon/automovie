@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
-import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
 
 type Sizes = Readonly<
   Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
@@ -7,17 +6,20 @@ type Sizes = Readonly<
 
 /**
  * An authored machine's own shape, metres and degrees, where its author states
- * none: no maker publishes these. The lean is a road rider's.
+ * none: no maker publishes these. The greatest lean is about that of a rider on the road.
+ *
+ * @reference [Pirelli](https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/):
+ *   a lean of about 50 degrees on the road.
  */
 export const MOTORCYCLE_REFERENCE: Readonly<
-  Record<AutoMovieArchetypeMotorcycle.Kind | "both", Sizes>
+  Record<AutoMovieArchetypeMotorcycle.Kind, Sizes> & { both: Sizes & { readonly lean: number } }
 > = {
   both: {
     bodyWidth: 0.3,
     tyreGap: 0.02,
     seatBack: 0.245,
     steeringLock: 35,
-    lean: MOTORCYCLE_LEAN,
+    lean: 50,
     rimDepth: 0.025,
     hubDiameter: 0.1,
     spokeDiameter: 0.022,

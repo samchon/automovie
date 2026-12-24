@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import { MOTORCYCLE_BUILD } from "../../../internal/vehicle-structures/MOTORCYCLE_BUILD";
@@ -252,7 +252,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The greatest lean of a machine whose author states none, degrees: about 50 for a rider on the road (Pirelli,
    * https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/).
    */
-  export const LEAN: number = MOTORCYCLE_LEAN;
+  export const LEAN: number = MOTORCYCLE_REFERENCE.both.lean;
 
   /**
    * The parts that have a color of their own:

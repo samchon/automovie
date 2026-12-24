@@ -25,6 +25,7 @@ const ANGLE: IAutoMovieModelLimit<Dimension> = {
 /** A bicycle's draw: the author's sizes over an authored road bicycle's. */
 export function drawBicycle(
   params: AutoMovieArchetypeBicycle.IParams,
+  build: AutoMovieArchetypeBicycle.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
@@ -47,7 +48,7 @@ export function drawBicycle(
       },
       laws:
         params.seatTube === undefined
-          ? { seatTube: scaled(SEAT_TUBE, quantity<Dimension>("saddleHeight")) }
+          ? { seatTube: scaled(build.seatTube, quantity<Dimension>("saddleHeight")) }
           : undefined,
       constraints: [
         {
@@ -102,6 +103,3 @@ export function drawBicycle(
     BICYCLE_REFERENCE,
   );
 }
-
-/** Lengths of a frame's seat tube over its saddle's height, for a post above it. */
-const SEAT_TUBE: number = 0.72;
