@@ -21,6 +21,8 @@ export function goesAlong({ person = "a", id, from, way = { z: 1 }, step, steps,
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
   const footed = (index: number): AutoMovieHumanSide => ((Math.abs(index) % 2 === 1) === (first === "left") ? "left" : "right");
   const gone = (index: number): number => (index <= 0 ? 0 : Math.min(index, steps - 1) * step);
+  /** The hips are between both feet at a landing. */
+  const middle = (landing: number): number => (gone(landing - 1) + gone(landing)) / 2;
   const along = (metres: number) => ({ x: metres * (way.x ?? 0), z: metres * (way.z ?? 0) });
   const hips = (metres: number, y: number): IAutoMovieMotionPlacing =>
     ({ frame: onPart(person), in: held(onPart(person), STAGE_START), place: { ...along(metres), y }, facing: 0, spread: { distance: 0.04, angle: 8 } });
@@ -46,8 +48,8 @@ export function goesAlong({ person = "a", id, from, way = { z: 1 }, step, steps,
       beat("off1", LOAD),
       ...each.flatMap((index) => [
         ...(index === 1 ? [] : [beat(`off${index}`, SHARED * seconds)]),
-        beat(`mid${index}`, swings, { named: [raised(index)], root: hips((gone(index - 1) + gone(index)) / 2, lowers + 0.025), ...(index === 1 ? { sets: "off1" } : {}) }),
-        beat(`land${index}`, swings, { root: hips((gone(index) + gone(Math.min(index + 1, steps))) / 2, index === steps ? 0 : lowers) }),
+        beat(`mid${index}`, swings, { named: [raised(index)], root: hips((middle(index - 1) + middle(index)) / 2, lowers + 0.025), ...(index === 1 ? { sets: "off1" } : {}) }),
+        beat(`land${index}`, swings, { root: hips(middle(index), index === steps ? 0 : lowers) }),
       ]),
     ],
   });
