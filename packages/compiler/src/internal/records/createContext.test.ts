@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import { box } from "../test/box";
 import type { IFrame } from "./IFrame";
 import type { IPlace } from "./IPlace";
@@ -13,7 +14,7 @@ import { emptyForest } from "./inputs/emptyForest";
 import { stage } from "./inputs/stage";
 
 test("only a computation that is kept writes down what it reads", (): void => {
-  const staged: ReturnType<typeof stage> = stage(emptyForest(1), [box()], 2);
+  const staged: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box()], 2);
   assert.ok(staged.success);
   const forest: IForest = staged.value;
   const request: IRequest = {

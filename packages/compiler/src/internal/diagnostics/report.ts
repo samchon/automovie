@@ -28,7 +28,7 @@ export function report<Value, Kind extends string, Fallback>(
     ?? (site.local && { target: site.local.type, id: site.local.id });
   const member: IMember | undefined = address && forest.collections
     .get(collectionKey(address.target, address.scope))?.members.get(address.id);
-  const root: ICursor["root"] = member && forest.roots.get(rootKey(member.scope[0] ?? member));
+  const root: ICursor["root"] = member && forest.roots.get(rootKey(forest.kinds, member.scope[0] ?? member));
   const origin: ICursor = {
     root, data: member?.data, scope: member ? [...member.scope, { type: member.type, id: member.id }] : [],
     sources: [...(site.sources ?? []), ...(member?.sources ?? [])],

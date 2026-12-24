@@ -1,6 +1,5 @@
 import type { IRead } from "./IRead";
 import type { IRecord } from "./IRecord";
-import { rootKey } from "./inputs/rootKey";
 
 /**
  * List everything in the declarations that an answer rests on, each place once.
@@ -19,7 +18,7 @@ export function collectInputs(record: IRecord): readonly IRead[] {
     if (walked.has(from)) return;
     walked.add(from);
     for (const edge of from.edges) {
-      const laid: readonly string[] = [...added, ...edge.inner.map((root) => rootKey(root.node))];
+      const laid: readonly string[] = [...added, ...edge.inner.map(({ key }) => key)];
       if (edge.type === "record") walk(edge.record, laid);
       else if (edge.root === undefined || !laid.includes(edge.root)) {
         const { collection, root, id, path, mode, digest }: IRead = edge;

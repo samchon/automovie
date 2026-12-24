@@ -1,12 +1,9 @@
 import type { IAutoMovieCompilerOwner } from "@automovie/interface";
 
-/**
- * Name one root as a text that no other root gives.
- *
- * @todo Two kinds share their ids here. Each kind has to state that itself, so
- *   that a new kind changes no line of the session.
- */
-export function rootKey({ type, id }: IAutoMovieCompilerOwner): string {
-  const kind: string = type === "supplied-model" ? "model" : type;
+import type { DeclarationKinds } from "./DeclarationKinds";
+
+/** Name one root as a text that no other root gives, except one of a kind that shares its ids. */
+export function rootKey(kinds: DeclarationKinds, { type, id }: IAutoMovieCompilerOwner): string {
+  const kind: string = kinds.get(type)?.space ?? type;
   return `${kind.length}:${kind}:${id}`;
 }

@@ -12,6 +12,7 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerEdit } from "../../session";
 import { finding } from "../diagnostics/finding";
 import { report } from "../diagnostics/report";
+import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IAnswer } from "./IAnswer";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
@@ -31,6 +32,7 @@ import { createStore } from "./createStore";
 import { dropOverlays } from "./dropOverlays";
 import { findRecord } from "./findRecord";
 import { inputHolds } from "./inputHolds";
+import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
 import { emptyForest } from "./inputs/emptyForest";
@@ -43,8 +45,12 @@ import { readInput } from "./readInput";
 import { register } from "./register";
 import { trim } from "./trim";
 
-/** Open the declarations and the answers of a session. */
-export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase {
+/**
+ * Open the declarations and the answers of a session.
+ *
+ * @param kinds The kinds of declaration that it takes. Nothing below names one.
+ */
+export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: DeclarationKinds = DECLARATION_KINDS): IDatabase {
   const store: IStore = createStore(props);
   const lifetime: AbortController = new AbortController();
   const entries: Map<string, IForest> = new Map();
@@ -87,7 +93,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     }
     let forest: IForest | undefined = entries.get(entry);
     if (!forest) {
-      forest = emptyForest(++store.stamps);
+      forest = emptyForest(kinds, ++store.stamps);
       entries.set(entry, forest);
     }
     return forest;
@@ -132,7 +138,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
 
   function bind(source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[]): IBinding {
     const admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
-    return bindRoots(source, locals.map((node): IRoot => snapshotRoot(new Map(), node, [], admission)), admission);
+    return bindRoots(source, locals.map((node): IRoot => snapshotRoot(kinds, new Map(), node, [], admission)), admission);
   }
 
   function bindRoots(
@@ -156,7 +162,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
       const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone([...admission]);
-      const local: IRoot | undefined = site.local && snapshotRoot(new Map(), site.local, site.segments ?? [], errors);
+      const local: IRoot | undefined = site.local && snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors);
       if (errors.length) return { success: false, value: null, errors };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
@@ -193,7 +199,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     return Object.assign(run, {
       extend(local: IAutoMovieDeclaration): IBinding {
         const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [...admission];
-        return bindRoots(source, [...bound, snapshotRoot(new Map(), local, [], errors)], errors);
+        return bindRoots(source, [...bound, snapshotRoot(kinds, new Map(), local, [], errors)], errors);
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
         owner = next;

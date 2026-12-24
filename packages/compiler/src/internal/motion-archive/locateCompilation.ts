@@ -27,7 +27,7 @@ export function locateCompilation(
 ): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
   if (answer.value === null) return answer;
   const member: IMember | undefined = seen.forest.collections.get(collectionKey("staging", scope))?.members.get(id);
-  const root: IRoot | undefined = member && seen.forest.roots.get(rootKey(member.scope[0] ?? member));
+  const root: IRoot | undefined = member && seen.forest.roots.get(rootKey(seen.forest.kinds, member.scope[0] ?? member));
   if (!member || !root) throw new Error("A compiled staging is not declared: " + id);
   const staging: object = { ...member.data, statements: withPlaces(member.data.statements, root.locations) };
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({

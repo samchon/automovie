@@ -38,11 +38,11 @@ export function stage(
     const items: readonly Pick<IAutoMovieDeclaration, "id" | "type">[] = batch[op] ?? [];
     for (let index: number = 0; index < items.length; ++index) {
       const item: Pick<IAutoMovieDeclaration, "id" | "type"> = items[index]!;
-      const key: string = rootKey(item);
+      const key: string = rootKey(prior.kinds, item);
       const existing: IRoot | undefined = prior.roots.get(key);
       const path: (string | number)[] = replace ? [index] : [op, index];
       const next: IRoot | undefined = op === "remove"
-        ? undefined : snapshotRoot(prior.collections, batch[op]![index]!, path, errors);
+        ? undefined : snapshotRoot(prior.kinds, prior.collections, batch[op]![index]!, path, errors);
       const sources: readonly IAutoMovieCompilerLocation[] = next?.node.sources ?? existing?.node.sources ?? [];
       const first: readonly IAutoMovieCompilerLocation[] | undefined = touched.get(key)
         ?? (op === "add" && !replace ? existing?.node.sources : undefined);

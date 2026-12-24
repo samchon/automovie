@@ -23,6 +23,7 @@ import type {
   IAutoMovieCompilerStorage,
 } from "./index";
 import { rootKey } from "./internal/records/inputs/rootKey";
+import { DECLARATION_KINDS } from "./internal/session/DECLARATION_KINDS";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";
@@ -152,7 +153,7 @@ test("inline placements share one source index across model demands and see edit
   };
   try {
     assert.ok(db.submit("", [box(), other]).success);
-    const root = db.snapshot("")!.roots.get(rootKey(other))!;
+    const root = db.snapshot("")!.roots.get(rootKey(DECLARATION_KINDS, other))!;
     const bytes = root.bytes;
     let visits = 0;
     Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });

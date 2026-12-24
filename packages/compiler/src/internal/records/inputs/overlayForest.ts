@@ -3,14 +3,12 @@ import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
-import { rootKey } from "./rootKey";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
 export function overlayForest(base: IForest, root: IRoot, stamp: number): IForest {
-  const key: string = rootKey(root.node);
-  const prior: IRoot | undefined = base.roots.get(key);
+  const prior: IRoot | undefined = base.roots.get(root.key);
   const roots: Map<string, IRoot> = new Map(base.roots);
-  roots.set(key, root);
+  roots.set(root.key, root);
   const edited: Map<string, Map<string, IMember>> = new Map();
   function edit(collection: string): Map<string, IMember> {
     let members: Map<string, IMember> | undefined = edited.get(collection);
@@ -35,7 +33,7 @@ export function overlayForest(base: IForest, root: IRoot, stamp: number): IFores
     if (members.size === 0) collections.delete(collection);
     else collections.set(collection, { members });
   return {
-    stamp, revision: base.revision, roots, collections, bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
-    overlays: new Map(), used: 0,
+    kinds: base.kinds, stamp, revision: base.revision, roots, collections,
+    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0), overlays: new Map(), used: 0,
   };
 }
