@@ -19,8 +19,7 @@ import { scaled } from "./scaled";
  * @param across The dimension across.
  * @param girth The dimension once round.
  * @param units The family's units.
- * @param stated The author's values. Stating both is reported, since the second
- *   follows from the first.
+ * @param stated The author's values. Two that are not of one circle are reported.
  * @param published The published range or bound of either dimension; without one
  *   the author states a size.
  */
@@ -75,6 +74,13 @@ export function roundSize<D extends string>(
       ...(typeof rule.minimum === "number" ? { minimum: rule.minimum } : {}),
       ...(typeof rule.maximum === "number" ? { maximum: rule.maximum } : {}),
       reason: rule.source,
+    });
+  if (stated[across] !== undefined && stated[girth] !== undefined)
+    size.constraints.push({
+      terms: { [across]: Math.PI, [girth]: -1 } as Partial<Record<D, number>>,
+      minimum: 0,
+      maximum: 0,
+      reason: "The width across and the length once round are of one circle.",
     });
   return size;
 }
