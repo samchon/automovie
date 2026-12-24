@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureFolder,
 } from "@automovie/interface";
 
+import { readSha256Hex } from "../delivery-verification/readSha256Hex";
 import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
 import type { ICaptureJournalContent } from "./ICaptureJournalContent";
@@ -57,9 +58,8 @@ export async function proveCaptureJournalEntry(
   const bytes: Uint8Array | null = await readCaptureJournalFile(folder, file);
   if (
     bytes === null ||
-    AutoMovieGeometryPicture.digestAutoMovieBytes(bytes).slice(
-      "sha256:".length,
-    ) !== row.fileSha256
+    readSha256Hex(AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)) !==
+      row.fileSha256
   )
     return null;
   return {

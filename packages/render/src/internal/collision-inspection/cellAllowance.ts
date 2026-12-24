@@ -1,6 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
+import { isPairAllowance } from "./isPairAllowance";
 
 /**
  * The tightest whole-part named allowance active over a whole closed motion
@@ -16,10 +17,7 @@ export function cellAllowance(
   let limit: number | null = null;
   for (const entry of allowances) {
     if (
-      !(
-        (entry.first === first && entry.second === second) ||
-        (entry.first === second && entry.second === first)
-      ) ||
+      !isPairAllowance(entry, first, second) ||
       entry.firstJoints !== undefined ||
       entry.secondJoints !== undefined
     )

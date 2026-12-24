@@ -2,6 +2,7 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
+import { isPairAllowance } from "./isPairAllowance";
 
 /**
  * The allowed depth of a witness on one part's surface: the tightest named
@@ -18,8 +19,7 @@ export function allowanceLaw(
     (entry: IAutoMovieSceneCollision.IAllowance): boolean =>
       seconds >= entry.startSeconds &&
       beforeAllowanceEnd(entry, seconds) &&
-      ((entry.first === pair.first && entry.second === pair.second) ||
-        (entry.first === pair.second && entry.second === pair.first)),
+      isPairAllowance(entry, pair.first, pair.second),
   );
   function admits(
     scope: readonly string[] | undefined,

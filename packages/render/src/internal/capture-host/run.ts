@@ -21,6 +21,7 @@ import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
+import { readSha256Hex } from "../delivery-verification/readSha256Hex";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
@@ -333,7 +334,7 @@ export async function run(
       if (source !== undefined && source.curve !== null) {
         kept = {
           file: `${cell.name}.source.png`,
-          fileSha256: digestRasterBytes(source.bytes).slice("sha256:".length),
+          fileSha256: readSha256Hex(digestRasterBytes(source.bytes)),
           curve: source.curve,
         };
         await folder.claim([kept.file]);
@@ -358,7 +359,7 @@ export async function run(
         success: true,
         file,
         hash: hashRasterImage(picture),
-        fileSha256: digestRasterBytes(bytes).slice("sha256:".length),
+        fileSha256: readSha256Hex(digestRasterBytes(bytes)),
         ...(kept === undefined ? {} : { source: kept }),
         backend: drawing.backend ?? null,
         camera: drawing.camera ?? null,
