@@ -22,6 +22,10 @@ import { walkBetweenLinks } from "./walkBetweenLinks";
  * with the widest range follows, as long as no other term follows it. So a turn that the
  * request narrows decides over one that goes around without an end.
  *
+ * The answer holds whatever the state of a tie is. So one that counts from what it finds binds
+ * nothing here, because it can find any pose, and one that binds for a while or one way is named
+ * as not tested.
+ *
  * @param ranges The range of every coordinate, narrowed by the request.
  */
 export function findRelationCoordinates(
@@ -30,7 +34,7 @@ export function findRelationCoordinates(
   b: number,
   ranges: readonly IAutoMovieRigRange[],
 ): IRelationCoordinates {
-  const { followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
+  const { coordinatesOf, followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const { couplings, coordinates } = rig;
   const counted: Set<number> = new Set(ofLinks(walkBetweenLinks(rig, a, b)));
   const loops: Map<number, IAutoMovieResolvedRig.ILoop> = new Map();
@@ -63,7 +67,9 @@ export function findRelationCoordinates(
   for (const coupling of couplings) {
     if (
       coupling.type !== "sum" ||
-      !coupling.coordinates.some((coordinate) => counted.has(coordinate))
+      coupling.while !== undefined ||
+      coupling.engaged ||
+      !coordinatesOf(coupling).some((coordinate) => counted.has(coordinate))
     )
       continue;
     const rule: IRule | null = solveSum(coupling);
@@ -155,18 +161,27 @@ export function findRelationCoordinates(
     return ordered;
   }
 
-  /** Whether a coupling leaves a coordinate fewer values than its range. A latch does not. */
+  /** Whether a coupling leaves a coordinate fewer values than its range. One that takes what it finds does not. */
   function binds(
     coupling: IAutoMovieResolvedRig.ICoupling,
     coordinate: number,
   ): boolean {
-    if (coupling.type === "sum")
-      return coupling.coordinates.includes(coordinate);
     if (coupling.type === "loop")
       return ofLinks(walkBetweenLinks(rig, coupling.a.link, coupling.b.link)).includes(coordinate);
-    return followersOf(coupling).some(
-      (follower) => follower === coordinate || leadersOf(coupling, follower).includes(coordinate),
-    );
+    return coupling.type !== "latch" && !coupling.engaged && tiedBy(coupling).includes(coordinate);
+  }
+
+  /** The coordinates that a law ties, whether or not it always binds. */
+  function tiedBy(
+    coupling: Exclude<
+      IAutoMovieResolvedRig.ICoupling,
+      IAutoMovieResolvedRig.ILoop | IAutoMovieResolvedRig.ILatch
+    >,
+  ): readonly number[] {
+    if (coupling.type === "sum") return coordinatesOf(coupling);
+    return coupling.type === "swing"
+      ? [coupling.ball, coupling.ball + 1, coupling.follower]
+      : [coupling.leader, coupling.follower];
   }
 
   /**
@@ -174,8 +189,18 @@ export function findRelationCoordinates(
    * than once, or in a way that nothing reads yet.
    */
   function findUntold(): string | null {
+    for (const [index, coupling] of couplings.entries())
+      if (
+        coupling.type !== "loop" &&
+        coupling.type !== "latch" &&
+        !coupling.engaged &&
+        // The bounds of a sum hold as well while it goes one way.
+        (coupling.while !== undefined || (coupling.oneWay && coupling.type !== "sum")) &&
+        tiedBy(coupling).some((coordinate) => counted.has(coordinate))
+      )
+        return `what "${rig.rig.couplings![index]!.id}" binds for a while or one way`;
     const outside: number[] = [
-      ...sums.flatMap(({ coordinates: terms }) => [...terms]),
+      ...sums.flatMap((sum) => coordinatesOf(sum)),
       ...list.flatMap((coordinate) => coordinates[coordinate]!.by?.coordinate ?? []),
     ].filter((coordinate) => !counted.has(coordinate));
     const twice: number | undefined = outside.find((coordinate, index) =>

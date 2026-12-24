@@ -28,16 +28,12 @@ export function emptyBox(
     coordinates.rules.some(({ coordinate }) => misses(low[coordinate]!, high[coordinate]!, ranges[coordinate]!))
   )
     return true;
-  for (const { coordinates: terms, factors, least, most } of coordinates.sums) {
-    let [below, above]: [number, number] = [0, 0];
-    for (const [term, coordinate] of terms.entries()) {
-      const values: IAutoMovieRigRange = valuesOf(coordinate);
-      below +=
-        factors[term]! * (factors[term]! > 0 ? values.least : values.most);
-      above +=
-        factors[term]! * (factors[term]! > 0 ? values.most : values.least);
-    }
-    if (misses(below, above, { least, most })) return true;
+  for (const sum of coordinates.sums) {
+    const { least, most }: IAutoMovieRigRange = AutoMovieGeometryRigRoomOperations.boundSum(
+      sum,
+      valuesOf,
+    );
+    if (misses(least, most, sum)) return true;
   }
   for (const coordinate of coordinates.counted) {
     const { by, motion } = rig.coordinates[coordinate]!;

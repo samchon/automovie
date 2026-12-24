@@ -8,8 +8,10 @@ import type { ISwingShare as internalISwingShare } from "../internal/rig-room/IS
 import type { ITieState as internalITieState } from "../internal/rig-room/ITieState";
 import type { RigCoupling as internalRigCoupling } from "../internal/rig-room/RigCoupling";
 import { borderAround as internalBorderAround } from "../internal/rig-room/borderAround";
+import { boundSum as internalBoundSum } from "../internal/rig-room/boundSum";
 import { boundsOf as internalBoundsOf } from "../internal/rig-room/boundsOf";
 import { carryTies as internalCarryTies } from "../internal/rig-room/carryTies";
+import { coordinatesOf as internalCoordinatesOf } from "../internal/rig-room/coordinatesOf";
 import { engageTies as internalEngageTies } from "../internal/rig-room/engageTies";
 import { followerOf as internalFollowerOf } from "../internal/rig-room/followerOf";
 import { followersOf as internalFollowersOf } from "../internal/rig-room/followersOf";
@@ -62,6 +64,10 @@ export namespace AutoMovieGeometryRigRoomOperations {
   export const boundsOf = internalBoundsOf;
   /** The value of a sum with its slopes, whatever its terms are. */
   export const sumOf = internalSumOf;
+  /** Bound that value over a box of its coordinates. */
+  export const boundSum = internalBoundSum;
+  /** List the coordinates that a sum reads, each once. */
+  export const coordinatesOf = internalCoordinatesOf;
   /** The slack that a tie bounds. */
   export const slackOf = internalSlackOf;
   /** Give what each coupling remembers at an instant from what it remembered before. */

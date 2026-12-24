@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
@@ -18,9 +19,15 @@ export function openCoordinates(
   seeds: readonly number[],
   stated: ReadonlySet<number>,
 ): readonly number[] {
+  const { coordinatesOf, followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const led: readonly ILedCoordinate[] = listLedCoordinates(rig);
+  /** What a sum gives whose slopes change with its coordinates. */
+  const summed: readonly Pick<ILedCoordinate, "follower" | "leaders">[] = rig.couplings.flatMap((coupling) =>
+    coupling.type === "sum" && (coupling.tables || coupling.times)
+      ? followersOf(coupling).map((follower) => ({ follower, leaders: leadersOf(coupling, follower) }))
+      : []);
   const ties: readonly (readonly number[])[] = [
-    ...rig.couplings.flatMap((coupling): (readonly number[])[] => (coupling.type === "sum" && coupling.least === coupling.most ? [Array.from(coupling.coordinates)] : [])),
+    ...rig.couplings.flatMap((coupling): (readonly number[])[] => (coupling.type === "sum" && coupling.least === coupling.most ? [coordinatesOf(coupling)] : [])),
     ...led.map(({ follower, leaders }): readonly number[] => [...leaders, follower]),
     ...rig.shares.filter(({ shares }): boolean => shares !== null).map((
       { coordinates },
@@ -55,7 +62,7 @@ export function openCoordinates(
   );
   // A follower may stand still at rest alone, as a slide does at the dead centre of its crank.
   for (const one of moving)
-    for (const { follower, leaders } of led)
+    for (const { follower, leaders } of [...led, ...summed])
     if (
     leaders.includes(one) &&
     open.includes(follower)

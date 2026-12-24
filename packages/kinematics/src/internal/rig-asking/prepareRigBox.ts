@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
@@ -96,7 +95,7 @@ export function prepareRigBox(
     for (const rule of coordinates.rules) {
       const { coordinate, leaders, coupling } = rule;
       if (!leaders.some((one) => ratios.has(one))) continue;
-      const ratio: number = goesOn(rule, ratios);
+      const ratio: number = goesOn(rule, ratios, whole);
       ratios.set(coordinate, ratio);
       // A crank brings its slide back with every full turn of its own.
       if (coupling.type === "rod") whole.push(ratios.get(coupling.leader)!);
@@ -114,19 +113,55 @@ export function prepareRigBox(
     return null;
   }
 
-  /** How far a follower goes on for one unit of the coordinate that turns without an end, `NaN` when it stops on the way. */
+  /**
+   * How far a follower goes on for one unit of the coordinate that turns without an end, `NaN`
+   * when it stops on the way.
+   *
+   * @param whole Receives the rounds of each table that repeats.
+   */
   function goesOn(
     { coordinate, leaders, coupling }: ICoordinateRule,
     ratios: ReadonlyMap<number, number>,
+    whole: number[],
   ): number {
     if (coupling.type === "rod") return 0;
-    if (coupling.type === "sum")
-      return AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, coordinate, still)!.slopes
-        .reduce((sum, { leader, growing }) => sum + growing * (ratios.get(leader) ?? 0), 0);
-    // Rows end, so what goes on leaves them for good.
-    return leaders.every((one) => (ratios.get(one) ?? 0) === 0)
-      ? 0
-      : Number.NaN;
+    if (coupling.type === "table")
+      return through(
+        { rows: coupling.rows, repeats: coupling.repeats === true },
+        ratios.get(coupling.leader) ?? 0,
+      );
+    if (coupling.type !== "sum")
+      return leaders.every((one) => (ratios.get(one) ?? 0) === 0)
+        ? 0
+        : Number.NaN;
+    const { coordinates: terms, factors, tables, times } = coupling;
+    let sum: number = 0;
+    for (const [slot, term] of terms.entries()) {
+      if (term === coordinate || factors[slot] === 0) continue;
+      const own: number = ratios.get(term) ?? 0;
+      const table: IAutoMovieResolvedRig.IRows | null = tables?.[slot] ?? null;
+      const other: number = times?.[slot] ?? -1;
+      const gain: number = table === null ? own : through(table, own);
+      // What goes on is multiplied by a value that may be any.
+      sum += factors[slot]! *
+        (other < 0 || (gain === 0 && (ratios.get(other) ?? 0) === 0)
+          ? gain
+          : Number.NaN);
+    }
+    return -sum / factors[terms.indexOf(coordinate)]!;
+
+    /** The way that a table goes on. Rows that end are left for good by what goes on. */
+    function through(
+      { rows, repeats }: IAutoMovieResolvedRig.IRows,
+      ratio: number,
+    ): number {
+      if (ratio === 0) return 0;
+      if (!repeats) return Number.NaN;
+      const last: number = rows.length - 2;
+      const round: number = rows[last]! - rows[0]!;
+      whole.push((360 * ratio) / round);
+      return (ratio * (rows[last + 1]! - rows[1]!)) / round;
+    }
   }
 }
 /** Greatest number of full turns of one coordinate over which its followers may come back. */

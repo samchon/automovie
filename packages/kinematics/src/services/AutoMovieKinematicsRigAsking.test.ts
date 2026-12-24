@@ -315,6 +315,31 @@ describe("What parts of a rig keep to each other", (): void => {
       assert.deepEqual(one(admit(latched!), apart("post", "door", gap)), one(admit(plain!), apart("post", "door", gap)));
   });
 
+  /** A wheel that turns without an end, a slide, and a ball on the slide that comes toward a post. */
+  function camRig(tie: Partial<Pick<IAutoMovieRigCoupling & { type: "table" }, "while" | "repeats">>): IAutoMovieResolvedRig {
+    return admit(rigOf(
+      [link("bed", [ball("post", 0.01, at(0.3, 0, 0))]), link("wheel", []), link("slide", [ball("head", 0.01, at(0, 0, 0))])],
+      [joint("wheel", "bed", at(0, 0, 0), "turn", null), joint("slide", "bed", at(0, 0, 0), "slide", { least: 0, most: 0.2 })],
+      [{ type: "table", id: "cam", leader: { of: "wheel-joint" }, follower: { of: "slide-joint" }, rows: [{ leader: 0, follower: 0 }, { leader: 540, follower: 0.1 }, { leader: 720, follower: 0 }], ...tie }],
+    ));
+  }
+
+  test("a cam whose rows are two turns long is followed for two turns", (): void => {
+    const rig: IAutoMovieResolvedRig = camRig({ repeats: true });
+    // The slide is farthest at 540 degrees, which is the same place as -180 and as no other within one turn.
+    const answer: Answer = one(rig, apart("slide", "bed", 0.185));
+    near(missing(answer), 0.005, 0.001);
+    near(worstAt(rig, answer, "wheel"), -180, 1);
+    assert.equal(one(rig, apart("slide", "bed", 0.179)).outcome.type, "met");
+  });
+
+  test("a tie that binds for a while excludes no pose, and a miss names what it did not test", (): void => {
+    const rig: IAutoMovieResolvedRig = camRig({ repeats: true, while: [{ coordinate: { of: "slide-joint" }, range: { least: 0, most: 0.05 } }] });
+    assert.equal(one(rig, apart("slide", "bed", 0.079)).outcome.type, "met");
+    const { outcome }: Answer = one(rig, apart("slide", "bed", 0.1));
+    assert.ok(outcome.type === "undecided" && outcome.reason.includes("cam"));
+  });
+
   test("a tray stays within its sleeve by the play across its slide", (): void => {
     const rig: IAutoMovieResolvedRig = admit(rigOf(
       [link("sleeve", [box("room", at(0.3, 0.05, 0.1), at(0, 0, 0))]), link("tray", [box("drawer", at(0.1, 0.048, 0.097), at(0, 0, 0))])],

@@ -10,6 +10,7 @@ import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
  * coordinates by one linear condition. What no condition ties moves alone. Loops are not among
  * them, because whoever closes them has to solve them.
  *
+ * @param rig With plain couplings alone, as `engageTies` gives it.
  * @param values Every coordinate, at which a law that others follow has its slope.
  * @param open Coordinates that may move. All others stay as they are.
  * @returns One change of all coordinates for each way, independent of each other.
@@ -30,7 +31,7 @@ export function tieFreedoms(
   };
   for (const coupling of rig.couplings)
     if (coupling.type === "sum" && coupling.least === coupling.most)
-      tie(Array.from(coupling.coordinates, (coordinate: number, slot: number) => [coordinate, coupling.factors[slot]!] as const));
+      tie(AutoMovieGeometryRigRoomOperations.sumOf(coupling, values).slopes.map(({ leader, growing }) => [leader, growing] as const));
   for (const { coupling, follower } of listLedCoordinates(rig)) {
     const { slopes } = AutoMovieGeometryRigRoomOperations.followerOf(
       rig,
