@@ -1,7 +1,7 @@
 /**
- * How a ball joint's ceiling on one axis rises with flexion: from that axis's
- * interval `max` at neutral flexion to `max` at `flexion` degrees, linearly,
- * then held. Extension keeps the neutral ceiling.
+ * How a ball joint's range on one axis changes with flexion: from that axis's
+ * interval at neutral flexion to `min` and `max` at `flexion` degrees,
+ * linearly, then held. Extension keeps the neutral range.
  *
  * Norms: a hip abducts 0-45° straight and 45-60° flexed 90° (AAOS 1965, as
  * tabulated by Cejudo, Sainz de Baranda, Santonja and Ayala 2016, SporTK
@@ -15,7 +15,8 @@
  */
 export interface IAutoMovieFlexedCeiling {
   /**
-   * The flexion at which the ceiling reaches `max`, degrees, above zero.
+   * The flexion at which the range reaches `min` and `max`, degrees, above
+   * zero.
    *
    * @exclusiveMinimum 0
    */
@@ -26,4 +27,10 @@ export interface IAutoMovieFlexedCeiling {
    * interval's own `max`.
    */
   max: number;
+
+  /**
+   * The least value at and beyond that flexion, in degrees, at most the
+   * interval's own `min`. Absent, the interval's `min` holds at every flexion.
+   */
+  min?: number;
 }

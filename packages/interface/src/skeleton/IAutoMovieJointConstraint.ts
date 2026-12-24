@@ -46,8 +46,8 @@ export interface IAutoMovieJointConstraint {
   abduction: IAutoMovieAngleRange | null;
 
   /**
-   * Optional rise of the abduction ceiling with flexion, for a joint that
-   * abducts further flexed (a hip). When absent or `null`, the `abduction`
+   * Optional widening of the abduction range with flexion, for a joint that
+   * abducts or adducts further flexed (a hip). When absent or `null`, the `abduction`
    * interval holds as given. Applies only to the three-angle gate, not
    * `swingTwist`.
    */
@@ -60,9 +60,8 @@ export interface IAutoMovieJointConstraint {
   twist: IAutoMovieAngleRange | null;
 
   /**
-   * Optional rise of the external-rotation ceiling, the `twist` interval's
-   * `max`, with flexion, for a joint that rotates further outward flexed (a
-   * hip). When absent or `null`, the `twist` interval holds as given. Applies
+   * Optional widening of the `twist` range with flexion, for a joint that
+   * rotates further flexed (a hip). When absent or `null`, the `twist` interval holds as given. Applies
    * only to the three-angle gate, not `swingTwist`.
    */
   twistFlexed?: IAutoMovieFlexedCeiling | null;
