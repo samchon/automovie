@@ -40,7 +40,8 @@ export interface IAutoMovieStagingApproach {
   /**
    * How far the wanted frame is drawn to the straight line in space, from 0 for a
    * way that is straight in the coordinates to 1 for one that is straight in
-   * space. Absent, 0. Any other value costs one more pose, half way.
+   * space. Absent, 0. Any other value costs further poses on the way, as many as the
+   * tolerance of distance asks for.
    */
   readonly straight?: IAutoMovieStagingNumber;
 
