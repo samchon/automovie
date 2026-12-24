@@ -15,7 +15,7 @@ import { modelRig } from "./modelRig";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const contact = (id: string, y: number, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance => ({
-  id, kind: "surface", extent: null, frame: { translation: { x: 0.1, y, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...given,
+  id, kind: "surface", extent: null, surface: { type: "point" }, frame: { translation: { x: 0.1, y, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...given,
 });
 const box = (id: string, y: number, height: number, depth: number): IAutoMoviePhysicalShape => ({
   kind: "box", id, material: "canvas", halfExtents: { x: 0.2, y: height / 2, z: depth / 2 },
@@ -27,7 +27,9 @@ const moment = (mass: number, y: number): IAutoMovieCombinePhysicalMassPropertie
 
 /** 0.036 kg of cloth, 0.4 m wide and 0.3 m high, that hangs from a rod of 0.3 kg at the height of 1 m. */
 const banner: IModelSource = modelSource({
-  affordances: [contact("hem", 0.95, { kind: "bar", length: 0.4, radius: 0.001 }), contact("tag", 0.7, {})],
+  affordances: [contact("hem", 0.95, { surface: {
+    type: "line", points: [{ x: -0.2, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }], closed: false, radius: 0.001,
+  } }), contact("tag", 0.7, {})],
   contacts: [
     { id: "hem", part: "cloth", point: { x: 0.1, y: 0.95, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
     { id: "tag", part: "cloth", point: { x: 0.1, y: 0.7, z: 0 }, normal: { x: 0, y: 1, z: 0 } },

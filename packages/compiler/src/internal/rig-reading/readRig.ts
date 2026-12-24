@@ -84,7 +84,7 @@ export function readRig(
       const rig = dressingRig(key.id, layers.value);
       return rigAnswer(rig.value, [...errors, ...errorsOf(rig)], rig.warnings ?? []);
     }
-    const source = readModelSource(context, request, key);
+    const source = readModelSource(request, key);
     if (source.value === null) return { success: false, value: null, errors: errorsOf(source) };
     const rig = modelRig(source.value);
     return rigAnswer(rig.value, [...errorsOf(source), ...errorsOf(rig)], rig.warnings ?? []);

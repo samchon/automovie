@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieResult,
   IAutoMovieStagingResult,
@@ -21,7 +20,6 @@ import { rigAnswer } from "./rigAnswer";
  * model itself has none.
  */
 export function readModelSource(
-  context: IAutoMovieCompilerQueryContext,
   request: IAutoMovieCompilerRequest,
   key: IDeclarationKey<"model" | "supplied-model">,
 ): IAutoMovieStagingResult<IModelSource, IModelSource | null> {
@@ -49,7 +47,7 @@ export function readModelSource(
   const substances = take(model.product(key, { type: "substances" }), {});
   const frictions = take(model.product(key, { type: "frictions" }), {});
   const statedRig = take(model.product(key, { type: "statedRig" }), null);
-  const gear = rolls() ? ask(model.product(key, { type: "runningGear" })).value : null;
+  const gear = take(model.product(key, { type: "runningGear" }), null);
   const source: IModelSource = {
     id: key.id, joints, solids, affordances, contacts, masses, moments, unweighed, fixedParts, features, lines, beams, yields,
     substances, frictions, entity, restLinks, drag, outcome, restitution, statedRig, gear,
@@ -65,16 +63,5 @@ export function readModelSource(
 
   function take<Value>(result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>, empty: NoInfer<Value>): Value {
     return ask(result).value ?? empty;
-  }
-
-  /** Whether the chosen variant declares wheels, belts or a hull. */
-  function rolls(): boolean {
-    if (key.target === "supplied-model")
-      return context.member("supplied-model", key.id, key.scope)?.field("runningGear") !== undefined;
-    const gear = context.member("model", key.id, key.scope)?.field("runningGear")?.value;
-    if (gear === undefined) return false;
-    if (gear.when === undefined) return true;
-    const choices = ask(model.product(key, { type: "provenance" })).value;
-    return choices?.models[gear.when.axis] === gear.when.option;
   }
 }

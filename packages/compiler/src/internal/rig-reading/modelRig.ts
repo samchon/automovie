@@ -41,7 +41,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
   const whole: IModelSource = ownSurface(products);
   const tree: IModelTree = modelTree(whole, coupledJoints(whole));
   const report: IRigFinding[] = [...assumedBorders(tree.joints)];
-  const contacts: readonly IAutoMovieRigSite[] = modelSites(whole, tree);
+  const contacts: readonly IAutoMovieRigSite[] = modelSites(whole, tree, report);
   const taken: ReadonlySet<string> = new Set([
     ...tree.frames.keys(), ...contacts.map((site) => site.id), ...(whole.entity?.effectors ?? []).map((effector) => effector.id),
   ]);

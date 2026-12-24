@@ -24,7 +24,7 @@ const line: IAutoMovieCompiledModel.ILine = {
 
 /** A rope of 2 m from a mast to the end of a boom, 1.2 m away. */
 const crane: IModelSource = modelSource({
-  affordances: [{ id: "eye", kind: "hook", rides: "slew", extent: null, frame: frame(1.2, 3, 0) }],
+  affordances: [{ id: "eye", kind: "hook", rides: "slew", extent: null, surface: { type: "point" }, frame: frame(1.2, 3, 0) }],
   features: [{ source: { path: ["mast"] }, partId: "mast", cells: [], frame: frame(0, 2.5, 0) }],
   fixedParts: ["mast", "rope"],
   frictions: { rope: [{ against: "steel", static: 0.2, kinetic: 0.2, source: "test" }] },

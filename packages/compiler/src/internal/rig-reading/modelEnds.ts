@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEffector,
   IAutoMovieModelRig,
@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigLink,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
-  IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,6 +14,7 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carrierOf } from "./carrierOf";
+import { faceAt } from "./faceAt";
 import { rigLosses } from "./rigLosses";
 
 /** What the parts of a model that reach for something add to its rig. */
@@ -61,7 +61,7 @@ export function modelEnds(
     sites.push({
       id: site,
       on: { type: "link", id: link, frame: contact },
-      surface: surfaceOf(contact, solids),
+      surface: faceAt(contact, solids),
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
     });
     const before: string | null = chain[0] === undefined ? null : parents.get(chain[0]) ?? null;
@@ -102,33 +102,4 @@ export function modelEnds(
       ),
     };
   }
-}
-
-/** The corners of solids that lie in the plane of a contact, around once. */
-function surfaceOf(contact: IAutoMovieRigidTransform, solids: readonly IAutoMovieRigSolid[]): IAutoMovieRigSurface {
-  const toContact = AutoMovieGeometryRigidTransform.prepareLocalPoint(contact);
-  const corners: readonly IAutoMovieVector3[] = solids.flatMap((solid): readonly IAutoMovieVector3[] => {
-    if (solid.kind !== "box" && solid.kind !== "hull") return [];
-    const toLink = AutoMovieGeometryRigidTransform.preparePoint(solid.transform);
-    const own: readonly IAutoMovieVector3[] = solid.kind === "hull"
-      ? solid.points
-      : [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z): IAutoMovieVector3 => ({
-        x: x * solid.halfExtents.x, y: y * solid.halfExtents.y, z: z * solid.halfExtents.z,
-      }))));
-    return own.map((corner) => toContact(toLink(corner)));
-  }).filter((corner) => {
-    // The corner went through two frames, so it lies off the plane by their rounding.
-    const size: number = Math.max(
-      1,
-      AutoMovieGeometryVector3.length(corner),
-      AutoMovieGeometryVector3.length(contact.position),
-    );
-    return Math.abs(corner.y) <= 64 * Number.EPSILON * size;
-  });
-  const outline: readonly IAutoMovieVector3[] = corners.length < 3
-    ? []
-    : AutoMovieGeometryMath.prepareConvexHull2D()(corners);
-  return outline.length < 3
-    ? { type: "point" }
-    : { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) };
 }

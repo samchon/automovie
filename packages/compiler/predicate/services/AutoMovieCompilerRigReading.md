@@ -4,12 +4,11 @@
 
 `install` records `readRig` and `readDrawn` in `src/internal/rig-reading/`, which tell declarations apart by their tag. All numbers come from the declaration, through products of the model query or the collision world and the anchors of an environment. A figure and its skin come with the whole rig that the package of the figure makes, and `readRig.ts` hands it on under the id of the declaration without reading a part of it. A dressing comes as its fitted layers. The joints decide links, axes and ranges. The parts decide masses, solids and materials, and those that give way become sheets or pressed materials. The lines with matter decide cords. The contacts decide sites, and the effectors decide ends. What the entity states for its rig is laid over them. An id is compared with other ids and has no other meaning: the test "other names of the parts change only the names" replaces the ids of a joint, a part and a site.
 
-A contact states its surface, what it holds and the radius on which it rolls. A joint states what it follows, and nothing is coupled that no joint states. These come first. Where a model does not state them, two rules still read a kind instead:
+A contact states its surface, what it holds and the radius on which it rolls. A joint states what it follows, and nothing is coupled that no joint states. What a contact is for decides nothing. One without a surface gets the face that its part has there, or a point, and a warning names it.
 
-- `siteSurface.ts` and `modelSites.ts` choose the sizes, the normal and the open turn of a contact by its kind.
-- `modelWheels.ts` reads the radii of the wheels from a running gear.
+One rule still reads a kind of body: `modelWheels.ts` takes the radii of the wheels from a running gear where their joints state no rolling radius.
 
-Repair: state the surface and the rolling radius in every declaration that relies on these rules. The two rules then go. A contact that still states no surface gets the face of the solids that carry it, whatever its kind, and a warning.
+Repair: state the rolling radius at the joint of each wheel. The rule then goes.
 
 - satisfied: false
 
@@ -20,7 +19,7 @@ Methods, with MuJoCo read at `da8449a12f`:
 - Mass, centre and inertia of a link: the sum of `mjCBody::InertiaFromGeom` in `src/user/user_objects.cc` (`linkMass.ts`).
 - Frames of the links: the tree of `mj_kinematics1` in `src/engine/engine_core_smooth.c` (`modelTree.ts`). `AutoMovieKinematicsTreeSweep.sweep` gives the rest of an end where a joint rests at another value than 0 (`placeEnds.ts`).
 - Followers: MuJoCo's joint equality with a linear polynomial, written as a sum with equal bounds (`modelCouplings.ts`).
-- Corners of a contact: the convex hull in the plane of `AutoMovieGeometryMath.prepareConvexHull2D` (`modelEnds.ts`).
+- Corners of a contact: the convex hull in the plane of `AutoMovieGeometryMath.prepareConvexHull2D` (`faceAt.ts`).
 - Distance of the drawn surface from the solids: the distance from a convex solid is a convex function, so its greatest value on a triangle stands at a corner (`modelDrawn.ts`). `AutoMovieGeometrySeparationOperations.separateCores` measures it, and the law of a cylinder does for that kind (`prepareOutside.ts`).
 - Spring of an elastic beam: the Euler-Bernoulli deflection of a cantilever that thins evenly, `F L³ / (3 E I t/r)`, set equal to that of a stiff beam on a hinge. Its damping is `2 ζ √(k J)` of one oscillator (`modelSprings.ts`).
 - Rolling of a sphere: the force `c · N` at the lever `r` is the moment `c r · N` (`modelMaterials.ts`).
@@ -35,8 +34,7 @@ Methods, with MuJoCo read at `da8449a12f`:
 Constants:
 
 - 85 degrees, `jointMotion.ts`. Three turns in a row lose a direction at 90 degrees of the middle one, and near it the two others move by `1 / cos` of the middle turn. The limit is a choice, at which that factor is 11.5. It holds for a body of any size, because it is an angle.
-- 24 and 16 corners of a circle, `siteSurface.ts`. They are a choice, and miss the circle by `1 − cos(π / n)` of its radius, 0.9 % and 1.9 % at any size.
-- 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
+- 64 units of rounding, times the greatest of 1 m and the lengths compared, `faceAt.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
 - `√½`, `sheetForm.ts`. A thread closer to the normal of a sheet than to its plane does not run in the sheet.
 - 2 pieces between the holds of a cord, `modelCords.ts`. With fewer it could not hang.
 - 1/32 of a cord as its least piece where its line states no `deviation`, `modelCords.ts`. It is a choice without a source, because a limp line has no length of its own. A warning tells what the pieces miss.

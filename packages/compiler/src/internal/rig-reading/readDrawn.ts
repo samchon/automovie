@@ -26,7 +26,7 @@ export function readDrawn(
   const { request } = context;
   if (rig === null || request === undefined || (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model")))
     return { success: true, value: {} };
-  const { value: source } = readModelSource(context, request, key);
+  const { value: source } = readModelSource(request, key);
   if (source === null) return { success: true, value: {} };
   const scene = request.model.product(key, { type: "scene" });
   const errors: readonly IRigFinding[] = queryErrors([scene]);
