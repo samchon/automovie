@@ -1,21 +1,23 @@
 # Simulation
 
+## Solve the constraints
+
+Solve under [Solve and search](../../../../../.agents/skills/optimization/solving.md).
+
+- Derive each setting that has a unit, other than a tolerance, from the masses, lengths and time step of the problem.
+- Bound a step by the distance at which contact is detected, or it can jump past the contact.
+- Start each solve from the unprojected input, because projecting a corrected point gives the closest point to the correction.
+- Visit every constraint again before accepting, because a correction can violate a neighbour.
+- When a step rounds to zero while a load above its limit remains, report the stall.
+
 ## Integrate
 
-In a position-based solve with substeps of length $h$, a positional correction $\Delta x$ and a multiplier $\lambda$ along a constraint normal $n$ stand for an acceleration and a force (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3):
+Convert every physical limit to the substep's units. In a position-based solve, a multiplier stands for a force over the squared substep (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3).
 
-```math
-a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
-```
+Advance coupled bodies, cloth, fluids and their contacts in one deterministic step schedule. Report an unresolved swept contact or inverted element instead of clipping or damping it.
 
-Convert every physical limit through these relations. A torque cap $\tau$ becomes an impulse cap $\tau h$ over the substep. Fix each substep's mass blocks before projecting its constraints.
-
-Keep coupled bodies, cloth, fluids and their contacts inside the same deterministic step schedule. Start each step from the last accepted positions and velocities. Advance moving colliders together with what they touch across each substep. Preserve material rest coordinates. Report any unresolved swept contact or inverted element instead of clipping or damping it.
-
-When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity. Preserve the state of the attached body or cloth through release.
+When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
 
 ## Checkpoints
 
-Save every state that carries between steps, such as velocities and contact state. A display frame alone cannot resume a run.
-
-Resume from the last checkpoint whose [key](../../../../../.agents/skills/optimization/reuse.md#key) covers the inputs that affect its prefix, including the initial state and step schedule, and integrate the remainder. Start at the first step if no checkpoint qualifies. When a supplied state does not fit its request, report the conflict and go on from its places and speeds alone.
+Save every state that carries between steps, because a display frame alone cannot resume a run. Resume from the last checkpoint whose [key](../../../../../.agents/skills/optimization/reuse.md#key) covers its prefix. When a supplied state does not fit its request, report the conflict and go on from its places and speeds alone.

@@ -1,20 +1,8 @@
 # Contact and clearance
 
-Separate proximity, contact and support. A prescribed attachment can keep surfaces together without establishing that friction could sustain the load.
+Separate proximity, contact and support. A prescribed attachment does not establish that friction could sustain the load, and a symmetric pose does not establish how two supports share it.
 
-## What the observation establishes
-
-Identify the two material regions, the frame of the measurement and the interval it covers. Interpret separation, relative motion and transmitted load independently. Keep an absent load distinct from a measured force. A symmetric pose alone cannot establish how two supports share a load. Preserve an existing load distribution unless a declared change of contact or a governing law changes it.
-
-## What the interval establishes
-
-Check continuous clearance under [Keep the accuracy](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval). Count a surface's deformation as part of its motion. Report a proven collision with its pair, time and witnesses beside the motion, which is still drawn.
-
-## Check cloth contact
-
-Test cloth edges against opposing triangle interiors, even when every vertex clears the surface. Check for cloth wholly inside a closed obstacle.
-
-On a failed sweep, go on from the last certified state without the rejected momentum, play the best state reached and report what stays undecided. Count each attempt against the same solve budget.
+Check clearance over each [interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation. Report a proven collision with its pair, time and witnesses beside the motion, which is still drawn. Test cloth edges against triangle interiors, and check for cloth wholly inside a closed obstacle.
 
 ## Respond to a moving surface
 
