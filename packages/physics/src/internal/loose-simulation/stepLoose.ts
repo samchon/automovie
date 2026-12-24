@@ -43,6 +43,7 @@ import { readTies } from "./readTies";
 import { readWetting } from "./readWetting";
 import { shareLoad } from "./shareLoad";
 import { turnPieces } from "./turnPieces";
+import { twistCords } from "./twistCords";
 import { writeBends } from "./writeBends";
 import { writeCurls } from "./writeCurls";
 import { writeHolds } from "./writeHolds";
@@ -258,6 +259,14 @@ export function stepLoose(
       attitudes,
       late,
     );
+    const shifted: readonly ILooseLoad[] = twistCords(
+      one,
+      system,
+      places,
+      states,
+      end,
+      shoves && { second, length: reach },
+    );
     writeRigids(
       one,
       system,
@@ -286,7 +295,7 @@ export function stepLoose(
       round > 1,
     );
     ({ turns, grips, sides, loads: borne } = joined);
-    holding = [...kept.loads, ...turned];
+    holding = [...kept.loads, ...turned, ...shifted];
     depth = Math.max(kept.depth, joined.depth);
     touches =
       writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left, stop);

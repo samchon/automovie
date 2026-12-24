@@ -88,7 +88,8 @@ describe("A sheet without strain", (): void => {
     // The order of the corners of single triangles changes nothing but the sign of what is read there.
     const mixed = round.triangles.slice();
     for (let at: number = 0; at < mixed.length; at += 9) [mixed[at + 1], mixed[at + 2]] = [mixed[at + 2], mixed[at + 1]];
-    for (const [xx] of bend(prepare(grid(even, { triangles: mixed })), round.rest)) assert.ok(Math.abs(Math.abs(xx) - 1 / radius) < 1e-3 / radius);
+    const thread = Float64Array.from({ length: mixed.length }, (_, k) => Number(k % 3 === 0));
+    for (const [xx] of bend(prepare(grid(even, { triangles: mixed, thread })), round.rest)) assert.ok(Math.abs(Math.abs(xx) - 1 / radius) < 1e-3 / radius);
   });
 
   test("a flat piece gives lengths, mass and bends, and the rest places nothing but the begin", (): void => {

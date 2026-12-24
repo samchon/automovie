@@ -6,6 +6,7 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import { prepareStream } from "../influence/prepareStream";
 import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -19,8 +20,8 @@ import { bendCords } from "./bendCords";
 import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
 import { labelPieces } from "./labelPieces";
-import { leavesOf } from "./leavesOf";
 import { listClamps } from "./listClamps";
+import { listGripped } from "./listGripped";
 import { listMatters } from "./listMatters";
 import { loadPoints } from "./loadPoints";
 import { namesPart } from "./namesPart";
@@ -31,6 +32,7 @@ import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { readFabric } from "./readFabric";
+import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
@@ -163,8 +165,6 @@ export function prepareLoose(
         lack(law.statement);
         continue;
       }
-      if (law.moment !== null && leavesOf(at, true).some(({ site }) => site?.site.tangent))
-        report.tell("uncalculated", law.statement, "a moment across the line of a cord", `Statement ${law.statement} turns a place on a cord. The points of a cord do not tell its twist, so the share of the moment about its line is left out.`, "Turn the cord across its line, or push it alone.", [law.statement]);
       pushes.push({ law, at, axes });
       continue;
     }
@@ -222,6 +222,14 @@ export function prepareLoose(
   ) => change.type === "shape" && namesPart([change.part], part))
     || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
+  const clamps: readonly ILooseClamp[] = listClamps(curls, pieces, tied.carriers);
+  const twisted = {
+    curls,
+    pushes,
+    gripped: listGripped(curls, clamps, lengths.length),
+    pieces: Uint32Array.from(pieces),
+  };
+  tellTwists(report, twisted);
   return {
     report,
     props,
@@ -236,7 +244,6 @@ export function prepareLoose(
     movers,
     holds,
     laws,
-    pushes,
     shifts,
     joints,
     unlinks: crossJoints(report, props, { groups, joints, rigids: loosened }),
@@ -250,9 +257,8 @@ export function prepareLoose(
     ...preparePoses(report, props, { rigids: loosened, joints }),
     bounds: true,
     bends,
-    curls,
-    clamps: listClamps(curls, pieces, tied.carriers),
-    pieces: Uint32Array.from(pieces),
+    clamps,
+    ...twisted,
     gives: Float64Array.from(
       cords.flatMap(({ cord: { stretch }, pieces: own }) =>
         Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)),

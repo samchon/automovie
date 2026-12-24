@@ -98,7 +98,7 @@ export function prepareHolds(
       { site, along },
     ) => site?.site.tangent || along?.axes)
     )
-      report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
+      report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Fix two neighbouring points of the cord to the link, which holds its twist too, or hold the place and the direction alone.", [statement]);
     const firm: boolean = turned && ![one, other].some(isTurned);
     if (firm)
       report.tell("conflict", statement, "an end that something moved here turns", `Relation ${statement} holds the turn between two ends, and nothing that is moved here turns one of them: a frame at a common mass keeps the axes of the world. Their turn stays as it is.`, "Hold the turn of the thing itself.", [statement]);

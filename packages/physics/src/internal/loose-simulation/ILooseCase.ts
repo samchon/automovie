@@ -76,6 +76,9 @@ export interface ILooseCase extends IPreparedPoses {
   /** Pieces of these that turn with a link. */
   readonly clamps: readonly ILooseClamp[];
 
+  /** Pieces of these whose twist such a link holds, by itself or through the pieces between both. */
+  readonly gripped: ReadonlySet<number>;
+
   /** Points that a link carries, with their place in it. */
   readonly ties: readonly { readonly point: number; readonly mover: number; readonly at: IAutoMovieVector3 }[];
 

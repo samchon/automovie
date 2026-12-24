@@ -221,7 +221,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
      * The frame against that place, in the axes in which the part is stated at rest. It goes with the
      * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
      *
-     * The points of a cord do not tell its twist.
+     * The points of a cord do not tell its twist. A moment about its line twists it where a link holds two neighbouring
+     * points of it and its shape shows the twist, and is borne by the root of its body else.
      */
     readonly at?: IAutoMovieRigidTransform;
   }

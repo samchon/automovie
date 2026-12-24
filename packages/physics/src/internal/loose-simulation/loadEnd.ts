@@ -58,6 +58,7 @@ export function loadEnd(
       mover: site.root.rigid >= 0 ? -1 : site.root.mover,
       rigid: site.root.rigid,
       point,
+      cord: site.points,
       force: [0, 0, 0],
       moment: turnSwing(
         {
