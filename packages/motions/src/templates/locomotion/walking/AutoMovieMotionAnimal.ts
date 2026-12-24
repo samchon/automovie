@@ -134,6 +134,12 @@ export namespace AutoMovieMotionAnimal {
     return { feet, stride: { x: x * size, z: z * size }, period: swings === undefined ? period : period * Math.sqrt(size / GRAVITY), duty, lift: lift * size, sinks: sinks * size };
   }
 
+  /** The row of every named act, to go through them all or to begin a row of one's own from. */
+  export const ACTS: Readonly<Record<IActName, IRow>> = ANIMAL_ACTS;
+
+  /** The row of every named gait. */
+  export const GAITS: Readonly<Record<IGaitName, IGait>> = ANIMAL_GAITS;
+
   /** The feet of the animals on four legs that `@automovie/archetypes` makes. */
   export const FEET: readonly string[] = ["leftFore", "rightFore", "leftHind", "rightHind"];
 }
