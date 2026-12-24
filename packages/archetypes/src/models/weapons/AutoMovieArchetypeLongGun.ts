@@ -119,6 +119,9 @@ export namespace AutoMovieArchetypeLongGun {
     /** The butt's height. */
     stockHeight: number;
 
+    /** The bevel along the butt's edges, of the stock's width. */
+    stockBevel: number;
+
     /** The butt's middle below the barrel's line. */
     stockDrop: number;
 

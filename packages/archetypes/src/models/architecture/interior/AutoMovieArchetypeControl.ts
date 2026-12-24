@@ -10,6 +10,7 @@ import { CONTROL_BANDS } from "../../../internal/mounted-fixtures/CONTROL_BANDS"
 import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVERS";
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
+import { DIAL_BUILD } from "../../../internal/mounted-fixtures/DIAL_BUILD";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
 
 /** Declares a control on a panel that a hand turns or tilts, a dial or a lever. */
@@ -159,9 +160,25 @@ export namespace AutoMovieArchetypeControl {
     /** Colors in place of the authored ones: of the head and of its bar. */
     colors?: Readonly<Partial<Record<"head" | "bar", string>>>;
 
+    /** What the head is made to, over {@link DIAL}. */
+    build?: Partial<IDialBuild>;
+
     /** A dial has no lever model. */
     lever?: never;
   }
+
+  /** How a selector head is made. */
+  export interface IDialBuild {
+    /** The round bezel's height, of how far the head stands proud. */
+    bezel: number;
+
+    /** The bar's length and its width, of the head's diameter. */
+    barLength: number;
+    barWidth: number;
+  }
+
+  /** The build of a dial whose author states none; authored. */
+  export const DIAL: Readonly<IDialBuild> = DIAL_BUILD;
 
   /** The band of the free dimension. */
   export const BANDS: Readonly<Record<"height", IAutoMovieModelBand>> =

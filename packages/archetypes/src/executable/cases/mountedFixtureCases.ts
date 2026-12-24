@@ -1200,6 +1200,17 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     "control-lever-shorter-than-its-hub": [{ length: 0.03 }, "The knob lies beyond the hub."],
     "control-lever-measured-and-catalogued": [{ lever: "80" }, "Unknown option on lever"],
   }),
+  "control-dial-with-a-short-bar": {
+    create: () => dial({ build: { barLength: 0.5 } }),
+    promises: [
+      {
+        name: "the bar is as long as its author says",
+        read: { type: "extent", parts: ["bar"], along: "y" },
+        equals: 0.03,
+        within: 1e-9,
+      },
+    ],
+  },
   "control-dial-published-of-another-head": {
     create: () => dial({ source: "published" }),
     faults: true,

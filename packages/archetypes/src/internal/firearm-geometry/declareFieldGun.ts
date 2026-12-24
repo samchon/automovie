@@ -16,7 +16,6 @@ import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
 import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
-import { FIELD_GUN_VENT } from "./FIELD_GUN_VENT";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
 
@@ -62,7 +61,7 @@ export function declareFieldGun(
         0.25 * FIELD_GUN_TUBE.bore,
     },
   } as const;
-  const lean = { x: FIELD_GUN_VENT - 90 } as const;
+  const lean = { x: FIELD_GUN_TUBE.vent - 90 } as const;
   const orifice = {
     part: { path: ["tube", "breech"] },
     axes: "model",

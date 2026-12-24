@@ -132,7 +132,7 @@ export function declareLongGun(
               0,
               0.5 * build.stockWidth,
               0.5 * build.stockHeight,
-              0.12 * build.stockWidth,
+              build.stockBevel * build.stockWidth,
             ),
             chamferedSection<Dimension>(
               "xy",

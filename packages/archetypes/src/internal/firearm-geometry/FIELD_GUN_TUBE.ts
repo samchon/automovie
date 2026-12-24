@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 
 /**
  * The 6-pdr bronze field gun's tube, Model 1839-1844, as the 1862 Ordnance
- * Manual gives it (p. 19), in metres and kilograms.
+ * Manual gives it (p. 19), in metres, kilograms and degrees.
  */
 export const FIELD_GUN_TUBE: Readonly<
   Record<
@@ -17,7 +17,8 @@ export const FIELD_GUN_TUBE: Readonly<
     | "rimbases"
     | "trunnionToFace"
     | "mass"
-    | "preponderance",
+    | "preponderance"
+    | "vent",
     number
   >
 > = {
@@ -71,4 +72,12 @@ export const FIELD_GUN_TUBE: Readonly<
    * rear of the base-ring, the piece hung on its trunnions (p. 15).
    */
   preponderance: 47 * AutoMovieArchetypeUnits.POUND,
+  /**
+   * The vent's angle to the bore's axis, 80 degrees (p. 16): it "is in the vertical
+   * plane passing through the axis, and makes an angle of 80째 with it. It enters the
+   * bore at a distance from the bottom equal to one-fourth the diameter of the bore";
+   * its outer end leans to the rear, the gunner's side (Gibbon, p. 306: "The vent of
+   * most pieces being inclined to the rear").
+   */
+  vent: 80,
 };

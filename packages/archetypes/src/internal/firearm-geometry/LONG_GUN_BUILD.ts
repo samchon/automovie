@@ -7,6 +7,7 @@ export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
   plug: 0.015,
   stockWidth: 0.04,
   stockHeight: 0.11,
+  stockBevel: 0.12,
   stockDrop: 0.035,
   stockNeck: 0.02,
   stockDensity: 0.5,
