@@ -89,13 +89,6 @@ export interface IAutoMovieModel {
   acoustic?: AutoMovieAcousticMaterial;
 
   /**
-   * The class a performer's feet sound as on the surface: `"wood"` for a hard
-   * heel, `"soft"` for a bare foot or rubber sole. Read only for a model that
-   * performs; omitted, feet sound as `"soft"`.
-   */
-  footwear?: AutoMovieAcousticMaterial;
-
-  /**
    * Images the model carries for its own texture bindings, such as maps
    * generated with its geometry. A binding's `asset` resolves against these ids
    * before project assets, so they need no ledger record. Omitted or empty,
