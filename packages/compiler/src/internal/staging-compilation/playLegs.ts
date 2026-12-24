@@ -54,8 +54,8 @@ import { withoutTouches } from "./withoutTouches";
  *
  * @param props.read Reads the staging with what is decided, without what is not calculated.
  * @param props.play Plays one leg.
- * @param props.write Writes a movement whose runs of loose things are laid in it, up to `end` when
- *   that is given.
+ * @param props.write Writes the movement that is given out, whose runs of loose things are laid in it.
+ * @param props.draft Writes one that is only read once more here, up to `end` when that is given.
  * @returns Beside a failure the reading in whose places its errors speak, or `null` without one.
  */
 export function playLegs(props: {
@@ -68,10 +68,15 @@ export function playLegs(props: {
     timed: ITimed,
     movement: IMovement,
     loose: readonly ILooseRun[],
+  ) => Written;
+  readonly draft: (
+    timed: ITimed,
+    movement: IMovement,
+    loose: readonly ILooseRun[],
     end?: number,
   ) => Written;
 }): IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> {
-  const { passes, write } = props;
+  const { passes, write, draft } = props;
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: IPasses.IFinding[] = [];
   let next: ILeg = {
@@ -151,7 +156,7 @@ export function playLegs(props: {
         const runs: readonly ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
         );
-        return decide(timed, loose, done, () => write(timed, movement, runs).value).value?.second ?? Infinity;
+        return decide(timed, loose, done, () => draft(timed, movement, runs).value).value?.second ?? Infinity;
       },
     });
     if (!answer.success) return { ...answer, value: reading };
@@ -172,16 +177,14 @@ export function playLegs(props: {
       },
     );
 
-    let motion: Written | null = null;
-    const writeWhole = (): Written => (motion ??=
-      write(timed, whole.movement, whole.loose.flatMap((
-      { runs },
-    ) => runs)));
+    const runs: readonly ILooseRun[] = whole.loose.flatMap(
+      (course) => course.runs,
+    );
     const found: ReturnType<typeof nextDecision> = decide(
       timed,
       loose,
       done,
-      () => writeWhole().value,
+      () => draft(timed, whole.movement, runs).value,
     );
     settled.push(
       ...placeTold(staging, timed, findingsOf(found).map((finding) => ({ finding, second: null }))).map((
@@ -190,7 +193,7 @@ export function playLegs(props: {
     );
     const decision: IDecision | null = found.value;
     if (decision === null) {
-      const written: Written = writeWhole();
+      const written: Written = write(timed, whole.movement, runs);
       if (written.value === null)
         return { success: false, value: reading, errors: [...findingsOf(written)] };
       const faults: readonly IPasses.IFinding[] = placeTold(staging, timed, findingsOf(written).map((
@@ -199,9 +202,6 @@ export function playLegs(props: {
         ({ finding }) => finding,
       );
       const { movement, held, rounds, assumed, untested } = whole;
-      const runs: readonly ILooseRun[] = whole.loose.flatMap(
-        (course) => course.runs,
-      );
       return {
         success: true,
         value: {
@@ -245,7 +245,7 @@ export function playLegs(props: {
     const stopped: readonly ILooseRun[] = finished.loose.flatMap(
       (course) => course.stopped,
     );
-    const reached: Written = write(
+    const reached: Written = draft(
       timed,
       { ...whole.movement, pieces: layRuns(whole.movement.pieces, stopped) },
       stopped,

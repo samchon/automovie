@@ -174,7 +174,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
           (second) => Math.min(second, end),
         );
       },
-      write: () => writeMovement(played.timed, played.movement, { part: "/touches", loose: runs }).value,
+      write: () => writeMovement(played.timed, played.movement, { name: null, loose: runs }).value,
     });
     const rounds: number = state.counts.get(TOUCHES) ?? 0;
     const isEnded: boolean = rounds >=

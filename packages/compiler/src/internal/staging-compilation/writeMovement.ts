@@ -3,7 +3,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 
 import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
@@ -18,16 +18,20 @@ import { stiffLoose } from "./stiffLoose";
  *
  * A loose part has the states of its runs. One that nobody has run keeps its rest shape on its body.
  *
+ * The motion that is given out has a name, and is written and tested once. Every other one is a draft,
+ * which is read once more while the staging is solved.
+ *
  * @param movement The movement, in which the roots and joints that moved by themselves are laid already.
- * @param props.part What its name has behind that of the staging, since one staging has several motions.
+ * @param props.name The name of the motion that is given out, or `null` for a draft.
  * @param props.loose What moved by itself, in order of time.
  * @param props.end Second at which it ends. Absent, the end of the staging.
  */
 export function writeMovement(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
-  props: { readonly part: string; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
+  props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
+  const { name } = props;
   const { passes, staging, schedule } = timed;
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
   for (const { body, parts } of props.loose.flatMap(({ loose }) => loose))
@@ -42,19 +46,22 @@ export function writeMovement(
   const loose: readonly AutoMovieKinematicsMotionWriting.ILoose[] = [...stored]
     .sort(([a], [b]) => a - b)
     .map(([body, parts]) => ({ body, parts: [...parts].sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
+  const written: AutoMovieKinematicsMotionWriting.IProps = {
+    staging,
+    schedule,
+    pieces,
+    loose,
+    events: [
+      ...impactsOfRuns(staging, props.loose),
+      ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
+    ],
+    ...(props.end === undefined ? {} : { end: props.end }),
+  };
   return locateFindings(
     staging,
     staging.statements,
-    passes.writeMotion(`${staging.staging.id}${props.part}`, {
-      staging,
-      schedule,
-      pieces,
-      loose,
-      events: [
-        ...impactsOfRuns(staging, props.loose),
-        ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
-      ],
-      ...(props.end === undefined ? {} : { end: props.end }),
-    }),
+    name === null
+      ? AutoMovieKinematicsMotionWriting.draft(written)
+      : passes.writeMotion(name, written),
   );
 }

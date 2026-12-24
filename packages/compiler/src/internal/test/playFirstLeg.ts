@@ -41,7 +41,7 @@ export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
       open: (times) => openLeg({ before: null, timed: times, requests: times.requests, leg }).opened,
       ends: () => Infinity,
     }));
-    return { staging: declared.staging, timed, motion: valueOf(writeMovement(timed, played.movement, { part: "", loose: [] })) };
+    return { staging: declared.staging, timed, motion: valueOf(writeMovement(timed, played.movement, { name: staging.id, loose: [] })) };
   });
   db.close();
   return first;

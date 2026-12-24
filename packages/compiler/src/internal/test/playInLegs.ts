@@ -50,7 +50,8 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
         legs.push({ second: asked.leg.second, bodies });
         return played;
       },
-      write: (timed, movement, loose, end) => writeMovement(timed, movement, { part: "", loose, ...(end === undefined ? {} : { end }) }),
+      write: (timed, movement, loose) => writeMovement(timed, movement, { name: staging.id, loose }),
+      draft: (timed, movement, loose, end) => writeMovement(timed, movement, { name: null, loose, ...(end === undefined ? {} : { end }) }),
     }));
   });
   db.close();

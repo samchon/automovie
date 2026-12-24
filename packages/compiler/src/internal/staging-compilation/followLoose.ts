@@ -42,7 +42,7 @@ export function followLoose(
     timed,
     movement,
     {
-      part: "/loose",
+      name: null,
       loose: movement.runs.map(({ run }) => run),
     },
   );

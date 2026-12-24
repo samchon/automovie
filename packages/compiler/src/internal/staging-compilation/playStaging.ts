@@ -49,9 +49,11 @@ export function playStaging(
     passes,
     read,
     play: playLeg,
-    write: (timed, movement, loose, end) =>
+    write: (timed, movement, loose) =>
+      writeMovement(timed, movement, { name: timed.staging.staging.id, loose }),
+    draft: (timed, movement, loose, end) =>
       writeMovement(timed, movement, {
-        part: "",
+        name: null,
         loose,
         ...(end === undefined ? {} : { end }),
       }),
@@ -137,6 +139,6 @@ function writeLaid(
     raised: [],
   });
   return bare.success
-    ? writeMovement(timed, bare.value, { part: "/laid", loose: [] })
+    ? writeMovement(timed, bare.value, { name: null, loose: [] })
     : bare;
 }

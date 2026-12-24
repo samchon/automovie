@@ -111,7 +111,7 @@ export function followMeasures(
       findings.push(...findingsOf(carried));
       return null;
     }
-    return AutoMovieKinematicsMotionWriting.write({
+    return AutoMovieKinematicsMotionWriting.draft({
       staging,
       schedule,
       pieces: carried.value.pieces,
