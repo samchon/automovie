@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
 
@@ -75,8 +76,19 @@ export namespace AutoMovieArchetypeHat {
     /** The hat's cut. */
     style: "brimHat";
 
+    /**
+     * `published` keeps brim, crown and height to the maker's own hats and
+     * `specimen` takes a hat of any size, such as a child's or a wide sun hat.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
     /** Brim diameter in metres. */
     width: number;
+
+    /** What differs from `BUILD.brimHat`. */
+    build?: Partial<IBrimBuild>;
   }
 
   /** A cap with a visor. */
@@ -86,6 +98,9 @@ export namespace AutoMovieArchetypeHat {
 
     /** How far the visor stands before the crown, in metres. */
     visorLength: number;
+
+    /** What differs from `BUILD.baseballCap`. */
+    build?: Partial<ICapBuild>;
   }
 
   /** A knitted beanie with a turned-up cuff. */
@@ -95,7 +110,72 @@ export namespace AutoMovieArchetypeHat {
 
     /** Cuff height in metres. */
     cuffHeight: number;
+
+    /** What differs from `BUILD.beanie`. */
+    build?: Partial<IBeanieBuild>;
   }
+
+  /** How each hat is cut beside its stated sizes. */
+  export interface IBuild {
+    brimHat: IBrimBuild;
+    baseballCap: ICapBuild;
+    beanie: IBeanieBuild;
+  }
+
+  /** The cut of a hat with a round brim. */
+  export interface IBrimBuild {
+    /** The top's diameter over the crown's; below 1 the crown narrows upward. */
+    taper: number;
+
+    /** How far fingers reach in over the brim, in metres. */
+    pinch: number;
+  }
+
+  /** The cut of a cap. */
+  export interface ICapBuild {
+    /**
+     * Height of the crown's straight side over the cap's. The visor is sewn along
+     * it, and the dome closes above it.
+     */
+    side: number;
+
+    /** How far the visor's middle stands above its ends, over its length. */
+    arch: number;
+
+    /**
+     * The visor's edge from its middle to one end; the other half mirrors it. At
+     * the middle it stands its whole length before the crown and its whole arch up.
+     * Turns in steps of 15 degrees follow the flat sides of the crown; a wider
+     * step cuts across the opening behind them.
+     *
+     * @minItems 1
+     */
+    outline: readonly IVisorStation[];
+
+    /** Which of `outline` fingers pinch on either side, counted from 0. */
+    pinch: number;
+  }
+
+  /** One place on the visor's edge. */
+  export interface IVisorStation {
+    /** Angle round the crown from the front, in degrees. */
+    turn: number;
+
+    /** How far the edge stands before the crown, over the visor's length. */
+    reach: number;
+
+    /** Height of the visor there, over its arch. */
+    rise: number;
+  }
+
+  /** The cut of a beanie. */
+  export interface IBeanieBuild {
+    /** Height of the pinches on the cuff, over the cuff's. */
+    lip: number;
+  }
+
+  /** The cut that a hat takes where its author states none. Authored. */
+  export const BUILD: IBuild = HAT_BUILD;
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */
   export type IParams = IBrimHat | ICap | IBeanie;

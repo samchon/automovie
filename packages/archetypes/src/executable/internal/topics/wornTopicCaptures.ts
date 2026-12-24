@@ -1,5 +1,6 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 
+import { hatStyleCases } from "../../cases/hatStyleCases";
 import { JACKET_INPUTS } from "../../cases/internal/JACKET_INPUTS";
 import { AutoMovieArchetypeAccessoryWearable as Accessory } from "../../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { AutoMovieArchetypeDressGlove as DressGlove } from "../../../models/props/equipment/AutoMovieArchetypeDressGlove";
@@ -46,6 +47,9 @@ export const wornTopicCaptures: Readonly<
       brimHat: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 46, column: 16 }, style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1),
       baseballCap: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 47, column: 20 }, style: "baseballCap", depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, mass: 0.09 }, 1),
       beanie: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 48, column: 15 }, style: "beanie", depth: 0.176, height: 0.19, thickness: 0.005, cuffHeight: 0.05, mass: 0.08 }, 1),
+      sunHat: hatStyleCases["hat-brimHat-of-an-own-size"]!.create(),
+      childCap: hatStyleCases["hat-baseballCap-of-an-own-cut"]!.create(),
+      lowBeanie: hatStyleCases["hat-beanie-of-an-own-size"]!.create(),
     }),
   watch: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
