@@ -23,34 +23,46 @@ export function syncSparseMorphUniforms(
 ): void {
   const layout: ISparseMorphLayout | undefined =
     readSparseMorphLayout(geometry);
-  if (
-    layout === undefined ||
-    influences === undefined ||
-    influences.length === 0
-  ) {
-    resetInactive(uniforms);
-    return;
-  }
-  if (!writeSparseMorphInfluences(uniforms, influences, layout.targetCount)) {
-    resetInactive(uniforms);
-    return;
-  }
-  if (layout.posEntryCount > 0) {
+  const drawn: ISparseMorphLayout | undefined =
+    layout !== undefined &&
+    influences !== undefined &&
+    influences.length > 0 &&
+    writeSparseMorphInfluences(uniforms, influences, layout.targetCount)
+      ? layout
+      : undefined;
+  syncPositions(uniforms, drawn);
+  syncNormals(uniforms, drawn);
+}
+
+/** Bind the table of moved positions, or the empty one where none is drawn. */
+function syncPositions(
+  uniforms: ISparseMorphUniforms,
+  layout: ISparseMorphLayout | undefined,
+): void {
+  if (layout !== undefined && layout.posEntryCount > 0) {
     uniforms.automovieMorphPosOffsets.value = layout.posOffsetTexture;
     uniforms.automovieMorphPosEntries.value = layout.posEntryTexture;
     uniforms.automovieMorphPosOffsetSize.value.copy(layout.posOffsetSize);
     uniforms.automovieMorphPosEntrySize.value.copy(layout.posEntrySize);
     uniforms.automovieMorphHasPos.value = 1;
-  } else {
-    uniforms.automovieMorphPosOffsets.value =
-      SPARSE_MORPH_SENTINEL_TEXTURES.offsets;
-    uniforms.automovieMorphPosEntries.value =
-      SPARSE_MORPH_SENTINEL_TEXTURES.posEntries;
-    uniforms.automovieMorphPosOffsetSize.value.set(1, 1);
-    uniforms.automovieMorphPosEntrySize.value.set(1, 1);
-    uniforms.automovieMorphHasPos.value = 0;
+    return;
   }
+  uniforms.automovieMorphPosOffsets.value =
+    SPARSE_MORPH_SENTINEL_TEXTURES.offsets;
+  uniforms.automovieMorphPosEntries.value =
+    SPARSE_MORPH_SENTINEL_TEXTURES.posEntries;
+  uniforms.automovieMorphPosOffsetSize.value.set(1, 1);
+  uniforms.automovieMorphPosEntrySize.value.set(1, 1);
+  uniforms.automovieMorphHasPos.value = 0;
+}
+
+/** Bind the table of turned normals, or the empty one where none is drawn. */
+function syncNormals(
+  uniforms: ISparseMorphUniforms,
+  layout: ISparseMorphLayout | undefined,
+): void {
   if (
+    layout !== undefined &&
     layout.hasNormals &&
     layout.normOffsetTexture !== null &&
     layout.normEntryTexture !== null &&
@@ -64,30 +76,13 @@ export function syncSparseMorphUniforms(
     uniforms.automovieMorphHasNorm.value = 1;
     uniforms.automovieMorphNormByPattern.value =
       SPARSE_MORPH_NORMAL_INDEX.byPattern(layout.targetCount) ? 1 : 0;
-  } else {
-    uniforms.automovieMorphNormOffsets.value =
-      SPARSE_MORPH_SENTINEL_TEXTURES.offsets;
-    uniforms.automovieMorphNormEntries.value =
-      SPARSE_MORPH_SENTINEL_TEXTURES.normEntries;
-    uniforms.automovieMorphNormOffsetSize.value.set(1, 1);
-    uniforms.automovieMorphNormEntrySize.value.set(1, 1);
-    uniforms.automovieMorphHasNorm.value = 0;
+    return;
   }
-}
-
-function resetInactive(uniforms: ISparseMorphUniforms): void {
-  uniforms.automovieMorphPosOffsets.value =
-    SPARSE_MORPH_SENTINEL_TEXTURES.offsets;
-  uniforms.automovieMorphPosEntries.value =
-    SPARSE_MORPH_SENTINEL_TEXTURES.posEntries;
-  uniforms.automovieMorphPosOffsetSize.value.set(1, 1);
-  uniforms.automovieMorphPosEntrySize.value.set(1, 1);
   uniforms.automovieMorphNormOffsets.value =
     SPARSE_MORPH_SENTINEL_TEXTURES.offsets;
   uniforms.automovieMorphNormEntries.value =
     SPARSE_MORPH_SENTINEL_TEXTURES.normEntries;
   uniforms.automovieMorphNormOffsetSize.value.set(1, 1);
   uniforms.automovieMorphNormEntrySize.value.set(1, 1);
-  uniforms.automovieMorphHasPos.value = 0;
   uniforms.automovieMorphHasNorm.value = 0;
 }

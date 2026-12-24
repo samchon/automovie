@@ -23,11 +23,8 @@ import { applySampledObjectMotion } from "./applySampledObjectMotion";
  * assertion; adding a path to the interface still requires updating that
  * writer.
  *
- * This is the render side of the engine's clip bakers ({@link compileLaunch},
- * `compileAttach`, `cameraMove`): the object rides its clip each frame, no
- * rig involved. Feeding a shot's `objectMotions` and `cameraMotion` through
- * the same helper keeps every demo's projectile/prop/camera on one code
- * path.
+ * The object rides its clip each frame, with no rig involved, so a shot's
+ * `objectMotions` and its `cameraMotion` take the same path.
  *
  * Only channels the clip CARRIES are written: a channel absent from the
  * current clip keeps the object's existing value, so a host that swaps clips
