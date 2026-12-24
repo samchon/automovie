@@ -38,7 +38,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
      *
      * @param part Such as `leftHeel` and `leftToePads`.
      */
-    footing: (part: string, goes: sized.IShift, span: foothold.IFoothold["span"]): AutoMovieMotionPassage.ICourse.IContact => foothold({ body, stood, part, goes, span }),
+    footing: (part: string, goes: foothold.IGoes, span: foothold.IFoothold["span"]): AutoMovieMotionPassage.ICourse.IContact => foothold({ body, stood, part, goes, span }),
   };
 }
 export namespace standsOn {

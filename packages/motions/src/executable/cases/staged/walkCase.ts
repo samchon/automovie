@@ -26,13 +26,13 @@ import { still } from "../../../internal/expression/still";
  * is led on from where it stood.
  */
 export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
-  const { step, seconds, steps = 5, wears = {}, hands, also = [] } = style;
+  const { step, seconds, steps = 5, wears = {}, hands, meets, also = [] } = style;
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
   const footed = (index: number): AutoMovieHumanSide => ((index % 2 === 1) === ((style.first ?? "left") === "left") ? "left" : "right");
   // Hands go with the feet of the other side and hang at the end.
   const strokes = Array.from({ length: steps }, (_, index): handCase.IStroke => {
     const landed: AutoMovieHumanSide = footed(index + 1);
-    return { arrives: index === 0 ? LOAD + seconds : seconds, hands: Object.fromEntries(SIDES.map((side) => [side, hands(side !== landed)])) };
+    return { arrives: index === 0 ? LOAD + seconds : seconds, hands: Object.fromEntries(SIDES.map((side) => [side, hands(side !== landed)])), ...(meets === undefined ? {} : { meets }) };
   });
   return handCase(`walking-style-${name}`, {
     back: null, stands: () => [walked(style, footed)],
@@ -82,6 +82,9 @@ export namespace walkCase {
     /** Whether only the balls of the feet touch the ground on the way. */
     readonly balls?: boolean;
 
+    /** Degrees by which the toes point out at each landing more than they did in the stand, negative inward. */
+    readonly toes?: number;
+
     /** Metres by which the hips are higher on the way than the length of the step asks for, negative when lower. */
     readonly rises?: number;
 
@@ -96,6 +99,9 @@ export namespace walkCase {
 
     /** Each hand at a landing, `ahead` when the foot of the other side lands. */
     readonly hands: (ahead: boolean) => handCase.IHand;
+
+    /** Sites that stay on a frame through the walk, such as a palm on a hip. */
+    readonly meets?: handCase.IStroke["meets"];
 
     /** Further acts and promises. */
     readonly also?: readonly IAutoMovieStagingStatement[];
@@ -112,7 +118,7 @@ export namespace walkCase {
 
 /** Steps through the contacts of both feet, and the hips with them. */
 function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHumanSide): IAutoMovieStagingGroup {
-  const { step, seconds, steps = 5, way = "ahead", shared = 0.22, lift = 0.05, wide = 0, passes = 0, balls = false, rises = 0, bobs = 0.025, strays = [] } = style;
+  const { step, seconds, steps = 5, way = "ahead", shared = 0.22, lift = 0.05, wide = 0, passes = 0, balls = false, toes = 0, rises = 0, bobs = 0.025, strays = [] } = style;
   const along = directed(style);
   // Feet that go sideways do not cross, so the second one of a pair closes up to the first.
   const gone = (index: number): number => (index <= 0 ? 0 : way === "left" ? Math.ceil(Math.min(index, steps) / 2) : Math.min(index, steps - 1)) * step;
@@ -139,7 +145,7 @@ function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHuma
   // Ahead and aside the heel lands first and the toes leave last. Backward it is the other way round.
   const [first, second] = way === "back" ? ["ToePads", "Heel"] : ["Heel", "ToePads"];
   const stands = (index: number, part: string, from: string, to: string | null, sets: string | null): AutoMovieMotionPassage.ICourse.IContact =>
-    footing(`${footed(index)}${part}`, placed(index), { from, to, sets });
+    footing(`${footed(index)}${part}`, { ...placed(index), turn: index <= 0 ? 0 : outward(footed(index)) * toes }, { from, to, sets });
   /** The two contacts of one foot between its landing and its leaving. */
   const borne = (index: number): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
     const leaves: string | null = index >= steps - 1 ? null : `off${index + 2}`;

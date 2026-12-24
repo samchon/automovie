@@ -26,15 +26,28 @@ export namespace softThing {
 
     /** Further sites by their ids: eighths of its width from the right and of its length from the near side. */
     readonly sites?: Readonly<Record<string, readonly [across: number, along: number]>>;
+
+    /** A cloth that is stretched in a rim, such as the bed of a trampoline: its border stays where it is. */
+    readonly rim?: IRim;
+  }
+
+  /** How far a cloth in a rim gives. */
+  export interface IRim {
+    /** Newtons per metre of its width for each unit of strain. */
+    readonly stretch: number;
   }
 
   /** Its sites are `nearLeft`, `nearRight`, `farLeft`, `farRight` and those that are stated. */
-  export function cloth({ at, in: from = WORLD, sites = {}, ...size }: ILaid): IAutoMovieStagingBody {
+  export function cloth({ at, in: from = WORLD, sites = {}, rim, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
-    return free(size.id, from, at, [woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }))], [
+    const lies = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
+    // Cloth of threads that run both ways is sheared about half as hard as it is stretched.
+    const sheet: ISheet = rim === undefined ? lies : { ...lies, stretch: rim.stretch, shear: rim.stretch / 2, fixed: [{ link: ROOT, points: BORDER }] };
+    const laid: IAutoMovieStagingBody = free(size.id, from, at, [sheet], [
       spot("nearLeft", size.id, corner(1, 0)), spot("nearRight", size.id, corner(0, 0)), spot("farLeft", size.id, corner(1, 1)), spot("farRight", size.id, corner(0, 1)),
       ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size.id, pointOf(across, along))),
     ]);
+    return rim === undefined ? laid : { ...laid, fixed: true };
   }
 
   /**
@@ -118,7 +131,7 @@ function spun({ id, from, to, radius, density }: softThing.ICord, fixed: IAutoMo
 function free(id: string, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
     id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
-    rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: "root", mass: WEIGHTLESS, solids: [] }], sites, materials: [SOFT], loose },
+    rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [SOFT], loose },
   };
 }
 
@@ -155,6 +168,8 @@ function placesOf(points: readonly IAutoMovieVector3[]): Float64Array {
 
 /** Squares along each side of a cloth, and pieces of a cord. */
 const [CELLS, PIECES] = [8, 20] as const;
+const ROOT: string = "root";
+const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) ** 2 }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
 /** Kilograms per cubic metre of cloth with the air in it, and metres at which a strip of a soft one bends under its own weight. */
 const [BULK, BENDING, GRAVITY] = [430, 0.02, 9.81] as const;
 /** Share of a speed that a soft weave loses in a second by itself. */

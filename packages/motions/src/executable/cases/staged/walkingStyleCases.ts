@@ -9,6 +9,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FACES } from "../../../internal/expression/FACES";
+import { facing } from "../../../internal/statement/facing";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
@@ -26,12 +28,27 @@ import { walkCase } from "./walkCase";
  * All metres, degrees and seconds are chosen. The speeds of a slow, a usual and a fast walk are
  * near 0.8, 1.5 and 1.7 m/s.
  *
- * @todo Hands in the pockets, on the hips, the ribs or the back, behind it or joined, wait for
- *   sites on the skin. Toes that point out wait for the place of a turned foot, a skip and a run
- *   for steps with a flight, and shoulders that rise or drop for a joint of the girdle.
+ * Steps with a flight, as in a run and a skip, are among `gaitCases` and `conditioningCases`.
  */
 export function walkingStyleCases(): readonly IStagedCase[] {
-  return [...quiet(), ...brisk(), ...weary(), ...unsteady()];
+  return [...quiet(), ...brisk(), ...weary(), ...unsteady(), ...handsOn()];
+}
+
+/** Walks with both palms or the back of a hand on the own body, and one on feet that point out. */
+function handsOn(): readonly IStagedCase[] {
+  const both = (part: string): walkCase.IStyle["meets"] => SIDES.map((side) => [`${side}Palm`, facing(onPart("a", `${side}${part}`)), tilted(50)]);
+  const eased = { hands: () => ({ fingers: FINGERS.eased }) } as const;
+  const stays = (part: string, on: string): IAutoMovieStagingStatement =>
+    promised(`the ${part} stays on the ${on}`, here(), during(at("walk/land2"), at("walk/land4")), { type: "distance", from: onPart("a", on), to: onPart("a", part) }, { most: 0.05 });
+  const each = (part: string): readonly IAutoMovieStagingStatement[] => SIDES.map((side) => stays(`${side}Palm`, `${side}${part}`));
+  return [
+    walkCase("hands-in-pockets", { step: 0.6, seconds: 0.62, ...eased, meets: both("PocketFront"), wears: { ...FACES.content, "chest.flexion": 4 }, also: each("PocketFront") }),
+    walkCase("hands-on-hips", { step: 0.62, seconds: 0.6, ...eased, meets: both("Hip"), wears: { ...FACES.stern, "chest.flexion": -3 }, also: each("Hip") }),
+    walkCase("holds-ribs", { step: 0.36, seconds: 0.62, shared: 0.4, lift: 0.025, ...eased, meets: [["rightPalm", facing(onPart("a", "leftRibs")), tilted(60)]], wears: { ...FACES.pained, "spine.flexion": 12, "neck.flexion": 4 }, also: [stays("rightPalm", "leftRibs")] }),
+    // One hand holds the other one behind the loins.
+    walkCase("hands-behind-back", { step: 0.55, seconds: 0.68, ...eased, meets: [["leftHandBack", facing(onPart("a", "lowerBack")), tilted(50)], ["rightHandBack", facing(onPart("a", "leftPalm")), tilted(50)]], wears: { ...FACES.thoughtful, "neck.flexion": 6 }, also: [stays("leftHandBack", "lowerBack"), stays("rightHandBack", "leftPalm")] }),
+    walkCase("toes-out", { step: 0.55, seconds: 0.6, wide: 0.03, toes: 25, hands: swings([10, 12, 4]) }),
+  ];
 }
 
 /** Walks at leisure, or unheard. */

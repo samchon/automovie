@@ -32,7 +32,7 @@ import { touchCase } from "./touchCase";
  * All places, degrees and seconds are chosen.
  */
 export function emblemCases(): readonly IStagedCase[] {
-  return [...signs(), ...pulses(), ...joined(), ...pads(), ...cuts(), fingerGun(1), fingerGun(2), spelling(), ...walls()];
+  return [...signs(), ...pulses(), ...joined(), ...pads(), ...cuts(), fingerGun(1), fingerGun(2), binoculars(), spelling(), ...walls()];
 }
 
 function signs(): readonly IStagedCase[] {
@@ -80,6 +80,19 @@ function pads(): readonly IStagedCase[] {
 /** A tip is drawn past the throat from the other side to the own one, and does not touch it. */
 function cuts(): readonly IStagedCase[] {
   return [signCase("gesture-cut-throat-threat", "cutThroat"), signCase("gesture-cut-throat-offAir", "cutTake", { side: "left" })];
+}
+
+/** Both hands are rolled to tubes before the eyes, the thumbs at the face, and look for something from the left to the right. */
+function binoculars(): IStagedCase {
+  const tube: handCase.IHand = { fingers: FINGERS.cupped, at: { from: "head", out: 0.055, up: 0.06, ahead: 0.13, fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } } };
+  const level: playRows.IShown = { "neck.twist": 0, "head.twist": 0 };
+  return handCase("gesture-binoculars", {
+    strokes: [{ arrives: 0.7, lasts: 2.4, hands: { left: tube, right: tube } }],
+    also: [
+      playRows("searches", 1, [[0, level], [0.6, { "neck.twist": 12, "head.twist": 12 }], [1.1, { "neck.twist": -12, "head.twist": -12 }], [0.6, level]]),
+      ...(["left", "right"] as const).map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: 0.08 })),
+    ],
+  });
 }
 
 /**

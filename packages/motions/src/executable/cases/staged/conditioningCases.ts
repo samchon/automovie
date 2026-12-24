@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeExerciseBike, AutoMovieArchetypeJumpRope, AutoMovieArchetypeRowingMachine } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -25,6 +24,7 @@ import { onSides } from "./onSides";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
+import { starting } from "./starting";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -189,11 +189,6 @@ function along(part: seen.IPart, from: string, to: string, least: number, most: 
 /** What the person sits on, which may itself move. */
 function saddle(site: string): IContact {
   return { ...seatWay.bears({ from: "begin", to: null, sets: null }, onPart("machine", site)), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(50), turnY: bounded(8), turnZ: bounded(30) } };
-}
-
-/** The thing with joints that differ from its rest at the begin. */
-function starting({ body, ...thing }: IPlacedModel, values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return { ...thing, body: { ...body, start: { ...body.start!, values } } };
 }
 
 function otherOf(side: AutoMovieHumanSide): AutoMovieHumanSide {

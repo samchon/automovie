@@ -2,12 +2,15 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { FACES } from "../../../internal/expression/FACES";
+import { still } from "../../../internal/expression/still";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
+import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
@@ -35,6 +38,8 @@ export function gaitCases(): readonly IStagedCase[] {
       also: () => [seen.leans("rightUpperArm", "leftUpperArm", { x: 0, y: 0, z: -1 }, `goes/land${CORNER.length}`, { most: 12 })],
     }),
     ran("jog", RUNS.jog), ran("sprint", RUNS.sprint, false), ran("run-jog", RUNS.jog), ran("run-run", RUNS.run), ran("run-sprint", RUNS.sprint, false),
+    // Eyes and mouth are wide open, and the head turns to what comes behind.
+    ran("run-panic", RUNS.run, true, [playRows("flees", 0.1, [[0, still(PANIC)], [0.3, PANIC], [0.9, { ...PANIC, "neck.twist": 35, "head.twist": 30 }], [0.5, PANIC]])]),
     // The chest of each is a tenth of a metre ahead of the hips.
     meets("approach", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
     meets("confront", { points: [{ z: 2.2 }], step: 0.6 }, 0.6, FACING), meets("confront-farther", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
@@ -57,14 +62,14 @@ function walked(name: string, { step, ...style }: IStyle, also: (last: number) =
 type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly step: number };
 
 /** Ahead with a flight in every step, and a stop. */
-function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: boolean = true): IStagedCase {
+function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: boolean = true, plays: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
   const steps = runWay.paced(rows);
   return wayCase(`gait-${name}`, {
     goes: wayCase.runs({ steps, by: "leg", heels }),
     also: () => [
       // Neither sole is on the ground in the middle of a flight.
       ...(["left", "right"] as const).map((side) => promised(`the ${side} sole is off the ground`, here(), at("goes/leaves5", steps[4]!.flies / 2), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: 0.01 })),
-      seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, seen.AHEAD),
+      seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(0.9 * (steps[5]!.z - steps[3]!.z)) }, seen.AHEAD), ...plays,
     ],
   });
 }
@@ -103,6 +108,7 @@ const PACES = {
 } as const satisfies Record<string, IStyle>;
 
 /** Legs of each step, seconds on the ground before it and in the air. */
+const PANIC: playRows.IShown = { ...FACES.startled, "neck.twist": 0, "head.twist": 0 };
 const RUNS = {
   jog: [[0.65, 0.28, 0.04], [0.91, 0.27, 0.07], ...even(7, [1.02, 0.26, 0.1]), [0.86, 0.27, 0.06], [0.65, 0.28, 0.04], [0.54, 0.28, 0.03]],
   run: [[0.7, 0.25, 0.04], [1.08, 0.22, 0.08], ...even(5, [1.29, 0.2, 0.13]), [1.13, 0.22, 0.08], [0.86, 0.25, 0.05], [0.54, 0.27, 0.03]],
