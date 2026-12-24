@@ -21,6 +21,7 @@ import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { frameOfLink } from "./frameOfLink";
 import { leastHalfOf } from "./leastHalfOf";
 import { listPassingSolids } from "./listPassingSolids";
+import { matrixOfLink } from "./matrixOfLink";
 import { prepareRestReading } from "./prepareRestReading";
 import { readStagedRows } from "./readStagedRows";
 import { surfaceOfLink } from "./surfaceOfLink";
@@ -92,14 +93,14 @@ export function prepareStagedLayers(
     );
     // A body that is prepared for another motion has moved since it was bound.
     const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() => layers.map((layer) =>
-      surfaceOfLink(object, links, layer.link, frameIn(still, layer.link).invert(), partsOf(layer))));
+      surfaceOfLink(object, links, layer.link, matrixOfLink(still, layer.link).invert(), partsOf(layer))));
     const drawn: readonly IDrawn[] = layers.map((layer, number): IDrawn =>
       drawLayer(layer, surfaces[number]!, passing[number]!, rows));
     return (second, now): void => {
       if (object.matrixAutoUpdate) object.updateMatrix();
       const toObject: THREE.Matrix4 = object.matrix.clone().invert();
       for (const { link, mesh, draw } of drawn) {
-        mesh.matrix.copy(toObject).multiply(frameIn(now, link));
+        mesh.matrix.copy(toObject).multiply(matrixOfLink(now, link));
         mesh.matrixWorldNeedsUpdate = true;
         draw(second);
       }
@@ -238,15 +239,6 @@ interface IDrawn {
   readonly link: number;
   readonly mesh: THREE.Mesh;
   readonly draw: (second: number) => void;
-}
-
-/** What turns the axes of a link into those in which the frames are given. */
-function frameIn(frames: Float64Array, link: number): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3().fromArray(frames, 7 * link),
-    new THREE.Quaternion().fromArray(frames, 7 * link + 3),
-    new THREE.Vector3(1, 1, 1),
-  );
 }
 
 /** What comes or goes up to each second since the one before it, cubic metres. */

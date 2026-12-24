@@ -10,6 +10,7 @@ import * as THREE from "three";
 
 import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { frameOfLink } from "../surface-marks/frameOfLink";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IStagedMarkProps } from "./IStagedMarkProps";
 
@@ -53,24 +54,17 @@ export function listStagedMarks({
       : id;
   }
   /** The frame of a relation in the axes of the staging, `null` where no single link carries it. */
-  function placeOf(frame: IAutoMovieResolvedFrame): THREE.Matrix4 | null {
-    if (frame.type !== "fixed") return null;
-    const { body, link, transform }: IAutoMovieResolvedFrameFixed = frame;
+  function placeOf(at: IAutoMovieResolvedFrame): THREE.Matrix4 | null {
+    if (at.type !== "fixed") return null;
+    const { body, link, transform }: IAutoMovieResolvedFrameFixed = at;
     const place: THREE.Matrix4 = new THREE.Matrix4().compose(
       new THREE.Vector3().copy(transform.position),
       new THREE.Quaternion().copy(transform.rotation),
-      ONE,
+      new THREE.Vector3(1, 1, 1),
     );
     if (body < 0) return place;
-    const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
-    if (state.type !== "present") return null;
-    return place.premultiply(
-      new THREE.Matrix4().compose(
-        new THREE.Vector3().fromArray(state.frames, 7 * link),
-        new THREE.Quaternion().fromArray(state.frames, 7 * link + 3),
-        ONE,
-      ),
-    );
+    const frame: THREE.Matrix4 | null = frameOfLink(sample, body, link);
+    return frame && place.premultiply(frame);
   }
   /** How high the picture is at a place, in metres. */
   function heightAt(place: THREE.Vector3): number {
@@ -158,8 +152,6 @@ export function listStagedMarks({
   }
   return marks;
 }
-
-const ONE: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
 
 function sizeOf({ x, y, z }: IAutoMovieVector3): number {
   return Math.hypot(x, y, z);

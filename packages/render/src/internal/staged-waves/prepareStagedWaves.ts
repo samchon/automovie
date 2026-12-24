@@ -10,6 +10,7 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { matrixIn } from "../loose-matter/matrixIn";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { matrixOfLink } from "../surface-marks/matrixOfLink";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
@@ -81,16 +82,11 @@ export function prepareStagedWaves(
         leave(prepared.errors.map(({ reason }): string => reason).join(" "));
         continue;
       }
-      const toSurface: THREE.Matrix4 = new THREE.Matrix4()
-        .compose(
-          new THREE.Vector3().fromArray(frames, 7 * link),
-          new THREE.Quaternion().fromArray(frames, 7 * link + 3),
-          ONE,
-        )
+      const toSurface: THREE.Matrix4 = matrixOfLink(frames, link)
         .multiply(new THREE.Matrix4().compose(
           new THREE.Vector3().copy(place.position),
           new THREE.Quaternion().copy(place.rotation),
-          ONE,
+          new THREE.Vector3(1, 1, 1),
         ))
         .invert();
       let best: { readonly mesh: THREE.Mesh; readonly face: IFace; readonly inSurface: THREE.Matrix4 } | null = null;
@@ -138,8 +134,6 @@ export function prepareStagedWaves(
     };
   };
 }
-
-const ONE: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
 
 /** Waves over one still surface of a mesh. */
 interface IWaves {
