@@ -10,6 +10,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { beat } from "./beat";
 import { footing } from "./footing";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import type { playRows } from "./playRows";
 
@@ -28,7 +29,7 @@ export function turnCase(name: string, { steps, hands, wears, back, also = [] }:
       beats: [
         beat("still", 0.3), beat("loaded", turnCase.LOAD),
         ...steps.flatMap(([side, degrees, seconds], index) => [
-          beat(`mid${index + 1}`, seconds / 2, { named: [{ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { y: 0.05 }, spread: { distance: 0.03, angle: 20 } }] }),
+          beat(`mid${index + 1}`, seconds / 2, { named: [{ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: limbs.legs({ y: 0.055 }), spread: { distance: 0.03, angle: 20 } }] }),
           // The hips face half way between both feet.
           beat(`land${index + 1}`, seconds / 2, { root: { frame: onPart("a"), in: { type: "world" }, place: { x: 0, z: 0 }, facing: (degrees + (steps[index - 1]?.[1] ?? 0)) / 2, spread: { distance: 0.06, angle: 15 } } }),
         ]),
@@ -74,7 +75,7 @@ export namespace turnCase {
 
 /** Where a sole lies on the ground when the person faces so many degrees to the left. */
 function under(side: AutoMovieHumanSide, degrees: number): IAutoMovieFrameReference {
-  return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: side === "left" ? 0.1 : -0.1, y: 0, z: 0.04 });
+  return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(side === "left" ? 0.5 : -0.5), z: limbs.leg(0.045) });
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

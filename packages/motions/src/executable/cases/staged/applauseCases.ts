@@ -16,6 +16,7 @@ import type { IStagedCase } from "./IStagedCase";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { hopping } from "./hopping";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import type { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -91,7 +92,7 @@ function cheers(): readonly IStagedCase[] {
     }),
     // The first drop is the crouch that it hops from, and the fists stay up through the hop.
     handCase("gesture-cheer-hopping", {
-      wears, stands: () => hopping({ crouches: [0.8, 0.25], sinks: 0.09, pushes: 0.2, apex: 0.08, settles: 0.35 }), also: over,
+      wears, stands: () => hopping({ crouches: [0.8, 0.25], sinks: limbs.leg(0.1), pushes: 0.2, apex: 0.08, settles: 0.35 }), also: over,
       strokes: [
         { arrives: 0.5, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: flies + 0.35, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: 0.5, hands: up },
       ],
@@ -149,7 +150,10 @@ function rubs(): readonly IStagedCase[] {
 }
 
 /** The middle of the rubs and where the fingers point. */
-type IRubbed = Pick<handAt.IPlace, "from" | "up" | "ahead" | "fingers">;
+interface IRubbed extends Pick<handAt.IPlace, "from" | "fingers"> {
+  readonly up: number;
+  readonly ahead: number;
+}
 
 /** Metres that each hand slides. */
 const SLIDE: number = 0.035;

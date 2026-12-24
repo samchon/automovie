@@ -19,6 +19,7 @@ import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { hopping } from "./hopping";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -58,8 +59,8 @@ function triumphs(): readonly IStagedCase[] {
 /** The hands swing from behind the hips to over the head, and both feet leave the ground. */
 function joys(): readonly IStagedCase[] {
   return ([
-    ["glad", { crouch: 0.35, sinks: 0.12, push: 0.22, apex: 0.18, recover: 0.6 }, { ...FACES.smile, "chest.flexion": -6, "head.flexion": -8 }],
-    ["ecstatic", { crouch: 0.4, sinks: 0.18, push: 0.24, apex: 0.35, recover: 0.7 }, { ...FACES.grin, "chest.flexion": -10, "head.flexion": -14 }],
+    ["glad", { crouch: 0.35, sinks: limbs.leg(0.13), push: 0.22, apex: 0.18, recover: 0.6 }, { ...FACES.smile, "chest.flexion": -6, "head.flexion": -8 }],
+    ["ecstatic", { crouch: 0.4, sinks: limbs.leg(0.2), push: 0.24, apex: 0.35, recover: 0.7 }, { ...FACES.grin, "chest.flexion": -10, "head.flexion": -14 }],
   ] as const).map(([manner, { crouch, sinks, push, apex, recover }, wears]) => {
     const flies: number = hopping.airtime(apex);
     return handCase(`emote-jump-for-joy-${manner}`, {

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -9,6 +10,8 @@ import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
+import { limbs } from "./limbs";
+import type { sized } from "./sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
@@ -18,23 +21,25 @@ type ISpan = Pick<IContact, "from" | "to" | "sets">;
  * Skills of the person `a` in which hands and feet take turns in bearing the body while it goes
  * over: the act `tumbles`.
  *
- * All places are stated on the ground for the average man, and `size` scales them for another
- * person. The person faces `+Z` at the begin.
+ * A skill counts in legs of the person, so it fits whoever does it. Its heights are those of the
+ * hips over the ground, of which a stand is 1. The person faces `+Z` at the begin, where they stand
+ * on the origin.
  */
 export namespace tumbleWay {
-  /** A place on the ground, metres to the left and ahead of the origin. */
+  /** A place on the ground, to the left and ahead of the origin. */
   export interface IPlace {
-    readonly x: number;
-    readonly z: number;
+    readonly x: sized.ILength;
+    readonly z: sized.ILength;
   }
 
-  /** Where a skill begins, and by whom. */
-  export interface IStart extends IPlace {
+  /** Where a skill begins, in legs to the left and ahead of where the person stood. */
+  export interface IStart {
+    readonly x: number;
+    readonly z: number;
+
     /** Added to the names of the beats, so that a second skill has its own. */
     readonly tag?: string;
 
-    /** Share of the lengths of the average man. */
-    readonly size?: number;
 
     /** The foot and the hand that go first. */
     readonly lead: AutoMovieHumanSide;
@@ -50,8 +55,8 @@ export namespace tumbleWay {
     /** The beats at which the feet leave the place where they stood at the begin. */
     readonly leaves: Readonly<Record<AutoMovieHumanSide, string>>;
 
-    /** Where it ends, how high the hips then stand and where the body looks, in degrees to the left. */
-    readonly ends: IPlace & { readonly high: number; readonly turn: number };
+    /** Where it ends, in legs, and where the body looks, in degrees to the left. */
+    readonly ends: Pick<IStart, "x" | "z"> & { readonly turn: number };
 
     /** A foot at the end, until a beat or to the end of the staging. */
     readonly stands: (side: AutoMovieHumanSide, to: string | null) => IContact;
@@ -64,7 +69,7 @@ export namespace tumbleWay {
     const [begin, ...beats] = first.beats;
     return AutoMovieMotionPassage.course({
       id: "tumbles", location: here(), from: STAGE_START,
-      beats: [begin, ...beats, ...others.flatMap((skill) => skill.beats), beat("stood", rests, { root: hipsAt(ends, ends.high, ends.turn) })],
+      beats: [begin, ...beats, ...others.flatMap((skill) => skill.beats), beat("stood", rests, { root: standsOver(ends, 1, ends.turn) })],
       contacts: [
         ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: some(40), turnY: some(20), turnZ: some(20) }, from: "begin", to: first.leaves[side], sets: null })),
         ...skills.flatMap(({ contacts, stands }, index) => [...contacts, ...SIDES.map((side) => stands(side, skills[index + 1]?.leaves[side] ?? null))]),
@@ -78,68 +83,88 @@ export namespace tumbleWay {
     return rests + skills.flatMap(({ beats }) => beats).reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
   }
 
-  /** Over the side of the lead: hand, hand, foot, foot. It ends as it began, 1.7 m aside. */
-  export function cartwheel({ x, z, lead, size = 1, tag = "" }: IStart): ISkill {
+  /** Over the side of the lead: hand, hand, foot, foot. It ends as it began, `ASIDE` legs aside. */
+  export function cartwheel({ x, z, lead, tag = "" }: IStart): ISkill {
     const other: AutoMovieHumanSide = OTHER[lead];
-    const beside = (far: number): IPlace => ({ x: x + out(lead) * far * size, z });
+    const gone = (far: number) => ({ x: x + out(lead) * far, z });
+    const beside = (far: number): IPlace => inLegs(gone(far));
     const over = (name: string, seconds: number, far: number, high: number, degrees: number, before: string, feet: readonly IAutoMovieMotionPlacing[] = []): IBeat =>
-      beat(name + tag, seconds, { root: rootAt(beside(far), high * size), named: feet, turns: tips(before + tag, "z", -out(lead) * degrees) });
+      beat(name + tag, seconds, { root: goesOver(gone(far), high), named: feet, turns: tips(before + tag, "z", -out(lead) * degrees) });
     return {
       beats: [
         // The first foot steps to the side, and the body leans after it.
-        beat(`ready${tag}`, READY, { root: hipsAt(beside(-0.03), 0.92 * size) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, beside(0.28), 0.06 * size)], sets: `ready${tag}` }), over("kick", 0.25, 0.3, 0.86, 25, "steps"),
-        over("handsDown", 0.32, 0.42, 0.78, 105, "kick", [foot(other, beside(-0.1), 1.35 * size)]), over("inverted", 0.3, 0.95, 1.02, 180, "handsDown", [foot(other, beside(1.35), 1.75 * size), foot(lead, beside(0.5), 1.75 * size)]),
-        over("firstHandUp", 0.18, 1.14, 0.95, 225, "inverted"), over("firstFootDown", 0.24, 1.38, 0.8, 285, "firstHandUp", [foot(lead, beside(1.95), 1.2 * size)]), over("feetDown", 0.26, 1.62, 0.88, 345, "firstFootDown"),
+        beat(`ready${tag}`, READY, { root: standsOver(gone(-0.03), 0.99) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, beside(0.3), limbs.leg(0.065))], sets: `ready${tag}` }), over("kick", 0.25, 0.32, 0.93, 25, "steps"),
+        over("handsDown", 0.32, 0.45, 0.84, 105, "kick", [foot(other, beside(-0.11), limbs.leg(1.45))]), over("inverted", 0.3, 1.02, 1.1, 180, "handsDown", [foot(other, beside(1.45), limbs.leg(1.88)), foot(lead, beside(0.54), limbs.leg(1.88))]),
+        over("firstHandUp", 0.18, 1.23, 1.02, 225, "inverted"), over("firstFootDown", 0.24, 1.48, 0.86, 285, "firstHandUp", [foot(lead, beside(2.1), limbs.leg(1.29))]), over("feetDown", 0.26, 1.74, 0.95, 345, "firstFootDown"),
       ],
       contacts: [
-        sole(lead, beside(0.48), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }), palm(lead, beside(0.82), { from: `handsDown${tag}`, to: `firstHandUp${tag}`, sets: `steps${tag}` }),
-        palm(other, beside(1.2), { from: `inverted${tag}`, to: `firstFootDown${tag}`, sets: `kick${tag}` }),
+        sole(lead, beside(0.52), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }), palm(lead, beside(0.88), { from: `handsDown${tag}`, to: `firstHandUp${tag}`, sets: `steps${tag}` }),
+        palm(other, beside(1.29), { from: `inverted${tag}`, to: `firstFootDown${tag}`, sets: `kick${tag}` }),
       ],
-      leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...beside(1.7), high: 0.93 * size, turn: 0 },
-      stands: (side, to) => (side === lead ? sole(side, beside(1.8), 0, { from: `feetDown${tag}`, to, sets: null }) : sole(side, beside(1.6), 0, { from: `firstFootDown${tag}`, to, sets: null })),
+      leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...gone(ASIDE), turn: 0 },
+      stands: (side, to) => (side === lead ? sole(side, beside(ASIDE + 0.11), 0, { from: `feetDown${tag}`, to, sets: null }) : sole(side, beside(ASIDE - 0.11), 0, { from: `firstFootDown${tag}`, to, sets: null })),
     };
   }
 
+  /** Legs that a cartwheel goes aside, and a round-off or a handspring ahead. */
+  export const ASIDE: number = 1.83;
+  export const AHEAD: number = 2.37;
+
   /** Ahead over both hands and off them again. A round-off turns half round over the hands and looks back at the end, and a handspring looks on. */
-  export function springs(kind: "roundOff" | "frontHandspring", { x, z, lead, size = 1, tag = "" }: IStart): ISkill {
+  export function springs(kind: "roundOff" | "frontHandspring", { x, z, lead, tag = "" }: IStart): ISkill {
     const other: AutoMovieHumanSide = OTHER[lead];
     const turned: boolean = kind === "roundOff";
-    const ahead = (far: number, aside: number = 0): IPlace => ({ x: x + aside, z: z + far * size });
+    const gone = (far: number, aside: number = 0) => ({ x: x + aside, z: z + far });
+    const ahead = (far: number, aside: number = 0): IPlace => inLegs(gone(far, aside));
     // The side of the lead goes ahead, so the body turns to the other side.
     const twist = (degrees: number): number => (turned ? -out(lead) * degrees : 0);
     const over = (name: string, seconds: number, far: number, high: number, [degrees, round]: readonly [number, number], before: string, feet: readonly IAutoMovieMotionPlacing[] = []): IBeat =>
-      beat(name + tag, seconds, { root: rootAt(ahead(far), high * size), named: feet, turns: tips(before + tag, "x", degrees, twist(round)) });
+      beat(name + tag, seconds, { root: goesOver(gone(far), high), named: feet, turns: tips(before + tag, "x", degrees, twist(round)) });
     const bears: ISpan = { from: `handsDown${tag}`, to: `release${tag}`, sets: `steps${tag}` };
     return {
       beats: [
-        beat(`ready${tag}`, READY, { root: hipsAt(ahead(0, -0.05 * out(lead)), 0.92 * size) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, ahead(0.25, 0.1 * out(lead)), 0.08 * size)], sets: `ready${tag}` }), over("kick", 0.25, 0.42, 0.85, [40, 0], "steps"),
-        over("handsDown", 0.3, 0.62, 0.82, [110, 45], "kick", [foot(other, ahead(0.1, 0.1 * out(other)), 1.45 * size)]), over("inverted", 0.26, 1.08, 1.06, [180, 90], "handsDown", SIDES.map((side) => foot(side, ahead(1.02, 0.08 * out(side)), 1.95 * size))),
+        beat(`ready${tag}`, READY, { root: standsOver(gone(0, -0.055 * out(lead)), 0.99) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, ahead(0.27, 0.11 * out(lead)), limbs.leg(0.085))], sets: `ready${tag}` }), over("kick", 0.25, 0.45, 0.92, [40, 0], "steps"),
+        over("handsDown", 0.3, 0.67, 0.88, [110, 45], "kick", [foot(other, ahead(0.11, 0.11 * out(other)), limbs.leg(1.56))]), over("inverted", 0.26, 1.16, 1.14, [180, 90], "handsDown", SIDES.map((side) => foot(side, ahead(1.1, 0.085 * out(side)), limbs.leg(2.1)))),
         // Both hands push off when the body is past them.
-        over("release", 0.16, 1.42, 1.1, [220, 150], "inverted"), beat(`feetDown${tag}`, 0.34, { turns: tips(`release${tag}`, "x", turned ? 370 : 345, twist(180)) }),
-        beat(`absorbed${tag}`, 0.25, { root: hipsAt(ahead(turned ? 2.28 : 2.12), 0.78 * size, twist(180)), sets: `feetDown${tag}` }),
+        over("release", 0.16, 1.53, 1.18, [220, 150], "inverted"), beat(`feetDown${tag}`, 0.34, { turns: tips(`release${tag}`, "x", turned ? 370 : 345, twist(180)) }),
+        beat(`absorbed${tag}`, 0.25, { root: standsOver(gone(AHEAD + (turned ? 0.09 : -0.09)), 0.84, twist(180)), sets: `feetDown${tag}` }),
       ],
       contacts: [
-        sole(lead, ahead(0.52, 0.1 * out(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
-        ...(turned ? [palm(lead, ahead(1, 0.05 * out(lead)), bears, twist(60)), palm(other, ahead(1.24, 0.05 * out(lead)), bears, twist(100))] : SIDES.map((side) => palm(side, ahead(1.12, 0.2 * out(side)), bears, 0))),
+        sole(lead, ahead(0.56, 0.11 * out(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
+        ...(turned ? [palm(lead, ahead(1.08, 0.055 * out(lead)), bears, twist(60)), palm(other, ahead(1.33, 0.055 * out(lead)), bears, twist(100))] : SIDES.map((side) => palm(side, ahead(1.2, 0.22 * out(side)), bears, 0))),
       ],
-      leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...ahead(2.2), high: 0.93 * size, turn: twist(180) },
+      leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...gone(AHEAD), turn: twist(180) },
       // Who lands turned has the left foot where the right one would be.
-      stands: (side, to) => sole(side, ahead(2.2, (turned ? -0.1 : 0.1) * out(side)), twist(180), { from: `feetDown${tag}`, to, sets: `release${tag}` }),
+      stands: (side, to) => sole(side, ahead(AHEAD, (turned ? -0.11 : 0.11) * out(side)), twist(180), { from: `feetDown${tag}`, to, sets: `release${tag}` }),
     };
   }
 
-  /** The hips at a place and a height, turned however another statement says. */
-  export function rootAt({ x, z }: IPlace, y: number, distance: number = 0.06): IAutoMovieMotionPlacing {
-    return { frame: onPart("a"), in: { type: "world" }, place: { x, y, z }, spread: { distance, angle: 20 } };
+  /** The hips at a place and a height over the ground or over another level site, turned however another statement says. */
+  export function rootAt({ x, z }: IPlace, y: sized.ILength, distance: number = 0.06, on: IAutoMovieFrameReference = { type: "world" }): IAutoMovieMotionPlacing {
+    return { frame: onPart("a"), in: on, place: { x, y, z }, spread: { distance, angle: 20 } };
   }
 
   /** The hips upright at a place and a height, looking some degrees to the left. */
-  export function hipsAt({ x, z }: IPlace, y: number, turn: number = 0): IAutoMovieMotionPlacing {
-    return { ...rootAt({ x, z }, y), facing: turn, spread: { distance: 0.05, angle: 12 } };
+  export function hipsAt({ x, z }: IPlace, y: sized.ILength, turn: number = 0, on?: IAutoMovieFrameReference): IAutoMovieMotionPlacing {
+    return { ...rootAt({ x, z }, y, undefined, on), facing: turn, spread: { distance: 0.05, angle: 12 } };
+  }
+
+  /** The hips at a place of a skill, as high as a share of the stand they began in. */
+  function goesOver(place: Pick<IStart, "x" | "z">, high: number): IAutoMovieMotionPlacing {
+    return rootAt(inLegs(place), limbs.leg(high - 1), undefined, STOOD);
+  }
+
+  /** The same with the body upright. */
+  function standsOver(place: Pick<IStart, "x" | "z">, high: number, turn?: number): IAutoMovieMotionPlacing {
+    return hipsAt(inLegs(place), limbs.leg(high - 1), turn, STOOD);
+  }
+
+  function inLegs({ x, z }: Pick<IStart, "x" | "z">): IPlace {
+    return { x: limbs.leg(x), z: limbs.leg(z) };
   }
 
   /** A sole in the air. */
-  export function foot(side: AutoMovieHumanSide, { x, z }: IPlace, y: number): IAutoMovieMotionPlacing {
+  export function foot(side: AutoMovieHumanSide, { x, z }: IPlace, y: sized.ILength): IAutoMovieMotionPlacing {
     return { frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { x, y, z }, spread: { distance: 0.12, angle: 45 } };
   }
 
@@ -181,6 +206,7 @@ const OTHER = { left: "right", right: "left" } as const;
 const ZERO = { type: "held", value: 0 } as const;
 const KEPT = { type: "kept", at: STAGE_START } as const;
 const some = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
+const STOOD: IAutoMovieFrameReference = held(onPart("a"), STAGE_START);
 const PLACED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 
 /** Seconds before the first foot of a skill leaves, and of the stand at the end. */

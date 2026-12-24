@@ -8,6 +8,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
+import { limbs } from "./limbs";
+import type { sized } from "./sized";
 
 /**
  * The person `a`, who has stood until then, puts one foot after the other on stated places: up a
@@ -32,7 +34,7 @@ export function stepsTo({ id, from, steps, seconds, ground = onPart("ground", "t
     balanced: [{ bodies: ["a"], from: "begin", to: "off1" }, { bodies: ["a"], from: `land${steps.length}`, to: null }],
     beats: [
       first,
-      ...steps.flatMap(({ side, to, waits = SHARED * seconds, lift = 0.05, leans }, index) => [
+      ...steps.flatMap(({ side, to, waits = SHARED * seconds, lift = limbs.leg(0.055), leans }, index) => [
         ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
         beat(`mid${index + 1}`, swing, {
           sets: `off${index + 1}`, named: [{ frame: onPart("a", `${side}Sole`), in: between(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: { distance: 0.04, angle: 25 } }],
@@ -83,8 +85,8 @@ export namespace stepsTo {
     /** Seconds for which both feet stand before it. */
     readonly waits?: number;
 
-    /** Metres by which the foot is above the middle of both places as it passes. 5 cm when absent. */
-    readonly lift?: number;
+    /** How far the foot is above the middle of both places as it passes. About a twentieth of a leg when absent. */
+    readonly lift?: sized.ILength;
 
     /** Share of the way from the other foot to this one at which the hips are when it lands. A half when absent. */
     readonly leans?: number;

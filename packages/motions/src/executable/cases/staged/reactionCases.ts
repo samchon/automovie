@@ -24,10 +24,12 @@ import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { idleCase } from "./idleCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
+import type { sized } from "./sized";
 import { stanceWay } from "./stanceWay";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
@@ -41,7 +43,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * A person gives way to a fright, a push, a grab or a slap, ducks, dives for cover, is knocked down
  * or is thrown over somebody else's hip.
  *
- * All metres, degrees, seconds and momenta are chosen.
+ * All lengths, degrees, seconds and momenta are chosen.
  */
 export function reactionCases(): readonly IStagedCase[] {
   return [
@@ -72,7 +74,7 @@ const THREATS: readonly (readonly [label: string, away: IAutoMovieVector3])[] = 
 interface IGives {
   readonly way: IAutoMovieVector3;
 
-  /** Degrees by which the trunk leans that way, and metres by which the hips go. */
+  /** Degrees by which the trunk leans that way, and legs by which the hips go. */
   readonly lean: number;
   readonly shift: number;
   readonly seconds: readonly [rise: number, hold: number, recover: number];
@@ -84,7 +86,7 @@ const FRIGHT: IGives["seconds"] = [0.2, 0.1, 0.4];
 const PULLED: IGives["seconds"] = [0.25, 0.2, 0.35];
 
 function gives(name: string, { way, lean, shift, seconds: [rise, hold, recover], frightened }: IGives): IStagedCase {
-  const given = { hips: { x: shift * way.x, z: shift * way.z }, chest: null, arms: LOOSE, ...(frightened === undefined ? {} : COVERED) } as const;
+  const given = { hips: limbs.legs({ x: shift * way.x, z: shift * way.z }), chest: null, arms: LOOSE, ...(frightened === undefined ? {} : COVERED) } as const;
   const leant: playRows.IShown = {
     // A positive abduction bends to the right.
     ...Object.fromEntries(["spine", "chest"].flatMap((link) => [[`${link}.flexion`, (lean / 2) * way.z], [`${link}.abduction`, (-lean / 2) * way.x]])),
@@ -95,7 +97,7 @@ function gives(name: string, { way, lean, shift, seconds: [rise, hold, recover],
     contacts: STANDS, balanced: ALWAYS,
     also: [
       playRows("leans", setCase.BEGIN, [[0, still(leant)], [rise, leant], [hold, leant], [recover, still(leant)]]),
-      seen.moved("hips", "set/still", "set/given", { least: shift - NEAR, most: shift + NEAR }, way), tips(way, "set/given", lean),
+      seen.moved("hips", "set/still", "set/given", { least: limbs.leg(shift - NEAR), most: limbs.leg(shift + NEAR) }, way), tips(way, "set/given", lean),
       ...(frightened === undefined ? [] : [seen.bent("neck", "set/given", 8 * frightened - 3, 8 * frightened + 3), ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, "set/given", { most: FIST + NEAR }))]),
       ...["hips", "neck", "leftPalm", "rightPalm"].map((part) => seen.moved(part, "set/still", "set/home", { most: 0.03 })),
     ],
@@ -119,14 +121,15 @@ function turnsHead(name: string, side: AutoMovieHumanSide, face: playRows.IShown
   ]);
 }
 
-/** A foot, and how many metres from where it stood it comes down along the way. */
-type IFall = readonly [side: AutoMovieHumanSide, metres: number];
+/** A foot, and how many legs from where it stood it comes down along the way. */
+type IFall = readonly [side: AutoMovieHumanSide, legs: number];
 
 /** A push tips the body over its feet, which step after it until they have it again. */
 function staggers(name: string, away: IAutoMovieVector3, falls: readonly IFall[]): IStagedCase {
   const [tipping, swing, settles] = [0.18, 0.13, 0.6] as const;
-  const along = (metres: number, y: number = 0): Required<footing.IShift> => ({ x: away.x * metres, y, z: away.z * metres });
-  /** Metres along the way of a foot after so many steps. */
+  const along = (far: number) => ({ x: away.x * far, z: away.z * far });
+  const legs = (far: number, y: number = 0): sized.IShift => limbs.legs({ ...along(far), y });
+  /** Legs along the way of a foot after so many steps. */
   const stands = (side: AutoMovieHumanSide, steps: number): number => falls.slice(0, steps).filter(([foot]) => foot === side).at(-1)?.[1] ?? 0;
   const between = (steps: number): number => (stands("left", steps) + stands("right", steps)) / 2;
   const leaving = (index: number): string => (index === 0 ? "tipped" : `caught${index - 1}`);
@@ -134,25 +137,25 @@ function staggers(name: string, away: IAutoMovieVector3, falls: readonly IFall[]
   const [, ends] = falls.at(-1)!;
   return setCase(name, {
     positions: [
-      { name: "tipped", arrives: tipping, hips: along(0.07, -0.02), chest: along(0.1), arms },
+      { name: "tipped", arrives: tipping, hips: legs(0.07, -0.02), chest: legs(0.1), arms },
       ...falls.flatMap(([side, to], index): readonly setCase.IPosition[] => [
-        { name: `lifts${index}`, arrives: swing, hips: along(between(index) + 0.13, -0.03), arms, feet: [footRaised(side, along((stands(side, index) + to) / 2, 0.05))] },
-        { name: `caught${index}`, arrives: swing, hips: along(between(index + 1) + 0.04, -0.05), arms },
+        { name: `lifts${index}`, arrives: swing, hips: legs(between(index) + 0.13, -0.03), arms, feet: [footRaised(side, legs((stands(side, index) + to) / 2, 0.05))] },
+        { name: `caught${index}`, arrives: swing, hips: legs(between(index + 1) + 0.04, -0.05), arms },
       ]),
-      { name: "stands", arrives: settles, hips: along(ends), arms: LOOSE },
+      { name: "stands", arrives: settles, hips: legs(ends), arms: LOOSE },
     ],
     contacts: SIDES.flatMap((side): readonly IContact[] => {
       const own: readonly number[] = falls.flatMap(([foot], index) => (foot === side ? [index] : []));
       const leaves = (order: number): string | null => (own[order] === undefined ? null : leaving(own[order]));
       return [
         ...["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(0), sets: null })),
-        ...own.map((index, order) => stanceWay.placed(side, along(falls[index]![1]), { from: `caught${index}`, to: leaves(order + 1), sets: null })),
+        ...own.map((index, order) => stanceWay.placed(side, along(falls[index]![1]), { from: `caught${index}`, to: leaves(order + 1), sets: null }, limbs.legOf("a"))),
       ];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "stands", to: null }],
     also: [
       jolts(away, 60), seen.moved("hips", "set/still", "set/tipped", { least: 0.02 }, away),
-      ...["hips", "neck"].map((part) => seen.moved(part, "set/still", "set/stands", { least: ends - 0.08, most: ends + 0.08 }, away)),
+      ...["hips", "neck"].map((part) => seen.moved(part, "set/still", "set/stands", { least: limbs.leg(ends - 0.08), most: limbs.leg(ends + 0.08) }, away)),
       ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, "set/stands", { most: 0.01 })),
     ],
   });
@@ -170,7 +173,7 @@ function knockedDown(): IStagedCase {
   const lying = floorWay.lying();
   return setCase("reaction-knockdown", {
     positions: [
-      { ...floorWay.sitting(), name: "seated", arrives: 0.45 }, { name: "rolls", arrives: 0.2, hips: lying.hips, chest: { z: -0.72 }, arms: [30, 5], feet: [floorWay.chestUp(0.29)] },
+      { ...floorWay.sitting(), name: "seated", arrives: 0.45 }, { name: "rolls", arrives: 0.2, hips: lying.hips, chest: limbs.legs({ z: -0.79 }), arms: [30, 5], feet: [floorWay.chestUp(0.29)] },
       { ...lying, name: "lies", arrives: 0.2 }, { ...lying, name: "kept", arrives: 0.6 },
     ],
     contacts: [
@@ -189,15 +192,16 @@ function knockedDown(): IStagedCase {
 /** The hips go down with the head, both palms bear on the thighs, and the body stands again. */
 function ducks(): IStagedCase {
   const [descend, hold, ascend] = [0.3, 0.4, 0.35] as const;
-  const [depth, pitch] = [0.35, 18] as const;
-  const low = { hips: { y: -depth, z: -0.16 }, chest: null, arms: LOOSE, ...idleCase.ON_THIGHS } as const;
+  /** Legs down, and degrees ahead. */
+  const [depth, pitch] = [0.38, 18] as const;
+  const low = { hips: limbs.legs({ y: -depth, z: -0.18 }), chest: null, arms: LOOSE, ...idleCase.ON_THIGHS } as const;
   const bowed: playRows.IShown = { "spine.flexion": pitch / 2, "chest.flexion": pitch / 2 };
   return setCase("reaction-duck", {
     positions: [{ ...low, name: "lowest", arrives: descend }, { ...low, name: "kept", arrives: hold }, { name: "home", arrives: ascend, hips: {}, chest: null, arms: LOOSE }],
     contacts: STANDS, balanced: ALWAYS,
     also: [
       playRows("bows", setCase.BEGIN, [[0, still(bowed)], [descend, bowed], [hold, bowed], [ascend, still(bowed)]]),
-      seen.moved("hips", "set/still", "set/lowest", { least: -depth - NEAR, most: -depth + NEAR }, seen.UP), seen.moved("head", "set/still", "set/lowest", { most: -depth }, seen.UP),
+      seen.moved("hips", "set/still", "set/lowest", { least: limbs.leg(-depth - NEAR), most: limbs.leg(-depth + NEAR) }, seen.UP), seen.moved("head", "set/still", "set/lowest", { most: limbs.leg(-depth) }, seen.UP),
       tips(AXES.ahead, "set/lowest", pitch), ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, ["set/lowest", "set/kept"], { most: 0.03 })),
       ...["hips", "neck", "leftPalm", "rightPalm"].map((part) => seen.moved(part, "set/still", "set/home", { most: 0.03 })),
     ],
@@ -207,17 +211,17 @@ function ducks(): IStagedCase {
 /** Onto both knees, onto both palms, and flat on the front, over toes that stay. */
 function dives(): IStagedCase {
   const { feet } = floorWay.flat();
-  const flat = { hips: { y: -0.81, z: 0.86 }, chest: { z: 1.16 }, arms: LOOSE, hands: FREE, feet } as const;
+  const flat = { hips: limbs.legs({ y: -0.89, z: 0.94 }), chest: limbs.legs({ z: 1.27 }), arms: LOOSE, hands: FREE, feet } as const;
   const down = ["kneels", "braced"] as const;
   return setCase("reaction-dive-for-cover", {
     positions: [
-      { name: "kneels", arrives: 0.4, hips: { y: -0.45, z: 0.46 }, chest: { z: 0.6 }, arms: [60, 10] }, { name: "braced", arrives: 0.2, hips: { y: -0.48, z: 0.58 }, chest: { z: 0.86 }, arms: LOOSE, hands: FREE },
+      { name: "kneels", arrives: 0.4, hips: limbs.legs({ y: -0.49, z: 0.5 }), chest: limbs.legs({ z: 0.66 }), arms: [60, 10] }, { name: "braced", arrives: 0.2, hips: limbs.legs({ y: -0.53, z: 0.64 }), chest: limbs.legs({ z: 0.94 }), arms: LOOSE, hands: FREE },
       { ...flat, name: "prone", arrives: 0.2 }, { ...flat, name: "kept", arrives: 0.6 },
     ],
     contacts: [
       ...SIDES.flatMap((side) => [
         footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), floorWay.tucked(side, 0, { from: "begin", to: null, sets: null }), floorWay.knee(side, 0.51, { from: down[0], to: down[1], sets: "still" }),
-        floorWay.palm(side, { x: 0.22, z: 1.05 }, { from: down[1], to: null, sets: down[0] }),
+        floorWay.palm(side, { x: limbs.leg(0.24), z: limbs.leg(1.15) }, { from: down[1], to: null, sets: down[0] }),
       ]),
       ...["abdomen", "sternum"].map((part) => floorWay.lain(part, { from: "prone", to: null, sets: down[1] })),
     ],
@@ -232,7 +236,7 @@ function dives(): IStagedCase {
 /** A blow from ahead drives the hips back over feet that stay, and the body comes back over them. */
 function regains(): IStagedCase {
   return setCase("reaction-balance-recovery", {
-    positions: [{ name: "gives", arrives: 0.35, hips: { y: -0.02, z: -0.06 }, chest: { z: 0.02 }, arms: [40, 10] }, { name: "home", arrives: 1.15, hips: {}, arms: LOOSE }],
+    positions: [{ name: "gives", arrives: 0.35, hips: limbs.legs({ y: -0.02, z: -0.07 }), chest: limbs.legs({ z: 0.02 }), arms: [40, 10] }, { name: "home", arrives: 1.15, hips: {}, arms: LOOSE }],
     contacts: STANDS, balanced: ALWAYS,
     also: [jolts(AXES.back, 30), seen.moved("hips", STAGE_START.id, "set/still", { most: 0.02 }), seen.moved("hips", "set/still", "set/gives", { most: -0.02 }, seen.AHEAD), ...overFeet("set/home")],
   });
@@ -258,8 +262,8 @@ function overFeet(when: string): readonly IAutoMovieStagingStatement[] {
 /** A person who is drawn against the back of somebody bent goes over it, once round, onto the own back. */
 function thrown(): IStagedCase {
   const [loads, over, falls, strikes, rests] = [0.3, 0.35, 0.25, 0.2, 0.5] as const;
-  /** The hips some metres up and ahead of where they stood. A height that is not stated follows from what they lie on. */
-  const hipsAt = (z: number, y?: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, z, ...(y === undefined ? {} : { y }) }, spread: { distance: 0.08, angle: 25 } });
+  /** The hips some metres ahead of where they stood, and some legs up. A height that is not stated follows from what they lie on. */
+  const hipsAt = (z: number, y?: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, z, ...(y === undefined ? {} : { y: limbs.leg(y) }) }, spread: { distance: 0.08, angle: 25 } });
   const [hips, chest] = [onPart("b"), onPart("b", "chest")];
   const lain = (part: string): IContact => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: tilted(50), from: "struck", to: null, sets: "falls" });
   return companyCase("reaction-thrown", {
@@ -284,8 +288,8 @@ function thrown(): IStagedCase {
       AutoMovieMotionReach.through({
         id: "bends", location: here(), from: STAGE_START,
         targets: [
-          { end: chest, target: shifted(held(chest, STAGE_START), { y: -0.24, z: 0.16 }), arrives: at("set/loaded"), stance: UNSTATED },
-          { end: chest, target: shifted(held(chest, STAGE_START), { y: -0.28, z: 0.2 }), arrives: at("set/over"), stance: UNSTATED }, { end: chest, target: held(chest, STAGE_START), arrives: at("set/lies"), stance: UNSTATED },
+          { end: chest, target: shifted(held(chest, STAGE_START), limbs.legs({ y: -0.26, z: 0.18 }, "b")), arrives: at("set/loaded"), stance: UNSTATED },
+          { end: chest, target: shifted(held(chest, STAGE_START), limbs.legs({ y: -0.31, z: 0.22 }, "b")), arrives: at("set/over"), stance: UNSTATED }, { end: chest, target: held(chest, STAGE_START), arrives: at("set/lies"), stance: UNSTATED },
         ],
       }),
       seen.past("leftSole", onPart("ground", "top"), seen.UP, "set/over", { least: 0.5 }), seen.past("hips", hips, seen.AHEAD, "set/lies", { least: 0.3 }),
@@ -298,7 +302,7 @@ const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 const OPEN = { type: "open" } as const;
 
-/** Metres within which a part is where it is sent. */
+/** Metres or legs within which a part is where it is sent. */
 const NEAR: number = 0.02;
 
 /** Metres from the palm to the outside of a closed fist. */

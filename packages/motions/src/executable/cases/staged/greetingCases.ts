@@ -23,6 +23,7 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
+import { sized } from "./sized";
 import { standingCase } from "./standingCase";
 import { swung } from "./swung";
 import { tilted } from "./tilted";
@@ -126,7 +127,7 @@ function salutes(): readonly IStagedCase[] {
 }
 
 /**
- * A place for a fingertip at the temple of a side, or metres beside it, which goes with the head.
+ * A place for a fingertip at the temple of a side, or a length beside it, which goes with the head.
  *
  * The directions are those of a hand of that side, as in `handAt`. The normal of a temple looks out
  * and its `+Z` up, so its `+X` goes ahead on the left and back on the right.
@@ -140,9 +141,10 @@ function besideTemple(
   return {
     type: "offset", from: onPart("a", `${side}Temple`),
     by: {
-      position: inside({ x: out, y: up, z: ahead }),
+      position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieGeometryRotationOperations.aimPlane(UP, AHEAD, normalize(inside(fingers)), scale(normalize(inside(palm)), -1), 0),
     },
+    shift: { x: sized.times(ahead, side === "left" ? 1 : -1), y: out, z: up },
   };
 }
 

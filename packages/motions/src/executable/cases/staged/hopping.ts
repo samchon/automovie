@@ -11,6 +11,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
 import { promised } from "./promised";
+import { sized } from "./sized";
 
 /**
  * The person `a` stands, crouches, hops as high as stated and lands with both feet where they
@@ -19,7 +20,7 @@ import { promised } from "./promised";
  */
 export function hopping({ crouches, sinks, pushes, apex, settles }: hopping.IHop): readonly IAutoMovieStagingStatement[] {
   const root = held(onPart("a"), STAGE_START);
-  const hips = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x: 0, y, z: 0 }, facing: 0, spread: { distance: 0.03, angle: 5 } });
+  const hips = (y: sized.ILength): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x: 0, y, z: 0 }, facing: 0, spread: { distance: 0.03, angle: 5 } });
   const [still, sunk] = crouches;
   const half: number = hopping.airtime(apex) / 2;
   const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };
@@ -28,9 +29,9 @@ export function hopping({ crouches, sinks, pushes, apex, settles }: hopping.IHop
     AutoMovieMotionPassage.course({
       id: "hop", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "settled", to: null }],
       beats: [
-        beat("still", still, { root: hips(0), sets: "begin" }), beat("low", sunk, { root: hips(-sinks), sets: "still" }), beat("takeoff", pushes),
+        beat("still", still, { root: hips(0), sets: "begin" }), beat("low", sunk, { root: hips(sized.times(sinks, -1)), sets: "still" }), beat("takeoff", pushes),
         beat("apex", half, { sets: "takeoff", named: SIDES.map((side) => ({ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { y: apex + 0.03 }, spread: { distance: 0.05, angle: 10 } })) }),
-        beat("touchdown", half), beat("absorbed", settles / 2, { root: hips(-sinks / 2), sets: "touchdown" }), beat("settled", settles / 2, { root: hips(0) }),
+        beat("touchdown", half), beat("absorbed", settles / 2, { root: hips(sized.times(sinks, -0.5)), sets: "touchdown" }), beat("settled", settles / 2, { root: hips(0) }),
       ],
       contacts: SIDES.flatMap((side) => [
         // The heels leave first, and the balls give the last push.
@@ -48,8 +49,8 @@ export namespace hopping {
     /** Seconds of standing from the begin of the staging, and then of the crouch. */
     readonly crouches: readonly [still: number, sinks: number];
 
-    /** Metres by which the hips sink. */
-    readonly sinks: number;
+    /** How far the hips sink. */
+    readonly sinks: sized.ILength;
 
     /** Seconds of the push. */
     readonly pushes: number;
