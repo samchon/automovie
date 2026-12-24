@@ -16,14 +16,11 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  * on the neck at the middle of each of its flat faces. The lead keeps its length
  * and runs to the animal's left, level or up to a hand. With its author's
  * `leadCord` it is a limp cord, fast to the collar.
- *
- * @param hand The height above the floor at which the lead's middle lies in a
- *   hand, metres. Absent, the lead runs level.
  */
 export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
-  hand?: number,
 ): IQuadrupedFragment<"lead" | "leadRing"> {
+  const { handHeight: hand } = lead;
   const neckRadius = quantity("neckRadius");
   const outer = sum(neckRadius, lead.thickness);
   const half: number = 0.5 * lead.width;

@@ -8,6 +8,7 @@ import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIP
 import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
 import { QUADRUPED_UNITS } from "../../../internal/quadruped-anatomy/QUADRUPED_UNITS";
 import { createDogArchetype } from "../../../internal/quadruped-anatomy/createDogArchetype";
+import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 
@@ -38,17 +39,14 @@ export namespace AutoMovieArchetypeDog {
   }
 
   /**
-   * The joints, each under its bone's ID, the contact `lead`, a rein grasp on
-   * the shaft of the fitted lead, and `leadRing`, where the lead is fast to the
-   * collar.
+   * The joints and sites of every four-legged animal. A dog has its joints, each
+   * under its bone's ID, and with a collar the contact `lead`, a rein grasp on the
+   * shaft of the lead, and `leadRing`, where the lead is fast to the collar.
    */
-  export type Affordance = "lead" | "leadRing" | AutoMovieArchetypeQuadrupedBody.Bone;
+  export type Affordance = CreateCohortQuadrupedAffordance;
 
   /** Dimensions in metres of the optional collar and lead. */
-  export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {
-    /** Height of the hand holding the middle of the lead. Omit for a level lead. */
-    handHeight?: number;
-  }
+  export type ICollar = AutoMovieArchetypeQuadrupedLead.IParams;
 
   /**
    * Sets the required mass and optional provenance and tack.

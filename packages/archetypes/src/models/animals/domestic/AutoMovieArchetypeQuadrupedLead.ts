@@ -50,5 +50,11 @@ export namespace AutoMovieArchetypeQuadrupedLead {
      * and falls until a hand takes it. Absent, it is stiff and stays straight.
      */
     leadCord?: ICord;
+
+    /**
+     * Height above the floor of the hand that holds the middle of the lead. Absent,
+     * the lead runs level.
+     */
+    handHeight?: number;
   }
 }

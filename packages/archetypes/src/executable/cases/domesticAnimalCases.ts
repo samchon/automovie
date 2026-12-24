@@ -55,7 +55,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dog-nonpositive-mass-faulty": {
     create: () => AutoMovieArchetypeDog.create({ mass: 0 }, 43),
-    faults: "Value outside Positive whole-body mass including tack",
+    faults: "Value outside Positive complete animal mass including tack",
   },
   "dog-nonpositive-collar-faulty": {
     create: () =>
@@ -65,7 +65,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         43,
       ),
-    faults: "Value outside A physical collar and lead require positive lengths",
+    faults: "Value outside A physical part has positive length",
   },
   "pony-default-builds": {
     create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),

@@ -1,0 +1,78 @@
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
+import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
+import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
+import { DOG_JOINTS } from "./DOG_JOINTS";
+import type { DeerCohortsName } from "./DeerCohortsName";
+import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
+import { bendQuadrupedJoints } from "./bendQuadrupedJoints";
+import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
+
+/** What neither study measured, authored as shares of the height at the withers. */
+const AUTHORED = { digit: 0.11, neck: 0.34, neckRadius: 0.06, tail: 0.1 } as const;
+
+/**
+ * A coarse adult Boso sika.
+ *
+ * Nobody measured a deer's joints. Its shoulder, elbow, carpus, stifle and tarsus
+ * borrow a goat's, `CAPRINE_JOINT_ANGLES`, and the others a dog's.
+ *
+ * The 1995 study reports October body means for males age 4+ (mass n = 25, other
+ * dimensions n = 27) and females age 2+ (mass n = 46, other dimensions n = 51).
+ * The 1997 one measures the skulls and limbs of other animals: males age 5+
+ * (skull n = 25, limbs n = 6) and females age 5+ (skull n = 60, limbs n = 7).
+ * These share a species and geographic population, not paired individuals, age
+ * cutoffs or sample dates. Ratios of the two studies' means define the body, not
+ * measured individual allometry.
+ *
+ * The fourth limb bars, the neck, the short tail, the skin's radii, the standing
+ * directions and the colours are authored. The head's dimensions describe the
+ * cleaned skull; using them for a coarse capsule does not recover soft tissue.
+ *
+ * @reference Ochiai and Asada 1995, Chiba 3(2):223-232, Tables 1 and 3,
+ *   http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_03-2_11ochiai.pdf
+ * @reference Ochiai and Asada 1997, Chiba 4(2):159-172, Tables 3 and 7,
+ *   http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_04-2_12ochiai.pdf
+ */
+export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
+  family: "deer",
+  name: "Boso sika",
+  joints: bendQuadrupedJoints(DOG_JOINTS, CAPRINE_JOINT_ANGLES),
+  cohorts: tableQuadrupedCohorts(DEER_COHORTS_MEASURES, ({ withers, girth, body, mass }, cohort) => {
+    const bone = DEER_COHORTS_SKELETONS[cohort];
+    const digit: number = AUTHORED.digit * withers;
+    return {
+      withers,
+      girth,
+      bareMass: mass,
+      body: buildQuadrupedBodyProfile({
+        measures: {
+          withers,
+          body,
+          neck: AUTHORED.neck * withers,
+          neckRadius: AUTHORED.neckRadius * withers,
+          head: bone.head,
+          headRadius: 0.5 * bone.headWidth,
+          tail: AUTHORED.tail * withers,
+        },
+        fore: [...bone.fore, digit],
+        hind: [...bone.hind, digit],
+        construction: {
+          withersRadius: 0.045,
+          pelvisRun: 0.15,
+          neckRootDrop: 0.1,
+          neckPitch: 45,
+          headPitch: 35,
+          tailPitch: 55,
+          tailRadius: 0.009,
+          tailDock: 0.5,
+          inset: 0.2,
+          forePitch: [-25, 10, 0, 0],
+          hindPitch: [35, -35, 0, 0],
+          barRadii: [0.035, 0.022, 0.014, 0.019],
+        },
+        colors: { coat: "#96613e", tail: "#dad2bb" },
+      }),
+    };
+  }),
+};

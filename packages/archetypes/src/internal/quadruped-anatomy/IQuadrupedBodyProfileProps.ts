@@ -1,3 +1,4 @@
+import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
 import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
 import type { IQuadrupedProportionsColors } from "./IQuadrupedProportionsColors";
@@ -25,6 +26,9 @@ export interface IQuadrupedBodyProfileProps {
    * Explicit authored directions and shape ratios.
    */
   construction: IQuadrupedBodyProfileConstruction;
+
+  /** The plates of the ears, where the head itself has them. */
+  ears?: AutoMovieArchetypeQuadrupedEars.IProfile;
 
   /**
    * Authored display colors; no photometric measurement is implied.

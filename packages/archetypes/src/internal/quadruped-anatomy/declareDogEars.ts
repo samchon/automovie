@@ -21,7 +21,7 @@ export function declareDogEars(
 ): IQuadrupedFragment<never> {
   const { eyes, ear } = DOG_BODY_MEASURES[cohort];
   const { CENTIMETRE } = AutoMovieArchetypeUnits;
-  const radius = quantity("boneRadius");
+  const radius = quantity("foreRadius");
   const height: number = CENTIMETRE * ear * scale;
   const under = scaled(-1, radius);
   const beside: number = 0.5 * CENTIMETRE * eyes * scale;

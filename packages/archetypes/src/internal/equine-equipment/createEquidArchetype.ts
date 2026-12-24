@@ -8,8 +8,9 @@ import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoM
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
-import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
+import { EQUINE_JOINTS } from "../equine-body-placement/EQUINE_JOINTS";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
+import { bendQuadrupedJoints } from "../quadruped-anatomy/bendQuadrupedJoints";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
@@ -29,7 +30,7 @@ export function createEquidArchetype(
   const animal = declareQuadrupedBody({
     body,
     withers: withersHeight,
-    angles: { ...EQUINE_JOINT_ANGLES, ...params.angles },
+    joints: bendQuadrupedJoints(EQUINE_JOINTS, params.angles),
     ranges: params.ranges,
     muzzleRadius: measureQuadruped(body.head.radius, withersHeight),
     section: {

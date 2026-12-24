@@ -96,7 +96,7 @@ describe("a dog", (): void => {
       mass: 0, collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
     }, 1));
     assert.deepEqual(errors.map((path) => path.split(".").at(-1)), [
-      "collarThickness", "collarWidth", "leadLength", "leadRadius", "mass",
+      "collarWidth", "leadLength", "leadRadius", "thickness", "mass",
     ]);
   });
 

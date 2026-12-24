@@ -17,6 +17,7 @@ export function buildQuadrupedBodyProfile({
   construction: c,
   fore,
   hind,
+  ears,
   colors,
 }: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const h: number = m.withers;
@@ -43,7 +44,11 @@ export function buildQuadrupedBodyProfile({
     back: 1 - c.withersRadius,
     buttock: over(m.body),
     withers: c.withersRadius,
-    neck: { root: c.neckRootDrop, radius: radius(m.neckRadius) },
+    neck: {
+      root: c.neckRootDrop,
+      radius: radius(m.neckRadius),
+      ...(m.neckBlend === undefined ? {} : { blend: over(m.neckBlend) }),
+    },
     head: {
       poll: { length: over(m.neck), pitch: c.neckPitch },
       nose: {
@@ -55,6 +60,7 @@ export function buildQuadrupedBodyProfile({
       },
       radius: radius(m.headRadius),
       mouth: 0,
+      ...(ears === undefined ? {} : { ears }),
     },
     tail: {
       radius: c.tailRadius,

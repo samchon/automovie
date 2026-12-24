@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelOption,
 } from "@automovie/interface";
@@ -20,7 +21,12 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
   seed?: number;
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
   equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
-  angles: IDeclareQuadrupedBodyProps["angles"];
+
+  /** What the joints of this kind of animal allow. */
+  joints: IDeclareQuadrupedBodyProps["joints"];
+
+  /** Units of the dimensions that the rows' own `laws` add. */
+  units?: Readonly<Record<string, AutoMovieModelUnit>>;
 
   /** What the author changes on every row's body. */
   build?: AutoMovieArchetypeQuadrupedBody.IBuild;
@@ -28,21 +34,31 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
 }
 
 export namespace IDeclareQuadrupedAnimalProps {
-  export interface IRow<Id extends string> extends Pick<
-    IDeclareQuadrupedBodyProps, "ears" | "withers"
-  > {
-    key: string;
-
+  /** What was measured of one group of animals. */
+  export interface ICohort extends Pick<IDeclareQuadrupedBodyProps, "withers"> {
     /** The cohort's own body, before the author's changes. */
-    body: Readonly<AutoMovieArchetypeQuadrupedBody.IPitchedBody>;
+    body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>;
+
+    /** The heart girth, metres. */
     girth: number;
+
+    /** The weight of the animal alone, kilograms; absent where nobody weighed it. */
     bareMass?: number;
 
     /**
-     * Measured girths in metres of the neck and the head. The body then states
-     * that radius as the draw's `neckRadius` or `headRadius`.
+     * Measured girths in metres of the neck, the head and the forefoot. The body
+     * then states that radius as the draw's `neckRadius`, `headRadius` or
+     * `foreRadius`.
      */
-    girths?: { neck?: number; head?: number };
+    girths?: Readonly<Partial<Record<"neck" | "head" | "fore", number>>>;
+
+    /** Dimensions of this body alone, which its own shapes read. */
+    laws?: IAutoMovieModelOption["laws"];
+  }
+
+  export interface IRow<Id extends string>
+    extends ICohort, Pick<IDeclareQuadrupedBodyProps, "ears"> {
+    key: string;
 
     /** The ids of the humps the row's fragments lay, which a pack clears. */
     humps?: readonly string[];
@@ -54,7 +70,7 @@ export namespace IDeclareQuadrupedAnimalProps {
 
   /** One row's body after the author's changes. */
   export interface IAnimal {
-    body: Readonly<AutoMovieArchetypeQuadrupedBody.IPitchedBody>;
+    body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>;
 
     /** Height at the withers, metres. */
     withers: number;
