@@ -22,7 +22,6 @@ import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearan
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
-import { partitionHumanEyeGlobeCharts } from "../skin-charts/partitionHumanEyeGlobeCharts";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
@@ -212,7 +211,7 @@ export function prepareHumanTexturedSkin(
             );
         return eye === undefined
           ? part
-          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye, globe) } };
+          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye) } };
       }),
       materials: model.materials.map((
         entry: IAutoMovieMaterial,
@@ -319,18 +318,9 @@ function rgb(entry: IAutoMovieMaterial): [number, number, number] {
 }
 
 /** A globe laid on the iris image, its own vertex colours left out. */
-function layGlobe(eye: IAutoMovieHumanPreparedSkinEye, globe: IAutoMovieHumanEyeGlobe.IDimensions): IAutoMovieMesh {
+function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(eye.mesh);
   const positions: ArrayLike<number> = buffers?.positions ?? eye.mesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ?? eye.mesh.indices;
-  if (indices !== null) {
-    partitionHumanEyeGlobeCharts(
-      eye.bone === "leftEye" ? "left" : "right",
-      positions,
-      indices,
-      globe,
-    );
-  }
   const uvs: Float32Array = unwrapHumanGlobe(positions);
   const out: IAutoMovieMesh = copyPreparedMesh(eye.mesh);
   out.uvs = Array.from(uvs);
