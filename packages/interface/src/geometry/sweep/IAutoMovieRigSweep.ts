@@ -3,9 +3,6 @@ import type { IAutoMovieSweep } from "./IAutoMovieSweep";
 /**
  * Authored geometry and compiled bone-buffer attachments for a retained sweep
  * rig.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export namespace IAutoMovieRigSweep {
   /**

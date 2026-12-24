@@ -18,10 +18,6 @@ import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruct
  * by the network and tier when the rig compiles and released with the rig, and
  * each sweep's row cache of `compileSweep`, which the rig fills while
  * compiling and `pose` does not touch.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieSurfaceRig {
   /**

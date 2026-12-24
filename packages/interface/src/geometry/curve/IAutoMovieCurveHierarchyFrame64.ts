@@ -7,9 +7,6 @@ import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
  *
  * Translation affects points. Rotation alone transforms derivative vectors and
  * preserves their physical units.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export interface IAutoMovieCurveHierarchyFrame64 {
   /**

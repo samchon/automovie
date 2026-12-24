@@ -4,9 +4,6 @@ import type { IAutoMovieSurfaceNetworkBindings } from "./IAutoMovieSurfaceNetwor
 
 /**
  * Name-based rigid and sweep bindings for posing an entire rest network.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export namespace IAutoMoviePoseSurfaceNetwork {
   /**

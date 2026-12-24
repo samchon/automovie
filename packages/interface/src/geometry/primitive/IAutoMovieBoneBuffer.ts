@@ -8,10 +8,6 @@ import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
  * by `Q_b R_b^-1` alone. This is the rigid point transform used when\n * posing a sweep.
  * Before the first `update`, and after `reset`, every motion is the identity,
  * applied as an exact copy.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieBoneBuffer {
   /** The rest bones' names, in the order `update` expects the posed list. */

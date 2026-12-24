@@ -1,14 +1,10 @@
 
 /**
- * Authored humanoid bone assignments aligned with sweep spine points and
+ * Authored bones, each the id of any joint, aligned with sweep spine points and
  * stations.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieSweepBinding {
-  /** One humanoid bone identity per spine control, in spine order. */
+  /** The bone of each spine control, in spine order. */
   points: string[];
 
   /**

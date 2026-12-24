@@ -11,10 +11,7 @@
  * offsets in AutoMovieCoreBuiltEnvironment.instanceSetPlacementBounds, both
  * in XYZ order. Character articulation uses semantic joint angles through
  * {@link IAutoMovieJointPose}; Euler angles depend on order and have gimbal
- * singularities.
- *
- * @todo Waits for the engine to take a direction as a vector and a turn as a
- *   quaternion. Then those replace the angles here.
+ * singularities. A turn that is not written as angles is a quaternion.
  */
 export interface IAutoMovieEuler {
   /** Rotation about the local X axis, degrees. */
