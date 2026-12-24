@@ -30,6 +30,8 @@ export function declareGoalPocket(
   const height = { dimension: "height" } as const;
   const slope = { dimension: "slope" } as const;
   const steel = "#c9ccd0";
+  // The lowest twine of a net lies on the ground.
+  const foot: number = twine / 2;
   const sides = [
     ["left", 1],
     ["right", -1],
@@ -64,8 +66,8 @@ export function declareGoalPocket(
         // Along the ground, resting on it.
         rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: -base }),
         net(`net-${side}`, [
-          { x: 0, y: 0 },
-          { x: base, y: 0 },
+          { x: 0, y: foot },
+          { x: base, y: foot },
           { x: crest, y: height },
           { x: 0, y: height },
         ]),
@@ -78,8 +80,8 @@ export function declareGoalPocket(
         { x: x(-1), y: 0 },
       ]),
       net("net-rear", [
-        { x: x(-1), y: 0 },
-        { x: x(1), y: 0 },
+        { x: x(-1), y: foot },
+        { x: x(1), y: foot },
         { x: x(1), y: slope },
         { x: x(-1), y: slope },
       ]),
