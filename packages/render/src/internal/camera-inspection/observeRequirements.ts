@@ -21,6 +21,7 @@ import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
 import { NOT_REACHED } from "./NOT_REACHED";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
+import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
@@ -183,11 +184,8 @@ export function observeRequirements(
     let placedVertices: ICameraWorldVertexCache | undefined;
     const shareVertices: Parameters<typeof measureCameraNearClip>[1] =
       grade === "crosses-side" && meshes?.length === 1
-        ? (vertexCount?: number): ICameraWorldVertexCache =>
-            (placedVertices ??= {
-              coords: new Float64Array((vertexCount ?? 0) * 3),
-              seen: new Uint8Array(vertexCount ?? 0),
-            })
+        ? (vertexCount: number): ICameraWorldVertexCache =>
+            (placedVertices ??= createCameraWorldVertexCache(vertexCount))
         : undefined;
     const planes: boolean = admits("camera-planes");
     const clipTriangles: number = planes ? Number.MAX_SAFE_INTEGER : 0;

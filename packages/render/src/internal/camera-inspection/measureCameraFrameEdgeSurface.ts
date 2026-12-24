@@ -2,23 +2,22 @@ import type {
   IAutoMovieFrameEdgeError,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { Box3, BufferAttribute, Vector3 } from "three";
+import { type Box3, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceCut } from "./IMeasureCameraFrameEdgeSurfaceCut";
 import type { IMeasureCameraFrameEdgeSurfaceProps } from "./IMeasureCameraFrameEdgeSurfaceProps";
-import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
-import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
+import type { ISelectedCameraMeshes } from "./ISelectedCameraMeshes";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { innermost } from "./innermost";
 import { leaves } from "./leaves";
-import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
+import { prepareCameraTriangles } from "./prepareCameraTriangles";
+import type { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { projectedArea } from "./projectedArea";
-import { readDrawnRanges } from "./readDrawnRanges";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
+import { selectCameraMeshes } from "./selectCameraMeshes";
 
 /**
  * Check a required subject's drawn surface against the sides of the delivered
@@ -52,44 +51,22 @@ export function measureCameraFrameEdgeSurface(
     );
 
   // 1. Keep meshes that reach beyond the near plane and count their triangles.
-  const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
-  const world: Box3 = new Box3();
-  let triangles: number = 0;
-  for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
-    else if (mesh.geometry.boundingBox === null)
-      mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
-      ? mesh.boundingBox
-      : mesh.geometry.boundingBox;
-    if (local === null || local.isEmpty()) continue;
-    world.copy(local).applyMatrix4(mesh.matrixWorld);
-    if (innermost(world, near) <= 0) continue;
-    const ranges: IDrawnMaterialRange[] = readDrawnRanges(mesh);
-    for (const range of ranges)
-      triangles += Math.floor((range.end - range.start) / 3);
-    if (triangles > triangleBudget)
-      return refuseCameraMeasurement(
-        "frame-edge", "over-budget", "$input.triangleBudget", triangleBudget,
-        `Frame-edge check needs more than ${triangleBudget} triangles.`,
-        "Increase the triangle budget for the frame-edge surface measurement.",
-      );
-
-    // The owned skin's GPU result may differ by its rounding bound, in mesh units.
-    const e: readonly number[] = mesh.matrixWorld.elements;
-    const scale: number = Math.max(
-      Math.hypot(e[0]!, e[4]!, e[8]!),
-      Math.hypot(e[1]!, e[5]!, e[9]!),
-      Math.hypot(e[2]!, e[6]!, e[10]!),
+  const chosen: ISelectedCameraMeshes | undefined = selectCameraMeshes(
+    meshes,
+    triangleBudget,
+    (world: Box3): boolean => innermost(world, near) > 0,
+  );
+  if (chosen === undefined)
+    return refuseCameraMeasurement(
+      "frame-edge", "over-budget", "$input.triangleBudget", triangleBudget,
+      `Frame-edge check needs more than ${triangleBudget} triangles.`,
+      "Increase the triangle budget for the frame-edge surface measurement.",
     );
-    const slack: number = isAutoMovieSkinnedMesh(mesh)
-      ? mesh.tolerance() * scale
-      : 0;
-    selected.push({ mesh, ranges, slack });
-  }
+  const { selected, triangles }: ISelectedCameraMeshes = chosen;
 
   // 2. Clip each triangle to the near half-space, then to the frame.
-  const corners: Vector3[] = [new Vector3(), new Vector3(), new Vector3()];
+  const corners: [Vector3, Vector3, Vector3] = [new Vector3(), new Vector3(), new Vector3()];
+  const [c0, c1, c2]: typeof corners = corners;
   const polygon: Vector3[] = Array.from({ length: 10 }, () => new Vector3());
   const inner: Vector3[] = Array.from({ length: 10 }, () => new Vector3());
   const scratch: Vector3[] = Array.from({ length: 10 }, () => new Vector3());
@@ -97,40 +74,14 @@ export function measureCameraFrameEdgeSurface(
   let inside: number = 0;
   let cut: IMeasureCameraFrameEdgeSurfaceCut | undefined;
   for (const { mesh, ranges, slack } of selected) {
-    const index: BufferAttribute | null = mesh.geometry.index;
-    const directIndex: ArrayLike<number> | null =
-      index !== null &&
-      index.getX === STOCK_ATTRIBUTE_X &&
-      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
-        ? index.array
-        : null;
-    let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
+    const readTriangle: ReturnType<typeof prepareCameraTriangles> =
+      prepareCameraTriangles(mesh, shareVertices);
     for (const range of ranges) {
       const opaque: boolean =
         isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
-        readVertex ??= prepareCameraWorldVertices(
-          mesh,
-          index,
-          shareVertices,
-        );
-        const c0: Vector3 = corners[0]!;
-        const c1: Vector3 = corners[1]!;
-        const c2: Vector3 = corners[2]!;
-        if (index === null) {
-          readVertex(i, c0);
-          readVertex(i + 1, c1);
-          readVertex(i + 2, c2);
-        } else if (directIndex !== null) {
-          readVertex(directIndex[i]!, c0);
-          readVertex(directIndex[i + 1]!, c1);
-          readVertex(directIndex[i + 2]!, c2);
-        } else {
-          readVertex(index.getX(i), c0);
-          readVertex(index.getX(i + 1), c1);
-          readVertex(index.getX(i + 2), c2);
-        }
+        readTriangle(i, corners);
         let poly: readonly Vector3[];
         let count: number;
         if (

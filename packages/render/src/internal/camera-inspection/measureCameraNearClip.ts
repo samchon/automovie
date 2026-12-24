@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import {
   Box3,
-  BufferAttribute,
   Frustum,
   Matrix4,
   Plane,
@@ -15,17 +14,16 @@ import {
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
-import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
 import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
-import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
+import type { ISelectedCameraMeshes } from "./ISelectedCameraMeshes";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { flipCameraPlane } from "./flipCameraPlane";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { leastDistance } from "./leastDistance";
-import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
-import { readDrawnRanges } from "./readDrawnRanges";
+import { prepareCameraTriangles } from "./prepareCameraTriangles";
+import type { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
+import { selectCameraMeshes } from "./selectCameraMeshes";
 
 /**
  * Measure how far a required subject's drawn surface reaches in front of the
@@ -69,7 +67,6 @@ export function measureCameraNearClip(
   // Three orders the normalized inward planes right, left, bottom, top, far, near.
   const sides: Plane[] = frustum.planes.slice(0, 4);
   const near: Plane = frustum.planes[5]!;
-  const world: Box3 = new Box3();
   function excluded(box: Box3): boolean {
     return (
       leastDistance(box, near) >= 0 ||
@@ -80,8 +77,10 @@ export function measureCameraNearClip(
   // 0. A certified envelope beyond the near plane or out of frame settles it.
   if (props.bounds !== undefined) {
     const { min, max } = props.bounds;
-    world.min.set(min.x, min.y, min.z);
-    world.max.set(max.x, max.y, max.z);
+    const world: Box3 = new Box3(
+      new Vector3(min.x, min.y, min.z),
+      new Vector3(max.x, max.y, max.z),
+    );
     if (!world.isEmpty() && excluded(world))
       return { success: true, value: { type: "clear", triangles: 0 } };
   }
@@ -93,83 +92,36 @@ export function measureCameraNearClip(
     );
 
   // 1. Keep meshes whose world box can reach in front of the near plane in view.
-  const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
-  let triangles: number = 0;
-  for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
-    else if (mesh.geometry.boundingBox === null)
-      mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
-      ? mesh.boundingBox
-      : mesh.geometry.boundingBox;
-    if (local === null || local.isEmpty()) continue;
-    world.copy(local).applyMatrix4(mesh.matrixWorld);
-    if (excluded(world)) continue;
-    const ranges: IDrawnMaterialRange[] = readDrawnRanges(mesh);
-    for (const range of ranges)
-      triangles += Math.floor((range.end - range.start) / 3);
-    if (triangles > triangleBudget)
-      return refuseCameraMeasurement(
-        "near-clip", "over-budget", "$input.triangleBudget", triangleBudget,
-        `Near-clip check needs more than ${triangleBudget} triangles.`,
-        "Increase the triangle budget for the near-clip measurement.",
-      );
-
-    // The owned skin's GPU result may differ by its rounding bound, in mesh units.
-    const e: readonly number[] = mesh.matrixWorld.elements;
-    const scale: number = Math.max(
-      Math.hypot(e[0]!, e[4]!, e[8]!),
-      Math.hypot(e[1]!, e[5]!, e[9]!),
-      Math.hypot(e[2]!, e[6]!, e[10]!),
+  const chosen: ISelectedCameraMeshes | undefined = selectCameraMeshes(
+    meshes,
+    triangleBudget,
+    (box: Box3): boolean => !excluded(box),
+  );
+  if (chosen === undefined)
+    return refuseCameraMeasurement(
+      "near-clip", "over-budget", "$input.triangleBudget", triangleBudget,
+      `Near-clip check needs more than ${triangleBudget} triangles.`,
+      "Increase the triangle budget for the near-clip measurement.",
     );
-    const slack: number = isAutoMovieSkinnedMesh(mesh)
-      ? mesh.tolerance() * scale
-      : 0;
-    selected.push({ mesh, ranges, slack });
-  }
+  const { selected, triangles }: ISelectedCameraMeshes = chosen;
 
   // 2. Clip each drawn triangle to the frame and find its deepest near intrusion.
   const deepestPoint: Vector3 = new Vector3();
   let deepest: IMeasureCameraNearClipDeepest | undefined;
-  const corners: Vector3[] = [new Vector3(), new Vector3(), new Vector3()];
+  const corners: [Vector3, Vector3, Vector3] = [new Vector3(), new Vector3(), new Vector3()];
+  const [c0, c1, c2]: typeof corners = corners;
   const polygon: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   for (const { mesh, ranges, slack } of selected) {
-    const index: BufferAttribute | null = mesh.geometry.index;
-    const directIndex: ArrayLike<number> | null =
-      index !== null &&
-      index.getX === STOCK_ATTRIBUTE_X &&
-      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
-        ? index.array
-        : null;
-    let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
+    const readTriangle: ReturnType<typeof prepareCameraTriangles> =
+      prepareCameraTriangles(mesh, shareVertices);
     for (const range of ranges) {
       const opaque: boolean =
         isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
       if (!opaque && deepest?.opaque === true) continue;
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
-        readVertex ??= prepareCameraWorldVertices(
-          mesh,
-          index,
-          shareVertices,
-        );
-        const c0: Vector3 = corners[0]!;
-        const c1: Vector3 = corners[1]!;
-        const c2: Vector3 = corners[2]!;
-        if (index === null) {
-          readVertex(i, c0);
-          readVertex(i + 1, c1);
-          readVertex(i + 2, c2);
-        } else if (directIndex !== null) {
-          readVertex(directIndex[i]!, c0);
-          readVertex(directIndex[i + 1]!, c1);
-          readVertex(directIndex[i + 2]!, c2);
-        } else {
-          readVertex(index.getX(i), c0);
-          readVertex(index.getX(i + 1), c1);
-          readVertex(index.getX(i + 2), c2);
-        }
+        readTriangle(i, corners);
         // Affine plane distance cannot dip below 0 inside a triangle whose
         // three corners all lie on or behind the near plane.
         if (

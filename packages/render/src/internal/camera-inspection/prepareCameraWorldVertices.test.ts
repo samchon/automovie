@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
+import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 
 describe("prepareCameraWorldVertices", (): void => {
@@ -21,11 +23,11 @@ describe("prepareCameraWorldVertices", (): void => {
       for (const read of separate) for (const vertex of index.array) read(vertex, new THREE.Vector3());
       assert.equal(reads.count, 2 * unique.length * 3);
 
-      const placed: Map<number, THREE.Vector3> = new Map();
+      let placed: ICameraWorldVertexCache | undefined;
       let opens: number = 0;
-      const open = (): Map<number, THREE.Vector3> => {
+      const open = (vertexCount: number): ICameraWorldVertexCache => {
         ++opens;
-        return placed;
+        return (placed ??= createCameraWorldVertexCache(vertexCount));
       };
       const shared = [
         prepareCameraWorldVertices(mesh, index, open),
@@ -35,7 +37,7 @@ describe("prepareCameraWorldVertices", (): void => {
       for (const read of shared) for (const vertex of index.array) read(vertex, new THREE.Vector3());
       assert.equal(reads.count, unique.length * 3);
       assert.equal(opens, 2);
-      assert.equal(placed.size, unique.length);
+      assert.equal(placed!.seen.filter((seen: number): boolean => seen === 1).length, unique.length);
     } finally {
       dispose();
     }
@@ -44,7 +46,7 @@ describe("prepareCameraWorldVertices", (): void => {
   test("returns the world position bit for bit with or without sharing", (): void => {
     const { mesh, index, dispose } = countedBox();
     try {
-      const shared = prepareCameraWorldVertices(mesh, index, (): Map<number, THREE.Vector3> => new Map());
+      const shared = prepareCameraWorldVertices(mesh, index, createCameraWorldVertexCache);
       const plain = prepareCameraWorldVertices(mesh, index);
       const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = mesh.geometry.attributes.position;
       assert.ok(position instanceof THREE.BufferAttribute);
@@ -71,9 +73,9 @@ describe("prepareCameraWorldVertices", (): void => {
     assert.ok(index !== null);
     let opens: number = 0;
     try {
-      const read = prepareCameraWorldVertices(mesh, index, (): Map<number, THREE.Vector3> => {
+      const read = prepareCameraWorldVertices(mesh, index, (vertexCount: number): ICameraWorldVertexCache => {
         ++opens;
-        return new Map();
+        return createCameraWorldVertexCache(vertexCount);
       });
       const order: number[] = [3, 1, 3, 0];
       for (const vertex of order) read(vertex, new THREE.Vector3());
@@ -90,9 +92,9 @@ describe("prepareCameraWorldVertices", (): void => {
     const mesh: THREE.Mesh = new THREE.Mesh(geometry);
     placeBox(mesh);
     let opens: number = 0;
-    const open = (): Map<number, THREE.Vector3> => {
+    const open = (vertexCount: number): ICameraWorldVertexCache => {
       ++opens;
-      return new Map();
+      return createCameraWorldVertexCache(vertexCount);
     };
     try {
       const index: THREE.BufferAttribute | null = geometry.getIndex();
