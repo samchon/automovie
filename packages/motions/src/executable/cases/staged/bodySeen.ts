@@ -20,9 +20,9 @@ export namespace bodySeen {
   export const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   export const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-  /** A joint is bent by degrees between two bounds. */
-  export function bent(link: string, when: IWhen, least: number, most: number): IAutoMovieStagingStatement {
-    return promised(`${link} is bent at ${wordOf(when)}`, here(), momentOf(when), { type: "coordinate", coordinate: { body: "a", of: link, axis: "flexion" } }, { least, most });
+  /** A joint is bent by degrees between two bounds, about the axis `x` where it is a ball. */
+  export function bent(link: string, when: IWhen, least: number, most: number, axis: string = "flexion"): IAutoMovieStagingStatement {
+    return promised(`${link} is bent at ${wordOf(when)}`, here(), momentOf(when), { type: "coordinate", coordinate: { body: "a", of: link, axis } }, { least, most });
   }
 
   /** A part lies some metres farther along a direction than another one. */

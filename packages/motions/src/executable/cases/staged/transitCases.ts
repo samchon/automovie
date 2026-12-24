@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantRef
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -40,9 +41,7 @@ import { withJoints } from "./withJoints";
  * that goes past.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo The strap that a passenger holds waits for joints that answer to forces. It then swings with
- *   the hand and with the bus. Until then its hinge is open and only the hand places it.
+ * The straps of the bus hang by their weight, so they swing with it and with the hand that holds one.
  */
 export function transitCases(): readonly IStagedCase[] {
   return [bus(), train(), lift(), standing(), movingFloor()];
@@ -162,6 +161,7 @@ function standing(): IStagedCase {
     does: () => [
       goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(2.95, 5.64, 0), along(4.6, 5.64, 0)]),
       stepsTo({ id: "stands", from: STAGE_START, ...way }),
+      { type: "release", id: "straps swing", location: here(), during: during(STAGE_START, null), body: "bus", joints: Array.from({ length: STRAPS }, (_, index) => `strapPendulum${index + 1}`) },
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: onPart("bus", "strapHandle4"), radius: 0.011 }), id: "holds the strap", location: here(), from: STAGE_START, arrives: 0.8, lasts: at(STAGE_START.id, 3.9), stance: UNSTATED }),
       propAct.passes("left hand hangs", at("holds the strap/end"), [handHangs("left", 0.6)]),
     ],
@@ -186,7 +186,7 @@ function movingFloor(): IStagedCase {
 }
 
 function transitBus() {
-  return AutoMovieArchetypeTransitBus.create({ location: here(), id: "bus", aisleWidth: 0.86, fareReader: true, standingFittings: { straps: 6 } });
+  return AutoMovieArchetypeTransitBus.create({ location: here(), id: "bus", aisleWidth: 0.86, fareReader: true, standingFittings: { straps: STRAPS } });
 }
 
 /** A place on the floor of the bus, with the toes so many degrees from its front, positive toward its left. */
@@ -204,5 +204,6 @@ function stands(side: AutoMovieHumanSide): AutoMovieMotionContact.IBear["ends"][
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
+const STRAPS: number = 6;
 /** Radius of the rail beside the door of the bus. */
 const POLE: number = 0.01746;

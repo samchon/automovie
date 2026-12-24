@@ -41,10 +41,10 @@ function thrown(side: AutoMovieHumanSide): IStagedCase {
 
 /** The author states the degrees of the shoulder and of the elbow. */
 function authored(): IStagedCase {
-  const [shoulder, elbow] = [{ body: "a", of: "rightUpperArm", axis: "flexion" }, { body: "a", of: "rightLowerArm", axis: "flexion" }] as const;
+  const [shoulder, elbow] = [{ body: "a", of: "rightUpperArm", axis: "x" }, { body: "a", of: "rightLowerArm", axis: "flexion" }] as const;
   return dart("authored", "right", {
     windup: { type: "joints", joints: [{ coordinate: shoulder, begins: DELIVERY, turn: 60, at: 60, share: 1 }, { coordinate: elbow, begins: DELIVERY, turn: 100, at: 30, share: 0.7 }] },
-    shows: [seen.bent("rightLowerArm", "throw/turn", 95, 105), seen.bent("rightLowerArm", "throw/release", 25, 35), seen.bent("rightUpperArm", "throw/release", 55, 65)],
+    shows: [seen.bent("rightLowerArm", "throw/turn", 95, 105), seen.bent("rightLowerArm", "throw/release", 25, 35), seen.bent("rightUpperArm", "throw/release", 55, 65, "x")],
   });
 }
 
