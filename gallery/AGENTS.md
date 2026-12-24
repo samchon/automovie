@@ -12,8 +12,6 @@
 
 Add a scene study under `src/scenes/data/` and list it in `src/scenes/SCENES.ts`. Add a new archetype producer's stable ID to `src/archetypes/ArchetypeRegistry.ts`.
 
-Never edit `src/archetypes/ArchetypeFamilyExports.generated.ts` by hand. Refresh it with `pnpm --filter @automovie/website generate:archetype-family-exports` after changing `@automovie/archetypes` exports.
-
 `src/checks/sceneChecks.ts` holds the played scenes and named checks that `website`'s `bake` and `scenes` scripts share. Register take readers there under [takes no check reads](.agents/skills/checks/SKILL.md#takes-no-check-reads).
 
 Outside tests, confine `node:` imports to `src/checks/`. The other folders bundle into browser pages.
