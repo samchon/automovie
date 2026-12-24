@@ -11,4 +11,10 @@ export const CANOE_PADDLE_UNITS: Readonly<
   bladeWidth: "m",
   gripSetback: "m",
   mass: "kg",
+  shaftDiameter: "m",
+  gripLength: "m",
+  topGripLength: "m",
+  topGripDiameter: "m",
+  bladeThickness: "m",
+  bladeRidge: "m",
 };

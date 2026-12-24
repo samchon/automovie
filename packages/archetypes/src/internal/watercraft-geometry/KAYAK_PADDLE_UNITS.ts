@@ -11,4 +11,10 @@ export const KAYAK_PADDLE_UNITS: Readonly<
   bladeWidth: "m",
   gripSpacing: "m",
   mass: "kg",
+  shaftDiameter: "m",
+  gripLength: "m",
+  bladeThickness: "m",
+  bladeRidge: "m",
+  ferruleLength: "m",
+  featherTurn: "degrees",
 };

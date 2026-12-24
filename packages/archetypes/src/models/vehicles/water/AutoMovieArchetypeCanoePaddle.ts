@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
 
@@ -14,13 +15,14 @@ export namespace AutoMovieArchetypeCanoePaddle {
   /**
    * Build a single-blade wooden canoe paddle with a transverse T-grip.
    *
-   * The blade points along local `-X`. `shaftGrip` lies along the shaft, the
-   * author's `gripSetback` from the blade. The transverse `topGrip` is at the
-   * `+X` end. `bladeTip` marks the opposite end.
+   * The blade points along local `-X`. `shaftGrip` lies along the shaft,
+   * `gripSetback` from the blade. The transverse `topGrip` is at the `+X` end.
+   * `bladeTip` marks the opposite end. The paddle is one rigid piece, and its
+   * blade has one thickness up to its edges.
    *
-   * @param params The lower hand's setback, with an optional scene ID and
-   *   explicit reference figures in the units of {@link UNITS}.
-   * @param seed Optional seed for the factory. The dimension bands are fixed.
+   * @param params Source location, optional scene ID and any size in the units of
+   *   {@link UNITS}. An omitted size is the read paddle's or authored.
+   * @param seed Optional seed for the factory; the published figures are single.
    * @returns The model declaration with its authored contacts.
    */
   export function create(
@@ -39,30 +41,40 @@ export namespace AutoMovieArchetypeCanoePaddle {
    */
   export type Affordance = "shaftGrip" | "topGrip" | "bladeTip";
   /**
-   * Overall length, blade dimensions and `gripSetback` in metres, mass in
-   * kilograms.
+   * The dimensions, metres unless stated:
+   *
+   * - `length`, `mass`: the paddle's, the mass in kilograms.
+   * - `bladeLength`, `bladeWidth`, `bladeThickness`: the blade; `bladeRidge`: its
+   *   middle over its edges.
+   * - `shaftDiameter`: the shaft; `gripSetback`: from the blade's shoulder to the
+   *   middle of the lower hand; `gripLength`: the shaft that hand holds.
+   * - `topGripLength`, `topGripDiameter`: the T-grip across the top.
    */
   export type Dimension =
     | "length"
     | "bladeLength"
     | "bladeWidth"
     | "gripSetback"
-    | "mass";
-  /** The lower hand's setback, with values equal to the figures in {@link BANDS}. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "gripSetback">, number>
-  > {
+    | "mass"
+    | "shaftDiameter"
+    | "gripLength"
+    | "topGripLength"
+    | "topGripDiameter"
+    | "bladeThickness"
+    | "bladeRidge";
+  /** Source location, optional scene ID and any of the sizes. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
-    /** From the blade's shoulder to the middle of the lower hand, metres. */
-    readonly gripSetback: number;
     /** Scene subject ID. Defaults to `canoePaddle`. */
     id?: string;
   }
+  /** The authored size of each part whose maker publishes none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    CANOE_PADDLE_REFERENCE;
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CANOE_PADDLE_UNITS;
-  /** Fixed 56-inch model envelope, blade dimensions and product mass. */
-  export const BANDS: Readonly<
-    Record<Exclude<Dimension, "gripSetback">, IAutoMovieModelBand>
-  > = CANOE_PADDLE_BANDS;
+  /** The read 56-inch paddle's length, blade and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    CANOE_PADDLE_BANDS;
 }

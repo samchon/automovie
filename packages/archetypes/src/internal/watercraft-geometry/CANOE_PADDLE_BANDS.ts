@@ -5,9 +5,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { CANOE_PADDLE_SOURCE } from "./CANOE_PADDLE_SOURCE";
 
-/** Fixed 56-inch model envelope, blade dimensions and product mass. */
+/** The read 56-inch paddle's length, blade and mass. */
 export const CANOE_PADDLE_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeCanoePaddle.Dimension, "gripSetback">, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeCanoePaddle.Dimension, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(
     56 * AutoMovieArchetypeUnits.INCH,

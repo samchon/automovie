@@ -3,8 +3,21 @@ import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoM
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { refusalCases } from "./internal/refusalCases";
 
 const IN: number = 0.0254;
+
+const SCULL: AutoMovieArchetypeDoubleScull.IParams = {
+  location: { file: "src/executable/cases/paddleCases.ts", line: 10, column: 54 },
+};
+
+const KAYAK_PADDLE: AutoMovieArchetypeKayakPaddle.IParams = {
+  location: { file: "src/executable/cases/paddleCases.ts", line: 14, column: 61 },
+};
+
+const CANOE_PADDLE: AutoMovieArchetypeCanoePaddle.IParams = {
+  location: { file: "src/executable/cases/paddleCases.ts", line: 18, column: 61 },
+};
 
 /** What follows `;` in a name whose bound stands in for an authored size. */
 const ESTIMATE: string = "is authored";
@@ -113,6 +126,64 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "kayak-paddle-feathered": {
+    create: () => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3 }),
+    state: { feather: 90 },
+    promises: [
+      {
+        name: "the right blade stands square to the left one",
+        read: { type: "angle", from: { site: "leftTip", axis: "x" }, to: { site: "rightTip", axis: "x" } },
+        equals: 90,
+        within: 1e-6,
+      },
+      stands("the feathered tip still ends the paddle", "rightTip", "x", -1.15),
+    ],
+  },
+  "kayak-paddle-of-a-child": {
+    create: () => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 1.8, bladeLength: 0.38, bladeWidth: 0.13, gripSpacing: 0.4, gripLength: 0.11, shaftDiameter: 0.024, mass: 0.75 }),
+    promises: [
+      {
+        name: "the hands are the author's 0.4 m apart",
+        read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" },
+        equals: 0.4,
+        within: 1e-9,
+      },
+      {
+        name: "each hand closes round the author's shaft",
+        read: { type: "size", site: "rightGrip", of: "aperture" },
+        equals: 0.024,
+        within: 1e-9,
+      },
+    ],
+  },
+  "canoe-paddle-of-its-authors-sizes": {
+    create: () => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, length: 1.6, bladeLength: 0.56, bladeWidth: 0.15, gripSetback: 0.2, topGripLength: 0.09, mass: 0.6 }),
+    promises: [
+      stands("the blade tip ends the author's paddle", "bladeTip", "x", -0.8),
+      {
+        name: "the T-grip runs the author's length across the shaft",
+        read: { type: "extent", parts: ["top-grip"], along: "z" },
+        equals: 0.09,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
+    "kayak-paddle-with-hands-on-its-blades": [
+      { gripSpacing: 1.3 },
+      "Both hands hold the shaft between the blades.",
+    ],
+    "kayak-paddle-with-hands-on-its-ferrule": [
+      { gripSpacing: 0.2 },
+      "Each hand holds its own half of the shaft beside the ferrule.",
+    ],
+  }),
+  ...refusalCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
+    "canoe-paddle-with-a-hand-on-its-blade": [
+      { gripSetback: 0.05 },
+      "The lower hand holds the shaft above the blade.",
+    ],
+  }),
   "double-scull-fixed-shell": {
     create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 117, column: 19 } }),
     promises: [
@@ -141,6 +212,79 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "dimension", id: "length" }, times: -0.5 },
         most: 0,
       },
+      ...(["bow", "stroke"] as const).flatMap((station): IArchetypePromise[] => [
+        {
+          name: `the ${station}'s left handle rests clear over the right one`,
+          read: {
+            type: "gap",
+            from: [`${station}Left-grip`, `${station}Left-shaft`],
+            to: [`${station}Right-grip`, `${station}Right-shaft`],
+          },
+          least: 0.004,
+        },
+        {
+          name: `the ${station}'s footplates stand inside the hull`,
+          read: {
+            type: "gap",
+            from: [`${station}Left-footplate`, `${station}Right-footplate`],
+            to: ["shell"],
+          },
+          least: 0.002,
+        },
+        {
+          name: `the ${station}'s heels rest the authored 0.18 m under the seat`,
+          read: {
+            type: "distance",
+            from: { parts: [`${station}Left-footplate`], align: { y: "max", z: "max" } },
+            to: { site: `${station}Seat` },
+            along: "y",
+          },
+          equals: 0.18,
+          within: 1e-6,
+        },
+      ]),
+      {
+        name: "the shell and four sculls weigh the whole",
+        read: { type: "dimension", id: "mass" },
+        equals: { read: { type: "dimension", id: "hullMass" }, plus: 4 * 1.41 },
+        within: 1e-9,
+      },
     ],
   },
+  "double-scull-of-its-authors-sizes": {
+    create: () => AutoMovieArchetypeDoubleScull.create({ ...SCULL, length: 8.6, beam: 0.36, mass: 40, seatHeight: 0.18, slideTravel: 0.6, oarLength: 2.7, bladeWidth: 0.2 }),
+    state: { bowSlide: 0.6, bowRightSweep: 40, bowRightDip: 6, bowRightFeather: 90 },
+    promises: [
+      {
+        name: "the author's whole weight leaves the shell what the sculls do not weigh",
+        read: { type: "dimension", id: "hullMass" },
+        equals: 40 - 4 * 1.41,
+        within: 1e-9,
+      },
+      {
+        name: "the bow seat ends its slide before the deck",
+        read: { type: "gap", from: ["bow-seat"], to: ["deck-fore"] },
+        least: 0.1,
+      },
+      {
+        name: "the raised scull lies between the horns of its lock",
+        read: { type: "gap", from: ["bowRight-shaft"], to: ["lock-bowRight-horn-0", "lock-bowRight-horn-1"] },
+        least: 0.003,
+      },
+    ],
+  },
+  ...refusalCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
+    "double-scull-handles-through-each-other": [
+      { handleStep: 0.03 },
+      "The crossing handles pass clear of each other.",
+    ],
+    "double-scull-seats-sliding-into-the-next-feet": [
+      { strokeAstern: 0.3 },
+      "The stroke's seat stops short of the bow's footplates.",
+    ],
+    "double-scull-lighter-than-its-sculls": [
+      { mass: 5 },
+      "The shell weighs something beside its sculls.",
+    ],
+  }),
 };
