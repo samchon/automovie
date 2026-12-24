@@ -79,8 +79,15 @@ export namespace AutoMovieArchetypeStageBayonet {
     /** Between the socket's axis and the blade's shoulder. */
     crank: number;
 
+    /** The crank's height along the socket. */
+    crankHeight: number;
+
     /** The blade's width at the shoulder. */
     width: number;
+
+    /** The blade's flat back behind its tip's line, and its ridge ahead of it. */
+    back: number;
+    ridge: number;
 
     /** The socket tube's wall. */
     wall: number;
@@ -96,6 +103,10 @@ export namespace AutoMovieArchetypeStageBayonet {
 
     /** The whole bayonet's mass, that of a foam stand-in. */
     mass: number;
+
+    /** Color of the socket and the crank, and of the blade, as `#rrggbb`. */
+    socketColor: string;
+    bladeColor: string;
   }
 
   /** The bayonet's measures where its author gives none, authored. */

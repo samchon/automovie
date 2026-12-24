@@ -24,7 +24,7 @@ export function declareSocketBayonet(
   const bore: number = barrelRadius + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
-  const steel: string = "#8d9096";
+  const steel: string = build.socketColor;
   // The crank's rear end, where the socket's mouth opens.
   const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
   return {
@@ -74,17 +74,17 @@ export function declareSocketBayonet(
       {
         id: "crank",
         color: steel,
-        shape: { type: "box", width: half, height: 0.02, depth: crank },
+        shape: { type: "box", width: half, height: build.crankHeight, depth: crank },
       },
       {
         id: "blade",
-        color: "#c4c7cc",
+        color: build.bladeColor,
         shape: {
           type: "convex",
           points: [
-            { x: -half, y: 0, z: -0.003 },
-            { x: half, y: 0, z: -0.003 },
-            { x: 0, y: 0, z: 0.006 },
+            { x: -half, y: 0, z: -build.back },
+            { x: half, y: 0, z: -build.back },
+            { x: 0, y: 0, z: build.ridge },
             { x: 0, y: blade, z: 0 },
           ],
         },

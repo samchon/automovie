@@ -1,4 +1,4 @@
-/** The authored sizes of a matchlock's lock, metres and degrees. */
+/** The authored build of a matchlock's lock, metres and degrees. */
 export interface IMatchlockSizes {
   /** The serpentine's pivot off the barrel's line toward `-X` and behind the breech. */
   side: number;
@@ -20,4 +20,10 @@ export interface IMatchlockSizes {
 
   /** The serpentine's turn from the pan back to its cock, degrees. */
   cock: number;
+
+  /** Color of the pan and the serpentine, as `#rrggbb`. */
+  steelColor: string;
+
+  /** Color of the match cord. */
+  cordColor: string;
 }

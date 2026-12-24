@@ -9,25 +9,16 @@ const SPUR = { y: 0.008, z: -0.016 } as const;
  * `barrel`: the pan holding the priming by the touch hole, the frizzen standing
  * over it, and the cock, which rests forward with its jaw on the frizzen and is
  * drawn back by the thumb on the spur behind the jaw.
+ *
+ * @param flintlock Its sizes.
+ * @param color The color of its steel.
  */
-export function declareFlintlock<Dimension extends string = string>({
-  side,
-  pan,
-  frizzen,
-  cock,
-  rise,
-  height,
-  plate,
-  depth,
-  steel,
-  jaw,
-  full,
-  open,
-}: Readonly<IFirearmFlintlock>): IFirearmMechanism<
-  "cock" | "spur" | "frizzen" | "pan",
-  Dimension
-> {
-  const color: string = "#2c2f33";
+export function declareFlintlock<Dimension extends string = string>(
+  flintlock: Readonly<IFirearmFlintlock>,
+  color: string,
+): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
+  const { side, pan, frizzen, cock, rise, height } = flintlock;
+  const { plate, depth, steel, jaw, full, open } = flintlock;
   const hole = {
     part: "barrel",
     align: { y: "min" },

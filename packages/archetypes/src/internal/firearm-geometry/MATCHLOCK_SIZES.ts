@@ -1,6 +1,6 @@
 import type { IMatchlockSizes } from "./IMatchlockSizes";
 
-/** Authored sizes of a matchlock's lock. */
+/** Authored sizes and colors of a matchlock's lock. */
 export const MATCHLOCK_SIZES: Readonly<IMatchlockSizes> = {
   side: 0.025,
   behind: 0.04,
@@ -11,4 +11,6 @@ export const MATCHLOCK_SIZES: Readonly<IMatchlockSizes> = {
   tail: 0.05,
   sag: 0.02,
   cock: 40,
+  steelColor: "#55595f",
+  cordColor: "#3b2a1e",
 };

@@ -35,8 +35,7 @@ export function declareFieldGun(
   own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const shares = { ...FIELD_GUN_SHARES, ...own };
-  const wood: string = "#6b5a3e";
-  const iron: string = "#3f4246";
+  const { woodColor: wood, ironColor: iron } = shares;
   const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
   const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;

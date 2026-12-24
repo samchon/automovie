@@ -36,7 +36,7 @@ export function declarePistol(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
   const { slide, grip, rail, well } = build;
-  const steel: string = "#2c2f33";
+  const steel: string = build.steelColor;
   const width: Quantity = { dimension: "width" };
   const tall: Quantity = {
     operator: "-",
@@ -44,7 +44,7 @@ export function declarePistol(
     right: slide.height,
   };
   const gripDepth: Quantity = { dimension: "gripDepth" };
-  const hold = declareHandgunHold(tall, steel, build, well);
+  const hold = declareHandgunHold(tall, build.gripColor, build, well);
   const cover = declarePistolSlide(tall, build, steel);
   const breech: number = slide.face - slide.behind;
   // The magazine's inside, where its rounds lie.
@@ -59,7 +59,7 @@ export function declarePistol(
       : [
           {
             id: "rounds",
-            color: "#b08d57",
+            color: build.roundColor,
             mass: rounds,
             shape: {
               type: "box",
@@ -80,7 +80,7 @@ export function declarePistol(
       {
         // The published height is that with the magazine, which ends flush.
         id: "magazine",
-        color: "#3f4246",
+        color: build.magazineColor,
         hollow: build.sheet,
         shape: {
           type: "box",
@@ -107,7 +107,7 @@ export function declarePistol(
       },
       declareOpenBarrel<Dimension>(
         "barrel",
-        "#55595f",
+        build.fittingColor,
         build.barrel,
         0.5 * build.calibre,
         difference({ dimension: "length" }, slide.face),

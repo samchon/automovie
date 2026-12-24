@@ -23,7 +23,7 @@ export function declareFieldGunWheel(
   const { wheel, tyre, arm, spokes, wheelMass } = FIELD_GUN_CARRIAGE;
   const spoke: number = shares.spoke * tyre;
   const nave: number = 0.5 * tyre * shares.naveLength;
-  const color: string = "#6b5a3e";
+  const color: string = shares.woodColor;
   return {
     type: "model",
     location,

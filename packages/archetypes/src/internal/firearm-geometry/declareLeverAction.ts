@@ -16,15 +16,12 @@ type Quantity =
  * hammer at the breech, which follows it back to full cock as the breech block
  * does to open the port.
  */
-export function declareLeverAction({
-  lever,
-  breech: block,
-}: ILongGunLockSizes): IFirearmMechanism<
-  AutoMovieArchetypeLongGun.Affordance,
-  Dimension
-> {
-  const drawn = declareBreechBlock(block, "lever");
-  const color: string = "#2c2f33";
+export function declareLeverAction(
+  { lever, breech: block }: ILongGunLockSizes,
+  build: AutoMovieArchetypeLongGun.IBuild,
+): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
+  const drawn = declareBreechBlock(block, build.fittingColor, "lever");
+  const color: string = build.steelColor;
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const pull: Quantity = { dimension: "lengthOfPull" };
   const front: Quantity = { operator: "+", left: pull, right: lever.ahead };

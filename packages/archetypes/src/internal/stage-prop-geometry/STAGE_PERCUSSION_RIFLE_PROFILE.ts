@@ -37,5 +37,8 @@ export const STAGE_PERCUSSION_RIFLE_PROFILE: Readonly<IStagePeriodGunConstructio
     foreHold: 0.04,
     // Its top stands in the wrist, whose underside lies 31 mm below the barrel's line.
     triggerDrop: 0.038,
+    trigger: { width: 0.008, height: 0.02, depth: 0.006 },
+    woodColor: "#6b4a2f",
+    steelColor: "#55595f",
   },
 };

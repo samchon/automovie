@@ -34,7 +34,7 @@ export function declareFlintlockPistol(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const wood: string = "#6b4a2f";
+  const wood: string = e.woodColor;
   const length: Quantity = { dimension: "length" };
   const barrel: Quantity = { dimension: "barrel" };
   const bore: Quantity = {
@@ -54,7 +54,7 @@ export function declareFlintlockPistol(
     wood,
     e,
   );
-  const lock = declareFlintlock<Dimension>(e.lock);
+  const lock = declareFlintlock<Dimension>(e.lock, e.steelColor);
   // Where the bore has its full width.
   const bottom: Quantity = sum(breech, sum(e.plug, scaled(0.25, calibre)));
   return {
@@ -93,7 +93,7 @@ export function declareFlintlockPistol(
       },
       declareBoredTube<Dimension>(
         "barrel",
-        "#2c2f33",
+        e.steelColor,
         outer,
         calibre,
         e.plug,
@@ -105,7 +105,7 @@ export function declareFlintlockPistol(
             {
               // The ball on its charge at the bore's bottom.
               id: "rounds",
-              color: "#55595f",
+              color: e.ballColor,
               mass: rounds,
               shape: {
                 type: "strut" as const,

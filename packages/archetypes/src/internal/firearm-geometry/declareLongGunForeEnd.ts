@@ -35,7 +35,7 @@ export function declareLongGunForeEnd(
   >;
 } {
   const id: string = "fore-end";
-  const color: string = "#55595f";
+  const color: string = build.foreEndColor;
   const radius: number = 0.5 * build.foreEndDiameter;
   if (rod === undefined)
     return {

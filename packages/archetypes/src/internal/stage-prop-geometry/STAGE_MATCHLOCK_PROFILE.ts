@@ -36,5 +36,8 @@ export const STAGE_MATCHLOCK_PROFILE: Readonly<IStagePeriodGunConstructionProfil
     foreShort: 0.08,
     foreHold: 0.04,
     triggerDrop: 0.045,
+    trigger: { width: 0.008, height: 0.02, depth: 0.006 },
+    woodColor: "#6b4a2f",
+    steelColor: "#55595f",
   },
 };

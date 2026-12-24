@@ -42,8 +42,7 @@ export function declarePeriodGun<Id extends string>(
   StagePeriodGunConstructionContact | Id,
   Dimension
 > {
-  const wood: string = "#6b4a2f";
-  const steel: string = "#55595f";
+  const { woodColor: wood, steelColor: steel } = build;
   const { overall, barrel, depth, width, mass } = sizes;
   const breech: number = overall - barrel;
   const wrist: number = build.pull - build.handRoom;
@@ -137,7 +136,7 @@ export function declarePeriodGun<Id extends string>(
       {
         id: "trigger",
         color: steel,
-        shape: { type: "box", width: 0.008, height: 0.02, depth: 0.006 },
+        shape: { type: "box", ...build.trigger },
       },
       ...lock.parts,
     ],

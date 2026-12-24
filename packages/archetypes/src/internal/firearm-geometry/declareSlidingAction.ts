@@ -10,12 +10,14 @@ import { declareBreechBlock } from "./declareBreechBlock";
 export function declareSlidingAction(
   kind: "carbine" | "shotgun",
   breech: ILongGunLockSizesBreech,
+  build: AutoMovieArchetypeLongGun.IBuild,
 ): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
   const block = declareBreechBlock(
     breech,
+    build.fittingColor,
     kind === "shotgun" ? "pump" : undefined,
   );
   return {
