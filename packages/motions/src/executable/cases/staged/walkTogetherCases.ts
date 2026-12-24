@@ -5,7 +5,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";

@@ -3,10 +3,10 @@ import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieSt
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { promised } from "./promised";
 import { tumbleWay } from "./tumbleWay";

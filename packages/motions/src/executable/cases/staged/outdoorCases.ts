@@ -7,12 +7,12 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
@@ -29,7 +29,7 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * A bed is dug and planted at the feet, and a rod is cast, wound and pumped over water ahead.

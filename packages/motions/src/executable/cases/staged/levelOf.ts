@@ -2,7 +2,7 @@ import type { IAutoMovieFrameOffset } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 
 /**
  * A frame that rides the root of an animal or a machine and has the axes of the world while it

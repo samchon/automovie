@@ -2,10 +2,10 @@ import { AutoMovieArchetypeExerciseBall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barLift as lift } from "./barLift";

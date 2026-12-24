@@ -6,7 +6,7 @@ import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
@@ -74,7 +74,7 @@ function runner(person: "a" | "b", later: number): readonly IAutoMovieStagingSta
   const [first, ...others] = STEPS.slice(0, STEPS.length - later);
   return [
     standsUntil(person, from),
-    runWay.runs({ person, id, from, steps: [first!, ...others], heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
+    runWay.runs({ person, id, from, steps: [first!, ...others], by: "scene", heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
   ];
 }
 

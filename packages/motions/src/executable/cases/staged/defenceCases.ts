@@ -8,7 +8,7 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import type { IStagedCase } from "./IStagedCase";
@@ -17,7 +17,7 @@ import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 type IAnswer = AutoMovieMotionStriking.IDefend.IAnswer;
 

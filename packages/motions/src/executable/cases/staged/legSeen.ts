@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { promised } from "./promised";
 
 /** What is seen of a leg of the person `a` at a moment. */

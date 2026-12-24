@@ -2,8 +2,8 @@ import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference
 
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 

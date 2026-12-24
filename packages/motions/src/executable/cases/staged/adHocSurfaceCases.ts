@@ -7,7 +7,7 @@ import { facing } from "../../../internal/statement/facing";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
@@ -20,7 +20,7 @@ import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 

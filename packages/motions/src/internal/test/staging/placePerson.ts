@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { captureBody } from "../../../executable/cases/captureBody";
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * A person of the measured population who stands with hanging arms and faces +Z.

@@ -2,9 +2,9 @@ import type { AutoMovieHumanSide, IAutoMovieFrameBody } from "@automovie/interfa
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";

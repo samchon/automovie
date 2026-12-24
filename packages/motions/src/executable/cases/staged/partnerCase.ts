@@ -7,17 +7,17 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import type { laidOn } from "./laidOn";
 import { playRows } from "./playRows";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Two standing persons, `a` at the origin and `b` before them, touch each other in the acts

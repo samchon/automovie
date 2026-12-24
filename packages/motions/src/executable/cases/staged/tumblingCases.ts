@@ -4,19 +4,19 @@ import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingBou
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { runWay } from "./runWay";
-import { sized } from "./sized";
+import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
 
 /**
@@ -75,7 +75,7 @@ function follows(): IStagedCase {
 /** Five steps, both feet off the ground, both hands on the box as the body goes over, and both feet on the mat behind it. */
 function vaults(): IStagedCase {
   const steps = runWay.paced([[0.7, 0.3, 0.05], [0.95, 0.24, 0.09], [1.05, 0.2, 0.11], [1.05, 0.18, 0.12]]);
-  const run: runWay.IParts = runWay.parts({ steps });
+  const run: runWay.IParts = runWay.parts({ steps, by: "scene" });
   const last: number = steps.at(-1)!.z;
   /** Where both feet push off, the hands bear and the feet land. */
   const [board, hands, lands] = [last + 0.75, last + 2, last + 3.75];

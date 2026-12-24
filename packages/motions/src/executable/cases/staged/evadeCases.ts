@@ -2,8 +2,8 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { held } from "../../../internal/statement/held";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { FINGERS } from "./FINGERS";
+import { onPart } from "../../../internal/statement/onPart";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { onSides } from "./onSides";

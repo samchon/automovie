@@ -7,7 +7,7 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
@@ -24,7 +24,7 @@ import { palmsMeet } from "./palmsMeet";
 import { partnerCase } from "./partnerCase";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Two persons in each other's arms, hand in hand, or with the head of one on the shoulder of the

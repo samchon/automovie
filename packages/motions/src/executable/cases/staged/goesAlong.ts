@@ -5,10 +5,10 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 
 /**
  * A person who stands walks some steps and stands again, whatever the hands do meanwhile.

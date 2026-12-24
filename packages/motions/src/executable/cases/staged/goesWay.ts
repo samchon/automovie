@@ -4,7 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 
 /**
  * A thing goes over places at stated seconds and keeps an attitude there: the path `<thing> goes`.

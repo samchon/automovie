@@ -3,11 +3,11 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";

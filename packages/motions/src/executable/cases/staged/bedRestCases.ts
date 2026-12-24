@@ -4,11 +4,11 @@ import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
@@ -16,7 +16,7 @@ import { placeSitter } from "./placeSitter";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;

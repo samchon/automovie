@@ -1,0 +1,22 @@
+import type { IAutoMovieNumberLength } from "@automovie/interface";
+
+import { sized } from "./sized";
+
+/** The spans of a body with arms and legs that places are counted in, so that a child and a tall person share one table. */
+export function limbsOf(body: string) {
+  /** From the hips to a sole: how far a body steps, stands apart and sinks. */
+  const legSpan: sized.ISpan = { body, to: "leftSole" };
+  /** From the shoulder joint to the palm: how far a hand is from the trunk. */
+  const armSpan: sized.ISpan = { body, from: "leftUpperArm", to: "leftPalm" };
+  return {
+    legSpan, armSpan,
+    leg: (share: number): IAutoMovieNumberLength => sized.of(legSpan, share),
+    arm: (share: number): IAutoMovieNumberLength => sized.of(armSpan, share),
+    /** From one sole to the other one, as the body stands. */
+    stance: (share: number): IAutoMovieNumberLength => sized.of({ body, from: "leftSole", to: "rightSole" }, share),
+    /** So many legs to the left, up and ahead. An axis that is not stated stays so. */
+    legs: (place: sized.IPlace): sized.IShift => sized.place(legSpan, place),
+    /** So many arms to the left, up and ahead. An axis that is not stated stays so. */
+    arms: (place: sized.IPlace): sized.IShift => sized.place(armSpan, place),
+  };
+}

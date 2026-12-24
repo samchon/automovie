@@ -7,11 +7,11 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { BREATH_FACES } from "./BREATH_FACES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { feltCase } from "./feltCase";
@@ -24,7 +24,7 @@ import { promised } from "./promised";
 import { pulsed } from "./pulsed";
 import { standingCase } from "./standingCase";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 
 /**

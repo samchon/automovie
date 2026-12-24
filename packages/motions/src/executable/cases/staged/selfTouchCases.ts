@@ -6,13 +6,13 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { FACES } from "./FACES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { eyesOn } from "./eyesOn";
 import { fingerBends } from "./fingerBends";
@@ -23,7 +23,7 @@ import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { still } from "./still";
 import { swung } from "./swung";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 
 /**

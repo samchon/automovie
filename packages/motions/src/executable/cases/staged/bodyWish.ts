@@ -7,8 +7,8 @@ import { held } from "../../../internal/statement/held";
 import { valued } from "../../../internal/statement/valued";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 
 /**
  * Wishes for single parts of any person at a moment of an act, beside what the act itself moves.

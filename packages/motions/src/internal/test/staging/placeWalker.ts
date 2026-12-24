@@ -1,7 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 import { walkerHips } from "./walkerHips";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };

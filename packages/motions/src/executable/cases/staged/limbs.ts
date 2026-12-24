@@ -1,32 +1,28 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
-import { sized } from "./sized";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import type { sized } from "../../../internal/whole-body/sized";
 
-/** The spans of a person that places of a case are counted in. */
+/** The spans of a person that places of a case are counted in, those of the person `a` where nobody is named. */
 export namespace limbs {
-  /** From the hips to a sole: how far a person steps, stands apart and sinks. */
   export function leg(share: number, person: string = "a"): IAutoMovieNumberLength {
-    return sized.of(legOf(person), share);
+    return limbsOf(person).leg(share);
   }
 
-  /** From the shoulder joint to the palm: how far a hand is from the trunk. */
   export function arm(share: number, person: string = "a"): IAutoMovieNumberLength {
-    return sized.of(armOf(person), share);
+    return limbsOf(person).arm(share);
   }
 
-  /** From one sole to the other one, as the person stands. */
   export function stance(share: number, person: string = "a"): IAutoMovieNumberLength {
-    return sized.of({ body: person, from: "leftSole", to: "rightSole" }, share);
+    return limbsOf(person).stance(share);
   }
 
-  /** So many legs to the left, up and ahead. An axis that is not stated stays so. */
   export function legs(place: sized.IPlace, person: string = "a"): sized.IShift {
-    return sized.place(legOf(person), place);
+    return limbsOf(person).legs(place);
   }
 
-  /** So many arms to the left, up and ahead. An axis that is not stated stays so. */
   export function arms(place: sized.IPlace, person: string = "a"): sized.IShift {
-    return sized.place(armOf(person), place);
+    return limbsOf(person).arms(place);
   }
 
   /** So many arms to the own side of a hand, up and ahead of the chest, as `handAt` takes them. */
@@ -35,10 +31,10 @@ export namespace limbs {
   }
 
   export function legOf(person: string): sized.ISpan {
-    return { body: person, to: "leftSole" };
+    return limbsOf(person).legSpan;
   }
 
   export function armOf(person: string): sized.ISpan {
-    return { body: person, from: "leftUpperArm", to: "leftPalm" };
+    return limbsOf(person).armSpan;
   }
 }

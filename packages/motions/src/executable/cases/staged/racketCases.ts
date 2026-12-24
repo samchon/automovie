@@ -5,7 +5,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";

@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieNumberLength } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
-import { sized } from "./sized";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
+import { sized } from "../../../internal/whole-body/sized";
 
 /**
  * The front of a fist as a site: its `+Y` looks the way that the knuckles point and its `+Z` out of

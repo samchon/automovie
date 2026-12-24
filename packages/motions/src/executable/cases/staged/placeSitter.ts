@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 
 /**
  * A person of the measured population who sits upright with hanging arms, the shanks upright and

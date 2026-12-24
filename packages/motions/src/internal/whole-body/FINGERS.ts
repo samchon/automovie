@@ -1,4 +1,4 @@
-import type { fingerBends } from "./fingerBends";
+import type { fingerBends } from "../../executable/cases/staged/fingerBends";
 
 const STRAIGHT = [0, 0, 0] as const;
 

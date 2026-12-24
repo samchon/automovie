@@ -1,6 +1,6 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../statement/onPart";
 
 /**
  * Lengths that grow with a body, for places that belong to it and not to the scene.

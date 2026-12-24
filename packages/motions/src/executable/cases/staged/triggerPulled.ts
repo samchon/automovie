@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { fingerBends } from "./fingerBends";
 import { propAct } from "./propAct";
 

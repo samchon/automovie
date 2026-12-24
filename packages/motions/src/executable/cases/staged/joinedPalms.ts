@@ -1,7 +1,7 @@
 import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import type { handCase } from "./handCase";

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * A declared model that stands in a staging under its own id.

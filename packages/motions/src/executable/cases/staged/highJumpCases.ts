@@ -5,13 +5,13 @@ import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
@@ -44,7 +44,7 @@ interface IFlop {
 }
 
 function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
-  const run: runWay.IParts = runWay.parts({ steps: RUN });
+  const run: runWay.IParts = runWay.parts({ steps: RUN, by: "scene" });
   const last: runWay.IStep = RUN.at(-1)!;
   const [x, z, heading] = [last.x!, last.z, last.turn!];
   /** The middle of the bar, and the mat behind it. */

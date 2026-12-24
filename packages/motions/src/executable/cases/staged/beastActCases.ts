@@ -1,4 +1,4 @@
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { bodySeen as seen } from "./bodySeen";

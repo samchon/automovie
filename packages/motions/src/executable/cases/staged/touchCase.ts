@@ -5,7 +5,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
@@ -13,7 +13,7 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * The person `a` stands, touches places one after another in the acts `touch0`, `touch1` and so on,

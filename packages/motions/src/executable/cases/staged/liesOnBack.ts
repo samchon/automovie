@@ -6,9 +6,9 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 
 /** A person who lies on the back from the first second on. */

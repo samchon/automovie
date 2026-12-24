@@ -4,7 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";

@@ -6,13 +6,13 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "./FACES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { footRaised } from "./footRaised";
@@ -29,7 +29,7 @@ import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /** Where a site of the person `a` lies, and what it holds there. */
 type IMeet = readonly [end: string, target: IAutoMovieFrameReference, hold: IAutoMovieDirections];

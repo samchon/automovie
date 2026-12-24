@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 
 /** The palm of the person `a` comes beside the own hip, wherever they have gone to. After an act on the spot `goesHome` says it. */

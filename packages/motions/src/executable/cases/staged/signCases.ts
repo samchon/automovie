@@ -1,8 +1,8 @@
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import type { handAt } from "./handAt";
@@ -11,7 +11,7 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { seated } from "./seated";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Shapes, places and movements of signs, with no claim to say anything: both hands go round, one

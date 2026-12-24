@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieStagingInstant } from "@automovie/in
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
@@ -12,7 +12,7 @@ import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
 import { armAt } from "./armAt";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footing } from "./footing";
@@ -22,7 +22,7 @@ import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
 
 /**

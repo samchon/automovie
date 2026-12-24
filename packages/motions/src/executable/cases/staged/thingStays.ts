@@ -4,7 +4,7 @@ import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 
 /** A thing stays where it stood at the begin: the relation `<thing> stands`. `null`, to the end. */
 export function thingStays(thing: string, until: IAutoMovieInstantReference | null = null): IAutoMovieStagingRelation {

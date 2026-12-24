@@ -6,13 +6,13 @@ import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { setCase } from "./setCase";
-import { sized } from "./sized";
+import { sized } from "../../../internal/whole-body/sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;

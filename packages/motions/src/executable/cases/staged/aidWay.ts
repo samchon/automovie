@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, 
 
 import { at } from "../../../internal/statement/at";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { barGrip } from "./barGrip";
 import { propAct } from "./propAct";

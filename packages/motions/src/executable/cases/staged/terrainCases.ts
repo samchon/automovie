@@ -3,7 +3,7 @@ import type { IAutoMovieStagingInfluenceFluid, IAutoMovieStagingStatement } from
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import type { IStagedCase } from "./IStagedCase";

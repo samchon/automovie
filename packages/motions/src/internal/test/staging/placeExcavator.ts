@@ -3,7 +3,7 @@ import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMov
 import { EXCAVATOR } from "./EXCAVATOR";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { excavatorPose } from "./excavatorPose";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * An excavator on standing tracks, whose house turns by `swing` and whose `boom`, `stick`

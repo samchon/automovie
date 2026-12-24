@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { onSides } from "./onSides";

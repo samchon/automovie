@@ -1,9 +1,9 @@
 import type { IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 
 /** A board that never moves. The middle of its site `top` lies at the place. */
 export function tableAt(place: IAutoMovieVector3, { id = "table", x = 0.5, z = 0.2 }: tableAt.ISize = {}): IAutoMovieStagingBody {

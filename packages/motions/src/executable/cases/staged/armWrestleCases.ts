@@ -5,7 +5,7 @@ import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
@@ -22,7 +22,7 @@ import { promised } from "./promised";
 import { seated } from "./seated";
 import { sitsStill } from "./sitsStill";
 import { tableAt } from "./tableAt";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Two persons sit across a table with one elbow each on it, clasp hands, sway to one and to the

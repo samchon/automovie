@@ -2,10 +2,10 @@ import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovi
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
-import type { sized } from "./sized";
+import { beat } from "../../../internal/whole-body/beat";
+import type { sized } from "../../../internal/whole-body/sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 

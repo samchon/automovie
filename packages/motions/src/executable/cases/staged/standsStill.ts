@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieStagingGroup } from "@automo
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 
 /** A person stands in balance on the places that both feet have at the begin, to the end of the staging. */

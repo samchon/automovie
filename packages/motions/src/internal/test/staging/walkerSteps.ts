@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { onPart } from "./onPart";
+import { onPart } from "../../statement/onPart";
 import { STAGE_START } from "./STAGE_START";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 import { walkerHips } from "./walkerHips";
 
 /** Share of a pass for which each foot stands. */

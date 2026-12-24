@@ -1,6 +1,6 @@
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 
 /**

@@ -2,7 +2,7 @@ import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMov
 
 import { REACHER_HEIGHT } from "./REACHER_HEIGHT";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * A standing post with an arm of two equal bars and the site `tip` at its end.

@@ -5,13 +5,13 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { limbs } from "./limbs";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;

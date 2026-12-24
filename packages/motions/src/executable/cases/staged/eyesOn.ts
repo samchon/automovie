@@ -1,6 +1,6 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 
 /**

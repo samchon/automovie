@@ -4,7 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -62,7 +62,7 @@ export namespace wayCase {
   /** A run whose last steps are slow, and the stop. */
   export function runs(run: Parameters<typeof runWay.stops>[0]): IGoes {
     const { x = 0, z } = run.steps.at(-1)!;
-    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z }, by: run.by ?? "scene" };
+    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z }, by: run.by };
   }
 
   /** The hips are where the way ends. */

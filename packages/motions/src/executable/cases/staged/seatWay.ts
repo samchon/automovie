@@ -4,7 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
@@ -12,8 +12,8 @@ import { footing } from "./footing";
 import { limbs } from "./limbs";
 import { seated } from "./seated";
 import type { setCase } from "./setCase";
-import type { sized } from "./sized";
-import { tilted } from "./tilted";
+import type { sized } from "../../../internal/whole-body/sized";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 

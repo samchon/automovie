@@ -9,9 +9,9 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -146,7 +146,7 @@ function glancedOnTheWay(): readonly IStagedCase[] {
       does: () => [goesAlong({ id: "goes", from: STAGE_START, ...walk }), ...glances(1.4, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 2 * walk.step * 0.93, 2 * walk.step * 1.07), on(STAGE_START.id, "goes/land9", 4.7, 4.9)],
     }),
     companyCase("scene-look-back-run", {
-      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps }), ...glances(1.1, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
+      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps, by: "scene" }), ...glances(1.1, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
     }),
   ];
 }

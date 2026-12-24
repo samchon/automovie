@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IStagedCase } from "./IStagedCase";
@@ -18,7 +18,7 @@ import { pulsed } from "./pulsed";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Changes of what bears a sitter: up from a seat with the hands on the thighs or on the arms of the

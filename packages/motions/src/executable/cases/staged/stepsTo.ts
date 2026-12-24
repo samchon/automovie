@@ -5,11 +5,11 @@ import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { limbs } from "./limbs";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
 
 /**
  * The person `a`, who has stood until then, puts one foot after the other on stated places: up a

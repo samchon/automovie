@@ -1,19 +1,18 @@
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import type { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
 import { onSides } from "./onSides";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 
 /**
  * The person `a` stands and goes through positions while the feet leave the ground and come back:
@@ -98,12 +97,12 @@ export namespace setCase {
   export const BEGIN: number = 0.3;
 
   /** The hips at a place, facing ahead. */
-  export function hipsAt({ x = 0, y = 0, z = 0 }: sized.IShift): IAutoMovieMotionPlacing {
-    return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x, y, z }, facing: 0, spread: { distance: 0.04, angle: 8 } };
+  export function hipsAt(place: sized.IShift): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).hipsAt(place);
   }
 
   /** The chest over a place. Its height follows. */
-  export function chestAt({ x = 0, z = 0 }: Omit<sized.IShift, "y">): IAutoMovieMotionPlacing {
-    return { frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: { x, z }, spread: { distance: 0.04, angle: 15 } };
+  export function chestAt(place: Omit<sized.IShift, "y">): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).chestAt(place);
   }
 }

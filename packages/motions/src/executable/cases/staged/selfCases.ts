@@ -5,8 +5,8 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { FINGERS } from "./FINGERS";
+import { onPart } from "../../../internal/statement/onPart";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
@@ -16,7 +16,7 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { swung } from "./swung";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 
 /**

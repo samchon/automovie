@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { IStagedCase } from "./IStagedCase";
 import type { handCase } from "./handCase";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /** Two posts beside the seat, as high as the arms of a chair, on which hands bear. */
 export namespace chairArms {

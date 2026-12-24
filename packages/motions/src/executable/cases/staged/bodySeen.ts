@@ -4,7 +4,7 @@ import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { promised } from "./promised";
 
 /** What is seen of bodies at moments of a case, as promises. A part that is named alone is one of the person `a`. */

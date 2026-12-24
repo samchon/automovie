@@ -1,7 +1,7 @@
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
 
 /**
  * A place whose `+Z` points along a direction and whose `+Y` looks along another one, as near as the first allows.

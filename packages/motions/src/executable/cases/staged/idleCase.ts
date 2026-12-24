@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import type { handCase } from "./handCase";
@@ -13,9 +13,9 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;

@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/inte
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { setCase } from "./setCase";

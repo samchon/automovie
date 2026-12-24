@@ -1,7 +1,7 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 
 /** The attitude of a trunk or a hull by its degrees: first over to the side, then nose up, then round to the left. */
 export function leaning({ pitch = 0, yaw = 0, roll = 0 }: leaning.IAngles): IAutoMovieQuaternion {

@@ -2,10 +2,10 @@ import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/inter
 
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { fingerBends } from "./fingerBends";
 import type { handCase } from "./handCase";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /** Hands that go along the own body, for the strokes of `handCase`. */
 export namespace skinWay {

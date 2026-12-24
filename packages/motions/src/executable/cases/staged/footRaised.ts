@@ -1,14 +1,11 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import type { sized } from "../../../internal/whole-body/sized";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
-import type { sized } from "./sized";
 
 /** The sole of a foot of the person `a` in the air, somewhat to the left, up and ahead of where it stood at the begin. An axis that is not stated is open. */
 export function footRaised(side: AutoMovieHumanSide, place: sized.IShift): IAutoMovieMotionPlacing {
-  const sole = onPart("a", `${side}Sole`);
-  return { frame: sole, in: facing(held(sole, STAGE_START)), place, spread: { distance: 0.03, angle: 20 } };
+  return standsOn({ body: "a", stood: STAGE_START }).footRaised(side, place);
 }

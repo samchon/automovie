@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/inte
 import { here } from "../../../internal/test/here";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { digitBends } from "./digitBends";
 
 /** The digits of one hand of any person take a shape and keep it: the act `<person> <side> <shape>` when no id is given. */

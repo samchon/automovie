@@ -8,9 +8,9 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionWorkout } from "../../../templates/activity/exercise/AutoMovieMotionWorkout";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { footRaised } from "./footRaised";
@@ -24,7 +24,7 @@ import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
 import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Squats, raised knees, stretches of a thigh, the side, a shoulder and the neck, and the pose of a tree.

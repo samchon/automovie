@@ -3,7 +3,7 @@ import type { IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@auto
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IStagedCase } from "./IStagedCase";

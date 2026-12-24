@@ -1,7 +1,7 @@
 import type { IAutoMovieStagingBody } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { IStagedCase } from "./IStagedCase";
 import { placeSitter } from "./placeSitter";
