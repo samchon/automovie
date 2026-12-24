@@ -15,30 +15,61 @@ import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
 import { walkToCommonLink } from "./walkToCommonLink";
 
-/** Prove each pair over the domain, or name what makes the request no request. */
+/** Slack of a request without one, metres. */
+const SLACK: number = 0.001;
+
+/** Share of a parameter at which halving ends when the request states no resolution. */
+const RESOLUTION: number = 2 ** -20;
+
+/**
+ * Prove each pair over the domain.
+ *
+ * A request that cannot be met as it stands is answered for the nearest one, and the
+ * difference is told. A pair that names no link is untested.
+ */
 export function proveClearance(
-  props: AutoMoviePhysicsClearanceProof.IProps,
-): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
-  const { bodies, pairs, domain, slack, resolution, until, bend } = props;
-  const { links } = bodies;
+  asked: AutoMoviePhysicsClearanceProof.IProps,
+): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[], readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
+  const { bodies, pairs } = asked;
+  const { faults: broken, links } = bodies;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  for (const [list, asked] of [["pairs", pairs], ["closed", props.closed === undefined ? [] : props.closed]] as const)
-    for (const [number, { a, b }] of asked.entries())
+  for (const [list, listed] of [["pairs", pairs], ["closed", asked.closed ?? []]] as const)
+    for (const [number, { a, b }] of listed.entries())
       for (const [side, link] of [["a", a], ["b", b]] as const)
         if (links[link] === undefined)
           refuse("reference", [list, number, side], link, `The number of one of the ${links.length} links`, `Number ${number} of the ${list} names link ${link}, and there are ${links.length} links.`, "Name a link that was prepared.");
-  if (!(slack > 0)) refuse("range", ["slack"], slack, "A length above 0", `The slack is ${slack}, and without one a pair that touches is halved without an end.`, "Give a slack above 0.");
-  for (const [k, { from, to }] of domain.entries()) {
-    if (!(from <= to)) refuse("range", ["domain", k], [from, to], "A range whose first end is not the greater one", `Parameter ${k} runs from ${from} to ${to}.`, "Exchange the two ends.");
-    if (!(resolution[k]! > 0)) refuse("range", ["resolution", k], k < resolution.length ? resolution[k]! : null, "A width above 0 for each parameter", `Parameter ${k} has no width at which halving ends.`, "Give one resolution above 0 for each parameter.");
-  }
-  if (domain.length !== 1 && until === "first") refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order.`, "Ask for the whole domain.");
-  if (domain.length !== 1 && bend !== undefined) refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters.`, "Leave out the speeds.");
-  if (errors.length > 0) return { success: false, value: null, errors };
+  const slack: number = asked.slack > 0 ? asked.slack : SLACK;
+  if (slack !== asked.slack) refuse("range", ["slack"], asked.slack, "A length above 0", `The slack is ${asked.slack}, and without one a pair that touches is halved without an end. ${SLACK} m is taken.`, "Give a slack above 0.");
+  const domain: AutoMoviePhysicsClearanceProof.IProps["domain"] = asked.domain.map((range, k) => {
+    const { from, to } = range;
+    if (from <= to) return range;
+    refuse("range", ["domain", k], [from, to], "A range whose first end is not the greater one", `Parameter ${k} runs from ${from} to ${to}.`, "Exchange the two ends.");
+    return { ...range, from: to, to: from };
+  });
+  const isRange: boolean = domain.every(({ from, to }) => Number.isFinite(from) && Number.isFinite(to));
+  const resolution: Float64Array = Float64Array.from(domain, ({ from, to }, k) => {
+    if (asked.resolution[k]! > 0) return asked.resolution[k]!;
+    refuse("range", ["resolution", k], k < asked.resolution.length ? asked.resolution[k]! : null, "A width above 0 for each parameter", `Parameter ${k} has no width at which halving ends. The part ${RESOLUTION} of its range is taken.`, "Give one resolution above 0 for each parameter.");
+    return RESOLUTION * (to - from) || 1;
+  });
+  const { bend, ...rest } = asked;
+  if (domain.length !== 1 && asked.until === "first") refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
+  if (domain.length !== 1 && bend !== undefined) refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters, so they are not read.`, "Leave out the speeds.");
+  const until: AutoMoviePhysicsClearanceProof.IProps["until"] = domain.length === 1 ? asked.until : "whole";
+  const props: AutoMoviePhysicsClearanceProof.IProps = {
+    ...rest, slack, domain, resolution, until,
+    ...(asked.closed && { closed: asked.closed.filter(({ a, b }) => links[a] && links[b]) }),
+    ...(domain.length === 1 && bend && { bend }),
+  };
 
   const parents: readonly number[] = links.map(({ parent }) => parent);
   const parts: Map<number, IClearancePart> = new Map();
-  const faults: (string | null)[] = pairs.map((pair) => pair.type === "measured" ? null : faultOf(pair));
+  const faults: (string | null)[] = pairs.map((pair) => {
+    if (!isRange) return "A parameter has a range that is no number.";
+    const lost: number | undefined = [pair.a, pair.b].find((link) => links[link] === undefined);
+    if (lost !== undefined) return `There is no link ${lost}.`;
+    return pair.type === "measured" ? null : broken[pair.a] ?? broken[pair.b] ?? faultOf(pair);
+  });
   const tested: IClearancePair[] = [];
   for (const [number, pair] of pairs.entries()) if (faults[number] === null) tested.push(prepare(pair, number));
   const findings: IClearanceFinding[] = tested.map(() => ({ least: Infinity, admitted: false, done: false, unbound: false, deepest: 0, spans: [] }));
@@ -52,14 +83,12 @@ export function proveClearance(
     met: false,
   };
   const enough: boolean = tested.length === 0 || (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
-  return {
-    success: true,
-    value: pairs.map((_, number): AutoMoviePhysicsClearanceProof.IAnswer => {
-      const fault: string | null = faults[number]!;
-      if (fault !== null) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
-      return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
-    }),
-  };
+  const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((_, number) => {
+    const fault: string | null = faults[number]!;
+    if (fault !== null) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
+    return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
+  });
+  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
 
   function refuse(
     kind: AutoMovieStagingFindingKind,

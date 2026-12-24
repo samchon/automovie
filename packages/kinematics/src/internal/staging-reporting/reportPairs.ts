@@ -85,7 +85,6 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
     if (asked.length === 0) return missing;
     const placed = placeUnits(motion, units, interval);
     const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
-    if (typeof placed === "string") return [...missing, ...asked.map((pair) => untested(units[pair.a]!.body, units[pair.b]!.body, nameOf(pair), placed))];
     return [
       ...missing,
       ...provePairs(placed, asked, interval, time).map(({ pair, ...found }): IPairFinding => ({

@@ -72,10 +72,10 @@ function readSolids(bearer: ISitePlace, borne: ISitePlace, tolerance: number): I
       return length ? { kind: "capsule", id: `${id}-${index}`, material, transform, radius, halfLength: length / 2 } : { kind: "sphere", id: `${id}-${index}`, material, transform, radius };
     }) };
   });
-  const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })) });
-  if (!bodies.success) return bodies.errors.map(({ reason }) => reason).join(" ");
+  // Of a broken solid what is left bears here. The preparation of all solids tells what is wrong with it.
+  const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({ links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })) });
   const read = AutoMoviePhysicsClearanceReading.read({
-    bodies: bodies.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+    bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
     places: Float64Array.from(sides.flatMap(({ at: { position: { x, y, z }, rotation } }) => [x, y, z, rotation.x, rotation.y, rotation.z, rotation.w])),
   });
   if (!read.success) return read.errors.map(({ reason }) => reason).join(" ");

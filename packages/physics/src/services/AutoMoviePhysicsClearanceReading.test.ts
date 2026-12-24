@@ -1,4 +1,4 @@
-import type { IAutoMovieHeightRule, IAutoMovieQuaternion,IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieHeightRule, IAutoMovieQuaternion,IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -41,7 +41,7 @@ describe("The distance of solids at one pose", (): void => {
   const ask = (
     type: "apart" | "inside", a: readonly IAutoMovieRigSolid[], b: readonly IAutoMovieRigSolid[],
     placeA: IAutoMovieRigidTransform, placeB: IAutoMovieRigidTransform = at(0, 0, 0), near?: number,
-  ): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceReading.IReading[]> => {
+  ): ReturnType<typeof AutoMoviePhysicsClearanceReading.read> => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: a }, { parent: -1, line: null, solids: b }] });
     assert.ok(prepared.success);
     const pair: AutoMoviePhysicsClearanceProof.IPair = { type, a: 0, b: 1, gap: 0 };
@@ -256,15 +256,21 @@ describe("The distance of solids at one pose", (): void => {
     assert.equal(read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-0.5, 0, 0), at(0, 0, 0), 0.5).exact, true);
   });
 
-  test("a link without a solid and a wrong number are refused with their pair", (): void => {
+  test("a link without a solid and a wrong number are told with their pair, and the others are read", (): void => {
     const bare = ask("apart", [], [ball(0.1)], at(0, 0, 0));
     assert.ok(!bare.success);
     assert.equal(bare.errors[0]?.kind, "missing");
     assert.deepEqual(bare.errors[0]?.segments, ["pairs", 0, "a"]);
-    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: [ball(0.1)] }] });
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: [ball(0.1)] }, { parent: -1, line: null, solids: [ball(0.2)] }] });
     assert.ok(prepared.success);
-    const wrong = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 3, gap: 0 }], places: Float64Array.from(place(at(0, 0, 0))) });
+    const places: Float64Array = Float64Array.from([...place(at(0, 0, 0)), ...place(at(1, 0, 0))]);
+    const wrong = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 3, gap: 0 }, { type: "apart", a: 0, b: 1, gap: 0 }], places });
     assert.ok(!wrong.success);
-    assert.equal(wrong.errors[0]?.kind, "reference");
+    assert.deepEqual(wrong.errors.map(({ kind, segments }) => [kind, segments]), [["reference", ["pairs", 0, "b"]]]);
+    assert.equal(wrong.value[0], null);
+    close(wrong.value[1]?.distance ?? 0, 0.7);
+    // Places for one link of two leave the pair without a reading.
+    const short = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: places.slice(0, 7) });
+    assert.deepEqual([short.success, short.value], [false, [null]]);
   });
 });

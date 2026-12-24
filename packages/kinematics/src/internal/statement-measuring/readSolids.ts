@@ -16,7 +16,7 @@ import { moveFrameColumns } from "./moveFrameColumns";
  *
  * The nearest points `A` and `B` are fixed in their links for the length of one step, so with
  * the direction `n` from `a` to `b` a distance changes by `n . (vB - vA)`. A pair whose body has
- * no pose is left out and told.
+ * no pose is left out and told, and so is one without a distance.
  *
  * @param numbers The pairs, by their number in the solids.
  * @param near Metres beside its gap beyond which a pair is only bounded, or `null` when every
@@ -61,11 +61,13 @@ export function readSolids(
     });
   });
 
-  const read: readonly AutoMoviePhysicsClearanceReading.IReading[] | null = takeStaged(AutoMoviePhysicsClearanceReading.read({
+  const read: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(AutoMoviePhysicsClearanceReading.read({
     bodies, places, pairs: placed.map((number: number) => pairs[number]!.pair), ...(near === null ? {} : { near }),
   }), findings);
   const count: number = scene.width + 1;
-  return (read ?? []).map(({ distance, exact, pointA, pointB, normal }, index: number): ISolidGap => {
+  return read.flatMap((reading, index: number): readonly ISolidGap[] => {
+    if (reading === null) return [];
+    const { distance, exact, pointA, pointB, normal } = reading;
     const pair: number = placed[index]!;
     const change: Float64Array = new Float64Array(count);
     const add = ({ at, columns }: IMovedFrame, point: IAutoMovieVector3, sign: 1 | -1): void => {
@@ -79,6 +81,6 @@ export function readSolids(
     const [a, b] = [moved.get(pairs[pair]!.pair.a)!, moved.get(pairs[pair]!.pair.b)!];
     add(b, pointB, 1);
     add(a, pointA, -1);
-    return { pair, distance, exact, change, drifts: a.drifts && b.drifts };
+    return [{ pair, distance, exact, change, drifts: a.drifts && b.drifts }];
   });
 }

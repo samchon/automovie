@@ -1,7 +1,6 @@
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import type { IAutoMovieMotionInterval, IAutoMovieStagingOutcome } from "@automovie/interface";
 
-import { openMeasure } from "../motion-measuring/openMeasure";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPlacedUnits } from "./IPlacedUnits";
 import type { IProvenPair } from "./IProvenPair";
@@ -28,11 +27,12 @@ export function provePairs(placed: IPlacedUnits, asked: readonly IAskedPair[], i
   });
 }
 
-function proveSpan(placed: IPlacedUnits, pairs: readonly IAskedPair[], interval: IAutoMovieMotionInterval, slack: number, time: number): readonly IProvenPair[] {
-  const { bend, bodies, place, slots, vary } = placed;
-  const prove = (of: readonly IAskedPair[], gapOf: (pair: IAskedPair) => number): readonly AutoMoviePhysicsClearanceProof.IAnswer[] | string => {
+function proveSpan(placed: IPlacedUnits, asked: readonly IAskedPair[], interval: IAutoMovieMotionInterval, slack: number, time: number): readonly IProvenPair[] {
+  const { bend, bodies, missing: lacks, place, slots, vary } = placed;
+  const prove = (of: readonly IAskedPair[], gapOf: (pair: IAskedPair) => number): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
     if (of.length === 0) return [];
-    const answers = AutoMoviePhysicsClearanceProof.prove({
+    // A pair without an answer is `untested` with its reason, and the others are proven.
+    return AutoMoviePhysicsClearanceProof.prove({
       bodies, place, vary, bend, slack,
       pairs: of.map((pair) => {
         const { isFirstInside, type } = pair.law;
@@ -41,19 +41,21 @@ function proveSpan(placed: IPlacedUnits, pairs: readonly IAskedPair[], interval:
       }),
       domain: [{ from: interval.start, to: interval.end }],
       resolution: Float64Array.of(time), until: "whole", most: POSES,
-    });
-    return answers.success ? answers.value : openMeasure(answers).missing;
+    }).value;
   };
   const untested = (pair: IAskedPair, missing: string): IProvenPair => ({ pair, interval, least: null, worst: null, outcome: { type: "untested", missing } });
 
+  const lost: readonly IProvenPair[] = asked.flatMap((pair) => {
+    const missing: string | null = lacks[pair.a] ?? lacks[pair.b] ?? null;
+    return missing === null ? [] : [untested(pair, missing)];
+  });
+  const pairs: readonly IAskedPair[] = asked.filter(({ a, b }) => (lacks[a] ?? lacks[b] ?? null) === null);
   const wide = prove(pairs, ({ law }) => listedGap(law));
-  if (typeof wide === "string") return pairs.map((pair) => untested(pair, wide));
   const near: readonly (readonly [IAskedPair, AutoMoviePhysicsClearanceProof.IAnswer])[] = wide
     .filter(({ type }) => type !== "clear")
     .map((answer) => [pairs[answer.pair]!, answer]);
   const exact = prove(near.map(([pair]) => pair), ({ law }) => law.gap);
-  return near.flatMap(([pair, first], index): readonly IProvenPair[] => {
-    if (typeof exact === "string") return [untested(pair, exact)];
+  return [...lost, ...near.flatMap(([pair, first], index): readonly IProvenPair[] => {
     const answer = exact[index]!;
     if (answer.type === "untested") return [untested(pair, answer.reason ?? "distance of these solids")];
     if (answer.type === "clear")
@@ -65,7 +67,7 @@ function proveSpan(placed: IPlacedUnits, pairs: readonly IAskedPair[], interval:
           span.worst
             ? writeSpan(pair, span, { type: "nearest", remains: { value: pair.law.gap - span.worst.distance, unit: "m" }, against: [] })
             : writeSpan(pair, span, undecided(pair, answer, spanInterval(span))));
-  });
+  })];
 }
 
 function writeSpan(pair: IAskedPair, span: AutoMoviePhysicsClearanceProof.ISpan, outcome: IAutoMovieStagingOutcome): IProvenPair {

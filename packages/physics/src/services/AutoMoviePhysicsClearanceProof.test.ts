@@ -436,19 +436,40 @@ describe("The distance of solids over time", (): void => {
     assert.deepEqual(away(true, 1).spans, []);
   });
 
-  test("what is no request is refused with its place", (): void => {
-    const refuse = (more: Partial<AutoMoviePhysicsClearanceProof.IProps>, segment: string): void => {
+  test("what is no request is told with its place, and the nearest one is answered", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.1)]);
+    const apart: AutoMoviePhysicsClearanceProof.IPair = { type: "apart", a: 0, b: 1, gap: 0 };
+    const tell = (more: Partial<AutoMoviePhysicsClearanceProof.IProps>, segment: string): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
       const answer = AutoMoviePhysicsClearanceProof.prove({
-        bodies: prepare([ball(0.1), ball(0.1)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], domain: [{ from: 0, to: 1 }], place: () => {}, vary: () => {},
+        bodies, pairs: [apart], domain: [{ from: 0, to: 1 }], place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]), vary: (_, __, out) => out.fill(0),
         slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10, ...more,
       });
       assert.ok(!answer.success);
-      assert.equal(answer.errors[0]?.segments[0], segment);
+      assert.deepEqual(answer.errors.map(({ segments }) => segments[0]), [segment]);
+      return answer.value;
     };
-    refuse({ slack: 0 }, "slack");
-    refuse({ pairs: [{ type: "apart", a: 0, b: 7, gap: 0 }] }, "pairs");
-    refuse({ domain: [{ from: 1, to: 0 }] }, "domain");
-    refuse({ resolution: Float64Array.of(0) }, "resolution");
-    refuse({ domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1), until: "first" }, "until");
+    // The two balls stand 0.8 m apart all the time.
+    const two = { domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1) };
+    for (const [more, segment] of [
+      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"],
+    ] as const) assert.deepEqual(tell(more, segment).map(({ type }) => type), ["clear"]);
+    // A pair that names nothing is untested, and the one beside it is proven.
+    assert.deepEqual(tell({ pairs: [{ ...apart, b: 7 }, apart] }, "pairs").map(({ type }) => type), ["untested", "clear"]);
+    assert.deepEqual(tell({ domain: [{ from: Number.NaN, to: 1 }] }, "domain").map(({ type }) => type), ["untested"]);
+  });
+
+  test("a pair with a broken solid is untested, however far it stands", (): void => {
+    const torn: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{
+      kind: "mesh", id: "torn", material: "stone", closed: true, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      positions: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0), indices: Uint32Array.of(0, 1, 2),
+    }] };
+    const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), torn, ball(0.1)] });
+    const answer = AutoMoviePhysicsClearanceProof.prove({
+      bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }, { type: "apart", a: 0, b: 2, gap: 0 }], domain: [{ from: 0, to: 1 }],
+      place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 0, 1]), vary: (_, __, out) => out.fill(0),
+      slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10,
+    });
+    assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
+    assert.match(answer.value[0]?.reason ?? "", /torn/);
   });
 });

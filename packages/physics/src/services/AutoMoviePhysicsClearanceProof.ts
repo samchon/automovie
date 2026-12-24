@@ -257,7 +257,7 @@ export namespace AutoMoviePhysicsClearanceProof {
    * the pairs that are near each other and with the logarithm of the slack, and
    * not with the length of time in which they are far apart.
    */
-  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
+  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return proveClearance(props);
   }
 }

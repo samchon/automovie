@@ -1,5 +1,5 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
-import type { IAutoMovieEnvironmentGroundGeometry, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieTessellation, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieEnvironmentGroundGeometry, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interface";
 
 import { buildSurfaceTree } from "./buildSurfaceTree";
 
@@ -20,11 +20,14 @@ const RIM: number = 1e-9;
  * by a quarter of the difference between the sums of opposite corners. A graded rule
  * states its own.
  *
- * @returns `null` when the face does not cover the whole boundary.
+ * @returns The tree, and whether its face covers the whole boundary. `null` where nothing is
+ *   covered.
  * @throws {Error} If the tolerance of a graded rule takes too many triangles.
  */
-export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry): Float64Array | null {
-  const drawn: IAutoMovieTessellation | null = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
+export function buildGroundTree(
+  { rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry,
+): { readonly tree: Float64Array; readonly isWhole: boolean } | null {
+  const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
     id: "ground", kind: "ground", polygon: lay(boundary), holes: holes.map(lay), height: rule,
   });
   if (drawn === null) return null;
@@ -40,6 +43,7 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
     area += Math.abs(up) / 2;
     for (const corner of up > 0 ? [a, b, c] : [a, c, b]) corners.push(positions[corner]!, positions[corner + 1]!, positions[corner + 2]!);
   }
+  if (corners.length === 0) return null;
   let [low, size]: [number, number] = [Infinity, 0];
   const [least, most]: readonly [[number, number], [number, number]] = [[Infinity, Infinity], [-Infinity, -Infinity]];
   for (let at: number = 0; at < corners.length; at += 3) {
@@ -51,7 +55,7 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
       most[axis] = Math.max(most[axis], value);
     }
   }
-  if (!(areaOf(boundary) - holes.reduce((sum, hole) => sum + areaOf(hole), 0) - area <= RIM * size * size)) return null;
+  const isWhole: boolean = areaOf(boundary) - holes.reduce((sum, hole) => sum + areaOf(hole), 0) - area <= RIM * size * size;
 
   const floor: number = low - Math.max(most[0] - least[0], most[1] - least[1]);
   const rims: readonly (readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint])[] =
@@ -70,7 +74,7 @@ export function buildGroundTree({ rule, boundary, holes }: IAutoMovieEnvironment
     }
   const tree: Float64Array = buildSurfaceTree(Float64Array.from(corners));
   tree[5] = riseOf(rule);
-  return tree;
+  return { tree, isWhole };
 
   function lay(ring: readonly IAutoMovieEnvironmentPlanPoint[]): IAutoMovieVector3[] {
     return ring.map(({ x, z }) => ({ x, y: 0, z }));
