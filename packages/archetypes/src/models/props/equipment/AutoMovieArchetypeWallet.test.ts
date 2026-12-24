@@ -35,4 +35,10 @@ describe("AutoMovieArchetypeWallet", (): void => {
   test("refuses a pocket too narrow for a bank card", (): void => {
     assert.ok(!compiles(wallet({ ...reference, width: 0.1 })));
   });
+
+  test("takes an author's own leather and pocket", (): void => {
+    const own = { ...reference, leather: 0.001, pocketWidth: 0.095, pocketDrop: 0.012 };
+    assert.ok(compiles(wallet(own)));
+    assert.ok(!compiles(wallet({ ...own, leather: 0.003 })));
+  });
 });

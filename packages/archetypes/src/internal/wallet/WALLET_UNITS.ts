@@ -11,4 +11,12 @@ export const WALLET_UNITS: Readonly<
   thickness: "m",
   foldTravel: "degrees",
   mass: "kg",
+  leather: "m",
+  cardGap: "m",
+  seam: "m",
+  corner: "m",
+  pocketWidth: "m",
+  pocketHeight: "m",
+  pocketDrop: "m",
+  bevel: "m",
 };
