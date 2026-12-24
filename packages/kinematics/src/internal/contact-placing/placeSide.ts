@@ -69,6 +69,7 @@ export function placeSide(
     { ...props, phase },
     frame,
     sweep,
+    second,
   );
   return placed.success ? { success: true, value: placed.value.at } : placed;
 }

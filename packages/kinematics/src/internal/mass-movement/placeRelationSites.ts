@@ -55,6 +55,7 @@ export function placeRelationSites(
   source: IMovementSource,
   interval: IAutoMovieMotionInterval,
   placing: IBodyPlacing,
+  second: number,
   relation: number,
   sides: readonly [IRelationSide, IRelationSide],
   borne: 0 | 1,
@@ -70,6 +71,7 @@ export function placeRelationSites(
         source,
         frame,
         place,
+        second,
       );
       return placed.success
         ? { success: true, value: placed.value.at }

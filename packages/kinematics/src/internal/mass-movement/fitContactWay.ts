@@ -55,6 +55,7 @@ export function fitContactWay(
       source,
       frame,
       prepareBodyPlacing(producer, staging, pieces, stretch, at, true).now,
+      at,
     );
 
   const from: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = read(
@@ -91,7 +92,7 @@ export function fitContactWay(
       );
       if (!placed.success) return placed;
       if (!placed.value.velocity)
-        return refuseMass(producer, "missing", null, "The velocity of what bears", `What bears the bodies on ${staging.bodies[body]!.id} has no velocity at ${at} s.`, "Give the movement of every body that places it.");
+        return refuseMass(producer, "missing", null, "The velocity of what bears", `What bears the bodies${body < 0 ? "" : ` on ${staging.bodies[body]!.id}`} has no velocity at ${at} s.`, "Give the movement of every body that places it.");
       const { at: { position, rotation: turned }, velocity: { linear, angular } } = placed.value;
       const turn: IAutoMovieQuaternion = turns
         ? Q.multiply(turned, back)

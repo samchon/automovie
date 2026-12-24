@@ -13,6 +13,8 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { delayedSecond } from "../frame-reading/delayedSecond";
+import { firstLaid } from "../least-work/firstLaid";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMovementSource } from "./IMovementSource";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
@@ -23,16 +25,18 @@ import { refuseMass } from "./refuseMass";
  * Place a frame of a relation in the world at one second, with its velocity where the links
  * have one.
  *
- * A frame that stays from another moment is placed at that moment first. One on a common
- * mass reads every body that the named ones carry in the phase.
+ * A frame that stays from another moment is placed at that moment first, and one with a delay
+ * that long before. One on a common mass reads every body that the named ones carry in the phase.
  *
  * @param place The links of a body at that second.
+ * @param second That second.
  */
 export function placeRelationSide(
   producer: string,
   source: IMovementSource,
   frame: IAutoMovieResolvedFrame,
   place: (body: number) => IAutoMovieStagingResult<Sweep>,
+  second: number,
 ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
   const { staging, schedule, pieces } = source;
   const parts: readonly IAutoMovieResolvedFrame[] = listParts(frame);
@@ -62,21 +66,30 @@ export function placeRelationSide(
 
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   for (const part of parts) {
-    if (part.type !== "derived" || part.rule.type !== "held") continue;
-    const second: number = schedule.seconds[part.moment]!;
+    if (part.type !== "derived" || !isElsewhere(part)) continue;
+    const held: boolean = part.rule.type === "held";
+    const then = held
+      ? { second: schedule.seconds[part.moment]!, stands: true }
+      : delayedSecond(part, second, "right", -Infinity, firstLaid(pieces));
     const phase: number = schedule.phases.findIndex(
-      ({ interval }) => interval.start <= second && second <= interval.end,
+      ({ interval }) => interval.start <= then.second && then.second <= interval.end,
     );
-    if (phase < 0)
+    if (held && phase < 0)
       return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment}, and that moment lies in no phase.`, "Name a moment that comes within the staging.");
     const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
       producer,
-      { ...source, phase },
+      { ...source, phase: Math.max(0, phase) },
       part.of[0]!,
-      prepareBodyPlacing(producer, staging, pieces, { start: second, end: second }, second).now,
+      prepareBodyPlacing(producer, staging, pieces, { start: then.second, end: then.second }, then.second, !then.stands).now,
+      then.second,
     );
     if (!before.success) return before;
-    kept.push({ frame: part, at: before.value.at });
+    const { at, velocity } = before.value;
+    kept.push({
+      frame: part,
+      at,
+      ...(then.stands || velocity === null ? {} : { velocity }),
+    });
   }
 
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
@@ -96,15 +109,18 @@ export function placeRelationSide(
 
 type Sweep = AutoMovieKinematicsTreeSweep.ISweep;
 
-/** A frame with all that it is made from, but not what one that stays from another moment is. */
+/** A frame with all that it is made from, but not what one that is read at another second is. */
 function listParts(
   frame: IAutoMovieResolvedFrame,
 ): readonly IAutoMovieResolvedFrame[] {
-  const held = (one: IAutoMovieResolvedFrameDerived): boolean => one.rule.type ===
-    "held";
-  return frame.type === "derived" && !held(frame)
+  return frame.type === "derived" && !isElsewhere(frame)
     ? [frame, ...frame.of.flatMap(listParts)]
     : [frame];
+}
+
+/** Whether a frame is where another one was at another second. */
+function isElsewhere({ rule }: IAutoMovieResolvedFrameDerived): boolean {
+  return rule.type === "held" || rule.type === "delayed";
 }
 
 /** The relations of a phase that carry a body, each with the side that gives the place. */

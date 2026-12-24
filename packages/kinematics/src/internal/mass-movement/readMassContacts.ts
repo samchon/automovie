@@ -98,6 +98,7 @@ export function readMassContacts(
         props,
         interval,
         placing,
+        second,
         relation,
         sides,
         borne,

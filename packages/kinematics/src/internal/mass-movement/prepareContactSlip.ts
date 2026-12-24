@@ -74,7 +74,7 @@ export function prepareContactSlip(
       true,
     );
     const placed: readonly IAutoMovieStagingResult<IPlaced>[] = [bearer, other].map(
-      ({ frame }) => placeRelationSide(producer, source, frame, now),
+      ({ frame }) => placeRelationSide(producer, source, frame, now, at),
     );
     return placed.every((one) => one.success)
       ? [placed[0]!.value!, placed[1]!.value!]

@@ -35,10 +35,10 @@ export function takeRelationSide(
     : held;
 }
 
-/** Bodies that place a frame at its own second, so none for one that stays from another one. */
+/** Bodies that place a frame at its own second, so none for one that is read at another one. */
 function listOwners(frame: IAutoMovieResolvedFrame): readonly number[] {
   if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
-  return frame.rule.type === "held"
+  return frame.rule.type === "held" || frame.rule.type === "delayed"
     ? []
     : [...frame.of.flatMap(listOwners), ...frame.bodies];
 }

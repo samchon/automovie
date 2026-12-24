@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -28,7 +29,10 @@ export function moveContactBearer(
   side: IRelationSide,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
-  const { body, link, bodies, slides } = side;
+  const { body, frame, link, bodies, slides } = side;
+  // Where a frame was goes on while the bodies that place it are read at another second.
+  if (isDelayed(frame))
+    return fitContactWay(producer, source, interval, second, side);
   if (!bodies.length) return { success: true, value: null };
   if (slides) {
     for (const one of bodies) {
@@ -102,6 +106,12 @@ export function moveContactBearer(
       still: new Float64Array(),
     },
   };
+}
+
+/** Whether a frame follows another one with a delay, by itself or by what it is made from. */
+function isDelayed(frame: IAutoMovieResolvedFrame): boolean {
+  if (frame.type !== "derived" || frame.rule.type === "held") return false;
+  return frame.rule.type === "delayed" || frame.of.some(isDelayed);
 }
 
 /** The frame of another body that holds the root of a body, or `null` for the world, which also takes one that a rule finds. */
