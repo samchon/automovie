@@ -15,6 +15,7 @@ import * as THREE from "three";
 import type { IGalleryAdapter } from "../IGalleryAdapter";
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
+import { ViewReach } from "../../stage/ViewReach";
 import { GalleryArchetype } from "./GalleryArchetype";
 
 /**
@@ -30,15 +31,6 @@ import { GalleryArchetype } from "./GalleryArchetype";
 export namespace GalleryStage {
   /** Maximum affordance mark arrow length, metres, matching the geometry default. */
   const LONGEST_MARK_ARROW: number = 0.12;
-
-  /**
-   * Side in metres of one cell of the floor grid for a subject of a size: a
-   * quarter metre under furniture and vehicles, five centimetres under what is
-   * carried, one under what is held in the fingers.
-   */
-  function cell(size: number): number {
-    return size > 1 ? 0.25 : size > 0.25 ? 0.05 : 0.01;
-  }
 
   /**
    * The camera's distance from a subject, in diagonals of the subject's box:
@@ -136,20 +128,16 @@ export namespace GalleryStage {
     });
 
     // The camera orbits a target at a distance; every control changes these
-    // four numbers and the frame loop places the camera from them.
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-      35,
-      1,
-      0.01,
-      100,
-    );
-    const target: THREE.Vector3 = new THREE.Vector3(0, 0.5, 0);
+    // four numbers and the frame loop places the camera from them. The first
+    // subject drawn sets the target, its radius and the distance.
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
+    const target: THREE.Vector3 = new THREE.Vector3();
     let azimuth: number = VIEWS.quarter[0];
     let elevation: number = VIEWS.quarter[1];
-    let distance: number = 3;
-    let reach: number = 3;
+    let radius: number = 1;
+    let distance: number = 2 * DISTANCE;
 
-    let gridCell: number = 0.25;
+    let gridCell: number = ViewReach.cell(radius);
     let content: IContent | null = null;
     let inspection: IAutoMovieRenderInspectionHandle | null = null;
     const tags: Map<string, HTMLElement> = new Map();
@@ -250,42 +238,28 @@ export namespace GalleryStage {
     function orbit(byAzimuth: number, byElevation: number, zoom: number): void {
       azimuth = (azimuth + byAzimuth) % 360;
       elevation = Math.min(89, Math.max(-20, elevation + byElevation));
-      distance = Math.min(reach * 6, Math.max(reach * 0.15, distance * zoom));
+      distance = ViewReach.distance(camera, radius, distance * zoom);
+      ViewReach.fitDepth(camera, radius, distance);
+    }
+
+    /** Put the camera where the whole subject fits the view. */
+    function whole(view: IGalleryAdapter.View): void {
+      [azimuth, elevation] = VIEWS[view];
+      distance = 2 * radius * DISTANCE;
+      ViewReach.fitDepth(camera, radius, distance);
     }
 
     /** Put the camera back on the whole subject and lay the floor under it. */
     function frame(object: THREE.Object3D): void {
       const box: THREE.Box3 = new THREE.Box3().setFromObject(object);
       box.expandByPoint(new THREE.Vector3(box.min.x, 0, box.min.z));
-      const size: number = Math.max(
-        0.05,
-        box.getSize(new THREE.Vector3()).length(),
-      );
+      // A model without a drawn part still has a size to frame.
+      radius = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
       box.getCenter(target);
-      reach = size * DISTANCE;
-      distance = reach;
-      [azimuth, elevation] = VIEWS.quarter;
-      camera.near = Math.max(0.002, size / 200);
-      camera.far = size * 40;
-      camera.updateProjectionMatrix();
+      whole("quarter");
 
-      gridCell = cell(size);
-      const floor: THREE.Box3 = box
-        .clone()
-        .expandByScalar(Math.max(2 * gridCell, size * 0.15));
-      const lines: number[] = [];
-      for (
-        let x: number = Math.ceil(floor.min.x / gridCell) * gridCell;
-        x <= floor.max.x;
-        x += gridCell
-      )
-        lines.push(x, 0, floor.min.z, x, 0, floor.max.z);
-      for (
-        let z: number = Math.ceil(floor.min.z / gridCell) * gridCell;
-        z <= floor.max.z;
-        z += gridCell
-      )
-        lines.push(floor.min.x, 0, z, floor.max.x, 0, z);
+      gridCell = ViewReach.cell(radius);
+      const lines: number[] = ViewReach.floor(box, gridCell);
       if (grid !== null) {
         grid.removeFromParent();
         grid.geometry.dispose();
@@ -352,10 +326,7 @@ export namespace GalleryStage {
         return { ...prepared, value: { ...made.view, grid: gridCell } };
       },
       orbit,
-      view: (name: IGalleryAdapter.View): void => {
-        [azimuth, elevation] = VIEWS[name];
-        distance = reach;
-      },
+      view: whole,
       unmount: (): void => {
         themed.disconnect();
         canvas.removeEventListener("pointerdown", down);

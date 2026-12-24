@@ -25,6 +25,7 @@ import type {
   ITake,
   IScene,
 } from "@automovie/gallery";
+import { ViewReach } from "../../stage/ViewReach";
 import type { TakeClient } from "../../takes/TakeClient";
 import { computeSceneTake } from "../computeSceneTake";
 import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrackBounds";
@@ -44,9 +45,6 @@ import type { IScenePlayer } from "../structures/IScenePlayer";
  * motion and imports neither the motion nor the Human package.
  */
 export namespace ScenePlayer {
-  /** Metres between the floor grid's lines. */
-  const CELL: number = 0.5;
-
   /** The directions, from the action's middle, each named view looks from. */
   const VIEWS: Readonly<Record<IScene.ICamera["view"], THREE.Vector3>> = {
     "three-quarter": new THREE.Vector3(0.62, 0.42, 0.66).normalize(),
@@ -103,11 +101,32 @@ export namespace ScenePlayer {
       : { success: false, value: null, refusal: result.refusal };
   }
 
+  /**
+   * Whether a soft surface can be drawn at every frame: a line from two points,
+   * any other surface from its triangles over three.
+   */
+  function complete(
+    soft: ITake.ICloth & Pick<ITake.ITextile, "shape">,
+    frames: number,
+  ): boolean {
+    const line: boolean = soft.shape?.type === "line";
+    const numbers: number = 3 * (line ? 2 : 3);
+    return (
+      soft.frames.length === frames &&
+      (line || (soft.topology.indices?.length ?? 0) > 0) &&
+      soft.frames.every(({ mesh }): boolean => mesh.positions.length >= numbers)
+    );
+  }
+
   /** Build an already decoded take. Outside a page use the default viewport palette. */
   export function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
+    const cloth = take.cloth;
+    const textiles = take.textiles ?? [];
+    const softTracks: (ITake.ICloth & Pick<ITake.ITextile, "shape">)[] =
+      cloth === undefined ? textiles : [cloth, ...textiles];
     if (
       take.duration < 0 ||
       track.fps <= 0 ||
@@ -116,11 +135,10 @@ export namespace ScenePlayer {
         (track.duration !== take.duration ||
           track.frames !==
             AutoMovieRenderFrameGrid.last(take.duration, track.fps) + 1)) ||
-      // A cloth surface can animate without a rigid group. Its own track must be complete.
+      // Soft surfaces can animate without a rigid group. Their own tracks must be complete.
       (width === 0 && (
-        take.cloth?.frames.length !== track.frames ||
-        !take.cloth.topology.indices?.length ||
-        take.cloth.frames.some(({ mesh }) => mesh.positions.length < 9)
+        softTracks.length === 0 ||
+        softTracks.some((soft): boolean => !complete(soft, track.frames))
       )) ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
@@ -191,10 +209,6 @@ export namespace ScenePlayer {
     const objects: readonly IPlaygroundComposition.IObject[] =
       record.composition?.objects ?? [];
     const waterSubjects: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
-    const cloth = take.cloth;
-    const textiles = take.textiles ?? [];
-    const softTracks: (ITake.ICloth & Pick<ITake.ITextile, "shape">)[] =
-      cloth === undefined ? textiles : [cloth, ...textiles];
     const hiddenParts = new Map<string, string>();
     for (const textile of textiles) {
       hiddenParts.set(textile.subject, textile.part);
@@ -336,27 +350,17 @@ export namespace ScenePlayer {
         for (const { position } of spray?.particles ?? [])
           box.expandByPoint(point.set(position.x, position.y, position.z));
     }
-    for (const { bounds } of cloth?.frames ?? [])
-      if (bounds !== null) {
-        box.expandByPoint(point.set(bounds.min.x, bounds.min.y, bounds.min.z));
-        box.expandByPoint(point.set(bounds.max.x, bounds.max.y, bounds.max.z));
-      }
+    for (const { frames } of softTracks)
+      for (const { bounds } of frames)
+        if (bounds !== null) {
+          box.expandByPoint(point.set(bounds.min.x, bounds.min.y, bounds.min.z));
+          box.expandByPoint(point.set(bounds.max.x, bounds.max.y, bounds.max.z));
+        }
     box.min.y = Math.min(0, box.min.y);
     const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-    const floor: THREE.Box3 = box.clone().expandByScalar(1);
-    const lines: number[] = [];
-    for (
-      let x: number = Math.ceil(floor.min.x / CELL) * CELL;
-      x <= floor.max.x;
-      x += CELL
-    )
-      lines.push(x, 0, floor.min.z, x, 0, floor.max.z);
-    for (
-      let z: number = Math.ceil(floor.min.z / CELL) * CELL;
-      z <= floor.max.z;
-      z += CELL
-    )
-      lines.push(floor.min.x, 0, z, floor.max.x, 0, z);
+    // A take of one point still has a size to frame.
+    const radius: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
+    const lines: number[] = ViewReach.floor(box, ViewReach.cell(radius));
     const grid: THREE.LineSegments = new THREE.LineSegments(
       new THREE.BufferGeometry().setAttribute(
         "position",
@@ -380,7 +384,6 @@ export namespace ScenePlayer {
     // view sets to its canvas's shape: the box's corners are measured along
     // the view's own right and up, so a tall single figure and a wide pair
     // are both framed closely, with a tenth to spare.
-    const bounds: THREE.Sphere = box.getBoundingSphere(new THREE.Sphere());
     const fieldOfView: number = 35;
     const aspect: number = 16 / 9;
     const tangent: number = Math.tan(THREE.MathUtils.degToRad(fieldOfView / 2));
@@ -410,19 +413,12 @@ export namespace ScenePlayer {
       }
       return needed * 1.1;
     }
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-      fieldOfView,
-      aspect,
-      0.05,
-      fit(VIEWS["top"], aspect) +
-        fit(VIEWS["side"], aspect) +
-        bounds.radius * 4,
-    );
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(fieldOfView, aspect);
     function frame(view: IScene.ICamera["view"]): void {
-      camera.position
-        .copy(centre)
-        .addScaledVector(VIEWS[view], fit(VIEWS[view], camera.aspect));
+      const away: number = fit(VIEWS[view], camera.aspect);
+      camera.position.copy(centre).addScaledVector(VIEWS[view], away);
       camera.lookAt(centre);
+      ViewReach.fitDepth(camera, radius, away);
     }
     frame(record.camera.view);
 
@@ -460,6 +456,7 @@ export namespace ScenePlayer {
         },
       }),
       centre: centre.toArray() as [number, number, number],
+      radius,
       seek,
       frame,
       dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {

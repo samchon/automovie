@@ -1,0 +1,89 @@
+import * as THREE from "three";
+
+/**
+ * How near and how far a camera that turns about a subject may stand, the depth
+ * it draws and the floor grid it stands on, each a share of the subject's size.
+ * A ring and a ship are framed, approached and measured alike.
+ *
+ * @todo Move this law to `viewer` with the control itself, once it publishes one
+ *   that turns and zooms a camera about any subject. The scene player and the
+ *   archetype page then share one control in place of their own.
+ */
+export namespace ViewReach {
+  /** Share of the radius that fills half the picture from the nearest distance. */
+  const CLOSEST: number = 0.01;
+
+  /** Radii that fill half the picture from the farthest distance. */
+  const FARTHEST: number = 10;
+
+  /** Radii drawn before and behind the subject's middle: the subject, and the floor a cell past it. */
+  const DEPTH: number = 3;
+
+  /** Nearest drawn depth as a share of the distance, which keeps the depth buffer fine. */
+  const NEAREST: number = 0.01;
+
+  /**
+   * The distance nearest to a wanted one from which a subject may be seen.
+   *
+   * @param camera The camera, for its lens.
+   * @param radius The subject's radius, metres.
+   * @param wanted The wanted distance from the subject's middle, metres.
+   * @returns The allowed distance.
+   */
+  export function distance(
+    camera: THREE.PerspectiveCamera,
+    radius: number,
+    wanted: number,
+  ): number {
+    const whole: number = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    return Math.min(whole * FARTHEST, Math.max(whole * CLOSEST, wanted));
+  }
+
+  /**
+   * Fit a camera's near and far planes to a subject at a distance.
+   *
+   * @param camera The camera, whose projection is updated.
+   * @param radius The subject's radius, metres.
+   * @param away The camera's distance from the subject's middle, metres.
+   */
+  export function fitDepth(
+    camera: THREE.PerspectiveCamera,
+    radius: number,
+    away: number,
+  ): void {
+    camera.near = Math.max(away * NEAREST, away - DEPTH * radius);
+    camera.far = away + DEPTH * radius;
+    camera.updateProjectionMatrix();
+  }
+
+  /**
+   * Side of one cell of the floor grid: the largest power of ten, in metres,
+   * that is no longer than the subject's radius.
+   *
+   * @param radius The subject's radius, metres.
+   * @returns The side, metres.
+   */
+  export function cell(radius: number): number {
+    // The nudge keeps a radius of exactly one power on it.
+    return 10 ** Math.floor(Math.log10(radius) + 1e-9);
+  }
+
+  /**
+   * The lines of a floor grid under a box: every multiple of the cell's side,
+   * out to one cell past the box.
+   *
+   * @param box The box, world metres.
+   * @param side One cell's side, metres.
+   * @returns The ends of the lines, as triples of world metres.
+   */
+  export function floor(box: THREE.Box3, side: number): number[] {
+    const reach: THREE.Box3 = box.clone().expandByScalar(side);
+    const lines: number[] = [];
+    // Counting the multiples keeps a small cell's last line in place.
+    for (let k: number = Math.ceil(reach.min.x / side); k * side <= reach.max.x; ++k)
+      lines.push(k * side, 0, reach.min.z, k * side, 0, reach.max.z);
+    for (let k: number = Math.ceil(reach.min.z / side); k * side <= reach.max.z; ++k)
+      lines.push(reach.min.x, 0, k * side, reach.max.x, 0, k * side);
+    return lines;
+  }
+}

@@ -32,6 +32,9 @@ export interface IScenePlayer {
   /** The middle of the action, world metres, which the camera orbits. */
   centre: [number, number, number];
 
+  /** Metres from the middle that hold the whole action, which bound how near and far the camera goes. */
+  radius: number;
+
   /**
    * Pose everything at a second.
    *

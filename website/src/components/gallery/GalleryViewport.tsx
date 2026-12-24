@@ -25,6 +25,15 @@ const VIEWS: readonly { view: IGalleryAdapter.View; label: string }[] = [
   { view: "top", label: "Top" },
 ];
 
+/** A cell's side in the largest unit that keeps it a whole number. */
+function side(metres: number): string {
+  return metres >= 1
+    ? `${Math.round(metres)} m`
+    : metres >= 0.01
+      ? `${Math.round(metres * 100)} cm`
+      : `${Number((metres * 1000).toPrecision(1))} mm`;
+}
+
 /**
  * The 3D view of the chosen subject, with the controls that turn it.
  *
@@ -199,7 +208,7 @@ export function GalleryViewport(props: {
         wheel zooms.
         {grid === null
           ? ""
-          : ` The floor grid has ${grid >= 1 ? `${grid} m` : `${Math.round(grid * 100)} cm`} cells.`}
+          : ` The floor grid has ${side(grid)} cells.`}
       </p>
     </section>
   );

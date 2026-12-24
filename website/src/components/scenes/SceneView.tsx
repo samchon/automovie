@@ -17,6 +17,7 @@ import { loadScenePlayer } from "../../scenes/loadScenePlayer";
 import type { IPlaygroundRefusal, IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SharedStage } from "../../stage/SharedStage";
+import { ViewReach } from "../../stage/ViewReach";
 
 /**
  * One take drawn in a canvas through the page's shared renderer and posed by
@@ -128,7 +129,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             return registered.invalidate();
           }
           if (orbit === true)
-            detach = attachOrbit(canvas.current, loaded, redraw);
+            detach = attachOrbit(canvas.current, loaded, scene.camera.view, redraw);
 
           // A toolbar that moves the camera redraws through the
           // registration, since a paused clock draws nothing by itself.
@@ -300,10 +301,14 @@ export namespace SceneView {
   }
 }
 
-/** Turn and zoom a take's camera about the action with the pointer and the wheel. */
+/**
+ * Turn and zoom a take's camera about the action with the pointer and the
+ * wheel, and put it back on the scene's own view.
+ */
 function attachOrbit(
   canvas: HTMLCanvasElement,
   player: IScenePlayer,
+  view: IScene.ICamera["view"],
   changed: () => void,
 ): () => void {
   const centre: THREE.Vector3 = new THREE.Vector3(...player.centre);
@@ -323,9 +328,14 @@ function attachOrbit(
       Math.PI / 2 - 0.02,
       Math.max(0.05, spherical.phi - dPolar),
     );
-    spherical.radius = Math.min(60, Math.max(1, spherical.radius * scale));
+    // A turn keeps a declared distance outside the zoom's reach.
+    if (scale !== 1)
+      spherical.radius = ViewReach.distance(
+        player.camera, player.radius, spherical.radius * scale,
+      );
     player.camera.position.copy(centre).add(offset.setFromSpherical(spherical));
     player.camera.lookAt(centre);
+    ViewReach.fitDepth(player.camera, player.radius, spherical.radius);
     changed();
   }
   function down(event: PointerEvent): void {
@@ -352,7 +362,7 @@ function attachOrbit(
     apply(0, 0, Math.exp(event.deltaY * 0.001));
   }
   function double(): void {
-    player.frame("three-quarter");
+    player.frame(view);
     changed();
   }
   function key(event: KeyboardEvent): void {
