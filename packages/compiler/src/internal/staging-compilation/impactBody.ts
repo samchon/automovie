@@ -6,13 +6,15 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
-  IAutoMovieRigLink,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
-import { AutoMoviePhysicsImpact } from "@automovie/physics";
+import {
+  AutoMoviePhysicsContentsWeighing,
+  AutoMoviePhysicsImpact,
+} from "@automovie/physics";
 
 import type { IImpactBody } from "./IImpactBody";
 import type { ITimed } from "./ITimed";
@@ -24,8 +26,18 @@ const AXES: readonly IAutoMovieVector3[] = [
   { x: 0, y: 0, z: 1 },
 ];
 
+/** The axes between two links of a joint have a frame and weigh nothing. */
+const NOTHING: IAutoMovieRigMass = {
+  mass: 0,
+  centre: { x: 0, y: 0, z: 0 },
+  moments: { x: 0, y: 0, z: 0 },
+  products: { x: 0, y: 0, z: 0 },
+};
+
 /**
  * Write a body as an impact takes it: its masses, its speeds and what its joints let move.
+ *
+ * A vessel weighs what it holds in the pose just before the impact.
  *
  * A coordinate without a room, one that follows others and one that is firm keep their rates. One
  * that stands at an end of its range moves only away from it.
@@ -66,17 +78,22 @@ export function impactBody(
     z: list[at + 2 * step]!,
   });
 
-  const links: readonly IImpactBody.ILink[] = rig.links.map(({ id }, link) => {
+  const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh({
+    rig,
+    masses: rig.links.map(({ id }) => {
+      const declared = rig.rig.links.find((own) => own.id === id);
+      return declared === undefined ? NOTHING : AutoMoviePhysicsImpact.weigh(declared);
+    }),
+    read: (coordinate) => pose.values[coordinate]!,
+  });
+  const links: readonly IImpactBody.ILink[] = masses.map((own, link) => {
     const rotation: IAutoMovieQuaternion = { x: frames[7 * link + 3]!, y: frames[7 * link + 4]!, z: frames[7 * link + 5]!, w: frames[7 * link + 6]! };
     const origin: IAutoMovieVector3 = vectorAt(frames, 7 * link);
-    // The axes between two links of a joint have a frame and weigh nothing.
-    const declared: IAutoMovieRigLink | undefined = rig.rig.links.find((own) => own.id === id);
-    const own: IAutoMovieRigMass | null = declared === undefined ? null : AutoMoviePhysicsImpact.weigh(declared);
     return {
       rotation, origin,
-      mass: own?.mass ?? 0,
-      centre: own === null ? origin : AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(rotation, own.centre)),
-      inertia: own === null ? new Float64Array(6) : turnInertia(own, rotation),
+      mass: own.mass,
+      centre: AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(rotation, own.centre)),
+      inertia: turnInertia(own, rotation),
       linear: vectorAt(velocities!, 6 * link),
       angular: vectorAt(velocities!, 6 * link + 3),
     };

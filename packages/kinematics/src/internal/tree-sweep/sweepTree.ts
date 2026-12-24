@@ -2,12 +2,12 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ISweptLinks } from "./ISweptLinks";
-import { fillMasses } from "./fillMasses";
 import { sweepFrames } from "./sweepFrames";
 import { sweepMass } from "./sweepMass";
 import { weighLinks } from "./weighLinks";
@@ -88,7 +88,9 @@ export function sweepTree(
       mass: weighed && sweepMass(
         rig,
         swept,
-        fillMasses(rig, weighed.masses, (coordinate) => pose.values[coordinate]!),
+        AutoMoviePhysicsContentsWeighing.weigh({
+          rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
+        }),
       ),
     },
     ...(warnings.length > 0 && { warnings }),

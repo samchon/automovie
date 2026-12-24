@@ -265,6 +265,28 @@ describe("The support of a movement at single seconds", (): void => {
     assert.ok(leastOf(props) < 0.46);
   });
 
+  test("a vessel that fills on one side stands as one that weighs so much at that second", (): void => {
+    const empty: IAutoMovieRigMass = point(1, ORIGIN.position);
+    const under: IAutoMovieRig = chain([{ mass: empty }], 1);
+    const vessel: IAutoMovieRig = {
+      ...under,
+      links: under.links.map((link) => ({ ...link, contents: [{
+        share: 0, channels: [{ id: "filling", factor: 1 }],
+        rows: [{ share: 0, mass: point(0, ORIGIN.position) }, { share: 1, mass: point(1, { x: 0.5, y: 0.2, z: 0 }) }],
+      }] })),
+      channels: [{ id: "filling", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    };
+    // It fills evenly within a second.
+    const { read } = prepare(stand(vessel, [[0, 1]], 1));
+    for (const share of [0, 0.25, 0.5, 0.75]) {
+      const mass: number = 1 + share;
+      const heavy: IAutoMovieRigMass = point(mass, { x: (0.5 * share) / mass, y: (0.2 * share) / mass, z: 0 });
+      const wanted: number = acceptStaged(prepare(stand(chain([{ mass: heavy }], 1), [], 1)).read(share, "right"));
+      const found: number = acceptStaged(read(share, "right"));
+      assert.ok(Math.abs(found - wanted) < 1e-6, `${share}: ${found} instead of ${wanted}`);
+    }
+  });
+
   test("a drawn chain has no more reserve than by second differences of its places", (): void => {
     for (let seed: number = 1; seed <= 40; ++seed) {
       const size: number = [0.1, 1, 10, 1][seed % 4]!;

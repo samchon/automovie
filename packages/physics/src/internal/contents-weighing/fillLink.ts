@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigContents,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
@@ -8,45 +9,38 @@ import type {
 const ROUNDING: number = 16 * Number.EPSILON;
 
 /**
- * Weigh the links with their rooms as full as they are in a pose.
+ * Weigh a link with its rooms as full as they are at values of the coordinates.
  *
  * The mass of a link holds the contents of rest. What they weigh now less what they weigh
  * then is added to it. A link whose mass is assumed lacks them, so all of them are added.
  * Masses, first moments and inertias about one point add up, so no
  * order of the rooms matters.
  *
- * @param masses The mass of each link at rest, by its number.
+ * @param link The link as its rig declares it.
+ * @param whole Its mass at rest, stated or assumed.
  * @param read The value of a coordinate by its number.
- * @returns `masses` itself where no link holds contents.
+ * @returns `whole` itself where the link holds nothing.
  */
-export function fillMasses(
-  rig: IAutoMovieResolvedRig,
-  masses: readonly IAutoMovieRigMass[],
+export function fillLink(
+  rig: Pick<IAutoMovieResolvedRig, "coordinates">,
+  { mass, contents }: Pick<IAutoMovieRigLink, "mass" | "contents">,
+  whole: IAutoMovieRigMass,
   read: (coordinate: number) => number,
-): readonly IAutoMovieRigMass[] {
-  const filled: Map<number, IAutoMovieRigMass> = new Map();
-  for (const { id, mass, contents } of rig.rig.links) {
-    if (!contents?.length) continue;
-    const link: number = rig.links.findIndex((one) => one.id === id);
-    const whole: IAutoMovieRigMass | undefined = masses[link];
-    if (whole === undefined) continue;
-    const load: Float64Array = new Float64Array(10);
-    addMass(load, whole, 1);
-    for (const room of contents) {
-      if (mass !== null)
-        addRoom(load, room, shareOf(rig, room, (coordinate) => rig.coordinates[coordinate]!.rest), -1);
-      addRoom(load, room, shareOf(rig, room, read), 1);
-    }
-    filled.set(link, massOf(load, whole.mass));
+): IAutoMovieRigMass {
+  if (!contents?.length) return whole;
+  const load: Float64Array = new Float64Array(10);
+  addMass(load, whole, 1);
+  for (const room of contents) {
+    if (mass !== null)
+      addRoom(load, room, shareOf(rig, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
+    addRoom(load, room, shareOf(rig, room, read), 1);
   }
-  return filled.size === 0
-    ? masses
-    : masses.map((mass, link) => filled.get(link) ?? mass);
+  return massOf(load, whole.mass);
 }
 
 /** The share of a room that is full. A channel that the rig does not have adds nothing. */
 function shareOf(
-  { coordinates }: IAutoMovieResolvedRig,
+  { coordinates }: Pick<IAutoMovieResolvedRig, "coordinates">,
   { share, channels }: IAutoMovieRigContents,
   read: (coordinate: number) => number,
 ): number {
@@ -73,7 +67,7 @@ function addRoom(
     if (end) addMass(load, end.mass, factor);
     return;
   }
-  const [below, above] = [rows[next - 1]!, rows[next]!];
+  const [below, above] = [rows[next - 1], rows[next]];
   const way: number = (share - below.share) / (above.share - below.share);
   addMass(load, below.mass, factor * (1 - way));
   addMass(load, above.mass, factor * way);
@@ -97,7 +91,7 @@ function addMass(
     products.y - mass * z * x,
     products.z - mass * x * y,
   ].forEach((value, index) => {
-    load[index] = load[index]! + factor * value;
+    load[index] += factor * value;
   });
 }
 

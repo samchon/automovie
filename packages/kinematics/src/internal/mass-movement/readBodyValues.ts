@@ -1,0 +1,37 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
+
+import { findBodyPieces } from "./findBodyPieces";
+
+/**
+ * Read the value of each coordinate of a body at one second of an interval.
+ *
+ * At the end of the interval the curves are read from the left. A body without curves there has
+ * the values with which it begins, or those of rest.
+ */
+export function readBodyValues(
+  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  interval: IAutoMovieMotionInterval,
+  second: number,
+): Float64Array {
+  const { rig, start } = bodies[body]!;
+  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+    pieces,
+    body,
+    interval,
+  );
+  if (!own)
+    return start?.values ?? Float64Array.from(rig.coordinates, ({ rest }) => rest);
+  const values: Float64Array = own.still.slice();
+  own.coordinates.forEach((curve, coordinate) => {
+    if (curve)
+      Cubic.readStagedCurve(curve, second, second < interval.end ? "right" : "left", values, null, coordinate);
+  });
+  return values;
+}

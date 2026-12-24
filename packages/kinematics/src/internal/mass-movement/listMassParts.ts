@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 
 import type { IMassPart } from "./IMassPart";
 import { MASS_READING } from "./MASS_READING";
@@ -14,20 +15,31 @@ import { refuseMass } from "./refuseMass";
  *
  * A tensor of inertia sums the mass times the squared distance from an axis. The sum
  * along an axis is half the trace less the moment about it.
+ *
+ * @param valuesOf Gives the value of each coordinate of a body at the second that is asked for, by
+ *   which its vessels are full.
  */
 export function listMassParts(
   staging: IAutoMovieResolvedStaging,
   bodies: Int32Array,
+  valuesOf: (body: number) => ArrayLike<number>,
 ): IAutoMovieStagingResult<readonly IMassPart[]> {
   const parts: IMassPart[] = [];
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
-    for (const [link, { id: name }] of rig.links.entries()) {
+    const rested: IAutoMovieRigMass[] = [];
+    for (const { id: name } of rig.links) {
       const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === name)?.mass ??
         null;
       if (!stated)
         return refuseMass(MASS_READING, "missing", body, `The mass of ${name}`, `The rig of ${id} does not state what ${name} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${name}, 0 kilograms when it has none.`);
-      const { mass, centre, moments: { x, y, z }, products } = stated;
+      rested.push(stated);
+    }
+    const values: ArrayLike<number> = valuesOf(body);
+    const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
+      { rig, masses: rested, read: (coordinate) => values[coordinate]! },
+    );
+    for (const [link, { mass, centre, moments: { x, y, z }, products }] of masses.entries()) {
       if (mass === 0) continue;
       const rows: number[][] = [
         [x, products.z, products.y],

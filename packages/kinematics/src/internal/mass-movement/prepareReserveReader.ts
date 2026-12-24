@@ -26,6 +26,7 @@ import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { readMassLoad } from "./readMassLoad";
+import { readBodyValues } from "./readBodyValues";
 import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
 import { stepBeside } from "./stepBeside";
@@ -38,6 +39,9 @@ import { stepBeside } from "./stepBeside";
  * contacts, and by how much. It costs one walk along the links, since the step beside it is that
  * of the next reading, and the same question for contacts that rest needs their area once.
  *
+ * What a vessel holds counts by how full it is at the second. The mass that leaves it takes its own
+ * movement along, so it gives no push here.
+ *
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
@@ -49,12 +53,6 @@ export function prepareReserveReader(
   );
   if (unknown)
     return refuseMass(MASS_READING, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
-  const listed: IAutoMovieStagingResult<readonly IMassPart[]> = listMassParts(
-    staging,
-    bodies,
-  );
-  if (!listed.success) return listed;
-  const masses: readonly IMassPart[] = listed.value;
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
     ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map((
@@ -75,18 +73,35 @@ export function prepareReserveReader(
     : null;
 
   let part: IMovementPart = parts[0]!;
+  const weighAt = (
+    second: number,
+  ): IAutoMovieStagingResult<readonly IMassPart[]> =>
+    listMassParts(staging, bodies, (body) =>
+      readBodyValues(staging, pieces, body, part, second),
+    );
+  // Whether something fills or empties. Everything else weighs the same at every second.
+  const fills: boolean = Array.from(bodies).some((body) =>
+    staging.bodies[body]!.rig.rig.links.some(({ contents }) => contents?.length),
+  );
+  const listed: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(
+    part.start,
+  );
+  if (!listed.success) return listed;
   /** The last readings of this part, of which neighbouring steps share one. */
   let known: readonly ILooked[] = [];
-  const look = (second: number): IAutoMovieStagingResult<IMassReading> => {
+  const look = (
+    second: number,
+    masses: readonly IMassPart[],
+  ): IAutoMovieStagingResult<IMassReading> => {
     const before: ILooked | undefined = known.find(
-      (one) => one.second === second,
+      (one) => one.second === second && one.masses === masses,
     );
     if (before) return before.found;
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
       prepareBodyPlacing(MASS_READING, staging, pieces, part, second, true),
     );
-    known = [...known.slice(-1), { second, found }];
+    known = [...known.slice(-1), { second, masses, found }];
     return found;
   };
   const read = (
@@ -101,10 +116,15 @@ export function prepareReserveReader(
       part = parts.find(holds) ?? parts.at(side === "right" ? -1 : 0)!;
       known = [];
     }
+    const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills
+      ? weighAt(second)
+      : listed;
+    if (!now.success) return now;
+    const masses: readonly IMassPart[] = now.value;
     const step: IAutoMovieMotionInterval = stepBeside(part, second);
-    const begin: IAutoMovieStagingResult<IMassReading> = look(step.start);
+    const begin: IAutoMovieStagingResult<IMassReading> = look(step.start, masses);
     if (!begin.success) return begin;
-    const finish: IAutoMovieStagingResult<IMassReading> = look(step.end);
+    const finish: IAutoMovieStagingResult<IMassReading> = look(step.end, masses);
     if (!finish.success) return finish;
     const { centre, ...own } = readMassLoad(
       masses,
@@ -167,5 +187,6 @@ interface IProps {
 /** The parts of the mass as they were read at a second. */
 interface ILooked {
   readonly second: number;
+  readonly masses: readonly IMassPart[];
   readonly found: IAutoMovieStagingResult<IMassReading>;
 }

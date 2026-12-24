@@ -37,10 +37,11 @@ import { leavesOf } from "./leavesOf";
 import { moveShape } from "./moveShape";
 import { placeSolid } from "./placeSolid";
 import { prepareEnds } from "./prepareEnds";
-import { readBeginFrames } from "./readBeginFrames";
+import { readBeginValues } from "./readBeginValues";
 import { readBreaks } from "./readBreaks";
 import { readEnd } from "./readEnd";
 import { readFreedoms } from "./readFreedoms";
+import { readLinkFrames } from "./readLinkFrames";
 import { seatLaws } from "./seatLaws";
 import { standsWithin } from "./standsWithin";
 import { weighLink } from "./weighLink";
@@ -134,10 +135,9 @@ export function prepareRigids(
     );
     if (led.length > 0)
       report.tell("reference", [body, ...led], "the movement of each link that something leads against what is loose", `Something leads the joints of links ${led.join(", ")} of body ${body}, and what carries them is loose. How they move against it is not given, so they stand as at second ${interval.start}.`, "Give the movement of these links against the link that carries them loose.");
-    const frames: readonly Float64Array[] = readBeginFrames(
-      given,
-      interval.start,
-    );
+    // A vessel weighs over the whole interval what it holds at its begin.
+    const values: readonly number[] = readBeginValues(given, interval.start);
+    const frames: readonly Float64Array[] = readLinkFrames(resolved, values);
 
     /** List the links of a rigid body, and tell what carries them and their solids. */
     function gather(rigid: number, leader: number): readonly IMember[] {
@@ -160,7 +160,7 @@ export function prepareRigids(
           solids.push({ part: { body, link, loose: null }, solid: first || move ? solid : placeSolid(frame, solid), rigid, shift, material: rig.materials?.find((
             { id },
           ) => id === solid.material) ?? null });
-        return { ...weighLink(report, { mass: declared.mass, solids: own }, [body, link]), link, declared, frame, move, solids: own };
+        return { ...weighLink(report, { ...declared, solids: own }, [body, link], resolved, values), link, declared, frame, move, solids: own };
       });
     }
     /**

@@ -491,6 +491,29 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(turnOf(found), low, 0.004, "turn");
   });
 
+  test("a vessel on a hinge weighs what it holds at the begin", (): void => {
+    const [length, mass]: [number, number] = [0.5, 0.4];
+    const spring: Partial<IAutoMovieRigAxis> = { rest: 90, stiffness: 1, damping: 0.05 };
+    const { rig: hung, pieces, ...body }: IBody = chain(1, length, mass, spring);
+    assert.ok(pieces);
+    // Full it holds as much again at the same place, and it is empty at rest.
+    const links: readonly IAutoMovieRigLink[] = hung.rig.links.map((link) => (link.mass === null ? link : {
+      ...link, contents: [{
+        share: 0, channels: [{ id: "filling", factor: 1 }],
+        rows: [{ share: 0, mass: { ...link.mass, mass: 0, moments: zero } }, { share: 1, mass: link.mass }],
+      }],
+    }));
+    const rig: IAutoMovieResolvedRig = {
+      ...hung, rig: { ...hung.rig, links },
+      coordinates: [...hung.coordinates, { of: "filling", axis: null, link: -1, motion: "channel", unit: "share", least: 0, most: 1, rest: 0, by: null }],
+    };
+    for (const share of [0, 0.5, 1]) {
+      const filled: IBody = { ...body, rig, pieces: { ...pieces, coordinates: [null, null], still: Float64Array.of(0, share) } };
+      const plain: IBody = chain(1, length, mass * (1 + share), spring);
+      near(turnOf(last(simulate({ bodies: [filled] }))), turnOf(last(simulate({ bodies: [plain] }))), 1e-6, `turn while ${share} of it is full`);
+    }
+  });
+
   test("a hinge stops at its bound and holds by its friction", (): void => {
     const [length, mass]: [number, number] = [0.5, 0.4];
     const bound = last(simulate({ bodies: [chain(1, length, mass, { rest: 60, range: { least: 30, most: 90 } })] }));
