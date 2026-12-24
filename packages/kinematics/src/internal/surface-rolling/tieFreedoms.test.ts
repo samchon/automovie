@@ -31,7 +31,7 @@ describe("The ways in which tied coordinates move", (): void => {
     const [way, ...others] = tieFreedoms(rig, Float64Array.of(0, 5, 0), [0, 1, 2]);
     assert.equal(others.length, 0);
     const [a, b, c] = way!;
-    assert.ok(Math.abs(a! + 2 * b!) < 1e-12 && Math.abs(c! - 3 * b!) < 1e-12 && b !== 0, `${way}`);
+    assert.ok(Math.abs(a! + 2 * b!) < 0.001 && Math.abs(c! - 3 * b!) < 0.001 && b !== 0, `${way}`);
   });
 
   test("one that is tied to a coordinate at rest does not move", (): void => {

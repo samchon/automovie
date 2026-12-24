@@ -22,7 +22,7 @@ export function readRoller(staging: IAutoMovieResolvedStaging, number: number): 
   // A round side that the world carries never turns.
   if (round.body < 0) return { statement: number, pair, held, spin: -1, steer: -1, trail: 0, heads, tumbles: false };
   const { rig } = staging.bodies[round.body]!;
-  const spin: number = findSpin(rig, round);
+  const spin: number = findSpin(rig, round, staging.staging.tolerance);
   const steer: ReturnType<typeof findSteer> = heads ? findSteer(staging, pair, spin) : null;
   return { statement: number, pair, held, spin, steer: steer?.coordinate ?? -1, trail: steer?.trail ?? 0, heads, tumbles: isFree && isRigid(rig, round.link) };
 }

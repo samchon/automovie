@@ -100,6 +100,12 @@ export function steerRoller(
     const velocity: IAutoMovieVector3 = add(carrier.velocity.linear, cross(turning, subtract(ground, position)));
     return { axis, rolls: rolls!, trail: length(subtract(touch, ground)), velocity: { ...velocity, y: 0 }, value: pose.values[steer]! };
   };
+  /**
+   * What is left of a turn when its search ends, degrees. A rate is read from three turns that lie
+   * the share `INWARD` of a piece apart. What it lacks by this comes to `4 / 27` of the piece at each
+   * end of a cubic, and all of it stays within a share of the tolerance of an angle.
+   */
+  const settled: number = (INWARD * angle) / 8;
   /** The turn nearest to a given one with which the round side rolls along the velocity. */
   const aim = ({ axis, rolls, velocity }: ILook, near: number): number => {
     let turn: number = near;
@@ -110,7 +116,7 @@ export function steerRoller(
       ) - 90;
       const off: number = beside - 180 * Math.round(beside / 180);
       turn += axis.y > 0 ? off : -off;
-      if (Math.abs(off) <= 1e-10) break;
+      if (Math.abs(off) <= settled) break;
     }
     return turn;
   };

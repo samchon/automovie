@@ -1,19 +1,19 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig, IAutoMovieRigAxis, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig, IAutoMovieRigAxis, IAutoMovieTolerance, IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { findSite } from "../motion-measuring/findSite";
-
-/** Sine of the angle between two axes, and metres between them, below which they are one. */
-const SAME: number = 1e-9;
 
 /**
  * Find the coordinate that turns a site about the axis about which it rolls, or -1 where no
  * single one does.
  *
  * It is the last axis of the joint of the site's link, because no other one stays in place in
- * that link.
+ * that link. Two axes are one when neither their directions nor their places differ by more than
+ * the tolerance.
  */
-export function findSpin(rig: IAutoMovieResolvedRig, { site, link }: IAutoMovieResolvedFrameFixed): number {
+export function findSpin(rig: IAutoMovieResolvedRig, { site, link }: IAutoMovieResolvedFrameFixed, { distance, angle }: IAutoMovieTolerance): number {
   const { on, rolls } = findSite(rig, site);
   const { joint, first, count } = rig.links[link]!;
   if (rolls === undefined || on.type !== "link" || joint < 0 || count === 0) return -1;
@@ -23,5 +23,6 @@ export function findSpin(rig: IAutoMovieResolvedRig, { site, link }: IAutoMovieR
   if (axis.motion !== "turn") return -1;
   const { cross, length } = AutoMovieGeometryVector3;
   const own: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(on.frame.rotation, rolls);
-  return length(cross(axis.direction, own)) > SAME || length(cross(axis.direction, on.frame.position)) > SAME ? -1 : first + count - 1;
+  const isAslant: boolean = length(cross(axis.direction, own)) > AutoMovieGeometryMath.radians(angle);
+  return isAslant || length(cross(axis.direction, on.frame.position)) > distance ? -1 : first + count - 1;
 }

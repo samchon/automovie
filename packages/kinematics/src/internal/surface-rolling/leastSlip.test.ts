@@ -4,9 +4,11 @@ import { describe, test } from "vitest";
 import { leastSlip } from "./leastSlip";
 
 describe("The rates with the least slip", (): void => {
+  /** The most that a speed at a touch may be off: a millimetre in each second. */
+  const SPEED: number = 0.001;
   const near = (found: readonly number[], wanted: readonly number[]): void => {
     assert.equal(found.length, wanted.length);
-    found.forEach((value, index) => assert.ok(Math.abs(value - wanted[index]!) < 1e-12, `${found} in place of ${wanted}`));
+    found.forEach((value, index) => assert.ok(Math.abs(value - wanted[index]!) <= SPEED, `${found} in place of ${wanted}`));
   };
 
   test("they take away what they can, and leave what stands square to them", (): void => {

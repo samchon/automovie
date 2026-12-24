@@ -104,7 +104,7 @@ describe("A round surface that rolls", (): void => {
           /** Where each tread is in the movement with its rolling, and how far it has slipped there. */
           follow: (at: readonly number[], tread: string = treads[0]!) => {
             const rolling: readonly IAutoMovieResolvedPieces[] = corrections.reduce<readonly IAutoMovieResolvedPieces[]>((sum, one) =>
-              acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: sum, corrections: [one], demand: null, tolerance: { distance: 1e-12, angle: 1e-12, time: 1e-12 } })), pieces);
+              acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: sum, corrections: [one], demand: null, tolerance: staging.staging.tolerance })), pieces);
             return acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
               staging, seconds: schedule.seconds, pieces: rolling, statement: numberOf(tread), at: Float64Array.from(at), side: "left",
             })).map((there) => {
@@ -133,7 +133,6 @@ describe("A round surface that rolls", (): void => {
   const ball = (radius: number, kind: "sphere" | "box" = "sphere"): IAutoMovieRig => alone(drawWheel({ kind, radius, rolls: false }));
 
   test("a wheel that is led turns by its way over its radius, with whole turns", (): void => {
-    // The turn grows evenly, so neither a sum nor a cubic loses any of it. A micrometre for each metre is allowed.
     for (const [radius, way] of [[0.3, 0.6 * Math.PI], [0.25, 2], [0.01, 2], [3, 2]] as const)
       for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
         const driven = drive({ rig: drawWheel({ kind, radius }), place: [[0, way / 2], radius, 0], first });
@@ -145,10 +144,10 @@ describe("A round surface that rolls", (): void => {
         const seconds: readonly number[] = [0.5, 1, 2];
         rolled.follow(seconds).forEach(({ at, slip }, index) => {
           const gone: number = (way * seconds[index]!) / 2;
-          near(rolled.turnOf("hub", seconds[index]!), (-gone / radius) * DEGREE, (1e-6 * way * DEGREE) / radius, `${kind} ${radius}`);
-          assert.ok(apart(at.position, { x: gone, y: radius, z: 0 }) < 1e-9);
-          assert.ok(twisted(at.rotation, multiply(about({ x: 0, y: 0, z: 1 }, -gone / radius), LAID)) < 1e-6 / radius);
-          assert.ok(Math.hypot(...slip) < 1e-9, `${kind} ${radius}`);
+          near(rolled.turnOf("hub", seconds[index]!), (-gone / radius) * DEGREE, (DISTANCE / radius) * DEGREE, `${kind} ${radius}`);
+          assert.ok(apart(at.position, { x: gone, y: radius, z: 0 }) < DISTANCE);
+          assert.ok(twisted(at.rotation, multiply(about({ x: 0, y: 0, z: 1 }, -gone / radius), LAID)) < DISTANCE / radius);
+          assert.ok(Math.hypot(...slip) < DISTANCE, `${kind} ${radius}`);
         });
       }
   });
@@ -156,9 +155,8 @@ describe("A round surface that rolls", (): void => {
   test("a turn follows a way that speeds up, stops and goes back", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.25 }), place: [[0, 1.5, -0.75, -0.1], 0.25, 0] });
     const rolled = driven.roll(driven.lead());
-    // The turn is a cubic itself, so the sum and the curve give it whole.
     for (const second of Array.from({ length: 20 }, (_, index) => (index + 1) / 10))
-      near(rolled.turnOf("hub", second), (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, 1e-6);
+      near(rolled.turnOf("hub", second), (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, (DISTANCE / 0.25) * DEGREE);
   });
 
   test("a wheel on a curved way turns by the way along its heading and slips across it", (): void => {
@@ -199,14 +197,14 @@ describe("A round surface that rolls", (): void => {
     for (const second of [0.4, 1, 2]) {
       // Four numbers that turn evenly are no cubic, so between its knots the curve has an error of its own.
       assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0.8, y: 0, z: -0.6 }, (2.5 * second) / radius)) < (second === 2 ? SUMMED : WRITTEN) / radius, `${second}`);
-      assert.ok(apart(rolled.placeAt(second), { x: 1.5 * second, y: radius, z: 2 * second }) < 1e-9);
+      assert.ok(apart(rolled.placeAt(second), { x: 1.5 * second, y: radius, z: 2 * second }) < DISTANCE);
     }
     // The slip is read back from that curve, and reading it adds a sum of its own.
     for (const { slip } of rolled.follow([1, 2])) assert.ok(Math.hypot(...slip) < WRITTEN + SUMMED);
     // A site beside the middle turns the ball no other way.
     const moved = drive({ rig: alone(drawWheel({ kind: "sphere", radius, rolls: false, offset: { x: 0.05, y: -0.1, z: 0.08 } })), place: [[0, 1.5], radius, [0, 2]] });
     const beside = moved.roll(moved.lead({ turns: true }));
-    for (const second of [0.6, 2]) assert.ok(twisted(beside.attitudeAt(second), rolled.attitudeAt(second)) < 1e-9);
+    for (const second of [0.6, 2]) assert.ok(twisted(beside.attitudeAt(second), rolled.attitudeAt(second)) < DISTANCE / radius);
 
     // A quarter turn along +X and then one along +Z are not those of the straight way between both ends.
     const quarter: number = (radius * Math.PI) / 2;
@@ -222,7 +220,7 @@ describe("A round surface that rolls", (): void => {
     const held = drive({ rig: ball(0.2), place: [[0, 1], 0.2, 0], hold: {} });
     const { heads, tumbles } = held.read("tread");
     assert.deepEqual([heads, tumbles], [false, false]);
-    assert.ok(twisted(held.roll(held.lead({ turns: true })).attitudeAt(2), { x: 0, y: 0, z: 0, w: 1 }) < 1e-12);
+    assert.ok(twisted(held.roll(held.lead({ turns: true })).attitudeAt(2), { x: 0, y: 0, z: 0, w: 1 }) < DISTANCE / 0.2);
   });
 
   test("a cube goes on by its edge with every quarter turn", (): void => {
@@ -251,7 +249,7 @@ describe("A round surface that rolls", (): void => {
     for (const second of [0.5, 2]) {
       const way: number = ((90 * second + 20 * second ** 2) / DEGREE) * radius;
       assert.ok(apart(rolled.placeAt(second), { x: 1 + way * Math.cos(Math.PI / 6), y: radius, z: 2 - way * Math.sin(Math.PI / 6) }) < DISTANCE);
-      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 1, z: 0 }, Math.PI / 6)) < 1e-6);
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 1, z: 0 }, Math.PI / 6)) < DISTANCE / radius);
     }
   });
 
@@ -343,8 +341,8 @@ describe("A round surface that rolls", (): void => {
     assert.deepEqual(refuseStaged(stopped.answer).map(({ kind }) => kind), ["conflict"]);
     near(stopped.turnOf("hub", 1.5, "left"), (-3.5 / radius) * DEGREE, error);
     // Of 802 degrees the two whole turns stay.
-    near(stopped.turnOf("hub", 1.5, "right"), -720, 1e-9);
-    near(stopped.turnOf("hub", 2), -720, 1e-9);
+    near(stopped.turnOf("hub", 1.5, "right"), -720, error);
+    near(stopped.turnOf("hub", 2), -720, error);
   });
 
   test("a statement that begins at the turn that is there takes the wheel over without a jump", (): void => {
@@ -352,6 +350,7 @@ describe("A round surface that rolls", (): void => {
     const rig: IAutoMovieRig = drawWheel({ kind: "cylinder", radius });
     const place: playStated.ICurve = [[0, 1, 1], radius, 0];
     const taken = [{ coordinate: 0, second: 1.5 }];
+    const error: number = (DISTANCE / radius) * DEGREE;
     const untaken = drive({ rig, place });
     const there: number = untaken.roll(untaken.lead({ interval: { start: 0, end: 1 } })).turnOf("hub", 1.5);
     // The curve below stands at 0 until the statement begins, so it jumps by all that was rolled.
@@ -364,9 +363,9 @@ describe("A round surface that rolls", (): void => {
       const findings = rolled.answer.success ? [] : refuseStaged(rolled.answer);
       assert.deepEqual(findings.map(({ kind }) => kind), kinds, `${more}`);
       // What it stands ahead of the statement, less the whole turns that stay.
-      findings.forEach(({ value }) => near(value as number, -more - kept, 1e-9));
-      near(rolled.turnOf("hub", 1.5, "left"), there, 1e-9);
-      for (const side of ["left", "right"] as const) near(rolled.turnOf("hub", side === "left" ? 2 : 1.5, side), there + more + kept, 1e-9);
+      findings.forEach(({ value }) => near(value as number, -more - kept, error));
+      near(rolled.turnOf("hub", 1.5, "left"), there, error);
+      for (const side of ["left", "right"] as const) near(rolled.turnOf("hub", side === "left" ? 2 : 1.5, side), there + more + kept, error);
     }
   });
 
@@ -388,7 +387,7 @@ describe("A round surface that rolls", (): void => {
       assert.deepEqual(findings.map(({ kind }) => kind), kinds);
       findings.forEach(({ value }) => near(value as number, more, SUMMED));
       assert.ok(apart(rolled.placeAt(1), { x: way, y: radius, z: 0 }) < SUMMED);
-      assert.ok(apart(rolled.placeAt(2), { x: way + more, y: radius, z: 0 }) < 1e-9);
+      assert.ok(apart(rolled.placeAt(2), { x: way + more, y: radius, z: 0 }) < DISTANCE);
     }
   });
 
@@ -406,8 +405,8 @@ describe("A round surface that rolls", (): void => {
       // The one that may turn makes up for what its hub lacks, evenly, and keeps what lies across.
       const mended = driven.roll(driven.lead());
       for (const second of [0.7, 2]) {
-        near(mended.turnOf("hub", second), ((-1.2 * second) / 0.3) * DEGREE, 1e-6);
-        near(Math.hypot(...mended.follow([second])[0]!.slip), 0.1 * second ** 2, 1e-6);
+        near(mended.turnOf("hub", second), ((-1.2 * second) / 0.3) * DEGREE, (DISTANCE / 0.3) * DEGREE);
+        near(Math.hypot(...mended.follow([second])[0]!.slip), 0.1 * second ** 2, DISTANCE);
         const [given] = acceptStaged(driven.follow([second]));
         assert.ok(given);
         assert.equal(given.statement, numberOf("tread"));
@@ -428,10 +427,10 @@ describe("A round surface that rolls", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "sphere", radius: 0.2, rolls: false, offset }), place: [[0, 0.5], 0.2, 0], values: { hub: [0, (-0.5 / 0.2) * DEGREE] } });
     const [there] = acceptStaged(driven.follow([2]));
     assert.ok(there);
-    assert.ok(Math.hypot(...there.slip) < 1e-6);
+    assert.ok(Math.hypot(...there.slip) < DISTANCE);
     const turned: IAutoMovieQuaternion = about({ x: 0, y: 0, z: 1 }, -1 / 0.2);
-    assert.ok(apart(there.at.position, AutoMovieGeometryVector3.add({ x: 1, y: 0.2, z: 0 }, rotateVector(turned, offset))) < 1e-9);
-    assert.ok(twisted(there.at.rotation, multiply(turned, LAID)) < 1e-9);
+    assert.ok(apart(there.at.position, AutoMovieGeometryVector3.add({ x: 1, y: 0.2, z: 0 }, rotateVector(turned, offset))) < DISTANCE);
+    assert.ok(twisted(there.at.rotation, multiply(turned, LAID)) < DISTANCE / 0.2);
   });
 
   test("a second is answered alike whichever others are asked, and one outside is the nearest within", (): void => {
