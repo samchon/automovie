@@ -82,6 +82,17 @@ describe("What leads and what follows where something rolls", (): void => {
     assert.deepEqual(free.written.map(({ interval }) => interval), [{ start: 0, end: 4 }]);
   });
 
+  test("a rate that takes a turn over goes on from where it is", (): void => {
+    const early: IAutoMovieStagingInterval = spanOf(atMoment("begin"), atMoment("begin", 1));
+    const spins: IAutoMovieStagingStatement = {
+      type: "path", id: "spins", location: TRIAL_LOCATION, during: spanOf(atMoment("half"), atMoment("end")), pace: { type: "eased" },
+      course: { type: "rate", coordinate: { body: "cart", of: "rearHub", axis: "turn" }, rate: 90 },
+    };
+    const { layers, written } = plan({ added: [root(), touch("rolls", "rearTread", early), spins] });
+    assert.deepEqual(layers.map(({ taken }) => taken), [[{ coordinate: 0, second: 2, goesOn: true }]]);
+    assert.deepEqual(written.map(({ interval }) => interval), [{ start: 0, end: 2 }]);
+  });
+
   test("on a way without an attitude the wheels turn the body about the point that is led", (): void => {
     const way: IAutoMovieStagingStatement = {
       type: "path", id: "travels", location: TRIAL_LOCATION, during: whole, pace: { type: "eased" },

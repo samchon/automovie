@@ -54,7 +54,8 @@ interface IWorked {
  *
  * Each stretch goes on from where the one before it ends, so a wheel keeps its turns from one
  * touch to the next. What nothing leads any more runs on with the rate that it had. Where a
- * statement takes a coordinate over, only the whole turns stay by which it is ahead of it.
+ * statement takes a coordinate over, only the whole turns stay by which it is ahead of it, or
+ * all that rolling has brought when the statement goes on from there.
  */
 export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMovieKinematicsSurfaceRolling.ILed): IAutoMovieStagingResult<Answer, Answer> {
   const { rig } = staging.bodies[body]!;
@@ -86,6 +87,8 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
   const led: Set<number> = new Set();
   /** Those of them that no statement has taken over since. */
   const running: Set<number> = new Set();
+  /** Those that a statement moves on from where the rolling has led them. */
+  const carried: Set<number> = new Set();
   /** Seconds at which the body jumps, so that its curves are written apart there. */
   const jumps: Set<number> = new Set();
 
@@ -93,11 +96,14 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
     const last: IWorked | undefined = worked.at(-1);
     const open: ReadonlySet<number> = new Set(active.flatMap(({ coordinates }): readonly number[] => coordinates));
     const runs: Map<number, number> = new Map();
-    for (const coordinate of [...running]) {
+    for (const coordinate of [...running, ...carried]) {
       if (isTaken(coordinate, interval.start)) {
-        giveBack(coordinate, interval.start);
+        const goesOn: boolean = taken.every((one): boolean => one.coordinate !== coordinate || one.second !== interval.start || one.goesOn === true);
+        if (!goesOn) giveBack(coordinate, interval.start);
         running.delete(coordinate);
-      } else if (!open.has(coordinate) && rig.coordinates[coordinate]!.least === -Infinity && rig.coordinates[coordinate]!.most === Infinity) {
+        if (goesOn) carried.add(coordinate);
+        else carried.delete(coordinate);
+      } else if (running.has(coordinate) && !open.has(coordinate) && rig.coordinates[coordinate]!.least === -Infinity && rig.coordinates[coordinate]!.most === Infinity) {
         const before: IRolledBody | string = last!.read(interval.start, "left");
         if (typeof before === "string") return stop(before);
         runs.set(coordinate, before.played[coordinate]!);
@@ -106,6 +112,7 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
     for (const coordinate of open) {
       led.add(coordinate);
       running.add(coordinate);
+      carried.delete(coordinate);
     }
 
     const steers: Map<number, IAutoMovieStagedCurve> = new Map();
@@ -207,8 +214,9 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
 
   /** The body at a second, by the stretch that lies on the asked side of it. */
   function at(second: number, side: AutoMovieCompilerSide): IRolledBody | string {
-    const found: IWorked | undefined = worked.find(({ interval: one }): boolean => (side === "left" ? second <= one.end : second < one.end));
-    return (found ?? worked.at(-1)!).read(second, side);
+    const found: number = worked.findIndex(({ interval: one }): boolean => (side === "left" ? second <= one.end : second < one.end));
+    // Without one, -1 reads the last.
+    return worked.at(found)!.read(second, side);
   }
 
   function write(): IAutoMovieStagingResult<Answer, Answer> {

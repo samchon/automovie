@@ -369,6 +369,28 @@ describe("A round surface that rolls", (): void => {
     }
   });
 
+  test("a statement that goes on from the turn that is there keeps all of it, until one with a value takes it back", (): void => {
+    const radius: number = 0.25;
+    const error: number = (DISTANCE / radius) * DEGREE;
+    const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [[0, 1, 1], radius, 0] });
+    const [one] = driven.lead();
+    const early = { ...one!, interval: { start: 0, end: 1 } };
+    // Two metres to the first second, then 3 m/s of the tread for a quarter of a second.
+    const there: number = (-2.75 / radius) * DEGREE;
+    const carried = driven.roll([early], [{ coordinate: 0, second: 1.25, goesOn: true }]);
+    assert.ok(carried.answer.success);
+    for (const [second, side] of [[1.25, "left"], [1.25, "right"], [1.6, "left"], [2, "left"]] as const) near(carried.turnOf("hub", second, side), there, error, `${second} ${side}`);
+
+    const touched = driven.roll([early, { ...one!, interval: { start: 1.5, end: 2 } }], [{ coordinate: 0, second: 1.25, goesOn: true }]);
+    near(touched.turnOf("hub", 2), there - ((6 - 3.75) / radius) * DEGREE, error);
+
+    // Of 630 degrees the two whole turns stay.
+    const back = driven.roll([early], [{ coordinate: 0, second: 1.25, goesOn: true }, { coordinate: 0, second: 1.75 }]);
+    assert.deepEqual(refuseStaged(back.answer).map(({ kind }) => kind), ["conflict"]);
+    near(back.turnOf("hub", 1.75, "left"), there, error);
+    near(back.turnOf("hub", 1.75, "right"), 360 * Math.round(there / 360), error);
+  });
+
   test("a statement that begins at the place that is there takes the body over without a jump", (): void => {
     const radius: number = 0.3;
     const values = { hub: [0, -90] };

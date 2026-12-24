@@ -90,7 +90,8 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
     }
   // A body is laid behind those that it touches. Where two wait for each other, the first one goes.
   for (let rest = names; rest.length > 0; ) {
-    const next = rest.find(({ body, behind, reads }) => !rest.some((one) => (one.body !== body && reads.has(one.body)) || (behind && one.body === body && !one.behind))) ?? rest[0]!;
+    const free: number = rest.findIndex(({ body, behind, reads }) => !rest.some((one) => (one.body !== body && reads.has(one.body)) || (behind && one.body === body && !one.behind)));
+    const next = rest[Math.max(0, free)]!;
     rest = rest.filter((one) => one !== next);
     const { body, behind } = next;
     const taken: ReadonlySet<number> = new Set(
@@ -167,7 +168,9 @@ function takenFrom({ staging, schedule }: ITimed, sections: readonly IRootSectio
     ...staging.statements.flatMap((statement, number) =>
       listStated(statement).flatMap(({ body: one, coordinate }) => {
         const second: number = statementInterval(staging, schedule.seconds, number).start;
-        return one === body && second > begin(({ coordinates }) => coordinates.includes(coordinate)) ? [{ coordinate, second }] : [];
+        if (one !== body || second <= begin(({ coordinates }) => coordinates.includes(coordinate))) return [];
+        // A rate states a change and no value.
+        return [statement.statement.type === "path" ? { coordinate, second, goesOn: true as const } : { coordinate, second }];
       })),
     ...sections.flatMap(({ body: one, by, interval: { start } }) =>
       one === body && start > root && by !== "rest" && (typeof by !== "object" || by.attitude !== null) ? [{ coordinate: -1, second: start }] : []),

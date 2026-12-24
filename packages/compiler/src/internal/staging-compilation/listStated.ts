@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 /**
- * List the coordinates whose value a statement states, whatever else moves.
+ * List the coordinates whose value or rate a statement states, whatever else moves.
  *
  * A goal on a frame names those that may move for it, and a relation those that let go, so
  * neither states one.
@@ -22,7 +22,16 @@ export function listStated({ statement, bodies, coordinates }: IAutoMovieResolve
       return statement.course.type === "rate" ? open(coordinates.slice(0, 1)) : [];
     case "goal":
       return statement.aim.type === "measure" && statement.aim.measure.type === "coordinate" ? open(coordinates.slice(0, 1)) : [];
-    default:
+    case "addition":
+    case "condition":
+    case "cut":
+    case "influence":
+    case "instant":
+    case "manner":
+    case "meeting":
+    case "relation":
+    case "replace":
+    case "shape":
       return [];
   }
 }

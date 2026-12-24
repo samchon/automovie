@@ -112,6 +112,13 @@ export namespace AutoMovieKinematicsSurfaceRolling {
 
     /** Its second. */
     readonly second: number;
+
+    /**
+     * States that the statement goes on from the value that is there, as a rate does. All that
+     * rolling has brought until then stays, so nothing jumps. Absent, the statement states a
+     * value, and only whole turns stay. For the root it counts for nothing.
+     */
+    readonly goesOn?: true;
   }
 
   /** What rolling adds to a body. */
