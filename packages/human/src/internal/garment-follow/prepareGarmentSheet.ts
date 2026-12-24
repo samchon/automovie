@@ -21,6 +21,9 @@ export function prepareGarmentSheet(source: ArrayLike<number>, count: number): I
   for (let i: number = 0; i < indices.length; ++i) faces[next[indices[i]!]!++] = Math.floor(i / 3);
   const rim: Uint8Array = new Uint8Array(count);
   for (const [side, uses] of sides)
-    if (uses === 1) rim[Math.floor(side / count)] = rim[side % count] = 1;
+    if (uses === 1) {
+      rim[Math.floor(side / count)] = 1;
+      rim[side % count] = 1;
+    }
   return { indices, starts, faces, rim };
 }

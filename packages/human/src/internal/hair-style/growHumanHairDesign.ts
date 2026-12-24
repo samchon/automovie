@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
@@ -255,7 +256,7 @@ export function growHumanHairDesign(
             place[axis] = sum + pull * (middle - sum);
           }
           if (tail !== null) {
-            const into: number = ease(0.25, 1, arc / lock.held) ** 1.5;
+            const into: number = AutoMovieGeometryMath.pow(ease(0.25, 1, arc / lock.held), 1.5);
             const [a, b]: readonly [number, number] = across(tie!, strand, u!, v!, 0);
             for (let axis: number = 0; axis < 3; ++axis)
               place[axis] = (1 - into) * place[axis]! + into * (

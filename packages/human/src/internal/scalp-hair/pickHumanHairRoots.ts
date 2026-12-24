@@ -49,7 +49,10 @@ export function pickHumanHairRoots(
   const order: Uint32Array = Uint32Array.from({ length: roots.count }, (_: unknown, i: number): number => i)
     // A follicle without a chance stands behind all others, in its own order. The others
     // outnumber the budget, since none of their shares is over one.
-    .sort((a: number, b: number): number => ranks[a]! === ranks[b]! ? a - b : ranks[a]! - ranks[b]!).subarray(0, count);
+    .sort((a: number, b: number): number => {
+      const [first, second]: readonly [number, number] = [ranks[a]!, ranks[b]!];
+      return first === second ? a - b : first - second;
+    }).subarray(0, count);
   const triple = (source: Float64Array): Float64Array =>
     Float64Array.from({ length: 3 * count }, (_: unknown, i: number): number => source[3 * order[Math.floor(i / 3)]! + i % 3]!);
   return {

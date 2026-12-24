@@ -1,7 +1,9 @@
-﻿type Vector = readonly [number, number, number];
+﻿import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+type Vector = readonly [number, number, number];
 
 /** Steps per unit of a direction cosine, so that a turn by a right angle keeps its zeros and ones. */
-const GRID: number = 2 ** 40;
+const GRID: number = AutoMovieGeometryMath.pow(2, 40);
 
 /** Greatest distance in metres between a point of one rigid piece and its place. */
 const RIGID: number = 1e-10;

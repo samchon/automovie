@@ -34,8 +34,11 @@ export function prepareHumanNailTexels(
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;
   const around: Map<number, readonly number[]> = averageSkin(plate, corners, coordinates, factors);
-  const bareOf = (vertex: number, c: number): number =>
-    (plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined) ?? factors[3 * vertex + c]!;
+  const bareOf = (vertex: number, c: number): number => {
+    const beside: number | undefined = plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined;
+    if (beside !== undefined) return beside;
+    return factors[3 * vertex + c]!;
+  };
   function locate(triangle: number, weights: readonly [number, number, number]): { share: number; bed: number; whole: number } {
     let whole: number = 0;
     let own: number = 0;

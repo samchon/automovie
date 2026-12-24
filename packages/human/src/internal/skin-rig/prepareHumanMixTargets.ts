@@ -103,7 +103,7 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
     ...targets.filter(({ driver }: IAutoMovieMeshMorphTarget): boolean => !driver).map(({ name }) => name),
     ...input.channels,
   ]);
-  for (const name of [...spoken].sort()) {
+  for (const name of [...spoken].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0)) {
     if (!name.startsWith(VISEME) && !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel)) continue;
     drawn.push(unite([name], pose([name])));
   }

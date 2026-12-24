@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { roundHumanHair } from "./roundHumanHair";
@@ -45,7 +47,7 @@ export function dropHumanHair(
     const y: number = path[at - 2]!;
     const z: number = path[at - 1]!;
     const below: number = (last - k + 1) * step;
-    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * BENDING ** 3));
+    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
     heading[0]! *= 1 - share;
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
@@ -70,7 +72,8 @@ export function dropHumanHair(
     for (let pass: number = 0; pass < 3; ++pass) {
       shell.clear(path, at, margin);
       if (side !== 0 && body.clear(path, at, margin, side)) {
-        met = rests = true;
+        met = true;
+        rests = true;
         // On the shoulder the hair slides to its side.
         path[at]! += 0.5 * step * side;
       }

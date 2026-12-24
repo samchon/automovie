@@ -15,10 +15,11 @@ import type { IHumanDentition } from "./IHumanDentition";
 /**
  * Complete the measures of a person's teeth by the published means.
  *
+ * @param given Measures known of this person.
  * @param sex Masculine (-1) to feminine (1).
  */
-export function resolveHumanDentition(given: IAutoMovieHumanDentition = {}, sex: number): IHumanDentition {
-  const { upper, lower, ...measures } = given;
+export function resolveHumanDentition(given: IAutoMovieHumanDentition | undefined, sex: number): IHumanDentition {
+  const { upper, lower, ...measures }: IAutoMovieHumanDentition = given ?? {};
   const feminine: number = (1 + Math.max(-1, Math.min(1, sex))) / 2;
   const row = (
     mean: readonly IAutoMovieHumanMouthPrior.ITooth[], own: IAutoMovieHumanDentition.IQuadrant = {},
