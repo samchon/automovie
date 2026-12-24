@@ -38,7 +38,7 @@ import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
-import { prepareParkedCar } from "./prepareParkedCar";
+import { preparePlacedObject } from "./preparePlacedObject";
 import { sceneFrame } from "./sceneFrame";
 
 const {
@@ -308,16 +308,16 @@ const CASE_STANCE: number = 0.7;
 const REAR_DOOR_SWING: number = 45;
 
 function vanDoorStances(
-  van: prepareParkedCar.IContacts,
+  van: preparePlacedObject.IContacts,
   vanHandle: Readonly<IFootPair>,
 ): Record<keyof IFootPair, ITurnPlacement> {
   const open = van.at({
-    cargoLeftDoor: [REAR_DOOR_SWING],
-    cargoRightDoor: [REAR_DOOR_SWING],
+    cargoLeftDoor: REAR_DOOR_SWING,
+    cargoRightDoor: REAR_DOOR_SWING,
   });
   return {
-    left: vanDoorStance("left", vanHandle.left, open("cargoLeftDoorHandle")),
-    right: vanDoorStance("right", vanHandle.right, open("cargoRightDoorHandle")),
+    left: vanDoorStance("left", vanHandle.left, open("cargoLeftDoorHandle").position),
+    right: vanDoorStance("right", vanHandle.right, open("cargoRightDoorHandle").position),
   };
 }
 
@@ -752,24 +752,26 @@ export const SCENES_PLANNED: readonly IScene[] = [
       needs: [],
     },
     (compiler) => {
-      const van = prepareParkedCar("van", PARKED.van, compiler);
-      const pickup = prepareParkedCar("pickup", PARKED.pickup, compiler);
+      const vanObject: IPlaygroundComposition.IObject = SceneBuild.car("van", "van", PARKED.van, 0);
+      const pickupObject: IPlaygroundComposition.IObject = SceneBuild.car("pickup", "pickup", PARKED.pickup, 0);
+      const van = preparePlacedObject(vanObject, compiler);
+      const pickup = preparePlacedObject(pickupObject, compiler);
       const vanAt = van.at();
       const pickupAt = pickup.at();
       const vanHandle: Readonly<IFootPair> = {
-        left: vanAt("cargoLeftDoorHandle"),
-        right: vanAt("cargoRightDoorHandle"),
+        left: vanAt("cargoLeftDoorHandle").position,
+        right: vanAt("cargoRightDoorHandle").position,
       };
-      const vanRear: number = vanAt("cargoLeftDoor").z;
+      const vanRear: number = vanAt("cargoLeftDoor").position.z;
       const vanStance: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances(van, vanHandle);
-      const tailgate: IAutoMovieVector3 = pickupAt("tailgate");
-      const tailgateGrip: IAutoMovieVector3 = pickupAt("tailgateGrip");
+      const tailgate: IAutoMovieVector3 = pickupAt("tailgate").position;
+      const tailgateGrip: IAutoMovieVector3 = pickupAt("tailgateGrip").position;
       const tailgateSwing: number = pickup.travel("tailgate");
-      const tailgateEnd: IAutoMovieVector3 = pickup.at({ tailgate: [tailgateSwing] })("tailgateGrip");
+      const tailgateEnd: IAutoMovieVector3 = pickup.at({ tailgate: tailgateSwing })("tailgateGrip").position;
       const tailgateStance: number =
         tailgate.z - Math.hypot(tailgateGrip.y - tailgate.y, tailgateGrip.z - tailgate.z) - TAILGATE_CLEAR;
       const tailgateOpening: number = tailgateStance - TAILGATE_CLEAR;
-      const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip");
+      const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip").position;
       return scene(
         {
           id: "van-and-pickup",
@@ -830,7 +832,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 hand: "right",
                 to: {
                   x: PARKED.van,
-                  y: vanAt("cargo").y,
+                  y: vanAt("cargo").position.y,
                   z: vanRear + VAN_LOAD.inside,
                 },
                 carry: 0.45,
@@ -908,8 +910,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
           ]),
         ],
         [
-          SceneBuild.car("van", "van", PARKED.van, 0),
-          SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
+          vanObject,
+          pickupObject,
           // Each bag stands at its loader's right foot where the pickUp starts;
           // the case stands low enough for the van's doors to swing over it.
           object(
