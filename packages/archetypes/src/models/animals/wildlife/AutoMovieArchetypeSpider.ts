@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
+import { SPIDER_BUILD } from "../../../internal/spider-geometry/SPIDER_BUILD";
 import { SPIDER_REFERENCE } from "../../../internal/spider-geometry/SPIDER_REFERENCE";
 import { SPIDER_UNITS } from "../../../internal/spider-geometry/SPIDER_UNITS";
 import { createSpiderArchetype } from "../../../internal/spider-geometry/createSpiderArchetype";
@@ -16,9 +18,10 @@ export namespace AutoMovieArchetypeSpider {
    *
    * The origin lies on the floor under the joint of the two bodies, and the
    * spider faces `+Z`. Every other size is an authored share of the body's
-   * length. The abdomen does not move on the fore body.
+   * length that `build` may change, down to the number of legs.
    *
-   * @param params Source location, optional scene ID and the measurements.
+   * @param params Source location, optional scene ID, the measurements and what
+   *   the spider is made of.
    * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -38,6 +41,9 @@ export namespace AutoMovieArchetypeSpider {
    * - `<side>Leg<n>Joint1`: a leg's ball joint at the fore body, `leftLeg1`
    *   in front to `leftLeg4` behind; `+X` is left.
    * - `<side>Leg<n>Joint2`: the same leg's knee.
+   * - `abdomenJoint1`: the stalk between the two bodies, which carries the
+   *   abdomen.
+   * - Another `build` names its joints itself.
    * - The feet are the entity's effectors `leftLeg1` to `rightLeg4`.
    */
   export type Affordance = `${string}Joint${number}`;
@@ -60,7 +66,19 @@ export namespace AutoMovieArchetypeSpider {
 
     /** Scene object ID, defaulting to `spider`. */
     id?: string;
+
+    /** What the spider is made of, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /**
+   * The bodies, limbs and joints of a spider, every length a share of its
+   * body's. A field that is stated replaces the whole field of {@link BUILD}.
+   */
+  export type IBuild = IJointedBuild;
+
+  /** One authored build. */
+  export const BUILD: Readonly<IBuild> = SPIDER_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

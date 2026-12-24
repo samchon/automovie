@@ -6,7 +6,9 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeFrog.REFERENCE;
 const frog = (
-  changes: Partial<Record<AutoMovieArchetypeFrog.Dimension, number>> = {},
+  changes: Partial<
+    Omit<AutoMovieArchetypeFrog.IParams, "location" | "id">
+  > = {},
 ) =>
   AutoMovieArchetypeFrog.create({
     location: { file: "src/executable/cases/frogCases.ts", line: 10, column: 3 },
@@ -82,6 +84,44 @@ export const frogCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         least: { read: { type: "dimension", id: "length" }, times: 0.2 },
       },
+    ],
+  },
+  "frog-shank-turned": {
+    create: () => frog(),
+    state: { leftHindJoint2: [0, 0, 20] },
+    promises: [MASS_PROMISE],
+  },
+  "frog-knee-sideways": {
+    create: () => frog(),
+    state: { leftHindJoint2: [0, 1, 0] },
+    refused: true,
+  },
+  "frog-ankle-twisted": {
+    create: () => frog(),
+    state: { rightHindJoint3: [0, 0, 1] },
+    refused: true,
+  },
+  "frog-of-another-build": {
+    create: () =>
+      frog({
+        build: {
+          bodies: [
+            {
+              id: "trunk",
+              color: "#6b5a36",
+              shape: {
+                type: "ellipsoid",
+                radii: [0.3, 0.2, 0.5],
+                at: [0, 0.36, 0],
+              },
+            },
+          ],
+        },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      spanPromise("z", "length", ["trunk"]),
     ],
   },
   "frog-without-mass": {

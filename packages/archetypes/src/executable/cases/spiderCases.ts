@@ -5,7 +5,9 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
 const REFERENCE = AutoMovieArchetypeSpider.REFERENCE;
 const spider = (
-  changes: Partial<Record<AutoMovieArchetypeSpider.Dimension, number>> = {},
+  changes: Partial<
+    Omit<AutoMovieArchetypeSpider.IParams, "location" | "id">
+  > = {},
 ) =>
   AutoMovieArchetypeSpider.create({
     location: { file: "src/executable/cases/spiderCases.ts", line: 10, column: 3 },
@@ -81,6 +83,54 @@ export const spiderCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "dimension", id: "length" } },
       },
     ],
+  },
+  "spider-abdomen-raised": {
+    create: () => spider(),
+    state: { abdomenJoint1: [20, 0, 0] },
+    promises: [
+      {
+        name: "the abdomen turns up about its stalk",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["abdomen"] },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          // Its middle lies 0.02 above and 0.26 behind the stalk, which is at 0.34.
+          times:
+            0.34 +
+            0.02 * Math.cos(Math.PI / 9) +
+            0.26 * Math.sin(Math.PI / 9),
+        },
+      },
+    ],
+  },
+  "spider-on-six-legs": {
+    create: () =>
+      spider({
+        build: { limbs: AutoMovieArchetypeSpider.BUILD.limbs.slice(1) },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the last left foot is on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["leftLeg4Bone2"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+      },
+    ],
+  },
+  "spider-knee-twisted": {
+    create: () => spider(),
+    state: { leftLeg1Joint2: [0, 0, 1] },
+    refused: true,
   },
   "spider-without-mass": {
     create: () => spider({ mass: 0 }),

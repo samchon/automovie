@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CRAB_BUILD } from "../../../internal/crab-geometry/CRAB_BUILD";
 import { CRAB_REFERENCE } from "../../../internal/crab-geometry/CRAB_REFERENCE";
 import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
+import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 
 /** Declares a shore crab standing on its eight walking legs. */
 export namespace AutoMovieArchetypeCrab {
@@ -15,10 +17,12 @@ export namespace AutoMovieArchetypeCrab {
    * two raised claws and two eyes.
    *
    * The origin lies on the floor under the shell and the eyes look toward
-   * `+Z`. The crab walks sideways along `X`. Every other size is an authored
-   * share of the shell's width. The claws do not move.
+   * `+Z`. The crab walks sideways along `X`. Every other size is a share of the
+   * shell's width that `build` may change, down to the number of legs: a
+   * lobster is a crab with other bodies and limbs. The claws do not close.
    *
-   * @param params Source location, optional scene ID and the measurements.
+   * @param params Source location, optional scene ID, the measurements and what
+   *   the crab is made of.
    * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -38,6 +42,9 @@ export namespace AutoMovieArchetypeCrab {
    * - `<side>Leg<n>Joint1`: a walking leg's ball joint at the shell,
    *   `leftLeg1` in front to `leftLeg4` behind; `+X` is left.
    * - `<side>Leg<n>Joint2`: the same leg's knee.
+   * - `<side>ClawJoint1` and `<side>ClawJoint2`: the root of a claw's arm and
+   *   its elbow, which carries the claw.
+   * - Another `build` names its joints itself.
    * - The feet are the entity's effectors `leftLeg1` to `rightLeg4`.
    */
   export type Affordance = `${string}Joint${number}`;
@@ -59,7 +66,19 @@ export namespace AutoMovieArchetypeCrab {
 
     /** Scene object ID, defaulting to `crab`. */
     id?: string;
+
+    /** What the crab is made of, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /**
+   * The bodies, limbs and joints of a crab, every length a share of its width.
+   * A field that is stated replaces the whole field of {@link BUILD}.
+   */
+  export type IBuild = IJointedBuild;
+
+  /** The shore crab's build, with the measured values' source. */
+  export const BUILD: Readonly<IBuild> = CRAB_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

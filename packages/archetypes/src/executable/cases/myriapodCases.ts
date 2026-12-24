@@ -5,7 +5,9 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
 const REFERENCE = AutoMovieArchetypeMyriapod.REFERENCE;
 const myriapod = (
-  changes: Partial<Record<AutoMovieArchetypeMyriapod.Dimension, number>> = {},
+  changes: Partial<
+    Omit<AutoMovieArchetypeMyriapod.IParams, "location" | "id">
+  > = {},
 ) =>
   AutoMovieArchetypeMyriapod.create({
     location: { file: "src/executable/cases/myriapodCases.ts", line: 10, column: 3 },
@@ -85,6 +87,38 @@ export const myriapodCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       },
     ],
+  },
+  "myriapod-of-22-segments": {
+    create: () => myriapod({ build: { segments: 22 } }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the last left foot is on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["leftLeg21Bone2"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+      },
+      {
+        name: "the body still ends its length behind the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["body22"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" }, times: -1 },
+      },
+    ],
+  },
+  "myriapod-bent-too-far": {
+    create: () => myriapod(),
+    state: { segment3: 61 },
+    refused: true,
   },
   "myriapod-without-mass": {
     create: () => myriapod({ mass: 0 }),
