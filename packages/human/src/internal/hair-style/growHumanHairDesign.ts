@@ -227,7 +227,8 @@ export function growHumanHairDesign(
     tied[i] = rope === null && tie !== null ? 1 : 0;
     const sparse: boolean = under || loose || baby || lead.hold >= STANDS || lead.length < SHORT || lead.weight < THIN_HAIR;
     // Hair that stands lets the skin through, and coils that stand close over it.
-    massed[i] = under || loose || baby || lead.hold >= STANDS && !winds || lead.length < SHORT || lead.weight < THIN_HAIR ? 0 : 1;
+    // Along the hairline hairs are seen by themselves, and the mass begins behind them.
+    massed[i] = under || loose || baby || roots.edges[i]! < SOFT || lead.hold >= STANDS && !winds || lead.length < SHORT || lead.weight < THIN_HAIR ? 0 : 1;
     singles[i] = sparse || rope !== null || bound && !ends || alone || winds ? 1 : 0;
 
     // Weights of the locks beside the hair. The fourth sets their reach.
