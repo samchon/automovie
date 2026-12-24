@@ -203,14 +203,34 @@ export namespace propAct {
 
     /** Seconds until the end is there, and values with the seconds that each one takes. */
     readonly arrives?: number;
-    readonly values: readonly [IWorked, ...IWorked[]];
+    readonly values: readonly [IReached, ...IReached[]];
 
     /** How long the end stays after the last value. */
     readonly lasts: AutoMovieMotionWhen;
   }
 
+  /** The place on the thing first, as `drives` takes it. */
+  export function worked({ a, b, hold }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
+    return { a: b, b: a, ...(hold === undefined ? {} : { hold }) };
+  }
+
+  /** What `a` belongs to is led by what `b` belongs to from a moment on, such as a thing that is worn from then on. `null`, to the end. */
+  export function joins(id: string, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+    return AutoMovieMotionContact.hold({ ...join, id, location: here(), from, lead: 0, lasts, stance: UNSTATED });
+  }
+
+  /** A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end. */
+  export function steadies(id: string, side: AutoMovieHumanSide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
+    return [
+      AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null ? [] : [home(at(`${id}/end`), side)]),
+    ];
+  }
+
   /** Degrees or metres, and seconds since the value before. */
-  export type IWorked = readonly [value: number, when: number];
+  export type IWorked = readonly [value: number, seconds: number];
+
+  /** The same with the moment itself where no seconds are known. */
+  export type IReached = readonly [value: number, when: AutoMovieMotionWhen];
 
   /** Move a joint of a thing with an end that holds it: `contact`, `value0` and so on, `end`. */
   export function drives({ id, from, join, joint: [body, of], arrives, values, lasts }: IDrives): IAutoMovieStagingGroup {
@@ -264,6 +284,15 @@ export namespace propAct {
     const tilt = { type: "bounded", least: -degrees, most: degrees } as const;
     return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
   }
+
+  /** Every turn within some degrees. */
+  export function within(degrees: number): IAutoMovieDirections {
+    const turn = { type: "bounded", least: -degrees, most: degrees } as const;
+    return { turnX: turn, turnY: turn, turnZ: turn };
+  }
+
+  /** Every turn open. */
+  export const ANYHOW: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 
   /** All turns as those of the target. */
   export const SQUARE: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };

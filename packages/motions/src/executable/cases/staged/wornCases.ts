@@ -177,7 +177,7 @@ function ties(): readonly IStagedCase[] {
   const { create, REFERENCE } = AutoMovieArchetypeNecktie;
   // The place in the band faces up, and the front of the tie looks ahead.
   const neck: IAutoMovieFrameOffset = shifted(shifted(onPart("a", "nape"), undefined, turnedBy("x", -90)), undefined, turnedBy("y", 180));
-  const tie = (way: string, starts: number, values: Parameters<typeof propAct.drives>[0]["values"], settle: number, wears: playRows.IShown, within: Parameters<typeof seen.moved>[3], steady: boolean = false): IStagedCase => {
+  const tie = (way: string, starts: number, values: readonly [propAct.IWorked, ...propAct.IWorked[]], settle: number, wears: playRows.IShown, within: Parameters<typeof seen.moved>[3], steady: boolean = false): IStagedCase => {
     const slides: number = values.reduce((sum, [, when]) => sum + when, 0);
     return companyCase(`habit-tie-${way}`, {
       seconds: 1.9 + slides + settle, things: () => [placed(create({ location: here(), id: "tie", kind: "necktie", ...REFERENCE.necktie }, 1), [{ of: "knotDrop", value: starts }])],

@@ -1,10 +1,11 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -16,6 +17,23 @@ export namespace inHand {
   /** The thing without a place of its own. What holds it places it. */
   export function placed({ body: { start: _, ...body }, ...thing }: IPlacedModel): IPlacedModel {
     return { ...thing, body };
+  }
+
+  /** The declared thing without a place of its own, with its joints at some values. */
+  export function loose(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
+    // A state of joints belongs to a start, so the thing gets one that nothing keeps.
+    const thing: IPlacedModel = lying(declaration, { at: { x: 0, y: 0, z: 0 }, ...(values === undefined ? {} : { values }) });
+    return values === undefined ? placed(thing) : thing;
+  }
+
+  /** The declared thing at a place, with its joints at some values. */
+  export function lying(declaration: IAutoMovieModelDeclaration, { values, ...place }: ILies): IPlacedModel {
+    const { body, ...model }: IPlacedModel = placeModel({ declaration, ...place });
+    return { ...model, body: { ...body, ...(body.start === undefined || values === undefined ? {} : { start: { ...body.start, values } }) } };
+  }
+  export interface ILies extends Omit<Parameters<typeof placeModel>[0], "declaration"> {
+    /** Degrees and metres of its joints at the begin. */
+    readonly values?: readonly IAutoMovieStagingValue[];
   }
 
   /** What `b` of the join belongs to leads the thing, whose site is `a`: the act `<thing> held`. */
