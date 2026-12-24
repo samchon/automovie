@@ -70,9 +70,10 @@ export interface IAutoMovieModelRepeat {
     | IAutoMovieModelCourseSpan;
 
   /**
-   * How many copies the repeat makes. A `line` with a `length` and an open `path` may
-   * leave it to their `spacing`, `places` to the length of their list, and an `oval` and a
-   * closed `path` always do; every other course asks for it.
+   * How many copies the repeat makes. A `line` with a `length`, a `path` and an `oval` may
+   * leave it to their `spacing`, and `places` to the length of their list. Every other
+   * course asks for it. On a `path` and an `oval` it stands alone, for equal steps over the
+   * whole course, or on an open `path` beside a distance as `spacing`.
    *
    * @type uint32
    * @minimum 1
@@ -82,9 +83,9 @@ export interface IAutoMovieModelRepeat {
 
   /**
    * From one copy to the next along an `oval`, a `path` or a `line`: a distance in
-   * metres, or on a line the `most` or `least` that equal steps over its `length` may
-   * measure. Where the steps do not divide a closed course, its last copy stands nearer
-   * to the first than this.
+   * metres, or the `most` or `least` that equal steps over the whole course may measure,
+   * on a line over its `length`. Where a distance does not divide a closed course, its last
+   * copy stands nearer to the first than this.
    *
    * @exclusiveMinimum 0
    */
