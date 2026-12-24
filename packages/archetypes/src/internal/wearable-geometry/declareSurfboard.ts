@@ -135,15 +135,6 @@ export function declareSurfboard(
       ],
       of: "board",
     },
-    ...(palms
-      ? [
-          {
-            type: "apart" as const,
-            things: [{ site: "leftPalm" as const }],
-            from: [{ site: "rightPalm" as const }],
-          },
-        ]
-      : []),
   ];
   return {
     type: "model",

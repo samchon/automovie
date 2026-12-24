@@ -8,9 +8,9 @@ A shortboard has a level deck, a nose and a tail that narrow, thin and bend up, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, width and thickness are one of the maker's three boards or the author's own. The outline, the bend, the patches and the fins are dimensions that an authored share or reference holds until the author states them. The feet, the palms and the chest go where the author measures them from the middle. Relations keep every patch on the level deck and the palms apart; no sum of this board's sizes stands in for them.
+Length, width and thickness are one of the maker's three boards or the author's own. The outline, the bend, the patches and the fins are dimensions that an authored share or reference holds until the author states them. The feet, the palms and the chest go where the author measures them from the middle. A relation keeps every patch on the level deck. The two palms are kept side by side by a row on their distance and width: geometry's relation `apart` finds no depth between sites that overlap in one plane, and `src/internal/wearable-geometry/createSurfboardArchetype.ts` names the one that replaces the row.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
