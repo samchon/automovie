@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanJointRange } from "../body/IAutoMovieHumanJointRange";
 import type { IAutoMovieHumanPosture } from "../body/IAutoMovieHumanPosture";
 
 /**
@@ -14,4 +15,7 @@ export interface IAutoMovieHumanBodyParameters {
 
   /** The posture in which the body is drawn. Omitted, arms and legs stand a little apart. */
   posture?: IAutoMovieHumanPosture;
+
+  /** Joints that go less or farther than those of most people. Omitted, each has the usual range. */
+  jointRanges?: readonly IAutoMovieHumanJointRange[];
 }
