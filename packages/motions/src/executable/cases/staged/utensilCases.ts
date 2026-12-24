@@ -102,7 +102,7 @@ function cuts(): IStagedCase {
       inHand.round("right", "knife", "grip", 0.00475), inHand.round("left", "fork", "grip", 0.00475, { turn: 180 }), propAct.shapes("right grips", STAGE_START, "right", FINGERS.gripped, 0.2, null), propAct.shapes("left grips", STAGE_START, "left", FINGERS.gripped, 0.2, null),
       propAct.keeps("fork comes", BEGIN, propAct.comes(tines, outAt({ x: 0.02, y: workBench.TOP + 0.01, z: 0.42 }, { x: 0, y: -0.8, z: 0.6 }, { x: 0, y: 0.6, z: 0.8 }), 0.8, nearly(10))),
       propAct.leads("cuts", BEGIN, blade, [[drawn(0.02, 0), 0.8], [drawn(0.01, 0.04), 0.8]], within(20)),
-      seen.moved(blade, "cuts/arrival0", "cuts/arrival1", { least: 0.035, most: 0.045 }, seen.AHEAD), seen.moved(tines, "cuts/arrival0", "cuts/arrival1", { most: 0.005 }),
+      seen.moved(tines, "cuts/arrival0", "cuts/arrival1", { most: 0.005 }),
     ],
   });
 }
@@ -228,7 +228,6 @@ function reseatsWheel(): IStagedCase {
       ...propAct.steadies("right takes", "right", BEGIN, worked(gripOf({ side: "right", on: onPart("wheel", "gripRight"), before: { y: 0.005 } })), 0.6, at("goes/arrival2", 0.2)),
       propAct.joins("wheel sits", STAGE_START, { a: wheel, b: hub }, at("goes/begin")), propAct.joins("wheel sits again", at("goes/arrival2"), { a: wheel, b: hub }, null),
       propAct.leads("goes", at("right takes/contact", 0.2), wheel, [[off(out), 0.7], [off(out), 0.35], [off(0), 0.7]]),
-      seen.moved(wheel, "goes/begin", "goes/arrival0", { least: out - 0.005, most: out + 0.005 }, AXES.back), seen.moved(wheel, "goes/begin", "goes/arrival2", { most: 0.003 }),
     ],
   });
 }

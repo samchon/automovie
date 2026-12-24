@@ -108,7 +108,7 @@ function unpacks(): IStagedCase {
       propAct.takes({ id: "takes mug", from: at("right minors/end"), thing: "mug", grip: barGrip.join("right", { on: upright(shifted(onPart("mug"), { y: 0.06 })), radius: 0.042, hold: "firm" }), lies: shifted(onTable(inside), { y: 0.004 }), arrives: 0.7, clear: HEIGHT, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" }, holds: at("puts mug/leaves") }),
       propAct.puts({ id: "puts mug", from: at("takes mug/end"), thing: "mug", on: onTable(out), arrives: 0.9, clear: 0.05 }),
       seen.apart(tip, onPart("cutter", "grip"), ["cuts/begin", "cuts/arrival0"], { least: 0.14 }), seen.apart(tip, onPart("cutter", "grip"), "takes cutter/contact", { most: 0.13 }),
-      seen.moved(tip, "cuts/begin", "cuts/arrival0", { most: -0.27 }, seen.LEFT), seen.apart(tip, "leftPalm", ["cuts/begin", "cuts/arrival0"], { least: 0.1 }), seen.apart(onPart("mug"), onTable(out), "puts mug/end", { most: 0.02 }),
+      seen.apart(tip, "leftPalm", ["cuts/begin", "cuts/arrival0"], { least: 0.1 }), seen.apart(onPart("mug"), onTable(out), "puts mug/end", { most: 0.02 }),
     ],
   });
 }
@@ -140,7 +140,6 @@ function packs(): IStagedCase {
       ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1").slice(0, 1),
       propAct.shapes("flat", at("lays/arrival6"), "left", FINGERS.flat, 0.4, at("smooths/end")),
       propAct.slides({ id: "smooths", from: at("lays/arrival6"), on: worldAt({ x: 0, y: LID, z: Z }), end: onPart("a", "leftPalm"), arrives: 0.5, tilt: 20, points: [[0.12, 0], [-0.12, 0, 0.8]] }), propAct.home(at("smooths/end"), "left", 0.5),
-      seen.moved(roller, "lays/arrival2", "lays/arrival3", { most: -0.35 }, seen.LEFT), seen.moved(roller, "lays/arrival0", "lays/arrival1", { least: 0.075 }, seen.UP), seen.moved(roller, "lays/arrival4", "lays/arrival5", { most: -0.045 }, seen.UP),
       seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, seen.LEFT),
     ],
   });

@@ -114,7 +114,6 @@ function plants(): IStagedCase {
     const palm = (x: number, y: number): IAutoMovieFrameReference => outAt({ x: out * x, y, z: bed }, { x: -out * 0.5, y: -0.87, z: 0 }, AXES.ahead);
     return [
       propAct.shapes(`${side} cups`, at("sets/end"), side, FINGERS.cupped, 0.4, at(`${side} firms/arrival2`)), propAct.leads(`${side} firms`, at("sets/end"), onPart("a", `${side}Palm`), [[palm(0.18, 0.04), 0.4], [palm(0.08, 0.04), 0.7], [palm(0.08, 0.02), 0.4]], nearly(25)),
-      seen.moved(`${side}Palm`, `${side} firms/arrival0`, `${side} firms/arrival1`, { least: limbs.arm(0.138) }), seen.moved(`${side}Palm`, `${side} firms/arrival1`, `${side} firms/arrival2`, { most: limbs.arm(-0.021) }, seen.UP),
     ];
   };
   return knelt("outdoor-plant-seedling", "both", {
@@ -133,7 +132,7 @@ function plants(): IStagedCase {
       ...steadies("guides", "right", at("lays/end"), gripOf({ on: onPart("seedling", "stem"), hold: nearly(50) }), 0.8, "sets/leaves").slice(0, 1), propAct.shapes("pinches", at("lays/end"), "right", FINGERS.pinched, 0.7, at("sets/leaves")),
       propAct.leads("brings", at("lifts/end"), plug, [[worldAt({ x: 0, y: 0.14, z: bed }), 0.8]]), propAct.puts({ id: "sets", from: at("brings/arrival0"), thing: "seedling", on: worldAt({ x: 0, y: -0.06, z: bed }), arrives: 0.6, clear: 0.1, returns: null }),
       ...drawn("left"), ...drawn("right"),
-      seen.moved(blade, "digs/arrival0", "digs/arrival1", { most: -0.05 }, seen.UP), seen.moved(blade, "digs/arrival1", "digs/arrival2", { least: 0.15 }, seen.UP), seen.moved(plug, "brings/arrival0", "sets/contact", { most: -0.18 }, seen.UP),
+      seen.moved(plug, "brings/arrival0", "sets/contact", { most: -0.18 }, seen.UP),
     ],
   });
 }

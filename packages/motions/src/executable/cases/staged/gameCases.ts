@@ -179,7 +179,7 @@ function squared(): IStagedCase {
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
       propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, beside("left"), 0.7, "puts/leaves"),
       propAct.leads("taps", at("takes/lifts"), onPart("deck"), [[above, 0.5], [edge, 0.15], [above, 0.15], [edge, 0.15], [above, 0.2]], propAct.within(2)), propAct.puts({ id: "puts", from: at("taps/end"), thing: "deck", on: workBench.spot(0, 0.45), arrives: 0.5, clear: 0.02 }), looks(onPart("deck")),
-      ...[1, 3].map((tap) => seen.moved(onPart("deck"), `taps/arrival${tap - 1}`, `taps/arrival${tap}`, { least: 0.039 }, AXES.down)), ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: 0.1 })),
+      ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: 0.1 })),
     ],
   });
 }

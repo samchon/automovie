@@ -14,6 +14,11 @@ import type { placePerson } from "../../../internal/test/staging/placePerson";
  * depends on the body comes from its sites, joints and measures, and a thing keeps its own size.
  *
  * Compute no expected value. Name the place, the mark or the frame that the act was given.
+ *
+ * A place that an act states is compared with the motion within the tolerances of the film, so no
+ * condition says it again. A condition states what no act says, such as that another part stays or
+ * that hips sink. Its bounds are chosen: they are the least and the most at which a viewer still
+ * sees what the case is about, and no measure of how exact the motion is.
  */
 export interface IStagedCase {
   /** Unique, in kebab case, beginning with the family. */

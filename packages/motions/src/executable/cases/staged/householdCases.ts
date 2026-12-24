@@ -104,7 +104,6 @@ function chops(): IStagedCase {
     does: () => [
       inHand.round("right", "knife", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null),
       propAct.leads("chops", BEGIN, edge, [[place(0, height), 0.6], down(0), raised(1), down(1), raised(2), down(2), raised(2)], nearly(4)),
-      seen.moved(edge, "chops/arrival1", "chops/arrival2", { least: height - 0.004 }, seen.UP), seen.moved(edge, "chops/arrival1", "chops/arrival5", { least: 2 * slice - 0.003, most: 2 * slice + 0.003 }, seen.LEFT),
     ],
   });
 }
@@ -161,7 +160,7 @@ function sips(cradled: boolean): IStagedCase {
         propAct.shapes("cradles", BEGIN, "left", FINGERS.cupped, 0.8, null), ...steadies("holds too", "left", at("takes/contact"), { a: onPart("mug", "body"), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.8, null),
         propAct.keeps("keeps", at("sips/arrival4"), propAct.comes(lip, atLips(0.16, 0.22), 0.9, nearly(6))),
       ] : [propAct.puts({ id: "puts", from: at("sips/arrival4"), thing: "mug", on: stands, arrives: 0.9 }), seen.moved(lip, "takes/contact", "puts/leaves", { most: 0.003 })]),
-      seen.apart(lip, onPart("a", "mouth"), ["sips/arrival0", "sips/arrival2"], { most: 0.015 }), seen.moved(lip, "sips/arrival2", "sips/arrival3", { most: -0.03 }, seen.UP),
+      seen.apart(lip, onPart("a", "mouth"), ["sips/arrival0", "sips/arrival2"], { most: 0.015 }),
     ],
   });
 }

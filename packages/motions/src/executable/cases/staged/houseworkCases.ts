@@ -170,7 +170,6 @@ function makesBed(): IStagedCase {
       ...SIDES.flatMap((side) => steadies(`${side} takes`, side, at(`${side} smooths/end`), corner(side), 0.8, "shakes/arrival5")),
       propAct.leads("shakes", at("left smooths/end", 1), pillow, [[hangs(0.42), 0.7], [hangs(0.26), 0.25], [hangs(0.42), 0.25], [hangs(0.26), 0.25], [hangs(0.42), 0.25], [lies(0.6), 0.8]], within(8)),
       seen.moved(cover, "left draws/arrival2", "shakes/arrival5", { most: 0.01 }),
-      seen.moved(pillow, "shakes/arrival0", "shakes/arrival1", { least: 0.15 }, AXES.down), seen.moved(pillow, "shakes/begin", "shakes/arrival5", { least: 0.19 }, AXES.back),
     ],
   });
 }

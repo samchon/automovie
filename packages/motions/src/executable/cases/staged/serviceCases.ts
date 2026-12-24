@@ -79,7 +79,7 @@ function scansOnGlass(): IStagedCase {
       // The other hand has the neck before the first one lets go.
       propAct.takes({ id: hands, from: at(`sweeps ${name}/arrival1`), thing: name, grip: roundBody(name, "left", 0.17, 0.02), lies: null, arrives: 0.45, loads: 0.1, closes: { ...ROUND, side: "left" }, holds: at(`${bags}/leaves`) }),
       propAct.puts({ id: bags, from: at(`${hands}/end`), thing: name, on: shifted(onPart("tote", "inside"), { x: slot }), hold: nearly(10), arrives: 0.8, clear: 0.33, returns: { side: "left", arrives: 0.4 } }), propAct.home(at(`${hands}/end`), "right", 0.4),
-      seen.moved(onPart(name), `sweeps ${name}/arrival0`, `sweeps ${name}/arrival1`, { least: 0.18 }, seen.LEFT), seen.apart(onPart(name), onPart("tote", "inside"), `${bags}/end`, { most: 0.12 }),
+      seen.apart(onPart(name), onPart("tote", "inside"), `${bags}/end`, { most: 0.12 }),
     ].map((statement, index) => (index === 4 ? { ...statement, id: `right hand leaves ${name}` } : statement));
   };
   return companyCase("service-flatbed-scan", {
@@ -140,13 +140,12 @@ function insertsChip(): IStagedCase {
   const [chip, inside] = [onPart("card", "chipEnd"), before("chipMouth", -0.012)];
   return pays("chip", 3.8, "pays/arrival3", () => [
     propAct.leads("pays", BEGIN, chip, [[before("chipMouth", 0.02), 0.7], [inside, 0.35], [inside, 0.8], [before("chipMouth", 0.02), 0.35]], nearly(5)), seen.apart(chip, onPart("terminal", "chipMouth"), "pays/arrival0", { least: 0.015 }),
-    seen.moved(chip, "pays/arrival0", "pays/arrival1", { least: 0.025 }, seen.AHEAD), seen.moved(chip, "pays/arrival2", "pays/arrival3", { most: -0.025 }, seen.AHEAD),
   ]);
 }
 
 function swipes(): IStagedCase {
   const stripe = onPart("card", "magstripe");
-  return pays("swipe", 2.4, "swipes/arrival1", () => [propAct.leads("swipes", BEGIN, stripe, [[before("swipeMouth", 0, -0.08), 0.7], [before("swipeMouth", 0, 0.08), 0.4]], nearly(8)), seen.moved(stripe, "swipes/arrival0", "swipes/arrival1", { least: 0.15 })]);
+  return pays("swipe", 2.4, "swipes/arrival1", () => [propAct.leads("swipes", BEGIN, stripe, [[before("swipeMouth", 0, -0.08), 0.7], [before("swipeMouth", 0, 0.08), 0.4]], nearly(8))]);
 }
 
 /** Four digits and the last key are pressed under the other hand. */

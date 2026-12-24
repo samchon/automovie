@@ -359,7 +359,6 @@ function paperwork(): readonly IStagedCase[] {
           propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("lays/leaves")), ...steadies("holds too", "right", BEGIN, gripOf({ on: onPart("folder", "spine") }), 0.7, "lays/leaves"),
           propAct.leads("taps", at("takes/end"), thing, [[stands(0.03), 0.6], [stands(0), 0.07], [stands(0.03), 0.07], [stands(0), 0.07], [stands(0.03), 0.07]]),
           propAct.puts({ id: "lays", from: at("taps/arrival4"), thing: "folder", on: workBench.spot(0, 0.5), arrives: 0.6, returns: { side: "left" } }),
-          seen.moved(thing, "taps/arrival1", "taps/arrival2", { least: 0.025 }, seen.UP),
         ];
       },
     }),

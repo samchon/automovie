@@ -291,13 +291,18 @@ export namespace propAct {
     return base === undefined ? facing(onPart(thing)) : onPart(thing, base);
   }
 
-  /** Its normal within some degrees, and any turn about it. */
+  /**
+   * Its normal within some degrees, and any turn about it.
+   *
+   * The degrees are a freedom that the case gives the hand, so that the wrist finds an easy way, and no error that is let
+   * pass. They are chosen by what is held: few for a cup or a pen, many for a palm that only leans on something.
+   */
   export function nearly(degrees: number): IAutoMovieDirections {
     const tilt = { type: "bounded", least: -degrees, most: degrees } as const;
     return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
   }
 
-  /** Every turn within some degrees. */
+  /** Every turn within some degrees, a freedom as in `nearly`. */
   export function within(degrees: number): IAutoMovieDirections {
     const turn = { type: "bounded", least: -degrees, most: degrees } as const;
     return { turnX: turn, turnY: turn, turnZ: turn };
