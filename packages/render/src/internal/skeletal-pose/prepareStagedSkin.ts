@@ -176,9 +176,10 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf }: {
       done, stop,
       ready: (second): Promise<void> => {
         if (tracks.every((track): boolean => holds(track, second))) return Promise.resolve();
-        return Promise.race([done, new Promise<void>((resolve): void => {
+        const reached: Promise<void> = new Promise((resolve): void => {
           waiting.set(resolve, second);
-        })]);
+        });
+        return Promise.race([done, reached]);
       },
       draw: (values, second, side = "right"): void => {
         if (!contacts.length) return;

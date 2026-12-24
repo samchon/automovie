@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { SUN_SHADOW_PARTS } from "./SUN_SHADOW_PARTS";
 
-const CHUNK: "shadowmap_pars_fragment" = "shadowmap_pars_fragment";
+const CHUNK = "shadowmap_pars_fragment" as const;
 const COUNT: RegExp = /#define SUN_LIGHT_CASCADES \d+/u;
 
 /**

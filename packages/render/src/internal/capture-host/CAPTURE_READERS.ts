@@ -3,9 +3,8 @@ import type { ICaptureReader } from "./ICaptureReader";
 /**
  * The readers a capture request can name with `reader`.
  *
- * The first is taken when none is named. It has the tightest limits, so its
- * sheets reach every other reader whole as well. A reader that is not listed
- * states its limits by `longest`, `pixels` and `smallest`.
+ * A reader that is not listed states its limits by `longest`, `pixels` and
+ * `smallest`.
  *
  * A vision model counts visual tokens of 28 by 28 pixels, an incomplete one at
  * an edge in full; 750 pixels per token leave room for those edges.
