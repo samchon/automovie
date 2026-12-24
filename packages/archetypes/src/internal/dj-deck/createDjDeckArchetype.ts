@@ -40,10 +40,11 @@ export function createDjDeckArchetype(
   params: AutoMovieArchetypeDjDeck.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDjDeck.Affordance, Dimension> {
-  const { layout, deck, rim, fingers, cap: grip, ...paint } = {
+  const form: AutoMovieArchetypeDjDeck.IBuild = {
     ...DJ_BUILD,
     ...params.build,
   };
+  const { layout, deck, rim, fingers, cap: grip, ...paint } = form;
   const [highest, , lowest] = layout.knobs;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -56,19 +57,19 @@ export function createDjDeckArchetype(
   const buttonSize = quantity<Dimension>("buttonSize");
   const buttonTravel = quantity<Dimension>("buttonTravel");
 
-  const foot = scaled(0.08, height);
+  const foot = scaled(form.footHeight, height);
   const deckThickness = scaled(deck, height);
   const deckBottom = scaled(1 - deck, height);
   const platterZ = scaled(layout.platter.z, depth);
   const mixerX = scaled(layout.mixer, width);
-  const platterBottom = sum(height, scaled(0.12, platterHeight));
+  const platterBottom = sum(height, scaled(form.spindleHeight, platterHeight));
   const platterTop = sum(platterBottom, platterHeight);
-  const knobBottom = sum(height, scaled(0.06, knobDiameter));
-  const knobTop = sum(knobBottom, scaled(0.9, knobDiameter));
-  const capBottom = sum(height, scaled(0.06, buttonSize));
+  const knobBottom = sum(height, scaled(form.knobGap, knobDiameter));
+  const knobTop = sum(knobBottom, scaled(form.knobHeight, knobDiameter));
+  const capBottom = sum(height, scaled(form.capGap, buttonSize));
   const capHeight = scaled(grip.height, buttonSize);
   const cueZ = difference(scaled(0.5, depth), buttonSize);
-  const cueTop = sum(height, scaled(1.5, buttonTravel));
+  const cueTop = sum(height, scaled(form.cueRise, buttonTravel));
 
   const platters = SIDES.map(({ side, sign, spin }) => ({
     side,
@@ -103,10 +104,10 @@ export function createDjDeckArchetype(
   const slot = ({ x, z, sideways }: (typeof faders)[number]) => {
     const size = laid(
       sideways,
-      scaled(0.25, buttonSize),
-      sum(faderTravel, scaled(0.4, buttonSize)),
+      scaled(form.slot[0], buttonSize),
+      sum(faderTravel, scaled(form.slot[1], buttonSize)),
     );
-    return roundedOutline<Dimension>(size.x, size.z, scaled(0.1, buttonSize), {
+    return roundedOutline<Dimension>(size.x, size.z, scaled(form.slotCorner, buttonSize), {
       x,
       y: z,
     });
@@ -114,8 +115,8 @@ export function createDjDeckArchetype(
   const feet = ([-1, 1] as const).flatMap((x) =>
     ([-1, 1] as const).map((z) => ({
       id: `foot${x === 1 ? "Right" : "Left"}${z === 1 ? "Front" : "Back"}`,
-      x: scaled(0.44 * x, width),
-      z: scaled(0.4 * z, depth),
+      x: scaled(form.footPlace[0] * x, width),
+      z: scaled(form.footPlace[1] * z, depth),
     })),
   );
   const turned = platters.flatMap(({ side }) => [
@@ -181,20 +182,20 @@ export function createDjDeckArchetype(
     ],
     parts: [
       ...feet.map(({ id }) =>
-        roundPart<Dimension>(id, scaled(0.02, width), foot, paint.footColor),
+        roundPart<Dimension>(id, scaled(form.footRadius, width), foot, paint.footColor),
       ),
       bevelledBlock(
         "console",
         { x: width, y: difference(deckBottom, foot), z: depth },
-        scaled(0.1, height),
+        scaled(form.consoleBevel, height),
         paint.consoleColor,
       ),
       extrudedPart(
         "deck",
         roundedOutline(
-          scaled(0.98, width),
-          scaled(0.96, depth),
-          scaled(0.02, width),
+          scaled(form.plate[0], width),
+          scaled(form.plate[1], depth),
+          scaled(form.plateCorner, width),
         ),
         deckThickness,
         paint.deckColor,
@@ -202,9 +203,9 @@ export function createDjDeckArchetype(
           ...faders.map(slot),
           ...cues.map(({ x }) =>
             roundedOutline<Dimension>(
-              scaled(1.1, buttonSize),
-              scaled(1.1, buttonSize),
-              scaled(0.1, buttonSize),
+              scaled(form.cueOpening, buttonSize),
+              scaled(form.cueOpening, buttonSize),
+              scaled(form.slotCorner, buttonSize),
               { x, y: cueZ },
             ),
           ),
@@ -213,8 +214,8 @@ export function createDjDeckArchetype(
       ...platters.flatMap(({ side }) => [
         roundPart<Dimension>(
           `spindle${side}`,
-          scaled(0.1, platterDiameter),
-          scaled(0.12, platterHeight),
+          scaled(form.spindleRadius, platterDiameter),
+          scaled(form.spindleHeight, platterHeight),
           paint.spindleColor,
         ),
         roundPart<Dimension>(
@@ -226,23 +227,23 @@ export function createDjDeckArchetype(
         roundPart<Dimension>(
           `platterRim${side}`,
           scaled(rim / 2, platterDiameter),
-          scaled(0.6, platterHeight),
+          scaled(form.rimHeight, platterHeight),
           paint.rimColor,
           scaled(0.5, platterDiameter),
         ),
         boxPart<Dimension>(
           `platterMark${side}`,
-          scaled(0.02, platterDiameter),
-          scaled(0.05, platterHeight),
-          scaled(0.2, platterDiameter),
+          scaled(form.platterMark[0], platterDiameter),
+          scaled(form.platterMark[1], platterHeight),
+          scaled(form.platterMark[2], platterDiameter),
           paint.markColor,
         ),
       ]),
       ...knobs.flatMap(({ id }) => [
         roundPart<Dimension>(
           `${id}Shaft`,
-          scaled(0.2, knobDiameter),
-          scaled(0.06, knobDiameter),
+          scaled(form.knobShaft, knobDiameter),
+          scaled(form.knobGap, knobDiameter),
           paint.spindleColor,
         ),
         {
@@ -252,12 +253,12 @@ export function createDjDeckArchetype(
             stations: [
               { y: 0, outer: scaled(0.5, knobDiameter) },
               {
-                y: scaled(0.2, knobDiameter),
+                y: scaled(form.knobSkirt, knobDiameter),
                 outer: scaled(0.5, knobDiameter),
               },
               {
-                y: scaled(0.9, knobDiameter),
-                outer: scaled(0.42, knobDiameter),
+                y: scaled(form.knobHeight, knobDiameter),
+                outer: scaled(form.knobTop, knobDiameter),
               },
             ],
           },
@@ -265,9 +266,9 @@ export function createDjDeckArchetype(
         },
         boxPart<Dimension>(
           `${id}Mark`,
-          scaled(0.08, knobDiameter),
-          scaled(0.04, knobDiameter),
-          scaled(0.3, knobDiameter),
+          scaled(form.knobMark[0], knobDiameter),
+          scaled(form.knobMark[1], knobDiameter),
+          scaled(form.knobMark[2], knobDiameter),
           paint.markColor,
         ),
       ]),
@@ -279,29 +280,33 @@ export function createDjDeckArchetype(
         );
         const stem = laid(
           sideways,
-          scaled(0.15, buttonSize),
-          scaled(0.3, buttonSize),
+          scaled(form.stem[0], buttonSize),
+          scaled(form.stem[1], buttonSize),
         );
-        const mark = laid(sideways, buttonSize, scaled(0.08, buttonSize));
+        const mark = laid(
+          sideways,
+          scaled(form.faderMark[0], buttonSize),
+          scaled(form.faderMark[2], buttonSize),
+        );
         return [
           boxPart<Dimension>(
             `${id}Stem`,
             stem.x,
-            sum(scaled(0.06, buttonSize), scaled(0.5, deckThickness)),
+            sum(scaled(form.capGap, buttonSize), scaled(0.5, deckThickness)),
             stem.z,
             paint.stemColor,
           ),
           bevelledBlock<Dimension>(
             `${id}Cap`,
             { x: cap.x, y: capHeight, z: cap.z },
-            scaled(0.08, buttonSize),
+            scaled(form.capBevel, buttonSize),
             paint.faderColor,
           ),
           boxPart<Dimension>(
             `${id}Mark`,
-            scaled(0.8, mark.x),
-            scaled(0.02, buttonSize),
-            scaled(0.8, mark.z),
+            mark.x,
+            scaled(form.faderMark[1], buttonSize),
+            mark.z,
             paint.faderMarkColor,
           ),
         ];
@@ -314,7 +319,7 @@ export function createDjDeckArchetype(
             y: sum(deckThickness, scaled(0.5, buttonTravel)),
             z: buttonSize,
           },
-          scaled(0.4, buttonTravel),
+          scaled(form.cueBevel, buttonTravel),
           paint.cueColor,
         ),
       ),
@@ -340,7 +345,7 @@ export function createDjDeckArchetype(
           {
             x,
             y: platterTop,
-            z: sum(platterZ, scaled(-0.36, platterDiameter)),
+            z: sum(platterZ, scaled(-form.platterMarkBehind, platterDiameter)),
           },
           { y: "min" },
         ),
@@ -350,7 +355,7 @@ export function createDjDeckArchetype(
         placeAt<Dimension>(`${id}Knob`, { x, y: knobBottom, z }),
         placeAt<Dimension>(
           `${id}Mark`,
-          { x, y: knobTop, z: sum(z, scaled(-0.24, knobDiameter)) },
+          { x, y: knobTop, z: sum(z, scaled(-form.knobMarkBehind, knobDiameter)) },
           { y: "min" },
         ),
       ]),
