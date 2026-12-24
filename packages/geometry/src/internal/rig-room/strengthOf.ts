@@ -11,7 +11,7 @@ import type {
  *
  * @param raises Whether it works toward greater values.
  */
-export function readStrength(
+export function strengthOf(
   strength: IAutoMovieRigStrength,
   value: number,
   speed: number,
@@ -37,10 +37,6 @@ function readFactor(
   if (next === 0) return rows[0]!.factor;
   if (next < 0) return rows.at(-1)!.factor;
   const [one, other] = [rows[next - 1]!, rows[next]!];
-  return one.factor +
-    ((other.factor -
-    one.factor) *
-    (at -
-    one.at)) / (other.at -
-    one.at);
+  const share: number = (at - one.at) / (other.at - one.at);
+  return one.factor + (other.factor - one.factor) * share;
 }

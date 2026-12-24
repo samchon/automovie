@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigRoomOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -17,7 +18,6 @@ import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematics
 import type { IPlaceState } from "../least-work/IPlaceState";
 import { poseBody } from "../least-work/poseBody";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
-import { readStrength } from "../motion-measuring/readStrength";
 import type { IRoller } from "../surface-rolling/IRoller";
 import { placeFixed } from "../surface-rolling/placeFixed";
 import { readRoller } from "../surface-rolling/readRoller";
@@ -161,7 +161,7 @@ export function readContactPass(
         ? cutCurveNumbers(curve, { begin: stretch.start, end: stretch.end })[0]!
         : [own.still[spin]!, 0, 0, 0];
       const at: number = second - stretch.start;
-      const given: number = readStrength(strength, readPolynomial([a!, b!, c!, d!], at), readPolynomial([b!, 2 * c!, 3 * d!], at), raises) + friction;
+      const given: number = AutoMovieGeometryRigRoomOperations.strengthOf(strength, readPolynomial([a!, b!, c!, d!], at), readPolynomial([b!, 2 * c!, 3 * d!], at), raises) + friction;
       const taken: number = inertia * AutoMovieGeometryMath.radians(readPolynomial([2 * c!, 6 * d!], at));
       return [((raises ? given : -given) - taken) / lever.arm];
     },

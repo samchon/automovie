@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedBody,
@@ -29,7 +32,6 @@ import { nameCoordinate } from "./nameCoordinate";
 import { rangeOf } from "./rangeOf";
 import { reachTied } from "./reachTied";
 import { readRelationForces } from "./readRelationForces";
-import { readStrength } from "./readStrength";
 import { weighBody } from "./weighBody";
 
 /**
@@ -85,7 +87,8 @@ export function measureEffort(
   );
   if (typeof forces === "string") return open(forces);
 
-  const strengthOf = (coordinate: number): ICoordinateStrength | string => {
+  const { strengthOf } = AutoMovieGeometryRigRoomOperations;
+  const readCoordinate = (coordinate: number): ICoordinateStrength | string => {
     const stated = coordinateFreedomOf(resolved.rig, coordinate)?.strength;
     if (!stated)
       return `strength of ${nameCoordinate(resolved.rig, coordinate)} of ${resolved.id}`;
@@ -102,8 +105,8 @@ export function measureEffort(
     );
     return {
       coordinate,
-      raising: readStrength(stated, value, speed, true),
-      lowering: readStrength(stated, value, speed, false),
+      raising: strengthOf(stated, value, speed, true),
+      lowering: strengthOf(stated, value, speed, false),
     };
   };
   const borne: readonly (number | null)[] = resolved.rig.couplings.map(
@@ -139,7 +142,7 @@ export function measureEffort(
   ): readonly ICoordinateStrength[] | string => {
     const found: ICoordinateStrength[] = [];
     for (const number of numbers) {
-      const strength: ICoordinateStrength | string = strengthOf(number);
+      const strength: ICoordinateStrength | string = readCoordinate(number);
       if (typeof strength !== "string") found.push(strength);
       else if (isServed(number))
         found.push({ coordinate: number, raising: 0, lowering: 0 });

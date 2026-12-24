@@ -12,6 +12,7 @@ import { followersOf as internalFollowersOf } from "../internal/rig-room/followe
 import { holdSwing as internalHoldSwing } from "../internal/rig-room/holdSwing";
 import { leadersOf as internalLeadersOf } from "../internal/rig-room/leadersOf";
 import { roomOf as internalRoomOf } from "../internal/rig-room/roomOf";
+import { strengthOf as internalStrengthOf } from "../internal/rig-room/strengthOf";
 import { swingOf as internalSwingOf } from "../internal/rig-room/swingOf";
 import { widestSwing as internalWidestSwing } from "../internal/rig-room/widestSwing";
 
@@ -40,6 +41,8 @@ export namespace AutoMovieGeometryRigRoomOperations {
   export const holdSwing = internalHoldSwing;
   /** An angle that no swing of a ball exceeds. */
   export const widestSwing = internalWidestSwing;
+  /** The greatest moment or force of a coordinate at a value and a speed, in one direction. */
+  export const strengthOf = internalStrengthOf;
   /** List the coordinates whose value a coupling can give. */
   export const followersOf = internalFollowersOf;
   /** List the coordinates from which it gives one of them. */
