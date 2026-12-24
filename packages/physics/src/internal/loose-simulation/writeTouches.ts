@@ -12,6 +12,7 @@ import type { ILooseTouch } from "./ILooseTouch";
 import { RISES } from "./RISES";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
+import { addGripBlocks } from "./addGripBlocks";
 import { addGrips } from "./addGrips";
 import { areaOfContact } from "./areaOfContact";
 import { easePress } from "./easePress";
@@ -30,7 +31,9 @@ const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDamp
  *
  * Each point is a ball. A piece pushes only by how much deeper it lies than both of its
  * points, so a piece that lies flat adds nothing and one over an edge is held there. The
- * push has no jump between the two cases. What overlapped at the begin of the request pushes
+ * push has no jump between the two cases. It falls where the deeper of these points goes in, which
+ * the system has to know: the point is held as firmly as the piece, so without it the rounds would
+ * swing about the answer. What overlapped at the begin of the request pushes
  * nothing, because it would throw both apart. What gives way takes something of the energy with
  * which a cord goes in, and what is firm takes all of it.
  *
@@ -62,11 +65,14 @@ export function writeTouches(
 ): readonly ILooseTouch[] {
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const depths: Map<number, number> = new Map();
+  /** Place of each point with a solid in the list of pairs. */
+  const listed: Map<number, number> = new Map();
   const inside: Map<number, number> = new Map();
   for (const [index, { item, solid, points, cord }] of pairs.entries()) {
     if (points.length > 1) continue;
     const depth: number = -readings[index].distance;
     depths.set(item * carriers.length + solid, depth);
+    listed.set(item * carriers.length + solid, index);
     const key: number = cord * carriers.length + solid;
     if (depth > 0) inside.set(key, (inside.get(key) ?? 0) + masses[item]);
   }
@@ -86,10 +92,14 @@ export function writeTouches(
       ? [places[3 * points[0]], places[3 * points[0] + 1], places[3 * points[0] + 2]] : [pointB.x, pointB.y, pointB.z];
     let depth: number = -distance;
     let shares: readonly number[] = [1];
+    /** The deeper end of a piece, where it lies in the solid too. */
+    let deeper: number = -1;
     if (points.length > 1) {
       if (rule.kind !== "meets") continue;
       const [a, b]: [number, number] = [pieces[2 * (item - masses.length)], pieces[2 * (item - masses.length) + 1]];
-      depth -= Math.max(0, ...[a, b].map((point) => depths.get(point * carriers.length + solid) ?? 0));
+      const [first, other]: readonly number[] = [a, b].map((point) => depths.get(point * carriers.length + solid) ?? 0);
+      if (Math.max(first, other) > 0) deeper = first >= other ? a : b;
+      depth -= Math.max(0, first, other);
       let [along, whole]: [number, number] = [0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
         const way: number = places[3 * b + axis] - places[3 * a + axis];
@@ -120,6 +130,8 @@ export function writeTouches(
     let anchor: readonly [number, number, number];
     /** Metres below the surface of the cord at which both push each other. */
     let below: number = 0;
+    /** Newtons for each metre by which the deeper end goes in, against the push of the piece. */
+    let eased: readonly number[] = [0, 0, 0];
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
       const stuck: [number, number, number] | undefined = mark === 3
@@ -144,7 +156,7 @@ export function writeTouches(
       const rate: number = [0, 1, 2].reduce((sum, axis) =>
         sum - up[axis] * (points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]), 0);
       const late: number = middle ? 0 : readRunOut(isSoft(rule) ? rule : FIRM, pressed.first, depth, points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0), pressed.force / depth);
-      const { press: push, climb } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
+      const { press: push, climb, deepen } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
       below = pressed.first;
       if (rule.layers.length > 0) depth = from.give * push;
       const most: number = middle
@@ -171,24 +183,32 @@ export function writeTouches(
           if (spring.slips) stiffness[3 * row + column] -= (rule.friction ?? 0) * spring.along[row] * up[column] * climb;
         }
       }
+      eased = up.map((value, axis) => deepen * (value - (spring.slips ? (rule.friction ?? 0) * spring.along[axis] : 0)));
       const moved: readonly number[] = spring.slips
         ? [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]) : [];
       anchor = spring.slips ? turnInto(after, 0, moved[0], moved[1], moved[2]) : kept;
     }
 
     const { rigid } = solids[solid];
+    /** How a place moves with some points and with the body behind the solid. */
+    function gripsAt(own: readonly number[], parts: readonly number[], place: readonly number[]): readonly ILooseGrip[] {
+      const loose: readonly ILooseGrip[] = own.map((point, k) => ({ node: system.points[point], point, share: parts[k], arm: null }));
+      return rigid < 0 ? loose : [...loose, { node: system.rigids[rigid], point: -1, share: -1, arm: [place[0] - states[STATE * rigid], place[1] - states[STATE * rigid + 1], place[2] - states[STATE * rigid + 2]] }];
+    }
+    const pushed: readonly ILooseGrip[] = gripsAt(points, shares, [0, 1, 2].map((axis) => at[axis] + below * up[axis]));
     if (rigid >= 0)
       // The body behind the solid takes the opposite force and moves the place of the touch.
-      addGrips(system, [
-        ...points.map((point, k): ILooseGrip => ({ node: system.points[point], point, share: shares[k], arm: null })),
-        { node: system.rigids[rigid], point: -1, share: -1, arm: [at[0] + below * up[0] - states[STATE * rigid], at[1] + below * up[1] - states[STATE * rigid + 1], at[2] + below * up[2] - states[STATE * rigid + 2]] },
-      ], force, stiffness);
+      addGrips(system, pushed, force, stiffness);
     else
       for (const [k, point] of points.entries()) {
         addForce(system.forces, point, force, shares[k]);
         for (const [other, column] of points.entries())
           addBlock(system, system.points[point], system.points[column], stiffness, shares[k] * shares[other]);
       }
+    if (deeper >= 0) {
+      const { normal: out, pointB: spot } = readings[listed.get(deeper * carriers.length + solid)!];
+      addGripBlocks(system, pushed, gripsAt([deeper], [1], [spot.x, spot.y, spot.z]), eased.flatMap((value) => [-value * out.x, -value * out.y, -value * out.z]));
+    }
     touches.push({
       pair, depth, anchor, strikes,
       load: { statement: rule.statement, mover: carriers[solid], force: [-force[0], -force[1], -force[2]], point: at },

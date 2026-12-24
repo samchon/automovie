@@ -370,12 +370,16 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * rebound, so the restitution of its pairs is taken as 0. A free body needs its state at
    * the begin, also when everything else settles first.
    *
+   * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
+   * the nearest places that are, without giving it any speed. Where a point moves by more than the
+   * tolerance for that, the movement is given with a finding that names the part and the way.
+   *
    * It refuses parts that overlap at the begin without an order, a missing mass or
    * material that it needs, and as `undecided` work that is not done after `most`
    * operations. The cost grows with the points and touches of what moves, and with
    * the seconds.
    */
-  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated> {
+  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated, ISimulated | null> {
     return simulateLoose(props);
   }
 }

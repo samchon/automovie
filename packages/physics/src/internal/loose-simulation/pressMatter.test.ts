@@ -22,14 +22,15 @@ test("two sides give way each up to its own depth, and are firm behind it", (): 
 
 test("a compression that is let go runs out in the time that its matter tells", (): void => {
   // The push is gone where the depth falls by itself over the time: 0.002 metres over 0.05 seconds.
-  assert.deepEqual(easePress(30, 1e4, 0.002, -0.0401, 0.05, 0.01), { press: 0, climb: 0 });
+  assert.deepEqual(easePress(30, 1e4, 0.002, -0.0401, 0.05, 0.01), { press: 0, climb: 0, deepen: 0 });
   const [depth, rate, late, reach]: [number, number, number, number] = [0.002, 0.3, 0.05, 0.004];
-  function pressAt(more: number): number {
+  function pressAt(more: number, faster: number): number {
     // The push grows with the square of the depth, and the speed with the way of the step.
     const now: number = depth + more;
-    return easePress(5e6 * now * now, 1e7 * now, now, rate + more / reach, late, reach).press;
+    return easePress(5e6 * now * now, 1e7 * now, now, rate + faster / reach, late, reach).press;
   }
-  const { climb } = easePress(5e6 * depth * depth, 1e7 * depth, depth, rate, late, reach);
-  const slope: number = (pressAt(1e-8) - pressAt(-1e-8)) / 2e-8;
+  const { climb, deepen } = easePress(5e6 * depth * depth, 1e7 * depth, depth, rate, late, reach);
+  const [slope, steady]: readonly number[] = [1, 0].map((moves) => (pressAt(1e-8, 1e-8 * moves) - pressAt(-1e-8, -1e-8 * moves)) / 2e-8);
   assert.ok(Math.abs(climb / slope - 1) < 1e-5, `${climb} instead of ${slope}`);
+  assert.ok(Math.abs(deepen / steady - 1) < 1e-5, `${deepen} instead of ${steady} at one speed`);
 });

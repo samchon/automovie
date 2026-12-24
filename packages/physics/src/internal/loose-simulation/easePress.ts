@@ -3,8 +3,11 @@ interface IEased {
   /** Newtons, never below 0. */
   readonly press: number;
 
-  /** Rise of them for each metre of depth at the end of the step. */
+  /** Rise of them for each metre by which both come nearer in the step, which changes the depth and its rate. */
   readonly climb: number;
+
+  /** Rise of them for each metre of depth alone, at the same rate. */
+  readonly deepen: number;
 }
 
 /**
@@ -32,8 +35,9 @@ interface IEased {
  *   spring gets an even damper; https://github.com/RobotLocomotion/drake
  */
 export function easePress(force: number, rise: number, depth: number, rate: number, late: number, reach: number): IEased {
-  if (rate * reach >= depth) return { press: (1 + late / reach) * force, climb: (1 + late / reach) * rise };
+  if (rate * reach >= depth) return { press: (1 + late / reach) * force, climb: (1 + late / reach) * rise, deepen: (1 + late / reach) * rise };
   const share: number = 1 + (late * rate) / depth;
-  if (share <= 0) return { press: 0, climb: 0 };
-  return { press: share * force, climb: share * rise + force * late * (1 / (reach * depth) - rate / (depth * depth)) };
+  if (share <= 0) return { press: 0, climb: 0, deepen: 0 };
+  const deepen: number = share * rise - (force * late * rate) / (depth * depth);
+  return { press: share * force, climb: deepen + (force * late) / (reach * depth), deepen };
 }

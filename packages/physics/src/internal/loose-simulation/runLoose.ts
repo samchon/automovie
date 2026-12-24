@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import type { IFinding } from "../findings/IFinding";
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -11,6 +12,7 @@ import { checkReach } from "./checkReach";
 import { endBase } from "./endBase";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
+import { layLengths } from "./layLengths";
 import { listFrames } from "./listFrames";
 import { listKnownSeconds } from "./listKnownSeconds";
 import { prepareSpan } from "./prepareSpan";
@@ -29,17 +31,20 @@ import { watchRest } from "./watchRest";
  * something that is known changes. It rests when it has stayed for a while and its forces
  * balance there, so what only begins to move is stepped on.
  *
- * @param begins Whether the state comes without a memory.
- * @returns The frames between each two known seconds, and the state at the end.
+ * @param begins Whether the state comes without a memory. Then its places are brought to the
+ *   lengths of what is firm before anything moves.
+ * @returns The frames between each two known seconds, the state at the end, and what of the begin
+ *   could not be kept.
  */
 export function runLoose(
   one: ILooseCase,
   given: ILooseState,
   begins: boolean,
   budget: { left: number },
-): IAutoMovieStagingResult<{ readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState }> {
+): IAutoMovieStagingResult<{ readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState; readonly told: readonly IFinding[] }> {
   const seconds: readonly number[] = listKnownSeconds(one);
   const spans: ILooseFrame[][] = [];
+  const told: IFinding[] = [];
   let state: ILooseState = given;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
     const [start, end]: [number, number] = [seconds[number], seconds[number + 1]];
@@ -48,8 +53,17 @@ export function runLoose(
     let span: ILooseSpan = prepared.value;
     // A request that goes on where nothing changes keeps everything, as one request would.
     if (number > 0 || begins || isKnownSecond(one, start)) {
-      const marks = turnMarks(one, span, state, start, begins && number === 0);
+      let marks = turnMarks(one, span, state, start, begins && number === 0);
       if (!marks.success) return marks;
+      if (begins && number === 0) {
+        // The holds have to know which turn they keep. What touches is read where everything then lies.
+        const laid = layLengths(one, { ...state, bonds: marks.value.bonds }, start);
+        if (!laid.success) return laid;
+        told.push(...laid.value.told);
+        ({ state } = laid.value);
+        marks = turnMarks(one, span, state, start, true);
+        if (!marks.success) return marks;
+      }
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
       const momenta: Float64Array = readMomenta(one.rigids, state.rigids, start);
@@ -99,7 +113,7 @@ export function runLoose(
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
-  return { success: true, value: { spans, state } };
+  return { success: true, value: { spans, state, told } };
 }
 
 /** Whether a request goes on with what was found at rest before. */

@@ -1,6 +1,7 @@
 import type { IAutoMovieStagedLoose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { answerWith } from "../findings/answerWith";
 import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMatter } from "./ILooseMatter";
@@ -17,7 +18,7 @@ import { storeStates } from "./storeStates";
 import { unpackMemory } from "./unpackMemory";
 
 /** Step the loose parts of a request and write what was found. */
-export function simulateLoose(props: AutoMoviePhysicsLooseSimulation.IProps): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated> {
+export function simulateLoose(props: AutoMoviePhysicsLooseSimulation.IProps): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated, AutoMoviePhysicsLooseSimulation.ISimulated | null> {
   const { bodies, interval, start, most } = props;
   const prepared = prepareLoose(props, null);
   if (!prepared.success) return prepared;
@@ -39,20 +40,17 @@ export function simulateLoose(props: AutoMoviePhysicsLooseSimulation.IProps): IA
   const run = runLoose(one, begun.value, start !== "settled" && start.every(({ memory }) => memory.length === 0), budget);
   if (!run.success) return run;
 
-  const { spans, state } = run.value;
+  const { spans, state, told } = run.value;
   const frames: readonly ILooseFrame[] = spans.flat();
   const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, spans);
   const { events, assumed } = collectEvents(one, frames);
-  return {
-    success: true,
-    value: {
-      events, assumed, undamped: one.matters.flatMap(({ part, declared: { damping } }) => (damping === undefined ? [part] : [])),
-      loose: bodies.map((_, index) => stored.filter((_blocks, cord) => one.cords[cord].index === index).flat()),
-      pieces: storeRigids(one, frames),
-      loads: collectLoads(one, frames),
-      end: packMemory(one, state, interval.end),
-      depth: Math.max(...frames.map(({ depth }) => depth)),
-      step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
-    },
-  };
+  return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
+    events, assumed, undamped: one.matters.flatMap(({ part, declared: { damping } }) => (damping === undefined ? [part] : [])),
+    loose: bodies.map((_, index) => stored.filter((_blocks, cord) => one.cords[cord].index === index).flat()),
+    pieces: storeRigids(one, frames),
+    loads: collectLoads(one, frames),
+    end: packMemory(one, state, interval.end),
+    depth: Math.max(...frames.map(({ depth }) => depth)),
+    step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
+  }, told);
 }

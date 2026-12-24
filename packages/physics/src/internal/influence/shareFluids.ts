@@ -60,24 +60,29 @@ export function shareFluids(
 /** Tell whether two fluids below their surfaces share a place at some second. */
 function meet(a: AutoMoviePhysicsInfluencePreparing.IMove, b: AutoMoviePhysicsInfluencePreparing.IMove, start: number, end: number): boolean {
   const [p, q]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
-  /** Above 0 where they are not turned against each other, or one reaches into the other. */
-  const shared = (second: number): number => {
+  /** Above 0 where they are not turned against each other. */
+  const turned = (second: number): number => {
     readMoveFrame(a, second, p, 0);
     readMoveFrame(b, second, q, 0);
     const [x, y, z]: [number, number, number] = [p[4] + q[4], p[7] + q[7], p[10] + q[10]];
+    return Math.sqrt(x * x + y * y + z * z) - SLOPE;
+  };
+  /** Above 0 where one reaches into the other. */
+  const reaches = (second: number): number => {
+    readMoveFrame(a, second, p, 0);
+    readMoveFrame(b, second, q, 0);
     const over: number = (p[0] - q[0]) * p[4] + (p[1] - q[1]) * p[7] + (p[2] - q[2]) * p[10];
     const far: number = Math.max(1, Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2]));
-    return Math.max(Math.sqrt(x * x + y * y + z * z) - SLOPE, over / far - SLOPE);
+    return over / far - SLOPE;
   };
   const knots: readonly number[] = [...new Set([start, end, ...[a, b].flatMap(listFrameSeconds).filter((second) => second > start && second < end)])]
     .filter(Number.isFinite).sort((one, two) => one - two);
-  if (knots.length === 0) return shared(0) > 0;
-  if (shared(knots[0]) > 0) return true;
-  return knots.slice(1).some((to, index) => {
+  // Each has a greatest value of its own. The greater of both could stay even and hide that of the other.
+  return [turned, reaches].some((shared) => knots.length === 0 ? shared(0) > 0 : shared(knots[0]) > 0 || knots.slice(1).some((to, index) => {
     const from: number = knots[index];
     const seconds: readonly number[] = Array.from({ length: PARTS + 1 }, (_, part) => from + ((to - from) * part) / PARTS);
     const values: readonly number[] = seconds.map(shared);
     return values.some((value, k) => value > 0 || (k > 0 && k < PARTS && value > values[k - 1] && value >= values[k + 1]
       && shared(findGreatest(shared, seconds[k - 1], seconds[k + 1], 0)) > 0));
-  });
+  }));
 }

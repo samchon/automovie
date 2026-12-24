@@ -208,6 +208,35 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(slides > 0.05, `exp(0.1 pi) = 1.4 does not, and it slid by ${slides}`);
   });
 
+  test("a begin of other lengths is brought to them without a speed, and named when it is far", (): void => {
+    // Each piece is given too short, in an arc without a weight, so that nothing else could move it.
+    const [count, piece, radius]: [number, number, number] = [12, 0.02, 0.1];
+    function arc(short: number, turned: boolean): readonly (readonly number[])[] {
+      const angle: number = 2 * Math.asin((piece - short) / (2 * radius));
+      const points = Array.from({ length: count + 1 }, (_, k) => [radius * Math.sin(angle * (k - count / 2)), radius * Math.cos(angle * (k - count / 2)), 0]);
+      return turned ? points.reverse() : points;
+    }
+    const lies = (short: number, turned: boolean): ReturnType<typeof ask> => ask({ bodies: [body(row(count, count * piece), [])], gravity: zero, start: lay(arc(short, turned)) });
+    const near10 = lies(3e-5, false);
+    assert.ok(near10.success, near10.success ? "" : near10.errors[0].reason);
+    const places = last(near10.value);
+    const given = arc(3e-5, false).flat();
+    for (let k: number = 0; k < count; ++k)
+      near(Math.hypot(...[0, 1, 2].map((axis) => places[3 * k + 3 + axis] - places[3 * k + axis])), piece, 1e-6, `length of piece ${k}`);
+    for (const [k, value] of places.entries()) near(value, given[k], 0.001, `number ${k} stays near`);
+    for (const { speeds } of near10.value.loose[0]) assert.ok(speeds.every((speed) => Math.abs(speed) < 1e-4), "nothing moves");
+    // From the other end the same places come out.
+    const back = lies(3e-5, true);
+    assert.ok(back.success);
+    const other = last(back.value);
+    for (let k: number = 0; k <= count; ++k)
+      for (let axis: number = 0; axis < 3; ++axis) near(other[3 * (count - k) + axis], places[3 * k + axis], 1e-6, `point ${k} from the other end`);
+    const far = lies(0.002, false);
+    assert.ok(!far.success && far.value !== null);
+    assert.deepEqual(far.errors.map(({ kind }) => kind), ["conflict"]);
+    assert.match(far.errors[0].reason, /loose part 0 of body 0/);
+  });
+
   test("a cord that lies evenly over a post rests only where friction holds it", (): void => {
     const [count, length, radius]: [number, number, number] = [80, 1.6, 0.1];
     const wide: number = radius + 0.004;

@@ -275,9 +275,10 @@ describe("Forces as a function of the state", (): void => {
     const loop = prepare([], [{ ...base, type: "tie", a: moves([-3, 4, 0]), over: [link(0, 0, 0)], b: moves([3, 4, 0]), length: curve("scalar", [8]), stretch: 400, damping: 0, breaks: null }]);
     near(read(loop, state())[1], 2 * 100 * 0.8, 1e-9);
     near(read(loop, state())[0], 0, 1e-12);
-    // It is wound in by 0.1 m/s: 2.5 - 0.1 at the second 1, with its rate in the damping.
+    // It is wound in by 0.1 m/s for two seconds: 2.5 - 0.1 at the second 1, with its rate in the damping.
     const strain = 3 / 2.4 - 1;
-    near(read(prepare([], [tie(curve("scalar", [2.5], [-0.1]), [], 30)]), state())[1], 500 * strain + (30 * 3 * 0.1) / (2.4 * 2.4), 1e-9);
+    const wound: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 2, 600), coefficients: Float64Array.of(2.5, -0.1, 0, 0, 2.3, 0, 0, 0) };
+    near(read(prepare([], [tie(wound, [], 30)]), state())[1], 500 * strain + (30 * 3 * 0.1) / (2.4 * 2.4), 1e-9);
     // It parts at its bound, and released it does nothing. One without a length is left out.
     const weak = prepare([], [{ ...tie(curve("scalar", [2.5])), breaks: 80 } as Law]);
     near(weak.limits[0].over(1, state()), 20, 1e-9);
