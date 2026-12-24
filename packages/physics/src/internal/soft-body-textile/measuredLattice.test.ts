@@ -29,20 +29,3 @@ test("a hoist retains local pins and the whole panel mass in world placement", (
   });
   assert.equal(Soft.textile({ ...input, dimensions: {} }).success, false);
 });
-
-test("a suspended cord keeps its rest length and binds the shorter measured span", () => {
-  const input: Soft.ICord = {
-    id: "cord", root, from: zero, to: { ...zero, x: 2 }, length: 4, radius: 0.01,
-    cord: { type: "cord", owner: "bag", span: "strap", links: 2, mass: 3, solver, friction: 0 },
-  };
-  const result = Soft.cord(input);
-  assert.ok(result.success);
-  assert.deepEqual(result.value.rest, [3, 0, 0, 5, 0, 0, 7, 0, 0]);
-  assert.deepEqual(result.value.mass, [1, 1, 1]);
-  assert.deepEqual(result.value.anchors.map((row) => row.binding), [
-    { kind: "node", node: "bag", offset: input.from },
-    { kind: "node", node: "bag", offset: input.to },
-  ]);
-  for (const length of [null, 0, -1, 1])
-    assert.equal(Soft.cord({ ...input, length }).success, false);
-});

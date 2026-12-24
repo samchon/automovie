@@ -9,9 +9,8 @@ import { admitKernelResult } from "../../internal/validation-shared/admitKernelR
 import { prepareBranchSway } from "../../internal/wind/prepareBranchSway";
 import { prepareLeafSway } from "../../internal/wind/prepareLeafSway";
 import { prepareWindField } from "../../internal/wind/prepareWindField";
-import { readWindElementForce } from "../../internal/wind/readWindElementForce";
 
-/** Ambient air velocity and the aerodynamic load on a surface element. */
+/** The air's velocity, and how branches and leaves answer it. */
 export namespace AutoMoviePhysicsWind {
   /** A wind prepared once. */
   export interface IField {
@@ -20,45 +19,6 @@ export namespace AutoMoviePhysicsWind {
 
     /** Upper bound on speed in m/s. It can be infinite for unbounded shear. */
     peak: number;
-  }
-
-  /** A surface element in the wind. */
-  export interface IElement {
-    /**
-     * Its area, square metres, not negative.
-     *
-     * @minimum 0
-     */
-    area: number;
-
-    /** Its unit normal, world. */
-    normal: IAutoMovieVector3;
-
-    /** Its velocity, metres per second. */
-    velocity: IAutoMovieVector3;
-
-    /** The air's velocity there, metres per second. */
-    air: IAutoMovieVector3;
-
-    /**
-     * The drag coefficient, not negative.
-     *
-     * @minimum 0
-     */
-    drag: number;
-
-    /**
-     * The lift coefficient, not negative.
-     *
-     * @minimum 0
-     */
-    lift: number;
-
-    /** Use both faces, or only the face whose normal points into the flow. */
-    twoSided: boolean;
-
-    /** Kilograms per cubic metre. */
-    density?: number;
   }
 
   /** A tapered branch or stalk. */
@@ -218,17 +178,6 @@ export namespace AutoMoviePhysicsWind {
     wind: IAutoMovieWind,
   ): IAutoMovieResult<IField, IAutoMovieGeometryKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareWindField(wind));
-  }
-
-  /**
-   * Read the aerodynamic force on a surface element in world newtons.
-   *
-   * Lift is zero within ten degrees of the facing normal. Drag and lift both
-   * use dynamic pressure, after Bullet's `btSoftBody::addAeroForceToFace`
-   * (d3afe76132fc, zlib).
-   */
-  export function force(element: IElement): IAutoMovieVector3 {
-    return readWindElementForce(element);
   }
 
   /**
