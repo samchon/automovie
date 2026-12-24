@@ -10,7 +10,7 @@ description: Keeps every draw path on one derivation, places compiler frame samp
 Placing a second writes the compiler's sample to the scene, alike for playback, seeking, capture and encoding. Read only the rig and the sample, never an action or a body part. Only a guide pass whose output format names body parts, such as OpenPose, reads those names.
 
 - When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose here.
-- Let a picture depend on its second and seed alone, never on a clock or the frame drawn before it.
+- Let the picture of one request depend on its second and seed alone, never on a clock or the frame drawn before it.
 - Take the frame count and seconds from one published grid: encoded for captions, sequences and stills, edited production for drawn video with cuts, and presentation for takes and timeline controls. Only the last includes the exact end.
 - Apply the expression before the pose, and take the contacts and strain of a skin from the geometry service over both.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
