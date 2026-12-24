@@ -14,7 +14,8 @@ import { readGapAlong } from "./readGapAlong";
  * has its greatest place by a trust region's secular equation (More and Sorensen 1983) and a
  * line has its two ends. This is a bundle method (Lemarechal 1978) with the exact second
  * derivative, so it ends as Newton's does. Each step that is taken raises the gap, and one
- * that raises nothing gives a plane that was not known or is halved.
+ * that raises nothing gives a plane that was not known or is halved. The step that
+ * promises less than the tolerance of the two solids is the last one.
  *
  * Near the axis of a disc it stops. The gap along the axis itself has to be compared.
  *
@@ -29,7 +30,8 @@ export function climbSeparation(
   const span: number = a.reach +
     b.reach +
     Math.sqrt(relative[9]! ** 2 + relative[10]! ** 2 + relative[11]! ** 2);
-  const least: number = 4 * Number.EPSILON * span;
+  const rounding: number = 4 * Number.EPSILON * span;
+  const least: number = Math.max(rounding, a.tolerance, b.tolerance);
   let x: number = found[0]!, y: number = found[1]!, z: number = found[2]!;
   let value: number = readGapAlong(a, b, work, x, y, z);
   let count: number = 0;
@@ -187,7 +189,7 @@ export function climbSeparation(
     );
     const full: boolean = count === SEPARATION_CUTS;
     const known: boolean = !keep();
-    if (next > value || (last && next >= value - least)) {
+    if (next > value || (last && next >= value - rounding)) {
       x = nx / size;
       y = ny / size;
       z = nz / size;
@@ -195,8 +197,8 @@ export function climbSeparation(
       turn = Math.min(TURN, 2 * turn);
       return !last;
     }
+    if (last && (known || next >= value - least)) return false;
     if (known) {
-      if (last) return false;
       turn = Math.sqrt(bestU * bestU + bestV * bestV) / 2;
     } else if (full) turn /= 2;
     return turn > STILL;
