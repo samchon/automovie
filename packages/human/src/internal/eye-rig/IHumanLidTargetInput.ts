@@ -6,7 +6,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -26,5 +25,4 @@ export interface IHumanLidTargetInput {
   carried: readonly IAutoMovieMeshMorphTarget[];
   shape: ReturnType<typeof prepareHumanSkinTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
-  harmonicProfile?: IHumanHarmonicProfile;
 }

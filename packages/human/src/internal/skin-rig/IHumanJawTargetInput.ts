@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
-import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawTargetRig } from "./IHumanJawTargetRig";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
@@ -37,5 +36,4 @@ export interface IHumanJawTargetInput {
   lipContact?: (z: number) => number;
   shape: ReturnType<typeof prepareHumanSkinTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
-  harmonicProfile?: IHumanHarmonicProfile;
 }

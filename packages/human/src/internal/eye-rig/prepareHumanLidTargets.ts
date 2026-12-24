@@ -87,10 +87,7 @@ export function prepareHumanLidTargets(
     rig,
     positions,
     onSubStage,
-    harmonicProfile,
   }: IHumanLidTargetInput = input;
-  const baseSolves: number = harmonicProfile?.solves ?? 0;
-  const baseIters: number = harmonicProfile?.iterations ?? 0;
   let directTargets: number = 0;
   let drivenTargets: number = 0;
   let surfaceProjects: number = 0;
@@ -929,8 +926,6 @@ export function prepareHumanLidTargets(
         drivenTargets,
         surfaceProjects,
         surfaceExtends,
-        harmonicSolves: (harmonicProfile?.solves ?? 0) - baseSolves,
-        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - baseIters,
       },
     });
   }

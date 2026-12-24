@@ -1,12 +1,10 @@
+import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
-import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
-import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
-import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidLaw } from "./IHumanLidLaw";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -27,7 +25,7 @@ import { prepareHumanLidTurn } from "./prepareHumanLidTurn";
  * through the lining. This keeps a moving rim from leaving the next ring
  * behind. On the skin side a single displacement extends
  * from that edge to the carried face at the orbital boundary.
- * Both fields use the clamped cotangents of prepareHumanHarmonicField.
+ * Both fields are harmonic (`prepareHarmonicField` of geometry).
  *
  * @param side Eye to bind.
  * @param mesh Rest skin and material charts.
@@ -40,7 +38,6 @@ export function prepareHumanLidSurface(
   mesh: Pick<IAutoMovieConstructionRealization.IMesh,
     "positions" | "indices" | "coordinates" | "owners">,
   coincident: Int32Array,
-  harmonicProfile?: IHumanHarmonicProfile,
   indices: readonly number[] = mesh.indices,
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
@@ -113,37 +110,39 @@ export function prepareHumanLidSurface(
   }
   const shared: Set<number> = new Set(matched.keys());
   for (const [v] of splits) shared.add(v);
-  const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions,
-    inner,
-    coincident,
-    free,
-    fixed,
-    harmonicProfile,
-  );
-  if (field !== null)
-    for (const key of ["spread", "turn"] as const) {
-      const rhs: Float64Array = new Float64Array(field.nodes.length);
-      field.boundary((i: number, v: number, weight: number): void => {
-        rhs[i]! += weight * points.get(v)![key];
-      });
-      const values: Float64Array = field.solve(rhs);
-      for (const [v, point] of points) {
-        const i: number = field.unknown[coincident[v]!]!;
-        if (i >= 0) point[key] = values[i]!;
-      }
-    }
-  const cheek: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions,
-    exterior,
-    coincident,
-    skin,
-    fixed,
-    harmonicProfile,
-  );
+  const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices: inner,
+      coincident,
+      free,
+      carrier: fixed,
+    });
+  const load: Float64Array = new Float64Array(2 * field.vertices.length);
+  field.boundary.row.forEach((i: number, e: number): void => {
+    const point: IHumanLidPoint = points.get(field.boundary.vertex[e]!)!;
+    const weight: number = field.boundary.weight[e]!;
+    load[2 * i]! += weight * point.spread;
+    load[2 * i + 1]! += weight * point.turn;
+  });
+  const angles: Float64Array = field.solve(load, 2);
+  for (const [v, point] of points) {
+    const i: number = field.row[coincident[v]!]!;
+    if (i < 0) continue;
+    point.spread = angles[2 * i]!;
+    point.turn = angles[2 * i + 1]!;
+  }
+  const cheek: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices: exterior,
+      coincident,
+      free: skin,
+      carrier: fixed,
+    });
   for (const v of face.keys())
-    if (cheek === null || cheek.unknown[coincident[v]!]! < 0) face.delete(v);
-  const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek === null
+    if (cheek.row[coincident[v]!]! < 0) face.delete(v);
+  const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
     ? null
     : prepareHumanLidExterior(side, positions, points, face, coincident, cheek);
   const pierced: Set<number> = new Set();

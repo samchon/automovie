@@ -1,10 +1,8 @@
+import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
-import type { IHumanHarmonicField } from "./IHumanHarmonicField";
-import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
-import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
@@ -39,7 +37,6 @@ export function fillHumanMouthLining(input: {
   mouth: IAutoMovieHumanOralAnatomy;
   boneIndices: number[];
   weights: number[];
-  harmonicProfile?: IHumanHarmonicProfile;
 }): IHumanMouthLiningField | null {
   const { positions, indices, coordinates, owners, coincident, mouth }: typeof input = input;
   const { boneIndices, weights }: typeof input = input;
@@ -70,24 +67,25 @@ export function fillHumanMouthLining(input: {
       free[node] = 0;
   }
 
-  const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions,
-    indices,
-    coincident,
-    free,
-    undefined,
-    input.harmonicProfile,
-  );
-  if (field === null) return null;
+  const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices,
+      coincident,
+      free,
+    });
+  const { row, boundary }: typeof field = field;
+  const n: number = field.vertices.length;
+  if (n === 0) return null;
   const vertices: number[] = [];
   const rows: number[] = [];
-  const { unknown, nodes, boundary, solve }: IHumanHarmonicField = field;
-  const n: number = nodes.length;
 
   // The joints on the bounds by their mass there, and each one's pull on its
   // free neighbours.
   const mass: Map<number, Float64Array> = new Map();
-  boundary((i: number, node: number, w: number): void => {
+  boundary.row.forEach((i: number, e: number): void => {
+    const node: number = boundary.vertex[e]!;
+    const w: number = boundary.weight[e]!;
     for (let k: number = 0; k < stride; ++k) {
       const share: number = weights[stride * node + k]!;
       if (!(share > 0)) continue;
@@ -112,7 +110,7 @@ export function fillHumanMouthLining(input: {
   // the rest: the field of shares summing to one sums to one.
   const fields: Float64Array[] = joints.map(
     (joint: number, k: number): Float64Array =>
-      k === 0 ? new Float64Array(n) : solve(mass.get(joint)!),
+      k === 0 ? new Float64Array(n) : field.solve(mass.get(joint)!, 1),
   );
   for (let i: number = 0; i < n; ++i) {
     let rest: number = 1;
@@ -145,7 +143,7 @@ export function fillHumanMouthLining(input: {
     }
   }
   for (let v: number = 0; v < vertexCount; ++v) {
-    const i: number = unknown[coincident[v]!]!;
+    const i: number = row[coincident[v]!]!;
     if (i === -1 || solved[i] === 0) continue;
     vertices.push(v);
     rows.push(i);

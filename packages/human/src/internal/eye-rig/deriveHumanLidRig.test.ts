@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
@@ -31,10 +32,8 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
-import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
-import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
@@ -285,17 +284,18 @@ describe("deriveHumanLidRig", (): void => {
     const selected: readonly number[] = selectHumanLidTriangles([side], indices, weld);
     assert.deepEqual(selected, [0, 1, 2, 0, 2, 3, 5, 3, 4, 5, 4, 1]);
     for (const patch of [selected, indices]) {
-      const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-        positions, patch, weld, Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0),
-      );
-      assert.ok(field);
+      const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+        AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+          positions, indices: patch, coincident: weld,
+          free: Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0),
+        });
       const rhs: Float64Array = new Float64Array(1);
-      field.boundary((row: number, v: number, weight: number): void => {
-        if (v === 4) rhs[row]! += weight;
+      field.boundary.row.forEach((row: number, e: number): void => {
+        if (field.boundary.vertex[e] === 4) rhs[row]! += field.boundary.weight[e]!;
       });
       // A quarter turn permutes four equal spokes. The centre gets one
       // quarter of the unit boundary load with only scalar solve roundoff.
-      assert.ok(nclose(field.solve(rhs)[0]!, 0.25, 8 * Number.EPSILON));
+      assert.ok(nclose(field.solve(rhs, 1)[0]!, 0.25, 8 * Number.EPSILON));
     }
   });
 

@@ -6,7 +6,6 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
-import type { IHumanHarmonicField } from "./IHumanHarmonicField";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
@@ -318,11 +317,9 @@ export function prepareHumanJawTargets(
     return out;
   }
 
-  const { jaw, positions, jawWeights, onSubStage, harmonicProfile }: typeof input = input;
+  const { jaw, positions, jawWeights, onSubStage }: typeof input = input;
   const track: boolean = onSubStage !== undefined;
   const tArticulation: number = track ? performance.now() : 0;
-  const artBaseSolves: number = harmonicProfile?.solves ?? 0;
-  const artBaseIters: number = harmonicProfile?.iterations ?? 0;
   let oralTransferApplies: number = 0;
   let shapeCalls: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
@@ -404,112 +401,33 @@ export function prepareHumanJawTargets(
       );
   }
 
-  // Pre-extract harmonic boundary edges once so every
-  // channel extension runs over flat typed arrays with zero closure overhead.
-  let liningBoundRow: Int32Array | null = null;
-  let liningBoundVert: Int32Array | null = null;
-  let liningBoundVert3: Int32Array | null = null;
-  let liningBoundWeight: Float64Array | null = null;
-  let liningRhs0: Float64Array | null = null;
-  let liningRhs1: Float64Array | null = null;
-  let liningRhs2: Float64Array | null = null;
-  if (liningField) {
-    const field: IHumanHarmonicField = liningField.field;
-    const rowsList: number[] = [];
-    const vertsList: number[] = [];
-    const weightsList: number[] = [];
-    field.boundary((i: number, v: number, weight: number): void => {
-      rowsList.push(i);
-      vertsList.push(v);
-      weightsList.push(weight);
-    });
-    const edgeCount: number = rowsList.length;
-    liningBoundRow = Int32Array.from(rowsList);
-    liningBoundVert = Int32Array.from(vertsList);
-    liningBoundVert3 = new Int32Array(edgeCount);
-    for (let e: number = 0; e < edgeCount; ++e)
-      liningBoundVert3[e] = 3 * liningBoundVert[e]!;
-    liningBoundWeight = Float64Array.from(weightsList);
-    liningRhs0 = new Float64Array(field.nodes.length);
-    liningRhs1 = new Float64Array(field.nodes.length);
-    liningRhs2 = new Float64Array(field.nodes.length);
-  }
-
   /** Extend the skin motion with the fixed jaw or the jaw at this key. */
   function extendLining(posed?: Float64Array, harmonic: boolean = true): void {
     if (harmonic && liningField) {
       // Reconstruct the boundary displacement, including the rigid jaw.
       // The fixed head has no row in the compact channel vertex list.
-      const bRow: Int32Array = liningBoundRow!;
-      const bVert: Int32Array = liningBoundVert!;
-      const bVert3: Int32Array = liningBoundVert3!;
-      const bWeight: Float64Array = liningBoundWeight!;
-      const sum0: Float64Array = liningRhs0!;
-      const sum1: Float64Array = liningRhs1!;
-      const sum2: Float64Array = liningRhs2!;
-      const edgeCount: number = bRow.length;
-      if (posed !== undefined) {
-        for (let e: number = 0; e < edgeCount; ++e) {
-          const row: number = bRow[e]!;
-          const v: number = bVert[e]!;
-          const j: number = bVert3[e]!;
-          const w: number = bWeight[e]!;
-          if (support[v]) {
-            sum0[row] =
-              sum0[row]! + w * (posed[j]! - positions[j]! +
-              soft[j]!);
-            sum1[row] =
-              sum1[row]! + w * (posed[j +
-              1]! - positions[j +
-              1]! +
-              soft[j +
-              1]!);
-            sum2[row] =
-              sum2[row]! + w * (posed[j +
-              2]! - positions[j +
-              2]! +
-              soft[j +
-              2]!);
-          } else {
-            sum0[row] = sum0[row]! + w * soft[j]!;
-            sum1[row] = sum1[row]! + w * soft[j + 1]!;
-            sum2[row] = sum2[row]! + w * soft[j + 2]!;
-          }
-        }
-      } else {
-        for (let e: number = 0; e < edgeCount; ++e) {
-          const row: number = bRow[e]!;
-          const j: number = bVert3[e]!;
-          const w: number = bWeight[e]!;
-          sum0[row] = sum0[row]! + w * soft[j]!;
-          sum1[row] = sum1[row]! + w * soft[j + 1]!;
-          sum2[row] = sum2[row]! + w * soft[j + 2]!;
+      const { row, vertex, weight }: typeof liningField.field.boundary =
+        liningField.field.boundary;
+      const load: Float64Array = new Float64Array(
+        3 * liningField.field.vertices.length,
+      );
+      for (let e: number = 0; e < row.length; ++e) {
+        const v: number = vertex[e]!;
+        const from: Float64Array | undefined = support[v] ? posed : undefined;
+        for (let k: number = 0; k < 3; ++k) {
+          const j: number = 3 * v + k;
+          const turned: number = from === undefined ? 0 : from[j]! - positions[j]!;
+          load[3 * row[e]! + k]! += weight[e]! * (turned + soft[j]!);
         }
       }
-      const [v0, v1, v2]: [Float64Array, Float64Array, Float64Array] =
-        liningField.field.solve3(sum0, sum1, sum2);
-      const lVerts: readonly number[] | Int32Array = liningField.vertices;
-      const lRows: readonly number[] | Int32Array = liningField.rows;
-      if (posed !== undefined) {
-        for (let i: number = 0; i < lVerts.length; ++i) {
-          const j: number = 3 * lVerts[i]!;
-          const rIdx: number = lRows[i]!;
-          soft[j] = v0[rIdx]! + positions[j]! - posed[j]!;
-          soft[j + 1] = v1[rIdx]! + positions[j + 1]! - posed[j + 1]!;
-          soft[j + 2] = v2[rIdx]! + positions[j + 2]! - posed[j + 2]!;
+      const found: Float64Array = liningField.field.solve(load, 3);
+      for (let i: number = 0; i < liningField.vertices.length; ++i)
+        for (let k: number = 0; k < 3; ++k) {
+          const j: number = 3 * liningField.vertices[i]! + k;
+          const turned: number =
+            posed === undefined ? 0 : posed[j]! - positions[j]!;
+          soft[j] = found[3 * liningField.rows[i]! + k]! - turned;
         }
-      } else {
-        for (let i: number = 0; i < lVerts.length; ++i) {
-          const j: number = 3 * lVerts[i]!;
-          const rIdx: number = lRows[i]!;
-          soft[j] = v0[rIdx]!;
-          soft[j + 1] = v1[rIdx]!;
-          soft[j + 2] = v2[rIdx]!;
-        }
-      }
-      sum0.fill(0);
-      sum1.fill(0);
-      sum2.fill(0);
     }
   }
 
@@ -856,8 +774,6 @@ export function prepareHumanJawTargets(
         articulationChannels: channels.length,
         articulationTargets: targets.length,
         oralTransferApplies,
-        harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
-        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
         shapeCalls,
       },
     });
@@ -868,8 +784,6 @@ export function prepareHumanJawTargets(
     oral: IHumanOralTransfer | null,
   ): IAutoMovieMeshMorphTarget[] {
     const tDirect: number = track ? performance.now() : 0;
-    const directBaseSolves: number = harmonicProfile?.solves ?? 0;
-    const directBaseIters: number = harmonicProfile?.iterations ?? 0;
     let directOralTransferApplies: number = 0;
     let directShapeCalls: number = 0;
     // Direct facial channels have no jaw turn. Use the same wall and
@@ -977,9 +891,6 @@ export function prepareHumanJawTargets(
           directFaceChannels: input.face?.length ?? 0,
           directFaceTargets: face.length,
           oralTransferApplies: directOralTransferApplies,
-          harmonicSolves: (harmonicProfile?.solves ?? 0) - directBaseSolves,
-          harmonicCgIterations:
-            (harmonicProfile?.iterations ?? 0) - directBaseIters,
           shapeCalls: directShapeCalls,
         },
       });

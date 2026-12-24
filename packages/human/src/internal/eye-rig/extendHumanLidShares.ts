@@ -1,9 +1,7 @@
+import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
-import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
-import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
-import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
 
@@ -28,7 +26,6 @@ export function extendHumanLidShares(
     "positions" | "indices" | "coordinates" | "owners"
   >,
   coincident: Int32Array,
-  harmonicProfile?: IHumanHarmonicProfile,
   indices: readonly number[] = mesh.indices,
 ): void {
   const { positions, coordinates, owners }: typeof mesh = mesh;
@@ -76,39 +73,36 @@ export function extendHumanLidShares(
       rig.influence.set(v, rig.influence.get(anchor)!);
     }
   if (!face.length) return;
-  const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions,
-    indices,
-    coincident,
-    free,
-    fixed,
-    harmonicProfile,
-  );
-  if (field === null) return;
-  const { nodes, unknown, boundary, solve }: IHumanHarmonicField = field;
-  const up: Float64Array = new Float64Array(nodes.length);
-  const down: Float64Array = new Float64Array(nodes.length);
-  const cover: Float64Array = new Float64Array(nodes.length);
-  boundary((i: number, v: number, w: number): void => {
+  const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices,
+      coincident,
+      free,
+      carrier: fixed,
+    });
+  // The upper share, the lower one and the influence at every row.
+  const load: Float64Array = new Float64Array(3 * field.vertices.length);
+  field.boundary.row.forEach((i: number, e: number): void => {
+    const v: number = field.boundary.vertex[e]!;
+    const w: number = field.boundary.weight[e]!;
     const mask: number | undefined = rig.influence.get(v);
     if (mask === undefined) return;
-    up[i]! += w * rig.upper[v]!;
-    down[i]! += w * rig.lower[v]!;
-    cover[i]! += w * mask;
+    load[3 * i]! += w * rig.upper[v]!;
+    load[3 * i + 1]! += w * rig.lower[v]!;
+    load[3 * i + 2]! += w * mask;
   });
-  const upper: Float64Array = solve(up);
-  const lower: Float64Array = solve(down);
-  const influence: Float64Array = solve(cover);
+  const shares: Float64Array = field.solve(load, 3);
   for (const v of face) {
-    const i: number = unknown[coincident[v]!]!;
+    const i: number = field.row[coincident[v]!]!;
     if (i === -1) continue;
     // Conjugate-gradient roundoff can put a share outside the simplex.
-    const u: number = Math.max(0, upper[i]!);
-    const l: number = Math.max(0, lower[i]!);
+    const u: number = Math.max(0, shares[3 * i]!);
+    const l: number = Math.max(0, shares[3 * i + 1]!);
     const scale: number = Math.max(1, u + l);
     rig.upper[v] = u / scale;
     rig.lower[v] = l / scale;
-    rig.influence.set(v, Math.max(0, Math.min(1, influence[i]!)));
+    rig.influence.set(v, Math.max(0, Math.min(1, shares[3 * i + 2]!)));
   }
 }
 

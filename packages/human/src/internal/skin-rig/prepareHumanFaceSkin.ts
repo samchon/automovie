@@ -35,7 +35,6 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
-import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
@@ -43,7 +42,6 @@ import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
-import { createHumanHarmonicProfile } from "./createHumanHarmonicProfile";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
@@ -196,10 +194,6 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  const corners: Map<string, symbol> | undefined =
-    emitSubStage === undefined ? undefined : new Map();
-  const lidHarmonicProfile: IHumanHarmonicProfile | undefined =
-    corners === undefined ? undefined : createHumanHarmonicProfile(corners);
   if (lids !== null) {
     const tLidWeigh: number =
       emitSubStage === undefined ? 0 : performance.now();
@@ -214,7 +208,6 @@ export function prepareHumanFaceSkin(
       weights,
       mesh,
       nano,
-      lidHarmonicProfile,
     );
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
@@ -225,12 +218,6 @@ export function prepareHumanFaceSkin(
         milliseconds: performance.now() - tLidWeigh,
         counts: {
           lidVertices,
-          harmonicPatches: lidHarmonicProfile!.patches,
-          ...lidHarmonicProfile!.counts,
-          harmonicUnknowns: lidHarmonicProfile!.unknowns,
-          harmonicEdges: lidHarmonicProfile!.edges,
-          harmonicSolves: lidHarmonicProfile!.solves,
-          harmonicCgIterations: lidHarmonicProfile!.iterations,
         },
       });
     }
@@ -243,8 +230,6 @@ export function prepareHumanFaceSkin(
 
   // Jaw weights and posed displacements share one harmonic solve operator
   // between the moving lip rims and the mucosa bound to each jaw.
-  const mouthHarmonicProfile: IHumanHarmonicProfile | undefined =
-    corners === undefined ? undefined : createHumanHarmonicProfile(corners);
   const tLining: number = emitSubStage === undefined ? 0 : performance.now();
   const liningField: IHumanMouthLiningField | null = fillHumanMouthLining({
     positions: mesh.positions,
@@ -255,9 +240,7 @@ export function prepareHumanFaceSkin(
     mouth,
     boneIndices,
     weights,
-    harmonicProfile: mouthHarmonicProfile,
   });
-  corners?.clear();
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "lining",
@@ -265,12 +248,6 @@ export function prepareHumanFaceSkin(
       milliseconds: performance.now() - tLining,
       counts: {
         liningVertices: liningField?.vertices.length ?? 0,
-        harmonicPatches: mouthHarmonicProfile!.patches,
-        ...mouthHarmonicProfile!.counts,
-        harmonicUnknowns: mouthHarmonicProfile!.unknowns,
-        harmonicEdges: mouthHarmonicProfile!.edges,
-        harmonicSolves: mouthHarmonicProfile!.solves,
-        harmonicCgIterations: mouthHarmonicProfile!.iterations,
       },
     });
   }
@@ -427,7 +404,6 @@ export function prepareHumanFaceSkin(
           carried,
           shape,
           onSubStage: emitSubStage,
-          harmonicProfile: lidHarmonicProfile,
         });
   const redistributeJawBase: (vertex: number, share: number) => number =
     prepareHumanJawRedistribution(
@@ -499,7 +475,6 @@ export function prepareHumanFaceSkin(
       mouth,
       shape,
       onSubStage: emitSubStage,
-      harmonicProfile: mouthHarmonicProfile,
     });
   // The lips meet at their edges in the final skin, whatever draws them.
   const tMouth: number = emitSubStage === undefined ? 0 : performance.now();

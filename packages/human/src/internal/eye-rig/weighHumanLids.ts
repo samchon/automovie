@@ -1,6 +1,5 @@
 import type { AutoMovieSkinJoint, IAutoMovieConstructionRealization } from "@automovie/interface";
 
-import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import type { IHumanSkinWeightBinding } from "../skin-rig/IHumanSkinWeightBinding";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -34,7 +33,6 @@ export function weighHumanLids(
     "positions" | "indices" | "coordinates" | "owners"
   >,
   coincident: Int32Array,
-  harmonicProfile?: IHumanHarmonicProfile,
 ): void {
   const triangles: readonly number[] = selectHumanLidTriangles(
     rig.sides,
@@ -47,12 +45,11 @@ export function weighHumanLids(
         side,
         mesh,
         coincident,
-        harmonicProfile,
         triangles,
       );
     if (surface !== undefined) side.surface = surface;
   }
-  extendHumanLidShares(rig, mesh, coincident, harmonicProfile, triangles);
+  extendHumanLidShares(rig, mesh, coincident, triangles);
   const head: number = palette.indexOf("head");
   const index: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map(
