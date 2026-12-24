@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
+import { flexingDeck } from "./flexingDeck";
 
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
@@ -64,7 +65,7 @@ export function declareSki(
       scaled(0.75, camber),
       scaled(0.5, sum(thickness, endThickness)),
     );
-  // On the ski's top and level, as a boot's sole is.
+  // On the ski's top and level, as a boot's sole is. The ray starts a little above it.
   const onTop = (z: Bind<number>): Bind<IAutoMovieModelAnchor> => ({
     part: "ski",
     axes: "model",
@@ -79,12 +80,20 @@ export function declareSki(
     { id: "heel-piece", away: 1 },
   ] as const;
   const up = { x: 0, y: 1, z: 0 } as const;
+  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
+    part: "ski",
+    length,
+    flex: quantity<Dimension>("flex"),
+    middle: stance,
+    stiff: sum(quantity<Dimension>("soleLength"), scaled(2, quantity<Dimension>("bindingLength"))),
+  });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "ski",
     name: "ski",
     draw,
+    ...(flexing && { bends: [flexing.bend] }),
     parts: [
       {
         id: "ski",
@@ -153,7 +162,7 @@ export function declareSki(
     ],
     // Its spring holds the boot down until it is stepped open or thrown off.
     rig: {
-      channels: [releaseChannel("bindingRelease")],
+      channels: [releaseChannel("bindingRelease"), ...(flexing ? [flexing.channel] : [])],
       couplings: [shutUntil<Dimension>("heelLift", "bindingRelease", 0)],
     },
     sites: touching([

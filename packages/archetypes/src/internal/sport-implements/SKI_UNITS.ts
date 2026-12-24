@@ -27,4 +27,5 @@ export const SKI_UNITS: Readonly<
   heelLift: "degrees",
   linearMass: "kg/m",
   mass: "kg",
+  flex: "m",
 };

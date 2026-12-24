@@ -29,6 +29,9 @@ export function createSkiArchetype(
           ...(weighed
             ? { mass: authoredLimit("kg", "The ski has a weight.") }
             : {}),
+          ...(params.flex === undefined
+            ? {}
+            : { flex: authoredLimit("m", "The ski gives under its skier.") }),
           stance: {
             required: true,
             minimum: null,

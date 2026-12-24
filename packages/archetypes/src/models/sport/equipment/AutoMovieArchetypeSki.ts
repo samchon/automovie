@@ -23,7 +23,9 @@ export namespace AutoMovieArchetypeSki {
    * middle is as thick as Rossignol's patent claims for an alpine ski. A toe and
    * a heel piece leave a boot's sole between them. The heel piece holds the boot until the
    * channel `bindingRelease` of the staging is above 0, and then tips back by the joint
-   * `heelLift`. A size the author does not state is the reference's.
+   * `heelLift`. A ski with a stated `flex` bends up at its ends by the channel `flex`,
+   * metres, and down where that is negative. A size the author does not state is the
+   * reference's.
    *
    * @param params The length and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -54,8 +56,15 @@ export namespace AutoMovieArchetypeSki {
    *   edge and toward the tip on the right; a turning skier sets the ski on one
    *   of them.
    * - `heelLift`: the heel piece's hinge, degrees from closed.
+   * - `flexBend<k>`: the hinges of a ski with a `flex`, from the tip.
    */
-  export type Affordance = "stance" | "rest" | "leftEdge" | "rightEdge" | "heelLift";
+  export type Affordance =
+    | "stance"
+    | "rest"
+    | "leftEdge"
+    | "rightEdge"
+    | "heelLift"
+    | `flexBend${number}`;
 
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = SKI_REFERENCE;
@@ -107,8 +116,10 @@ export namespace AutoMovieArchetypeSki {
    * - `thickness`: its middle, metres.
    * - `mass`: one ski with its binding, kilograms; `length` times `linearMass`
    *   where the author states none.
+   * - `flex`: how far an end goes up at the most with the boot held, metres; a ski
+   *   without it is stiff.
    */
-  export type Dimension = Shape | "length" | "thickness" | "mass";
+  export type Dimension = Shape | "length" | "thickness" | "mass" | "flex";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

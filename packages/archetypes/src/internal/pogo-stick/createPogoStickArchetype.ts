@@ -56,7 +56,7 @@ export function createPogoStickArchetype(
       seed,
       fixed,
       laws: LAWS,
-      limits: { ...authoredLimits<Dimension>(POGO_STICK_UNITS, {
+      limits: authoredLimits<Dimension>(POGO_STICK_UNITS, {
         leg: "The spring attachment stands above the ground.",
         compression: "The spring gives.",
         stemLength: "The crossbar stands above the spring.",
@@ -70,10 +70,9 @@ export function createPogoStickArchetype(
         pedalDepth: "A shoe stands on a footrest.",
         pedalThickness: "A footrest is a plate.",
         mass: "The stick weighs something.",
-      }), ...authoredLimits<Dimension>(POGO_STICK_UNITS, {
         boreDiameter: "The barrel is hollow.",
         gripLength: "A hand takes a length of the crossbar.",
-      }) },
+      }),
       constraints: [
         {
           terms: { leg: 1, footHeight: -1, compression: -2 },

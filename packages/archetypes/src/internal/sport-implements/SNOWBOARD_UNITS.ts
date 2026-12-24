@@ -22,5 +22,6 @@ export const SNOWBOARD_UNITS: Readonly<
   backHeight: "m",
   backThickness: "m",
   opening: "degrees",
+  flex: "m",
   mass: "kg",
 };

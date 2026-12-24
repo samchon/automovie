@@ -19,16 +19,14 @@ export namespace AutoMovieArchetypePoloMallet {
    * - `head`: the head's centre, its `+Y` down the shaft's line out of the
    *   mallet.
    * - `face`: the head's forehand side toward `+Z`.
-   * - `whip<k>`: the cane's hinges from the head up, and `headSeat`, the seat
-   *   that carries the head on the lowest link; both only with a measured
-   *   `whip`.
+   * - `whip<k>`: the cane's hinges from the head up, which goes along with the
+   *   lowest link; only with a measured `whip`.
    */
   export type Affordance =
     | "grip"
     | "sling"
     | "head"
     | "face"
-    | "headSeat"
     | `whip${number}`;
 
   /**

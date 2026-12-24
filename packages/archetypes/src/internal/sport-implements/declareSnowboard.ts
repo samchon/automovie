@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
+import { flexingDeck } from "./flexingDeck";
 
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
@@ -84,12 +85,20 @@ export function declareSnowboard(
     to,
     segments: STRAP_EDGES,
   });
+  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
+    part: "deck",
+    length,
+    flex: quantity<Dimension>("flex"),
+    middle: 0,
+    stiff: sum(quantity<Dimension>("stance"), padDepth),
+  });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "snowboard",
     name: "snowboard",
     draw,
+    ...(flexing && { bends: [flexing.bend] }),
     parts: [
       {
         id: "deck",
@@ -170,7 +179,10 @@ export function declareSnowboard(
     })),
     // The ratchet of each buckle holds its closed strap.
     rig: {
-      channels: bindings.map(({ side }) => releaseChannel(`${side}Buckle`)),
+      channels: [
+        ...bindings.map(({ side }) => releaseChannel(`${side}Buckle`)),
+        ...(flexing ? [flexing.channel] : []),
+      ],
       couplings: bindings.map(({ side }) => shutUntil<Dimension>(`${side}Strap`, `${side}Buckle`, 0)),
     },
     sites: touching([

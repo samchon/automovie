@@ -16,8 +16,8 @@ export namespace AutoMovieArchetypePogoStick {
    *
    * The model origin is the moving spring attachment, so the foot stands `leg`
    * below it. Place the origin at that height, not
-   * on the ground. The rider faces `+Z`. The spring is not drawn, and its
-   * stiffness belongs to the motion.
+   * on the ground. The rider faces `+Z`. The barrel hides its spring at every
+   * place of the slide, so the spring is no part.
    *
    * @param params Source location, optional scene ID and the measurements.
    * @param seed Compiler seed recorded with the draw.

@@ -30,6 +30,7 @@ export function createSnowboardArchetype(
             tip: "The board has a width at its ends.",
             thickness: "The board has a thickness.",
             rise: "The ends turn up from the snow.",
+            ...(params.flex === undefined ? {} : { flex: "The deck gives under its rider." }),
           }),
           opening: angleLimit(1, 180, "A strap swings open about its hinge."),
         },

@@ -237,6 +237,7 @@ export function createLeverMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
+        // Authored: the axle runs inside a bearing as wide as the frame's tube.
         axle: scaled(0.6, tube),
         rodSpacing: scaled(0.5, q("stackWidth")),
         ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),

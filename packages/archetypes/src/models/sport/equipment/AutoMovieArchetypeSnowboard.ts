@@ -15,10 +15,10 @@ export namespace AutoMovieArchetypeSnowboard {
    *
    * The deck narrows in a curve to its waist and turns up at both ends. Each
    * foot has a pad across the board, a highback behind the heel and a strap over
-   * the instep that swings open about the pad's rear edge. The board is as deep
-   * and rigid as its sections; it does not flex. Length, waist and stance are a
-   * Burton Custom Camber 154's and the bindings the reference's, unless the
-   * author states them.
+   * the instep that swings open about the pad's rear edge. A board
+   * with a stated `flex` bends up at its ends by the channel `flex`, metres, and
+   * down where that is negative. Length, waist and stance are a Burton Custom Camber
+   * 154's and the bindings the reference's, unless the author states them.
    *
    * @param params The end widths, thickness, rise and mass, and any size the
    *   author states.
@@ -49,7 +49,8 @@ export namespace AutoMovieArchetypeSnowboard {
    *   `+X`, socket points at snow level, the edges a turning rider sets the
    *   board on.
    *
-   * `frontStrap` and `rearStrap` are the straps' joints, degrees from closed. A closed
+   * `flexBend<k>` are the hinges of a deck with a `flex`, from the nose. `frontStrap` and
+   * `rearStrap` are the straps' joints, degrees from closed. A closed
    * strap stays shut until the channel `frontBuckle` or `rearBuckle` of the staging is
    * above 0.
    */
@@ -60,7 +61,8 @@ export namespace AutoMovieArchetypeSnowboard {
     | "leftEdge"
     | "rightEdge"
     | "frontStrap"
-    | "rearStrap";
+    | "rearStrap"
+    | `flexBend${number}`;
 
   /**
    * The sizes that are the reference's unless the author states them, metres:
@@ -97,6 +99,8 @@ export namespace AutoMovieArchetypeSnowboard {
    * - `thickness`: the deck's, metres.
    * - `rise`: how high the ends turn up, metres.
    * - `mass`: the whole board with its bindings, kilograms.
+   * - `flex`: how far an end goes up at the most with the middle held, metres; a
+   *   board without it is stiff.
    */
   export type Dimension =
     | Shape
@@ -104,7 +108,8 @@ export namespace AutoMovieArchetypeSnowboard {
     | "tip"
     | "thickness"
     | "rise"
-    | "mass";
+    | "mass"
+    | "flex";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -123,6 +128,7 @@ export namespace AutoMovieArchetypeSnowboard {
     tip: number;
     thickness: number;
     rise: number;
+    flex?: number;
 
     /**
      * Whether the rider leads with the right foot and faces the board's left, so

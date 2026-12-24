@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
@@ -18,8 +17,8 @@ import { touching } from "../contact-surfaces/touching";
  * wrist sling at the top.
  *
  * The cane goes into the head as far as its middle. Where the author measured
- * its whip, the cane bends between the head and the grip, and the head rides its
- * lowest link on a hinge that does not turn.
+ * its whip, the cane bends between the head and the grip, and the head goes along
+ * with its lowest link.
  */
 export function declarePoloMallet(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -131,15 +130,8 @@ export function declarePoloMallet(
               part: "shaft",
               about: { x: 1, y: 0, z: 0 },
               ...whip,
+              carries: ["head", ...(whip.carries ?? [])],
             } satisfies IAutoMovieModelBend,
-          ],
-          joints: [
-            {
-              id: "headSeat",
-              kind: "hinge",
-              at: { part: "shaft", align: { y: "min" } },
-              carries: ["head"],
-            } satisfies Node<IAutoMovieModelJoint<Affordance>>,
           ],
         }),
     sites: touching([

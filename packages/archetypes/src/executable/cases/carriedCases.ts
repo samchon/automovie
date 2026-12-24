@@ -384,7 +384,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       ...placedAt("whip1", { x: 0, y: 0.2225, z: 0 }),
       ...placedAt("whip3", { x: 0, y: 0.6225, z: 0 }),
-      ...placedAt("headSeat", { x: 0, y: 0.0225, z: 0 }),
+      ...placedAt("head", { x: 0, y: 0.0225, z: 0 }),
     ],
   },
   ...faultyCases(poloMallet, {
