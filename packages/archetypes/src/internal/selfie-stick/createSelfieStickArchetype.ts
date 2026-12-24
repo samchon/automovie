@@ -77,10 +77,15 @@ export function createSelfieStickArchetype(
       backWidth: quantity<Dimension>("backWidth"),
       bevel: quantity<Dimension>("bevel"),
     },
-    sum<Dimension>(
-      difference<Dimension>(sum<Dimension>(headY, headRadius), quantity<Dimension>("headSeat")),
-      jawThickness,
-    ),
+    {
+      part: null,
+      offset: {
+        y: sum<Dimension>(
+          difference<Dimension>(sum<Dimension>(headY, headRadius), quantity<Dimension>("headSeat")),
+          jawThickness,
+        ),
+      },
+    },
     "#2b2b2e",
   );
   const halfStrap = scaled<Dimension>(0.5, quantity<Dimension>("strapThickness"));

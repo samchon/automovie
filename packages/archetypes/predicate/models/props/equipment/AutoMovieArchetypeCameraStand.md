@@ -8,7 +8,7 @@ Three legs repeated round a sleeve, a column, a sprung clamp and, on one kind, a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Heights up the column are sums of the measures that make them. Sleeve, bore, post, knob and the legs' sections, pivots and fold are inputs of the build with authored defaults. A relation keeps the clamp clear of the ring, shut and open. Four constraints in `createCameraStandArchetype.ts` keep room on the sleeve for grip and switch, the raised column in its sleeve, the pressed switch proud and the feet beyond the pivots by sums that are particular to this model. They leave when a general check refuses the same sizes.
+The head, the ring, the clamp and its post each hold to the part below them, so no height up the column is added by hand. Sleeve, bore, post, knob and the legs' sections, pivots and fold are inputs of the build with authored defaults. A relation keeps the clamp clear of the ring, shut and open. Four constraints in `createCameraStandArchetype.ts` keep room on the sleeve for grip and switch, the raised column in its sleeve, the pressed switch proud and the feet beyond the pivots by sums that are particular to this model. They leave when a general check refuses the same sizes.
 
 - satisfied: false
 

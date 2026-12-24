@@ -79,14 +79,7 @@ export function createCameraStandArchetype(
     },
   });
   const collarY = difference(columnHeight, overlap);
-  const headTop = sum(columnHeight, scaled(0.5, columnDiameter));
-  const ringMiddle = sum(
-    headTop,
-    scaled(0.5, sum(ringDiameter, ringThickness)),
-  );
-  const plateTop = ringed
-    ? difference(ringMiddle, scaled(0.5, clampHeight))
-    : sum(headTop, plateThickness);
+  const headTop = { part: "head", align: { y: "max" } } as const;
   const clamp = sprungClamp<Dimension>(
     {
       width: quantity<Dimension>("plateWidth"),
@@ -95,8 +88,12 @@ export function createCameraStandArchetype(
       opening: clampHeight,
       travel: clampTravel,
     },
-    plateTop,
+    // Half the phone stands under the ring's middle.
+    ringed
+      ? { part: "ring", offset: { z: scaled(0.5, clampHeight) }, turn: { x: -90 } }
+      : headTop,
     "#1c1c1f",
+    ringed ? "max" : "min",
   );
   const upright = {
     out: { x: 0, y: 0, z: 1 },
@@ -224,14 +221,17 @@ export function createCameraStandArchetype(
               },
               color: "#f2efe4",
             },
-            rodPart(
-              "clampPost",
-              scaled(build.post / 2, columnDiameter),
-              { y: headTop },
-              { y: difference(plateTop, plateThickness) },
-              "#2b2b2e",
-              false,
-            ),
+            {
+              id: "clampPost",
+              shape: {
+                type: "strut" as const,
+                radius: scaled(build.post / 2, columnDiameter),
+                from: headTop,
+                to: { part: "lowerJaw", align: { y: "min" as const } },
+                round: false,
+              },
+              color: "#2b2b2e",
+            },
           ]
         : []),
     ],
@@ -272,6 +272,15 @@ export function createCameraStandArchetype(
       placeAt("sleeve", { y: hubHeight }),
       placeAt("hub", { y: difference(hubHeight, scaled(0.5, legDiameter)) }),
       placeAt("head", { y: columnHeight }),
+      // The ring lies about its own Y and stands on its edge.
+      ...(ringed
+        ? [
+            {
+              parent: { ...headTop, turn: { x: 90 } },
+              child: { part: "ring", align: { z: "max" as const } },
+            },
+          ]
+        : []),
       ...clamp.connections,
       placeAt(
         "powerKnob",
@@ -285,13 +294,6 @@ export function createCameraStandArchetype(
         undefined,
         { x: 90 },
       ),
-      ...(ringed
-        ? [
-            placeAt<Dimension>("ring", { y: ringMiddle }, undefined, {
-              x: 90,
-            }),
-          ]
-        : []),
     ],
     joints: [
       {
