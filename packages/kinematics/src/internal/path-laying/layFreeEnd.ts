@@ -11,10 +11,11 @@ import type {
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { ROOT_CLOSENESS } from "../path-timing/ROOT_CLOSENESS";
+import { readEasedStep } from "../path-timing/readEasedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
 import type { IWayState } from "./IWayState";
-import { bendingOf } from "./bendingOf";
 import { crossStates } from "./crossStates";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
@@ -24,17 +25,19 @@ import { turnByStep } from "./turnByStep";
 /**
  * Lay the way of an end that leaves along one direction and arrives along another.
  *
- * It is straight up to its first clearance and from its last one on. Of all ways of five
- * cubics with these straight pieces it has the least integral of the squared second
- * derivative: over the speeds at both clearances by one small linear system, over the
- * times at which they are passed by a search. Without a straight piece at an end it leaves
- * or arrives with the eased step. Its attitude turns about one axis by that step. An end that
- * arrives where it left turns on the spot.
+ * It is straight up to its first clearance and from its last one on, and passes both at a
+ * speed. The eased step runs from place to place over the length of these three lines, and
+ * tells the share of the time at each clearance. The speed there is the harmonic mean of
+ * those on both sides, so the way does not halt there, and it rises beyond the clearance
+ * while it bends over. Without a straight piece at an end it leaves or arrives
+ * with the eased step. Its attitude turns about one axis by that step. An end that arrives
+ * where it left turns on the spot.
  *
  * @param tolerance Greatest error of the attitude, degrees.
  * @param findings Gets a way on which nothing moves.
  *
- * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `TwoWaypointSwingGenerator` and `MultiCubicSpline1DSolver`: a swing through two waypoints by cubics with the least integral of the squared acceleration. The method alone, no code. Departure: the speeds at the waypoints keep the straight pieces straight, and the times are found with the same integral and not stated.
+ * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): a swing through two waypoints by cubics. The method alone.
+ * @reference [F. N. Fritsch and J. Butland, A method for constructing local monotone piecewise cubic interpolants](https://doi.org/10.1137/0905021): the harmonic mean of two slopes.
  */
 export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,
@@ -113,10 +116,10 @@ export function layFreeEnd(
       ],
     };
   };
-  const size: number = [[begin.value, clear], [clear, near], [near, end.value]].reduce(
-    (sum, [a, b]) => sum + Math.sqrt(a!.reduce((square, value, c) => square + (b![c]! - value) ** 2, 0)),
-    0,
+  const [rise, across, fall]: readonly number[] = [[begin.value, clear], [clear, near], [near, end.value]].map(([a, b]) =>
+    Math.sqrt(a!.reduce((square, value, c) => square + (b![c]! - value) ** 2, 0)),
   );
+  const size: number = rise! + across! + fall!;
   const four = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
     x,
     y,
@@ -159,50 +162,31 @@ export function layFreeEnd(
     return complete(standAt(begin.value, 0).place);
   }
 
-  /** The bending is quadratic in both speeds, so six values tell its least one. */
-  const settle = (shares: readonly [number, number]): IWayPart => {
-    const cost = (a: number, b: number): number => bendingOf(
-      write(shares, [a * size, b * size]),
-    );
-    const [none, plusA, minusA, plusB, minusB, both] = [
-      cost(0, 0),
-      cost(1, 0),
-      cost(-1, 0),
-      cost(0, 1),
-      cost(0, -1),
-      cost(1, 1),
-    ];
-    const [slopeA, slopeB] = [(plusA - minusA) / 2, (plusB - minusB) / 2];
-    const [aa, bb] = [plusA + minusA - 2 * none, plusB + minusB - 2 * none];
-    const ab: number = both - none - slopeA - slopeB - (aa + bb) / 2;
-    if (!first) return write(shares, [0, last ? (-slopeB / bb) * size : 0]);
-    if (!last) return write(shares, [(-slopeA / aa) * size, 0]);
-    const determinant: number = aa * bb - ab * ab;
-    return write(shares, [
-      ((ab * slopeB - bb * slopeA) / determinant) * size,
-      ((ab * slopeA - aa * slopeB) / determinant) * size,
-    ]);
-  };
-  let shares: readonly [number, number] = [first ? 0.25 : 0, last ? 0.75 : 1];
-  for (let round: number = 0; round < SEARCH_ROUNDS; ++round) {
-    const [, high] = shares;
-    if (first)
-      shares =
-        [AutoMovieGeometryMath.bracketedMinimum((at) => bendingOf(settle([at, high])), LEAST_SHARE, high - LEAST_SHARE, SEARCH_WIDTH).at, high];
-    const [low] = shares;
-    if (last)
-      shares =
-        [low, AutoMovieGeometryMath.bracketedMinimum((at) => bendingOf(settle([low, at])), low + LEAST_SHARE, 1 - LEAST_SHARE, SEARCH_WIDTH).at];
-  }
-
-  return complete(settle(shares));
+  /** The share of the time at which the eased step has gone some of the metres. */
+  const shareAt = (metres: number): number => AutoMovieGeometryMath.bracketedBisection(
+    (share) => readEasedStep(step.value, share)[0] * size >= metres,
+    1,
+    0,
+    ROOT_CLOSENESS,
+  );
+  const lifted: number = first
+    ? Math.min(1 - 2 * LEAST_SHARE, Math.max(LEAST_SHARE, shareAt(rise!)))
+    : 0;
+  const lowered: number = last
+    ? Math.min(1 - LEAST_SHARE, Math.max(lifted + LEAST_SHARE, shareAt(size - fall!)))
+    : 1;
+  const pace: number = across! / (lowered - lifted);
+  /** The speed at a clearance, between that of its straight piece and that behind it. */
+  const speedOf = (beside: number): number => pace === 0
+    ? 0
+    : 2 / (1 / beside + 1 / pace);
+  return complete(
+    write([lifted, lowered], [
+      first ? speedOf(rise! / lifted) : 0,
+      last ? speedOf(fall! / (1 - lowered)) : 0,
+    ]),
+  );
 }
 
 /** Least share of the time for a straight piece and for what lies between both. */
 const LEAST_SHARE = 0.02;
-
-/** Width of the search for a share. The bending is flat at its least value. */
-const SEARCH_WIDTH = 0.003;
-
-/** Times that both shares are searched in turn. */
-const SEARCH_ROUNDS = 3;

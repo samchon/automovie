@@ -58,8 +58,15 @@ export function keyClipPoses(
       ),
     };
   };
+  // The last reading of a key goes to the next key that is kept, so it is the error between both.
+  const errors: Map<number, { readonly to: number; distance: number; angle: number }> = new Map();
   const kept: readonly number[] = reduceClipKeys(firm, (from, to, at) => {
     const { distance, angle, channel } = measure(from, to, at);
+    const known = errors.get(from);
+    if (known?.to === to) {
+      known.distance = Math.max(known.distance, distance);
+      known.angle = Math.max(known.angle, angle);
+    } else errors.set(from, { to, distance, angle });
     return Math.max(
       distance / tolerance.distance,
       angle / tolerance.angle,
@@ -69,11 +76,11 @@ export function keyClipPoses(
   let distance: number = 0;
   let angle: number = 0;
   kept.slice(1).forEach((to, index) => {
-    for (let at: number = kept[index]! + 1; at < to; ++at) {
-      const error: ReturnType<typeof measure> = measure(kept[index]!, to, at);
-      distance = Math.max(distance, error.distance);
-      angle = Math.max(angle, error.angle);
-    }
+    const known = errors.get(kept[index]!);
+    // Two keys without a sample between them were not read.
+    if (known?.to !== to) return;
+    distance = Math.max(distance, known.distance);
+    angle = Math.max(angle, known.angle);
   });
   return { kept, poses, rates, distance, angle };
 }

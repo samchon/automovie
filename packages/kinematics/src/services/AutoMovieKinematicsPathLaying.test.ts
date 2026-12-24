@@ -311,7 +311,7 @@ describe("Ways of every kind", (): void => {
     }
   });
 
-  test("a level way of a free end rises by more than its clearance and by the same share at any length", (): void => {
+  test("a level way of a free end rises beyond its clearance while it goes on, by the same share at any size", (): void => {
     const up = { direction: { x: 0, y: 1, z: 0 }, distance: 0.05 };
     const rise = (length: number, distance: number): number => {
       const { place: curve } = acceptStaged(lay({
@@ -319,34 +319,14 @@ describe("Ways of every kind", (): void => {
       }));
       return Math.max(...list(401, (index) => place(curve, index / 400)[1] ?? 0)) / distance;
     };
-    /**
-     * The same rise from the integral of the squared second derivative, written out for a
-     * level way whose second derivative is linear between the knots, with a clearance of 1.
-     */
-    const expected = (length: number): number => {
-      const a = 0.17981; // First bend of the eased step with its peak in the middle.
-      const across = 1 / (2 * (a / 4 - (a * a) / 3 + (0.5 - a) ** 2 / 3));
-      let least = { cost: Number.POSITIVE_INFINITY, height: 0 };
-      for (let t = 0.02; t < 0.48; t += 0.0005) {
-        const w = 1 - 2 * t;
-        const read = (speed: number): { readonly cost: number; readonly height: number } => {
-          const b = (4 * speed * t - 6) / (t * t);
-          const c = -(speed + (a * w * b) / 2) / (w * (0.5 - a / 2));
-          return {
-            cost: (across ** 2 * length ** 2) / (3 * w ** 3) + (2 * (12 - 12 * t * speed + 4 * (t * speed) ** 2)) / t ** 3
-              + ((2 * a * w) / 3) * (b * b + b * c + c * c) + (1 - 2 * a) * w * c * c,
-            height: 1 + (speed * w) / 2 + a * w * w * ((b * (0.5 - a / 3)) / 2 + (c * (0.5 - (2 * a) / 3)) / 2) + (c * w * w * (0.5 - a) ** 2) / 2,
-          };
-        };
-        const [none, plus, minus] = [read(0).cost, read(1).cost, read(-1).cost];
-        const settled = read((minus - plus) / (2 * (plus + minus - 2 * none)));
-        if (settled.cost < least.cost) least = settled;
-      }
-      return least.height;
-    };
-    // The shares are searched to 0.003, and the rise changes by about 19 for each unit of a share.
-    near(rise(7, 0.5), expected(14), 0.06);
-    near(rise(0.7, 0.05), rise(7, 0.5), 1e-9);
+    // The first clearance of 1/16 of the lines is passed after 0.21 of the time, at 0.8 of twice the
+    // mean speed up to it. A cubic that leaves and comes back with that speed over the 0.58
+    // between both rises by a quarter of its way more, 1.2 clearances.
+    const share = rise(7, 0.5);
+    near(share, 2.2, 0.3);
+    near(rise(0.7, 0.05), share, 1e-6);
+    // Up and down at one place has no way between, so it turns at the clearance.
+    near(rise(0, 0.05), 1, 1e-6);
   });
 
   test("a free end without a direction goes straight by the eased step", (): void => {
@@ -467,15 +447,16 @@ describe("Ways of every kind", (): void => {
     }
   });
 
-  test("a way over a ground keeps its height over it within the tolerance", (): void => {
+  test("a way over a ground keeps its height over what its body does not bridge", (): void => {
     const [columns, rows, spacing] = [41, 41, 0.5];
     const height = (x: number, z: number): number => 0.3 * Math.sin(x) * Math.cos(0.7 * z);
     const samples = list(columns * rows, (index) => height((index % columns) * spacing - 10, Math.floor(index / columns) * spacing - 10));
-    const heights: NonNullable<AutoMovieKinematicsPathLaying.ICourse["heights"]> = {
+    const ground: AutoMovieKinematicsPathLaying.IHeights["ground"] = {
       kind: "ground", spaceId: "field", surfaceId: "ground", key: "field", holes: [],
       rule: { kind: "heightfield", originX: -10, originZ: -10, spacingX: spacing, spacingZ: spacing, columns, rows, samples: [...samples] },
       boundary: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
     };
+    const heights: AutoMovieKinematicsPathLaying.IHeights = { ground, span: 1 };
     const bilinear = (x: number, z: number): number => {
       const [a, b] = [(x + 10) / spacing, (z + 10) / spacing];
       const [i, j] = [Math.floor(a), Math.floor(b)];
@@ -489,12 +470,20 @@ describe("Ways of every kind", (): void => {
     const { place: curve } = acceptStaged(lay({ ...way, heights }));
     const [x0 = 0, y0 = 0, z0 = 0] = place(curve, 0);
     const held = y0 - bilinear(x0, z0);
-    // The tolerance is kept at the knots and at their middles. An edge of a cell between two of
-    // these adds at most as much again.
+    // The ground is met where it is read, every half length of the body.
+    for (const at of curve.times.subarray(0, -1)) {
+      const [x = 0, y = 0, z = 0] = place(curve, at);
+      near(y - bilinear(x, z), held, 1e-9);
+    }
+    // Between two readings the ground bends by its second derivative alone: 0.3 (1 + 0.7^2) over
+    // 0.5 m sags by an eighth of their product, 0.014 m, on either side of the way.
     for (let index = 0; index <= 700; index += 1) {
       const [x = 0, y = 0, z = 0] = place(curve, index / 700);
-      near(y - bilinear(x, z), held, 2 * TOLERANCE);
+      near(y - bilinear(x, z), held, 0.03);
     }
+    // A body as long as the way stands on both its ends and reads the ground once between them.
+    const long = acceptStaged(lay({ ...way, heights: { ground, span: 100 } })).place;
+    assert.ok(long.times.length < curve.times.length);
     assert.ok(jump(curve, 2) < 1e-6 * Math.max(...curve.coefficients.map(Math.abs)));
     // Beyond the border the ground goes on by its own rule, and the way with it.
     const beyond = { ...along([{ kind: "straight", length: 30 }], start), heights };

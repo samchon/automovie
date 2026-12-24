@@ -63,7 +63,21 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly keys?: Float64Array | null;
 
     /** Heights that it follows, or `null` when its own rise decides. */
-    readonly heights: IAutoMovieEnvironmentGroundGeometry | null;
+    readonly heights: IHeights | null;
+  }
+
+  /** A ground, as a body of some length feels it. */
+  export interface IHeights {
+    /** The ground. */
+    readonly ground: IAutoMovieEnvironmentGroundGeometry;
+
+    /**
+     * Metres along the way on which the body stands, between its outermost contacts. It
+     * bridges a form of the ground that is shorter.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly span: number;
   }
 
   /** The way of a free end from one place to another. */
@@ -156,7 +170,8 @@ export namespace AutoMovieKinematicsPathLaying {
    * stretch of its parameter while a frame that follows it turns. It begins with the
    * direction and the bend that are there, so that a new way continues a motion
    * instead of kinking it. Over a ground it keeps the height that it has at the
-   * begin. A way for a free end is the smoothest one that keeps its straight pieces.
+   * begin. A way for a free end is eased from place to place, and its straight pieces lift
+   * it over what they clear.
    *
    * A bank that balances weight and turning depends on the speed. It is returned
    * upright here and is added when time runs along the way.
@@ -177,7 +192,8 @@ export namespace AutoMovieKinematicsPathLaying {
    * - A course on which nothing leads away from the begin is a way that stands: its length
    *   is 0 and all points are passed at 1.
    *
-   * The cost grows with the points, the pieces and the cells of the ground under the way.
+   * The cost grows with the points and the pieces, and over a ground with the length of the
+   * way over that of the body.
    */
   export function lay(
     props: IProps,

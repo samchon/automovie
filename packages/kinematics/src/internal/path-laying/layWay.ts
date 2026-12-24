@@ -67,7 +67,6 @@ export function layWay(
           laid.value.place,
           heights,
           laid.value.corners,
-          tolerance.distance,
           findings,
         ),
       }
