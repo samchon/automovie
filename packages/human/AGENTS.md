@@ -1,6 +1,6 @@
 # Human
 
-`@automovie/human` decides what a person is and gives it to the other packages as data: body parameters and measurements, form, skeleton, joint limits, strengths, masses, contact sites, face channels, skin and binding, color, hair, garment-wearer queries and typia schemas. Likeness from photographs, strand physics and photographed skin texture are out of scope.
+`@automovie/human` decides what a person is and gives it to the other packages as data: body parameters and measurements, form, skeleton, joint limits, strengths, masses, contact sites, face channels, skin and binding, color, hair and garment-wearer queries. Likeness from photographs, strand physics and photographed skin texture are out of scope.
 
 | Task | Skill |
 | --- | --- |
