@@ -14,53 +14,65 @@ import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceS
 import { resolveSourceMass } from "../sound-planning/resolveSourceMass";
 import { sampleSoundOccurrence } from "../sound-planning/sampleSoundOccurrence";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { addressText } from "../staged/addressText";
 import { contactPlace } from "../staged/contactPlace";
-import { declaredContact } from "../staged/declaredContact";
 import { stagedBody } from "../staged/stagedBody";
 import { touchedMaterial } from "../staged/touchedMaterial";
 import type { IShotReader } from "./IShotReader";
+import { claimedTouch } from "./claimedTouch";
 import { stagedFacts } from "./stagedFacts";
 
 /**
- * Sample the sound of a declared event of a staged scene.
+ * Sample the sound of an event of a staged scene: one that its shot declares, or
+ * a touch of the motion that no shot declares.
  *
  * A declared contact is a claim about the motion. It sounds where and when the
  * bodies of the staging meet, as fast as they meet there, and is refused when
  * they do not. Each body sounds as the solid that is touched, and as its model where
- * that solid does not say. Any other event sounds from the places of its subjects.
+ * that solid does not say. Any other declared event sounds from the places of its subjects.
  *
- * @returns The sample with the film second at which it sounds.
+ * An undeclared touch takes the same way with the bodies that it joins.
+ *
+ * @returns The sample with the film second at which it sounds. Null for an
+ *   undeclared touch that is silent: one without a speed, one of a body that comes
+ *   into being with it, and one whose speed is unknown, which a warning names.
  */
 export function stagedOccurrence(
   { binding, stage, staged, contacts, camera }: IShotReader.IShot & IShotReader.IStaged,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
-): IAutoMovieResult<ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number },
+): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
   function fail(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return { success: false, value: null, errors: [productionSoundFinding("coverage", path, event.id,
       "One located occurrence with resolvable participants", reason, "Check the event subjects and the staging.")] };
   }
-  const declaration: NonNullable<IBinding["shot"]["events"]>[number] | undefined =
-    binding.shot.events?.find((item): boolean => item.id === event.id);
+  const { motion } = staged;
+  const own: IAutoMovieStagedEvent | null = event.staged ?? null;
+  const declaration: Pick<NonNullable<IBinding["shot"]["events"]>[number], "kind" | "window" | "sound"> & {
+    readonly subjects: readonly string[] } | undefined =
+    own ? { kind: "contact", subjects: [...new Set(own.bodies)].map((body): string => motion.bodies[body]!.id) } :
+      binding.shot.events?.find((item): boolean => item.id === event.id);
   if (!declaration) return fail("The shot has no declaration for the occurrence.");
-  const { kind, subjects, window, sound } = declaration;
-  const { motion, report, tolerance } = staged;
+  const { kind, subjects, sound } = declaration;
   const start: number = displayTime(binding.range.start);
   let filmSecond: number = event.filmSecond;
   const sources: ISoundMass[] = [];
   const touched: Map<string, AutoMovieAcousticMaterial> = new Map();
   let impactSpeed: number = 0;
   if (kind === "contact") {
-    const touch: IAutoMovieStagedEvent | string = declaredContact(motion, report,
-      subjects.map((id) => ({ id, body: stagedBody(staged, id) })), filmSecond,
-      window ? { start: start + window.from, end: start + window.to } :
-        { start: filmSecond - tolerance.time, end: filmSecond + tolerance.time });
+    const touch: IAutoMovieStagedEvent | string = own ?? claimedTouch({ binding, staged }, event, declaration);
     if (typeof touch === "string") return fail(touch);
     filmSecond = touch.second;
     // The speed before the touch is asked, so the bodies are read from the left.
     const sample: IAutoMovieStagedSample = staged.read(filmSecond, "left", true);
     const place: ReturnType<typeof contactPlace> = contactPlace(motion, sample, touch);
-    if (!place) return fail("The contact has no place on both bodies.");
+    if (!place && !own) return fail("The contact has no place on both bodies.");
+    if (!place) return { success: true, value: null, ...(own!.bodies.some((body): boolean => sample.bodies[body]!.type === "absent") ? {} : {
+      warnings: [{ ...productionSoundFinding("coverage", path, addressText(own!.statement), "A touch whose two sides are carried by links or by the world",
+        "The speed at which the bodies meet is unknown, because a side of the touch is a loose point, a centre of mass, a projection or a base. It is silent.",
+        "Relate a site or a link of each body at this touch."), severity: "warning" }],
+    }) };
+    if (own && place.speed === 0) return { success: true, value: null };
     for (const id of subjects) {
       const body: number = stagedBody(staged, id)!;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;

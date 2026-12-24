@@ -22,6 +22,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
+import { isTouch } from "../staged/isTouch";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
@@ -209,7 +210,9 @@ export function prepareShot(
       ...burn(second - start, side, sample.moved),
     } };
   }
-  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed) : new Map();
+  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed,
+    played?.value.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
+      .flatMap(({ bodies }) => [...bodies].map((body): string => played.value.motion.bodies[body]!.id))) : new Map();
   const common: IShotReader.IShot = { binding, stage, inputs, obstacles, pushes, contacts, read, camera };
   if (played) return { success: true, value: {
     ...common, staged: played.value, rests: fixed !== null,

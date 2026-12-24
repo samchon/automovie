@@ -16,6 +16,7 @@ import type { IEventMeasure } from "./IEventMeasure";
 import { stagedContinuity } from "./stagedContinuity";
 import { stagedFacts } from "./stagedFacts";
 import { stagedOccurrence } from "./stagedOccurrence";
+import { undeclaredTouches } from "./undeclaredTouches";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -138,18 +139,22 @@ function knock(): IAutoMovieStagedMotion {
   };
 }
 
+/** A shot that starts at 1 s of the film, with its camera 3 m from the place of the knock. */
+function heard(motion: IAutoMovieStagedMotion, events: readonly object[]): Parameters<typeof stagedOccurrence>[0] {
+  return {
+    binding: { shot: { id: "shot", events }, range: { start: { n: 1n, d: 1n } } }, stage: null,
+    staged: scene(motion), contacts: new Map(),
+    camera: () => ({ success: true, value: { camera: { position: { x: -0.2, y: 0, z: 3 }, rotation: { ...ORIGIN, w: 1 } } } }),
+  } as unknown as Parameters<typeof stagedOccurrence>[0];
+}
+
 test("a declared contact sounds when and where the bodies meet, as fast as they do", (): void => {
   function sound(event: object): ReturnType<typeof stagedOccurrence> {
-    const prepared: Parameters<typeof stagedOccurrence>[0] = {
-      binding: { shot: { id: "shot", events: [{ id: "bang", ...event }] }, range: { start: { n: 1n, d: 1n } } }, stage: null,
-      staged: scene(knock()), contacts: new Map(),
-      camera: () => ({ success: true, value: { camera: { position: { x: -0.2, y: 0, z: 3 }, rotation: { ...ORIGIN, w: 1 } } } }),
-    } as unknown as Parameters<typeof stagedOccurrence>[0];
-    return stagedOccurrence(prepared, { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent, "events.bang");
+    return stagedOccurrence(heard(knock(), [{ id: "bang", ...event }]), { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent, "events.bang");
   }
   // The shot starts at 1 s of the film, so this window holds 1.5 to 2 s.
   const hit: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0.5, to: 1 } });
-  assert.ok(hit.success);
+  assert.ok(hit.success && hit.value);
   assert.equal(hit.value.filmSecond, 1.8);
   assert.ok(Math.abs(hit.value.contact!.impactSpeed - 2) < 1e-9);
   assert.deepEqual(hit.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
@@ -158,9 +163,48 @@ test("a declared contact sounds when and where the bodies meet, as fast as they 
   assert.ok(!early.success && early.errors[0]!.reason.includes("1.8 s"));
   // Any other event sounds from the place of its subject at its own second.
   const arrival: ReturnType<typeof stagedOccurrence> = sound({ kind: "arrival", subjects: ["post"], window: { from: 0.5, to: 1 } });
-  assert.ok(arrival.success);
+  assert.ok(arrival.success && arrival.value);
   assert.equal(arrival.value.filmSecond, 1.7);
   assert.ok(Math.abs(arrival.value.emitter.x + 0.6) < 1e-9);
   const unknown: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "rain"], window: { from: 0, to: 1 } });
   assert.ok(!unknown.success && unknown.errors[0]!.reason.includes("rain"));
+});
+
+test("a touch sounds although no shot declares it, once for its bodies and never beside the contact that claims it", (): void => {
+  const motion: IAutoMovieStagedMotion = knock();
+  const [touch] = motion.events as readonly [IAutoMovieStagedMotion["events"][number]];
+  // The bodies hold from the start on, a goal begins, and the pair touches a second time at the same second.
+  const touches: IAutoMovieStagedMotion["events"] = [
+    { ...touch, second: 0 }, { ...touch, second: 1.5, relation: -1 }, touch, { ...touch, bodies: Int32Array.of(1, 0) }, { ...touch, kind: "end", second: 3 },
+  ];
+  function own(declared: readonly object[]): readonly (number | undefined)[] {
+    const listed: readonly IAutoMovieCompilerFilm.IEvent[] = [
+      ...declared.map(() => ({ id: "bang", filmSecond: 1.8 })), ...touches.map((staged, i) => ({ id: `${i}`, filmSecond: staged.second, staged })),
+    ] as unknown as readonly IAutoMovieCompilerFilm.IEvent[];
+    return undeclaredTouches(heard(motion, declared), listed).map(({ staged }) => touches.indexOf(staged!));
+  }
+  assert.deepEqual(own([]), [2]);
+  assert.deepEqual(own([{ id: "bang", kind: "contact", subjects: ["post", "wall"] }]), []);
+  assert.deepEqual(own([{ id: "bang", kind: "reveal", subjects: ["post", "wall"] }]), [2]);
+
+  const reader: Parameters<typeof stagedOccurrence>[0] = heard(motion, []);
+  function sound(fields: object, relations: IAutoMovieStagedMotion["relations"] = motion.relations): ReturnType<typeof stagedOccurrence> {
+    return stagedOccurrence({ ...reader, staged: { ...reader.staged, motion: { ...motion, relations } } },
+      { id: "knock@begin", filmSecond: 1.8, staged: { ...touch, ...fields } } as unknown as IAutoMovieCompilerFilm.IEvent, "events.knock");
+  }
+  const met: ReturnType<typeof stagedOccurrence> = sound({});
+  assert.ok(met.success && met.value);
+  assert.deepEqual([met.value.kind, met.value.filmSecond, met.value.sound], ["contact", 1.8, undefined]);
+  assert.ok(Math.abs(met.value.contact!.impactSpeed - 2) < 1e-9);
+  assert.deepEqual(met.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
+  // A loose body that falls onto one other needs no relation, because its impact states place and speed.
+  const fallen: ReturnType<typeof stagedOccurrence> = sound({ kind: "impact", relation: -1, point: { x: -0.2, y: 0, z: 0 }, speed: 3 });
+  assert.equal(fallen.value?.contact?.impactSpeed, 3);
+  assert.deepEqual(sound({ kind: "impact", relation: -1, point: ORIGIN, speed: 0 }), { success: true, value: null });
+  const [relation] = motion.relations as readonly [IAutoMovieStagedMotion["relations"][number]];
+  // The speed of a side that is a loose point is unknown, so the touch is silent and says so.
+  const loose: ReturnType<typeof stagedOccurrence> = sound({ point: ORIGIN }, [{ ...relation,
+    a: { type: "loose", body: 0, site: 0, transform: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } } } }]);
+  assert.ok(loose.success && loose.value === null);
+  assert.deepEqual(loose.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
 });

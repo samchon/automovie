@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { addressText } from "./addressText";
+import { isTouch } from "./isTouch";
 
 /**
  * Find the event of the motion that a declared contact speaks of.
@@ -36,7 +37,7 @@ export function declaredContact(
     return new Set([...bodies].filter((body): boolean => declared.has(body))).size > 1;
   }
   const touches: readonly IAutoMovieStagedEvent[] = motion.events.filter((event): boolean =>
-    (event.kind === "begin" || event.kind === "impact") && event.relation !== -1 && joins(event.bodies));
+    isTouch(event) && joins(event.bodies));
   function nearest(list: readonly IAutoMovieStagedEvent[]): IAutoMovieStagedEvent | null {
     return list.reduce<IAutoMovieStagedEvent | null>((best, event): IAutoMovieStagedEvent =>
       best && Math.abs(best.second - second) <= Math.abs(event.second - second) ? best : event, null);

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieResolvedFrameFixed, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedEvent, IAutoMovieStagedMotion,
+  IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedEvent, IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
@@ -79,6 +79,30 @@ test("a touch closes with the difference of both velocities at its point, and an
     contactPlace({ relations }, { bodies: [wheel] }, touch(1, [0], 0, { kind: "impact", point: { x: 0, y: 0, z: 0 }, speed: 4.95 }));
   assert.equal(landing!.speed, 4.95);
   assert.equal(contactPlace({ relations }, { bodies: [{ type: "absent" }] }, touch(1, [0], 0)), null);
+});
+
+test("a side that a rule makes moves as the links that carry it", (): void => {
+  function present(velocity: readonly number[]): IAutoMovieStagedSampleBody {
+    return { type: "present", frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1), velocities: Float64Array.from(velocity),
+      values: new Float64Array(), rates: null, loose: [], cells: [] };
+  }
+  function made(rule: object, of: readonly IAutoMovieResolvedFrame[]): IAutoMovieResolvedFrame {
+    return { type: "derived", rule, of, bodies: new Int32Array(), statements: new Int32Array(), moment: -1 } as unknown as IAutoMovieResolvedFrame;
+  }
+  const hand: IAutoMovieResolvedFrame = side(0, frame(0, 0, 0));
+  const thumb: IAutoMovieResolvedFrame = side(1, frame(0, 0, 0));
+  const bodies: readonly IAutoMovieStagedSampleBody[] = [present([2, 0, 0, 0, 0, 0]), present([-1, 0, 0, 0, 0, 0])];
+  function speed(b: IAutoMovieResolvedFrame): number | undefined {
+    return contactPlace({ relations: [{ ...relation("grip", -1, 0), b }] }, { bodies },
+      touch(1, [0, 1], 0, { point: { x: 0, y: 0, z: 0 } }))?.speed;
+  }
+  // Two sites that face each other name one of them through an offset with half a turn.
+  assert.equal(speed(made({ type: "offset", by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } }, [hand])), 2);
+  assert.equal(speed(made({ type: "aimed" }, [thumb, hand])), 1);
+  assert.equal(speed(made({ type: "held" }, [hand])), 0);
+  // Three parts of the hand at 2 m/s and one of the thumb at -1 m/s.
+  assert.equal(speed(made({ type: "between", members: [{ weight: 3 }, { weight: 1 }] }, [hand, thumb])), 1.25);
+  assert.equal(speed(made({ type: "mass" }, [])), undefined);
 });
 
 test("the solid nearest to a touch is found wherever its link stands", (): void => {

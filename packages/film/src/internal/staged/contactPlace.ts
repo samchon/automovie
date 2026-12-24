@@ -1,17 +1,16 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame, IAutoMovieStagedEvent, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieStagedSampleBody,
-  IAutoMovieVector3,
+  IAutoMovieResolvedFrame, IAutoMovieStagedEvent, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pointVelocity } from "./pointVelocity";
+import { sideVelocity } from "./sideVelocity";
 import { stagedFeature } from "./stagedFeature";
 
 /**
  * Where a contact happens and how fast its two sides close there.
  *
  * An impact states its speed. For any other touch it is the difference of the
- * velocities that both links have at the point, so what is set down gently has a
+ * velocities that what carries each side has at the point, so what is set down gently has a
  * speed of zero and what lands has more.
  *
  * @param sample The bodies at the second of the event, read from the left with
@@ -36,13 +35,7 @@ export function contactPlace(
   if (event.speed !== null) return { point, speed: event.speed };
   const velocities: IAutoMovieVector3[] = [];
   for (const side of sides) {
-    if (side.type !== "fixed") return null;
-    if (side.body === -1) {
-      velocities.push(AutoMovieGeometryVector3.create());
-      continue;
-    }
-    const body: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
-    const velocity: IAutoMovieVector3 | null = body.type === "present" ? pointVelocity(body, side.link, point) : null;
+    const velocity: IAutoMovieVector3 | null = sideVelocity(sample, side, point);
     if (!velocity) return null;
     velocities.push(velocity);
   }

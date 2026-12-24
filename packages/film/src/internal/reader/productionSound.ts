@@ -1,6 +1,6 @@
 import { AutoMovieGeometryCounterRandomOperations, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  IAutoMovieConstraintError, IAutoMovieMixFilmSound,
+  IAutoMovieCompilerFilm, IAutoMovieConstraintError, IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent, IAutoMovieSoundPropagationProfile,
 } from "@automovie/interface";
 
@@ -16,9 +16,11 @@ import { subtractTime } from "../edit-clock/subtractTime";
 import { clonePropagationProfile } from "../sound-planning/clonePropagationProfile";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
+import type { IShotReader } from "./IShotReader";
 import type { ProductionReader } from "./ProductionReader";
 import { isDeclaredEvent } from "./isDeclaredEvent";
 import { occurrenceSound } from "./occurrenceSound";
+import { undeclaredTouches } from "./undeclaredTouches";
 
 /** The time of a frame, or null when the frame lies outside the visible part of the play. */
 function heardAt(edit: IEdit, span: ISpan, frame: number): IRatio | null {
@@ -36,9 +38,23 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
+  const played: Map<string, IAutoMovieCompilerFilm.IEvent[]> = new Map();
+  for (const event of production.events) {
+    const list: IAutoMovieCompilerFilm.IEvent[] | undefined = played.get(event.entryId);
+    if (list) list.push(event);
+    else played.set(event.entryId, [event]);
+  }
+  const touches: Set<IAutoMovieCompilerFilm.IEvent> = new Set();
+  for (const [entryId, list] of played) {
+    const play: IShotReader | undefined = production.plays.get(entryId);
+    if (play?.staged) for (const event of undeclaredTouches(play, list)) touches.add(event);
+  }
+  function sounds(event: IAutoMovieCompilerFilm.IEvent): boolean {
+    return !!event.footfall || isDeclaredEvent(event) || touches.has(event);
+  }
   const counts: Map<string, Map<string, number>> = new Map();
   for (const event of production.events) {
-    if (event.frame === null || !(event.footfall || isDeclaredEvent(event))) continue;
+    if (event.frame === null || !sounds(event)) continue;
     let byEvent: Map<string, number> | undefined = counts.get(event.entryId);
     if (byEvent === undefined) {
       byEvent = new Map();
@@ -48,7 +64,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   }
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   for (const event of production.events) {
-    if (event.frame === null || failures.length || !(event.footfall || isDeclaredEvent(event))) continue;
+    if (event.frame === null || failures.length || !sounds(event)) continue;
     const { shotId: shot, id } = event;
     const entry: number = production.entryIndex(event.entryId)!;
     const span: ISpan = edit.spans[entry]!;
@@ -61,6 +77,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
       for (const error of result.errors) errors.push({ ...error, location: { ...error.location, filmTime: event.filmSecond } });
       continue;
     }
+    if (!result.value) continue;
     const { rmsDistanceMeters, filmSecond, ...sample } = result.value;
     // A declared contact sounds when its bodies meet, wherever in its window that is.
     const frame: number | null = filmSecond === event.filmSecond ? event.frame :
@@ -85,7 +102,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
     let soundId: string = `${entry}:${shot}:${id}`;
     let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
     if ((counts.get(event.entryId)?.get(id) ?? 0) > 1) {
-      const origin: string = event.footfall ? "footfall" : "event";
+      const origin: string = event.footfall ? "footfall" : event.staged ? "touch" : "event";
       let byEntry: Map<number, Map<string, Map<string, number>>> | undefined = ordinals.get(origin);
       if (byEntry === undefined) {
         byEntry = new Map();
