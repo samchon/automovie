@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieError,
   IAutoMovieResult,
+  IAutoMovieStagingAudit,
+  IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
@@ -8,8 +11,10 @@ import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
 import { decode, digest, encode } from "./internal/content";
+import { describeFinding } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
 import { AutoMovieCompilerModule } from "./internal/session";
 import type {
@@ -53,6 +58,36 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     sdkIdentity: string,
   ): string {
     return jobAddress(name, identity, sdkIdentity);
+  }
+
+  /**
+   * Judge whether everything that a film declares about its movement holds in what is played:
+   * demands, contacts, holds, supports, distances and the limits of the rigs, for bodies of
+   * every kind.
+   *
+   * It reads the results of `staging.compile` and measures nothing again. A miss fails, what
+   * nobody could decide or test is unverified, and only what holds passes. A wish is not
+   * judged.
+   *
+   * @param compiled The result of each staging that the film plays.
+   */
+  public static audit(
+    compiled: readonly IAutoMovieResult<
+      IAutoMovieStagingCompilation,
+      IAutoMovieCompilerFinding,
+      IAutoMovieStagingCompilation | null
+    >[],
+  ): IAutoMovieStagingAudit {
+    return auditStagings(compiled);
+  }
+
+  /**
+   * Write a finding as text for a console or a report: the place in the source and in the
+   * declaration, what is wrong, what was expected, how to correct it, which values are
+   * accepted, and what caused it.
+   */
+  public static describe(finding: IAutoMovieError): string {
+    return describeFinding(finding);
   }
 
   /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */

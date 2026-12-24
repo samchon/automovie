@@ -12,6 +12,12 @@ export interface IAutoMovieStagingReportStatement {
   readonly location: IAutoMovieCompilerLocation;
 
   /**
+   * Stands at a goal or a condition that is a wish, so that a miss of it is no fault. Absent
+   * for a demand and for everything that has to hold, such as a relation or a clearance.
+   */
+  readonly wish?: true;
+
+  /**
    * Its answers. Together they cover the time of the statement. An empty list
    * belongs to a statement that asks nothing.
    */

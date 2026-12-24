@@ -14,6 +14,7 @@ export type * from "./IAutoMovieStagingAssumedPlace";
 export type * from "./IAutoMovieStagingAssumedShare";
 export type * from "./IAutoMovieStagingAssumedStart";
 export type * from "./IAutoMovieStagingAssumedUnsteady";
+export type * from "./IAutoMovieStagingAudit";
 export type * from "./IAutoMovieStagingCompilation";
 export type * from "./IAutoMovieStagingHeld";
 export type * from "./IAutoMovieStagingOpponent";

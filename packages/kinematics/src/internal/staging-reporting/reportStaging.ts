@@ -74,7 +74,7 @@ export function reportStaging(
     ? reportRemoved(context, props)
     : new Map();
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
-    ({ address, location }, number) => {
+    ({ address, location, statement }, number) => {
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
         basis,
         number,
@@ -98,6 +98,7 @@ export function reportStaging(
       return {
         statement: address,
         location,
+        ...((statement.type === "goal" || statement.type === "condition") && !statement.required && { wish: true }),
         answers: own.length > 0 ? own : handed,
         unread: declared === null ? [] : reportUnread(declared),
         assumed: reportAssumed(

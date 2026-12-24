@@ -15,9 +15,10 @@ export function untestedReport(
     staging: id,
     motion: motion.digest,
     asked,
-    statements: staging.statements.map(({ address, location }) => ({
+    statements: staging.statements.map(({ address, location, statement }) => ({
       statement: address,
       location,
+      ...((statement.type === "goal" || statement.type === "condition") && !statement.required && { wish: true }),
       answers: [
         {
           interval: motion.interval,
