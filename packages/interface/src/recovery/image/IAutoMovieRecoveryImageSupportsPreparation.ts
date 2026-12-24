@@ -5,8 +5,8 @@
 
 export namespace IAutoMovieRecoveryImageSupportsPreparation {
   /**
-   * Input `limits` of the operation: Admit at least three measured views under
-   * explicit view and source-row limits.
+   * Input `limits` of the operation: Prepare the measured views that can be used,
+   * two at least, under explicit view and source-row limits.
    */
   export interface ILimits {
     /**
@@ -29,8 +29,9 @@ export namespace IAutoMovieRecoveryImageSupportsPreparation {
   }
 
   /**
-   * Result of the operation: Admit at least three measured views under explicit
-   * view and source-row limits.
+   * Result of the operation: Prepare the measured views that can be used, two at
+   * least, under explicit view and source-row limits. Every other view is left out,
+   * and a finding names it.
    */
   export interface IResult {
     /** Lower endpoint of the shared physical Y interval, in millimetres. */
