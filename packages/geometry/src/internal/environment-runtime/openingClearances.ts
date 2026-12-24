@@ -7,7 +7,7 @@ import { sweepPlanLeaf } from "../model-sweep/sweepPlanLeaf";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { DEG2RAD, rotateVector } from "../rotation/quaternion";
 import { prepareLowestSinusoid } from "../swivel-arcs/prepareLowestSinusoid";
-import { add, cross, dot, scale, subtract } from "../vectors/vector3";
+import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 export function openingClearances(
@@ -16,13 +16,14 @@ export function openingClearances(
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
   const result: IAutoMovieOpeningClearance[] = [];
-  for (const { building, opening, leaf, frame } of panels) {
+  for (const { building, opening, leaf, frame, carriers = [] } of panels) {
     const world = preparePoint(frame);
     const { motion, height, width } = leaf;
     const axis = rotateVector(frame.rotation, motion.axis);
     const pivot = motion.kind === "revolute" ? world(motion.pivot) : null;
     const ends: [V, V] = [frame.position, world({ x: width, y: 0, z: 0 })];
-    const exact = pivot ? axis.x === 0 && axis.z === 0 : axis.y === 0;
+    // What rides on another leaf is bounded by the box that its own box sweeps on it.
+    const exact = !carriers.length && (pivot ? axis.x === 0 && axis.z === 0 : axis.y === 0);
     const min: V = { x: Infinity, y: Infinity, z: Infinity };
     const max: V = { x: -Infinity, y: -Infinity, z: -Infinity };
     for (
@@ -52,6 +53,29 @@ export function openingClearances(
           min[k] = Math.min(min[k], prepareLowestSinusoid({ a, b, c })(lo, hi));
           max[k] =
             Math.max(max[k], -prepareLowestSinusoid({ a: -a, b: -b, c: -c })(lo, hi));
+        }
+      }
+    }
+    for (const carrier of carriers) {
+      const way = rotateVector(carrier.frame.rotation, carrier.motion.axis);
+      if (carrier.motion.kind === "prismatic") for (const k of axes) {
+        const ends = [carrier.motion.min * way[k], carrier.motion.max * way[k]];
+        min[k] += Math.min(...ends);
+        max[k] += Math.max(...ends);
+      } else {
+        const centre = preparePoint(carrier.frame)(carrier.motion.pivot);
+        let radius: number = 0;
+        const along: number[] = [];
+        for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+          const offset = subtract({ x, y, z }, centre);
+          radius = Math.max(radius, length(cross(way, offset)));
+          along.push(dot(way, offset));
+        }
+        const [low, high] = [Math.min(...along), Math.max(...along)];
+        for (const k of axes) {
+          const across: number = radius * Math.sqrt(Math.max(0, 1 - way[k] * way[k]));
+          min[k] = centre[k] + Math.min(low * way[k], high * way[k]) - across;
+          max[k] = centre[k] + Math.max(low * way[k], high * way[k]) + across;
         }
       }
     }

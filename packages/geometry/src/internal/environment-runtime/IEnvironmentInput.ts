@@ -5,6 +5,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
+  IAutoMovieModelReader,
 } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
@@ -25,6 +26,8 @@ export namespace IEnvironmentInput {
     readonly fixed: IAutoMovieModelProducts["fixedParts"];
     readonly joints: IAutoMovieModelProducts["joints"];
     readonly solids: IAutoMovieModelProducts["solids"];
+    /** The joint values it stands at, in a pose. */
+    readonly state?: IAutoMovieModelReader.IState;
     readonly poses?: ReadonlyMap<string, IModel>;
   }
 }

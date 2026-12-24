@@ -71,6 +71,25 @@ describe("openingFill", () => {
     assert.equal(back.passage, back.clear);
   });
 
+  it("folds a leaf on the leaf that it hangs from, and carries a handle that nothing names", () => {
+    const identity = { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } };
+    const turn = (id: string, parent: string | null, x: number, z: number, parts: string[]): IAutoMovieModelProducts.IJoint =>
+      ({ id, parent, kind: "hinge", parts, rest: { ...identity, translation: { x, y: parent ? 0 : 1, z } },
+        axes: [{ channel: "travel", range: [-180, 180], unit: "deg", direction: { x: 0, y: 1, z: 0 } }] });
+    const plain = door(whole);
+    const model = { ...plain, scene: { ...plain.scene, parts: [...plain.scene.parts.filter(({ id }) => id !== "panel" && id !== "bar"),
+      box("near", [0.45, 2, 0.04], [0.225, 1, 0]), box("far", [0.45, 2, 0.04], [-0.225, 1, 0]), box("lever", [0.1, 0.02, 0.02], [0.1, 1, 0.05])] },
+    joints: [turn("a", null, 0.45, 0.02, ["near"]), turn("b", "a", -0.45, 0, ["far"]), turn("grip", "a", -0.35, 0.01, ["lever"])] };
+    const builder = { lookup: () => model, report: (fault: Error) => assert.fail(fault) } as unknown as IEnvironmentBuilder;
+    const filled = openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 90, b: -180 } }, []);
+    assert.deepEqual([...filled.parents], [["door/b", "door/a"]]);
+    assert.deepEqual(filled.members.get("lever"), "door/a");
+    // The near leaf stands from 0.41 to 0.45 m, and the far one lies back on its face beside the way.
+    near(filled.passage!.x, 0.86);
+    const shut = openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 0, b: 0 } }, []);
+    assert.equal(shut.passage, null);
+  });
+
   it("leaves beside a leaf half open what its corners do not reach", () => {
     const turn: number = Math.PI / 3;
     near(fill(door(whole), 60).passage!.x, 0.9 - (0.9 * Math.cos(turn) + 0.04 * Math.sin(turn)));

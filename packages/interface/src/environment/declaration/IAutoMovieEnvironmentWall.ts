@@ -1,3 +1,4 @@
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentWallReference } from "./IAutoMovieEnvironmentWallReference";
 
@@ -15,4 +16,24 @@ export interface IAutoMovieEnvironmentWall extends IAutoMovieEnvironmentWallRefe
 
   /** Its faces; the building's when absent. */
   finish?: IAutoMovieEnvironmentFinish;
+
+  /**
+   * The face of each of its straight walls, as a ring of corners, metres: `x` along
+   * the wall from one corner of its centre line and `y` up its face from the floor.
+   * A gable, a parapet or a stepped top is such a ring. Absent, it is the rectangle
+   * from corner to corner that reaches the storey's height.
+   *
+   * @minItems 3
+   */
+  outline?: readonly IAutoMovieVector2[];
+
+  /**
+   * How far it leans from the upright about its foot, degrees, its top toward `to`;
+   * upright when absent. What goes through it leans with it, and the space of a room
+   * stays the upright one over its plan.
+   *
+   * @exclusiveMinimum -90
+   * @exclusiveMaximum 90
+   */
+  lean?: number;
 }

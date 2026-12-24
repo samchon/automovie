@@ -6,34 +6,44 @@ import type {
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMoviePlanarRegion,
   IAutoMovieRigidTransform,
   IAutoMovieSurface,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
+import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
 import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
+import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IRoomFace } from "./IRoomFace";
+import type { IWallRun } from "./IWallRun";
 import { buildingRecord } from "./buildingRecord";
 import { buildingRoofs } from "./buildingRoofs";
 import { buildingStairs } from "./buildingStairs";
 import { buildingWalls } from "./buildingWalls";
+import { cutFace } from "./cutFace";
 import { environmentFrame } from "./environmentFrame";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
 import { environmentSpan } from "./environmentSpan";
+import { faceExcess } from "./faceExcess";
+import { faceRectangle } from "./faceRectangle";
+import { faceRing } from "./faceRing";
+import { leafSweeps } from "./leafSweeps";
 import { openingFill } from "./openingFill";
 import { roomCells } from "./roomCells";
 import { roomWallFaces } from "./roomWallFaces";
@@ -43,18 +53,16 @@ import { uprightFrame } from "./uprightFrame";
 // Pascal Editor d1a23f1d packages/core/src/building/wall-openings.ts:413-459
 // and wall-openings.test.ts:23-42. Measure each opening in its host plane.
 // Storeys, rooms and openings that meet stand as declared, and an opening is cut to
-// its wall. What has no size or no wall is left out by itself.
+// its wall. What has no size or no wall is left out by itself. A wall whose face and
+// holes are rectangles is cut into boxes; any other is the prism over its face.
 export function environmentBuilding(
   builder: IEnvironmentBuilder, id: string, declared: IAutoMovieEnvironmentBuilding, placed: IAutoMovieRigidTransform,
 ): () => void {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
   type Portal = IAutoMovieEnvironmentRouteGraph.IPortal;
-  interface ICut {
-    left: number;
-    right: number;
-    bottom: number;
-    top: number;
+  interface ICut extends ReturnType<typeof faceRectangle> {
+    ring: readonly IAutoMovieVector2[];
     name: string;
     placement: string | null;
   }
@@ -103,7 +111,7 @@ export function environmentBuilding(
     const y: number = level.elevation ?? top;
     if (levels.length && y < top)
       report(new EnvironmentFault([...field, "elevation"], "Storeys overlap by " + (top - y) + " m"));
-    top = y + level.height + 2 * slab;
+    top = y + level.height + (level.open ? 1 : 2) * slab;
     levels.push({ level, y, plan: buildingWalls(builder, id, body, level) });
   }
   const flights = buildingStairs(builder, id, body, frame, levels, record);
@@ -111,7 +119,9 @@ export function environmentBuilding(
   for (const { level, y, plan } of levels) {
     const field = [...path, "levels", level.id];
     const patches: Map<string, IEnvironmentState.IPatch[]> = new Map();
-    const cuts: Map<typeof plan.walls[number], ICut[]> = new Map();
+    const cuts: Map<IWallRun, ICut[]> = new Map();
+    /** The frames of the walls as they stand without their lean. */
+    const upright: Map<IWallRun, IAutoMovieRigidTransform> = new Map();
     for (const [room, rings] of plan.rooms) builder.attempt([...field, "rooms", room], () => {
       const local: string = level.id + "/" + room;
       const key: Path = [id, level.id, room];
@@ -154,7 +164,7 @@ export function environmentBuilding(
           if (row.walkable) record.walkable.push(surface.id);
         }
       });
-      for (const side of ["floor", "ceiling"] as const) {
+      for (const side of level.open ? ["floor"] as const : ["floor", "ceiling"] as const) {
         const holes = [...rings.slice(1), ...(side === "floor" ? lower : upper)];
         solid([...key, side], side, local, world(environmentFrame({ x: 0, y: side === "floor" ? y - slab : y + level.height, z: 0 })),
           { type: "polygon", vertices: rings[0]!, holes }, slab, side === "floor" ? floor : body.finish);
@@ -196,7 +206,6 @@ export function environmentBuilding(
           return roomWallFaces(
             [p, ring[next]!],
             [inner[k]![i]!, inner[k]![next]!],
-            level.height,
             plan.along(room, p, ring[next]!).map((wall) => {
               const behind: string | null = space(
                 wall.from === room ? wall.to : wall.from,
@@ -207,9 +216,13 @@ export function environmentBuilding(
                 b: wall.b,
                 behind,
                 material: wall.finish.material ?? null,
-                openings: cuts.get(wall)!.map(({ name: opening, ...cut }) => ({
-                  ...cut,
-                  id: opening,
+                length: wall.length,
+                lean: wall.lean,
+                outline: wall.outline,
+                openings: cuts.get(wall)!.map((cut) => ({
+                  id: cut.name,
+                  ring: cut.ring,
+                  placement: cut.placement,
                   to: behind,
                 })),
               };
@@ -217,7 +230,10 @@ export function environmentBuilding(
           );
         }),
       );
-      return [slabFace("floor"), slabFace("ceiling"), ...walls].map((face) => ({
+      const flat = level.open
+        ? [slabFace("floor")]
+        : [slabFace("floor"), slabFace("ceiling")];
+      return [...flat, ...walls].map((face) => ({
         ...face,
         normal: rotateVector(frame.rotation, face.normal),
         outline: face.outline.map(point),
@@ -244,12 +260,15 @@ export function environmentBuilding(
         elements: [],
         face: {
           origin: base.position,
-          rotation: base.rotation,
+          rotation: wall.lean
+            ? multiply(base.rotation, prepareAxisAngle({ x: 1, y: 0, z: 0 })(wall.lean))
+            : base.rotation,
           thickness: wall.thickness,
-          outline: rect(0, wall.length, 0, level.height),
+          outline: [...wall.outline],
         },
       });
       cuts.set(wall, []);
+      upright.set(wall, base);
     }
     const names = new Set(plan.rooms.keys());
     for (const opening of level.openings ??
@@ -265,45 +284,73 @@ export function environmentBuilding(
           throw new EnvironmentFault([...at, "wall", side], "Unknown room " + room);
       }
       const walls = plan.find(opening.wall);
-      const wall = walls[0];
-      const ambiguous = new EnvironmentFault([...at, "wall"], "Name exactly one straight wall");
-      if (!wall) throw ambiguous;
-      if (walls.length > 1) report(ambiguous);
-      const index: number = plan.walls.indexOf(wall);
-      const boundary = record.boundaries.find((b) => b.id === level.id + "/walls/" + index)!;
-      const face = boundary.face!;
-      const fill = openingFill(builder, id, name, opening.fill, [...at, "fill"]);
+      const ambiguous = new EnvironmentFault([...at, "wall"], "Name exactly one straight wall, or the ends of one chain of them");
+      if (!walls.length) throw ambiguous;
+      const joined: boolean = !!opening.wall.edge && walls.every((run, i) =>
+        !i || (walls[i - 1]!.b.x === run.a.x && walls[i - 1]!.b.z === run.a.z));
+      if (walls.length > 1 && !joined) report(ambiguous);
+      const runs: readonly IWallRun[] = joined ? walls : walls.slice(0, 1);
+      // Where each wall of a chain begins as the chain is laid flat.
+      const starts: number[] = [];
+      let total: number = 0;
+      for (const run of runs) {
+        starts.push(total);
+        total += run.length;
+      }
+      const runAt = (x: number): number => starts.reduce(
+        (last, start, i) => start <= x ? i : last,
+        0,
+      );
+      const fill = openingFill(builder, id, name, opening.fill, [...at, "fill"], ({ poses }) => poses?.get(name));
       const { width, height, clear, model, operation } = fill;
       if (width <= 0 || height <= 0)
         throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
       const bottom: number = opening.sill ?? 0;
-      const along: number = environmentSpan(wall.length, width, opening.along, (
+      const along: number = environmentSpan(total, width, opening.along, (
         reason,
       ) =>
         report(new EnvironmentFault([...at, "along"], reason)));
-      const reverse: boolean = opening.wall.from !== wall.from;
-      const x: number = reverse ? wall.length - along : along;
-      const excess: number = Math.max(width / 2 - x, x + width / 2 - wall.length, -bottom, bottom + height - level.height);
+      const reverse: boolean = opening.wall.from !== runs[0]!.from;
+      const across: number = reverse ? total - along : along;
+      const middle: number = runAt(across);
+      const wall: IWallRun = runs[middle]!;
+      const x: number = across - starts[middle]!;
+      const boundaryOf = (run: IWallRun) => record.boundaries.find((b) =>
+        b.id === level.id + "/walls/" + plan.walls.indexOf(run))!;
+      const face = boundaryOf(wall).face!;
+      const shape = opening.outline && faceRing(opening.outline, reverse ? 0 : undefined);
+      if (shape === null)
+        report(new EnvironmentFault([...at, "outline"], "The outline of an opening needs an area"));
+      const ring: readonly IAutoMovieVector2[] = (shape ?? rect(-width / 2, width / 2, 0, height)).map((p) =>
+        ({ x: across + p.x, y: bottom + p.y }));
+      const onto = (run: number): IAutoMovieVector2[] => ring.map((p) => ({ x: p.x - starts[run]!, y: p.y }));
+      const excess: number = Math.max(...ring.map((p, i) => {
+        const run: number = runAt(p.x);
+        return faceExcess(runs[run]!.outline, onto(run)[i]!);
+      }));
       if (excess > 0)
         report(new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m"));
-      const left: number = Math.max(0, x - width / 2);
-      const right: number = Math.min(wall.length, x + width / 2);
-      const low: number = Math.max(0, bottom);
-      const top: number = Math.min(level.height, bottom + height);
-      const cut: boolean = left < right && low < top;
-      const group = cuts.get(wall)!;
-      for (const other of group) {
-        const depth = Math.min(right - other.left, other.right - left, top - other.bottom, other.top - low);
-        if (depth > 0)
-          report(new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m"));
-      }
+      const pieces = runs.flatMap((run, i) => cutFace(run.outline, onto(i)).map((part) => ({ run, part })));
+      // The piece in the wall that holds what fills the opening comes first.
+      pieces.sort((a, b) => Number(b.run === wall) - Number(a.run === wall));
+      const cut: boolean = pieces.length > 0;
       const path: Path = [id, level.id, opening.id];
       const key = qualify(path);
-      // Beside its wall it stands there and cuts nothing.
-      if (cut)
-        group.push({ left, right, bottom: low, top, name, placement: model ? key : null });
+      for (const { run, part } of pieces) {
+        const own = faceRectangle(part);
+        const group = cuts.get(run)!;
+        for (const other of group) {
+          const depth = Math.min(own.right - other.left, other.right - own.left, own.top - other.bottom, other.top - own.bottom);
+          if (other.name !== name && depth > 0 && cutFace(other.ring, part).length)
+            report(new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m"));
+        }
+        group.push({ ...own, ring: part, name, placement: model ? key : null });
+      }
       const base = prepareCompose({ position: face.origin, rotation: face.rotation })(
         environmentFrame({ x, y: bottom, z: 0 }, reverse ? 180 : 0));
+      // Floors and ways stay level where the wall leans.
+      const leveled = prepareCompose({ position: base.position, rotation: prepareCompose(upright.get(wall)!)(
+        environmentFrame(undefined, reverse ? 180 : 0)).rotation });
       const local = prepareCompose(base);
       const from = level.id + "/" + opening.wall.from;
       const spaceId = qualify([id, level.id, opening.wall.from]);
@@ -313,21 +360,16 @@ export function environmentBuilding(
         builder.sites(path, base, staged);
         emit.push(() => {
           builder.place(path, base, staged);
-          for (const leaf of operation?.panels ?? []) state.sweeps.panels.push({ building: owner, opening: name, leaf,
-            frame: local(environmentFrame(fill.origins.get(leaf.element)!)) });
+          for (const leaf of leafSweeps(fill, local))
+            state.sweeps.panels.push({ building: owner, opening: name, ...leaf });
         });
-        const members = new Map<string, string>();
-        for (const panel of operation?.panels ?? []) {
-          const joint = model.joints.find((j) => j.id === panel.id)!;
-          for (const part of joint.parts) members.set(part, panel.element);
-        }
         const frameId = operation ? name + "/frame" : name;
         if (operation && operation.panels.length > 1)
           record.elements.push({ id: name, kind: opening.kind, parent: owner, space: from, model: null,
             transform: of(base.position, base.rotation) });
         for (const element of [frameId, ...fill.origins.keys()]) {
           const origin = fill.origins.get(element) ?? environmentFrame().position;
-          const parts = model.scene.parts.filter((p) => (members.get(p.id) ?? frameId) === element).map((
+          const parts = model.scene.parts.filter((p) => (fill.members.get(p.id) ?? frameId) === element).map((
             p,
           ) => {
             const transform = p.transform ?? identity();
@@ -335,14 +377,20 @@ export function environmentBuilding(
           });
           const modelId = owner + "/" + element;
           const nested = element !== frameId && element !== name;
-          const pose = nested ? environmentFrame(origin) : local(environmentFrame(origin));
+          // A leaf that hangs from another stands in the frame of that one.
+          const carrier = fill.parents.get(element);
+          const pose = carrier !== undefined
+            ? environmentFrame(subtract(origin, fill.origins.get(carrier)!))
+            : nested ? environmentFrame(origin) : local(environmentFrame(origin));
           record.models.push({ ...model.scene, id: modelId, parts });
           record.elements.push({ id: element, kind: element === frameId && operation ? "frame" : opening.kind,
-            parent: nested ? name : owner, model: modelId, space: from, transform: of(pose.position, pose.rotation) });
+            parent: carrier ?? (nested ? name : owner), model: modelId, space: from, transform: of(pose.position, pose.rotation) });
         }
       }
-      record.openings.push({ id: name, kind: opening.kind, boundary: boundary.id, fill: model ? name : null,
-        profile: { outline: rect(left, right, low, top) }, ...(operation ? { operation } : {}) });
+      // Beside its wall it stands there and cuts nothing.
+      for (const [i, { run, part }] of (cut ? pieces : [{ run: wall, part: onto(middle) }]).entries())
+        record.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
+          fill: model && !i ? name : null, profile: { outline: part }, ...(operation && !i ? { operation } : {}) });
       pathNode(state.fixtures, path).value = { id: key, kind: "opening", entryId: key, frame: base,
         jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] };
       if (!clear) return;
@@ -356,7 +404,7 @@ export function environmentBuilding(
       const half: number = wall.thickness / 2;
       const portal = (side: "from" | "to", spaceId: string): Portal => ({ id: key + "/" + side, kind: "opening",
         spaceId, width: clear.x, height: clear.y,
-        frame: local(environmentFrame({ x: clear.z, y: 0, z: side === "from" ? -half : half })) });
+        frame: leveled(environmentFrame({ x: clear.z, y: 0, z: side === "from" ? -half : half })) });
       const a = portal("from", spaceId);
       const passage = fill.passage;
       if (passage) {
@@ -364,7 +412,7 @@ export function environmentBuilding(
         const ring = rect(passage.z - passage.x / 2, passage.z + passage.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)?.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
-          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y, depth: slab });
+          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, leveled(environmentFrame()), true), headroom: clear.y, depth: slab });
       }
       const other = opening.wall.to;
       if (!other) {
@@ -376,7 +424,7 @@ export function environmentBuilding(
       if (passage) record.connectors.push({ id: name, kind: "passage", from, to: level.id + "/" + other,
         width: passage.x, clearHeight: passage.y, bidirectional: true, elements: model ? [name] : [],
         route: passage === clear ? [...route] :
-          [-half, half].map((z) => local(environmentFrame({ x: passage.z, y: 0, z })).position) });
+          [-half, half].map((z) => leveled(environmentFrame({ x: passage.z, y: 0, z })).position) });
       // The link runs through the middle of the whole opening, so a leaf beside it takes from both sides.
       const beside: number = passage ? passage.x - 2 * Math.abs(passage.z - clear.z) : 0;
       emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: beside > 0 ? beside : clear.x,
@@ -394,7 +442,26 @@ export function environmentBuilding(
       )!;
       const face = boundary.face!;
       const group = cuts.get(wall)!;
-      const ends: number[] = [...new Set([0, wall.length, ...group.flatMap((
+      if (!wall.thickness) continue;
+      const inFace = prepareCompose({
+        position: face.origin,
+        rotation: face.rotation,
+      });
+      const { left, right, bottom: foot, top: head, exact } = faceRectangle(wall.outline);
+      if (!exact || group.some((cut) => !cut.exact)) {
+        const whole: IAutoMoviePlanarRegion = { outer: [...wall.outline] };
+        const rest = group.length
+          ? subtractPlanarRegions(whole, group.map(({ ring }) => ({ outer: [...ring] })))
+          : { success: true as const, value: [whole] };
+        if (!rest.success)
+          report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));
+        const flat = (ring: readonly IAutoMovieVector2[]) => ring.map(({ x, y }) => ({ x, z: y }));
+        for (const { outer, holes = [] } of rest.success ? rest.value : [whole])
+          block(inFace({ position: { x: 0, y: 0, z: wall.thickness / 2 }, rotation: prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) }),
+            { type: "polygon", vertices: flat(outer), holes: holes.map(flat) }, wall.thickness);
+        continue;
+      }
+      const ends: number[] = [...new Set([left, right, ...group.flatMap((
         c,
       ) => [c.left, c.right])])].sort(
         (a, b) => a - b,
@@ -402,7 +469,7 @@ export function environmentBuilding(
       for (let i = 1; i < ends.length; ++i) {
         const a = ends[i - 1]!;
         const b = ends[i]!;
-        let bottom: number = 0;
+        let bottom: number = foot;
         for (
           const cut of
           group.filter((c) => c.left <= a && c.right >= b).sort(
@@ -412,36 +479,32 @@ export function environmentBuilding(
           strip(bottom, cut.bottom);
           bottom = Math.max(bottom, cut.top);
         }
-        strip(bottom, level.height);
+        strip(bottom, head);
         function strip(low: number, high: number): void {
-          if (low >= high || !wall.thickness) return;
-          const part: Path = [
-            id,
-            level.id,
-            "walls",
-            String(index),
-            String(boundary.elements.length),
-          ];
-          boundary.elements.push(part.slice(1).join("/"));
-          solid(
-            part,
-            "wall",
-            null,
-            {
-              position: { ...face.origin, y: face.origin.y + low },
-              rotation: face.rotation,
-            },
-            {
+          if (low < high)
+            block(inFace(environmentFrame({ x: 0, y: low, z: 0 })), {
               type: "rectangle",
               x: a,
               z: -wall.thickness / 2,
               width: b - a,
               depth: wall.thickness,
-            },
-            high - low,
-            wall.finish,
-          );
+            }, high - low);
         }
+      }
+      function block(
+        frame: IAutoMovieRigidTransform,
+        outline: IAutoMovieEnvironmentOutline,
+        height: number,
+      ): void {
+        const part: Path = [
+          id,
+          level.id,
+          "walls",
+          String(index),
+          String(boundary.elements.length),
+        ];
+        boundary.elements.push(part.slice(1).join("/"));
+        solid(part, "wall", null, frame, outline, height, wall.finish);
       }
     }
   }

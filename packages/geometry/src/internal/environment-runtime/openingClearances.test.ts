@@ -27,6 +27,14 @@ test("a swing reports the first corner contact, ignores vertical separation and 
   assert.equal(result[1]!.blockedAt, 0);
 });
 
+test("a leaf on another leaf is bounded over the travel of both", () => {
+  const { motion } = panel;
+  const riding = { building: "house", opening: "door", leaf: { ...panel, id: "far" }, frame: environmentFrame({ x: 1, y: 0, z: 0 }),
+    carriers: [{ motion, frame: environmentFrame() }] };
+  const [hit, ...others] = openingClearances({ panels: [riding], obstacles: [obstacle("near", { x: 0, y: 1, z: -1.9 }), obstacle("off", { x: 0, y: 1, z: -3 })] });
+  assert.deepEqual([hit?.node, hit?.basis, hit?.blockedAt, others.length], ["near", "bounds", null, 0]);
+});
+
 test("horizontal slides report signed metres and a vertical hatch reports only bounds", () => {
   const obstacles = [obstacle("box", { x: 2.1, y: 1, z: 0 })];
   const leaf: IAutoMovieMovablePanel = { ...panel, motion: { kind: "prismatic", min: -2, max: 0, axis: { x: -1, y: 0, z: 0 } } };

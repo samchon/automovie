@@ -47,7 +47,11 @@ export interface IEnvironmentState {
 
 export namespace IEnvironmentState {
   export interface ISweeps {
-    readonly panels: { building: string; opening: string; leaf: IAutoMovieMovablePanel; frame: IAutoMovieRigidTransform }[];
+    readonly panels: {
+      building: string; opening: string; leaf: IAutoMovieMovablePanel; frame: IAutoMovieRigidTransform;
+      /** The leaves that carry it, the nearest first, each in its frame at rest. */
+      carriers?: readonly { readonly motion: IAutoMovieMovablePanel["motion"]; readonly frame: IAutoMovieRigidTransform }[];
+    }[];
     readonly obstacles: { node: string; bounds: IAutoMovieWorldBounds; box: IAutoMoviePhysicalShapeBox }[];
   }
   export interface ITerrain {

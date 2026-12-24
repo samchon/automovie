@@ -133,6 +133,59 @@ describe("roomFaces", () => {
       [["floor", "stairs/rise", "yard/house/low/hall"]]);
   });
 
+  it("takes a gable with an oculus as it is drawn, and an open storey without a ceiling", () => {
+    const oculus = Array.from({ length: 8 }, (_, i) => ({ x: 0.5 * Math.cos(i * Math.PI / 4), y: 0.5 * Math.sin(i * Math.PI / 4) }));
+    const front = { from: "hall", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } } as const;
+    const state: IEnvironmentState = build({ levels: [{ id: "low", height: 3, open: true, rooms: [HALL],
+      walls: [{ ...front, outline: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 3 }, { x: 3, y: 5 }, { x: 0, y: 3 }] }],
+      openings: [{ id: "rose", kind: "window", wall: front, sill: 3.5, fill: { type: "void", width: 1, height: 1 }, outline: oculus }] }] });
+    const faces: readonly Face[] = roomFaces(state, "yard/house/low/hall");
+    assert.deepEqual(faces.map(({ kind }) => kind), ["floor", "wall", "wall", "wall", "wall"]);
+    const [gable, ...others] = faces.filter(({ openings }) => openings.length > 0);
+    assert.equal(others.length, 0);
+    near(area(gable!), 5.8 * 3 + 5.8);
+    near(dot(areaVector(gable!.openings[0]!.outline), gable!.normal), Math.SQRT2 / 2);
+    // Nothing but the floor slab and the four walls is built.
+    const { elements } = state.buildings[0]!;
+    assert.equal(elements.filter(({ kind }) => kind === "wall").length, 4);
+    assert.equal(elements.some(({ kind }) => kind === "ceiling"), false);
+  });
+
+  it("turns the face of a leaning wall about its foot, with what is cut through it", () => {
+    const side = { from: "hall", to: null, edge: { from: { x: 6, z: 4 }, to: { x: 6, z: 0 } } } as const;
+    const lean: number = 10 * Math.PI / 180;
+    const state: IEnvironmentState = build({ levels: [{ id: "low", height: 3, rooms: [HALL], walls: [{ ...side, lean: 10 }],
+      openings: [{ id: "gate", kind: "passage", wall: side, fill: { type: "void", width: 1, height: 2 } }] }] });
+    const [wall] = roomFaces(state, "yard/house/low/hall").filter(({ openings }) => openings.length > 0);
+    near(wall!.normal.x, -Math.cos(lean));
+    near(wall!.normal.y, Math.sin(lean));
+    // It reaches the height of the storey, its top away from the room.
+    near(Math.max(...wall!.outline.map(({ y }) => y)), 3);
+    near(Math.max(...wall!.outline.map(({ x }) => x)), 5.9 + 3 * Math.tan(lean));
+    near(dot(areaVector(wall!.openings[0]!.outline), wall!.normal), 2);
+    // The way through it stays level.
+    const threshold = state.buildings[0]!.surfaces.find(({ surface }) => surface.id.endsWith("gate/threshold"));
+    assert.ok(threshold!.surface.polygon.every(({ y }) => Math.abs(y) < 1e-9));
+  });
+
+  it("cuts one opening through the chain of walls round a tower", () => {
+    const plan = [[2, 0], [4, 0], [6, 2], [6, 4], [4, 6], [2, 6], [0, 4], [0, 2]].map(([x, z]) => ({ x: x!, z: z! }));
+    const state: IEnvironmentState = build({ levels: [{ id: "low", height: 3, rooms: [{ id: "tower", outline: { type: "polygon", vertices: plan } }],
+      openings: [{ id: "gap", kind: "passage", fill: { type: "void", width: 4, height: 2 },
+        wall: { from: "tower", to: null, edge: { from: { x: 3, z: 0 }, to: { x: 6, z: 3 } } } }] }] });
+    const { openings } = state.buildings[0]!;
+    assert.deepEqual(openings.map(({ id }) => id), ["low/gap", "low/gap/2", "low/gap/3"]);
+    assert.equal(new Set(openings.map(({ boundary }) => boundary)).size, 3);
+    const widths: number[] = openings.map(({ profile }) => {
+      const xs: number[] = profile!.outline.map(({ x }) => x);
+      return Math.max(...xs) - Math.min(...xs);
+    });
+    // The slanted wall in the middle is open from corner to corner.
+    near(widths[0]!, 2 * Math.SQRT2);
+    near(widths[0]! + widths[1]! + widths[2]!, 4);
+    assert.equal(roomFaces(state, "yard/house/low/tower").filter((face) => face.openings.length > 0).length, 3);
+  });
+
   it("measures by material what fills an opening", () => {
     const faces: readonly Face[] = roomFaces(build({ levels: [{ id: "low", height: 2.8, rooms: [HALL],
       openings: [{ id: "view", kind: "window", wall: { from: "hall", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },

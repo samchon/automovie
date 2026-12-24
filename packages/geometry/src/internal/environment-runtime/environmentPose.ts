@@ -27,6 +27,7 @@ export function environmentPose(
   return {
     ...model,
     solids,
+    state: pose.state,
     scene: {
       ...model.scene,
       parts: [...pose.parts],

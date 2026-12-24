@@ -22,7 +22,10 @@ export interface IAutoMovieEnvironmentOpeningFillModel {
   aperture?: string;
 
   /**
-   * Ids of the joints that open it; none for a fixed model.
+   * Ids of the joints that open it; none for a fixed model. Each has one axis. A leaf
+   * may hang from another one, as in a folding door, and a joint without stops, as of
+   * a revolving door, goes half a turn either way. What a joint that is not named here
+   * carries, such as a handle, belongs to the leaf that it hangs from.
    *
    * The record calls the frame `<level>/<opening>/frame`. What the only joint
    * moves has the opening's own name, and what one of several moves is
@@ -32,7 +35,8 @@ export interface IAutoMovieEnvironmentOpeningFillModel {
 
   /**
    * How far each of those joints stands from its rest, in the joint's own unit:
-   * degrees for a hinge, metres for a slide. An absent joint stands at rest.
+   * degrees for a hinge, metres for a slide. An absent joint stands at rest, or where
+   * the joint that it follows leads it.
    *
    * The opening's record has the states `closed`, with every joint at rest, and
    * `open`, as stated here or at the end of each joint's travel.

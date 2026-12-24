@@ -1,23 +1,28 @@
 import type {
   AutoMovieModelMaterial,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IRoomFace } from "./IRoomFace";
+import { faceRectangle } from "./faceRectangle";
 
 /**
  * Lay the inner faces of the walls along one side of a room, in the building's frame.
  *
  * A side runs between two corners of the room's outline, the room on its left. At a
  * corner its faces end where the inner faces of both walls meet, and between two runs
- * on the wall's centre line.
+ * on the wall's centre line. The face of a wall that leans turns about its foot.
  *
  * @param side The two corners on the centre line.
  * @param inner The same corners on the inner face, at the height of the floor.
  */
 export function roomWallFaces(
   side: readonly [IAutoMovieVector3, IAutoMovieVector3], inner: readonly [IAutoMovieVector3, IAutoMovieVector3],
-  height: number, runs: readonly IRun[],
+  runs: readonly IRun[],
 ): IRoomFace[] {
   const [p, q] = side;
   const length: number = Math.hypot(q.x - p.x, q.z - p.z);
@@ -36,48 +41,53 @@ export function roomWallFaces(
           ? inner[1]
           : point,
     );
-  const rectangle = (
-    low: number,
-    high: number,
-    bottom: number,
-    top: number,
-  ): IAutoMovieVector3[] =>
-    ([[high, bottom], [low, bottom], [low, top], [high, top]] as const).map((
-      [s, rise],
-    ) =>
-      ({ x: inner[0].x + x * (s - start), y: inner[0].y + rise, z: inner[0].z + z * (s - start) }));
   return runs.flatMap((run): IRoomFace[] => {
-    const ends: readonly number[] = [corner(run.a), corner(run.b)];
+    const ends: readonly [number, number] = [corner(run.a), corner(run.b)];
     const low: number = Math.min(...ends);
     const high: number = Math.max(...ends);
     if (low >= high) return [];
     const from: number = along(run.a);
     const way: number = Math.sign(along(run.b) - from);
+    const eps: number = placeWeldDistance([run.a, run.b]);
+    // The wall's own +Z looks away from the room that lies on its left.
+    const lean: number = -way * run.lean * Math.PI / 180;
+    const up: number = cosBinary64(lean);
+    const inward: number = sinBinary64(lean);
+    const lay = (ring: readonly IAutoMovieVector2[], whole: boolean): IAutoMovieVector3[] => {
+      // The room sees the face from the side from which the ring runs the other way.
+      const row = way > 0
+        ? ring.map((_, i) => ring[(ring.length + 1 - i) % ring.length]!)
+        : ring;
+      return row.map(({ x: u, y: v }) => {
+        const s: number = whole && u <= eps
+          ? ends[0]
+          : whole && u >= run.length - eps
+            ? ends[1]
+            : Math.max(low, Math.min(high, from + way * u));
+        return {
+          x: inner[0].x + x * (s - start) + z * inward * v,
+          y: inner[0].y + up * v,
+          z: inner[0].z + z * (s - start) - x * inward * v,
+        };
+      });
+    };
     return [
       {
         id: run.id,
         kind: "wall",
-        outline: rectangle(low, high, 0, height),
+        outline: lay(run.outline, true),
         holes: [],
-        normal: { x: z, y: 0, z: -x },
+        normal: { x: z * up, y: inward ? -inward : 0, z: -x * up },
         material: run.material,
         behind: run.behind,
-        openings: run.openings.flatMap(
-          ({ id, left, right, bottom, top, to, placement }) => {
-            const near: number = Math.max(low, from + (way > 0 ? left : -right));
-            const far: number = Math.min(high, from + (way > 0 ? right : -left));
-            return near < far
-              ? [
-                  {
-                    id,
-                    outline: rectangle(near, far, bottom, top),
-                    to,
-                    placement,
-                  },
-                ]
-              : [];
-          },
-        ),
+        openings: run.openings.flatMap(({ id, ring, to, placement }) => {
+          const { left, right } = faceRectangle(ring);
+          const near: number = Math.max(low, from + (way > 0 ? left : -right));
+          const far: number = Math.min(high, from + (way > 0 ? right : -left));
+          return near < far
+            ? [{ id, outline: lay(ring, false), to, placement }]
+            : [];
+        }),
       },
     ];
   });
@@ -91,13 +101,15 @@ interface IRun {
   readonly b: Pick<IAutoMovieVector3, "x" | "z">;
   readonly material: AutoMovieModelMaterial | null;
   readonly behind: string | null;
-  /** Openings, measured from `a` along the run and from the floor. */
+  readonly length: number;
+  /** Degrees by which it leans toward its `+Z`. */
+  readonly lean: number;
+  /** Its face, from `a` along the run and up from the floor. */
+  readonly outline: readonly IAutoMovieVector2[];
+  /** Openings, measured as the face is. */
   readonly openings: readonly {
     readonly id: string;
-    readonly left: number;
-    readonly right: number;
-    readonly bottom: number;
-    readonly top: number;
+    readonly ring: readonly IAutoMovieVector2[];
     readonly to: string | null;
     readonly placement: string | null;
   }[];

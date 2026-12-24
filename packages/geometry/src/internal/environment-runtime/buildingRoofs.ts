@@ -82,7 +82,7 @@ export function buildingRoofs(
     for (const key of Object.keys(slopes)) if (!names.includes(key))
       builder.report(new EnvironmentFault([...field, "slopes", key], "Unknown edge of the outline", { kind: "alternatives", values: [...names] }));
     const tops: readonly number[] = storeys.map(
-      ({ level, y }) => y + level.height + body.slabThickness,
+      ({ level, y }) => y + level.height + (level.open ? 0 : body.slabThickness),
     );
     const base: number = height ?? tops.at(-1) ?? 0;
     const planes: readonly IPlanSlope[] = edges.flatMap((edge, i) => {

@@ -38,6 +38,7 @@ import { environmentMass } from "./environmentMass";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSolid } from "./environmentSolid";
+import { leafSweeps } from "./leafSweeps";
 import { openingFill } from "./openingFill";
 import { readCarrier } from "./readCarrier";
 import { routeLink } from "./routeLink";
@@ -197,7 +198,8 @@ export function environmentCarrier(
   function readDoors({ fill: declared, wall: stated }: NonNullable<ICarrier.IStop["stop"]["doors"]>, where: readonly string[]) {
     if (stated <= 0) fail([...where, "doors", "wall"], "Expected positive thickness");
     const wall: number = Math.max(0, stated);
-    const fill = openingFill(builder, id, [...where, "opening"].join("/"), declared, [...field, ...where, "doors", "fill"]);
+    const fill = openingFill(builder, id, [...where, "opening"].join("/"), declared, [...field, ...where, "doors", "fill"],
+      ({ poses }) => declared.values && poses?.get([...where, "doors"].join("/")));
     const model = fill.model!;
     if (!fill.clear) fail([...where, "doors", "fill", "aperture"], "Nothing passes these doors");
     const opened = model.poses?.get([...where, "doors"].join("/")) ?? model;
@@ -397,8 +399,8 @@ export function environmentCarrier(
         frame: door, jointIds: fill.operation?.panels.map((panel) => panel.id) ?? [], stops: [] };
       emit.push(() => {
         builder.place([...key, "doors"], door, model);
-        for (const leaf of fill.operation?.panels ?? []) state.sweeps.panels.push({ building: owner,
-          opening: opening.slice(1).join("/"), leaf, frame: inside(environmentFrame(fill.origins.get(leaf.element)!)) });
+        for (const leaf of leafSweeps(fill, inside))
+          state.sweeps.panels.push({ building: owner, opening: opening.slice(1).join("/"), ...leaf });
       });
     }
     const fitted = new Set<string>(["landing", "doors", "opening", "approach"]);
