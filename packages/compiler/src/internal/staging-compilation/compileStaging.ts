@@ -30,8 +30,8 @@ import { stagingFinding } from "./stagingFinding";
 /**
  * Compile one staging: read it, set its times, work out its movement, write and judge it.
  *
- * The movement is worked out again only where a limit of a rig needs more time, a counted
- * number of times. Nothing changes a curve behind that, so the report speaks of what is
+ * The movement is worked out again only where a distance or a limit of a rig asks for other
+ * times, a counted number of times. Nothing changes a curve behind that, so the report speaks of what is
  * played.
  */
 export function compileStaging(props: {
@@ -67,7 +67,7 @@ export function compileStaging(props: {
   if (!ways.success) return ways;
   const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> =>
     setTimes({ passes, staging, reads, ways: ways.value, state });
-  let state: IPassState = { durations: [], wanted: [], counts: new Map() };
+  let state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
   let timed: ITimed = first.value;

@@ -21,7 +21,7 @@ export function refuseMissing(
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
   // additions, changes, manners, events, choices that times decide, the search of a way
-  // around, times by distance, rolling, and the way that keeps clear of a surface.
+  // around, rolling, and the way that keeps clear of a surface.
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const refuse = (segments: readonly (string | number)[], value: string, what: string): void => {
     errors.push(
@@ -42,9 +42,6 @@ export function refuseMissing(
   });
   if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
     refuse(["clearance"], staging.staging.id, "A way around what comes too near");
-  for (const { prefers, statement } of staging.durations)
-    if (statement !== null && prefers !== null && typeof prefers === "object" && prefers.type === "reach")
-      refuse(locateStatement(staging.staging.statements, statement), "reach", "A time that follows from the distance");
   for (const statement of staging.statements) {
     const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, statement.address);
     const what: string | null = missingOf(statement);

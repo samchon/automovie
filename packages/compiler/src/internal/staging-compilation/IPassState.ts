@@ -12,6 +12,12 @@ export interface IPassState {
   /** Bounds that movements need. */
   readonly durations: readonly IAskedDuration[];
 
+  /**
+   * Least times of the ways between the poses, by the step that found them. A step replaces its
+   * own, because other seconds may give it other ways.
+   */
+  readonly limits: ReadonlyMap<string, readonly IAskedDuration[]>;
+
   /** Seconds that the poses gave to declared durations. */
   readonly wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[];
 

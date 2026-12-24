@@ -67,7 +67,7 @@ const comes = (staging: IAutoMovieStaging): number => {
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(layWays({ passes, ...declared }));
-    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], wanted: [] } }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
     const { to } = declared.staging.durations.find(({ prefers }) => prefers === 50)!;
     return timed.schedule.seconds[to]!;
   });

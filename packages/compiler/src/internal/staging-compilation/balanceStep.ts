@@ -10,12 +10,12 @@ import type { IMassAsked } from "./IMassAsked";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRetimed } from "./IRetimed";
+import type { IRetiming } from "./IRetiming";
 import type { ITimed } from "./ITimed";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { correctSpans } from "./correctSpans";
 import { findTipped } from "./findTipped";
 import { moveMasses } from "./moveMasses";
-import type { stretchTimes } from "./stretchTimes";
 
 /** How often the masses of one step are moved again after its joints were corrected. */
 const ROUNDS: number = 2;
@@ -46,7 +46,7 @@ export function balanceStep(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  stretch: (violations: readonly IAutoMovieResolvedViolation[]) => ReturnType<typeof stretchTimes>,
+  stretch: (violations: readonly IAutoMovieResolvedViolation[]) => IRetiming,
 ): IAutoMovieStagingResult<IBalanced | IRetimed> {
   let asked: readonly IMassAsked[] = [];
   let read: IMovement = start;
@@ -63,7 +63,7 @@ export function balanceStep(
     );
     if (!corrected.success) return corrected;
     grown += corrected.value.grown;
-    const stretched: ReturnType<typeof stretchTimes> = stretch(corrected.value.checked.violations);
+    const stretched: IRetiming = stretch(corrected.value.checked.violations);
     if (stretched.next !== null) return { success: true, value: stretched.next };
     const answer: IBalanced = {
       ...corrected.value,

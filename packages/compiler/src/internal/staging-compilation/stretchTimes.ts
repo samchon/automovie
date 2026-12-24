@@ -1,30 +1,15 @@
-import type {
-  IAutoMovieResolvedViolation,
-  IAutoMovieStagingReportRound,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedViolation, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
 import type { IRetimed } from "./IRetimed";
+import type { IRetiming } from "./IRetiming";
 import type { ITimed } from "./ITimed";
 import { needsTime } from "./needsTime";
 import { stretchPhases } from "./stretchPhases";
 
 /** How often the movement of one step gets more time. */
 const ROUNDS: number = 2;
-
-/** The next times, or what is left when there are none. */
-interface IStretched {
-  /** The staging at its longer times, or `null` when it stays. */
-  readonly next: IRetimed | null;
-
-  /**
-   * Limits that stay exceeded, because their rounds were used up or a declared second allows
-   * no more time. Empty with new times, because the movement is then tested again.
-   */
-  readonly rounds: readonly IAutoMovieStagingReportRound[];
-}
 
 /**
  * Give the movements of one step that exceed a limit of their rig the time that they need.
@@ -44,7 +29,7 @@ export function stretchTimes(
   step: number,
   violations: readonly IAutoMovieResolvedViolation[],
   solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
-): IStretched {
+): IRetiming {
   const { staging, schedule, steps } = timed;
   const { stretches } = steps[step]!;
   const isOwn = ({ bodies, worst }: IAutoMovieResolvedViolation): boolean =>

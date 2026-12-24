@@ -1,5 +1,4 @@
 import type {
-  AutoMovieStagingUnit,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -11,7 +10,7 @@ import type { AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPasses } from "./IPasses";
-import { freedomOf } from "./freedomOf";
+import { coordinateLimits } from "./coordinateLimits";
 import { limitTrack } from "./limitTrack";
 import { listKeys } from "./listKeys";
 import { sharePace } from "./sharePace";
@@ -83,28 +82,12 @@ function tracksOf(
   way: number,
 ): readonly AutoMovieKinematicsPathTiming.ITrack[] {
   const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, way, 0, 0) };
-  const { of, axis, link, unit } = rig.coordinates[coordinate]!;
-  const part: string = axis === null || rig.links[link]!.count === 1 ? of : `${of}.${axis}`;
-  const freedom: { readonly speed?: number; readonly acceleration?: number } | undefined =
-    freedomOf(rig, coordinate) ?? rig.rig.channels?.find(({ id }) => id === of);
-  const limitOf = (field: string, value: number, rate: AutoMovieStagingUnit): IAutoMovieStagingOpponentLimit => ({
-    type: "limit", body, part, field, limit: { value, unit: rate },
-  });
-  const isTurned: boolean = unit === "deg";
-  const isLength: boolean = unit === "m";
+  const { speed, acceleration } = coordinateLimits(body, rig, coordinate);
   return [
     limitTrack(curve, {}, null),
-    ...(freedom?.speed === undefined
+    ...(speed === null ? [] : [limitTrack(curve, { speed: speed.limit.value }, speed)]),
+    ...(acceleration === null
       ? []
-      : [limitTrack(curve, { speed: freedom.speed }, limitOf("speed", freedom.speed, isTurned ? "deg/s" : isLength ? "m/s" : "1"))]),
-    ...(freedom?.acceleration === undefined
-      ? []
-      : [
-          limitTrack(
-            curve,
-            { acceleration: freedom.acceleration, braking: freedom.acceleration },
-            limitOf("acceleration", freedom.acceleration, isTurned ? "deg/s2" : isLength ? "m/s2" : "1"),
-          ),
-        ]),
+      : [limitTrack(curve, { acceleration: acceleration.limit.value, braking: acceleration.limit.value }, acceleration)]),
   ];
 }

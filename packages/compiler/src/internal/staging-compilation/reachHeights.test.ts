@@ -89,7 +89,7 @@ const heightsOf = (staging: IAutoMovieStaging): readonly [number, number] | null
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(layWays({ passes, ...declared }));
-    const timed: ITimed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], wanted: [] } }));
+    const timed: ITimed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
     const step: number = [...timed.steps.keys()].find((one) => ledInStep(timed, one).length > 0)!;
     const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
     const { groups } = valueOf(

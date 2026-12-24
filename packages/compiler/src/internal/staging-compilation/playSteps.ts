@@ -1,13 +1,16 @@
 import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound, IAutoMovieStagingResult } from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
+import type { IAskedDuration } from "./IAskedDuration";
 import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { IPlayed } from "./IPlayed";
 import type { IRetimed } from "./IRetimed";
+import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
 import { balanceStep } from "./balanceStep";
+import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { firstWay } from "./firstWay";
@@ -16,6 +19,7 @@ import { leadTargets } from "./leadTargets";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
 import { refuseUnplaced } from "./refuseUnplaced";
+import { settleSeconds } from "./settleSeconds";
 import { stretchTimes } from "./stretchTimes";
 
 /**
@@ -28,8 +32,9 @@ import { stretchTimes } from "./stretchTimes";
  * rest, and from then on they are held there. The poses at the targets come next, then the
  * masses over the touches, and last the joints that follow both.
  *
- * A step that lacks time ends the work at once. The later steps would stand on seconds that no
- * longer hold.
+ * A step that asks for other times ends the work at once. The later steps would stand on seconds
+ * that no longer hold. The ways between its poses ask first, before its masses, and what its
+ * corrected joints need asks after them.
  *
  * @param solve Sets the times for a state.
  */
@@ -62,9 +67,15 @@ export function playSteps(
 
     const led: ReturnType<typeof leadTargets> = leadTargets(timed, movement, step);
     if (!led.success) return led;
-    const { targets } = led.value;
+    const { targets, plans } = led.value;
+    const { pieces } = led.value.movement;
     const placed: IAutoMovieStagingResult<null> = refuseUnplaced(timed, step, targets);
     if (!placed.success) return placed;
+    const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, pieces, targets, plans);
+    if (!bounds.success) return bounds;
+    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, pieces, bounds.value, solve);
+    if (!settled.success) return settled;
+    if (settled.value.next !== null) return { success: true, value: settled.value.next };
     const corrected: ReturnType<typeof balanceStep> = balanceStep(timed, led.value.movement, step, targets, (violations) =>
       stretchTimes(timed, state, step, violations, solve),
     );
@@ -75,7 +86,7 @@ export function playSteps(
     // A pose that was solved again says itself what stood against a statement.
     knots.push(...targets.map(({ knot }) => knot).filter((knot) => !solved.some((one) => one.second === knot.second)), ...solved);
     held.push(...corrected.value.held);
-    rounds.push(...corrected.value.rounds);
+    rounds.push(...settled.value.rounds, ...corrected.value.rounds);
     assumed.push(...led.value.assumed);
   }
   if (checked === null) {

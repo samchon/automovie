@@ -40,7 +40,7 @@ export function setTimes(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   readonly ways: readonly IWay[];
-  readonly state: Pick<IPassState, "durations" | "wanted">;
+  readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
 }): IAutoMovieStagingResult<ITimed> {
   const { passes, staging, reads, ways, state } = props;
   const keyed: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundKeys(passes, staging);
@@ -50,6 +50,7 @@ export function setTimes(props: {
     ...boundWays(staging, ways, keeps),
     ...keyed.value,
     ...state.durations,
+    ...[...state.limits.values()].flat(),
   ];
   const solve = (keeps: (way: IWay) => boolean): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
     passes.solveTimes(staging.staging.id, {

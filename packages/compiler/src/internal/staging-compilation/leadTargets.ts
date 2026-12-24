@@ -22,6 +22,9 @@ interface ILed {
   /** The targets with their poses, in order of time. */
   readonly targets: readonly IPosedTarget[];
 
+  /** When each freedom sets off for each of them. */
+  readonly plans: readonly IApproachPlan[];
+
   /** What was decided for the author. */
   readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
 }
@@ -39,7 +42,7 @@ interface ILed {
  */
 export function leadTargets(timed: ITimed, start: IMovement, step: number): IAutoMovieStagingResult<ILed> {
   const found: readonly ITarget[] = findTargets(timed, step);
-  if (found.length === 0) return { success: true, value: { movement: start, targets: [], assumed: [] } };
+  if (found.length === 0) return { success: true, value: { movement: start, targets: [], plans: [], assumed: [] } };
   const ranks: readonly number[] = rankTargets(timed.reads, found);
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
@@ -83,5 +86,5 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   }
   const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement.pieces, targets, plans);
   if (!assumed.success) return assumed;
-  return { success: true, value: { movement, targets, assumed: [...assumed.value, ...beyond] } };
+  return { success: true, value: { movement, targets, plans, assumed: [...assumed.value, ...beyond] } };
 }

@@ -87,14 +87,14 @@ describe("What no written part of the engine could play", (): void => {
     assert.deepEqual(refusals(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
   });
 
-  test("a time that follows from a distance is refused at its moment", (): void => {
+  test("a time that follows from a distance is computed and not refused", (): void => {
     const later: IAutoMovieStagingStatement = {
       type: "instant", id: "later", location: TRIAL_LOCATION, bounds: [{
         after: atMoment("begin"), least: 0,
         prefers: { type: "reach", frame: onBody("block"), to: onBody("stand", "top"), distance: 1, seconds: 1, power: 0.5 },
       }],
     };
-    assert.deepEqual(refusals(stage({ more: [later] })), [`statements.${NEXT}`]);
+    assert.deepEqual(refusals(stage({ more: [later] })), []);
   });
 
   test("a place that the base alone gives is refused for a movement and not for a judgement", (): void => {
