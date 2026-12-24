@@ -3,14 +3,18 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
 
-/** Authored run of the disc's edge that the turning fingers take, metres. */
-const RIM: number = 0.1;
+/** The authored law of the lesser size whose author states none. */
+const LAWS = {
+  rimLength: scaled<Dimension>(2 / 7, { dimension: "discDiameter" }),
+} as const;
 
 /** A round base, a column and a disc that turns freely on it. */
 export function createSculptingStandArchetype(
@@ -35,15 +39,21 @@ export function createSculptingStandArchetype(
       units: SCULPTING_STAND_UNITS,
       seed,
       fixed,
-      limits: authoredLimits(SCULPTING_STAND_UNITS, {
-        height: "The disc's top stands where the hands work.",
-        discDiameter: "The work stands on the disc.",
-        discThickness: "The fingers take the disc's edge.",
-        columnDiameter: "The column carries the disc.",
-        baseDiameter: "The base keeps the stand up.",
-        baseThickness: "The base is a plate.",
-        mass: "The stand weighs something.",
-      }),
+      laws: openLaws<Dimension>(fixed, LAWS),
+      limits: {
+        ...authoredLimits<Dimension>(SCULPTING_STAND_UNITS, {
+          height: "The disc's top stands where the hands work.",
+          discDiameter: "The work stands on the disc.",
+          discThickness: "The fingers take the disc's edge.",
+          columnDiameter: "The column carries the disc.",
+          baseDiameter: "The base keeps the stand up.",
+          baseThickness: "The base is a plate.",
+          mass: "The stand weighs something.",
+        }),
+        ...statedLimits<Dimension>(fixed, SCULPTING_STAND_UNITS, {
+          rimLength: "The fingers take a run of the disc's edge.",
+        }),
+      },
       constraints: [
         {
           terms: { height: 1, discThickness: -1, baseThickness: -1 },
@@ -55,8 +65,14 @@ export function createSculptingStandArchetype(
           minimum: 0,
           reason: "The disc's edge lies clear of the column.",
         },
+        {
+          terms: { discDiameter: 1, rimLength: -1 },
+          minimum: 0,
+          reason: "The run for the fingers is no longer than the disc is wide.",
+        },
       ],
     },
+    relations: [{ type: "on", things: ["column"], of: "base" }],
     parts: [
       {
         id: "base",
@@ -130,7 +146,7 @@ export function createSculptingStandArchetype(
         },
         grip: "precision",
         aperture: discThickness,
-        length: RIM,
+        length: { dimension: "rimLength" },
       },
     ],
     stands: true,

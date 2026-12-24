@@ -2,6 +2,7 @@ import { AutoMovieArchetypeSculptingStand } from "../../models/props/household/A
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { refusalCases } from "./internal/refusalCases";
 
 const REFERENCE = AutoMovieArchetypeSculptingStand.REFERENCE;
 const stand = (
@@ -18,6 +19,19 @@ const stand = (
     ...REFERENCE,
     ...changes,
   });
+
+/** An author's low stand for a table top: authored sizes. */
+const OWN: Partial<Record<AutoMovieArchetypeSculptingStand.Dimension, number>> =
+  {
+    height: 0.16,
+    discDiameter: 0.22,
+    discThickness: 0.018,
+    columnDiameter: 0.09,
+    baseDiameter: 0.2,
+    baseThickness: 0.04,
+    rimLength: 0.05,
+    mass: 4.5,
+  };
 
 /** What a sculptor needs of the stand. */
 export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -55,8 +69,42 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "sculpting-stand-narrow-disc": {
-    create: () => stand({ discDiameter: 0.04 }),
-    refused: "The disc's edge lies clear of the column.",
+  "sculpting-stand-own-bench-stand": {
+    create: () => stand(OWN),
+    state: { turn: 180 },
+    promises: [
+      MASS_PROMISE,
+      facingPromise("rim", "z", 180),
+      {
+        name: "the fingers take the author's own run of the edge",
+        read: { type: "size", site: "rim", of: "length" },
+        equals: { read: { type: "dimension", id: "rimLength" } },
+      },
+      {
+        name: "the work stands at the author's own height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: 0.16,
+      },
+    ],
   },
+  ...refusalCases(stand, {
+    "sculpting-stand-narrow-disc": [
+      { discDiameter: 0.04 },
+      "The disc's edge lies clear of the column.",
+    ],
+    "sculpting-stand-without-a-column": [
+      { height: 0.05 },
+      "The column rises between the base and the disc.",
+    ],
+    "sculpting-stand-narrow-base": [{ baseDiameter: 0.04 }, "column"],
+    "sculpting-stand-rim-longer-than-its-disc": [
+      { rimLength: 0.4 },
+      "The run for the fingers is no longer than the disc is wide.",
+    ],
+  }),
 };

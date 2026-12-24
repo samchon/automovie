@@ -12,5 +12,6 @@ export const SCULPTING_STAND_UNITS: Readonly<
   columnDiameter: "m",
   baseDiameter: "m",
   baseThickness: "m",
+  rimLength: "m",
   mass: "kg",
 };

@@ -44,8 +44,9 @@ export namespace AutoMovieArchetypeSculptingStand {
 
   /**
    * The measurements, metres except `mass` in kilograms: `height` of the disc's
-   * top above the floor, the disc's, the column's and the base's sizes, and the
-   * `mass` of the whole stand.
+   * top above the floor, the disc's, the column's and the base's sizes, the
+   * `rimLength` of the disc's edge that the turning fingers take, and the `mass`
+   * of the whole stand. Left out, `rimLength` is an authored share of the disc.
    */
   export type Dimension =
     | "height"
@@ -54,10 +55,17 @@ export namespace AutoMovieArchetypeSculptingStand {
     | "columnDiameter"
     | "baseDiameter"
     | "baseThickness"
+    | "rimLength"
     | "mass";
 
+  /** The measurements; only `rimLength` may be left out. */
+  export interface IMeasures
+    extends Readonly<Record<Exclude<Dimension, "rimLength">, number>> {
+    readonly rimLength?: number;
+  }
+
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends IMeasures {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -73,6 +81,5 @@ export namespace AutoMovieArchetypeSculptingStand {
    * One authored layout to work at standing. No stand was measured. Pass it, or
    * your own values, to {@link create}.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
-    SCULPTING_STAND_REFERENCE;
+  export const REFERENCE: IMeasures = SCULPTING_STAND_REFERENCE;
 }
