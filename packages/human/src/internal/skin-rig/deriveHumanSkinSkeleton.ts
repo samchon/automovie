@@ -1,22 +1,20 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPoseResolutionOperations,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeTurn,
-  IAutoMovieJointAxes,
-  IAutoMovieRestFrame,
   IAutoMovieRigidTransform,
-  IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
@@ -26,7 +24,8 @@ import { humanJawConstraint } from "./humanJawConstraint";
 import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
+import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 
 const IDENTITY_AXES: readonly [
   AutoMovieVector3Tuple,
@@ -78,21 +77,21 @@ export function deriveHumanSkinSkeleton(
     origin: [...jaw.pivot],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  const axialAxes: IAutoMovieJointAxes = {
+  const axialAxes: IHumanJointAxes = {
     flexion: { x: 0, y: 0, z: -1 },
     abduction: { x: 1, y: 0, z: 0 },
     twist: { x: 0, y: 1, z: 0 },
   };
   const { jaw: jawAxes, leftEye: eyeAxes } = HUMAN_SKIN_FACE_AXES;
   // latSign: +1 on right (+Z), -1 on left (-Z).
-  function clavicleAxes(latSign: 1 | -1): IAutoMovieJointAxes {
+  function clavicleAxes(latSign: 1 | -1): IHumanJointAxes {
     return {
       flexion: { x: 0, y: latSign, z: 0 },
       abduction: { x: -latSign, y: 0, z: 0 },
       twist: { x: 0, y: 0, z: latSign },
     };
   }
-  function limbDistalAxes(latSign: 1 | -1): IAutoMovieJointAxes {
+  function limbDistalAxes(latSign: 1 | -1): IHumanJointAxes {
     return {
       flexion: { x: 0, y: 0, z: 1 },
       abduction: { x: -latSign, y: 0, z: 0 },
@@ -103,7 +102,7 @@ export function deriveHumanSkinSkeleton(
   function elbowAxes(
     latSign: 1 | -1,
     forearmIsNeutralPronated: boolean,
-  ): IAutoMovieJointAxes {
+  ): IHumanJointAxes {
     if (forearmIsNeutralPronated) {
       return {
         flexion: { x: -latSign, y: 0, z: 0 },
@@ -122,7 +121,7 @@ export function deriveHumanSkinSkeleton(
   function thumbAxes(
     latSign: 1 | -1,
     thumbIsMedialZ: boolean,
-  ): IAutoMovieJointAxes {
+  ): IHumanJointAxes {
     if (thumbIsMedialZ) {
       return {
         flexion: { x: -latSign, y: 0, z: 0 },
@@ -140,7 +139,7 @@ export function deriveHumanSkinSkeleton(
     latSign: 1 | -1,
     tibia: IAutoMovieHumanSegmentFrame,
     knee: IAutoMovieHumanSegmentFrame | undefined,
-  ): IAutoMovieJointAxes {
+  ): IHumanJointAxes {
     if (knee) {
       // Keep the malleolar frame for skin transport. The hinge is measured
       // independently of tibial torsion, in the same world chart.
@@ -166,14 +165,14 @@ export function deriveHumanSkinSkeleton(
       twist: { x: 0, y: -latSign, z: 0 },
     };
   }
-  function footAxes(latSign: 1 | -1): IAutoMovieJointAxes {
+  function footAxes(latSign: 1 | -1): IHumanJointAxes {
     return {
       flexion: { x: 0, y: 0, z: 1 },
       abduction: { x: -latSign, y: 0, z: 0 },
       twist: { x: 0, y: -latSign, z: 0 },
     };
   }
-  function digitAxes(latSign: 1 | -1): IAutoMovieJointAxes {
+  function digitAxes(latSign: 1 | -1): IHumanJointAxes {
     return {
       flexion: { x: 0, y: 0, z: 1 },
       abduction: { x: -latSign, y: 0, z: 0 },
@@ -267,7 +266,7 @@ export function deriveHumanSkinSkeleton(
     },
   ];
 
-  const restFrames: Partial<Record<string, IAutoMovieRestFrame>> =
+  const restFrames: Partial<Record<string, IHumanRestAngles>> =
     {};
 
   for (const side of ["left", "right"] as const) {
@@ -431,7 +430,7 @@ export function deriveHumanSkinSkeleton(
     },
   );
 
-  const jointAxes: Partial<Record<string, IAutoMovieJointAxes>> =
+  const jointAxes: Partial<Record<string, IHumanJointAxes>> =
     {};
   for (const entry of retained) jointAxes[entry.bone] = entry.axes;
 
@@ -440,17 +439,15 @@ export function deriveHumanSkinSkeleton(
     new Map<string, AutoMovieVector3Tuple>(retained.map((entry) =>
       [entry.bone, [...entry.frame.origin]]));
 
-  const stated: IAutoMovieSkeleton =
-    stateHumanoid({
-      id: skeletonId,
-      bones,
-    });
   return {
     skeleton: {
       id: skeletonId,
       bones,
       // The skin is bound with its arms a little raised, and rests as bound.
-      follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(stated),
+      follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+        const place: AutoMovieVector3Tuple | undefined = jointPositions.get(bone);
+        return place && { x: place[0], y: place[1], z: place[2] };
+      }),
     },
     jointAxes,
     restFrames,
@@ -543,7 +540,7 @@ interface IWorldBoneFrame {
   bone: string;
   parent: string | null;
   frame: IAutoMovieHumanSegmentFrame; // origin in metres
-  axes: IAutoMovieJointAxes;
+  axes: IHumanJointAxes;
   constraint: IHumanJointLimits;
 }
 
