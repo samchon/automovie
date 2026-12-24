@@ -112,9 +112,9 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
   for (const [index, { first, last }] of sliding.entries()) {
     const known: ISlipRun | undefined = settled.at(-1);
     const joins: boolean = known !== undefined && first - known.last <= 2 * time;
-    const from: number = joins ? known!.to : beside(first, known?.to ?? knots[0]!, first);
+    const from: number = joins ? known!.to : beside(first, (known?.to ?? knots[0])!, first);
     const next: number | undefined = sliding[index + 1]?.first;
-    const to: number = next !== undefined && next - last <= 2 * time ? last : beside(last, last, next ?? knots.at(-1)!);
+    const to: number = next !== undefined && next - last <= 2 * time ? last : beside(last, last, (next ?? knots.at(-1))!);
     if (to > from) settled.push({ from, to, first, last });
   }
   return settled;

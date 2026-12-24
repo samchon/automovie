@@ -7,7 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { effectValue } from "./effectValue";
-import { type IEffectParticleState, prepareEffectParticleState } from "./prepareEffectParticleState";
+import type { IEffectParticleState } from "./IEffectParticleState";
+import { prepareEffectParticleState } from "./prepareEffectParticleState";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 

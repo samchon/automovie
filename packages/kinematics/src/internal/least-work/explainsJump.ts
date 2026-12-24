@@ -47,7 +47,18 @@ function struckBodies(one: IAutoMovieResolvedStatement, begins: boolean): readon
     case "replace":
     case "shape":
       return Array.from(namedBodies(one));
-    default:
+    case "addition":
+    case "base":
+    case "choice":
+    case "condition":
+    case "cycle":
+    case "goal":
+    case "group":
+    case "instant":
+    case "keys":
+    case "manner":
+    case "meeting":
+    case "path":
       return [];
   }
 }
