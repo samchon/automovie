@@ -1,4 +1,4 @@
-import type { IAutoMovieJointAxes, IAutoMovieModelProducts } from "@automovie/interface";
+import type { IAutoMovieJointAxes, IAutoMovieJointFollow, IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import type { IHumanJawJoint } from "../model/IHumanJawJoint";
@@ -12,6 +12,9 @@ export interface IHumanFigure {
 
   /** Axes that a bone of this body has of its own, by its name. */
   readonly axes: ReadonlyMap<string, IAutoMovieJointAxes>;
+
+  /** How a bone goes along with another one, as the skin of this body reads it. */
+  readonly follows: readonly IAutoMovieJointFollow[];
 
   /** Each rigid part with its place in the tree and its solids, parents first. */
   readonly solids: Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];

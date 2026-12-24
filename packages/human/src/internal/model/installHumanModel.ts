@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGarment, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryPoseResolutionOperations, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerFinding,
@@ -230,6 +230,7 @@ export function installHumanModel(
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
+          follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(person.value.skeleton),
           person: masses.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
         });
         return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made)] };

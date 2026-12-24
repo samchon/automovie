@@ -1,8 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
+  AutoMovieGeometryPoseResolutionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometrySwingTwistRange,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -17,6 +19,7 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
@@ -58,6 +61,14 @@ function framesOf(rig: Rig, pose: Readonly<Record<string, Readonly<Record<string
   return frames;
 }
 
+/** The value between two rows, straight, and that of the nearest row beyond them. */
+function between(rows: readonly (readonly [at: number, value: number])[], at: number): number {
+  const next: number = rows.findIndex(([place]) => place > at);
+  if (next <= 0) return rows[next < 0 ? rows.length - 1 : 0]![1];
+  const [[low, from], [high, to]] = [rows[next - 1]!, rows[next]!];
+  return from + ((at - low) / (high - low)) * (to - from);
+}
+
 describe("The rig of a person", (): void => {
   afterAll(() => compiler.close());
   const rig: Rig = rigOf(person);
@@ -81,6 +92,75 @@ describe("The rig of a person", (): void => {
       const gap: number = V.length(V.subtract(frames.get(bone)!.position, expected));
       assert.ok(gap < 0.001, `${bone} is ${gap} m away`);
     }
+  });
+
+  test("the girdle takes its part of a raise to the side, and the arm stands where it was raised to", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(humanoid.success);
+    const follows = AutoMovieGeometryPoseResolutionOperations.settleJointFollows(humanoid.value.skeleton);
+    for (const [side, out] of [["left", 1], ["right", -1]] as const) {
+      const follow = follows.find(({ of }) => of === `${side}UpperArm`)!;
+      const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === `${side}UpperArm`);
+      assert.ok(coupling?.type === "swing");
+      const rows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
+      for (const raise of [40, 90, 120, 150]) {
+        const turn: number = AutoMovieGeometryPoseResolutionOperations.jointFollowTurn(follow, raise);
+        assert.ok(Math.abs(between(rows, raise - turn) - turn) < 0.1, `${side} ${raise}`);
+        const frames = framesOf(rig, {
+          [`${side}Shoulder`]: { abduction: turn }, [`${side}UpperArm`]: { y: -out * (raise - turn) },
+        });
+        const arm: IAutoMovieVector3 = Q.rotateVector(frames.get(`${side}UpperArm`)!.rotation, { x: out, y: 0, z: 0 });
+        const angle: number = (raise * Math.PI) / 180;
+        assert.ok(V.distance(arm, { x: out * Math.sin(angle), y: -Math.cos(angle), z: 0 }) < 0.001, `${side} ${raise}`);
+      }
+    }
+  });
+
+  test("the border of an upper arm beside its girdle is the one to which the skin holds it", (): void => {
+    for (const side of ["left", "right"] as const) {
+      const bone = `${side}UpperArm` as const;
+      const { frame, motion } = rig.joints!.find(({ id }) => id === bone)!;
+      const girdle = rig.joints!.find(({ id }) => id === `${side}Shoulder`)!.motion;
+      const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
+      assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
+      const { axis, border: { pole, from, rows } } = motion;
+      const skin = AutoMovieGeometrySwingTwistRange.humanoid(bone, AutoMovieHumanDefaultHumanoidRom[bone]!)!;
+      const read = AutoMovieGeometrySwingTwistRange.prepareRead(skin);
+      const radius = AutoMovieGeometrySwingTwistRange.prepareRadius(skin);
+      const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
+      const reach = [...rows, { ...rows[0]!, at: 360 }].map(({ at, most }) => [at, most] as const);
+      const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (V.angleBetween(a, b) * 180) / Math.PI;
+      const beyond = (azimuth: number, angle: number): number => {
+        const [a, r] = [(azimuth * Math.PI) / 180, (angle * Math.PI) / 180];
+        const outward: IAutoMovieVector3 = V.add(V.scale(from, Math.cos(a)), V.scale(V.cross(pole, from), Math.sin(a)));
+        const way: IAutoMovieVector3 = V.add(V.scale(pole, Math.cos(r)), V.scale(outward, Math.sin(r)));
+        const turn: number = between(follows, degrees(coupling.from, way));
+        const swing: IAutoMovieQuaternion = Q.prepareAxisAngle(V.normalize(V.cross(axis, way)))(degrees(axis, way));
+        const placed = read(Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)));
+        return placed.swing - radius(placed.azimuth);
+      };
+      for (let azimuth: number = 5; azimuth < 360; azimuth += 15) {
+        const most: number = between(reach, azimuth);
+        assert.ok(beyond(azimuth, most - 0.2) < 0 && beyond(azimuth, most + 0.2) > 0, `${side} ${azimuth}`);
+      }
+    }
+  });
+
+  test("a bent thigh goes aside no further than the whole swing of its hip", (): void => {
+    const swing = (flexion: number, abduction: number): number =>
+      (360 / Math.PI) * Math.acos(Math.cos((flexion * Math.PI) / 360) * Math.cos((abduction * Math.PI) / 360));
+    const { motion } = rig.joints!.find(({ id }) => id === "leftUpperLeg")!;
+    assert.ok(motion.type === "axes");
+    const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
+    const { swingDeg, abductionFlexed } = AutoMovieHumanDefaultHumanoidRom.leftUpperLeg!;
+    const most = (flexion: number): number => between(rows.map((row) => [row.at, row.most]), flexion);
+    const least = (flexion: number): number => between(rows.map((row) => [row.at, row.least]), flexion);
+    // Nearly bent through, the cone is what ends the way aside, and before that the range alone.
+    for (const flexion of [115, 118]) {
+      assert.ok(Math.abs(swing(flexion, most(flexion)) - swingDeg!) < 0.1);
+      assert.ok(swing(flexion, least(flexion)) < swingDeg! + 0.1);
+    }
+    assert.ok(Math.abs(most(abductionFlexed!.flexion) - abductionFlexed!.max) < 0.1);
   });
 
   test("a clinical value rises the way the clinic counts it, on both sides alike", (): void => {
@@ -335,8 +415,8 @@ describe("The rig of a person", (): void => {
     assert.match(rounded!, /nose.*leftElbow.*rightKnee/u);
     const assumed: readonly string[] = [
       "coco18", "coco-wholebody", "skin",
-      "leftUpperArm, rightUpperArm", "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
-      "leftUpperLeg, rightUpperLeg", "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
+      "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
+      "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
       "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),
     ];
     const legs: string = ["left", "right"].flatMap((side) =>

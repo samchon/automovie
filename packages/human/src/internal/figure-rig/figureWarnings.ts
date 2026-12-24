@@ -32,22 +32,17 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
       SKIN, "a coefficient of friction measured on the sole and on each other surface that touches",
       "One coefficient stands for all skin. It was measured on sliding palms against five materials, and the sole is assumed to hold alike.",
     ),
-    warning(
-      "leftUpperArm, rightUpperArm", "the measured border of the directions of an upper arm",
-      "The rig bounds the shoulder by the ranges of its single axes and assumes an ellipse between them. " +
-      "The skin has a measured border. The two differ between the axes, and an arm that hangs may go 30 degrees inward here and 3.25 there.",
-    ),
-    warning(
+    joints?.some(({ id }) => id === "leftShoulder") ? warning(
+      "leftShoulder, rightShoulder", "shoulder blades and collar bones that also go forward and up on their own",
+      "The girdle rises with a raised arm and does no more, so a reach ahead and a shrug move no shoulder. " +
+      "For an arm raised ahead it stands some two degrees off the drawn skin.",
+    ) : warning(
       "leftShoulder, rightShoulder", "shoulder blades and collar bones that follow a raised arm",
       "The rig has no part between chest and upper arm. The whole raise happens at one ball that stays in its place, so the trunk makes up for the way that a shoulder moves in a reach.",
     ),
     warning(
       "leftLowerArm, rightLowerArm", "the measured place of the elbow by the place of the hand",
       "The elbow is assumed to stay down and back. The direction says nothing for a hand high above the shoulder.",
-    ),
-    warning(
-      "leftUpperLeg, rightUpperLeg", "a border of a hip over flexion and side lift together",
-      "The skin bounds the whole swing of a hip. The rig bounds each of its axes alone, so it lets a thigh that is bent and lifted aside swing further.",
     ),
     warning(
       "leftUpperLeg.flexion, rightUpperLeg.flexion", "how far this person raises a straight leg",

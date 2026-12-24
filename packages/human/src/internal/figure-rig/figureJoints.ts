@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -16,15 +15,20 @@ import type {
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
+  IAutoMovieRigRangeBy,
   IAutoMovieRigStrength,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
+import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import { armBall } from "./armBall";
+import { clinicalDirection } from "./clinicalDirection";
+import { coneRows } from "./coneRows";
+import { shoulderBorder } from "./shoulderBorder";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.
@@ -35,25 +39,34 @@ import type { IHumanFigure } from "./IHumanFigure";
  * digit turns about its own axes, which follow the way its bones point.
  *
  * The shoulder alone is a ball. Its middle axis passes 90 degrees when an arm is raised
- * forward, and there three turns in a row lose a direction.
+ * forward, and there three turns in a row lose a direction. It hangs on its girdle, whose
+ * joint stands before it, and on the parent of the girdle where there is none.
  */
-export function figureJoints({ solids, person, axes: own }: Pick<IHumanFigure, "solids" | "person" | "axes">): readonly IAutoMovieRigJoint[] {
+export function figureJoints(
+  { solids, person, axes: own }: Pick<IHumanFigure, "solids" | "person" | "axes">,
+  girdles: readonly IFigureGirdle[],
+): readonly IAutoMovieRigJoint[] {
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(solids.map(({ carrier }) => [carrier.bone, carrier.origin]));
   return solids.flatMap(({ carrier: { bone, parent, origin } }): readonly IAutoMovieRigJoint[] => {
     if (parent === null) return [];
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(origin, origins.get(parent)!);
     const limits: IAutoMovieJointConstraint | undefined = AutoMovieHumanDefaultHumanoidRom[bone];
     if (limits === undefined) throw new Error(`The table of ranges has no row for ${bone}.`);
-    if (bone === "leftUpperArm" || bone === "rightUpperArm")
-      return [{
-        id: bone, parent, child: bone,
-        frame: {
-          position,
-          // Clinical 0 is the hanging arm, a quarter turn from the arm of the T-pose.
-          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(restAngle(bone, "abduction")),
+    if (bone === "leftUpperArm" || bone === "rightUpperArm") {
+      const side = bone === "leftUpperArm" ? "left" : "right";
+      const girdle: IFigureGirdle | null = girdles.find(({ carries }) => carries === bone) ?? null;
+      return [
+        ...(girdle ? [girdle.joint] : []),
+        {
+          id: bone, parent: girdle?.link.id ?? parent, child: bone,
+          frame: {
+            position: girdle ? AutoMovieGeometryVector3.subtract(position, girdle.joint.frame.position) : position,
+            rotation: armBall(side).rotation,
+          },
+          motion: shoulder(side, limits, girdle),
         },
-        motion: shoulder(bone, limits),
-      }];
+      ];
+    }
     return [{
       id: bone, parent, child: bone,
       frame: { position, rotation: AutoMovieGeometryQuaternion.identity() },
@@ -66,53 +79,41 @@ export function figureJoints({ solids, person, axes: own }: Pick<IHumanFigure, "
     return orderOf(basis).flatMap((name): readonly IAutoMovieRigAxis[] => {
       const range: IAutoMovieAngleRange | null = limits[name];
       if (range === null) return [];
-      const sign: number = AutoMovieHumanoidRestFrame[bone]?.[name]?.sign ?? 1;
-      const { x, y, z } = AutoMovieGeometryVector3.normalize(basis[name]);
-      // Adding 0 leaves no negative zero, which would be another content.
-      const direction: IAutoMovieVector3 = { x: sign * x + 0, y: sign * y + 0, z: sign * z + 0 };
       const flexed: IAutoMovieFlexedCeiling | null | undefined =
         name === "abduction" ? limits.abductionFlexed : name === "twist" ? limits.twistFlexed : null;
+      const rows: readonly IAutoMovieRigRangeBy.IRow[] | null = name === "abduction" ? coneRows(limits) : flexed ? [
+        { at: 0, least: range.min, most: range.max },
+        { at: flexed.flexion, least: range.min, most: flexed.max },
+      ] : null;
       const freedom: IAutoMovieRigFreedom = {
         range: { least: range.min, most: Math.max(range.max, flexed?.max ?? range.max) },
         rest: 0,
-        ...(flexed ? {
-          rangeBy: {
-            coordinate: { of: bone, axis: "flexion" },
-            rows: [
-              { at: 0, least: range.min, most: range.max },
-              { at: flexed.flexion, least: range.min, most: flexed.max },
-            ],
-          },
-        } : {}),
+        ...(rows ? { rangeBy: { coordinate: { of: bone, axis: "flexion" }, rows } } : {}),
         ...strength(bone, name, 1),
       };
-      return [{ id: name, motion: "turn", direction, ...freedom }];
+      return [{ id: name, motion: "turn", direction: clinicalDirection(bone, name, basis), ...freedom }];
     });
   }
 
   /**
-   * The ball about the hanging arm. `x` raises it forward, `y` toward the right of the
-   * figure, and `twist` turns it about the way to the elbow.
+   * The ball about the hanging arm.
+   *
+   * The measured border alone holds the directions of the arm, so the ranges of `x` and `y`
+   * only span every swing that a ball has.
    */
-  function shoulder(bone: "leftUpperArm" | "rightUpperArm", limits: IAutoMovieJointConstraint): IAutoMovieRigJointBall {
-    const sign: 1 | -1 = bone === "leftUpperArm" ? 1 : -1;
+  function shoulder(side: "left" | "right", limits: IAutoMovieJointConstraint, girdle: IFigureGirdle | null): IAutoMovieRigJointBall {
+    const bone = `${side}UpperArm` as const;
+    const { axis, side: across } = armBall(side);
+    // `y` and `twist` rise with the clinical value on the right and against it on the left.
+    const way: 1 | -1 = side === "left" ? -1 : 1;
+    const { min, max } = limits.twist!;
     return {
-      type: "ball",
-      axis: { x: sign, y: 0, z: 0 },
-      side: { x: 0, y: -sign, z: 0 },
-      x: { ...clinical("flexion", 1), rest: 0 },
-      y: { ...clinical("abduction", -sign), rest: 0 },
-      twist: { ...clinical("twist", -sign), rest: 0 },
+      type: "ball", axis, side: across,
+      x: { range: { least: -180, most: 180 }, rest: 0, ...strength(bone, "flexion", 1) },
+      y: { range: { least: -180, most: 180 }, rest: 0, ...strength(bone, "abduction", way) },
+      twist: { range: way > 0 ? { least: min, most: max } : { least: 0 - max, most: 0 - min }, rest: 0, ...strength(bone, "twist", way) },
+      border: shoulderBorder(side, girdle),
     };
-
-    /** The freedom of a coordinate that rises with the clinical value or against it. */
-    function clinical(name: AutoMovieClinicalAxis, way: number): Pick<IAutoMovieRigFreedom, "range" | "strength"> {
-      const { min, max } = limits[name]!;
-      return {
-        range: way > 0 ? { least: min, most: max } : { least: 0 - max, most: 0 - min },
-        ...strength(bone, name, way),
-      };
-    }
   }
 
   /**
@@ -144,9 +145,4 @@ const LEG_MOTIONS: Readonly<Record<string, readonly [Parameters<typeof readHuman
 function orderOf({ rotationOrder, twistPlacement }: IAutoMovieJointAxes): readonly AutoMovieClinicalAxis[] {
   if (rotationOrder === "flexion-abduction-twist") return ["flexion", "abduction", "twist"];
   return twistPlacement === "distal" ? ["abduction", "flexion", "twist"] : ["twist", "abduction", "flexion"];
-}
-
-/** Degrees by which the T-pose is turned about an axis where its clinical value is 0. */
-function restAngle(bone: AutoMovieHumanoidBone, name: AutoMovieClinicalAxis): number {
-  return AutoMovieGeometryJointRomOperations.prepareToRigAngle(AutoMovieHumanoidRestFrame[bone]?.[name])(0)!;
 }
