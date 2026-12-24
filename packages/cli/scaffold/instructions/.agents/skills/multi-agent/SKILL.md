@@ -7,7 +7,7 @@ description: Assigns production outcomes and coordinates independent reviews.
 
 ## Assignments
 
-<!-- @reference Repository multi-agent/coordinator.md, Assigning. -->
+<!-- @reference Repository multi-agent/coordinator.md, Assigning and Briefs. -->
 
 Respect the user's choice of roles and subagent count. Give each author a complete result to deliver and verify in its commissioned use.
 

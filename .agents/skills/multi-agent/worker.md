@@ -2,20 +2,25 @@
 
 Own the assignment through integration, documentation and repairs. An investigator only reads and reports.
 
-- Check the brief against the user's goal and the original evidence. Follow the cause beyond the listed files when the mission needs it.
-- Keep one writer per file, and agree on edits directly with its owner.
-- Send findings directly to the owner they concern.
+- Check the brief against the user's goal and the original evidence.
+- Follow the cause beyond the files the brief lists.
 - Correct each audit warning at its cause.
-- Never message the supervisor. Contact the coordinator only for the final report, a decision reserved for the user, a conflict with a user order or a blocker that no owner can remove.
 - When context runs low, compact it and continue.
+
+## Coordination
+
+- Keep one writer per file. Agree on edits directly with its owner.
+- Send findings directly to the owner they concern.
+- Never message the supervisor.
+- Contact the coordinator only for the final report, a decision reserved for the user, a conflict with a user order or a blocker that no owner can remove.
 
 ## Commits
 
 All agents work in one checkout, so it holds other agents' unfinished changes.
 
-- When authorized, commit each finished change promptly under the [commit rules](../pull-request/SKILL.md#commits).
+- When authorized, commit each change as soon as it is finished, under the [commit rules](../pull-request/SKILL.md#commits).
 - Never revert, stage or commit another agent's changes.
-- Leave pushing to the coordinator unless your brief gives you a branch to push.
+- Push only a branch that your brief gives you to push.
 
 ## Final report
 
