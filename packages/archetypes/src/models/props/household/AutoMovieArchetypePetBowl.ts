@@ -146,6 +146,9 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the floor bowl. */
     kind: "bowl";
 
+    /** The shell's and the foot ring's colours; the stock ones when absent. */
+    colors?: Readonly<Partial<Record<"shell" | "foot", string>>>;
+
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -158,6 +161,9 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the food scoop. */
     kind: "foodScoop";
 
+    /** The cup's and the handle's colours; the stock ones when absent. */
+    colors?: Readonly<Partial<Record<"cup" | "handle", string>>>;
+
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -169,6 +175,15 @@ export namespace AutoMovieArchetypePetBowl {
   export interface IFoodBagParams extends Record<FoodBagDimension, number> {
     /** Selects the food bag. */
     kind: "foodBag";
+
+    /**
+     * The food's density over the bag film's, by which the two share the mass;
+     * 0.45, authored for dry food, when absent.
+     */
+    foodDensity?: number;
+
+    /** The bag's and the food's colours; the stock ones when absent. */
+    colors?: Readonly<Partial<Record<"bag" | "food", string>>>;
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

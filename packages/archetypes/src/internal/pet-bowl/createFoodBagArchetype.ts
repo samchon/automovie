@@ -10,18 +10,25 @@ import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 
-
 /** Authored density of dry food beside the bag's film. */
 const FOOD: number = 0.45;
 
-const FILM = { color: "#c9583a" };
+const COLORS = { bag: "#c9583a", food: "#7a5230" };
 
-/** A stiff open bag of four walls on a floor, filled with food to a level. */
+/**
+ * A stiff open bag of four walls on a floor, filled with food to a level.
+ *
+ * @todo The compiler has no thin film that gives under a hand and no loose
+ *   filling that pours. A bag of such film replaces the four walls, and such a
+ *   filling the block of food.
+ */
 export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, foodDensity = FOOD, ...fixed } = params;
+  const { bag, food } = { ...COLORS, ...colors };
+  const film = { color: bag };
   const width = { dimension: "bagWidth" } as const;
   const depth = { dimension: "bagDepth" } as const;
   const height = { dimension: "bagHeight" } as const;
@@ -34,14 +41,14 @@ export function createFoodBagArchetype(
     size: [wall, rise, depth] as const,
     on: { part: "floor", align: { x, y: "max" as const } },
     by: { x, y: "min" as const },
-    ...FILM,
+    ...film,
   });
   const face = (name: string, z: "min" | "max") => ({
     id: name,
     size: [within(width), rise, wall] as const,
     on: { part: "floor", align: { y: "max" as const, z } },
     by: { y: "min" as const, z },
-    ...FILM,
+    ...film,
   });
   return {
     type: "model",
@@ -79,7 +86,7 @@ export function createFoodBagArchetype(
         size: [width, wall, depth],
         on: { part: null },
         by: { y: "min" },
-        ...FILM,
+        ...film,
       },
       side("leftWall", "max"),
       side("rightWall", "min"),
@@ -90,8 +97,8 @@ export function createFoodBagArchetype(
         size: [within(width), { dimension: "fill" }, within(depth)],
         on: { part: "floor", align: { y: "max" } },
         by: { y: "min" },
-        color: "#7a5230",
-        density: FOOD,
+        color: food,
+        density: foodDensity,
       },
     ]),
     sites: [

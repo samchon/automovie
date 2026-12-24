@@ -6,6 +6,19 @@ import { refusalCases } from "./internal/refusalCases";
 const BOWL = AutoMovieArchetypePetBowl.REFERENCE.bowl;
 const SCOOP = AutoMovieArchetypePetBowl.REFERENCE.foodScoop;
 const BAG = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
+
+/** The bag's inner width and depth, and its walls' height over the floor. */
+const INNER = {
+  width: BAG.bagWidth - 2 * BAG.wallThickness,
+  depth: BAG.bagDepth - 2 * BAG.wallThickness,
+  height: BAG.bagHeight - BAG.wallThickness,
+};
+const FOOD_VOLUME: number = INNER.width * INNER.depth * BAG.fill;
+const FILM_VOLUME: number =
+  BAG.wallThickness *
+  (BAG.bagWidth * BAG.bagDepth +
+    2 * INNER.height * (BAG.bagDepth + INNER.width));
+
 /** What an animal and its keeper need of the bowl, the scoop and the bag. */
 export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   "pet-bowl-bowl-resting": {
@@ -208,6 +221,17 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { at: { y: BAG.wallThickness + BAG.fill + 0.001 } },
         },
         equals: 0,
+      },
+    ],
+  },
+  "pet-bowl-food-bag-of-dense-food": {
+    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 215, column: 19 }, kind: "foodBag", ...BAG, foodDensity: 0.9 }, 1),
+    promises: [
+      {
+        name: "the food takes its share of the bag's mass by its stated density",
+        read: { type: "mass", parts: ["food"] },
+        equals: (BAG.mass * 0.9 * FOOD_VOLUME) / (0.9 * FOOD_VOLUME + FILM_VOLUME),
+        within: 1e-6,
       },
     ],
   },
