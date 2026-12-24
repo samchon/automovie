@@ -14,6 +14,7 @@ import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
+import { placeHumanRig } from "./placeHumanRig";
 
 test("an unstated tape rests on every stated one without preparing a skeleton", () => {
   const work: string[] = [];
@@ -58,7 +59,9 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   delete body.anatomy.axillaryArmCircumference;
   const survey = humanAnthropometry(body.anatomy);
   assert.ok(survey.success);
-  const result = humanParameterRig({ body, head, extremities });
+  const placed = placeHumanRig({ body, head, extremities });
+  assert.ok(placed.success, placed.success ? "" : JSON.stringify(placed.errors));
+  const result = humanParameterRig(placed.value);
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { measures, skeleton, observations } = result.value;
   assert.equal(measures.stature, body.anatomy.stature);

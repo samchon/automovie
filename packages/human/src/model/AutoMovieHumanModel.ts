@@ -16,18 +16,18 @@ import type { IHumanPolygonContactProfile } from "../internal/model/IHumanPolygo
 import type { IHumanPolygonContacts } from "../internal/model/IHumanPolygonContacts";
 import type { IHumanRings } from "../internal/model/IHumanRings";
 import type { IHumanSites } from "../internal/model/IHumanSites";
+import type { IHumanRigPlacement } from "../internal/model/IHumanRigPlacement";
 import type { IPrepareHumanParameterRigRequest } from "../internal/model/IPrepareHumanParameterRigRequest";
 import type { IPrepareHumanParameterRigResult } from "../internal/model/IPrepareHumanParameterRigResult";
 import { decodeHumanParameterRig } from "../internal/model/decodeHumanParameterRig";
 import { encodeHumanParameterRig } from "../internal/model/encodeHumanParameterRig";
-import type { humanParameterRig } from "../internal/model/humanParameterRig";
 import { humanParameterRigAddress } from "../internal/model/humanParameterRigAddress";
 import { humanPolygonContacts } from "../internal/model/humanPolygonContacts";
 import { humanRings } from "../internal/model/humanRings";
 import { installHumanModel } from "../internal/model/installHumanModel";
+import { placeHumanRig } from "../internal/model/placeHumanRig";
 import { prepareHumanParameterRig } from "../internal/model/prepareHumanParameterRig";
 import { prepareHumanSites } from "../internal/model/prepareHumanSites";
-import { projectHumanParameterRigInput } from "../internal/model/projectHumanParameterRigInput";
 import { pruneCoveredHumanSkin } from "../internal/model/pruneCoveredHumanSkin";
 import { verifyHumanArchive } from "../internal/model/verifyHumanArchive";
 import { verifyHumanPreparation } from "../internal/model/verifyHumanPreparation";
@@ -35,8 +35,11 @@ import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh"
 
 /** Human projections installed by the model family in the shared database. */
 export namespace AutoMovieHumanModel {
-  /** Projected parameter input read by calibrated Human parameter-rig derivation. */
-  export type IParameterRigInput = humanParameterRig.IInput;
+  /** The measures of a person from which the parameter rig is placed. */
+  export type IParameterRigInput = placeHumanRig.IInput;
+
+  /** All that the calibration of a parameter rig reads, whose digest names the rig. */
+  export type IParameterRigPlacement = IHumanRigPlacement;
 
   /** Calibrated Human skeleton, native bind, resolved measures and observations. */
   export type IParameterRig = IHumanParameterRig;
@@ -98,11 +101,18 @@ export namespace AutoMovieHumanModel {
     );
   }
 
-  /** Project Human parameters strictly to fields read by `human.parameterRig`. */
-  export function projectParameterRigInput(
+  /**
+   * Place the joints of a person from the measures. The digest of the placement is the
+   * input digest of the stored rig.
+   */
+  export function placeParameterRig(
     input: IParameterRigInput,
-  ): IParameterRigInput {
-    return projectHumanParameterRigInput(input);
+  ): IAutoMovieResult<
+    IParameterRigPlacement,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    null
+  > {
+    return placeHumanRig(input);
   }
 
   /** Derive the content-addressed storage key for a calibrated parameter rig. */

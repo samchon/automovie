@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/interface";
 
-import type { humanParameterRig } from "./humanParameterRig";
+import type { placeHumanRig } from "./placeHumanRig";
 
 /** Request to hydrate or build and persist a calibrated Human parameter rig. */
 export interface IPrepareHumanParameterRigRequest {
@@ -8,7 +8,7 @@ export interface IPrepareHumanParameterRigRequest {
   readonly storage: IAutoMovieCompilerStorage;
 
   /** Admitted Human parameters (pose omitted). */
-  readonly input: humanParameterRig.IInput;
+  readonly input: placeHumanRig.IInput;
 
   /** Compiler bundle/SDK identity digest that bounds provenance validity. */
   readonly sdkIdentity: string;

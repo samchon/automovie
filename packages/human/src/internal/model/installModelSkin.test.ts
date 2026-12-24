@@ -161,7 +161,9 @@ test("one generated calibration straightens the native limbs and maps their bind
   const again = queries.generate(context, structuredClone(shape));
   assert.ok(again.success);
   assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, original);
-  assert.equal(queries.executions("human.parameterRig"), 3);
+  // Neither refusal reached the calibration, and equal measures found it again.
+  assert.equal(queries.executions("human.rigPlacement"), 3);
+  assert.equal(queries.executions("human.parameterRig"), 1);
   assert.equal(queries.executions("human.skin"), 0);
 
   // The edit above reached the skeleton of the first preparation.

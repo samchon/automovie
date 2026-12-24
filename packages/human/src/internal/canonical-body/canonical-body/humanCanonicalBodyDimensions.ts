@@ -4,50 +4,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
-import type { IHumanBodyDefinition } from "../../body-anatomy/body-anatomy/IHumanBodyDefinition";
+import type { IHumanRigPlacement } from "../../model/IHumanRigPlacement";
 import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /** Native bind points and drawing dimensions in forward/up/left metres. */
 export function humanCanonicalBodyDimensions(
-  definition: IHumanBodyDefinition,
-  anatomy: AutoMovieHumanCanonicalBind.IOutput,
+  { measures, head, anatomy }: IHumanRigPlacement,
   scale: number,
-  calipers: "observed" | "resolved" = "observed",
 ): IBind[] {
-  const { params, measures } = definition;
   function girth(millimetres: number): number {
     return millimetres / 1000 / (2 * Math.PI);
   }
-  const headRadius: number = girth(params.head.circumference);
+  const headRadius: number = girth(head.circumference);
   const wristRadius = girth(measures.wristCircumference);
   const digits = humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference);
-  // A single observed caliper also constrains the inferred companion
-  // dimension. The registered polygon requires both axes for a section.
-  // Stock drawings without observations use the original girth rings.
   const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {
     head: {
-      breadth: params.head.length * params.head.cephalicIndex / 1e5,
-      depth: params.head.length / 1000,
+      breadth: head.length * head.cephalicIndex / 1e5,
+      depth: head.length / 1000,
     },
-  };
-  if (calipers === "resolved" || definition.sections.chest)
-    sections.chest = {
+    chest: {
       breadth: measures.chestBreadth / 1000,
       depth: measures.chestDepth / 1000,
-    };
-  if (calipers === "resolved" || definition.sections.waist)
-    sections.spine = {
+    },
+    spine: {
       breadth: measures.waistBreadth / 1000,
       depth: measures.waistDepth / 1000,
       height: measures.waistHeight / 1000,
-    };
-  if (calipers === "resolved" || definition.sections.hip)
-    sections.hips = {
+    },
+    hips: {
       breadth: measures.hipBreadth / 1000,
       depth: measures.buttockDepth / 1000,
-    };
+    },
+  };
   function radius(bone: string): number {
     const part: string = bone.replace(/^(left|right)/u, "");
     if (bone === "hips") return girth(measures.hipCircumference);

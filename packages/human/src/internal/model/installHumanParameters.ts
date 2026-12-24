@@ -15,14 +15,15 @@ import type {
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
+import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
+import { placeHumanRig } from "./placeHumanRig";
 import { predictHumanMeasures } from "./predictHumanMeasures";
-import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
 import { settleHumanMeasures } from "./settleHumanMeasures";
 import { withHumanWarnings } from "./withHumanWarnings";
 
@@ -41,37 +42,20 @@ export function installHumanParameters(
     execute: (_context, key) =>
       humanBoneObservations(key.input.rows, key.input.posture),
   });
+  const place = registry.register<
+    placeHumanRig.IInput, IHumanRigPlacement, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.rigPlacement",
+    keying: "content",
+    execute: (_context, key) => placeHumanRig(key.input),
+  });
   const generate = registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
+    IHumanRigPlacement, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig",
     keying: "content",
     execute: (_context, key) => humanParameterRig(key.input),
-  });
-  registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["skeleton"],
-    IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.parameterRigSkeleton",
-    keying: "content",
-    execute: (context, key) => {
-      const rig = generate(context, key);
-      return rig.success ? { success: true, value: rig.value.skeleton } : rig;
-    },
-  });
-  registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["observations"],
-    IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.parameterRigObservations",
-    keying: "content",
-    execute: (context, key) => {
-      const rig = generate(context, key);
-      return rig.success
-        ? { success: true, value: rig.value.observations }
-        : rig;
-    },
   });
   return {
     stations(context, member, posture) {
@@ -91,12 +75,13 @@ export function installHumanParameters(
       return stations(context, { type: "content", input: { posture, rows } });
     },
     generate(context, parameters) {
-      // Omit unread ear surface details and unused head arc/depth fields from
-      // the parameter-rig key so unrelated edits never invalidate calibration.
-      return generate(context, {
-        type: "content",
-        input: projectHumanParameterRigInput(parameters),
+      // The calibration is found again by all that it reads, so it runs anew for
+      // exactly the measures that move a joint or a section.
+      const placed: ReturnType<typeof placeHumanRig> = place(context, {
+        type: "content", input: parameters,
       });
+      return placed.success
+        ? generate(context, { type: "content", input: placed.value }) : placed;
     },
     admit(context, member) {
       const parameters = member.child("parameters");
