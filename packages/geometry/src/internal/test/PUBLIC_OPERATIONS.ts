@@ -430,12 +430,8 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryPoseResolutionOperations: [
     "alternateRigJointAngles",
-    "jointFollowTurn",
     "listJointFollows",
-    "prepareFollowPose",
     "prepareJointToQuaternion",
-    "readJointTurn",
-    "settleJointFollows",
   ],
   AutoMovieGeometryPrimitiveMeshingOperations: [
     "circleDirections",
@@ -494,11 +490,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "refuseGeometry",
   ],
   AutoMovieGeometryRigOperations: [
-    "clampHelperPose",
-    "prepareAddJointMotions",
     "prepareClampJointToSkeleton",
-    "prepareResolveHelperFollow",
-    "validatePose",
   ],
   AutoMovieGeometryRigPoseOperations: [
     "checkRigPose",
@@ -599,7 +591,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "BONE_INDEX",
     "BONE_NAMES",
     "HIPS_BONE_INDEX",
-    "prepareHelperDriverWeights",
   ],
   AutoMovieGeometrySolidChartMeshOperations: [
     "orientSolidChart",
@@ -754,7 +745,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryValidationDiagnosticsOperations: [
     "UNIT_QUATERNION_EPSILON",
     "validateColor",
-    "validateExpression",
     "validateRange",
     "validateUniqueBy",
     "violation",

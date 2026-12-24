@@ -103,6 +103,55 @@ describe("A pose of any rig", (): void => {
     ]);
   });
 
+  test("of two values for one coordinate the last one counts, and nothing is told of the first", (): void => {
+    const poser: IRigPoser = poserOf(rowOf({ door: axes(axis("open", Z, { range: { least: 0, most: 90 } })) }));
+    const pose: IAutoMovieRigPose = ask(["to-door", 120], ["to-door", 30]);
+    near(poser.valueOf({ of: "to-door" })!(poser.pose(pose)), 30);
+    assert.deepEqual(checkRigPose(poser.rig, pose), []);
+  });
+
+  test("a turn follows another one by a table, unless the pose states it", (): void => {
+    const poser: IRigPoser = poserOf(
+      rowOf(
+        { thigh: axes(axis("bend", Z)), shin: axes(axis("turn", X)) },
+        {
+          couplings: [{
+            type: "table", id: "screw", leader: { of: "to-thigh" }, follower: { of: "to-shin" },
+            rows: [{ leader: 0, follower: 0 }, { leader: 20, follower: 10 }, { leader: 60, follower: 14 }],
+          }],
+        },
+      ),
+    );
+    const turnOf = (pose: IAutoMovieRigPose): number => poser.valueOf({ of: "to-shin" })!(poser.pose(pose));
+    // Linear between the rows and constant beyond them.
+    for (const [bend, turn] of [[-5, 0], [10, 5], [40, 12], [90, 14]] as const) near(turnOf(ask(["to-thigh", bend])), turn);
+    const stated: IAutoMovieRigPose = ask(["to-thigh", 40], ["to-shin", 3]);
+    near(turnOf(stated), 3);
+    assert.deepEqual(checkRigPose(poser.rig, stated), []);
+    assert.deepEqual(poser.pose(ask()), poser.rest);
+  });
+
+  test("a base goes along with what is raised on it, whichever way that is raised", (): void => {
+    const free = { range: { least: -120, most: 120 }, rest: 0 };
+    const poser: IRigPoser = poserOf(
+      rowOf(
+        { base: axes(axis("lift", Z)), arm: { type: "ball", axis: X, side: Y, x: free, y: free, twist: { range: null, rest: 0 } } },
+        {
+          couplings: [{
+            type: "swing", id: "along", ball: "to-arm", from: X, follower: { of: "to-base" },
+            rows: [{ angle: 30, follower: 0 }, { angle: 90, follower: 20 }],
+          }],
+        },
+      ),
+    );
+    const liftOf = (x: number, y: number, twist: number): number =>
+      poser.valueOf({ of: "to-base" })!(poser.pose(ask(["to-arm", x, "x"], ["to-arm", y, "y"], ["to-arm", twist, "twist"])));
+    for (const [x, y] of [[60, 0], [0, 60], [-60, 0], [36, -48]] as const) near(liftOf(x, y, 0), 10);
+    near(liftOf(20, 0, 0), 0);
+    near(liftOf(0, 110, 0), 20);
+    near(liftOf(0, 0, 70), 0);
+  });
+
   test("a turn that follows a channel adds to the free one, and both keep one range", (): void => {
     const poser: IRigPoser = poserOf(
       rowOf(
