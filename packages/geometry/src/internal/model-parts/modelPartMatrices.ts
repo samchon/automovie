@@ -5,14 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
+import { linkPlace } from "../rig-pose/linkPlace";
+import { linkTurn } from "../rig-pose/linkTurn";
+import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 
-/** Compose each requested attachment's rest chain once, ignoring bone scales as defined by the rig. */
+/** The place of each part at rest: its own transform, carried by the link that it hangs on. */
 export function modelPartMatrices(
   model: IAutoMovieModel,
 ): Map<IAutoMovieModelPart, number[] | null> {
   const result: Map<IAutoMovieModelPart, number[] | null> = new Map();
   const world: Map<string, number[]> = new Map();
   const visiting: Set<string> = new Set();
+  let links: Map<string, number[]> | undefined;
   let bones: Map<string, IAutoMovieBone> | undefined;
   for (const part of model.parts) {
     const local = part.transform;
@@ -23,9 +27,11 @@ export function modelPartMatrices(
           local.rotation,
           local.scale,
         );
-    const carrier: number[] | null = part.attachedBone === null || model.skeleton === null
+    const carrier: number[] | null = part.attachedBone === null
       ? null
-      : rest(part.attachedBone);
+      : model.rig
+        ? link(part.attachedBone)
+        : model.skeleton && rest(part.attachedBone);
     result.set(
       part,
       !carrier
@@ -36,6 +42,21 @@ export function modelPartMatrices(
     );
   }
   return result;
+
+  function link(name: string): number[] | null {
+    if (!links) {
+      const { rig, rest: { frames } } = prepareRigPoser(model.rig!);
+      links = new Map(rig.links.map(({ id }, index) => [
+        id,
+        AutoMovieGeometryMatrix4.compose(
+          linkPlace(frames, index),
+          linkTurn(frames, index),
+          { x: 1, y: 1, z: 1 },
+        ),
+      ]));
+    }
+    return links.get(name) ?? null;
+  }
 
   function rest(name: string): number[] | null {
     const known: number[] | undefined = world.get(name);

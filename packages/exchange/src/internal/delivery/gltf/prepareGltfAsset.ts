@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryProductionModelOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
   IAutoMovieCompilerModel,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -13,13 +12,12 @@ import type {
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
   IAutoMovieGeometry,
-  IAutoMovieHelperBone,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
-  IAutoMovieSkeleton,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -54,7 +52,7 @@ import { prepareGltfAnimation } from "./prepareGltfAnimation";
 import { prepareGltfMaterial } from "./prepareGltfMaterial";
 import { prepareGltfRig } from "./prepareGltfRig";
 import { prepareGltfScene } from "./prepareGltfScene";
-import { settleGltfSkeleton } from "./settleGltfSkeleton";
+import { settleGltfRig } from "./settleGltfRig";
 
 /**
  * Prepare rest meshes in local space and instance them under placement nodes.
@@ -122,7 +120,7 @@ export function prepareGltfAsset(
   );
   const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
   const levels: Map<IAutoMovieTransform, IAutoMovieTransform> = new Map();
-  const skeletons: Map<IAutoMovieModel, IAutoMovieSkeleton | null> = new Map();
+  const rigs: Map<IAutoMovieModel, IAutoMovieSkinRig | null> = new Map();
   const notes: Map<IAutoMovieTransform, IAutoMovieExportObservation[]> =
     new Map();
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
@@ -271,7 +269,7 @@ export function prepareGltfAsset(
     }
     // The request check has told a placement without a named part.
     if (parts?.length === 0) return;
-    if (!model.skeleton && model.parts.length === 0)
+    if (!model.rig && model.parts.length === 0)
       return tell(placed, "The model contains no geometry. The placement is left out.");
     const transform: IAutoMovieTransform | null = level(staged, placed);
     const placement: number[] | undefined = transform === null
@@ -291,18 +289,17 @@ export function prepareGltfAsset(
     });
     preserve(path, "hierarchy", `/nodes/${root}`, noted(transform));
     const file: string = `scene.${request.target.format}`;
-    let skeleton: IAutoMovieSkeleton | null | undefined = skeletons.get(model);
-    if (skeleton === undefined) {
-      skeleton = model.skeleton && settleGltfSkeleton(
-        model.skeleton,
-        (joint: string, reason: string): void =>
-          tell(JSON.stringify(["model", model.id, "joint", joint]), reason),
-      );
-      skeletons.set(model, skeleton);
+    let skin: IAutoMovieSkinRig | null | undefined = rigs.get(model);
+    if (skin === undefined) {
+      skin = model.rig
+        ? settleGltfRig(model.rig, (link: string, reason: string): void =>
+            tell(JSON.stringify(["model", model.id, "joint", link]), reason))
+        : null;
+      rigs.set(model, skin);
     }
     const rig: IGltfRig = prepareGltfRig(
       asset,
-      skeleton,
+      skin,
       root,
       path,
       file,
@@ -361,7 +358,7 @@ export function prepareGltfAsset(
       );
     }
     if (!matrices.has(model))
-      matrices.set(model, modelPartMatrices({ ...model, skeleton: skeleton && chain(skeleton), parts: visible }));
+      matrices.set(model, modelPartMatrices({ ...model, ...(skin && { rig: skin }), parts: visible }));
     for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
       const location: string[] = [...path, "part", part.id];
@@ -614,7 +611,7 @@ export function prepareGltfAsset(
             },
             evidence,
           });
-          if (target.driver)
+          if (target.weight)
             outcomes.push({
               source: sourcePath, feature: "driver", status: "unsupported", destination: null,
               evidence: [{ type: "unknown", metric: "weight", reason: "No live corrective driver in glTF." }],
@@ -729,33 +726,15 @@ export function prepareGltfAsset(
       return JSON.stringify(["model", model.id, "part", part.id]);
     }
 
-    /** The node that a part hangs from, the placement if its bone is missing. */
+    /** The node that a part hangs from, the placement if its link is missing. */
     function carrier(part: IAutoMovieModelPart): number {
       if (part.attachedBone === null) return root;
-      const joint: number | undefined = rig.bones.get(part.attachedBone)?.index;
+      const joint: number | undefined = rig.links.get(part.attachedBone)?.index;
       if (joint === undefined)
         tell(JSON.stringify([...path, "part", part.id]),
-          `The part is attached to the missing bone "${part.attachedBone}". It hangs from the placement.`);
+          `The part is attached to the missing link "${part.attachedBone}". It hangs from the placement.`);
       return joint ?? root;
     }
-  }
-
-  /** The skeleton with its helpers as bones, which a part may hang from. */
-  function chain(skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton {
-    return {
-      ...skeleton,
-      bones: [
-        ...skeleton.bones,
-        ...(skeleton.helpers ?? []).map((
-          helper: IAutoMovieHelperBone,
-        ): IAutoMovieBone => ({
-          bone: helper.bone as string as IAutoMovieBone["bone"],
-          parent: helper.parent as string as IAutoMovieBone["bone"],
-          rest: helper.rest,
-          constraint: null,
-        })),
-      ],
-    };
   }
 
   /** The mapped coordinates of a mesh, written once for all materials. */

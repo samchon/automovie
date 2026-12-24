@@ -1,12 +1,9 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieExportError,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModelPart,
   IAutoMovieResult,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieExport } from "../../../export";
@@ -23,7 +20,7 @@ import { visitShapeRows } from "./visitShapeRows";
  * Check a single edit and budget all detached payloads before copying any.
  *
  * What does not fit the template is told and left at the template's own state: a part
- * keeps its shape, a joint its rest and a target its neutral weight. The capture fails
+ * keeps its shape, the rig its places and a target its neutral weight. The capture fails
  * only when its allowance does not hold the copies.
  */
 export function captureEditedShape(
@@ -75,8 +72,8 @@ export function captureEditedShape(
     morphDeltas: deltas,
   };
   const rig: ReturnType<typeof inspectShapeRig> = inspectShapeRig(
-    model.skeleton,
-    props.frame,
+    model.rig,
+    props.frame.rig,
     errors,
   );
   let captureBytes: number = rig.bytes + deltas.length * 8;
@@ -146,7 +143,7 @@ export function captureEditedShape(
       invalid(
         path,
         id,
-        "The transported targets do not match the template's order. The part takes the targets of the edit, each with the driver of the template's target of that name.",
+        "The transported targets do not match the template's order. The part takes the targets of the edit, each with the `weight` of the template's target of that name.",
       );
     captureBytes += count * (frame.normals ? 48 : 24);
     if (vertices) mapped += count;
@@ -199,7 +196,7 @@ export function captureEditedShape(
         weights) ||
         [...pieces.values()].some((
         { targets }: IShapePiece,
-      ): boolean => !!targets[index]?.driver)
+      ): boolean => !!targets[index]?.weight)
       )
         invalid(`weights[${index}]`, index, "The slot is absent, or its driven target has no evaluated value. It stays neutral.");
       continue;
@@ -208,17 +205,6 @@ export function captureEditedShape(
     if (Math.abs(Math.fround(weight)) < Infinity) defaults[index] = weight;
     else invalid(`weights[${index}]`, index, "The target weight does not fit a glTF float. It stays neutral.");
   }
-  const skeleton: IAutoMovieSkeleton | null = model.skeleton && props.frame.restTransforms
-    ? {
-        ...model.skeleton,
-        bones: model.skeleton.bones.map(
-          (bone: IAutoMovieBone): IAutoMovieBone => {
-            const rest: IAutoMovieTransform | undefined = rig.restTransforms[bone.bone];
-            return rest ? { ...bone, rest: structuredClone(rest) } : bone;
-          },
-        ),
-      }
-    : model.skeleton;
   const edited: IAutoMovieModelPart[] = model.parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => {
       const piece: IShapePiece | undefined = pieces.get(part);
@@ -231,9 +217,12 @@ export function captureEditedShape(
     success: true,
     value: {
       revision,
-      model: { ...model, skeleton, parts: edited },
+      model: {
+        ...model,
+        ...(rig.rig && { rig: rig.bytes > 0 ? structuredClone(rig.rig) : rig.rig }),
+        parts: edited,
+      },
       weights: defaults,
-      restFrames: structuredClone(rig.restFrames),
       captureBytes,
     },
     ...(errors.length ? { warnings: errors } : {}),

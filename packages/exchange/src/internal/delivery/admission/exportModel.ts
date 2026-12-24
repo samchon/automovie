@@ -25,9 +25,11 @@ export function exportModel(
   const morphed: boolean = meshes.some(
     ({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.length),
   );
-  const driven: boolean = model.skeleton?.bones.some(
-    ({ constraint }): boolean => constraint !== null,
-  ) ?? false;
+  const driven: boolean =
+    [model.rig?.rig.couplings, model.rig?.rig.loose, model.rig?.twists, model.rig?.floors].some(
+      (drivers): boolean => Boolean(drivers?.length),
+    ) ||
+    meshes.some(({ targets }): boolean => Boolean(targets?.some(({ weight }) => weight)));
   const required: (AutoMovieExportFeature | false)[] = [
     "geometry",
     model.materials.length > 0 && "material",

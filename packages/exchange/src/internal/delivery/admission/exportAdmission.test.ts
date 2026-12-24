@@ -19,6 +19,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { chooseImportedLevel } from "./chooseImportedLevel";
 
 type IGeneration = IAutoMovieExportSource.IGeneration;
@@ -263,13 +264,7 @@ describe("capture portable delivery", (): void => {
     stage.cameras[0]!.id = "wide";
     stage.lights[0]!.id = "sun";
     node.motion = null;
-    subject.skeleton = {
-      id: "rig", bones: [{ bone: "hips", parent: null, rest: node.transform, constraint: null }],
-    };
-    subject.skeleton.helpers = [{
-      bone: "tongueTip", parent: "hips", rest: node.transform,
-      constraint: { flexion: null, abduction: null, twist: null },
-    }];
+    subject.rig = createSkinRig([["hips", null, 0], ["tongueTip", "hips", 1]]);
     stage.nodes[1]!.id = "a/tongueTip";
     tell(sceneRequest, input, 'identity ["scene","stage"]');
     stage.nodes[1]!.id = "a/hips";

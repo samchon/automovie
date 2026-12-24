@@ -53,8 +53,8 @@ export function resolveGltfTracks(
     const movable: readonly string[] | undefined = asset.movable.get(index);
     if (movable && !movable.includes(path))
       return exportError("binding", JSON.stringify(channel.source), path, `One of ${movable.join(", ")}`,
-        "A rigid joint has no scale of its own, because it would also stretch its descendants. The channel is left out.",
-        "Address the scale-only stretch node of the weighted joint.");
+        "A joint takes no scale, because it would also stretch what hangs from it. The channel is left out.",
+        "Stretch the surface with a morph target.");
     let paths: Set<string> | undefined = written.get(index);
     if (paths === undefined) {
       paths = new Set();

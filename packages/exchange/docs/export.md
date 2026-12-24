@@ -298,10 +298,10 @@ For layers with `reliefWeights`, inspect the reported material loss. glTF omits 
 
 While the editor holds one committed revision stable, call `AutoMovieExport.captureShape({ revision, model, frame, parts, weights, captureBytes })`. Pass the immutable template as `model` and the remaining capture allowance in bytes. What the frame cannot supply is taken from the template and named in the `warnings`. A failed result contains located errors and no captured shape.
 
-1. Give `frame` the edited rest positions in metres and matching normals in master vertex order. Include the changed joint-local `restTransforms` and clinical `restFrames` from the same edit.
+1. Give `frame` the edited rest positions in metres and matching normals in master vertex order. Include the `rig` of the edited body from the same edit, with all links of the template.
 2. List every mesh piece of the master in `parts`. For a single complete mesh in master order, use `[{ id: partId, vertices: null }]`. Otherwise give each part a `Uint32Array` mapping its local vertices to master indices. Repeat indices at seams. All pieces must share the master's coordinate frame.
 3. Supply relative `frame.morphDeltas` in the template's target order. Use strictly increasing master indices for sparse support and `null` for dense support. Keep empty regional targets in their original slots. Supply a weight for every slot, including driven targets.
-4. On success use `value.model` instead of the template in the acquired generation. Match `value.revision`, charge `value.captureBytes` once, return `value.weights` from `morphWeights` for the edited parts and apply `value.restFrames` when binding their motion. Keep other models' and parts' own weights.
+4. On success use `value.model` instead of the template in the acquired generation. Match `value.revision`, charge `value.captureBytes` once, return `value.weights` from `morphWeights` for the edited parts and bind their motion to `value.model.rig`. Keep other models' and parts' own weights.
 
 The editor can reuse its evaluated frame arrays after capture. The captured model still shares unchanged template data. Keep that data and the captured values stable until the generation is released.
 

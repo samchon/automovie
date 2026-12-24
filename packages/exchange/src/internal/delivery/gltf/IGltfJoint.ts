@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-/** A skeletal bind stays rigid even when the source rest field has scale. */
+/** The node of a link. It is rigid, at rest and in motion. */
 export interface IGltfJoint {
   /**
    * Node carrying the rigid frame.
@@ -8,16 +8,8 @@ export interface IGltfJoint {
    * @minimum 0
    */
   readonly index: number;
-  /** Joint rest placement in model space. */
+  /** Place at rest in the frame of the model. */
   readonly bind: IAutoMovieRigidTransform;
-  /** Whether scale applies only to this joint's weighted skin. */
-  readonly stretch: boolean;
   /** Inverse bind computed on first palette use. */
   inverse?: number[];
-  /**
-   * Scale-only child used by the deforming palette.
-   *
-   * @minimum 0
-   */
-  deform?: number;
 }

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import type {
-  IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -31,6 +30,7 @@ import { describe, test } from "vitest";
 import { AutoMovieExport, AutoMovieIngestGltf, type IAutoMovieGltfInspection } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { sampleGltfChannel } from "../../test/export/sampleGltfChannel";
 
 const request: IAutoMovieExportModel = {
@@ -1092,8 +1092,7 @@ describe("reimported performance tracks", (): void => {
 
   function walker(reads: string[]): { model: IAutoMovieModel; clip: IAutoMovieExportSource.IClip } {
     const model: IAutoMovieModel = createExportModel();
-    model.skeleton = { id: "rig", bones: bones.map(([bone, parent, [x, y, z]]: [string, string | null, Triple]): IAutoMovieBone =>
-      ({ bone, parent, rest: place(x, y, z), constraint: null })) };
+    model.rig = createSkinRig(bones.map(([bone, parent, [x, y, z]]) => [bone, parent, x, y, z]));
     model.parts.push({
       id: "shoe", name: null, attachedBone: "leftLowerLeg", material: "mat-1", transform: place(...shoe),
       geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.0625, depth: 0.25 } },
@@ -1393,10 +1392,7 @@ describe("reimported performance tracks", (): void => {
 
   test.each(["glb", "gltf"] as const)("keeps a released object on its world path through the swinging parent from %s", async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
-    model.skeleton = { id: "rig", bones: [
-      { bone: "hips", parent: null, rest: place(0, 1, 0), constraint: null },
-      { bone: "rightUpperArm", parent: "hips", rest: place(-0.25, 0.375, 0), constraint: null },
-    ] };
+    model.rig = createSkinRig([["hips", null, 0, 1], ["rightUpperArm", "hips", -0.25, 0.375]]);
     model.parts.push({
       id: "ball", name: null, attachedBone: "rightUpperArm", material: "mat-1", transform: place(...grip),
       geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.125, depth: 0.125 } },

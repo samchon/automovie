@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportDelivery,
   IAutoMovieExportError,
@@ -19,9 +18,8 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePlaybackEditorialMarker,
-  IAutoMovieRestFrame,
   IAutoMovieResult,
-  IAutoMovieTransform,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
@@ -402,20 +400,10 @@ export namespace AutoMovieExport {
     readonly normals: Float64Array;
 
     /**
-     * Joint-local rest updates by the joint's name in the template's rig, including
-     * the new joint centres.
+     * The rig of the edited body, with every link of the template at its new place and with the
+     * axes and ranges of its joints. Absent, the rig of the template stays.
      */
-    readonly restTransforms?: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieTransform>
-    >;
-
-    /**
-     * Angle conventions of the edited rig, by joint. Delivery reads no angle and
-     * returns an owned copy for the motion evaluator.
-     */
-    readonly restFrames?: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
-    >;
+    readonly rig?: IAutoMovieSkinRig;
 
     /** Transported relative deltas, in the template's target order. */
     readonly morphDeltas?: readonly IShapeDelta[];
@@ -506,11 +494,6 @@ export namespace AutoMovieExport {
     /** Include this model in the acquired generation instead of the template. */
     readonly model: IAutoMovieModel;
 
-    /** Apply these clinical overrides when preparing the edited motion evaluator. */
-    readonly restFrames: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
-    >;
-
     /** Supply these defaults through the generation's morphWeights for the edited parts. */
     readonly weights: Float64Array;
 
@@ -528,7 +511,7 @@ export namespace AutoMovieExport {
    * Detach an edited rest shape synchronously, before the producer evaluates
    * another frame. Capture inside the same lease as the immutable template.
    * Keep ordinary template inputs pinned. Delivery rebuilds inverse binds
-   * from the edited skeleton and reports any unrepresentable live drivers. What the
+   * from the edited rig and reports any unrepresentable live drivers. What the
    * frame cannot supply keeps the template's state and is named in the `warnings`.
    * Capture fails only when `captureBytes` does not hold the copies.
    */

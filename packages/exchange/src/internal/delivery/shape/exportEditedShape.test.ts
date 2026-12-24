@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
@@ -11,7 +11,8 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
-  IAutoMovieTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import { type Document, type Node, type Primitive, type Skin, WebIO } from "@gltf-transform/core";
 import { describe, test } from "vitest";
@@ -19,20 +20,20 @@ import { describe, test } from "vitest";
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { evaluateGltfSkin } from "../../test/export/evaluateGltfSkin";
 
-function rest(x: number): IAutoMovieTransform {
-  return {
-    translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-  };
+/** The two links of the plain body, with the turn that bends the upper one. */
+function body(hips: number, spine: number): IAutoMovieSkinRig {
+  const { root, rig } = createSkinRig([["hips", null, hips], ["spine", "hips", spine]]);
+  return { root, rig: { ...rig, joints: rig.joints!.map((joint) => ({ ...joint, motion: { type: "axes", axes: [
+    { id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 },
+  ] } })) } };
 }
 
 function edit(): AutoMovieExport.IShape {
   const model: IAutoMovieModel = createExportModel();
-  model.skeleton = { id: "body", bones: [
-    { bone: "hips", parent: null, rest: rest(0), constraint: null },
-    { bone: "spine", parent: "hips", rest: rest(1), constraint: null },
-  ] };
+  model.rig = body(0, 1);
   model.parts[0]!.geometry = { type: "mesh", mesh: {
     positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
     normals: null, uvs: null, indices: [0, 1, 2, 0, 2, 3],
@@ -44,7 +45,7 @@ function edit(): AutoMovieExport.IShape {
     targets: [
       { name: "speech", positions: [0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], normals: null },
       { name: "bend", positions: [0, 0, 0], normals: [0.125, 0, 0], indices: [0],
-        driver: { factors: [{ type: "joint", bone: "spine", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] } }] } },
+        weight: { factors: [{ coordinate: { of: "spine", axis: "bend" }, curve: { points: [{ source: 0, output: 0 }] } }] } },
       { name: "corner", positions: [0, 0.25, 0], normals: null, indices: [3] },
     ],
   } };
@@ -54,8 +55,7 @@ function edit(): AutoMovieExport.IShape {
     frame: {
       positions: Float64Array.of(0, 0, 0, 2, 0, 0, 2, 3, 0, 0, 3, 0),
       normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1),
-      restTransforms: { hips: rest(1), spine: rest(2) },
-      restFrames: { spine: { flexion: { sign: -1, neutral: 15 } } },
+      rig: body(1, 2),
       morphDeltas: [
         { name: "speech", positions: Float32Array.of(0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), normals: null, indices: null },
         { name: "bend", positions: new Float32Array(3), normals: Float32Array.of(0.25, 0, 0), indices: Uint32Array.of(0) },
@@ -117,10 +117,12 @@ function prepare(
 /** Declared reimport bound in metres: float32 storage of coordinates near 2 m. */
 const BOUND: number = 1e-6;
 
-function lift(y: number): IAutoMovieTransform {
-  return {
-    translation: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-  };
+/** A column of five links, whose neck stands so high over the chest. */
+function column(neck: number): IAutoMovieSkinRig {
+  return createSkinRig([
+    ["hips", null, 0, 1], ["spine", "hips", 0, 0.25], ["chest", "spine", 0, 0.25],
+    ["neck", "chest", 0, neck], ["head", "neck", 0, 0.125],
+  ]);
 }
 
 /**
@@ -131,21 +133,10 @@ function lift(y: number): IAutoMovieTransform {
  */
 function humanoid(): AutoMovieExport.IShape {
   const model: IAutoMovieModel = createExportModel();
-  const driver: IAutoMovieMeshMorphTarget["driver"] = {
-    factors: [
-      {
-        type: "joint",
-        bone: "neck", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] },
-      },
-    ],
+  const weight: IAutoMovieMeshMorphTarget["weight"] = {
+    factors: [{ coordinate: { of: "neck", axis: "bend" }, curve: { points: [{ source: 0, output: 0 }] } }],
   };
-  model.skeleton = { id: "body", bones: [
-    { bone: "hips", parent: null, rest: lift(1), constraint: null },
-    { bone: "spine", parent: "hips", rest: lift(0.25), constraint: null },
-    { bone: "chest", parent: "spine", rest: lift(0.25), constraint: null },
-    { bone: "neck", parent: "chest", rest: lift(0.25), constraint: null },
-    { bone: "head", parent: "neck", rest: lift(0.125), constraint: null },
-  ] };
+  model.rig = column(0.25);
   const part: IAutoMovieModel["parts"][number] = model.parts[0]!;
   model.parts = [
     { ...part, id: "torso", geometry: { type: "mesh", mesh: {
@@ -158,7 +149,7 @@ function humanoid(): AutoMovieExport.IShape {
       },
       targets: [
         { name: "speech", positions: [], normals: null, indices: [] },
-        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [2, 3], driver },
+        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [2, 3], weight },
       ],
     } } },
     { ...part, id: "head", geometry: { type: "mesh", mesh: {
@@ -171,7 +162,7 @@ function humanoid(): AutoMovieExport.IShape {
       },
       targets: [
         { name: "speech", positions: [0, -0.125, 0, 0, -0.125, 0], normals: null, indices: [2, 3] },
-        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [0, 1], driver },
+        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [0, 1], weight },
       ],
     } } },
   ];
@@ -181,7 +172,7 @@ function humanoid(): AutoMovieExport.IShape {
     frame: {
       positions: Float64Array.of(-0.25, 1, 0, 0.25, 1, 0, 0.25, 1.75, 0, -0.25, 1.75, 0, 0.25, 2.25, 0, -0.25, 2.25, 0),
       normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1),
-      restTransforms: { neck: lift(0.375) },
+      rig: column(0.375),
       morphDeltas: [
         { name: "speech", positions: Float32Array.of(0, -0.125, 0, 0, -0.125, 0), normals: null, indices: Uint32Array.of(4, 5) },
         { name: "neckBend", positions: new Float32Array(6), normals: Float32Array.of(0.125, 0, 0, 0.125, 0, 0), indices: Uint32Array.of(2, 3) },
@@ -217,7 +208,7 @@ describe("edited humanoid reimport", (): void => {
       props.frame.positions.fill(9);
       props.frame.morphDeltas![0]!.positions.fill(9);
       props.frame.morphDeltas![1]!.normals!.fill(9);
-      props.frame.restTransforms!.neck!.translation.y = 9;
+      props.frame.rig!.rig.joints![2]!.frame.position.y = 9;
       (props.weights as Float64Array).fill(1);
       const ungranted: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format, [], false);
       assert.ok(ungranted.success, JSON.stringify(ungranted));
@@ -304,7 +295,7 @@ describe("edited humanoid reimport", (): void => {
         ...props, weights: [0, 0], frame: { positions: master, normals: props.frame.normals,
           morphDeltas: props.frame.morphDeltas },
       });
-      assert.equal(shape.model.skeleton, props.model.skeleton);
+      assert.equal(shape.model.rig, props.model.rig);
       const prepared: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format);
       assert.ok(prepared.success, JSON.stringify(prepared));
       const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
@@ -327,17 +318,16 @@ describe("committed rest shape", (): void => {
       const { frame }: AutoMovieExport.IShape = props;
       frame.positions[3] = 5;
       frame.normals[2] = -1;
-      frame.restTransforms!.spine!.translation.x = 4;
-      frame.restFrames!.spine!.flexion!.neutral = 30;
+      frame.rig!.rig.joints![0]!.frame.position.x = 4;
       frame.morphDeltas![0]!.positions[0] = 1;
       frame.morphDeltas![1]!.indices![0] = 1;
       frame.morphDeltas![1]!.normals![0] = 1;
       assert.ok(props.weights instanceof Float64Array);
       props.weights[0] = 1;
       const second: AutoMovieExport.ICapturedShape = capture({ ...props, revision: "edit-2" });
-      assert.equal(second.model.skeleton!.bones[1]!.rest.translation.x, 4);
+      assert.equal(second.model.rig!.rig.joints![0]!.frame.position.x, 4);
       assert.equal(mesh(second.model).positions[3], 5);
-      assert.equal(first.restFrames.spine!.flexion!.neutral, 15);
+      assert.equal(first.model.rig!.rig.joints![0]!.frame.position.x, 2);
       assert.equal(first.weights[0], 0.5);
       assert.equal(mesh(first.model).skin, mesh(props.model).skin);
       assert.deepEqual(props.model, template);
@@ -404,8 +394,8 @@ describe("committed rest shape", (): void => {
 
   test("preflights the exact byte boundary before reading weights", (): void => {
     const props: AutoMovieExport.IShape = edit();
-    // 4 position/normal pairs, 3 weights, 2 TRS, 1 clinical axis, 4 dense delta rows, 2 sparse rows.
-    const bytes: number = 192 + 24 + 160 + 16 + 48 + 28 + 16;
+    // 4 position/normal pairs, 3 weights, 2 frames of 7 numbers, 1 axis of 4, 4 dense delta rows, 2 sparse rows.
+    const bytes: number = 192 + 24 + 112 + 32 + 48 + 28 + 16;
     assert.equal(capture({ ...props, captureBytes: bytes }).captureBytes, bytes);
     const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
       ...props, captureBytes: bytes - 1,
@@ -419,20 +409,19 @@ describe("committed rest shape", (): void => {
     const props: AutoMovieExport.IShape = edit();
     const { shape, paths } = settle({
       ...props, revision: "", weights: [], parts: [{ id: "part-1", vertices: Uint32Array.of(0, 1, 2, 4) }],
-      frame: { ...props.frame, restTransforms: { head: rest(1) }, restFrames: { spine: { twist: { sign: 0 as 1, neutral: 0 } } } },
+      frame: { ...props.frame, rig: createSkinRig([["hips", null, 1], ["head", "hips", 1]]) },
     });
-    assert.deepEqual(paths, ["revision", "weights", "frame.restTransforms", "frame.restFrames", "parts[0].vertices"]);
+    assert.deepEqual(paths, ["revision", "weights", "frame.rig", "parts[0].vertices"]);
     assert.equal(mesh(shape.model), mesh(props.model));
-    assert.deepEqual(shape.model.skeleton, props.model.skeleton);
+    assert.equal(shape.model.rig, props.model.rig);
     assert.deepEqual(shape.weights, new Float64Array(3));
-    assert.deepEqual(shape.restFrames, { spine: {} });
     props.frame.positions[0] = Number.MAX_VALUE;
     props.frame.morphDeltas![1]!.normals![0] = NaN;
     const unfit: ReturnType<typeof settle> = settle(props);
     assert.deepEqual(unfit.paths, ["frame.positions", "frame.morphDeltas[1].normals"]);
     // The one part uses the vertex without a position, so its shape stays the template's.
     assert.equal(mesh(unfit.shape.model), mesh(props.model));
-    assert.equal(unfit.shape.model.skeleton!.bones[1]!.rest.translation.x, 2);
+    assert.equal(unfit.shape.model.rig!.rig.joints![0]!.frame.position.x, 2);
   });
 
   test("reads the scalar defaults once, in target order", (): void => {
@@ -464,7 +453,7 @@ describe("committed rest shape", (): void => {
       Object.assign(part, { positions, normals, indices, uvs, colors, reliefWeights });
     const before: IAutoMovieMesh = structuredClone(source);
     // Only the edited positions and normals are copied.
-    const bytes: number = 484;
+    const bytes: number = 452;
     const shape: AutoMovieExport.ICapturedShape = capture({ ...props, captureBytes: bytes });
     assert.equal(shape.captureBytes, bytes);
     assert.equal(mesh(shape.model).positions[3], 2);
@@ -477,30 +466,32 @@ describe("committed rest shape", (): void => {
     assert.deepEqual(source, before);
   });
 
-  for (const problem of ["rotation", "scale", "translation"] as const)
-    test(`keeps the template's joint for an unrepresentable rest ${problem}`, (): void => {
+  for (const problem of ["rotation", "position"] as const)
+    test(`keeps the template's rig for an unrepresentable ${problem} at rest`, (): void => {
       const props: AutoMovieExport.IShape = edit();
-      const transform: IAutoMovieTransform = rest(0);
-      if (problem === "rotation") transform.rotation.w = 2;
-      else if (problem === "scale") transform.scale.y = 0;
-      else transform.translation.z = Number.MAX_VALUE;
+      const rig: IAutoMovieSkinRig = body(1, 2);
+      const { frame } = rig.rig.joints![0]!;
+      if (problem === "rotation") frame.rotation.w = 0;
+      else frame.position.z = Number.MAX_VALUE;
       const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
-        ...props, frame: { ...props.frame, restTransforms: { hips: transform } },
+        ...props, frame: { ...props.frame, rig },
       });
       assert.ok(result.success, problem);
       assert.deepEqual((result.warnings ?? []).map((error: IAutoMovieExportError): string => error.path + ":" + error.value),
-        ["frame.restTransforms:hips"]);
-      assert.deepEqual(result.value.model.skeleton!.bones[0]!.rest, rest(0));
+        ["frame.rig:spine"]);
+      assert.equal(result.value.model.rig, props.model.rig);
       // The rest of the edit still applies.
       assert.equal(mesh(result.value.model).positions[3], 2);
     });
 
-  test("uses the evaluated neutral sentinel only for explicit undriven slots", (): void => {
+  test("takes the weights of a pose and tells a slot without one", (): void => {
     const props: AutoMovieExport.IShape = edit();
-    const weights: (number | undefined)[] = AutoMovieGeometrySkinning.prepareMorphTargetWeights(
-      mesh(props.model).targets!,
-    )({ skeleton: "body", root: null, joints: [] });
-    assert.deepEqual(weights, [undefined, 0, undefined]);
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(props.model.rig!);
+    const still: IAutoMovieRigPose = { root: null, values: [] };
+    const weights: number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
+      mesh(props.model).targets!, poser,
+    )(poser.pose(still));
+    assert.deepEqual(weights, [0, 0, 0]);
     assert.deepEqual(capture({ ...props, weights }).weights, Float64Array.of(0, 0, 0));
     const missing: (number | undefined)[] = new Array<number | undefined>(3);
     missing[1] = undefined;
@@ -526,8 +517,7 @@ describe("committed rest shape", (): void => {
       frame: { positions: new Float64Array(base.positions), normals: props.frame.normals, morphDeltas: targets },
     });
     const changed: AutoMovieExport.ICapturedShape = capture({ ...props, revision: "edited" });
-    assert.equal(neutral.model.skeleton, props.model.skeleton);
-    assert.deepEqual(neutral.restFrames, {});
+    assert.equal(neutral.model.rig, props.model.rig);
     assert.deepEqual(mesh(neutral.model).positions, base.positions);
     assert.equal(mesh(neutral.model).targets![0]!.positions[0], 0.25);
     assert.equal(mesh(changed.model).targets![0]!.positions[0], 0.5);
@@ -548,10 +538,10 @@ describe("committed rest shape", (): void => {
       frame: { ...props.frame, positions, normals, morphDeltas: [
         { ...deltas[0]!, positions: new Float32Array(positions.length) }, deltas[1]!, deltas[2]!,
       ] },
-      captureBytes: 512,
+      captureBytes: 480,
     });
     const local: IAutoMovieMesh = mesh(result.model);
-    assert.equal(result.captureBytes, 512);
+    assert.equal(result.captureBytes, 480);
     assert.equal(local.positions[6], 4);
     assert.deepEqual(local.targets![1]!.indices, Uint32Array.of(1, 3));
     assert.deepEqual(local.targets![2]!.indices, Uint32Array.of(0));
@@ -568,11 +558,11 @@ describe("committed rest shape", (): void => {
       ] },
     });
     assert.deepEqual(paths, ["frame.morphDeltas[1].indices", "frame.morphDeltas[2].indices", "parts[0]"]);
-    // The part carries the targets of the edit. Each takes the driver of its name,
+    // The part carries the targets of the edit. Each takes the weight of its name,
     // and one without usable support changes nothing.
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh(shape.model).targets!;
-    assert.deepEqual(targets.map(({ name, driver, positions }: IAutoMovieMeshMorphTarget): unknown[] =>
-      [name, driver !== undefined, positions.length]), [["bend", true, 12], ["bend", true, 0], ["corner", false, 0]]);
+    assert.deepEqual(targets.map(({ name, weight, positions }: IAutoMovieMeshMorphTarget): unknown[] =>
+      [name, weight !== undefined, positions.length]), [["bend", true, 12], ["bend", true, 0], ["corner", false, 0]]);
   });
 
   test("tells live contact and relief until each has its explicit omission", async (): Promise<void> => {
