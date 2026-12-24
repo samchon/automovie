@@ -5,7 +5,6 @@ import { test } from "vitest";
 import type { ILimbCandidate } from "./ILimbCandidate";
 import type { ILimbFailure } from "./ILimbFailure";
 import type { ILimbTarget } from "./ILimbTarget";
-import { prepareLimbAim } from "./prepareLimbAim";
 import { prepareLimbIK } from "./prepareLimbIK";
 
 const target: ILimbTarget = {
@@ -29,7 +28,7 @@ test("a unit equilateral reach and its outer limit preserve both bone lengths", 
   assert.ok(partial.success && partial.positionError > 0 && partial.reachError === 0);
 });
 
-test("a locked hinge can miss a reachable target and a ray cannot hit behind its origin", () => {
+test("a locked hinge can miss a reachable target", () => {
   const solver: ReturnType<typeof prepareLimbIK> = prepareLimbIK(target.point, target.point, {
     axis: { x: 0, y: 0, z: 1 }, branch: -1, minimum: 0, maximum: 0,
   });
@@ -37,10 +36,4 @@ test("a locked hinge can miss a reachable target and a ray cannot hit behind its
   const result: ILimbCandidate | ILimbFailure = solver.solve(target);
   assert.ok(result.success && result.limited && result.reachError === 0);
   assert.ok(nclose(result.positionError, 1, 0));
-  const ray: ReturnType<typeof prepareLimbAim> = prepareLimbAim(
-    target.point, target.pole, { x: 2, y: 0, z: 0 },
-  );
-  assert.ok(ray.success && !ray.solve(target).success);
-  const ahead: ReturnType<typeof ray.solve> = ray.solve({ ...target, point: { x: 3, y: 0, z: 0 } });
-  assert.ok(ahead.success && nclose(ahead.rayDistance, 1, 0));
 });

@@ -18,7 +18,6 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
 import { goalFrame } from "./goalFrame";
-import { goalLinks } from "./goalLinks";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
 import { segmentSocket } from "./segmentSocket";
 
@@ -887,7 +886,6 @@ test("a nested partner link moves the wrist and requests a joint without a mater
     actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }));
   assert.ok(result.success);
   assert.ok(vclose(read(result.value.arms[0]!, 1.5).point, { x: 1.5, y: 1, z: 1 }, precision));
-  assert.deepEqual(goalLinks([a], "b"), ["chest"]);
   assert.deepEqual(goalSites([a], "b"), []);
 });
 

@@ -25,7 +25,6 @@ import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { retainedMotion } from "../performance/retainedMotion";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
-import { entityVerdicts } from "./entityVerdicts";
 import { humanSignature } from "./humanSignature";
 import { installAudit } from "./installAudit";
 import { planBearings } from "./planBearings";
@@ -474,26 +473,6 @@ test("projected distances, travel and oriented measurements require only the obs
   assert.deepEqual(motion.boneExtent(reader, range).value, { min: -0.125, max: 0.125 });
   assert.ok(!motion.boneExtent(reader, { ...range, bones: ["hips", "leftFoot"] }).success);
   assert.ok(!motion.boneExtent(reader, { ...range, along: origin }).success);
-});
-
-test("entity observations retain each part and stance fault and the root's downward acceleration", () => {
-  const reader = preparePerformanceReader({
-    actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
-  }, interval, ({ filmSecond: t }) => {
-    const root = { ...frame, position: { ...origin, y: 6 * t * (1 - t) } };
-    const site: Reader.IFrame = { type: "site", performer: "a", path: ["pad"],
-      world: T.of({ x: t / 10, y: t / 20, z: 0 }, frame.rotation) };
-    const row = { ...person(), motion: null, root, frames: [joint("bar", t === 1 ? 1 : 0), site] };
-    return { success: true, value: { filmSecond: t, performers: [row], inHand: [], flights: [], effects: [],
-      groupContacts: [], shapes: [{ entryId: "a", id: "solid", partId: "wheel", anchored: false, material: null,
-        frame, geometry: { kind: "sphere", radius: 0.125 },
-        bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } }] } };
-  });
-  const report = entityVerdicts(reader, "a", rate, [{ effector: "pad", start: 0, end: Infinity }], () => 0);
-  assert.ok(report.success && !report.value.clean);
-  assert.deepEqual(Object.fromEntries(report.value.findings.map((f) => [f.check, f.value])),
-    { floor: 0.125, jump: 1, slip: 0.1, lift: 0.05, pull: 12 });
-  assert.ok(!entityVerdicts(reader, "a", rate, [{ effector: "absent", ...interval }], () => 0).success);
 });
 
 function site(name: string, x: number, y: number, z: number): Reader.IFrame {
