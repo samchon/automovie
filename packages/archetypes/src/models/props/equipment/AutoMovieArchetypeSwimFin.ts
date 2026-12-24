@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { SWIM_FIN_COLORS } from "../../../internal/wearable-geometry/SWIM_FIN_COLORS";
 import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
@@ -86,6 +87,17 @@ export namespace AutoMovieArchetypeSwimFin {
   /** The authored foot pocket and blade thickness of a fin that states none. */
   export const REFERENCE: IReference = SWIM_FIN_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pocket`: the foot pocket.
+   * - `blade`: the blade.
+   */
+  export type Colored = "pocket" | "blade";
+
+  /** The authored colors of a swimming fin whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SWIM_FIN_COLORS;
+
   /** Source location, optional scene ID and positive fin dimensions. */
   export interface IParams
     extends
@@ -96,6 +108,9 @@ export namespace AutoMovieArchetypeSwimFin {
 
     /** Scene subject ID. Defaults to `swimFin`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the blade's rubber; absent, the blade is stiff. */
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

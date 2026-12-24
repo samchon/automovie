@@ -12,7 +12,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { LACE_UP_SHOE_COLORS } from "./LACE_UP_SHOE_COLORS";
 import { LACE_UP_SHOE_TOE_BEND } from "./LACE_UP_SHOE_TOE_BEND";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
@@ -21,16 +23,13 @@ type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** The upper's colour. */
-const UPPER: string = "#304b65";
-
 /** An outline drawn in X and Z and raised along Y. */
 const LEVEL = { x: 90 } as const;
 
 /** The shoe's sides, the left at `+X`. */
 const SIDES = [
-  { side: "left", sign: 1, outer: "max", lace: "laceLeft" },
-  { side: "right", sign: -1, outer: "min", lace: "laceRight" },
+  { side: "left", sign: 1, outer: "max", lace: "leftLaceMouth" },
+  { side: "right", sign: -1, outer: "min", lace: "rightLaceMouth" },
 ] as const;
 
 /**
@@ -55,10 +54,12 @@ export function createLaceUpShoeArchetype(
     id,
     rows = 3,
     toeBend = LACE_UP_SHOE_TOE_BEND,
+    colors: chosen,
     ...stated
   }: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...LACE_UP_SHOE_COLORS, ...chosen };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const sole = quantity<Dimension>("soleThickness");
@@ -107,11 +108,10 @@ export function createLaceUpShoeArchetype(
   /** One arched section across the upper; its own `+Y` runs back to the heel. */
   const arch = (
     z: Bind,
-    wide: number,
+    half: Bind,
     ahead: number,
     inner: boolean,
   ): Node<IAutoMovieModelRoundSection> => {
-    const half: Bind = scaled<Dimension>(wide, halfWidth);
     const high: Bind = rise(ahead);
     return {
       y: scaled<Dimension>(-1, z),
@@ -128,11 +128,11 @@ export function createLaceUpShoeArchetype(
   const toward = (ahead: number): Bind =>
     sum<Dimension>(ball, scaled<Dimension>(ahead, toeDepth));
   const vault = (inner: boolean): Node<IAutoMovieModelRoundSection>[] =>
-    TOE.map(({ ahead, wide }) => arch(toward(ahead), wide, ahead, inner)).reverse();
+    TOE.map(({ ahead, wide }) => arch(toward(ahead), scaled<Dimension>(wide, halfWidth), ahead, inner)).reverse();
   /** The upper over the ball, behind the toe's. */
   const cover = (inner: boolean): Node<IAutoMovieModelRoundSection>[] => [
-    arch(ball, 1, 0, inner),
-    arch(vamp, 1, 0, inner),
+    arch(ball, halfWidth, 0, inner),
+    arch(vamp, halfWidth, 0, inner),
   ];
   const eyelets = SIDES.flatMap(({ side, sign, outer }) =>
     Array.from({ length: rows }, (_, index) => {
@@ -191,7 +191,7 @@ export function createLaceUpShoeArchetype(
             { x: scaled<Dimension>(-1, halfWidth), y: vamp },
           ],
         },
-        color: "#171d25",
+        color: colors.sole,
         surface: "sole",
       },
       {
@@ -209,26 +209,29 @@ export function createLaceUpShoeArchetype(
             },
           ],
         },
-        color: "#171d25",
+        color: colors.sole,
         surface: "sole",
       },
       {
         id: "ball-upper",
         shape: { type: "loft", outer: cover(false), inner: cover(true) },
-        color: UPPER,
+        color: colors.upper,
       },
       {
         id: "toe-upper",
         shape: { type: "loft", outer: vault(false), inner: vault(true) },
-        color: UPPER,
+        color: colors.upper,
       },
       {
         id: "toe-cap",
         shape: {
           type: "loft",
-          outer: [arch(halfLength, 0.1, 1, false), arch(toward(0.95), TOE[3]!.wide, 0.95, false)],
+          outer: [
+            arch(halfLength, scaled<Dimension>(0.5, quantity<Dimension>("tipWidth")), 1, false),
+            vault(false)[0]!,
+          ],
         },
-        color: UPPER,
+        color: colors.upper,
       },
       ...uprights.map(
         ({ id: name, run }): Node<IAutoMovieModelElement> => ({
@@ -239,7 +242,7 @@ export function createLaceUpShoeArchetype(
             outer: run,
             wall: { thickness: wall, open: true },
           },
-          color: UPPER,
+          color: colors.upper,
         }),
       ),
       {
@@ -250,7 +253,7 @@ export function createLaceUpShoeArchetype(
           height: quantity<Dimension>("tongueThickness"),
           depth: tongueLength,
         },
-        color: "#58738e",
+        color: colors.tongue,
       },
       ...SIDES.map(
         ({ side }): Node<IAutoMovieModelElement> => ({
@@ -259,9 +262,9 @@ export function createLaceUpShoeArchetype(
             type: "box",
             width: quantity<Dimension>("railWidth"),
             height: railHeight,
-            depth: sum<Dimension>(row, scaled<Dimension>(0.1, length)),
+            depth: sum<Dimension>(row, quantity<Dimension>("railEnds")),
           },
-          color: UPPER,
+          color: colors.upper,
         }),
       ),
       ...eyelets.flatMap(
@@ -271,7 +274,7 @@ export function createLaceUpShoeArchetype(
             shape: {
               type: "strut",
               section: {
-                width: scaled<Dimension>(3, wire),
+                width: quantity<Dimension>("tabWidth"),
                 depth: sum<Dimension>(scaled<Dimension>(2, bore), scaled<Dimension>(4, wire)),
               },
               // The tab ends in the middle of the wire.
@@ -282,7 +285,7 @@ export function createLaceUpShoeArchetype(
               },
               to: { part: null, offset: end },
             },
-            color: UPPER,
+            color: colors.upper,
           },
           {
             id: name,
@@ -294,7 +297,7 @@ export function createLaceUpShoeArchetype(
               radii: "face",
               round: true,
             },
-            color: "#ced8df",
+            color: colors.eyelets,
             surface: "steel",
           },
         ],
@@ -398,6 +401,9 @@ export function createLaceUpShoeArchetype(
         }),
       ),
     ],
+    rig: {
+      symmetries: sidesAlike([["leftLaceMouth", "rightLaceMouth"]]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

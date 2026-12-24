@@ -23,9 +23,19 @@ export function createGloveArchetype(
   params: AutoMovieArchetypeGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
-  const { kind, rules = "official" } = params;
+  const {
+    kind,
+    rules = "official",
+    location,
+    id,
+    stalls: joined,
+    hand,
+    webStraps,
+    colors,
+    ...fixed
+  } = params;
   const { name, stalls } = GLOVE_FORMS[kind];
-  const worn = params.stalls ?? stalls;
+  const worn = joined ?? stalls;
   const lengths: ReadonlySet<Dimension> = new Set(
     worn.map(({ length }) => length),
   );
@@ -48,7 +58,7 @@ export function createGloveArchetype(
         family: "glove",
         units: GLOVE_UNITS,
         seed,
-        fixed: params,
+        fixed,
         laws: GLOVE_LAWS,
         limits: {
           ...authoredLimits<Dimension>(GLOVE_UNITS, {

@@ -33,6 +33,8 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   buckleLength: "m",
   buckleThickness: "m",
   templeBend: "m",
+  templeHold: "m",
+  templeCut: "m",
   templeHeight: "m",
   tipHeight: "m",
   noseHeight: "m",

@@ -116,7 +116,7 @@ function glasses(): readonly IStagedCase[] {
       ],
     }),
     adjusted("habit-straighten-glasses", {
-      ...shared, from: wornOn.nose(), to: wornOn.nose({ up: 0.004 }), grip: ["templeRight", AXES.ahead], second: ["templeLeft", AXES.back], pace: [0.5, 0.3, 0.45],
+      ...shared, from: wornOn.nose(), to: wornOn.nose({ up: 0.004 }), grip: ["rightTempleGrip", AXES.ahead], second: ["leftTempleGrip", AXES.back], pace: [0.5, 0.3, 0.45],
     }),
     folds(), chews(),
     handCase("habit-mime-glasses", { strokes: skinWay.through({ sides: ["left"], end: "IndexPad", fingers: FINGERS.one, tilt: 60 }, [{ on: "noseBridge", arrives: 0.4, lasts: 0.3 }]) }),
@@ -127,19 +127,19 @@ function glasses(): readonly IStagedCase[] {
     // The bridge looks ahead and stands upright.
     const before = (y: number, z: number): IAutoMovieFrameOffset => shifted(worldAt({ x: 0, y, z }), undefined, turnedBy("x", 90));
     const front = onPart("glasses", "grip");
-    const tips = (side: "Left" | "Right", when: string, within: Parameters<typeof seen.apart>[3]) => seen.apart(onPart("glasses", `templeTip${side}`), front, when, within);
+    const tips = (side: "left" | "right", when: string, within: Parameters<typeof seen.apart>[3]) => seen.apart(onPart("glasses", `${side}TempleTip`), front, when, within);
     return companyCase("habit-fold-glasses", {
       seconds: 5.4, things: () => [thing()],
       does: () => [
         wornOn.wears("glasses", wornOn.nose(), at("takes/lifts")),
-        propAct.takes({ id: "takes", from: BEGIN, thing: "glasses", grip: gripAt("glasses", ["rimRight", AXES.left]), lies: null, arrives: 0.5 }),
+        propAct.takes({ id: "takes", from: BEGIN, thing: "glasses", grip: gripAt("glasses", ["rightRimGrip", AXES.left]), lies: null, arrives: 0.5 }),
         propAct.passes("lowers", at("takes/end"), [comesTo(front, before(1.58, 0.32), 0.4), comesTo(front, before(1.25, 0.34), 0.6)]),
         propAct.shapes("pinches", at("takes/end"), "left", FINGERS.pinched, 0.6, at("folds right/end")),
-        propAct.drives({ id: "folds left", from: at("lowers/end"), join: worked("glasses", ["templeLeft", AXES.back], "left"), joint: ["glasses", "leftHinge"], arrives: 0.35, values: [[90, 0.35]], lasts: 0.05 }),
+        propAct.drives({ id: "folds left", from: at("lowers/end"), join: worked("glasses", ["leftTempleGrip", AXES.back], "left"), joint: ["glasses", "leftTemple"], arrives: 0.35, values: [[90, 0.35]], lasts: 0.05 }),
         // The left hand presses the far temple in from its outer side.
-        propAct.drives({ id: "folds right", from: at("folds left/end"), join: worked("glasses", ["templeRight", AXES.ahead], "left"), joint: ["glasses", "rightHinge"], arrives: 0.35, values: [[90, 0.35]], lasts: 0.05 }),
+        propAct.drives({ id: "folds right", from: at("folds left/end"), join: worked("glasses", ["rightTempleGrip", AXES.ahead], "left"), joint: ["glasses", "rightTemple"], arrives: 0.35, values: [[90, 0.35]], lasts: 0.05 }),
         propAct.home(at("folds right/end"), "left", 0.5),
-        tips("Left", "folds left/value0", { most: 0.1 }), tips("Right", "folds left/value0", { least: 0.11 }), tips("Right", "folds right/value0", { most: 0.1 }),
+        tips("left", "folds left/value0", { most: 0.1 }), tips("right", "folds left/value0", { least: 0.11 }), tips("right", "folds right/value0", { most: 0.1 }),
       ],
     });
   }
@@ -151,7 +151,7 @@ function glasses(): readonly IStagedCase[] {
       seconds: 3.4, things: () => [inHand.placed(thing())],
       does: () => [
         inHand.pinched("glasses", { site: "grip", fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
-        propAct.brings("chews", BEGIN, [propAct.comes(facing(onPart("glasses", "templeTipRight")), onPart("a", "mouth"), 0.8, tilted(90))], 1.2), propAct.home(at("chews/end"), "right", 0.6),
+        propAct.brings("chews", BEGIN, [propAct.comes(facing(onPart("glasses", "rightTempleTip")), onPart("a", "mouth"), 0.8, tilted(90))], 1.2), propAct.home(at("chews/end"), "right", 0.6),
         playRows("ponders", 0.3, [[0, still(ponders)], [0.8, ponders], [1.2, ponders], [0.6, still(ponders)]]),
       ],
     });
@@ -222,7 +222,7 @@ function ring(): IStagedCase {
     seconds: 4, things: () => [placed(AutoMovieArchetypeFingerRing.create({ location: here(), id: "ring", circumference: 0.058, wire: 0.002, mass: 0.004 }))],
     does: () => [
       wornOn.wears("ring", finger), ...shows("twists/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("twists/end")),
-      propAct.drives({ id: "twists", from: BEGIN, join: worked("ring", ["bandRight", AXES.down, AXES.ahead]), joint: ["ring", "spin"], arrives: 0.7, values: [first!, ...others], lasts: 0.2 }),
+      propAct.drives({ id: "twists", from: BEGIN, join: worked("ring", ["rightGrip", AXES.down, AXES.ahead]), joint: ["ring", "spin"], arrives: 0.7, values: [first!, ...others], lasts: 0.2 }),
       propAct.home(at("twists/end")), seen.apart(onPart("ring", "wear"), "leftRingPad", ["twists/contact", "twists/end"], { most: 0.08 }),
     ],
   });

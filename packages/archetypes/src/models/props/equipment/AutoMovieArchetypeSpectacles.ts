@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SPECTACLES_COLORS } from "../../../internal/wearable-geometry/SPECTACLES_COLORS";
+import { SPECTACLES_OPACITIES } from "../../../internal/wearable-geometry/SPECTACLES_OPACITIES";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
@@ -49,23 +51,24 @@ export namespace AutoMovieArchetypeSpectacles {
   }
 
   /**
-   * Front bridge `grip`, rearward nose `wear` socket, `bridge` push site,
-   * lateral `rimLeft` and `rimRight` pinches, `templeLeft` and `templeRight`
-   * mid-temple grips, `templeTipLeft` and `templeTipRight` ear-hook ends, and
-   * the `leftHinge` and `rightHinge` vertical-axis folds.
+   * Front bridge `grip`, rearward nose `wear` socket, `bridgePush` on the bridge,
+   * lateral `leftRimGrip` and `rightRimGrip` pinches, `leftTempleGrip` and
+   * `rightTempleGrip` on the temples' straight run, `leftTempleTip` and
+   * `rightTempleTip` at their ends behind the ears, and the hinges `leftTemple` and
+   * `rightTemple`, which fold them about a vertical axis.
    */
   export type Affordance =
     | "grip"
     | "wear"
-    | "bridge"
-    | "rimLeft"
-    | "rimRight"
-    | "templeLeft"
-    | "templeRight"
-    | "templeTipLeft"
-    | "templeTipRight"
-    | "leftHinge"
-    | "rightHinge";
+    | "bridgePush"
+    | "leftRimGrip"
+    | "rightRimGrip"
+    | "leftTempleGrip"
+    | "rightTempleGrip"
+    | "leftTempleTip"
+    | "rightTempleTip"
+    | "leftTemple"
+    | "rightTemple";
 
   /**
    * Lens shape and tint of the spectacles.
@@ -112,12 +115,41 @@ export namespace AutoMovieArchetypeSpectacles {
     lensHeight: 0.02,
   };
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the rims, the bridge and the temples.
+   * - `lens`: both lenses.
+   * - `pads`: the nose pads.
+   */
+  export type Colored = "frame" | "lens" | "pads";
+
+  /** The authored colors of a pair of spectacles whose author states none. */
+  export const COLORS: Readonly<
+    Record<Style, Readonly<Record<Colored, string>>>
+  > = SPECTACLES_COLORS;
+
+  /** The parts that light passes through. */
+  export type Clear = "lens" | "pads";
+
+  /** How opaque the clear parts of each style are whose author states none. */
+  export const OPACITIES: Readonly<
+    Record<Style, Readonly<Record<Clear, number>>>
+  > = SPECTACLES_OPACITIES;
+
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
   export interface IParams extends Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Lens shape and tint. */
     style: Style;
+
+    /** What differs from {@link COLORS} of its style, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs from {@link OPACITIES} of its style, from 0 to 1. */
+    readonly opacities?: Readonly<Partial<Record<Clear, number>>>;
+
     /**
      * Clear height of the lens in metres. Required for `reading`; absent for
      * the other styles, whose lens height is the front height less two rim
@@ -138,6 +170,10 @@ export namespace AutoMovieArchetypeSpectacles {
     tipHeight?: number;
     /** Height at which the nose carries the pads in metres; 0.4 of `height`. */
     noseHeight?: number;
+    /** Where a hand takes a temple, back from the front in metres; 0.6 of `templeBend`. */
+    templeHold?: number;
+    /** What a temple's long edges are cut by in metres; 0.2 of `thickness`. */
+    templeCut?: number;
     /** Height of each pad in metres; two frame thicknesses when omitted. */
     padHeight?: number;
   }

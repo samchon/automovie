@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
+import { WATCH_COLORS } from "../../../internal/wearable-geometry/WATCH_COLORS";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
 
 /** Constructs a wristwatch, laid flat or closed round a wrist. */
@@ -63,6 +64,20 @@ export namespace AutoMovieArchetypeWatch {
    */
   export type Dimension = WornPropDrawDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `case`: the case with its dial.
+   * - `strap`: the strap.
+   * - `buckle`: its buckle.
+   * - `crown`: the winding crown.
+   * - `hands`: the hands on the dial.
+   */
+  export type Colored = "case" | "strap" | "buckle" | "crown" | "hands";
+
+  /** The authored colors of a wristwatch whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = WATCH_COLORS;
+
   /** Source and measured dimensions shared by both strap forms. */
   export interface IBase {
     /** Source position of the authored model declaration. */
@@ -70,6 +85,9 @@ export namespace AutoMovieArchetypeWatch {
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Strap thickness in metres. */
     thickness: number;

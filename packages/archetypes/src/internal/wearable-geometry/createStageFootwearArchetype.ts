@@ -17,13 +17,14 @@ export function createStageFootwearArchetype(
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
+  const { colors, kind, location, id, ...fixed } = params;
   return declareStageFootwear(
     withReference<Dimension>(
       {
         family: "stageFootwear",
         units: STAGE_FOOTWEAR_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: {
           ...authoredLimits<Dimension>(STAGE_FOOTWEAR_UNITS, {
             length: "Supply clear footwear cavity length in metres.",
@@ -57,10 +58,10 @@ export function createStageFootwearArchetype(
           },
         ],
         choices: {
-          kind: { value: params.kind, options: { shoe: {}, sock: {} } },
+          kind: { value: kind, options: { shoe: {}, sock: {} } },
         },
       },
-      STAGE_FOOTWEAR_REFERENCE[params.kind],
+      STAGE_FOOTWEAR_REFERENCE[kind],
     ),
     params,
   );

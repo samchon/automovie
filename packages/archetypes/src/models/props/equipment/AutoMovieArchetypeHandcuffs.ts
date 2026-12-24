@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { HANDCUFFS_COLORS } from "../../../internal/wearable-geometry/HANDCUFFS_COLORS";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
@@ -128,6 +129,18 @@ export namespace AutoMovieArchetypeHandcuffs {
   /** Manufacturer masses, maximum overall lengths and published chain lengths. */
   export const MODELS = HANDCUFFS_MODELS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `strands`: the strands and their pivots.
+   * - `boxes`: the lock boxes.
+   * - `chain`: the chain.
+   */
+  export type Colored = "strands" | "boxes" | "chain";
+
+  /** The authored colors of a pair of handcuffs whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDCUFFS_COLORS;
+
   /** The parameters: one of the maker's models, or the author's own pair. */
   export type IParams = IMadeParams | IOwnParams;
 
@@ -143,6 +156,9 @@ export namespace AutoMovieArchetypeHandcuffs {
 
     /** What differs from `BUILD`. */
     readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a cuff's lock is made. */

@@ -15,9 +15,10 @@ import { scaled } from "../authored-measures/scaled";
  *
  * @param left Whether the crown stands at 9 o'clock, toward `-X`, instead of 3
  *   o'clock.
+ * @param color The crown's color.
  * @returns The crown part, its knob joint and the pinch round it.
  */
-export function declareWatchCrown(left: boolean): {
+export function declareWatchCrown(left: boolean, color: string): {
   part: Node<IAutoMovieModelElement>;
   joint: Node<IAutoMovieModelJoint<Affordance>>;
   site: Node<IAutoMovieModelSite<Affordance>>;
@@ -43,7 +44,7 @@ export function declareWatchCrown(left: boolean): {
           offset: { x: scaled(sign, reach) },
         },
       },
-      color: "#8f9399",
+      color,
       surface: "steel",
     },
     joint: {

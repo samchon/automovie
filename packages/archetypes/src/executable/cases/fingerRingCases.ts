@@ -15,14 +15,14 @@ export const fingerRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "fingerRing-pinches": {
     create: ring,
     promises: [
-      facingPromise("bandLeft", "x", 0),
-      facingPromise("bandRight", "x", 180),
+      facingPromise("leftGrip", "x", 0),
+      facingPromise("rightGrip", "x", 180),
       {
         name: "the side pinches stand opposite each other on the wire",
         read: {
           type: "distance",
-          from: { site: "bandRight" },
-          to: { site: "bandLeft" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: {

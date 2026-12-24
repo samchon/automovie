@@ -84,8 +84,8 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       assert.equal(opening.height, length);
 
       for (const [id, sign] of [
-        ["heelLeft", 1],
-        ["heelRight", -1],
+        ["leftGrip", 1],
+        ["rightGrip", -1],
       ] as const) {
         const heel = model.affordances.find((contact) => contact.id === id)!;
         assert.ok(

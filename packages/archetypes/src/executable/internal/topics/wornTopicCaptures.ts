@@ -31,15 +31,15 @@ export const wornTopicCaptures: Readonly<
       open: AutoMovieArchetypeSpectacles.create({ ...AutoMovieArchetypeSpectacles.REFERENCE }, 1),
       leftFolded: {
         declaration: AutoMovieArchetypeSpectacles.create({ ...AutoMovieArchetypeSpectacles.REFERENCE }, 1),
-        state: { leftHinge: [90] },
+        state: { leftTemple: [90] },
       },
       rightFolded: {
         declaration: AutoMovieArchetypeSpectacles.create({ ...AutoMovieArchetypeSpectacles.REFERENCE }, 1),
-        state: { rightHinge: [90] },
+        state: { rightTemple: [90] },
       },
       folded: {
         declaration: AutoMovieArchetypeSpectacles.create({ ...AutoMovieArchetypeSpectacles.REFERENCE }, 1),
-        state: { leftHinge: [90], rightHinge: [90] },
+        state: { leftTemple: [90], rightTemple: [90] },
       },
     }),
   hat: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>

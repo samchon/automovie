@@ -81,7 +81,7 @@ function footwear(
         read: {
           type: "distance",
           from: { site: "wear" },
-          to: { site: "heelLeft" },
+          to: { site: "leftGrip" },
           along: "z",
         },
         equals: 0,
@@ -91,8 +91,8 @@ function footwear(
         name: "the two heel holds clear the cavity on either side",
         read: {
           type: "distance",
-          from: { site: "heelRight" },
-          to: { site: "heelLeft" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         least: { read: { type: "dimension", id: "width" } },
@@ -208,8 +208,8 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.27,
         within: 1e-9,
       },
-      placed("laceLeft", "x", { least: 0.005 }),
-      placed("laceRight", "x", { most: -0.005 }),
+      placed("leftLaceMouth", "x", { least: 0.005 }),
+      placed("rightLaceMouth", "x", { most: -0.005 }),
       {
         name: "the toes have room under the upper up to the toe cap",
         read: {

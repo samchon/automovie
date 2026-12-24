@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { MEDAL_COLORS } from "../../../internal/wearable-geometry/MEDAL_COLORS";
 import { MEDAL_BANDS } from "../../../internal/wearable-geometry/MEDAL_BANDS";
 import { MEDAL_REFERENCE } from "../../../internal/wearable-geometry/MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
@@ -81,6 +82,17 @@ export namespace AutoMovieArchetypeMedal {
     Record<Dimension, AutoMovieModelUnit>
   > = MEDAL_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `ribbon`: the ribbon.
+   * - `disc`: the disc.
+   */
+  export type Colored = "ribbon" | "disc";
+
+  /** The authored colors of a medal whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MEDAL_COLORS;
+
   /** Source location, optional scene ID and any positive size or mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
@@ -88,6 +100,9 @@ export namespace AutoMovieArchetypeMedal {
 
     /** Scene object ID, defaulting to `medal`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the ribbon's cloth; absent, the ribbon is stiff. */
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

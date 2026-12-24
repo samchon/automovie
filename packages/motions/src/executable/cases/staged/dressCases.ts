@@ -96,7 +96,7 @@ function glasses(): IStagedCase {
     seconds: 4.2, things: () => [thing()], boxes: [workBench()],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "glasses", grip: gripOf({ on: onPart("glasses", "templeRight"), fingers: AXES.ahead }), lies: workBench.spot(-0.2, 0.42), arrives: 0.7, holds: at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "glasses", grip: gripOf({ on: onPart("glasses", "rightTempleGrip"), fingers: AXES.ahead }), lies: workBench.spot(-0.2, 0.42), arrives: 0.7, holds: at("puts/leaves"),
         carry: propAct.comes(onPart("glasses", "wear"), facing(wornOn.nose({ ahead: 0.16 })), 0.9, propAct.nearly(20)),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glasses", on: wornOn.nose(), base: "wear", arrives: 0.6, clear: 0.12, releases: 0.3, returns: { arrives: 0.6 } }),
@@ -121,7 +121,7 @@ function presents(): IStagedCase {
 function helmet(): IStagedCase {
   const thing = () => inHand.lying(AutoMovieArchetypeCyclingHelmet.create({ location: here(), id: "helmet", width: 0.21, height: 0.16, depth: 0.29, mass: 0.3, thickness: 0.025, holdShare: 0.4 }), { at: workBench.place(0, 0.42) });
   // The length of both places runs up the wall to the dome.
-  const palmed = (side: AutoMovieHumanSide): IAutoMovieMotionJoin => gripOf({ side, on: onPart("helmet", side === "right" ? "hold" : "brace"), fingers: AXES.left, before: { y: 0 }, hold: propAct.within(15) });
+  const palmed = (side: AutoMovieHumanSide): IAutoMovieMotionJoin => gripOf({ side, on: onPart("helmet", side === "right" ? "grip" : "supportGrip"), fingers: AXES.left, before: { y: 0 }, hold: propAct.within(15) });
   return companyCase("helmet-put-on", {
     seconds: 4.6, things: () => [thing()], boxes: [workBench()],
     does: () => [

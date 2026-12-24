@@ -22,7 +22,7 @@ export function createSurfboardArchetype(
   AutoMovieArchetypeSurfboard.Affordance,
   Dimension
 > {
-  const { model, fins = "none" } = params;
+  const { model, fins = "none", location, id, colors, ...fixed } = params;
   // The palms stand by both of their distances or not at all.
   const palms: boolean =
     params.palmAhead !== undefined || params.palmSpacing !== undefined;
@@ -32,7 +32,7 @@ export function createSurfboardArchetype(
         family: "surfboard",
         units: SURFBOARD_UNITS,
         seed,
-        fixed: params,
+        fixed,
         laws: SURFBOARD_LAWS,
         limits: {
           ...authoredLimits<Dimension>(SURFBOARD_UNITS, Object.fromEntries(

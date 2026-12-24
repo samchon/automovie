@@ -21,11 +21,13 @@ import { sheetOf } from "../yielding-parts/sheetOf";
  *
  * @param worn Whether the strap is closed round a wrist.
  * @param sheet What was measured of a flat strap; absent, it is stiff.
+ * @param colors The colors of the strap and of its buckle.
  * @returns The strap and buckle, their connections and the two places on them.
  */
 export function declareWatchStrap(
   worn: boolean,
   sheet: AutoMovieArchetypeWatch.IFlat["sheet"],
+  colors: Readonly<Record<"strap" | "buckle", string>>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -49,11 +51,11 @@ export function declareWatchStrap(
             height: thickness,
             depth: quantity("depth"),
           },
-          color: COLOR,
+          color: colors.strap,
           // It is fast under the case and at its buckle, and limp between.
           ...sheetOf(sheet, "z", ["wear", "clasp"]),
         },
-        buckle(),
+        buckle(colors.buckle),
       ],
       connections: [
         {
@@ -104,9 +106,9 @@ export function declareWatchStrap(
             { y: strapWidth, radius: wrist, segments },
           ],
         },
-        color: COLOR,
+        color: colors.strap,
       },
-      buckle(),
+      buckle(colors.buckle),
     ],
     connections: [
       {
@@ -142,10 +144,8 @@ type Dimension = AutoMovieArchetypeWatch.Dimension;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const COLOR = "#2c2f33";
-
 /** The buckle that closes the strap. */
-function buckle(): Node<IAutoMovieModelElement> {
+function buckle(color: string): Node<IAutoMovieModelElement> {
   return {
     id: "buckle",
     shape: {
@@ -154,7 +154,7 @@ function buckle(): Node<IAutoMovieModelElement> {
       height: quantity("buckleThickness"),
       depth: quantity("buckleLength"),
     },
-    color: "#b9bcc0",
+    color,
     surface: "steel",
   };
 }

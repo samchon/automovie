@@ -24,9 +24,10 @@ const HANDS = [
  * minute hand turns clockwise about the dial's middle and takes the hour hand
  * along at a twelfth of its turn.
  *
+ * @param color The color of both.
  * @returns The two hands, their places on the case and their joints.
  */
-export function declareWatchHands(): {
+export function declareWatchHands(color: string): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   joints: Node<IAutoMovieModelJoint<Affordance>>[];
@@ -47,7 +48,7 @@ export function declareWatchHands(): {
         height: thick,
         depth: quantity<Dimension>(length),
       },
-      color: "#1d1f22",
+      color,
       surface: "steel",
     })),
     connections: HANDS.map(({ part, under }) => ({

@@ -16,9 +16,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_BUILD } from "./HANDCUFFS_BUILD";
+import { HANDCUFFS_COLORS } from "./HANDCUFFS_COLORS";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
@@ -30,9 +32,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** The straight pieces that draw each strand. */
 const PIECES: number = 6;
-
-/** The nickel finish. */
-const NICKEL: string = "#c8ccd1";
 
 /** The two cuffs; each lock box's `near` side holds the chain. */
 const CUFFS = [
@@ -76,10 +75,11 @@ const CUFFS = [
  * by tooth, until the key lifts the pawl. Out of the box it turns both ways.
  */
 export function createHandcuffsArchetype(
-  { location, id, model, build, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
+  { location, id, model, build, colors: chosen, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { tooth } = { ...HANDCUFFS_BUILD, ...build };
+  const colors = { ...HANDCUFFS_COLORS, ...chosen };
   const chain = quantity<Dimension>("chain");
   const strand = quantity<Dimension>("strand");
   const link = quantity<Dimension>("link");
@@ -124,7 +124,7 @@ export function createHandcuffsArchetype(
       radius,
       round: true,
     },
-    color: NICKEL,
+    color: colors.strands,
   });
   /** A lock box seen from the side, its slot open toward the cuff. */
   const lock = (sign: 1 | -1): { x: Bind; y: Bind }[] => {
@@ -244,7 +244,7 @@ export function createHandcuffsArchetype(
         {
           id: box,
           shape: { type: "extrusion", outer: lock(sign), depth: boxWidth },
-          color: "#9ea3a9",
+          color: colors.boxes,
         },
         {
           id: pin,
@@ -254,7 +254,7 @@ export function createHandcuffsArchetype(
             from: { part: box, align: { x: far, y: "min" }, offset: { x: out(sign, pivot) } },
             to: { part: box, align: { x: far, y: "max" }, offset: { x: out(sign, pivot) } },
           },
-          color: NICKEL,
+          color: colors.strands,
         },
       ],
     ),
@@ -358,10 +358,16 @@ export function createHandcuffsArchetype(
         to: { part: "linkedBox", align: { x: "min" } },
         radius: link,
         length: chain,
-        color: NICKEL,
+        color: colors.chain,
       },
     ],
     rig: {
+      symmetries: sidesAlike([
+        ["wear", "linkedWear"],
+        ["keyhole", "linkedKeyhole"],
+        ["swing", "linkedSwing"],
+        ["wornKey", "linkedKey"],
+      ]),
       channels: CUFFS.map(({ key }) => ({
         id: key,
         unit: "share" as const,

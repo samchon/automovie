@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { DIVE_MASK_COLORS } from "../../../internal/wearable-geometry/DIVE_MASK_COLORS";
 import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
@@ -43,10 +44,10 @@ export namespace AutoMovieArchetypeDiveMask {
    *   `X`. It seats on the wearer's face over the eyes and nose.
    * - `nose`: the nose pocket at the lens's bottom edge, `noseReach` forward, an
    *   unrotated socket a hand pinches to equalize.
-   * - `strapLeft`, `strapRight`: the strap's ends on the skirt's sides, at `+X` and
+   * - `leftStrapMount`, `rightStrapMount`: the strap's ends on the skirt's sides, at `+X` and
    *   `-X`.
    */
-  export type Affordance = "wear" | "nose" | "strapLeft" | "strapRight";
+  export type Affordance = "wear" | "nose" | "leftStrapMount" | "rightStrapMount";
 
   /** The lens' width and height, and the mask's mass. */
   export type LensDimension = "width" | "height" | "mass";
@@ -79,6 +80,18 @@ export namespace AutoMovieArchetypeDiveMask {
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     DIVE_MASK_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `lens`: the lens in its frame.
+   * - `skirt`: the skirt behind it.
+   * - `strap`: the strap.
+   */
+  export type Colored = "lens" | "skirt" | "strap";
+
+  /** The authored colors of a diving mask whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DIVE_MASK_COLORS;
+
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
     extends
@@ -89,6 +102,9 @@ export namespace AutoMovieArchetypeDiveMask {
 
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * What was measured of the strap's whole cross section, its `bend` over the flat

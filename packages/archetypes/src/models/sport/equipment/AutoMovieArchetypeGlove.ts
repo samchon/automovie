@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
 import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
@@ -93,6 +94,17 @@ export namespace AutoMovieArchetypeGlove {
     | "foldAngle";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `leather`: the palm, the back, the stalls and the strap.
+   * - `web`: the straps between the thumb and the first finger.
+   */
+  export type Colored = "leather" | "web";
+
+  /** The authored colors of a ball glove whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = GLOVE_COLORS;
+
+  /**
    * The parameters: the kind, the closed thickness, the mass, and any other
    * dimension the author measures. A mitt also needs its width.
    */
@@ -102,6 +114,9 @@ export namespace AutoMovieArchetypeGlove {
     thickness: number;
     /** Which glove. */
     kind: Kind;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * The stalls from the thumb's side on, which share the width equally; those of

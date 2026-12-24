@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_FIN_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
@@ -65,10 +66,12 @@ export namespace AutoMovieArchetypeSurfboard {
    * - `gauge`: how far from either end `noseWidth` and `tailWidth` are measured.
    * - `noseWidth`, `tailWidth`, `tipWidth`, `tailBlock`: the board there and at
    *   its very ends.
+   * - `gaugeThickness`: at the gauge; halfway between the two others when absent.
    * - `tipThickness`: at the very ends.
    * - `noseRise`, `noseRocker`, `tailRise`, `tailRocker`: the underside above the
    *   ground at the gauge and at the end.
-   * - `railRound`: the edge cut from a rail's corners.
+   * - `railRound`, `gaugeRound`, `tipRound`: the edge cut from a rail's corners along the
+   *   deck, at the gauge and at the very ends.
    * - `mass`: kilograms.
    * - `frontFoot`, `rearFoot`: the middle of each foot's place, ahead of and
    *   behind the board's middle. Each is optional.
@@ -105,12 +108,15 @@ export namespace AutoMovieArchetypeSurfboard {
     | "tailWidth"
     | "tipWidth"
     | "tailBlock"
+    | "gaugeThickness"
     | "tipThickness"
     | "noseRise"
     | "noseRocker"
     | "tailRise"
     | "tailRocker"
     | "railRound"
+    | "gaugeRound"
+    | "tipRound"
     | "footLength"
     | "palmLength"
     | "palmWidth"
@@ -185,6 +191,17 @@ export namespace AutoMovieArchetypeSurfboard {
     | "leftRail"
     | "rightRail";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `board`: the board.
+   * - `fins`: its fins.
+   */
+  export type Colored = "board" | "fins";
+
+  /** The authored colors of a surfboard whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SURFBOARD_COLORS;
+
   /** The board, its measured mass and any fixed places on it for a rider. */
   export interface IParams extends Partial<Record<Place | Shape, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -206,6 +223,9 @@ export namespace AutoMovieArchetypeSurfboard {
 
     /** Which fins it carries; `none` when absent. */
     fins?: Fins;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `surfboard` when absent. */
     id?: string;

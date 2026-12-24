@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SWIM_FIN_COLORS } from "./SWIM_FIN_COLORS";
 import { SWIM_FIN_REFERENCE } from "./SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
@@ -34,7 +35,8 @@ export function createSwimFinArchetype(
   const footHeight = quantity<Dimension>("footHeight");
   const roofLength = quantity<Dimension>("roofLength");
   const bladeThickness = quantity<Dimension>("bladeThickness");
-  const { location, id, sheet, ...stated } = params;
+  const { location, id, sheet, colors: chosen, ...stated } = params;
+  const colors = { ...SWIM_FIN_COLORS, ...chosen };
   const outerWidth = sum<Dimension>(footWidth, scaled(2, wall));
   const outerLength = sum<Dimension>(footLength, scaled(2, wall));
   const box = (
@@ -45,7 +47,7 @@ export function createSwimFinArchetype(
   ): Bind<IAutoMovieModelElement> => ({
     id: name,
     shape: { type: "box", width: across, height, depth },
-    color: "#1f2a36",
+    color: colors.pocket,
   });
   return {
     type: "model",
@@ -105,7 +107,7 @@ export function createSwimFinArchetype(
       {
         id: "blade",
         shape: { type: "box", width, height: bladeThickness, depth: length },
-        color: "#2b7fd0",
+        color: colors.blade,
         ...sheetOf(sheet, "z", ["root"]),
       },
     ],

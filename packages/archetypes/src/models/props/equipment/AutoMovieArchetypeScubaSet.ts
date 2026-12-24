@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { SCUBA_SET_COLORS } from "../../../internal/wearable-geometry/SCUBA_SET_COLORS";
 import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
@@ -92,6 +93,19 @@ export namespace AutoMovieArchetypeScubaSet {
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     SCUBA_SET_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cylinder`: the cylinder.
+   * - `jacket`: the jacket and the plate that holds the cylinder.
+   * - `valve`: the valve and the first stage on it.
+   * - `regulator`: the second stage and its hose.
+   */
+  export type Colored = "cylinder" | "jacket" | "valve" | "regulator";
+
+  /** The authored colors of a scuba set whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCUBA_SET_COLORS;
+
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
     extends
@@ -102,6 +116,9 @@ export namespace AutoMovieArchetypeScubaSet {
 
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the hose's whole cross section; stiff when absent. */
     hose?: IAutoMovieModelLine.IMatter;

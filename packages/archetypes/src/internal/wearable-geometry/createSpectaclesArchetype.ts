@@ -14,24 +14,16 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { SPECTACLES_COLORS } from "./SPECTACLES_COLORS";
+import { SPECTACLES_OPACITIES } from "./SPECTACLES_OPACITIES";
 import { drawSpectacles } from "./drawSpectacles";
 
 type Dimension = AutoMovieArchetypeSpectacles.Dimension;
 type Affordance = AutoMovieArchetypeSpectacles.Affordance;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const FRAME = "#1d1f22";
-
-/** Lens colour and opacity of each style. */
-const LENSES: Readonly<
-  Record<AutoMovieArchetypeSpectacles.Style, { color: string; opacity: number }>
-> = {
-  eyeglasses: { color: "#1d1f22", opacity: 0.32 },
-  sunglasses: { color: "#11151b", opacity: 0.85 },
-  reading: { color: "#2c3038", opacity: 0.18 },
-};
 
 /**
  * The two sides. `back` is how many thicknesses behind the front each hinge
@@ -46,10 +38,10 @@ const SIDES = [
     pad: "leftNosePad",
     end: "leftTempleEnd",
     temple: "leftTemple",
-    hinge: "leftHinge",
-    rimSite: "rimLeft",
-    templeSite: "templeLeft",
-    tipSite: "templeTipLeft",
+    hinge: "leftTemple",
+    rimSite: "leftRimGrip",
+    templeSite: "leftTempleGrip",
+    tipSite: "leftTempleTip",
   },
   {
     sign: -1,
@@ -59,10 +51,10 @@ const SIDES = [
     pad: "rightNosePad",
     end: "rightTempleEnd",
     temple: "rightTemple",
-    hinge: "rightHinge",
-    rimSite: "rimRight",
-    templeSite: "templeRight",
-    tipSite: "templeTipRight",
+    hinge: "rightTemple",
+    rimSite: "rightRimGrip",
+    templeSite: "rightTempleGrip",
+    tipSite: "rightTempleTip",
   },
 ] as const;
 
@@ -75,7 +67,7 @@ const SIDES = [
  * other side.
  */
 export function createSpectaclesArchetype(
-  params: AutoMovieArchetypeSpectacles.IParams,
+  { colors: chosen, opacities: clear, ...params }: AutoMovieArchetypeSpectacles.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = quantity("width");
@@ -83,7 +75,8 @@ export function createSpectaclesArchetype(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const bridge = quantity("bridge");
-  const style = params.style;
+  const colors = { ...SPECTACLES_COLORS[params.style], ...chosen };
+  const opacities = { ...SPECTACLES_OPACITIES[params.style], ...clear };
   const halfHeight = scaled(0.5, height);
   const half = scaled(0.5, thickness);
   const halfBridge = scaled(0.5, bridge);
@@ -120,13 +113,14 @@ export function createSpectaclesArchetype(
                 holes: [lensOutline],
                 depth: thickness,
               },
-              color: FRAME,
+              color: colors.frame,
               surface: "plastic",
             },
             {
               id: lens,
               shape: { type: "extrusion", outer: lensOutline, depth: half },
-              ...LENSES[style],
+              color: colors.lens,
+              opacity: opacities.lens,
             },
             {
               id: pad,
@@ -134,8 +128,8 @@ export function createSpectaclesArchetype(
                 type: "ellipsoid",
                 radii: { x: half, y: scaled(0.5, quantity("padHeight")), z: half },
               },
-              color: "#d9dde2",
-              opacity: 0.6,
+              color: colors.pads,
+              opacity: opacities.pads,
             },
             {
               id: end,
@@ -155,7 +149,7 @@ export function createSpectaclesArchetype(
                   },
                 },
               },
-              color: FRAME,
+              color: colors.frame,
             },
             {
               id: temple,
@@ -166,13 +160,13 @@ export function createSpectaclesArchetype(
                   { z: scaled(-1, quantity("templeBend")), y: line },
                   { z: scaled(-1, depth), y: tip },
                 ].map(({ z, y }) =>
-                  chamferedSection("xy", z, half, half, scaled(0.2, thickness), {
+                  chamferedSection("xy", z, half, half, quantity("templeCut"), {
                     x: scaled(sign, side),
                     other: y,
                   }),
                 ),
               },
-              color: FRAME,
+              color: colors.frame,
               surface: "plastic",
             },
           ] satisfies Node<IAutoMovieModelElement>[],
@@ -191,7 +185,7 @@ export function createSpectaclesArchetype(
             offset: { x: scaled(-1, halfBridge), y: halfHeight, z: half },
           },
         },
-        color: FRAME,
+        color: colors.frame,
         surface: "plastic",
       },
     ],
@@ -269,7 +263,7 @@ export function createSpectaclesArchetype(
         },
       },
       {
-        id: "bridge",
+        id: "bridgePush",
         at: {
           part: null,
           offset: { y: halfHeight, z: thickness },
@@ -321,13 +315,20 @@ export function createSpectaclesArchetype(
               },
               aperture: thickness,
             },
-            // A hand takes the straight run, a little before its bend.
-            arm(templeSite, line, scaled(-0.6, quantity("templeBend"))),
+            arm(templeSite, line, scaled(-1, quantity("templeHold"))),
             arm(tipSite, tip, scaled(-1, depth)),
           ];
         },
       ),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftRimGrip", "rightRimGrip"],
+        ["leftTempleGrip", "rightTempleGrip"],
+        ["leftTempleTip", "rightTempleTip"],
+        ["leftTemple", "rightTemple"],
+      ]),
+    },
     physics: {
       mass: quantity("mass"),
       material: "composite",

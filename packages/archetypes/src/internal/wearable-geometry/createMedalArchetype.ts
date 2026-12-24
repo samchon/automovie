@@ -10,14 +10,16 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
+import { MEDAL_COLORS } from "./MEDAL_COLORS";
 import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
 /** A round medal on a closed loop of ribbon whose top is the origin. */
 export function createMedalArchetype(
-  { location, id, sheet, ...stated }: AutoMovieArchetypeMedal.IParams,
+  { location, id, sheet, colors: chosen, ...stated }: AutoMovieArchetypeMedal.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMedal.Affordance, Dimension> {
+  const colors = { ...MEDAL_COLORS, ...chosen };
   const ribbon = quantity<Dimension>("ribbon");
   const ribbonWidth = quantity<Dimension>("ribbonWidth");
   const ribbonThickness = quantity<Dimension>("ribbonThickness");
@@ -72,7 +74,7 @@ export function createMedalArchetype(
             { y: ribbonWidth, radius: inner },
           ],
         },
-        color: "#1f4fa3",
+        color: colors.ribbon,
         density: MATERIAL_DENSITIES.polyester,
         // The loop is fast at the disc's ring alone, so it opens over a head.
         ...sheetOf(sheet, "x", ["seam"]),
@@ -85,7 +87,7 @@ export function createMedalArchetype(
           from: { part: null, offset: { y: middle, z: scaled<Dimension>(-0.5, thickness) } },
           to: { part: null, offset: { y: middle, z: scaled<Dimension>(0.5, thickness) } },
         },
-        color: "#c9a227",
+        color: colors.disc,
         density: MATERIAL_DENSITIES.steel,
       },
     ],

@@ -8,8 +8,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { STAGE_FOOTWEAR_TINTS } from "./STAGE_FOOTWEAR_TINTS";
+import { STAGE_FOOTWEAR_COLORS } from "./STAGE_FOOTWEAR_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -29,7 +30,7 @@ export function declareStageFootwear(
   Dimension
 > {
   const { kind } = params;
-  const color: string = STAGE_FOOTWEAR_TINTS[kind];
+  const { upper: color, pull } = { ...STAGE_FOOTWEAR_COLORS[kind], ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -52,8 +53,8 @@ export function declareStageFootwear(
     segments: 12,
   });
   const uppers = [
-    { id: "left-upper", grip: "heelLeft", out: 1 },
-    { id: "right-upper", grip: "heelRight", out: -1 },
+    { id: "left-upper", grip: "leftGrip", out: 1 },
+    { id: "right-upper", grip: "rightGrip", out: -1 },
   ] as const;
   const beside = scaled(0.5, sum(width, wall));
   // The pull loop's two ends above the upper and behind the heel.
@@ -142,7 +143,7 @@ export function declareStageFootwear(
       },
       {
         id: "pull",
-        color: "#eaaf54",
+        color: pull,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("pullDiameter")),
@@ -192,7 +193,7 @@ export function declareStageFootwear(
     ],
     sites: touching([
       {
-        id: "hold",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "pull",
@@ -238,6 +239,7 @@ export function declareStageFootwear(
         },
       },
     ]),
+    rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

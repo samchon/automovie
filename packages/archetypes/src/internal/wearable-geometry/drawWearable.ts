@@ -35,6 +35,8 @@ const LESSER: Readonly<Partial<Record<WornPropDrawDimension, string>>> = {
   handWidth: "The hands are seen on the dial.",
   handHeight: "A hand is a thin plate.",
   templeBend: "The temple runs straight to the ear.",
+  templeHold: "A hand takes the temple's straight run.",
+  templeCut: "The temple's edges are cut.",
   templeHeight: "The hinge stands above the front's lower edge.",
   tipHeight: "The temple's tip hangs behind the ear.",
   noseHeight: "The pads stand on the nose.",

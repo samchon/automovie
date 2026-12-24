@@ -129,7 +129,7 @@ const CORDS: Readonly<
   "diving mask": {
     create: (matter) =>
       AutoMovieArchetypeDiveMask.create({ width: 0.16, height: 0.09, mass: 0.2, matter }),
-    held: { strap: ["strapLeft", "strapRight"] },
+    held: { strap: ["leftStrapMount", "rightStrapMount"] },
   },
 };
 

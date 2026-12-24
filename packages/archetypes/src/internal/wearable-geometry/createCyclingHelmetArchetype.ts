@@ -6,8 +6,9 @@ import type {
 import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
+import { CYCLING_HELMET_COLORS } from "./CYCLING_HELMET_COLORS";
 import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
 import { drawWearable } from "./drawWearable";
 
@@ -18,16 +19,17 @@ import { drawWearable } from "./drawWearable";
  *
  * A hand takes each side wall with its palm on the shell's outside and its
  * fingers up over the dome, as the helmet manuals show both hands putting it on
- * (LS2's motorcycle helmet and an AS/NZ bicycle helmet): `hold` on the right
- * side (-X), `brace` on the left.
+ * (LS2's motorcycle helmet and an AS/NZ bicycle helmet): `grip` on the right
+ * side (-X), `supportGrip` on the left.
  */
 export function createCyclingHelmetArchetype(
-  params: AutoMovieArchetypeCyclingHelmet.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeCyclingHelmet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCyclingHelmet.Affordance,
   AutoMovieArchetypeCyclingHelmet.Dimension
 > {
+  const colors = { ...CYCLING_HELMET_COLORS, ...chosen };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -80,7 +82,7 @@ export function createCyclingHelmetArchetype(
             ring(height, quantity<Dimension>("topShare"), false),
           ],
         },
-        color: CYCLING_HELMET_COLOR,
+        color: colors.shell,
       },
       {
         id: "shell-wall",
@@ -90,14 +92,14 @@ export function createCyclingHelmetArchetype(
           inner: wall.map(({ y, share }) => ring(y, share, true)),
           closed: true,
         },
-        color: CYCLING_HELMET_COLOR,
+        color: colors.shell,
       },
     ],
     sites: touching([
       ...(
         [
-          { id: "hold", sign: -1 },
-          { id: "brace", sign: 1 },
+          { id: "grip", sign: -1 },
+          { id: "supportGrip", sign: 1 },
         ] as const
       ).map(
         ({ id, sign }) =>
@@ -155,10 +157,11 @@ export function createCyclingHelmetArchetype(
     relations: [
       {
         type: "apart",
-        things: [{ site: "hold" }, { site: "brace" }],
+        things: [{ site: "grip" }, { site: "supportGrip" }],
         from: ["shell"],
       },
     ],
+    rig: { symmetries: sidesAlike([["supportGrip", "grip"]]) },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -76,6 +76,11 @@ export function drawSpectacles(
         reason: "The temple runs back from its hinge before it bends.",
       },
       {
+        terms: { templeBend: 1, templeHold: -1 },
+        minimum: 0,
+        reason: "A hand takes the temple before its bend.",
+      },
+      {
         terms: { depth: 1, templeBend: -1 },
         minimum: 0,
         reason: "The temple bends before its tip.",
