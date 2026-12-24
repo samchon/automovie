@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -10,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IGirdleLaw } from "./IGirdleLaw";
@@ -38,7 +38,7 @@ export function girdleLaw(
     clinicalDirection(
       id,
       name,
-      HUMANOID_JOINT_AXES[id] ?? AutoMovieGeometryDefaultJointAxes,
+      HUMANOID_JOINT_AXES[id] ?? DEFAULT_JOINT_AXES,
     );
   const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
   /** The way that the arm takes it. */

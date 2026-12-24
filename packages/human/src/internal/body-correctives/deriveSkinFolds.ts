@@ -1,17 +1,18 @@
 import {
-  AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieAngleRange,
-  IAutoMovieBone,
-  IAutoMovieJointAxes,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
+import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
+import type { IHumanBone } from "../skin-rig/IHumanBone";
 
 /**
  * Place the folds of a skin, one at each side to which a joint bends far enough to press
@@ -39,10 +40,10 @@ import type {
 export function deriveSkinFolds(
   skin: { readonly positions: ArrayLike<number>; readonly indices: ArrayLike<number> },
   rest: readonly IAutoMovieResolvedBone[],
-  bones: readonly Pick<IAutoMovieBone, "bone" | "parent" | "constraint">[],
+  bones: readonly Pick<IHumanBone, "bone" | "parent" | "constraint">[],
   joints: {
-    readonly axes: Readonly<Partial<Record<string, IAutoMovieJointAxes>>>;
-    readonly rests: Readonly<Partial<Record<string, IAutoMovieRestFrame>>>;
+    readonly axes: Readonly<Partial<Record<string, IHumanJointAxes>>>;
+    readonly rests: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   },
   given: { has(bone: string): boolean },
 ): IAutoMovieMeshSkinCorrectives {
@@ -57,8 +58,7 @@ export function deriveSkinFolds(
     const { worldPosition: joint, worldRotation }: IAutoMovieResolvedBone =
       resolved.get(bone)!;
     const above: IAutoMovieResolvedBone = resolved.get(parent)!;
-    const axes: IAutoMovieJointAxes =
-      joints.axes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+    const axes: IHumanJointAxes = joints.axes[bone] ?? DEFAULT_JOINT_AXES;
     // The line of the bone is its twist axis, on the side away from its parent.
     const line: IAutoMovieVector3 = Q.rotateVector(
       worldRotation,
@@ -67,7 +67,7 @@ export function deriveSkinFolds(
     const away: IAutoMovieVector3 = V.subtract(joint, above.worldPosition);
     const along: IAutoMovieVector3 = V.scale(line, V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1);
     for (const name of ["flexion", "abduction"] as const) {
-      const range: IAutoMovieAngleRange | null = constraint[name];
+      const range: IHumanAngleRange | null = constraint[name];
       if (range === null) continue;
       const { sign = 1, neutral = 0 } = joints.rests[bone]?.[name] ?? {};
       const about: IAutoMovieVector3 = Q.rotateVector(

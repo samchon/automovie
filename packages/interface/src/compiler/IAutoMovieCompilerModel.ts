@@ -10,7 +10,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "..";
@@ -111,7 +110,6 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IArguments {
     readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
     readonly site: IAutoMovieCompilerModel.ISite;
-    readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
@@ -135,12 +133,6 @@ export declare namespace IAutoMovieCompilerModel {
      * and a place whose measures are missing, are refused.
      */
     readonly site: string;
-  }
-
-  /** Pose the measured modules on the canonical rig. */
-  export interface IPolygonModules {
-    /** Sparse canonical pose. Omit to request the T-pose bind. */
-    readonly pose?: IAutoMoviePose;
   }
 
   /** Apply the subject's surface choices to the neutral skin. */

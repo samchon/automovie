@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type { AutoMovieClinicalAxis, IAutoMovieRigRangeBy } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
@@ -6,6 +5,7 @@ import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IHumanJointTurn } from "../humanoid-rom/IHumanJointTurn";
 import type { IFigureTurn } from "./IFigureTurn";
+import { readSwingRows } from "./readSwingRows";
 
 /**
  * The turn that comes with the bend of a joint, such as that of the shin under the thigh.
@@ -42,7 +42,7 @@ export function figureTurn(
     ]),
   ].sort((a, b) => a - b);
   const turnAt = (at: number): number =>
-    AutoMovieGeometryPoseResolutionOperations.readJointTurn(rows, at);
+    readSwingRows(rows.map((row) => ({ angle: row.at, follower: row.turn })), at);
   const turns: readonly number[] = places.map(turnAt);
   const id: string = `${axis}Follows`;
   return {

@@ -2,11 +2,9 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import { HUMAN_FINGER_FORMS } from "../profile-loft/limb/HUMAN_FINGER_FORMS";
 import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
 import type { IHumanDigitBone } from "./IHumanDigitBone";
@@ -33,14 +31,14 @@ import type { IHumanDigitBone } from "./IHumanDigitBone";
  */
 export function humanDigitAxes(
   bones: readonly IHumanDigitBone[],
-): ReadonlyMap<string, IAutoMovieJointAxes> {
+): ReadonlyMap<string, IHumanJointAxes> {
   const digits: readonly IHumanDigitBone[] = bones.filter(({ bone }) =>
     HUMAN_PHALANGES.has(bone),
   );
   const next: ReadonlyMap<string | null, IAutoMovieVector3> = new Map(
     digits.map(({ parent, rest }) => [parent, rest.translation]),
   );
-  const result: Map<string, IAutoMovieJointAxes> = new Map();
+  const result: Map<string, IHumanJointAxes> = new Map();
   for (const { bone, rest, anatomicalToRest } of digits) {
     const { side, spread, rolled, last } = HUMAN_PHALANGES.get(bone)!;
     // The last bone continues the one before it.

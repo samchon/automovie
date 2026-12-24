@@ -1,11 +1,13 @@
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanJointAxes } from "./IHumanJointAxes";
+import { limbFrame } from "./limbFrame";
 
+const { addScaled, dot, normalize, scale } = AutoMovieGeometryVector3;
 
-const { prepareSwingTwistRay, SWING_TWIST_RAYS, swingTwistBasisOf } = AutoMovieGeometryKinematicsOperations;
-const { dot } = AutoMovieGeometryVector3;
+/** Number of values around the border, one for each degree. */
+const RAYS: number = 360;
 
 /** Width at which the search for the border ends: half a degree, halved 20 times. */
 const RESOLUTION: number = 0.5 / 2 ** 20;
@@ -65,23 +67,22 @@ export function measureShoulderBorder(
     y: Math.cos(phi),
     z: 0,
   };
-  const basis: IAutoMovieSwingTwistBasis.IBasis =
-    swingTwistBasisOf(axes);
-  const direction: ReturnType<typeof prepareSwingTwistRay> =
-    prepareSwingTwistRay(basis);
+  const { along, from, across } = limbFrame(axes);
+  const aside: IAutoMovieVector3 = normalize(axes.abduction);
   const table: number[] = [];
-  const step: number = 360 / SWING_TWIST_RAYS;
   // The right arm runs along the negative rig twist axis. Its forward and
   // downward displacements both reverse relative to the positive-axis ray.
   const forward: number = side === "left" ? 1 : -1;
-  for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) {
-    const at: ReturnType<typeof direction> = direction(ray * step);
+  for (let ray: number = 0; ray < RAYS; ++ray) {
+    const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
+    const outward: IAutoMovieVector3 = addScaled(scale(from, Math.cos(turn)), across, Math.sin(turn));
     table[ray] = AutoMovieGeometryMath.bracketedBisection((degrees: number): boolean => {
-      const humerus: IAutoMovieVector3 = at(degrees);
+      const swing: number = AutoMovieGeometryMath.radians(degrees);
+      const humerus: IAutoMovieVector3 = addScaled(scale(along, Math.cos(swing)), outward, Math.sin(swing));
       const measured: IAutoMovieVector3 = {
-        x: forward * dot(humerus, basis.a),
-        y: dot(humerus, basis.u),
-        z: -forward * dot(humerus, basis.f),
+        x: forward * dot(humerus, aside),
+        y: dot(humerus, along),
+        z: -forward * dot(humerus, from),
       };
       const angle: number = Math.atan2(dot(measured, azimuth), dot(measured, inclination));
       const cosine: number = Math.cos(angle);

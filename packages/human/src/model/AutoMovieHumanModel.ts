@@ -59,7 +59,7 @@ export namespace AutoMovieHumanModel {
   /** Contact policy of the parts of a polygon figure. */
   export type IPolygonContacts = IHumanPolygonContacts;
 
-  /** Measured sites of one body, read on its placed bones. */
+  /** Measured sites of one body, read on its placed links. */
   export type ISites = IHumanSites;
 
   /** One site of a body in the world. */

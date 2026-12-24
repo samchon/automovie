@@ -165,7 +165,7 @@ export interface IAutoMovieModelProducts {
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in the frame of the skeleton, independent of clinical ranges. */
   readonly polygonBind: readonly IAutoMovieFigureBone[];
-  /** Anatomical modules in the frame of the skeleton, preserving the bind mesh order across poses. */
+  /** The parts of the polygon figure in the T-pose, each with the link of the rig that carries it. */
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */
   readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
@@ -321,11 +321,15 @@ export namespace IAutoMovieModelProducts {
    */
   export interface IHumanSegments extends IAutoMoviePhysicalProfile {}
 
-  /** A rigid anatomical surface and its driving motion bone. */
+  /**
+   * A rigid surface of the body and the link that carries it. The frames of the links lie along the
+   * axes of the model in the T-pose. So a point in the frame of its link is the point less the place
+   * of the joint `carrier`, and the frame of that link places it in any pose.
+   */
   export interface IPolygonModule {
     readonly bone: AutoMovieHumanJointName;
     readonly carrier: string;
-    /** Posed xyz triples in metres, +X to the left, +Y up and +Z ahead. */
+    /** The xyz triples of the T-pose in metres, +X to the left, +Y up and +Z ahead. */
     readonly positions: readonly number[];
     /** Outward triangles in the same basis, three zero-based indices per face. */
     readonly indices: readonly number[];

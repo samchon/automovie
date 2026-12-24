@@ -1,19 +1,19 @@
-import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieJointPose } from "@automovie/interface";
 
+import { clinicalTurn } from "../figure-rig/clinicalTurn";
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
-import type { IHumanJointLimits } from "./IHumanJointLimits";
+import { prepareLimbReach } from "./prepareLimbReach";
 
 type Arm = "leftUpperArm" | "rightUpperArm";
 
-/** How far an arm lies past its limit, degrees. Zero is the hanging arm. */
+/** How far an arm points past its limit, degrees, and 0 inside. All angles are 0 for the hanging arm. */
 function past(bone: Arm, flexion: number, abduction: number): number {
-  const constraint: IHumanJointLimits = DEFAULT_HUMANOID_ROM[bone]!;
-  const over: (joint: IAutoMovieJointPose) => number =
-    AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot(constraint);
-  return over({ bone, flexion, abduction, twist: 0 });
+  const { axes, border, reach } = DEFAULT_HUMANOID_ROM[bone]!.swingTwist!;
+  const limit = prepareLimbReach({ axes: axes!, border: border!, reach });
+  return Math.max(0, limit.past(
+    AutoMovieGeometryQuaternion.rotateVector(clinicalTurn(bone, { flexion, abduction, twist: 0 }), limit.along)));
 }
 
 /**

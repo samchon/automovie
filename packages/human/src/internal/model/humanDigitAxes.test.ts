@@ -2,12 +2,13 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanDigitBone } from "./IHumanDigitBone";
 import { humanDigitAxes } from "./humanDigitAxes";
 
@@ -25,7 +26,7 @@ const FINGER: readonly string[] = ["Proximal", "Intermediate", "Distal"];
 const THUMB: readonly string[] = ["Metacarpal", "Proximal", "Distal"];
 
 /** Way in which a clinical value carries the end of a bone at first. */
-function carried(bone: string, axes: IAutoMovieJointAxes, along: IAutoMovieVector3, name: "flexion" | "abduction"): IAutoMovieVector3 {
+function carried(bone: string, axes: IHumanJointAxes, along: IAutoMovieVector3, name: "flexion" | "abduction"): IAutoMovieVector3 {
   const sign: number = HUMANOID_REST_FRAMES[bone]?.[name]?.sign ?? 1;
   return V.cross(V.scale(axes[name], sign), along);
 }
@@ -38,7 +39,7 @@ describe("humanDigitAxes", (): void => {
   test("a finger that points straight out has the axes of the shared table", (): void => {
     for (const name of ["Index", "Middle", "Ring", "Little"])
       for (const [bone, axes] of humanDigitAxes(digit(name, FINGER, [0.03, 0, 0]))) {
-        const table: IAutoMovieJointAxes = HUMANOID_JOINT_AXES[bone]!;
+        const table: IHumanJointAxes = HUMANOID_JOINT_AXES[bone]!;
         for (const axis of ["flexion", "abduction", "twist"] as const) near(axes[axis], table[axis]);
       }
   });
@@ -49,9 +50,9 @@ describe("humanDigitAxes", (): void => {
     ];
     for (const [name, joints, way] of ways) {
       const bones: readonly IHumanDigitBone[] = digit(name, joints, way);
-      const axes: ReadonlyMap<string, IAutoMovieJointAxes> = humanDigitAxes(bones);
+      const axes: ReadonlyMap<string, IHumanJointAxes> = humanDigitAxes(bones);
       for (const { bone, rest } of bones) {
-        const own: IAutoMovieJointAxes = axes.get(bone)!;
+        const own: IHumanJointAxes = axes.get(bone)!;
         const along: IAutoMovieVector3 = V.normalize(rest.translation);
         assert.ok(Math.abs(Math.abs(V.dot(own.twist, along)) - 1) < 1e-12);
         for (const [a, b] of [[own.flexion, own.abduction], [own.abduction, own.twist], [own.twist, own.flexion]] as const)
@@ -71,7 +72,7 @@ describe("humanDigitAxes", (): void => {
     const finger: IAutoMovieVector3 = carried("leftIndexProximal",
       humanDigitAxes(digit("Index", FINGER, [0.04, 0, 0])).get("leftIndexProximal")!, out, "flexion");
     near(finger, { x: 0, y: -1, z: 0 });
-    const thumb: ReadonlyMap<string, IAutoMovieJointAxes> = humanDigitAxes(digit("Thumb", THUMB, [0.04, 0, 0]));
+    const thumb: ReadonlyMap<string, IHumanJointAxes> = humanDigitAxes(digit("Thumb", THUMB, [0.04, 0, 0]));
     near(carried("leftThumbMetacarpal", thumb.get("leftThumbMetacarpal")!, out, "flexion"), finger);
     // The fingers lie behind the thumb, and the palm below.
     const { y, z }: IAutoMovieVector3 = carried("leftThumbDistal", thumb.get("leftThumbDistal")!, out, "flexion");

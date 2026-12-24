@@ -1,15 +1,15 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
-  IAutoMovieBone,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
+import type { IHumanBone } from "../skin-rig/IHumanBone";
 import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
 import { humanDigitAxes } from "./humanDigitAxes";
-import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
 
 /**
  * Project a registered T onto the VRM hierarchy. Extra centres retain their
@@ -35,7 +35,7 @@ export function humanHumanoid(
   const carriers = new Map<AutoMovieHumanJointName, string>();
   const pivots = new Map<string, IAutoMovieVector3>();
   const digits = humanDigitAxes(rig.bones);
-  const bones: IAutoMovieBone[] = [];
+  const bones: IHumanBone[] = [];
   const joints: IAutoMovieModelProducts.IHumanoid["joints"][number][] = [];
   for (const { bone, parent, rest } of rig.bones) {
     const ancestor = parent === null ? null : carriers.get(parent)!;

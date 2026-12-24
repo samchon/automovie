@@ -63,7 +63,7 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
  * @see https://isbweb.org/standards/hip.pdf
  * @see https://github.com/opensim-org/opensim-core/blob/7e60ab548bd77562a78d1fdac1447a7bec64c17f/Bindings/Java/Matlab/examples/testData/Subject01/subject01_gait2392_scaled.osim
  *
- * A bone that the table leaves out uses `AutoMovieGeometryDefaultJointAxes`. The
+ * A bone that the table leaves out uses `DEFAULT_JOINT_AXES`. The
  * canonical rest pose itself is stated on
  * `HUMANOID_REST_FRAMES`.
  */

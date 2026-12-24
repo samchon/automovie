@@ -1,31 +1,33 @@
 import {
-  AutoMovieGeometryKinematicsOperations as Kinematics,
-  AutoMovieGeometryPoseResolutionOperations as Pose,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { clinicalDirection } from "../figure-rig/clinicalDirection";
+import { clinicalOrder } from "../figure-rig/clinicalOrder";
+import { clinicalTurn } from "../figure-rig/clinicalTurn";
 import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "./HUMANOID_REST_FRAMES";
 
 describe("canonical hip joint axes", () => {
   test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
     const axes = HUMANOID_JOINT_AXES[bone]!;
-    const frame = HUMANOID_REST_FRAMES[bone];
-    const rotate = Pose.prepareJointToQuaternion(axes, frame);
-    const seated = { bone, flexion: 83.3, abduction: 20, twist: 55.2 };
-    const crossed = rotate(seated);
-    const untilted = rotate({ ...seated, twist: 0 });
+    const seated = { flexion: 83.3, abduction: 20, twist: 55.2 };
+    const crossed = clinicalTurn(bone, seated);
+    const untilted = clinicalTurn(bone, { ...seated, twist: 0 });
     const femur = { x: 0, y: -1, z: 0 };
     assert.ok(AutoMovieGeometryVector3.distance(
       AutoMovieGeometryQuaternion.rotateVector(crossed, femur),
       AutoMovieGeometryQuaternion.rotateVector(untilted, femur),
     ) <= 1e-12);
-    const result = Kinematics.prepareDecomposeJointRotation(axes, frame)(crossed);
-    for (const angle of ["flexion", "abduction", "twist"] as const)
-      assert.ok(Math.abs(result[angle] - seated[angle]) <= 1e-9, angle);
+    const order = clinicalOrder(axes);
+    const read = AutoMovieGeometryRigPoseOperations.readAxisTurns(
+      order.map((name) => ({ direction: clinicalDirection(bone, name, axes), range: null, rest: 0 })), crossed);
+    for (const [index, name] of order.entries())
+      assert.ok(Math.abs(read[index]! - seated[name]) <= 1e-9, name);
   });
 });
 
@@ -57,9 +59,8 @@ describe("the clinical axes of both sides", (): void => {
   for (const [part, axis, start, from, toward, to, name] of MOTIONS)
     test(`mirrors ${name} for the same clinical angle`, (): void => {
       for (const [bone, side] of [[`left${part}`, 1], [`right${part}`, -1]] as const) {
-        const frame = HUMANOID_REST_FRAMES[bone];
-        const rest = { flexion: 0, abduction: frame?.abduction?.neutral ?? 0, twist: 0 };
-        const turn = Pose.prepareJointToQuaternion(HUMANOID_JOINT_AXES[bone], frame)({ ...rest, [axis]: 30 });
+        const rest = { flexion: 0, abduction: HUMANOID_REST_FRAMES[bone]?.abduction?.neutral ?? 0, twist: 0 };
+        const turn = clinicalTurn(bone, { ...rest, [axis]: 30 });
         const probe = { x: 0, y: 0, z: 0 };
         const expected = { x: 0, y: 0, z: 0 };
         probe[start] = from * (start === "x" ? side : 1);

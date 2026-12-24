@@ -1,10 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieGeometryPoseResolutionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometrySwingTwistRange,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -19,7 +17,10 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
+import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
@@ -97,14 +98,18 @@ describe("The rig of a person", (): void => {
   test("the girdle takes its part of a raise to the side, and the arm stands where it was raised to", (): void => {
     const humanoid = compiler.model.product(person, { type: "humanoid" });
     assert.ok(humanoid.success);
-    const follows = AutoMovieGeometryPoseResolutionOperations.settleJointFollows(humanoid.value.skeleton);
+    const follows = settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+      const [x, y, z] = humanoid.value.joints.find((joint) => joint.bone === bone)!.position;
+      return { x, y, z };
+    });
     for (const [side, out] of [["left", 1], ["right", -1]] as const) {
       const follow = follows.find(({ of }) => of === `${side}UpperArm`)!;
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === `${side}UpperArm`);
       assert.ok(coupling?.type === "swing");
       const rows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       for (const raise of [40, 90, 120, 150]) {
-        const turn: number = AutoMovieGeometryPoseResolutionOperations.jointFollowTurn(follow, raise);
+        const over: number = Math.max(0, raise - follow.after);
+        const turn: number = (follow.share * over ** 2) / (over + follow.ease);
         assert.ok(Math.abs(between(rows, raise - turn) - turn) < 0.1, `${side} ${raise}`);
         const frames = framesOf(rig, {
           [`${side}Shoulder`]: { abduction: turn }, [`${side}UpperArm`]: { y: -out * (raise - turn) },
@@ -162,9 +167,8 @@ describe("The rig of a person", (): void => {
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
       assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
       const { axis, border: { pole, from, rows } } = motion;
-      const skin = AutoMovieGeometrySwingTwistRange.stated(DEFAULT_HUMANOID_ROM[bone]!)!;
-      const read = AutoMovieGeometrySwingTwistRange.prepareRead(skin);
-      const radius = AutoMovieGeometrySwingTwistRange.prepareRadius(skin);
+      const { axes, border, reach: farthest } = DEFAULT_HUMANOID_ROM[bone]!.swingTwist!;
+      const skin = prepareLimbReach({ axes: axes!, border: border!, reach: farthest });
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       const reach = [...rows, { ...rows[0]!, at: 360 }].map(({ at, most }) => [at, most] as const);
       const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (V.angleBetween(a, b) * 180) / Math.PI;
@@ -174,8 +178,8 @@ describe("The rig of a person", (): void => {
         const way: IAutoMovieVector3 = V.add(V.scale(pole, Math.cos(r)), V.scale(outward, Math.sin(r)));
         const turn: number = between(follows, degrees(coupling.from, way));
         const swing: IAutoMovieQuaternion = Q.prepareAxisAngle(V.normalize(V.cross(axis, way)))(degrees(axis, way));
-        const placed = read(Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)));
-        return placed.swing - radius(placed.azimuth);
+        return skin.past(Q.rotateVector(
+          Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)), skin.along));
       };
       for (let azimuth: number = 5; azimuth < 360; azimuth += 15) {
         const most: number = between(reach, azimuth);

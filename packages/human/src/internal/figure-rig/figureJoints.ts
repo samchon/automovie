@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
@@ -99,7 +99,7 @@ export function figureJoints(
   ): readonly IAutoMovieRigAxis[] {
     const basis: IHumanJointAxes = own.get(bone) ??
       HUMANOID_JOINT_AXES[bone] ??
-      AutoMovieGeometryDefaultJointAxes;
+      DEFAULT_JOINT_AXES;
     const order: readonly AutoMovieClinicalAxis[] = clinicalOrder(basis);
     return clinicalAxes({
       bone, limits, order,

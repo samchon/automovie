@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryGarment,
-  AutoMovieGeometryPoseResolutionOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -22,7 +21,6 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
-  IAutoMovieJointAxes,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -35,6 +33,8 @@ import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { HUMAN_REFERENCE_SAMPLING } from "./HUMAN_REFERENCE_SAMPLING";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
@@ -262,13 +262,16 @@ export function installHumanModel(
         ...(masses.warnings ?? []),
         ...(masses.success ? [] : masses.errors.map((error) => ({ ...error, severity: "warning" as const }))),
       ];
-      const axes = new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] => axes ? [[bone, axes]] : []));
+      const axes = new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IHumanJointAxes][] => axes ? [[bone, axes]] : []));
       const palms = figurePalms({ joints, axes, solids: geometry.value });
       try {
         const made = figureRig("human", {
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
-          follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(person.value.skeleton),
+          follows: settleHumanFollows(person.value.skeleton.follows ?? [], (bone) => {
+            const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
+            return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
+          }),
           person: masses.success && sex && stature ? {
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: weights.prior?.ageYears,
           } : null,
@@ -283,17 +286,16 @@ export function installHumanModel(
       }
     },
   });
-  const modules: IQuery<IModules, "polygonModules"> = registry.register<
-    IModules, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding
+  const modules: IQuery<IPolygon, "polygonModules"> = registry.register<
+    IPolygon, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding
   >({
     name: "human.polygonModules",
     execute: (context, key) => {
-      const { drawing, pose } = key.input;
-      const rig = humanoid(context, { input: drawing.rig });
+      const rig = humanoid(context, { input: key.input.rig });
       if (!rig.success) return rig;
-      const mesh = polygon(context, { input: drawing });
+      const mesh = polygon(context, key);
       if (!mesh.success) return mesh;
-      return humanPolygonModules(rig.value, mesh.value, pose);
+      return humanPolygonModules(rig.value, mesh.value);
     },
   });
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
@@ -754,17 +756,9 @@ export function installHumanModel(
               return bind(context, { input: drawing(find(context, source)!, rig.value) });
             },
             polygonModules: (): IProjection<"polygonModules"> => {
-              if (demand.type !== "polygonModules")
-                return unavailable("polygonModules", "a module request");
               const rig = results.skeleton!();
               if (!rig.success) return rig;
-              const member = find(context, source)!;
-              if (demand.pose && demand.pose.skeleton !== member.id)
-                return unavailable("polygonModules", "a pose targeting " + member.id);
-              return modules(context, { input: {
-                drawing: drawing(member, rig.value),
-                ...(demand.pose ? { pose: { ...demand.pose, skeleton: "human" } } : {}),
-              } });
+              return modules(context, { input: drawing(find(context, source)!, rig.value) });
             },
             polygon: (): IProjection<"polygon"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
@@ -1018,10 +1012,6 @@ interface IPlacement {
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
   readonly stance: IAutoMovieModelProducts.ILayer["stance"];
-}
-
-interface IModules extends IAutoMovieCompilerModel.IPolygonModules {
-  readonly drawing: IPolygon;
 }
 
 interface IPolygon {

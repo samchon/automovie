@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometrySwingTwistRange,
   AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
 import { armBall } from "./armBall";
@@ -32,14 +32,12 @@ export function shoulderBorder(
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
-  const limits = DEFAULT_HUMANOID_ROM[`${side}UpperArm`]!;
-  const measured = AutoMovieGeometrySwingTwistRange.stated(limits)!;
-  const { u, e1, e2 } = measured.swing;
-  const radius: (azimuth: number) => number = AutoMovieGeometrySwingTwistRange.prepareRadius(
-    measured,
-  );
+  const { axes, border, reach: farthest } = DEFAULT_HUMANOID_ROM[`${side}UpperArm`]!.swingTwist!;
+  const { along, from: e1, across: e2, most, past } = prepareLimbReach({
+    axes: axes!, border: border!, reach: farthest,
+  });
   // The rays belong to the twist axis, against which one of both arms points.
-  const way: number = V.dot(axis, u);
+  const way: number = V.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
   const turned: (degrees: number) => IAutoMovieQuaternion = girdle
     ? Q.prepareAxisAngle(girdle.axes[0]!.direction)
@@ -84,9 +82,7 @@ export function shoulderBorder(
       Q.rotateVector(Q.multiply(turned(follower(raise)), rotation), direction),
       way,
     );
-    const [first, second] = [V.dot(placed, e1), V.dot(placed, e2)];
-    return M.degrees(M.atan2(M.hypot(first, second), V.dot(placed, u))) <=
-      radius(M.degrees(M.atan2(second, first)));
+    return past(placed) <= 0;
   }
 
   function follower(angle: number): number {
@@ -97,14 +93,14 @@ export function shoulderBorder(
   function middle(): IAutoMovieVector3 {
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (let azimuth: number = 0; azimuth < 360; ++azimuth) {
-      const end: number = M.radians(radius(azimuth));
+      const end: number = M.radians(most(azimuth));
       const ray: IAutoMovieVector3 = V.addScaled(
         V.scale(e1, M.cos(M.radians(azimuth))),
         e2,
         M.sin(M.radians(azimuth)),
       );
       // The integrals of cos sin and of sin sin over the ray, with the width of its sector.
-      sum = V.addScaled(sum, u, (1 - M.cos(2 * end)) / 4);
+      sum = V.addScaled(sum, along, (1 - M.cos(2 * end)) / 4);
       sum = V.addScaled(sum, ray, end / 2 - M.sin(2 * end) / 4);
     }
     const placed: IAutoMovieVector3 = V.normalize(V.scale(sum, way));

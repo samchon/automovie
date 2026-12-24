@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanBone } from "../skin-rig/IHumanBone";
 import { deriveSkinFolds } from "./deriveSkinFolds";
 
 /** Edges of a square of the skin, metres. */
@@ -53,7 +53,7 @@ function derive(
   flexion: { min: number; max: number } | null, neutral: number = 0,
   positions: number[] = POSITIONS, rest: readonly IAutoMovieResolvedBone[] = REST, given: string[] = [],
 ): IAutoMovieMeshSkinCorrectives {
-  const bones: Pick<IAutoMovieBone, "bone" | "parent" | "constraint">[] = [
+  const bones: Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
     { bone: "root", parent: null, constraint: { flexion: { min: -180, max: 180 }, abduction: null, twist: null } },
     { bone: "hock", parent: "root", constraint: { flexion, abduction: null, twist: { min: -90, max: 90 } } },
     { bone: "hoof", parent: "hock", constraint: null },

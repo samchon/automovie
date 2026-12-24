@@ -1,7 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
-import type { IAutoMovieHumanInput, IAutoMovieModelProducts, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type { IAutoMovieHumanInput, IAutoMovieModelProducts, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -19,12 +19,11 @@ const sites = {
 } as const satisfies Record<string, IAutoMovieModelProducts.ISite>;
 type Name = keyof typeof sites;
 
-const turned = (turn: number, worldPosition: IAutoMovieVector3, bone: "leftFoot" | "rightFoot"): IAutoMovieResolvedBone => ({
-  bone, worldPosition, localRotation: Q.identity(),
-  worldRotation: { x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) },
+const turned = (turn: number, position: IAutoMovieVector3): IAutoMovieRigidTransform => ({
+  position, rotation: { x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) },
 });
 
-test("sites are measured once and then follow the bones that carry them", (): void => {
+test("sites are measured once and then follow the links that carry them", (): void => {
   const measured: string[] = [];
   const names: readonly Name[] = ["ballLeft", "heelLeft", "soleRight"];
   const prepared = prepareHumanSites(names, (name) => {
@@ -32,24 +31,24 @@ test("sites are measured once and then follow the bones that carry them", (): vo
     return { success: true, value: sites[name as Name] };
   });
   assert.ok(prepared.success);
-  const bones: IAutoMovieResolvedBone[] = [];
   for (const [turn, x] of [[Math.PI / 2, 2], [0, 0], [-0.7, 3], [Math.PI / 2, 2]] as const) {
-    bones[Index.leftFoot] = turned(turn, { x, y: 1, z: 0 }, "leftFoot");
-    bones[Index.rightFoot] = turned(-turn, { x: -x, y: 2, z: 1 }, "rightFoot");
-    const sample = prepared.value.read(bones);
+    const links = {
+      leftFoot: turned(turn, { x, y: 1, z: 0 }), rightFoot: turned(-turn, { x: -x, y: 2, z: 1 }),
+    };
+    const sample = prepared.value.read((link) => links[link as keyof typeof links]);
     assert.ok(sample.success);
     assert.equal(sample.value.length, names.length);
     for (const [index, name] of names.entries()) {
       const { bone, point } = sites[name];
-      const carrier = bones[Index[bone]]!;
+      const { position } = links[bone];
       const angle: number = bone === "leftFoot" ? turn : -turn;
       const frame = sample.value[index]!;
       // A turn about +Y takes what lies ahead of the bone towards +X.
       const forward = { x: Math.sin(angle), y: 0, z: Math.cos(angle) };
       assert.ok(vclose(frame.point, {
-        x: carrier.worldPosition.x + point.z * forward.x,
-        y: carrier.worldPosition.y + point.y,
-        z: carrier.worldPosition.z + point.z * forward.z,
+        x: position.x + point.z * forward.x,
+        y: position.y + point.y,
+        z: position.z + point.z * forward.z,
       }, 1e-9));
       assert.ok(vclose(frame.normal, sole, 1e-9));
       assert.ok(vclose(Q.rotateVector(frame.rotation, ahead), forward, 1e-9));
@@ -58,10 +57,10 @@ test("sites are measured once and then follow the bones that carry them", (): vo
   assert.deepEqual(measured, names);
 });
 
-test("each bone that is absent is told", (): void => {
+test("each link that is absent is told", (): void => {
   const prepared = prepareHumanSites(["ballLeft", "soleRight"], (name) => ({ success: true, value: sites[name as Name] }));
   assert.ok(prepared.success);
-  const none = prepared.value.read([]);
+  const none = prepared.value.read(() => undefined);
   assert.ok(!none.success);
   assert.deepEqual(none.errors.map(({ value }) => value), ["leftFoot", "rightFoot"]);
 });
@@ -91,10 +90,8 @@ test("the sites of a surveyed foot are read after its session is closed, and not
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     compiler.close();
     executed = 0;
-    const bones: IAutoMovieResolvedBone[] = [];
     for (const x of [2, 0, 2]) {
-      bones[Index.leftFoot] = turned(Math.PI / 2, { x, y: 1, z: 0 }, "leftFoot");
-      const sample = prepared.value.read(bones);
+      const sample = prepared.value.read((link) => link === "leftFoot" ? turned(Math.PI / 2, { x, y: 1, z: 0 }) : undefined);
       if (!sample.success) assert.fail(JSON.stringify(sample.errors));
       for (const [index, z] of [0.2, -0.05].entries()) {
         const { point, normal, rotation } = sample.value[index]!;

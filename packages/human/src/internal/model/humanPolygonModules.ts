@@ -1,115 +1,40 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { humanFinding } from "./humanFinding";
 
-/** Apply the canonical carrier's rest-to-pose transform to the original vertices. */
+/** Name the link that carries each part of the polygon figure. */
 export function humanPolygonModules(
-  body: IAutoMovieModelProducts.IHumanoid,
-  polygon: IAutoMovieModel,
-  pose?: IAutoMoviePose,
+  body: Pick<IAutoMovieModelProducts.IHumanoid, "joints">,
+  polygon: Pick<IAutoMovieModel, "parts">,
 ): IAutoMovieResult<IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
-  const origins = new Map<string, IAutoMovieVector3>();
-  const carriers = new Map<string, string>(
+  const carriers: ReadonlyMap<string, string> = new Map(
     body.joints.map((joint) => [joint.bone, joint.carrier]),
   );
-  const frames = new Map<string, IAutoMovieResolvedBone>();
   const modules: IAutoMovieModelProducts.IPolygonModule[] = [];
-  try {
-    if (pose) {
-      if (pose.skeleton !== body.skeleton.id)
-        throw new Error("The pose names another skeleton.");
-      if (
-        pose.root &&
-        Object.values(pose.root.scale).some((axis) => axis !== 1)
-      )
-        throw new Error("Rigid polygon modules require unit scale.");
-      if (pose.helpers?.length || pose.compression)
-        throw new Error("Rigid polygon modules cannot express helper or chest deformation.");
-      for (const { bone, parent, rest } of body.skeleton.bones)
-        origins.set(bone, parent === null ? rest.translation :
-          AutoMovieGeometryVector3.add(origins.get(parent)!, rest.translation));
-      const seen = new Set<string>();
-      for (const joint of pose.joints) {
-        if (!origins.has(joint.bone) || seen.has(joint.bone))
-          throw new Error(`Unknown or repeated carrier ${joint.bone}.`);
-        seen.add(joint.bone);
-      }
-      const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-        body.skeleton,
-        HUMANOID_JOINT_AXES,
-        HUMANOID_REST_FRAMES,
-      );
-      for (const frame of resolve(pose)) frames.set(frame.bone, frame);
+  const errors: ReturnType<typeof humanFinding>[] = [];
+  for (const [index, { id, geometry }] of polygon.parts.entries()) {
+    const carrier: string | undefined = carriers.get(id);
+    if (carrier === undefined || geometry.type !== "mesh" || !geometry.mesh.indices) {
+      errors.push(humanFinding("human.polygonModules", "unsupported", ["parts", index],
+        "a mesh on a joint of the registered humanoid", `Unbound polygon module ${id}.`, id));
+      continue;
     }
-    for (const part of polygon.parts) {
-      const carrier = carriers.get(part.id);
-      if (!carrier || part.geometry.type !== "mesh")
-        throw new Error(`Unbound polygon module ${part.id}.`);
-      const mesh = part.geometry.mesh;
-      if (!mesh.indices) throw new Error("Missing polygon topology.");
-      const positions: number[] = [];
-      const frame = frames.get(carrier);
-      if (pose && !frame) throw new Error(`Unreachable carrier ${carrier}.`);
-      for (let i = 0; i < mesh.positions.length; i += 3) {
-        const point = {
-          x: mesh.positions[i]!,
-          y: mesh.positions[i + 1]!,
-          z: mesh.positions[i + 2]!,
-        };
-        const world = frame
-          ? AutoMovieGeometryVector3.add(
-              frame.worldPosition,
-              AutoMovieGeometryQuaternion.rotateVector(
-                frame.worldRotation,
-                AutoMovieGeometryVector3.subtract(point, origins.get(carrier)!),
-              ),
-            )
-          : point;
-        // Detects arithmetic overflow in posed vertex norm.
-        if (Math.hypot(world.x, world.y, world.z) === Infinity)
-          throw new Error("Nonfinite posed vertex.");
-        positions.push(world.x, world.y, world.z);
-      }
-      modules.push({
-        bone: part.id as AutoMovieHumanJointName,
-        carrier,
-        positions,
-        indices: Array.from(mesh.indices),
-      });
-    }
-  } catch (error) {
-    return {
-      success: false,
-      value: null,
-      errors: [
-        humanFinding(
-          "human.polygonModules",
-          "unsupported",
-          ["pose"],
-          "a rigid pose on the registered humanoid",
-          error instanceof Error
-            ? error.message
-            : "Cannot place the polygon modules.",
-        ),
-      ],
-    };
+    const { positions, indices } = geometry.mesh;
+    modules.push({
+      bone: id as AutoMovieHumanJointName,
+      carrier,
+      positions: Array.from(positions),
+      indices: Array.from(indices),
+    });
   }
-  return { success: true, value: modules };
+  return errors.length > 0
+    ? { success: false, value: null, errors }
+    : { success: true, value: modules };
 }
