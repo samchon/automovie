@@ -56,23 +56,28 @@ export namespace AutoMovieArchetypeTrampoline {
    * - `length`: the bed's, along.
    * - `bedThickness`: the bed's cloth.
    * - `railRadius`: the frame's round rails and legs.
+   * - `margin`: from each edge of the bed to the outside of the frame, where the
+   *   springs run.
    * - `dip`: how far a bed without a `cloth` goes down at most; to the floor when absent.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "width" | "length" | "railRadius" | "bedThickness" | "dip" | "mass";
+  export type Dimension = "height" | "width" | "length" | "railRadius" | "margin" | "bedThickness" | "dip" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TRAMPOLINE_UNITS;
 
-  /** How many springs hold the bed, those at the corners included. */
+  /** The springs that hold the bed, those at the corners included. */
   export interface ISprings {
     /** Along each long side, at least two. */
     side: number;
 
     /** Across each end, at least two. */
     end: number;
+
+    /** Radius of a coil, metres; an authored 0.006 when absent. */
+    radius?: number;
   }
 
   /**

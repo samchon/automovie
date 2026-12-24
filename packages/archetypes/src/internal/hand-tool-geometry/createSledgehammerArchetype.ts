@@ -14,10 +14,9 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import { HICKORY_HANDLE_DENSITY } from "./HICKORY_HANDLE_DENSITY";
 import { SLEDGEHAMMER_COLORS } from "./SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "./SLEDGEHAMMER_FORMS";
-import { SLEDGEHAMMER_HANDLE_DENSITY } from "./SLEDGEHAMMER_HANDLE_DENSITY";
-import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
 
 type Dimension = AutoMovieArchetypeSledgehammer.Dimension;
@@ -120,7 +119,8 @@ export function createSledgehammerArchetype(
         },
       },
       {
-        handleDiameter: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
+        // An estimate: a 36 mm hickory handle.
+        handleDiameter: 0.036,
         ...(params.form === undefined ? HEADS[params.kind] : {}),
       },
     ),
@@ -154,7 +154,7 @@ export function createSledgehammerArchetype(
           to: { part: null, offset: { y: quantity("length") } },
         },
         color: colors.handle,
-        leastDensity: SLEDGEHAMMER_HANDLE_DENSITY,
+        leastDensity: HICKORY_HANDLE_DENSITY,
       },
     ],
     // A pick whose arms fall below its eye would stand on their ends.

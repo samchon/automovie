@@ -9,11 +9,8 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
 import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
 import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
-import { VESSEL_GRIP } from "../../../internal/container-geometry/VESSEL_GRIP";
-import { VESSEL_HANDLE } from "../../../internal/container-geometry/VESSEL_HANDLE";
 import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
-import { VESSEL_WALL } from "../../../internal/container-geometry/VESSEL_WALL";
 import { createVesselArchetype } from "../../../internal/container-geometry/createVesselArchetype";
 import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
@@ -122,13 +119,13 @@ export namespace AutoMovieArchetypeVessel {
   });
 
   /** Authored thickness of the wall and floor where a build states none, metres. */
-  export const WALL: number = VESSEL_WALL;
+  export const WALL: number = VESSEL_BUILDS.bowl.wall;
 
   /** Authored diameter of a cooking pot's rods where a build states none, metres. */
-  export const GRIP: number = VESSEL_GRIP;
+  export const GRIP: number = VESSEL_BUILDS.saucepan.grip;
 
   /** Authored length of a saucepan's handle where a build states none, metres. */
-  export const HANDLE: number = VESSEL_HANDLE;
+  export const HANDLE: number = VESSEL_BUILDS.saucepan.handle!;
 
   /** The colors of a pot, as `#rrggbb`. */
   export interface IPotColors {

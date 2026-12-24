@@ -6,8 +6,7 @@ import type {
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
-import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
-import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 
 type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
@@ -126,8 +125,8 @@ export function drawWindowCovering(
 function curtainConstraints(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
-  const { ring, tube, finial } = { ...CURTAIN_FITTINGS, ...params.fittings };
-  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  const { ring, tube, finial } = { ...CURTAIN_BUILD.fittings, ...params.fittings };
+  const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   return [
     {
       terms: { rodDiameter: ring - tube - 0.5 },

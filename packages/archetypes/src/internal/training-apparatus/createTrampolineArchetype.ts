@@ -5,14 +5,14 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
-import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";
 
-/** Authored numbers of springs of a trampoline whose author counts none. */
-const AUTHORED_SPRINGS: AutoMovieArchetypeTrampoline.ISprings = {
+/** Authored springs of a trampoline whose author states none. */
+const AUTHORED_SPRINGS: Required<AutoMovieArchetypeTrampoline.ISprings> = {
   side: 24,
   end: 12,
+  radius: 0.006,
 };
 
 /** Declare a trampoline. */
@@ -23,7 +23,7 @@ export function createTrampolineArchetype(
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
-  const { location, id, colors, springs = AUTHORED_SPRINGS, cloth, ...fixed } = params;
+  const { location, id, colors, springs, cloth, ...fixed } = params;
   return declareTrampoline(
     {
       family: "trampoline",
@@ -34,10 +34,10 @@ export function createTrampolineArchetype(
         railRadius: {
           required: true,
           minimum: 0,
-          maximum: TRAMPOLINE_MARGIN / 2,
+          maximum: "margin",
           open: "both",
           unit: "m",
-          source: "The rail is thinner than the frame's margin round the bed.",
+          source: "The frame's round rails have a thickness.",
         },
         bedThickness: {
           required: true,
@@ -56,12 +56,17 @@ export function createTrampolineArchetype(
       },
       constraints: [
         {
+          terms: { margin: 1, railRadius: -2 },
+          minimum: 0,
+          reason: "The rail is thinner than the frame's margin round the bed.",
+        },
+        {
           terms: { dip: 1, bedThickness: 1, height: -1 },
           maximum: 0,
           reason: "The bed goes no lower than the floor.",
         },
       ],
     },
-    { location, id, colors, springs, cloth },
+    { location, id, colors, springs: { ...AUTHORED_SPRINGS, ...springs }, cloth },
   );
 }

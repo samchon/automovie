@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import { HAND_TOOL_DRAW_GRIP } from "../hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 
 /**
  * Authored build of a spinning rod whose author states no other, metres; no rod
@@ -8,7 +8,7 @@ import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../hand-tool-geometry/LONG_IMPLEME
 export const SPINNING_ROD_BUILD: Readonly<
   Record<AutoMovieArchetypeSpinningRod.BuildDimension, number>
 > = {
-  gripLength: LONG_IMPLEMENT_DRAW_ROD_GRIP,
+  gripLength: HAND_TOOL_DRAW_GRIP,
   blankDiameter: 0.012,
   tipDiameter: 0.002,
   reelDrop: 0.07,

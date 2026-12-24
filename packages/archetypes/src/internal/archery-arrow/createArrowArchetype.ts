@@ -10,7 +10,6 @@ import { modelChoice } from "../authored-measures/modelChoice";
 import { ARROW_BANDS } from "./ARROW_BANDS";
 import { ARROW_MODELS } from "./ARROW_MODELS";
 import { ARROW_UNITS } from "./ARROW_UNITS";
-import { FEATHER_THICKNESS } from "./FEATHER_THICKNESS";
 import { declareArrow } from "./declareArrow";
 
 /** Declare one of the two historical war arrows, or one of its author's own sizes. */
@@ -42,7 +41,8 @@ export function createArrowArchetype(
   if (fletching !== undefined) {
     fixed.featherLength = fletching.length;
     fixed.featherHeight = fletching.height;
-    fixed.featherThickness = fletching.thickness ?? FEATHER_THICKNESS;
+    // An estimate: no feather's thickness was measured.
+    fixed.featherThickness = fletching.thickness ?? 0.0005;
     fixed.featherPlace = fletching.place;
     fixed.featherMass = fletching.mass;
   }

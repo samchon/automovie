@@ -1,7 +1,6 @@
 import { OX_COLORS } from "./OX_COLORS";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
-import { OX_DIGIT } from "./OX_DIGIT";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
 
 /**
@@ -24,8 +23,8 @@ export const OX_PROFILE: IQuadrupedBodyProfileProps = {
     headRadius: 0.5 * OX_BODY_MEASURES.headWidth,
     tail: OX_BODY_MEASURES.tail,
   },
-  fore: [...OX_LIMB_SEGMENTS.fore, OX_DIGIT],
-  hind: [...OX_LIMB_SEGMENTS.hind, OX_DIGIT],
+  fore: [...OX_LIMB_SEGMENTS.fore, OX_LIMB_SEGMENTS.digit],
+  hind: [...OX_LIMB_SEGMENTS.hind, OX_LIMB_SEGMENTS.digit],
   construction: {
     withersRadius: 0.05,
     pelvisRun: 0.15,

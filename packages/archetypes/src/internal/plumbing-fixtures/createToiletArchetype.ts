@@ -7,13 +7,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
-import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
 /** A wall-backed toilet with a hollow bowl, a seat ring to lift and a lid to lower. */
 export function createToiletArchetype(
-  params: AutoMovieArchetypeToilet.IParams,
+  { open = 90, ...params }: AutoMovieArchetypeToilet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeToilet.Affordance, Dimension> {
   const colors = { ...SANITARY_COLORS, ...params.colors };
@@ -136,11 +135,11 @@ export function createToiletArchetype(
         child: { part: "ring", align: { y: "min" } },
       },
       {
-        // Upright: its underside to the front, its front edge up.
+        // Upright at 90 degrees: its underside to the front, its front edge up.
         parent: {
           part: "ring",
           align: { y: "max", z: "min" },
-          turn: { x: -90 },
+          turn: { x: -open },
         },
         child: { part: "lid", align: { y: "min", z: "min" } },
       },
@@ -160,7 +159,7 @@ export function createToiletArchetype(
         },
         carries: ["lid"],
         rides: null,
-        travel: LIFT,
+        travel: open,
       },
       {
         id: "ring",
@@ -171,7 +170,7 @@ export function createToiletArchetype(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["ring"],
-        travel: LIFT,
+        travel: open,
         rides: null,
       },
     ],
@@ -185,7 +184,7 @@ export function createToiletArchetype(
             { coordinate: { of: "lid" }, factor: 1 },
             { coordinate: { of: "ring" }, factor: 1 },
           ],
-          range: { least: 0, most: LIFT },
+          range: { least: 0, most: open },
         },
       ],
     },

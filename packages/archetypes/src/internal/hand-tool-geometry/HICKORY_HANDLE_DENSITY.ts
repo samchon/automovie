@@ -1,8 +1,8 @@
 /**
- * Density of an axe handle's hickory, kg/m3, which sizes it from its mass.
+ * Density of a handle's hickory, kg/m3.
  *
  * @reference The Wood Database, Shagbark Hickory,
  *   https://www.wood-database.com/shagbark-hickory/: the average dried weight,
  *   800 kg/m3.
  */
-export const FOREST_AXE_HICKORY: number = 800;
+export const HICKORY_HANDLE_DENSITY: number = 800;

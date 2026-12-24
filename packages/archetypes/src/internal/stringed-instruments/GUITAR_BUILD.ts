@@ -1,14 +1,12 @@
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
-import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
 
 /**
  * The build of a guitar whose author states none: a dreadnought. The frets and
  * their joint are the Martin D-28's; every share is authored.
  */
 export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
-  joint: STRINGED_CONSTRUCTION_JOINT,
-  frets: STRINGED_CONSTRUCTION_FRETS,
+  joint: 14,
+  frets: 20,
   outline: {
     lower: 0.3,
     upper: 0.215,

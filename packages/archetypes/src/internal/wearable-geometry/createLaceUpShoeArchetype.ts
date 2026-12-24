@@ -15,7 +15,6 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { LACE_UP_SHOE_COLORS } from "./LACE_UP_SHOE_COLORS";
-import { LACE_UP_SHOE_TOE_BEND } from "./LACE_UP_SHOE_TOE_BEND";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
 type Affordance = AutoMovieArchetypeLaceUpShoe.Affordance;
@@ -53,7 +52,7 @@ export function createLaceUpShoeArchetype(
     location,
     id,
     rows = 3,
-    toeBend = LACE_UP_SHOE_TOE_BEND,
+    toeBend = 60,
     colors: chosen,
     ...stated
   }: AutoMovieArchetypeLaceUpShoe.IParams,

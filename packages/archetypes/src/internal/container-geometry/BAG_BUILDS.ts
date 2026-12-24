@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { BAG_FORK } from "./BAG_FORK";
-import { BAG_WALL } from "./BAG_WALL";
 
 const SHARED: Omit<AutoMovieArchetypeBag.IBuild, "wall" | "opening"> = {
   seam: 0.8,
@@ -16,7 +15,7 @@ const SHARED: Omit<AutoMovieArchetypeBag.IBuild, "wall" | "opening"> = {
 export const BAG_BUILDS: Readonly<
   Record<AutoMovieArchetypeBag.Kind, AutoMovieArchetypeBag.IBuild>
 > = {
-  tote: { ...SHARED, wall: BAG_WALL, opening: 0 },
+  tote: { ...SHARED, wall: 0.006, opening: 0 },
   backpack: { ...SHARED, wall: 0.003, opening: 170 },
   suitcase: { ...SHARED, wall: 0.003, opening: 170 },
   briefcase: { ...SHARED, wall: 0.003, opening: 170 },

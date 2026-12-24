@@ -8,7 +8,6 @@ import type {
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
 import { RAMP_COLORS } from "../../../internal/building-access/RAMP_COLORS";
-import { RAMP_LANDING } from "../../../internal/building-access/RAMP_LANDING";
 import { RAMP_UNITS } from "../../../internal/building-access/RAMP_UNITS";
 import { createRampArchetype } from "../../../internal/building-access/createRampArchetype";
 
@@ -42,7 +41,7 @@ export namespace AutoMovieArchetypeRamp {
    * Depth of the top landing along `+Z` where the author states none, 1.525 m,
    * the least the accessibility standard takes.
    */
-  export const LANDING: number = RAMP_LANDING;
+  export const LANDING: number = RAMP_BUILD.landing;
 
   /** Handrail selection seen while facing uphill along `+Z`. */
   export type Rail = "left" | "right" | "both" | "none";

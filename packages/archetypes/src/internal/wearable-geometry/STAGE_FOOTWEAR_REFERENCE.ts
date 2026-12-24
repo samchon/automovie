@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 
 const EVERY = {
-  heelSeat: STAGE_FOOTWEAR_HEEL_SEAT,
+  // Ahead of the heel wall's inner face: the wear socket and the heel
+  // counter's side grips sit on this line.
+  heelSeat: 0.015,
   pullRise: 0.07,
   pullBack: 0.017,
   pullSpan: 0.06,

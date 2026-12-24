@@ -1,5 +1,5 @@
 /**
- * Length of a hand tool's grip, metres.
+ * Length of a tool's grip, metres, a fishing rod's too.
  *
  * @reference CCOHS, Hand Tool Ergonomics: Tool Design,
  *   https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html: the

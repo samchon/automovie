@@ -8,9 +8,7 @@ import type {
 
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";
-import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEARANCE";
 import { STAIRS_COLORS } from "../../../internal/building-access/STAIRS_COLORS";
-import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "../../../internal/building-access/STAIRS_UNITS";
@@ -53,10 +51,10 @@ export namespace AutoMovieArchetypeStairs {
   export const RAILS: readonly Rail[] = ["left", "right", "both", "none"];
 
   /** Horizontal gap from the flight edge to the outside of its rail, 0.038 m. */
-  export const CLEARANCE: number = STAIRS_CLEARANCE;
+  export const CLEARANCE: number = STAIRS_BUILD.clearance;
 
   /** Level rail extension uphill beyond the final nosing, 0.305 m. */
-  export const EXTENSION: number = STAIRS_EXTENSION;
+  export const EXTENSION: number = STAIRS_BUILD.extension;
 
   /** What a flight leaves its rails, metres. */
   export interface IBuild {

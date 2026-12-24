@@ -11,7 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { HAND_SAW_COLORS } from "./HAND_SAW_COLORS";
-import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { drawHandTool } from "./drawHandTool";
 
@@ -23,7 +22,8 @@ import { drawHandTool } from "./drawHandTool";
  * join it to the blade's root.
  */
 export function createHandSawArchetype(
-  { colors: chosen, ...params }: AutoMovieArchetypeHandSaw.IParams,
+  // An estimate: no saw's teeth were counted.
+  { colors: chosen, teeth = 120, ...params }: AutoMovieArchetypeHandSaw.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandSaw.Affordance,
@@ -42,7 +42,6 @@ export function createHandSawArchetype(
     scaled(0.5, gripLength),
     radius,
   );
-  const teeth: number = params.teeth ?? HAND_TOOL_TEETH;
   const front = scaled<HandToolDrawDimension>(0.5, bladeWidth);
   const gullet = difference<HandToolDrawDimension>(
     front,
@@ -67,7 +66,7 @@ export function createHandSawArchetype(
     id: params.id ?? "tool",
     location: params.location,
     name: "saw",
-    draw: drawHandTool("saw", params, seed),
+    draw: drawHandTool("saw", { ...params, teeth }, seed),
     parts: [
       {
         id: "handle",

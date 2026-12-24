@@ -40,12 +40,11 @@ export namespace AutoMovieArchetypeToilet {
    *   from that edge.
    * - `lid`: the lid's hinge at the back of the ring, `seatDepth` behind the
    *   seat's front edge at seat height, its `+Y` axis along `X`. The lid stands
-   *   open, upright, at rest, and a travel of up to 90 degrees lowers it
-   *   forward onto the ring.
+   *   open at rest, and a travel of up to `open` degrees lowers it forward onto
+   *   the ring.
    * - `ring`: the seat ring's hinge on the same line. The ring lies on the bowl at
-   *   rest, and a travel of up to 90 degrees turns it up against the open lid.
-   *   Together with the lid's travel it makes at most a quarter turn. `seat` rides
-   *   it.
+   *   rest, and a travel of up to `open` degrees turns it up against the open lid.
+   *   Together with the lid's travel it makes at most that turn. `seat` rides it.
    */
   export type Affordance = "lid" | "ring" | "seat";
 
@@ -85,6 +84,11 @@ export namespace AutoMovieArchetypeToilet {
      * one the author measured, who then states every dimension.
      */
     source?: "published" | "specimen";
+    /**
+     * How far the open lid stands from the ring, degrees; 90, upright, when
+     * absent.
+     */
+    open?: number;
     /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<"body" | "ring" | "lid", string>>>;
 

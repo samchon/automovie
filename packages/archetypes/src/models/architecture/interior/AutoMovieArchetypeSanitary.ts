@@ -7,7 +7,6 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
-import { SANITARY_CONSTRUCTION_LIFT } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { createSanitaryArchetype } from "../../../internal/plumbing-fixtures/createSanitaryArchetype";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
@@ -211,11 +210,6 @@ export namespace AutoMovieArchetypeSanitary {
     | ({ kind: "bathtub" } & AutoMovieArchetypeBathtub.IParams)
     | ({ kind: "shower" } & AutoMovieArchetypeShower.IParams)
     | ({ kind: "toilet" } & AutoMovieArchetypeToilet.IParams);
-  /**
-   * A toilet lid's travel, degrees: the quarter turn about its level hinge that
-   * lays the lid, upright at rest, flat on the ring.
-   */
-  export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
 
   /** The published figures and ranges, by kind. */
   export const BANDS: Readonly<

@@ -12,10 +12,9 @@ import { scaled } from "../authored-measures/scaled";
 
 import { HAND_TOOL_DEFAULTS } from "./HAND_TOOL_DEFAULTS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
-import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
-import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
+import { HAND_TOOL_SHARES as SHARES } from "./HAND_TOOL_SHARES";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { HandToolDrawModel } from "./HandToolDrawModel";
@@ -63,47 +62,51 @@ export function drawHandTool(
     hammer: params.peen === "plain"
       ? {}
       : {
-          peenLength: scaled(0.35, quantity("headSpan")),
+          peenLength: scaled(SHARES.hammer.peenLength, quantity("headSpan")),
           ...(params.peen === "ball"
-            ? { neckDiameter: scaled(0.7, quantity("headHeight")) }
+            ? { neckDiameter: scaled(SHARES.hammer.neckDiameter, quantity("headHeight")) }
             : {
-                clawGap: scaled(0.44, quantity("headWidth")),
-                clawThickness: scaled(0.15, quantity("headHeight")),
-                clawDrop: scaled(0.45, quantity("headHeight")),
+                clawGap: scaled(SHARES.hammer.clawGap, quantity("headWidth")),
+                clawThickness: scaled(SHARES.hammer.clawThickness, quantity("headHeight")),
+                clawDrop: scaled(SHARES.hammer.clawDrop, quantity("headHeight")),
               }),
         },
     saw: {
-      toothDepth: scaled(
-        0.8 / (params.teeth ?? HAND_TOOL_TEETH),
-        quantity("blade"),
-      ),
-      cheekDiameter: scaled(0.5, quantity("gripDiameter")),
-      cheekSpacing: scaled(2 / 3, quantity("bladeWidth")),
+      ...(params.teeth === undefined
+        ? {}
+        : {
+            toothDepth: scaled(
+              SHARES.saw.toothDepth / params.teeth,
+              quantity("blade"),
+            ),
+          }),
+      cheekDiameter: scaled(SHARES.saw.cheekDiameter, quantity("gripDiameter")),
+      cheekSpacing: scaled(SHARES.saw.cheekSpacing, quantity("bladeWidth")),
     },
     screwdriver: {
-      tipLength: scaled(1, quantity("shankDiameter")),
-      tipThickness: scaled(0.25, quantity("shankDiameter")),
+      tipLength: scaled(SHARES.screwdriver.tipLength, quantity("shankDiameter")),
+      tipThickness: scaled(SHARES.screwdriver.tipThickness, quantity("shankDiameter")),
       // A crossed point narrows; a flat one keeps the shank's width.
-      tipWidth: scaled(params.tip === "slot" ? 1 : 0.4, quantity("shankDiameter")),
-      tipEdge: scaled(0.6, quantity("tipThickness")),
+      tipWidth: scaled(params.tip === "slot" ? 1 : SHARES.screwdriver.tipWidth, quantity("shankDiameter")),
+      tipEdge: scaled(SHARES.screwdriver.tipEdge, quantity("tipThickness")),
     },
     spoon: {
-      bowlWidth: scaled(1, quantity("bowl")),
-      bowlDepth: scaled(0.2, quantity("bowl")),
+      bowlWidth: scaled(SHARES.spoon.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(SHARES.spoon.bowlDepth, quantity("bowl")),
     },
-    fork: { tineLength: scaled(0.75, quantity("blade")) },
+    fork: { tineLength: scaled(SHARES.fork.tineLength, quantity("blade")) },
     ladle: {
-      bowlWidth: scaled(1, quantity("bowl")),
-      bowlDepth: scaled(0.5, quantity("bowl")),
-      hook: scaled(1.25, quantity("gripDiameter")),
+      bowlWidth: scaled(SHARES.ladle.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(SHARES.ladle.bowlDepth, quantity("bowl")),
+      hook: scaled(SHARES.ladle.hook, quantity("gripDiameter")),
     },
     knife: {
       bladeThickness: scaled(
-        HAND_TOOL_DRAW_KNIFE_THICKNESS,
+        SHARES.knife.bladeThickness,
         quantity("bladeWidth"),
       ),
     },
-    primingWire: { pointLength: scaled(4, quantity("wire")) },
+    primingWire: { pointLength: scaled(SHARES.primingWire.pointLength, quantity("wire")) },
   };
   // Each row divides one length of the tool among what lies along it.
   const rows: Readonly<

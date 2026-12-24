@@ -14,4 +14,10 @@ export interface IOxLimbSegments {
    * Axis/atlas region to dorsal neck base, not a measured ox neck.
    */
   neck: number;
+
+  /**
+   * The digit of each limb, down to the sole. No study measured it: a tenth of
+   * the height at the withers, authored, when absent.
+   */
+  digit?: number;
 }

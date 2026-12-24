@@ -10,7 +10,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { FOREST_AXE_COLORS } from "./FOREST_AXE_COLORS";
-import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
+import { HICKORY_HANDLE_DENSITY } from "./HICKORY_HANDLE_DENSITY";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -61,7 +61,7 @@ export function createForestAxeArchetype(
         id: "shaft",
         shape: {
           type: "extrusion",
-          // Its weight sizes this circle.
+          // Its weight sizes this circle, whatever radius stands here.
           outer: [
             {
               center: { x: 0, y: 0 },
@@ -81,7 +81,7 @@ export function createForestAxeArchetype(
           },
           weight: {
             after: ["head"],
-            density: params.handleDensity ?? FOREST_AXE_HICKORY,
+            density: params.handleDensity ?? HICKORY_HANDLE_DENSITY,
           },
         },
         color: colors.handle,

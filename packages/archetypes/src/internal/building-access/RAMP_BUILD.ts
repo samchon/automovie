@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { RAMP_LANDING } from "./RAMP_LANDING";
 
 /**
  * The build of a ramp: the landing and the level run of a rail are the least the
@@ -7,7 +6,7 @@ import { RAMP_LANDING } from "./RAMP_LANDING";
  * spacing is authored.
  */
 export const RAMP_BUILD: AutoMovieArchetypeRamp.IBuild = {
-  landing: RAMP_LANDING,
+  landing: 1.525,
   extension: 0.305,
   posts: 1.8,
 };

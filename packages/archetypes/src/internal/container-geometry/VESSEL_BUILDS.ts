@@ -1,9 +1,7 @@
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
-import { VESSEL_GRIP } from "./VESSEL_GRIP";
-import { VESSEL_HANDLE } from "./VESSEL_HANDLE";
-import { VESSEL_WALL } from "./VESSEL_WALL";
 
-const WELL = { wall: VESSEL_WALL, floor: VESSEL_WALL } as const;
+const WELL = { wall: 0.005, floor: 0.005 } as const;
+const POT = { foot: 1, grip: 0.025 } as const;
 const LID = {
   plate: 0.003,
   lip: 0.01,
@@ -30,15 +28,13 @@ export const VESSEL_BUILDS: AutoMovieArchetypeVessel.IBuilds = {
   },
   saucepan: {
     ...WELL,
-    foot: 1,
-    grip: VESSEL_GRIP,
-    handle: VESSEL_HANDLE,
+    ...POT,
+    handle: 0.18,
     lid: LID,
   },
   stockpot: {
     ...WELL,
-    foot: 1,
-    grip: VESSEL_GRIP,
+    ...POT,
     sides: { bar: 0.1, stand: 0.03 },
     lid: LID,
   },

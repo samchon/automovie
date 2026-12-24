@@ -8,7 +8,6 @@ import type {
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
-import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
@@ -21,7 +20,7 @@ import { TRAINING_COLORS } from "./TRAINING_COLORS";
 export function declareTrampoline(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTrampoline.Dimension>,
   params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id" | "cloth" | "colors"> & {
-    readonly springs: AutoMovieArchetypeTrampoline.ISprings;
+    readonly springs: Required<AutoMovieArchetypeTrampoline.ISprings>;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrampoline.Affordance,
@@ -35,10 +34,10 @@ export function declareTrampoline(
   const bedThickness = { dimension: "bedThickness" } as const;
   const railRadius = { dimension: "railRadius" } as const;
   const floor = { operator: "*", left: -1, right: height } as const;
-  // The regulation margin runs to the outside of the rail, not its axis.
+  // The margin runs to the outside of the rail, not its axis.
   const inset = {
     operator: "-",
-    left: TRAMPOLINE_MARGIN,
+    left: { dimension: "margin" },
     right: railRadius,
   } as const;
   const rails = [
@@ -62,6 +61,7 @@ export function declareTrampoline(
     { id: "hemBack", side: { x: 0, z: -1 }, along: { x: 1, y: 0, z: 0 }, run: width },
   ] as const;
   const { cloth } = params;
+  const { radius } = params.springs;
   const springs = (
     [
       { name: "left", from: { x: "max", z: "min" }, to: { x: "max", z: "max" }, out: { x: 1, z: 0 }, count: params.springs.side },
@@ -76,13 +76,13 @@ export function declareTrampoline(
     ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeTrampoline.Dimension> => ({
       id: `spring-${name}-${index + 1}`,
       color: colors.springs,
-      radius: SPRING,
+      radius,
       from: {
         part: "bed",
         align: { ...from, y: "max" },
         spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
         // Its hook holds the bed's hem, a coil's radius in from the edge.
-        offset: { x: -out.x * SPRING, z: -out.z * SPRING },
+        offset: { x: -out.x * radius, z: -out.z * radius },
       },
       // Straight out at rest, on the axis of the rail.
       to: {
@@ -202,12 +202,9 @@ export function declareTrampoline(
           facing: { out: { x: 0, y: 1, z: 0 }, along },
         },
         width: run,
-        depth: 4 * SPRING,
+        depth: 4 * radius,
       })),
     ]),
     physics: { mass, material: "steel" },
   };
 }
-
-/** Authored radius of a spring's coil, metres. */
-const SPRING: number = 0.006;

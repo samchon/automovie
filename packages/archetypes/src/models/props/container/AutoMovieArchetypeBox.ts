@@ -6,7 +6,6 @@ import type {
 
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
 import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
-import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
 
@@ -39,7 +38,7 @@ export namespace AutoMovieArchetypeBox {
    * An authored payload rating, kilograms, for the `rating` of a carton whose
    * maker gives none.
    */
-  export const LOAD: number = BOX_LOAD;
+  export const LOAD: number = 25;
 
   /**
    * The affordance ids:

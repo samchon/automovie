@@ -12,8 +12,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
-import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
@@ -52,10 +51,10 @@ export function createCurtainArchetype(
   const rodEnd = mul<Dimension>(0.5, { dimension: "width" });
   const wandRadius = mul<Dimension>(0.5, wandDiameter);
   const { ring: ringRadius, tube, finial, bracket } = {
-    ...CURTAIN_FITTINGS,
+    ...CURTAIN_BUILD.fittings,
     ...params.fittings,
   };
-  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   /** Every ring from the leading one, 0, to the one fixed at the rod's end. */
   const rings = Array.from({ length: spacings + 1 }, (_, index) => index);
   // The rings hang from the rod's top; the hem and the cloth begin at their

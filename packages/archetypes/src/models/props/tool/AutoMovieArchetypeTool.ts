@@ -6,9 +6,9 @@ import type {
 import { HAND_TOOL_DRAW_BANDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_GRIP } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 import { HAND_TOOL_DRAW_KINDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KINDS";
-import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { HAND_TOOL_DRAW_MODELS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
+import { HAND_TOOL_SHARES } from "../../../internal/hand-tool-geometry/HAND_TOOL_SHARES";
 import type { HandToolDrawAffordance } from "../../../internal/hand-tool-geometry/HandToolDrawAffordance";
 import type { HandToolDrawBands } from "../../../internal/hand-tool-geometry/HandToolDrawBands";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeTool {
    * Authored thickness of a table knife's back as a share of its blade's width,
    * where the recipe states no `bladeThickness`.
    */
-  export const KNIFE_THICKNESS: number = HAND_TOOL_DRAW_KNIFE_THICKNESS;
+  export const KNIFE_THICKNESS: number = HAND_TOOL_SHARES.knife.bladeThickness;
 
   /**
    * The longest run a hand grips where the recipe states no `gripLength`,

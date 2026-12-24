@@ -5,10 +5,10 @@ import type {
 
 import type { ILongImplementDrawKindModels } from "../../../internal/hand-tool-geometry/ILongImplementDrawKindModels";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { HAND_TOOL_DRAW_GRIP } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_KINDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_KINDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
-import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawAffordance } from "../../../internal/hand-tool-geometry/LongImplementDrawAffordance";
 import type { LongImplementDrawBands } from "../../../internal/hand-tool-geometry/LongImplementDrawBands";
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeLongTool {
    * CCOHS recommends for a tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
+  export const ROD_GRIP: number = HAND_TOOL_DRAW_GRIP;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its

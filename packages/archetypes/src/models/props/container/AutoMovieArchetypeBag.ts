@@ -17,7 +17,6 @@ import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
 import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
-import { BAG_WALL } from "../../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
 
@@ -68,7 +67,7 @@ export namespace AutoMovieArchetypeBag {
   }
 
   /** Authored thickness of an open tote's wall and bottom, metres. */
-  export const WALL: number = BAG_WALL;
+  export const WALL: number = BAG_BUILDS.tote.wall;
 
   /**
    * How a bag is made, lengths in metres and the rest in shares. Every kind reads

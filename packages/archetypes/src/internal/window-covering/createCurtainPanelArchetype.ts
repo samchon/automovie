@@ -5,7 +5,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { sheetOf } from "../yielding-parts/sheetOf";
-import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
@@ -23,7 +23,7 @@ export function createCurtainPanelArchetype(
   const colors = { ...WINDOW_COVERING_COLORS.curtainPanel, ...params.colors };
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   const eyelets = Array.from(
     { length: spacings + 1 },
     (_, index) =>

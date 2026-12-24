@@ -15,4 +15,9 @@ export const TRAMPOLINE_BANDS: Readonly<
   height: AutoMovieArchetypeBand.metres(1.155, 1.155, TRAMPOLINE_FIG_SOURCE),
   width: AutoMovieArchetypeBand.metres(2.14, 2.14, TRAMPOLINE_FIG_SOURCE),
   length: AutoMovieArchetypeBand.metres(4.28, 4.28, TRAMPOLINE_FIG_SOURCE),
+  margin: AutoMovieArchetypeBand.metres(
+    (5.05 - 4.28) / 2,
+    (5.05 - 4.28) / 2,
+    `${TRAMPOLINE_FIG_SOURCE}: half of what the frame is longer than its bed`,
+  ),
 };
