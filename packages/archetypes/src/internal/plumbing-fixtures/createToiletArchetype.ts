@@ -11,7 +11,7 @@ import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
-/** A wall-backed toilet with a hollow bowl, a seat ring and a lowering lid. */
+/** A wall-backed toilet with a hollow bowl, a seat ring to lift and a lid to lower. */
 export function createToiletArchetype(
   params: AutoMovieArchetypeToilet.IParams,
   seed?: number,
@@ -158,9 +158,36 @@ export function createToiletArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         carries: ["lid"],
+        rides: null,
         travel: LIFT,
       },
+      {
+        id: "ring",
+        kind: "hinge",
+        at: {
+          part: "ring",
+          align: { y: "max", z: "min" },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        carries: ["ring"],
+        travel: LIFT,
+        rides: null,
+      },
     ],
+    rig: {
+      couplings: [
+        {
+          // The lid lies on the ring at most, and a raised ring holds it up.
+          type: "sum",
+          id: "lidOverRing",
+          terms: [
+            { coordinate: { of: "lid" }, factor: 1 },
+            { coordinate: { of: "ring" }, factor: 1 },
+          ],
+          range: { least: 0, most: LIFT },
+        },
+      ],
+    },
     sites: touching([
       sitting({
         id: "seat",

@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
@@ -11,8 +15,8 @@ import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
 /**
- * A countertop microwave with a cavity floor, a top support and a left-hinged
- * door.
+ * A countertop microwave with a cavity floor, a top support, a left-hinged door
+ * with a bar to pull it by, and a panel of keys.
  */
 export function createMicrowaveArchetype(
   params: AutoMovieArchetypeMicrowave.IParams,
@@ -27,8 +31,12 @@ export function createMicrowaveArchetype(
     door,
     gap,
     swing,
+    handle,
+    keys: board,
     bodyColor: white,
     darkColor: dark,
+    metalColor: metal,
+    keyColor,
   } = { ...MICROWAVE_BUILD, ...params.build };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
@@ -48,6 +56,22 @@ export function createMicrowaveArchetype(
   const cavityRight = scaled<Dimension>(0.5, cavityWidth);
   const cavityBack = scaled<Dimension>(-0.5, cavityDepth);
   const cavityFront = scaled<Dimension>(0.5, cavityDepth);
+  const bar = (y: number, z: number): Node<IAutoMovieModelAnchor> => ({
+    part: "door-leaf",
+    align: { x: "max", z: "max" },
+    offset: { x: -handle.inset, y, z },
+  });
+  const grip: number = handle.length / 2;
+  const posts = [
+    { id: "handle-post-lower", y: handle.radius - grip },
+    { id: "handle-post-upper", y: grip - handle.radius },
+  ] as const;
+  // They count up from the upper left, as a telephone's do.
+  const keys = Array.from({ length: board.columns * board.rows }, (_, k) => ({
+    id: `key${k + 1}` as const,
+    x: ((k % board.columns) - (board.columns - 1) / 2) * board.pitch,
+    y: ((board.rows - 1) / 2 - Math.floor(k / board.columns)) * board.pitch,
+  }));
   return {
     type: "model",
     location: params.location,
@@ -91,6 +115,36 @@ export function createMicrowaveArchetype(
         shape: { type: "box", width: difference(oven, gap), height, depth: door },
         color: dark,
       },
+      {
+        id: "handle",
+        shape: {
+          type: "strut",
+          radius: handle.radius,
+          from: bar(-grip, handle.stand),
+          to: bar(grip, handle.stand),
+        },
+        color: metal,
+      },
+      ...posts.map(({ id, y }): Node<IAutoMovieModelElement> => ({
+        id,
+        shape: {
+          type: "strut",
+          radius: handle.radius,
+          from: bar(y, 0),
+          to: bar(y, handle.stand),
+        },
+        color: metal,
+      })),
+      ...keys.map(({ id }): Node<IAutoMovieModelElement> => ({
+        id: `${id}-cap`,
+        shape: {
+          type: "box",
+          width: board.size,
+          height: board.size,
+          depth: board.depth,
+        },
+        color: keyColor,
+      })),
     ],
     connections: [
       {
@@ -117,6 +171,10 @@ export function createMicrowaveArchetype(
         parent: { part: "bottom", align: { x: "min", y: "min", z: "max" } },
         child: { part: "door-leaf", align: { x: "min", y: "min", z: "min" } },
       },
+      ...keys.map(({ id, x, y }) => ({
+        parent: { part: "panel", align: { z: "max" as const }, offset: { x, y } },
+        child: { part: `${id}-cap`, align: { z: "min" as const } },
+      })),
     ],
     joints: [
       {
@@ -128,11 +186,35 @@ export function createMicrowaveArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         travel: swing,
-        carries: ["door-leaf"],
+        carries: ["door-leaf", "handle", ...posts.map(({ id }) => id)],
         rides: null,
       },
+      ...keys.map(({ id }) => ({
+        id,
+        kind: "button" as const,
+        at: {
+          part: `${id}-cap`,
+          align: { z: "max" as const },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: board.travel,
+        carries: [`${id}-cap`],
+        rides: null,
+      })),
     ],
     sites: touching([
+      {
+        id: "doorHandle",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        length: handle.length,
+        aperture: 2 * handle.radius,
+      },
       {
         id: "floor",
         at: {
@@ -167,3 +249,5 @@ export function createMicrowaveArchetype(
 }
 
 type Dimension = AutoMovieArchetypeAppliance.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

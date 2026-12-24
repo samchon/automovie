@@ -14,7 +14,7 @@ import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
-/** Constructs the sanitary archetype from its recipe. */
+/** The fixtures of a bathroom, each by its kind: washbasin, toilet, bath and shower. */
 export namespace AutoMovieArchetypeSanitary {
   /**
    * Read a saved sanitary recipe and call the corresponding fixed producer.
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeSanitary {
    *   basin), `tap` (knob, the mixer's lever turned), `lift` (hinge, the lever
    *   lifted, riding `tap`), `mouth` (socket, the mixer's mouth facing down);
    * - Toilet: `seat` (seat, facing `+Z`), `lid` (hinge, lowering the lid from
-   *   open);
+   *   open), `ring` (hinge, lifting the seat ring);
    * - Bathtub: `edge` (ledge, the apron's top edge), `top` (surface, the apron's
    *   top face), `bottom` (surface, the well's floor), `seat` (seat, on the
    *   well's floor against its `-X` end, facing `+X`), `backrest` (surface,
@@ -79,6 +79,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "mouth"
     | "seat"
     | "lid"
+    | "ring"
     | "bottom"
     | "threshold"
     | "entry"

@@ -6,11 +6,11 @@ import type {
 import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
-/** Public operations for Auto Movie Archetype Toilet. */
+/** A close-coupled toilet against a wall, whose lid and seat ring turn up. */
 export namespace AutoMovieArchetypeToilet {
   /**
-   * A wall-backed toilet with a hollow bowl, a forward-facing seat and a lowering
-   * lid.
+   * A wall-backed toilet with a hollow bowl, a forward-facing seat ring to lift
+   * and a lid to lower.
    *
    * The open lid moves on its existing hinge to the seat. The seat offer keeps
    * the recorded front edge at the drawn height. The fixture is centred on X,
@@ -42,8 +42,12 @@ export namespace AutoMovieArchetypeToilet {
    *   seat's front edge at seat height, its `+Y` axis along `X`. The lid stands
    *   open, upright, at rest, and a travel of up to 90 degrees lowers it
    *   forward onto the ring.
+   * - `ring`: the seat ring's hinge on the same line. The ring lies on the bowl at
+   *   rest, and a travel of up to 90 degrees turns it up against the open lid.
+   *   Together with the lid's travel it makes at most a quarter turn. `seat` rides
+   *   it.
    */
-  export type Affordance = "lid" | "seat";
+  export type Affordance = "lid" | "ring" | "seat";
 
   /** The dimensions of the published toilet, which only a specimen states. */
   export type Published =

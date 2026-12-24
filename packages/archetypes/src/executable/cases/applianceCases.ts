@@ -109,6 +109,35 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "appliance-microwave-handle-and-keys": {
+    create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
+    state: { key12: 0.001 },
+    promises: [
+      {
+        name: "fingers pass between the bar and the door",
+        read: { type: "gap", from: ["handle"], to: ["door-leaf"] },
+        equals: 0.035 - 0.007,
+        within: 1e-6,
+      },
+      {
+        name: "the pressed key goes in by its travel",
+        read: {
+          type: "distance",
+          from: { parts: ["panel"], align: { z: "max" } },
+          to: { parts: ["key12-cap"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.001,
+        within: 1e-9,
+      },
+      {
+        name: "neighbouring keys stand apart",
+        read: { type: "gap", from: ["key1-cap"], to: ["key2-cap"] },
+        equals: 0.008,
+        within: 1e-9,
+      },
+    ],
+  },
   "appliance-microwave-door-past-its-stop": {
     create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
     state: { door: 100 },

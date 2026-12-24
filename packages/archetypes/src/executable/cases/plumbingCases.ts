@@ -717,6 +717,29 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "plumbing-toilet-seat-up": {
+    create: () => toilet({}),
+    state: { ring: 90 },
+    promises: [
+      {
+        name: "the raised ring stands upright on its hinge",
+        read: { type: "extent", parts: ["ring"], along: "z" },
+        equals: SANITARY_INPUTS.toilet.ring,
+        within: 1e-6,
+      },
+      {
+        name: "the raised ring lies against the open lid",
+        read: {
+          type: "distance",
+          from: { parts: ["lid"], align: { z: "max" } },
+          to: { parts: ["ring"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
   "plumbing-toilet-lid-down": {
     create: () => AutoMovieArchetypeToilet.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 180, column: 19 },  ...SANITARY_INPUTS.toilet }, 6),
     state: { lid: 90 },

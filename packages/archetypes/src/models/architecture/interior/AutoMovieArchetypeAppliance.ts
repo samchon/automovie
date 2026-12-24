@@ -14,7 +14,7 @@ import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 
-/** Constructs the appliance archetype from its recipe. */
+/** The kitchen and laundry appliances by their kind: fridge, range, microwave and washer. */
 export namespace AutoMovieArchetypeAppliance {
   /**
    * Read a saved appliance recipe and call the corresponding fixed producer.
@@ -63,7 +63,8 @@ export namespace AutoMovieArchetypeAppliance {
    * - Cooker: `top` (stack-top, the hob), `zone1` and on (stack-tops), `knob1`
    *   and on (knobs), `ovenDoor` (hinge) and its riding `ovenHandle`, `oven`
    *   (cavity) and `rack` (stack-top);
-   * - Microwave: `door` (hinge), `floor`, `top` (stack-tops);
+   * - Microwave: `door` (hinge) and its riding `doorHandle`, `floor`, `top`
+   *   (stack-tops), `key1` and on (buttons);
    * - WashingMachine: `door` and its riding `doorHandle`, `drum` (crank), `dial`
    *   (knob), fixed `drumAperture`, `loadOpening`, `drumEntry`, and `drumSeat`,
    *   and `top` (stack-top).
@@ -77,6 +78,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "top"
     | `zone${number}`
     | `knob${number}`
+    | `key${number}`
     | "oven"
     | "ovenDoor"
     | "ovenHandle"
