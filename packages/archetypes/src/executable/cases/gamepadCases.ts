@@ -170,6 +170,19 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gamepad-own-build": {
+    create: () =>
+      AutoMovieArchetypeGamepad.create({
+        location: { file: "src/executable/cases/gamepadCases.ts", line: 186, column: 7 },
+        ...G,
+        build: { key: 0.2, armGap: 0.03, cap: 0.5, buttonSpread: 1 },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("dPadUpKey", "y", "max", 1.2 * G.bodyHeight),
+      partReaches("leftCap", "y", "max", G.bodyHeight + 1.5 * G.stickHeight),
+    ],
+  },
   "gamepad-left-stick-pushed": tilted("leftStickPitch", "travel"),
   "gamepad-left-stick-pulled": tilted("leftStickPitch", "reverse"),
   "gamepad-right-stick-rolled": tilted("rightStickRoll", "travel"),

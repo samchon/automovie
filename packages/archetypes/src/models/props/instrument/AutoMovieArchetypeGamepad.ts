@@ -7,6 +7,7 @@ import type {
 
 import { GAMEPAD_UNITS } from "../../../internal/gamepad/GAMEPAD_UNITS";
 import { createGamepadArchetype } from "../../../internal/gamepad/createGamepadArchetype";
+import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
 
 /** Declares a dual-handle game controller with sticks and triggers. */
 export namespace AutoMovieArchetypeGamepad {
@@ -96,6 +97,9 @@ export namespace AutoMovieArchetypeGamepad {
 
   /** Source location, optional scene ID and every authored dimension. */
   export interface IParams extends Record<AuthoredDimension, number> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     location: IAutoMovieCompilerLocation;
     id?: string;
     /** The sticks' distance behind the body's middle; a fifth of its depth. */
@@ -135,4 +139,134 @@ export namespace AutoMovieArchetypeGamepad {
     triggerTravel: 20,
     mass: 0.25,
   } as const satisfies Readonly<Record<AuthoredDimension, number>>;
+
+  /** One section of a trigger. */
+  export interface ITriggerSection {
+    /** Its height, of the trigger's greatest. */
+    tall: number;
+
+    /** Height of its middle, of the body's. */
+    middle: number;
+  }
+
+  /** The section where a finger pulls the trigger. */
+  export interface ITriggerCrest extends ITriggerSection {
+    /** How far it lies from the hinge, of the trigger's length. */
+    along: number;
+  }
+
+  /** The sections of a trigger. */
+  export interface ITrigger {
+    /** At its hinge. */
+    root: ITriggerSection;
+
+    /** Where a finger pulls it. */
+    crest: ITriggerCrest;
+
+    /** At its tip. */
+    tip: ITriggerSection;
+  }
+
+  /** How a controller is made: shares of the named size, and colours. */
+  export interface IBuild {
+
+    /** The sections of a trigger from its hinge to its tip. */
+    trigger: ITrigger;
+
+    /** Width and depth of the body's upper and lower faces, of its greatest. */
+    edge: number;
+
+    /** Height at which the body reaches its greatest width, of its own. */
+    lower: number;
+
+    /** Height at which it begins to draw in again, of its own. */
+    upper: number;
+
+    /** The cut of the body's corners, of its depth. */
+    corner: number;
+
+    /** Where a handle begins in the body, of the way from the middle to where it ends. */
+    handleRoot: number;
+
+    /** Diameter of the rim round a stick, in cap diameters. */
+    ring: number;
+
+    /** Diameter of the opening within it, in cap diameters. */
+    ringBore: number;
+
+    /** Height of the rim, of the body's. */
+    ringHeight: number;
+
+    /** Diameter of the ball a stick turns on, of its cap's. */
+    gimbal: number;
+
+    /** Diameter of a stick's shaft, of its cap's. */
+    shaft: number;
+
+    /** Height of a stick's cap, of the stick's. */
+    cap: number;
+
+    /** How far a key or button stands over the body, of the body's height. */
+    key: number;
+
+    /** Width of the cross's arms and of its hub, of its size. */
+    arm: number;
+
+    /** Room between the hub and an arm, of the cross's size. */
+    armGap: number;
+
+    /** The cut of an arm's edges, of the body's height. */
+    armBevel: number;
+
+    /** Height of the hub, of the body's. */
+    hubHeight: number;
+
+    /** The cut of the hub's edges, of the body's height. */
+    hubBevel: number;
+
+    /** How far a face button stands from the middle of the four, in its diameters. */
+    buttonSpread: number;
+
+    /** How far a trigger's hinge lies ahead of the middle, of the body's depth. */
+    triggerRoot: number;
+
+    /** The cut of a trigger's edges, of its height. */
+    triggerCorner: number;
+
+    /** Width of the face a finger pulls, of the trigger's. */
+    faceWidth: number;
+
+    /** Length of that face, of the trigger's. */
+    faceLength: number;
+
+    /** Colour of the body. */
+    color: string;
+
+    /** Colour of the handles. */
+    handleColor: string;
+
+    /** Colour of the rims. */
+    ringColor: string;
+
+    /** Colour of the sticks. */
+    stickColor: string;
+
+    /** Colour of their caps. */
+    capColor: string;
+
+    /** Colour of the cross's hub. */
+    hubColor: string;
+
+    /** Colour of its arms. */
+    armColor: string;
+
+    /** Colour of the face buttons. */
+    buttonColor: string;
+
+    /** Colour of the triggers. */
+    triggerColor: string;
+  }
+
+  /** The making of a controller whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = GAMEPAD_BUILD;
 }
