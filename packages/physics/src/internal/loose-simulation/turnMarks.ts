@@ -8,6 +8,7 @@ import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseRule } from "./ILooseRule";
 import { LOOSE } from "./LOOSE";
+import { isPoint } from "./isPoint";
 import { multiplyTurns } from "./multiplyTurns";
 import { namePart } from "./namePart";
 import { readEnd } from "./readEnd";
@@ -90,24 +91,25 @@ export function turnMarks(
     sunk[slot] = 0;
   }
 
-  const met = readMeets(one, meets, state.places, state.rigids, second, distance);
+  const met = readMeets(one, meets, state.places, state.rigids, second, state.spots, distance);
   if (!met.success) return met;
   const loosed: Set<number> = new Set();
   const laid: ILooseSpot[] = [];
-  for (const { meet: { a, b, rule }, gap, contacts } of met.value) {
+  for (const { meet: { a, b, rule }, gap, contacts, side } of met.value) {
+    if (side && !state.spots.some((spot) => spot.a === a && spot.b === b && spot.kind === "side")) laid.push(side);
     const pair: number = a * solids.length + b;
-    const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b).map(({ kind }) => kind);
+    const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b && isPoint(spot)).map(({ kind }) => kind);
     const keeps: boolean = held.some(([first, other]) => (first === keys[a] && other === keys[b]) || (first === keys[b] && other === keys[a]));
     if (gap > 0 || rule.kind === "passes") continue;
     if (keeps || state.loosed.has(pair) || (own.includes("sticks") && rule.kind !== "sticks")) loosed.add(pair);
-    else if (own.length === 0 && gap < -(begins ? bears(rule) : distance)) {
+    else if (own.every((kind) => kind === "passes") && gap < -(begins ? bears(rule) : distance)) {
       if (begins) return overlap(gap, [namePart(solids[a].part), namePart(solids[b].part)]);
       loosed.add(pair);
     } else if (begins && rule.kind === "meets" && rule.layers.length === 0)
       laid.push(...contacts.filter(({ depth }) => depth > 0).map(({ id, depth }): ILooseSpot => ({ a, b, id, kind: "lies", slip: [0, 0, 0], foot: [0, 0, 0], sunk: depth })));
   }
   const kinds: Record<string, string> = { meets: "touches", sticks: "sticks", passes: "passes" };
-  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) =>
+  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => kind === "side" ||
     !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
   return { success: true, value: { marks, spots, loosed, bonds, sunk } };
 }

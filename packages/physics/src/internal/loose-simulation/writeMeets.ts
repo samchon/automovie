@@ -14,6 +14,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addGrips } from "./addGrips";
 import { easePress } from "./easePress";
+import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { measureInert } from "./measureInert";
 import { pressMatter } from "./pressMatter";
@@ -125,7 +126,7 @@ export function writeMeets(
     if (from.loosed.has(a * solids.length + b)) continue;
     const give: number = rule.give ?? from.give;
     const own: readonly ILooseSpot[] = from.spots.filter((spot) => spot.a === a && spot.b === b);
-    const kept: readonly ILooseSpot[] = own.filter(({ kind }) => kind !== "rolls");
+    const kept: readonly ILooseSpot[] = own.filter(isPoint);
     const after: Float64Array = frames[b][1];
 
     if (rule.kind === "passes") {

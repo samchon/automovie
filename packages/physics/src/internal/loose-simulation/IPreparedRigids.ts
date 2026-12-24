@@ -19,7 +19,7 @@ export interface IPreparedRigids {
   readonly groups: readonly ILooseGroup[];
 
   /** Their solids in the axes of the link of their body. */
-  readonly solids: readonly Omit<ILooseSolid, "inner">[];
+  readonly solids: readonly Omit<ILooseSolid, "inner" | "sheet">[];
 
   /** Find what carries a link, or `null` when none of them does. */
   readonly seatOf: (body: number, link: number) => ILooseSeat | null;

@@ -36,7 +36,7 @@ export function prepareRigids(props: AutoMoviePhysicsLooseSimulation.IProps, mov
   const rigids: Omit<ILooseRigid, "reach">[] = [];
   const joints: ILooseJoint[] = [];
   const groups: ILooseGroup[] = [];
-  const solids: Omit<ILooseSolid, "inner">[] = [];
+  const solids: Omit<ILooseSolid, "inner" | "sheet">[] = [];
   const seats: Map<string, ILooseSeat> = new Map();
   let coordinates: number = 0;
   function seatOf(body: number, link: number): ILooseSeat | null {

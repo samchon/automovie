@@ -30,7 +30,7 @@ interface INears {
 export function listNearPairs(
   one: ILooseCase,
   { pairs, meets }: ILooseSpan,
-  { places, speeds, rigids: states }: ILooseState,
+  { places, speeds, rigids: states, spots }: ILooseState,
   frames: readonly Float64Array[],
   second: number,
   length: number,
@@ -53,7 +53,7 @@ export function listNearPairs(
   const near: number = 2 * length * fast + length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) + distance;
   const read = readPairs(one, pairs, places, states, second, near);
   if (!read.success) return read;
-  const met = readMeets(one, meets, places, states, second, near);
+  const met = readMeets(one, meets, places, states, second, spots, near);
   if (!met.success) return met;
   return {
     success: true,

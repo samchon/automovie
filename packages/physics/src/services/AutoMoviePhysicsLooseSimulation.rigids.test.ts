@@ -273,6 +273,24 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
   });
 
+  test("a box that sinks past its middle through an open surface still rises on the side from which it came", (): void => {
+    // The weight of 4 kilograms goes 0.15 metres into the layer, and the box is 0.2 high.
+    const [mass, sinks]: [number, number] = [4, 0.15];
+    const triangles: IAutoMovieRigSolid = {
+      kind: "mesh", id: "floor", material: "stone", closed: false, transform: { position: zero, rotation: still },
+      positions: Float64Array.of(-3, 0, -3, 3, 0, -3, 3, 0, 3, -3, 0, 3), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    };
+    const deep: IAutoMovieRigMaterial = {
+      ...wood, id: "stone", damping: 0.15, pressed: { area: 0.04, rows: [{ force: mass * G, depth: sinks }, { force: 2 * mass * G, depth: 2 * sinks }], greatest: 0.4 },
+    };
+    const props = { bodies: [crate(0, mass, [0.1, 0.1, 0.1])], led: [{ ...plate(0, deep), solid: triangles }], start: [at(0, [0.03, 0.1, 0.07])], tolerance: { distance: 0.001, angle: 0.5, time: 0.001 } };
+    const whole = simulate({ ...props, interval: { start: 0, end: 2 } });
+    near(last(whole)[1], 0.1 - sinks, 0.002, "height of its middle");
+    // What goes on from there still knows the side.
+    const half = simulate({ ...props, interval: { start: 0, end: 1 } });
+    near(last(simulate({ ...props, start: half.end, interval: { start: 1, end: 2 } }))[1], 0.1 - sinks, 0.002, "height after a request that goes on");
+  });
+
   test("a layer takes up a blow over its depth and gives back what its matter tells", (): void => {
     // A layer of 4000 newtons for each metre under the foot of a box of 2 kilograms.
     const [mass, stiffness, speed, height]: [number, number, number, number] = [2, 4_000, 2, 0.01];

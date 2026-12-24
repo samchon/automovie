@@ -17,6 +17,7 @@ import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTouch } from "./ILooseTouch";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
+import { isPoint } from "./isPoint";
 import { listCouplings } from "./listCouplings";
 import { listNearPairs } from "./listNearPairs";
 import { measurePieces } from "./measurePieces";
@@ -166,7 +167,7 @@ export function stepLoose(
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
     touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, old, reach, held, left);
-    const met = readMeets(one, meets, places, states, end);
+    const met = readMeets(one, meets, places, states, end, from.spots);
     if (!met.success) return met;
     nears = met.value;
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
@@ -256,13 +257,13 @@ export function stepLoose(
   sums.clear();
   for (const { meet: { a, b, rule }, force } of hits) if (rule.kind === "sticks" && rule.breaks !== null) gather(a * solids.length + b, force);
   const freed: readonly ILooseMeet[] = meets.filter(({ a, b, rule }) => rule.kind === "sticks" && rule.breaks !== null && sizeOf(a * solids.length + b) > rule.breaks);
-  const spots: readonly ILooseSpot[] = [...hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot), ...lying, ...rolls.map(({ spot }) => spot)];
+  const spots: readonly ILooseSpot[] = [...hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot), ...lying, ...rolls.map(({ spot }) => spot), ...nears.flatMap(({ side }) => (side ? [side] : []))];
   const loosed: ReadonlySet<number> = new Set([
     ...nears.filter(({ meet: { a, b }, gap }) => gap <= 0 && from.loosed.has(a * solids.length + b)).map(({ meet: { a, b } }) => a * solids.length + b),
     ...freed.map(({ a, b }) => a * solids.length + b),
   ]);
   function pairsOf(all: readonly ILooseSpot[]): string {
-    return [...new Set(all.filter(({ kind }) => kind !== "lies" && kind !== "rolls").map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
+    return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
   const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)

@@ -1,7 +1,10 @@
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySpatialSearchOperations as Search, type AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
 import type { IAutoMovieRigSolid, IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { FRAME } from "../influence/FRAME";
+import { readPoint } from "../influence/readPoint";
+import { writeStillFrame } from "../influence/writeStillFrame";
 import { CORNER } from "./CORNER";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseRigid } from "./ILooseRigid";
@@ -13,6 +16,9 @@ const HERE = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 
 /** The solids with their measures and what a distance needs of everything. */
 type IPrepared = Pick<ILooseCase, "links" | "solids" | "rigids">;
 
+/** A solid before it is measured. */
+type IGiven = Omit<ILooseSolid, "inner" | "sheet">;
+
 /**
  * Prepare all distances of a request, and measure its solids.
  *
@@ -22,7 +28,7 @@ type IPrepared = Pick<ILooseCase, "links" | "solids" | "rigids">;
  * @param pieces Radius and length of each piece.
  */
 export function prepareSolids(
-  given: readonly Omit<ILooseSolid, "inner">[],
+  given: readonly IGiven[],
   bodies: readonly Omit<ILooseRigid, "reach">[],
   points: readonly number[],
   pieces: readonly (readonly [radius: number, length: number])[],
@@ -40,7 +46,7 @@ export function prepareSolids(
 
   // Against a surface of triangles each corner of the other solid is read by itself.
   let corners: number = 0;
-  function isSurface({ solid: { kind } }: Omit<ILooseSolid, "inner">): boolean {
+  function isSurface({ solid: { kind } }: IGiven): boolean {
     return kind === "mesh" || kind === "terrain";
   }
   if (bodies.length > 0 && given.some(isSurface)) {
@@ -62,7 +68,7 @@ export function prepareSolids(
     success: true,
     value: {
       links: prepared.value,
-      solids: given.map((one, solid) => ({ ...one, inner: readInner(cores[solid][0]) })),
+      solids: given.map((one, solid) => ({ ...one, inner: readInner(cores[solid][0]), sheet: bodies.length > 0 ? prepareSheet(one.solid) : null })),
       rigids: bodies.map((one, rigid) => {
         const read: Float64Array = new Float64Array(15);
         one.shape.read(-Infinity, read);
@@ -73,6 +79,17 @@ export function prepareSolids(
       }),
     },
   };
+}
+
+/** The triangles of an open surface in the frame of its link, or `null` for any other solid. */
+function prepareSheet(solid: IAutoMovieRigSolid): Search.IRayHierarchy | null {
+  if (solid.kind !== "mesh" || solid.closed) return null;
+  const frame: Float64Array = new Float64Array(FRAME);
+  writeStillFrame(solid.transform, frame, 0);
+  const placed: Float64Array = new Float64Array(solid.positions.length);
+  for (let at: number = 0; at < placed.length; at += 3)
+    placed.set(readPoint(frame, 0, { x: solid.positions[at], y: solid.positions[at + 1], z: solid.positions[at + 2] }), at);
+  return Search.buildRayHierarchy(placed, solid.indices);
 }
 
 /** Metres from the middle of a solid to its nearest side, 0 for a surface. */
