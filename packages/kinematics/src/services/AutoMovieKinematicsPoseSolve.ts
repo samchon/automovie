@@ -75,6 +75,12 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly moved: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
 
     /**
+     * Links that keep the place, the attitude and the velocity that they have in `near`. They
+     * count before every wish, like what a rig keeps. Absent, none does.
+     */
+    readonly stays?: readonly IStay[];
+
+    /**
      * The solids that keep a distance, or `null` when none does. Their distances are
      * read again in every round. A pair counts by its own rank.
      */
@@ -129,6 +135,15 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Greatest number of rounds. */
     readonly rounds: number;
+  }
+
+  /** A link that stays as it is. */
+  export interface IStay {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
   }
 
   /** The pose at another moment. */

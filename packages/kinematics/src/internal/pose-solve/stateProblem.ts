@@ -10,6 +10,7 @@ import { askSpeeds } from "./askSpeeds";
 import { bendFrames } from "./bendFrames";
 import { chooseBends } from "./chooseBends";
 import { findJoints } from "./findJoints";
+import { keepLinks } from "./keepLinks";
 import { listFreedoms } from "./listFreedoms";
 import { readFrames } from "./readFrames";
 import { settleQuestion } from "./settleQuestion";
@@ -71,12 +72,16 @@ export function stateProblem(
     asks.set(next, [readFrames(mass)]);
     return next--;
   });
-  const joints: readonly IPoseProblem.IKeptFrames[] = findJoints(
+  const closed: readonly IPoseProblem.IKeptFrames[] = findJoints(
     bodies,
     staging.staging.tolerance,
     next,
     findings,
   );
+  const joints: readonly IPoseProblem.IKeptFrames[] = [
+    ...closed,
+    ...keepLinks(props, bodies, next - closed.length, findings),
+  ];
   for (const { number, ask } of joints) asks.set(number, [ask]);
   next -= joints.length;
   const bends: readonly IPoseProblem.IBend[] = chooseBends(

@@ -129,7 +129,7 @@ export namespace IPoseProblem {
     readonly rank: number;
   }
 
-  /** Two frames that a rig keeps in place against each other. */
+  /** Two frames that stay in place against each other, by a rig or because a link has to stay. */
   export interface IKeptFrames {
     /** Number under which the ground has the frames. */
     readonly number: number;
@@ -137,13 +137,13 @@ export namespace IPoseProblem {
     /** Place of the body in `bodies`. */
     readonly body: number;
 
-    /** Name in the rig. */
+    /** Name of the coupling, the relation or the link in the rig. */
     readonly part: string;
 
     /** The frames and what holds between them. */
     readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
 
-    /** The outline of `a` in its own plane that `b` may not leave, or `null` for a loop. */
+    /** The outline of `a` in its own plane that `b` may not leave, or `null` where there is none. */
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
   }
 
