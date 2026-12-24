@@ -452,7 +452,10 @@ export async function checkWarmArchiveWebGL2(
       preparedSkin.model,
     );
 
+    const device: WEBGL_debug_renderer_info | null = gl.getExtension("WEBGL_debug_renderer_info");
+
     return {
+      device: String(gl.getParameter(device?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)),
       archiveBytes,
       decodeMs,
       prepareMs,

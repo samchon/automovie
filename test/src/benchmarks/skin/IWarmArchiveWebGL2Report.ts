@@ -8,6 +8,9 @@
  * and worst-step (`Max`) timings.
  */
 export interface IWarmArchiveWebGL2Report {
+  /** The graphics card, or the program that stands in for one. */
+  readonly device: string;
+
   /** Encoded `.skin` archive size in bytes read from disk. */
   readonly archiveBytes: number;
 

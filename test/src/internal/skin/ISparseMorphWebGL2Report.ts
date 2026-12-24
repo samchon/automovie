@@ -1,3 +1,5 @@
+import type { IUploads } from "./countUploads";
+
 /**
  * WebGL2 verification report returned by `checkSparseMorphWebGL2` for
  * multi-region CSR sparse morphs, wear/unskinned/outline paths, post-`applyShape`
@@ -77,6 +79,21 @@ export interface ISparseMorphWebGL2Report {
   /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the 60k-vertex fixture. */
   readonly lod60kInventoryMorphBytes: number;
 
-  /** Average wall-clock milliseconds per `applyShape` step over 1,000 updates. */
-  readonly applyShapeAvgMs: number;
+  /** Bytes the moved vertices and row starts of the 60k-vertex fixture take. */
+  readonly lod60kLeastMorphBytes: number;
+
+  /** The same bytes with the largest padding its tables may have. */
+  readonly lod60kMostMorphBytes: number;
+
+  /** Uploads of a frame in which only the pose and the weights changed. */
+  readonly poseUploads: IUploads;
+
+  /** Uploads of a frame in which `applyShape` also changed the shape. */
+  readonly shapeUploads: IUploads;
+
+  /** Bytes of rest shape that this `applyShape` says it rewrote. */
+  readonly writtenRestBytes: number;
+
+  /** Bytes of morph entries that this `applyShape` says it rewrote. */
+  readonly writtenMorphBytes: number;
 }

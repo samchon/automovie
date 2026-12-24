@@ -22,6 +22,7 @@ import {
 import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
+import { countUploads, type IUploads } from "./countUploads";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
@@ -187,6 +188,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
 
   function setMultiRegionWeights(
     instance: IAutoMovieRenderModelInstance,
+    share: number = 1,
   ): void {
     const rootPart: THREE.Object3D = instance.model.parts.get("body")!;
     rootPart.traverse((obj: THREE.Object3D): void => {
@@ -194,11 +196,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       const dict = obj.morphTargetDictionary;
       const inf = obj.morphTargetInfluences;
       if (dict === undefined || inf === undefined) return;
-      if (dict.regionA_lift !== undefined) inf[dict.regionA_lift] = 0.65;
-      if (dict.regionA_wide !== undefined) inf[dict.regionA_wide] = 0.4;
-      if (dict.regionB_brow !== undefined) inf[dict.regionB_brow] = 0.75;
-      if (dict.regionB_cheek !== undefined) inf[dict.regionB_cheek] = 0.5;
-      if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35;
+      if (dict.regionA_lift !== undefined) inf[dict.regionA_lift] = 0.65 * share;
+      if (dict.regionA_wide !== undefined) inf[dict.regionA_wide] = 0.4 * share;
+      if (dict.regionB_brow !== undefined) inf[dict.regionB_brow] = 0.75 * share;
+      if (dict.regionB_cheek !== undefined) inf[dict.regionB_cheek] = 0.5 * share;
+      if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35 * share;
     });
   }
 
@@ -466,7 +468,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     let memoryTexturesStep0: number = 0;
     let memoryGeometriesStep999: number = 0;
     let memoryTexturesStep999: number = 0;
-    let applyShapeTotalMs: number = 0;
     for (let step: number = 0; step < 1000; ++step) {
       const s: number = 0.9 + 0.2 * ((step % 20) / 19);
       for (let i: number = 0; i < posScratch.length; ++i)
@@ -476,7 +477,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         const dst: Float32Array = deltaBuffers[t]!;
         for (let i: number = 0; i < src.length; ++i) dst[i] = src[i]! * s;
       }
-      const stepStart: number = performance.now();
       instance.applyShape({
         positions: new Map([["body", posScratch]]),
         morphDeltas: new Map([["body", stepDeltas]]),
@@ -487,7 +487,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           },
         },
       });
-      applyShapeTotalMs += performance.now() - stepStart;
       if (step === 0 || step === 999) {
         renderer.setRenderTarget(colorTarget);
         renderer.render(scene, camera);
@@ -501,7 +500,34 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         }
       }
     }
-    const applyShapeAvgMs: number = applyShapeTotalMs / 1000;
+
+    // Count what one frame uploads when only the pose and the weights move,
+    // and what it uploads when the shape changes too.
+    const readUploads: () => IUploads = countUploads(gl);
+    function drawFrame(pose: IAutoMoviePose, share: number): IUploads {
+      instance.applyPose(pose);
+      setMultiRegionWeights(instance, share);
+      renderer.setRenderTarget(colorTarget);
+      renderer.render(scene, camera);
+      drainGlErrors();
+      return readUploads();
+    }
+    drawFrame(bentPose, 1);
+    const poseUploads: IUploads = drawFrame(
+      { ...bentPose, joints: [{ bone: "spine", flexion: 10, abduction: 5, twist: 0 }] },
+      0.5,
+    );
+    let writtenRestBytes: number = 0;
+    let writtenMorphBytes: number = 0;
+    instance.applyShape({
+      positions: new Map([["body", posScratch.map((x: number): number => 1.1 * x)]]),
+      morphDeltas: new Map([["body", scaledOnlyDeltas]]),
+      onDiagnostics: ({ restUploadBytes, morphUploadBytes }): void => {
+        writtenRestBytes = restUploadBytes;
+        writtenMorphBytes = morphUploadBytes;
+      },
+    });
+    const shapeUploads: IUploads = drawFrame(bentPose, 1);
 
     const wornModel: IAutoMovieModel = {
       id: "worn-webgl2",
@@ -859,10 +885,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const lodVerts: number = 60000;
     const lodPositions: Float32Array = new Float32Array(lodVerts * 3);
     const lodTargets: IAutoMovieMesh["targets"] = [];
-    for (let t: number = 0; t < 93; ++t) {
-      const idx: Uint32Array = new Uint32Array(500);
-      const pos: Float32Array = new Float32Array(500 * 3);
-      for (let k: number = 0; k < 500; ++k) {
+    // Every target moves this many vertices, and the first ones also turn
+    // their normals.
+    const lodTargetCount: number = 93;
+    const lodNormalTargetCount: number = 12;
+    const lodMoved: number = 500;
+    for (let t: number = 0; t < lodTargetCount; ++t) {
+      const idx: Uint32Array = new Uint32Array(lodMoved);
+      const pos: Float32Array = new Float32Array(lodMoved * 3);
+      for (let k: number = 0; k < lodMoved; ++k) {
         idx[k] = (t * 41 + k) % 12000;
         pos[3 * k + 1] = 0.002;
       }
@@ -870,7 +901,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         name: `face_${t}`,
         indices: idx,
         positions: pos,
-        normals: t < 12 ? pos : null,
+        normals: t < lodNormalTargetCount ? pos : null,
       });
     }
     const lodMesh: IAutoMovieMesh = {
@@ -916,6 +947,20 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       lodModel,
     );
     lodPrepared.dispose();
+    // A moved position takes four 32-bit floats and a turned normal four
+    // 16-bit ones. Each of the two tables has a row start for every vertex and
+    // one end. A table fills a square, so less than one side of it is empty.
+    let lod60kLeastMorphBytes: number = 0;
+    let lod60kMostMorphBytes: number = 0;
+    for (const [texels, texelBytes] of [
+      [lodTargetCount * lodMoved, 4 * Float32Array.BYTES_PER_ELEMENT],
+      [lodNormalTargetCount * lodMoved, 4 * Uint16Array.BYTES_PER_ELEMENT],
+      [lodVerts + 1, Uint32Array.BYTES_PER_ELEMENT],
+      [lodVerts + 1, Uint32Array.BYTES_PER_ELEMENT],
+    ] as const) {
+      lod60kLeastMorphBytes += texels * texelBytes;
+      lod60kMostMorphBytes += (texels + Math.ceil(Math.sqrt(texels))) * texelBytes;
+    }
 
     return {
       pieceCount,
@@ -942,7 +987,12 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       inventoryMorphBytes,
       lod60kMorphBytes,
       lod60kInventoryMorphBytes,
-      applyShapeAvgMs,
+      lod60kLeastMorphBytes,
+      lod60kMostMorphBytes,
+      poseUploads,
+      shapeUploads,
+      writtenRestBytes,
+      writtenMorphBytes,
     };
   } finally {
     reader.dispose();
