@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -333,7 +334,7 @@ export function declareTripodCameraRig(
         rides: "tilt",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "panHandle",
         kind: "handle",
@@ -374,7 +375,7 @@ export function declareTripodCameraRig(
         width: scaled(finder.width, cameraWidth),
         depth: scaled(finder.height, cameraHeight),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

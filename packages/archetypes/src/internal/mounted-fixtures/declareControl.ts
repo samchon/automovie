@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeControl.Dimension;
 
@@ -103,7 +104,7 @@ export function declareControl(
                 : quantity<Dimension>("reverse"),
           },
     ],
-    sites: [
+    sites: touching([
       {
         id: "knob",
         kind: "handle",
@@ -116,7 +117,7 @@ export function declareControl(
         },
         aperture: quantity<Dimension>("knob"),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

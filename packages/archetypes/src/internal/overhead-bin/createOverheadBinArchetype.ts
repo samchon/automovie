@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
@@ -313,7 +314,7 @@ export function createOverheadBinArchetype(
         rides: "doorHinge",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "opening",
         kind: "aperture",
@@ -339,7 +340,7 @@ export function createOverheadBinArchetype(
         width: innerWidth,
         depth: difference(depth, corner),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

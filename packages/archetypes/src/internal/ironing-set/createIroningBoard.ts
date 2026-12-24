@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeIroningSet.Dimension;
@@ -286,7 +287,7 @@ export function createIroningBoard(
         rides: "outerFrame",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "boardTop",
         kind: "surface",
@@ -319,7 +320,7 @@ export function createIroningBoard(
         width: restWidth,
         depth: rest,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

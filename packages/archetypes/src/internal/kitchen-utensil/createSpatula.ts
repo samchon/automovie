@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -146,7 +147,7 @@ export function createSpatula(
         child: { part: "blade" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -175,7 +176,7 @@ export function createSpatula(
         width: quantity<Dimension>("bladeWidth"),
         depth: bladeLength,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

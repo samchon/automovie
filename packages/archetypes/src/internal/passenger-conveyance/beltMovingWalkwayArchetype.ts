@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 
@@ -28,13 +29,13 @@ export function beltMovingWalkwayArchetype(
       by: { y: "max", z: "min" },
       color: "#3a3f46",
     }]),
-    sites: [{
+    sites: touching([{
       id: "band",
       kind: "surface",
       at: { part: "band", align: { y: "max" } },
       width,
       depth: length,
-    }],
+    }]),
     physics: { mass, material: "aluminium" },
   };
 }

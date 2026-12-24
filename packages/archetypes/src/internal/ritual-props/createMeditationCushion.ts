@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
@@ -97,7 +98,7 @@ export function createMeditationCushion(
       band("upperPiping", mirrored(PIPE), PIPING),
       band("upperPanel", mirrored(PANEL), CLOTH),
     ],
-    sites: [
+    sites: touching([
       {
         id: "seatSurface",
         kind: "seat",
@@ -109,7 +110,7 @@ export function createMeditationCushion(
         width: seat,
         depth: seat,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "fabric" },
   };

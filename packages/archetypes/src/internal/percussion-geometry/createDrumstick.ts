@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A wooden drumstick along +Y, with its butt at the origin.
@@ -58,7 +59,7 @@ export function createDrumstick(
     ],
     // The neck parts the bead from the shaft.
     relations: [{ type: "apart", things: ["bead"], from: ["shaft"] }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -82,7 +83,7 @@ export function createDrumstick(
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
       },
-    ],
+    ]),
     physics: { mass: params.mass, material: "wood" },
   };
 }

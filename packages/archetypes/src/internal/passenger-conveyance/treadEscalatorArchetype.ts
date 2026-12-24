@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
@@ -39,7 +40,7 @@ export function treadEscalatorArchetype(
         color: "#3a3f46",
       },
     ]),
-    sites: [
+    sites: touching([
       {
         id: "tread",
         kind: "surface",
@@ -73,7 +74,7 @@ export function treadEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
-    ],
+    ]),
     physics: { mass, material: "aluminium" },
   };
 }

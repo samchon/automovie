@@ -14,6 +14,7 @@ import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
 import { listPianoKeys } from "./listPianoKeys";
@@ -281,7 +282,7 @@ export function declareUprightPiano(
               },
       ),
     ],
-    joints: [
+    joints: touching([
       ...pedals.flatMap(
         ({ neck, plate, button, hinge, x }): Node<
           IAutoMovieModelJoint<Affordance>
@@ -326,7 +327,7 @@ export function declareUprightPiano(
         travel: build.open,
         carries: ["top-lid"],
       },
-    ],
+    ]),
     relations: [
       {
         type: "apart",
@@ -343,7 +344,7 @@ export function declareUprightPiano(
           ] satisfies IAutoMovieModelRelation<Affordance>[]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "keybed",
         kind: "surface",
@@ -355,7 +356,7 @@ export function declareUprightPiano(
         width: keyboard,
         depth: keyLength,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

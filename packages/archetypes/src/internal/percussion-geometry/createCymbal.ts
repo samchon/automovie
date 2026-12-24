@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import { touching } from "../contact-surfaces/touching";
 
 /** Diameter of a cymbal whose author states none: the crash of lesson 11. */
 const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
@@ -112,7 +113,7 @@ export function createCymbal(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "edge",
         kind: "surface",
@@ -123,7 +124,7 @@ export function createCymbal(
         kind: "surface",
         at: { part: "bell", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: params.mass, material: "composite", acoustic: "metal" },
   };
 }

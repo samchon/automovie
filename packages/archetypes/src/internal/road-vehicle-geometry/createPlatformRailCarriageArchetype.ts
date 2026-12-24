@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
@@ -40,7 +41,7 @@ export function createPlatformRailCarriageArchetype(
         color: "#a6a29b",
       },
     ]),
-    sites: [
+    sites: touching([
       {
         id: "platform",
         kind: "surface",
@@ -62,7 +63,7 @@ export function createPlatformRailCarriageArchetype(
         },
         length,
       },
-    ],
+    ]),
     physics: { density: PLATFORM_CONCRETE_DENSITY, material: "concrete" },
   };
 }

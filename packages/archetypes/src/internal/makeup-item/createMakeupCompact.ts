@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
+import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -59,7 +60,7 @@ export function createMakeupCompact(
     parts: shell.parts,
     connections: shell.connections,
     joints: shell.joints,
-    sites: shell.sites,
+    sites: touching(shell.sites),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

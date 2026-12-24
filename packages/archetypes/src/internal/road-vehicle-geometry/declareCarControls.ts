@@ -7,6 +7,7 @@ import type { CarDimension } from "./CarDimension";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { ICarCockpit } from "./ICarCockpit";
@@ -158,7 +159,7 @@ export function declareCarControls(
       ...(fittings?.connections ?? []),
       ...(stems?.connections ?? []),
     ],
-    joints: [
+    joints: touching([
       {
         id: "wheel",
         kind: "wheel",
@@ -201,7 +202,7 @@ export function declareCarControls(
           }) as const,
       ),
       ...(fittings?.joints ?? []),
-    ],
+    ]),
     sites: [
       ...(fittings?.sites ?? []),
       {

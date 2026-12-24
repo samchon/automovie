@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeIroningSet.Dimension;
@@ -349,7 +350,7 @@ export function createClothesIron(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "steamButtonPad",
         kind: "surface",
@@ -392,7 +393,7 @@ export function createClothesIron(
         width: heelWidth,
         depth: bar,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

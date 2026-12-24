@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
@@ -184,7 +185,7 @@ export function createTorchArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -203,7 +204,7 @@ export function createTorchArchetype(
         direction: "along",
         at: { part: "head", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "aluminium" },
   };
 }

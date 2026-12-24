@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
+import { touching } from "../contact-surfaces/touching";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
@@ -56,7 +57,7 @@ export function createCaneArchetype(
         color: "#2c2f33",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -75,7 +76,7 @@ export function createCaneArchetype(
         kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

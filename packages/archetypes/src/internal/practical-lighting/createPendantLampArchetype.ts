@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePendantLamp } from "../../models/props/household
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
@@ -100,7 +101,7 @@ export function createPendantLampArchetype(
         rides: "swayX",
       },
     ],
-    sites: [
+    sites: touching([
       {
         // The shade's rim between finger and thumb, to still or turn it.
         id: "grip",
@@ -125,7 +126,7 @@ export function createPendantLampArchetype(
         },
       },
       { id: "hook", kind: "hook", at: { part: null } },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

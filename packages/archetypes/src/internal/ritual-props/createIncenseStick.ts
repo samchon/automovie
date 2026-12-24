@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
@@ -92,7 +93,7 @@ export function createIncenseStick(
         color: "#e05a1f",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -115,7 +116,7 @@ export function createIncenseStick(
         symmetry: "round",
         at: { part: "ember", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

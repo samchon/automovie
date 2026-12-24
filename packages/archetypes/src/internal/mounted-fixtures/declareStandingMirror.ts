@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { rodPart } from "../device-parts/rodPart";
 
@@ -164,7 +165,7 @@ export function declareStandingMirror(
               carries: ["panel", "glass"],
             },
           ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -176,7 +177,7 @@ export function declareStandingMirror(
         width: across,
         depth: height,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

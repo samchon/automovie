@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
@@ -140,7 +141,7 @@ export function declareTransitBusCab(
         child: rim,
       },
     ],
-    joints: [
+    joints: touching([
       {
         id: "wheel",
         kind: "wheel",
@@ -152,7 +153,7 @@ export function declareTransitBusCab(
         radius,
         travel: cab.lock * cab.ratio,
       },
-    ],
+    ]),
     sites: [
       grip("leftSteeringGrip", 1),
       grip("rightSteeringGrip", -1),

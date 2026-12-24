@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
 
@@ -221,7 +222,7 @@ export function createBeerTap(
       rides: null,
       travel: quantity<Dimension>("pull"),
     })),
-    sites: SIDES.flatMap(
+    sites: touching(SIDES.flatMap(
       ({
         spout,
         tap,
@@ -251,7 +252,7 @@ export function createBeerTap(
           rides: pull,
         },
       ],
-    ),
+    )),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
@@ -138,7 +139,7 @@ export function createEscalatorArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...(["lowerLanding", "upperLanding"] as const).map(
         (id) =>
           ({
@@ -168,7 +169,7 @@ export function createEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

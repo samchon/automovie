@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
 type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
@@ -41,7 +42,7 @@ export function declareClimbingHold(
         child: { part: "ledge", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -61,7 +62,7 @@ export function declareClimbingHold(
         width,
         depth,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

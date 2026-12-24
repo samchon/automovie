@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBinShell } from "./declareBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
@@ -224,7 +225,7 @@ export function declareWheeledBin(
         rides: null,
       })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "front",
         kind: "surface",
@@ -259,7 +260,7 @@ export function declareWheeledBin(
         },
         length: handle,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

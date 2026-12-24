@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { touching } from "../contact-surfaces/touching";
 
 /** A sawn timber lying across the approach, stepped on or over. */
 export function declareCrosstie(
@@ -37,7 +38,7 @@ export function declareCrosstie(
         child: { part: "crosstie", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -51,7 +52,7 @@ export function declareCrosstie(
         at: { part: "crosstie", align: { y: "max", z: "max" } },
         length,
       },
-    ],
+    ]),
     physics: { mass, material: "wood" },
   };
 }

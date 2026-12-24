@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/A
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 
@@ -53,7 +54,7 @@ export function createFireTorchArchetype(
         color: colors.head,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -72,7 +73,7 @@ export function createFireTorchArchetype(
         direction: "along",
         at: { part: "head", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

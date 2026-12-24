@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/househ
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -148,7 +149,7 @@ export function createRollingPin(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "leftHandle",
         kind: "handle",
@@ -190,7 +191,7 @@ export function createRollingPin(
         length: barrelLength,
         aperture: barrelDiameter,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "wood",

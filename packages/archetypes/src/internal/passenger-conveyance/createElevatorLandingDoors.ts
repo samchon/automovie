@@ -4,6 +4,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
@@ -60,7 +61,7 @@ export function createElevatorLandingDoors(
       ...leaves.rows,
     ]),
     joints: leaves.joints,
-    sites: [
+    sites: touching([
       {
         id: "entrance",
         kind: "aperture",
@@ -68,7 +69,7 @@ export function createElevatorLandingDoors(
         width: { dimension: "door" },
         height: { dimension: "doorHeight" },
       },
-    ],
+    ]),
     physics: null,
   };
 }

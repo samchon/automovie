@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
 
@@ -221,7 +222,7 @@ export function createValve(
       },
       { parent: hub, child: { part: "rim" } },
     ],
-    joints: [
+    joints: touching([
       {
         id: "wheel",
         kind: "wheel",
@@ -248,7 +249,7 @@ export function createValve(
         carries: ["gate"],
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

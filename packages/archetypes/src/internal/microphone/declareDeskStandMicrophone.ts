@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A tabletop desk microphone: a weighted base on a rubber underside, a
@@ -238,7 +239,7 @@ export function declareDeskStandMicrophone(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "base",
         kind: "surface",
@@ -261,7 +262,7 @@ export function declareDeskStandMicrophone(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

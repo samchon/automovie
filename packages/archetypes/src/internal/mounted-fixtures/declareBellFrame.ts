@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
 type Quantity =
@@ -377,7 +378,7 @@ export function declareBellFrame(
         rides: "bell",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "step",
         kind: "surface",
@@ -403,7 +404,7 @@ export function declareBellFrame(
         depth: lipHeight,
         rides: "bell",
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

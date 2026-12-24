@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
@@ -86,7 +87,7 @@ export function createGuitarStrap(
         surface: "leather",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "shoulder",
         kind: "surface",
@@ -101,7 +102,7 @@ export function createGuitarStrap(
       },
       end("tailEnd", "min"),
       end("heelEnd", "max"),
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "leather" },
   };
 }

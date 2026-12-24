@@ -8,6 +8,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -120,7 +121,7 @@ export function createDecorativeHairpin(
         child: { part: "ornament" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wearHair",
         kind: "socket",
@@ -142,7 +143,7 @@ export function createDecorativeHairpin(
         grip: "precision",
         aperture: ornamentDiameter,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "steel",

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { touching } from "../contact-surfaces/touching";
 
 
 type Dimension = AutoMovieArchetypeCellFront.Dimension;
@@ -96,7 +97,7 @@ export function declareCellFront(
         },
         spacing,
         first: 1,
-        sites: [
+        sites: touching([
           {
             id: "bar",
             kind: "bar",
@@ -113,7 +114,7 @@ export function declareCellFront(
             aperture: diameter,
             length: height,
           },
-        ],
+        ]),
         // One bar weighs the stated mass.
         mass,
       },

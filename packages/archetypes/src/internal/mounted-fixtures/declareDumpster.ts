@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { declareBinShell } from "./declareBinShell";
 
@@ -121,7 +122,7 @@ export function declareDumpster(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "front",
         kind: "surface",
@@ -154,7 +155,7 @@ export function declareDumpster(
         width: inside.width,
         height: inside.height,
       })),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

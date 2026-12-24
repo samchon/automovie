@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -181,7 +182,7 @@ export function declareTableTennisTable(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -200,7 +201,7 @@ export function declareTableTennisTable(
         kind: "socket",
         at: { part: "top", align: { y: "max", z: "max" } },
       },
-    ],
+    ]),
     relations: [
       { type: "on", things: legs.map(({ name }) => name), of: "top" },
       {

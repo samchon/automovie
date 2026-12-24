@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeCandle } from "../../models/props/household/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 
@@ -62,7 +63,7 @@ export function createCandleArchetype(
         color: colors.wick,
       },
     ],
-    sites: [
+    sites: touching([
       {
         // Halfway up the candle, over all the wax that lies evenly round it.
         id: "grip",
@@ -83,7 +84,7 @@ export function createCandleArchetype(
         direction: "along",
         at: { part: "wick", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: { mass: quantity("mass"), material: "wax", acoustic: "soft" },
   };
 }

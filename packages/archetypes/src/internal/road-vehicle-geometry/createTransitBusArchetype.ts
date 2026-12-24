@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
@@ -207,7 +208,7 @@ export function createTransitBusArchetype(
         })),
       ),
     ],
-    sites: [
+    sites: touching([
       ...cab.sites,
       ...(standing?.sites ?? []),
       ...(reader === undefined
@@ -285,7 +286,7 @@ export function createTransitBusArchetype(
         width: { dimension: "aisleWidth" },
         depth: 2 * (bus.end - bus.endWall),
       },
-    ],
+    ]),
     physics: { mass: bus.mass, material: "steel" },
   };
 }

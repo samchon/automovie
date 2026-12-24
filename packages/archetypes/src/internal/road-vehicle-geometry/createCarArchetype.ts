@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { touching } from "../contact-surfaces/touching";
 import { CAR_VEHICLE } from "./CAR_VEHICLE";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_BODY_REASONS } from "./CAR_BODY_REASONS";
@@ -200,7 +201,7 @@ export function createCarArchetype(
     parts: groups.flatMap((group) => group.parts),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
-    sites: groups.flatMap((group) => group.sites ?? []),
+    sites: touching(groups.flatMap((group) => group.sites ?? [])),
     physics: {
       mass: layout.d.mass,
       material: "composite",

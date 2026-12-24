@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
@@ -92,7 +93,7 @@ export function createMovingWalkwayArchetype(
       ),
     ],
     connections: plates.connections,
-    sites: [
+    sites: touching([
       ...(
         [
           ["entryLanding", landing, 0],
@@ -128,7 +129,7 @@ export function createMovingWalkwayArchetype(
             aperture: railDiameter,
           }) as const,
       ),
-    ],
+    ]),
     physics: { mass, material: "steel" },
   };
 }

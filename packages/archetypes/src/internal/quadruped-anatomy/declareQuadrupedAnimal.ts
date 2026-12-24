@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { touching } from "../contact-surfaces/touching";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
@@ -159,7 +160,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     parts: variants.flatMap((v) => v.parts),
     connections: variants.flatMap((v) => v.connections),
     joints: variants.flatMap((v) => v.joints),
-    sites: variants.flatMap((v) => v.sites),
+    sites: touching(variants.flatMap((v) => v.sites)),
     entity: variants[0]!.entity,
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };

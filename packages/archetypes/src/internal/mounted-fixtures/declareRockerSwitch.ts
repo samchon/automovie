@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { declareSwitchPlate } from "./declareSwitchPlate";
 
@@ -76,7 +77,7 @@ export function declareRockerSwitch(
         rides: null,
       },
     ],
-    sites: HALVES.map(({ id, up }) => ({
+    sites: touching(HALVES.map(({ id, up }) => ({
       id,
       kind: "surface" as const,
       direction: "normal" as const,
@@ -89,7 +90,7 @@ export function declareRockerSwitch(
       width,
       depth: scaled<Dimension>(0.5, size),
       rides: "press" as const,
-    })),
+    }))),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
@@ -76,7 +77,7 @@ export function createPlectrum(
         child: { part: "plate", align: { z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "pick",
         kind: "handle",
@@ -100,7 +101,7 @@ export function createPlectrum(
         },
         radius: middle,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };

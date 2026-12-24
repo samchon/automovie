@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "./RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
@@ -274,7 +275,7 @@ export function declareRacket(
     draw,
     parts,
     connections,
-    sites: [
+    sites: touching([
       ...arm,
       {
         id: "grip",
@@ -311,7 +312,7 @@ export function declareRacket(
         direction: "along",
         at: { part: "head" },
       },
-    ],
+    ]),
     relations: [{ type: "apart", things: ["head"], from: ["handle"] }],
     physics: {
       mass: quantity<Dimension>("mass"),

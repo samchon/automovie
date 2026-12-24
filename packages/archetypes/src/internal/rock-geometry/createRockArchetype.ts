@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { touching } from "../contact-surfaces/touching";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_COLOR } from "./ROCK_COLOR";
 import { ROCK_UNITS } from "./ROCK_UNITS";
@@ -44,7 +45,7 @@ export function createRockArchetype(
     connections: [
       { parent: { part: null }, child: { part: "stone", align: { y: "min" } } },
     ],
-    sites:
+    sites: touching(
       kind === "cobble"
         ? [
             {
@@ -85,7 +86,7 @@ export function createRockArchetype(
                 facing: { out: { x: 0, y: 0, z: 1 } },
               },
             },
-          ],
+          ]),
     physics: { density, material: "stone", rests: "stone", ground: params.ground },
   };
 }

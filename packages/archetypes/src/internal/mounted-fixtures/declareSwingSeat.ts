@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeSwing } from "../../models/architecture/structur
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SWING_SEAT_UNITS } from "./SWING_SEAT_UNITS";
 
@@ -131,7 +132,7 @@ export function declareSwingSeat(
         child: { part: "seat", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       ...CHAINS.map(
         ({
           id,
@@ -164,7 +165,7 @@ export function declareSwingSeat(
         width: across,
         depth: deep,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }

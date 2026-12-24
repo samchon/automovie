@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -210,7 +211,7 @@ export function declareCardTerminal(
       carries: [`${id}Cap`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -295,7 +296,7 @@ export function declareCardTerminal(
         aperture: scaled(0.04, height),
         length: slotWidth,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

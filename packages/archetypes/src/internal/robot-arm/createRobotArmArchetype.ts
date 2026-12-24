@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -293,7 +294,7 @@ export function createRobotArmArchetype(
         rides: "roll",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "socket",
@@ -305,7 +306,7 @@ export function createRobotArmArchetype(
         },
         rides: "roll",
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

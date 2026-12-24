@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/househ
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -151,7 +152,7 @@ export function createPeeler(
         child: { part: "blade" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -178,7 +179,7 @@ export function createPeeler(
         },
         length: scaled(2, slotHalf),
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

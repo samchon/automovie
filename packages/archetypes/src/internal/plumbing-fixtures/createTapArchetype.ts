@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { TAP_BANDS } from "./TAP_BANDS";
 import { TAP_UNITS } from "./TAP_UNITS";
 
@@ -132,7 +133,7 @@ export function createTapArchetype(
         travel: quantity<Dimension>("lift"),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "spout",
         kind: "socket",
@@ -145,7 +146,7 @@ export function createTapArchetype(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

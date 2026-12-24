@@ -7,6 +7,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -171,7 +172,7 @@ export function createMascaraTube(
         child: { part: "neck", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tubeBody",
         kind: "handle",
@@ -190,7 +191,7 @@ export function createMascaraTube(
         kind: "socket",
         at: { part: "shoulder", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

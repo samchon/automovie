@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeRack.Affordance;
 type Dimension = AutoMovieArchetypeRack.Dimension;
@@ -139,7 +140,7 @@ export function declareRack(
         child: { part: "tie", align: { y: "min", z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "rest",
         kind: "ledge",
@@ -164,7 +165,7 @@ export function declareRack(
             width,
             depth: safetyReach,
           } satisfies Node<IAutoMovieModelSite<Affordance>>]),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

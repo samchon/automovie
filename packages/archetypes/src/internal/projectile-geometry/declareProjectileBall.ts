@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
@@ -87,7 +88,7 @@ export function declareProjectileBall(
           ] as const)
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -109,7 +110,7 @@ export function declareProjectileBall(
         )[kind],
         aperture: diameter,
       },
-    ],
+    ]),
     physics: {
       mass,
       material: made ?? (

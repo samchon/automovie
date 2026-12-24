@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
@@ -170,7 +171,7 @@ export function createIncenseBurner(
       foot("footC"),
     ],
     connections: [stand("footA", 0), stand("footB", 120), stand("footC", 240)],
-    sites: [
+    sites: touching([
       {
         id: "ashSocket",
         kind: "socket",
@@ -178,7 +179,7 @@ export function createIncenseBurner(
         at: { part: "ash", align: { y: "max" } },
         depth: ash,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "composite", acoustic: "metal" },
   };

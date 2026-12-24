@@ -7,6 +7,7 @@ import type { AutoMovieArchetypePresentationTools } from "../../models/props/ins
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -65,7 +66,7 @@ export function declareBoardEraser(
         { y: "min" },
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -91,7 +92,7 @@ export function declareBoardEraser(
         width: length,
         depth: width,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

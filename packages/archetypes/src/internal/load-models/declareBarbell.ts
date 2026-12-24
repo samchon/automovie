@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchet
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { BARBELL_NAMES } from "./BARBELL_NAMES";
 
 /**
@@ -123,7 +124,7 @@ export function declareBarbell(
       carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
       rides: null,
     })),
-    sites: sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
+    sites: touching(sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
       {
         id: site, kind: "handle", symmetry: "round",
         at: {
@@ -153,7 +154,7 @@ export function declareBarbell(
         radius: sleeveRadius,
         rides: null,
       },
-    ]),
+    ])),
     relations: sides.flatMap(({ name, sleeve }) => [
       // A hand's piece of the shaft ends before the sleeve, and a stack on it.
       { type: "apart" as const, things: [`shaft-grip-${name}`], from: [`sleeve-${name}`] },

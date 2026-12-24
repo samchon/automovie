@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -211,7 +212,7 @@ export function coasterCarEnvironmentRideArchetype(
     ],
     joints: restraint?.joints,
     relations: restraint?.relations,
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -233,7 +234,7 @@ export function coasterCarEnvironmentRideArchetype(
         depth: quantity("boardingDepth"),
       },
       ...(restraint?.sites ?? []),
-    ],
+    ]),
     physics: mass === undefined ? null : { mass, material: "composite" },
   };
 }

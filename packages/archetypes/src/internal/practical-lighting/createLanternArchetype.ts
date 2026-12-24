@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
@@ -283,7 +284,7 @@ export function createLanternArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -300,7 +301,7 @@ export function createLanternArchetype(
         direction: "along",
         at: lid,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeMirror } from "../../models/architecture/interio
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 
@@ -67,7 +68,7 @@ export function declareWallMirror(
         child: { part: "glass", align: { z: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "face",
         kind: "surface",
@@ -79,7 +80,7 @@ export function declareWallMirror(
         width: across,
         depth: up,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

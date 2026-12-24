@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { touching } from "../contact-surfaces/touching";
 import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
@@ -159,7 +160,7 @@ export function createDogArchetype(
     connections: variants.flatMap(({ connections }) => connections),
     joints: rig.joints,
     entity: rig.entity,
-    sites: rig.sites,
+    sites: touching(rig.sites ?? []),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
 }

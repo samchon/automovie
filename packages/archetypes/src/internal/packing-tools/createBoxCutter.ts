@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
@@ -263,7 +264,7 @@ export function createBoxCutter(
         carries: ["blade", "stem", "slider"],
       },
     ],
-    sites: [
+    sites: touching([
       // The thumb lies in the hollow between the slider's two ridges.
       {
         id: "bladeSliderPad",
@@ -298,7 +299,7 @@ export function createBoxCutter(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     stands: true,
     physics: { mass, material: "plastic", rests: "plastic" },
   };

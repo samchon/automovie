@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { declareDrum } from "../drum-kit/declareDrum";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
@@ -80,7 +81,7 @@ export function createSideDrumArchetype(
           { type: "apart", things: strands.map(({ id }) => id), from: strands.map(({ id }) => id) },
           { type: "apart", things: strands.map(({ id }) => id), from: ["shellResonantHoop"] },
         ],
-    sites: [
+    sites: touching([
       {
         id: "head",
         kind: "surface",
@@ -99,7 +100,7 @@ export function createSideDrumArchetype(
           },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }

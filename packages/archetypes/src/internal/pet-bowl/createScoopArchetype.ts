@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
@@ -206,7 +207,7 @@ export function createScoopArchetype(
     },
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass: { dimension: "mass" },
       material: "plastic",

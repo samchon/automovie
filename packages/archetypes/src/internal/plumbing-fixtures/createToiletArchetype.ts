@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeToilet } from "../../models/architecture/interio
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
@@ -162,7 +163,7 @@ export function createToiletArchetype(
         travel: LIFT,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -170,7 +171,7 @@ export function createToiletArchetype(
         width,
         depth: seatDepth,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -7,6 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
@@ -164,7 +165,7 @@ export function createRailCarriageArchetype(
           })),
       ),
     )],
-    sites: [
+    sites: touching([
       ...(standing?.sites ?? []),
       {
         // The aisle seat of the far side's first row behind the middle doors.
@@ -217,7 +218,7 @@ export function createRailCarriageArchetype(
         width: 2 * AISLE,
         depth: 2 * END - 0.12,
       },
-    ],
+    ]),
     physics: {
       mass: 65_000 * AutoMovieArchetypeUnits.POUND,
       material: "steel",

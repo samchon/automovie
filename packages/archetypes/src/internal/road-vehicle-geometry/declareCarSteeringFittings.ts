@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { CarDimension } from "./CarDimension";
@@ -92,7 +93,7 @@ export function declareCarSteeringFittings(
       },
     ],
     connections: [],
-    joints: [
+    joints: touching([
       {
         id: "hornPad",
         kind: "button",
@@ -128,7 +129,7 @@ export function declareCarSteeringFittings(
             carries: [starter],
             rides: null,
           },
-    ],
+    ]),
     sites: [
       {
         id: "turnSignalGrip",

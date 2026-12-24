@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -344,7 +345,7 @@ export function createRollatorArchetype(
         rides: swivel,
       })),
     ],
-    sites: [
+    sites: touching([
       ...SIDES.map(({ grip }) => ({
         id: grip,
         kind: "handle" as const,
@@ -375,7 +376,7 @@ export function createRollatorArchetype(
         kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

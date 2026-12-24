@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
@@ -115,7 +116,7 @@ export function createSaxophoneStrap(
         child: { part: "hook", offset: { x: hook } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "neck",
         kind: "hook",
@@ -132,7 +133,7 @@ export function createSaxophoneStrap(
         at: { part: "hook", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         radius: hook,
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

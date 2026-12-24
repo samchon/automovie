@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
 
 /**
@@ -141,7 +142,7 @@ export function declareShuttlecock(
     ],
     // The vanes of neighbouring feathers lap over each other; their quills do not.
     relations: [{ type: "apart", things: ["quill"], from: ["quill"] }],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -165,7 +166,7 @@ export function declareShuttlecock(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       shares: [

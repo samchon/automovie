@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipmen
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -51,7 +52,7 @@ export function createBracelet(
         child: { part: "bangle" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wearWrist",
         kind: "circular-aperture",
@@ -74,7 +75,7 @@ export function createBracelet(
         grip: "precision",
         aperture: wire,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "steel",

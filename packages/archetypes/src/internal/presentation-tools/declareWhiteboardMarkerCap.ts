@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
@@ -42,7 +43,7 @@ export function declareWhiteboardMarkerCap(
       placeAt("wall", { x: scaled(-1, half) }, undefined, LYING),
       placeAt("end", { x: half }, undefined, LYING),
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -67,7 +68,7 @@ export function declareWhiteboardMarkerCap(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
