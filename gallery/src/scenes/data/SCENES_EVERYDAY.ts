@@ -128,7 +128,7 @@ const MEETING: SceneBuild.Composition = {
             amplitude: 0.04,
           },
           anchor: "mt-shake-ben",
-          sync: { of: "mt-shake", event: "clasp", align: "clasp" },
+          sync: { of: "mt-shake", event: "start" },
         },
         { name: "nod", params: SCENE_GESTURES.nod },
         {
