@@ -325,6 +325,27 @@ describe("Support over an interval", (): void => {
     assert.ok(Math.abs(least.worst - end / 2) <= 0.1 * end);
   });
 
+  test("a phase that is cut at stated seconds has a reserve between each two of them", (): void => {
+    const end: number = 2;
+    const weight: number = 20 * 9.81;
+    const applied = [{
+      statement: 0, moment: null, at: curve("place", [[0], [1], [0]], end),
+      force: curve("place", [[0, (2.4 * weight) / end, (-2.4 * weight) / end ** 2], [0], [0]], end),
+    }];
+    const cuts: readonly number[] = [0.25, 0.5, 0.75, 1.25];
+    const reserves = acceptStaged(AutoMovieKinematicsMassProof.prove({
+      ...stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8), [], end), applied, tolerance: 0.01, cuts,
+    }));
+    for (const { interval } of reserves) assert.ok(cuts.every((second) => second <= interval.start || second >= interval.end));
+    for (const [index, second] of [0, ...cuts].entries()) {
+      const next: number = cuts[index] ?? end;
+      const own = reserves.filter(({ interval }) => interval.start >= second && interval.end <= next);
+      // The share of the push is greatest where the part lies nearest to the middle.
+      const at: number = Math.min(Math.max(1, second), next);
+      assert.ok(Math.abs(Math.min(...own.map(({ reserve }) => reserve)) - (0.3 - 0.6 * at * (2 - at))) <= 0.01 + 1e-9);
+    }
+  });
+
   test("a part that is asked alone is cut no finer than the whole phase", (): void => {
     const end: number = 2;
     const weight: number = 20 * 9.81;

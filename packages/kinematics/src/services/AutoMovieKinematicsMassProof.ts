@@ -53,6 +53,12 @@ export namespace AutoMovieKinematicsMassProof {
      * than stated. Absent, a part may lie on both sides.
      */
     readonly border?: number;
+
+    /**
+     * Further seconds at which the phase is cut, such as those between which a caller wants
+     * a number of its own. Parts that follow each other with the same reserve are still one.
+     */
+    readonly cuts?: readonly number[];
   }
 
   /** The reserve over a part of the phase. */

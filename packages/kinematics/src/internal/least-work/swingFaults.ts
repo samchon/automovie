@@ -10,6 +10,7 @@ import { monomialControls } from "../motion-measuring/monomialControls";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import { cubicLevels } from "./cubicLevels";
+import { readCells } from "./readCells";
 import { restartCubic } from "./restartCubic";
 
 /** Above the rounding of a square of a cubic and of its halvings. */
@@ -55,15 +56,23 @@ export function swingFaults({ start, seconds, curves }: IJointStretch, { ranges,
   const valueAt = (second: number): number[] => swings.map((one: Float64Array): number => AutoMovieGeometryCubicPieceOperations.cubicValue(one, 0, second));
   /** The half-angle to a side as it is stated, 0 where there is no room. */
   const halfOf = (side: number, slot: number): number => Math.max(0, side < 0 ? -ranges[slot]!.least : ranges[slot]!.most);
-  const blame = (from: number, to: number, controls: readonly number[]): void => {
-    const [at]: readonly [number, number] = summit(from, to, controls, shortest);
-    const values: readonly number[] = valueAt(at);
+  /** The sum of the squares at a second, and how far both swings lie beyond the border there as a count of allowances. */
+  const missAt = (second: number): { readonly size: number; readonly weight: number } => {
+    const values: readonly number[] = valueAt(second);
     const size: number = values.reduce((sum: number, one: number, slot: number): number => {
       const half: number = halfOf(one, slot);
       return half > 0 ? sum + (one / half) ** 2 : sum;
     }, 0);
-    const away: number = AutoMovieGeometryMath.hypot(values[0]!, values[1]!) * (1 - 1 / Math.sqrt(size));
-    faults.push({ interval: { start: start + from, end: start + to }, worst: start + at, remains: { value: size - 1, unit: "share" }, weight: away / allowance });
+    return { size, weight: size > 1 ? (AutoMovieGeometryMath.hypot(values[0]!, values[1]!) * (1 - 1 / Math.sqrt(size))) / allowance : 0 };
+  };
+  const blame = (from: number, to: number, controls: readonly number[]): void => {
+    const [at]: readonly [number, number] = summit(from, to, controls, shortest);
+    const { size, weight } = missAt(at);
+    const found: Pick<IFault, "interval" | "worst" | "weight"> = { interval: { start: start + from, end: start + to }, worst: start + at, weight };
+    faults.push({
+      ...found, remains: { value: size - 1, unit: "share" },
+      cells: readCells(found, (second: number): number => missAt(Math.min(Math.max(second - start, from), to)).weight),
+    });
   };
   const search = (from: number, to: number, controls: readonly number[]): void => {
     if (controls.every((one: number): boolean => one <= 1 + ROUNDING)) return;

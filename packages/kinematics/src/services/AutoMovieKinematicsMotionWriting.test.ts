@@ -275,6 +275,8 @@ describe("The written motion", (): void => {
     acceptStaged(jumping(0.001, 0, change(0), null));
     acceptStaged(jumping(0, 0.01, change(0), null));
     acceptStaged(jumping(0, 0.01, [], 0));
+    // Two rates that lie nearer than the tolerance of 5 mm for each second are one.
+    acceptStaged(jumping(0, 0.0049, [], null));
   });
 
   test("a movement that is stated for a part of the time starts and ends at rest, or an event says why not", (): void => {

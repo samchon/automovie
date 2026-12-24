@@ -16,6 +16,7 @@ import type {
 
 import { checkMovement } from "../internal/least-work/checkMovement";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
 /** Find where a movement does not meet what is asked, and the least that mends it. */
 export namespace AutoMovieKinematicsBaseChecking {
@@ -58,6 +59,13 @@ export namespace AutoMovieKinematicsBaseChecking {
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
+    /**
+     * What pushes the bodies that are borne together from outside, for each such group and
+     * phase that something pushes: influences and what a carried thing gives. The balance
+     * of a pushed group without an entry stays untested. Absent, no force is known.
+     */
+    readonly forces?: readonly IForces[];
+
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -70,9 +78,21 @@ export namespace AutoMovieKinematicsBaseChecking {
   }
 
   /** What was handed at a look, with what it found. */
-  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted" | "tracks"> {
+  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted" | "tracks" | "forces"> {
     /** Its answer. */
     readonly checked: IChecked;
+  }
+
+  /** What pushes bodies that are borne together over one phase. */
+  export interface IForces {
+    /** Number of the phase. */
+    readonly phase: number;
+
+    /** Numbers of all bodies that are borne together. */
+    readonly bodies: Int32Array;
+
+    /** The forces and moments other than weight. An empty list says that nothing pushes. */
+    readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
   }
 
   /** Where one frame has to be. */
@@ -118,6 +138,9 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** Those to the balance of each group in each phase. */
     readonly supports: readonly IAnswer[];
+
+    /** Those to the distances that were given. They are read anew at every look. */
+    readonly clearances: readonly IAnswer[];
   }
 
   /** What was found for one requirement. */
@@ -137,11 +160,36 @@ export namespace AutoMovieKinematicsBaseChecking {
     /** What is missing as a count of tolerances. */
     readonly weight: number;
 
+    /** The same in each cell of time that it touches. */
+    readonly cells: ICells;
+
+    /**
+     * By how much every way through the same poses passes the limit of a speed or an
+     * acceleration, in the unit of `remains`. Above 0 only more time can mend it, and
+     * at least by the factor `(limit + certain) / limit` for a speed and by its root for an
+     * acceleration. At 0 another pose between two of them may be enough. Absent for
+     * everything else.
+     */
+    readonly certain?: number;
+
     /**
      * The roots and coordinates that may mend it when no statement says so: all whose
      * movement changes it, and for a balance those of the bodies that are borne.
      */
     readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
+  }
+
+  /**
+   * What is missing in each cell of time that a violation touches. A second has 60 of them,
+   * counted from second 0. They follow no knot, so two movements of a staging can be
+   * compared cell by cell.
+   */
+  export interface ICells {
+    /** Number of the first one. */
+    readonly first: number;
+
+    /** The greatest miss in each from there on, as a count of tolerances. */
+    readonly weights: Float64Array;
   }
 
   /** A requirement that is met over an interval. */
@@ -172,7 +220,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    * Test a movement over all its time and choose the fewest solves that mend it.
    *
    * It looks at relations with the speeds of their touches, goals, ways, moved frames,
-   * locks, ranges, couplings, limits of speed, the balance and the given distances.
+   * locks, ranges, couplings, limits of speed, the balance, the given distances and
+   * speeds that jump where nothing strikes, holds or lets go.
    * Between two seconds it bounds what can happen, so a
    * violation that begins and ends between two samples is found too. Where a bound
    * cannot decide after its halvings, the time counts as violated.
@@ -198,9 +247,9 @@ export namespace AutoMovieKinematicsBaseChecking {
    * that read them.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    // @todo Test the balance while a force from outside acts, the coordinate at a stated rate
-    // under a pace that is not even, and a lock with a condition. Nobody gives that force, that
-    // pace or the times of that condition as curves, so all three are named as untested.
+    // @todo Test the coordinate at a stated rate under a pace that is not even, and a lock with
+    // a condition. Nobody gives that pace or the times of that condition as curves, so both are
+    // named as untested.
     return checkMovement(props);
   }
 }

@@ -7,6 +7,7 @@ import type { IFindings } from "./IFindings";
 import type { IRequirement } from "./IRequirement";
 import { ballRequirements } from "./ballRequirements";
 import { couplingRequirements } from "./couplingRequirements";
+import { jumpRequirements } from "./jumpRequirements";
 import type { keepAnswers } from "./keepAnswers";
 import { limitRequirements } from "./limitRequirements";
 import { statementRequirements } from "./statementRequirements";
@@ -28,6 +29,7 @@ export function findRequirements(
       ...limitRequirements(props, body, time),
       ...ballRequirements(props, body, time),
       ...couplingRequirements(props, body, time),
+      ...jumpRequirements(props, body, time),
     ]),
     ...staging.statements.flatMap((_, number: number): readonly IRequirement[] => statementRequirements(props, number)),
   ];
@@ -41,8 +43,7 @@ export function findRequirements(
 /** Test one requirement over a time. */
 function answer({ of, statement, bodies, reads, test }: IRequirement, window: IAutoMovieMotionInterval): IFindings {
   const { faults, elsewhere = [], missing }: IFaults = test(window);
-  const violations: readonly IFinding[] = faults.map(({ interval, worst, remains, weight }): IFinding =>
-    ({ of, statement, bodies: Int32Array.from(bodies), interval, worst, remains, weight, reads }));
+  const violations: readonly IFinding[] = faults.map((fault): IFinding => ({ of, statement, bodies: Int32Array.from(bodies), ...fault, reads }));
   if (missing !== null) return { violations, holds: [], untested: [{ of, interval: window, missing }] };
   const holds: AutoMovieKinematicsBaseChecking.IHold[] = [];
   let from: number = window.start;

@@ -1,12 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
@@ -22,11 +24,13 @@ const ROUNDING: number = 1 / 1073741824;
  *
  * A value may jump at a change of its body alone, and a rate at each event that names
  * the body. A body that passes from one holder to another is compared in the world, so
- * its new holder may change its rate and never its place. An impact is a knot of
- * everything that moves in its bodies, because a contact in the middle of a smooth piece
- * would have no effect.
+ * its new holder may change its rate and never its place. A rate that differs by less than
+ * the tolerance of its value for each second does not jump, as in the check of a movement.
+ * An impact is a knot of everything that moves in its bodies, because a contact in the
+ * middle of a smooth piece would have no effect.
  */
 export function checkSeams(
+  { bodies, staging: { tolerance } }: Pick<IAutoMovieResolvedStaging, "bodies" | "staging">,
   motion: IAutoMovieStagedMotion,
   events: readonly IAutoMovieStagedEvent[],
   read: ReadMotion,
@@ -34,10 +38,11 @@ export function checkSeams(
 ): void {
   for (const [number, { id, rig, exists, coordinates, placements }] of motion.bodies.entries()) {
     const own: readonly IAutoMovieStagedEvent[] = events.filter((event) => event.bodies.includes(number));
-    const judge = ({ second, what, value, rate, valueSpan, rateSpan, sides }: ISeam): void => {
+    /** @param near Greatest difference of two rates that are one, in their unit. */
+    const judge = ({ second, what, value, rate, valueSpan, rateSpan, sides }: ISeam, near: number): void => {
       const here: readonly IAutoMovieStagedEvent[] = own.filter((event) => event.second === second);
       const stays: boolean = value <= valueSpan || here.some((event) => event.kind === "change");
-      const flows: boolean = rate <= rateSpan || here.some((event) => event.kind !== "instant");
+      const flows: boolean = rate <= Math.max(rateSpan, near) || here.some((event) => event.kind !== "instant");
       if (stays && flows) return;
       report({
         kind: "conflict", segments: ["bodies", number], value: [second, ...sides],
@@ -49,9 +54,9 @@ export function checkSeams(
     };
     const impacts: readonly number[] = own.flatMap((event) => (event.kind === "impact" ? [event.second] : []));
     // In a curve that comes again each pass has knots of its own, where a player changes the piece.
-    const walk = (written: IAutoMovieStagedCurve, what: string, span: IAutoMovieMotionInterval): void => {
+    const walk = (written: IAutoMovieStagedCurve, what: string, span: IAutoMovieMotionInterval, near: number): void => {
       const curve: IAutoMovieStagedCurve = unrollCurve(written);
-      for (const seam of listSeams(curve, what, span)) judge(seam);
+      for (const seam of listSeams(curve, what, span)) judge(seam, near);
       const { times, coefficients, width } = curve;
       if (isStill(coefficients, width)) return;
       for (const second of impacts)
@@ -64,14 +69,16 @@ export function checkSeams(
     };
     coordinates.forEach((curve, index) => {
       const { of, axis } = rig.coordinates[index]!;
-      if (curve >= 0) for (const span of exists) walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span);
+      const near: number = coordinateTolerance(bodies[number]!.rig, index, tolerance);
+      if (curve >= 0) for (const span of exists) walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span, near);
     });
     placements.forEach(({ interval, place, attitude }, index) => {
-      walk(motion.curves[place]!, "the place of the root", interval);
-      walk(motion.curves[attitude]!, "the attitude of the root", interval);
+      walk(motion.curves[place]!, "the place of the root", interval, tolerance.distance);
+      walk(motion.curves[attitude]!, "the attitude of the root", interval, AutoMovieGeometryMath.radians(tolerance.angle));
       if (index === 0) return;
       const [left, right] = (["left", "right"] as const).map((side) => read({ second: interval.start, side, rates: true }).bodies[number]!);
-      for (const seam of compareRoots(interval.start, left!, right!)) judge(seam);
+      // The player tells turning speeds in degrees.
+      for (const seam of compareRoots(interval.start, left!, right!)) judge(seam, seam.what === "the place of the root" ? tolerance.distance : tolerance.angle);
     });
   }
 }

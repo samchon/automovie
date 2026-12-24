@@ -94,7 +94,7 @@ export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps
   const leading = turnFrames(PRODUCER, motion, edged.map((number) => relations[number]!.a), edged.map((number) => ["statements", numbers.indexOf(number), "a"]));
   errors.push(...leading.errors);
   const events: readonly IAutoMovieStagedEvent[] = placeEvents(staging, numbers, moments, new Map(edged.map((number, index) => [number, leading.turners[index]!])));
-  checkSeams(motion, events, player.value.read, report);
+  checkSeams(staging, motion, events, player.value.read, report);
   const borne = writeLoads(PRODUCER, staging, schedule, masses, { ...motion, events }, numbers, list);
   // The first frame of a relation was already asked for its events.
   const told: ReadonlySet<string> = new Set(leading.errors.map(({ segments }) => segments.join("/")));

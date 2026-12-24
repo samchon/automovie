@@ -25,7 +25,7 @@ type IRead = Pick<IRequirement, "statement" | "reads" | "interval" | "anchors" |
  */
 export function keepAnswers(
   props: AutoMovieKinematicsBaseChecking.IProps,
-): (list: keyof IAnswers, number: number, read: IRead) => IFindings | null {
+): (list: Exclude<keyof IAnswers, "clearances">, number: number, read: IRead) => IFindings | null {
   const { staging, pieces, masses, last } = props;
   if (last === null) return () => null;
   const changes: readonly IBodyChanges[] = findChanges(last.pieces, pieces, staging.bodies.length);

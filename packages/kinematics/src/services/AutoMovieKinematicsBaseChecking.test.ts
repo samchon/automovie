@@ -40,9 +40,31 @@ type IChecked = AutoMovieKinematicsBaseChecking.IChecked;
 type IProps = AutoMovieKinematicsBaseChecking.IProps;
 type ILast = AutoMovieKinematicsBaseChecking.ILast;
 type Name = Pick<IAutoMovieStagingValue, "of" | "axis">;
+type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
+
+/** Every miss of a look with its cells. */
+function missesOf({ answers: { requirements, supports, clearances } }: IChecked): readonly IMiss[] {
+  return [...requirements, ...supports, ...clearances].flatMap(({ violations }) => violations);
+}
+
+/** Each miss touches the cells of its time, and the greatest one of them is its own. */
+function assertCells(misses: readonly IMiss[]): void {
+  assert.ok(misses.length > 0);
+  for (const { interval: { start, end }, weight, cells: { first, weights } } of misses) {
+    assert.equal(first, Math.floor(60 * start));
+    assert.equal(weights.length, Math.max(1, Math.ceil(60 * end) - first));
+    assert.ok(weights.every((one) => one >= 0));
+    assert.ok(Math.abs(Math.max(...weights) - weight) <= 1e-9 * weight);
+  }
+}
 
 /** What a turn may pass its range by, 0.001 rad in degrees. */
 const PAST: number = 0.18 / Math.PI;
+
+/** Degrees from the lowest to the highest value of {@link raiseBoom}. */
+function rise(highest: number): number {
+  return highest + 20;
+}
 
 describe("What a movement does not meet", (): void => {
   /** The same machine without limits of speed, so that its range alone is left. */
@@ -85,6 +107,52 @@ describe("What a movement does not meet", (): void => {
     // The breach begins where the allowance of a turn is used up.
     const half: number = 3 * Math.sqrt(1 - (65 + PAST) / 80);
     assert.ok(Math.abs(found.interval.start - (3 - half)) < 1e-9);
+  });
+
+  test("a miss is told for each sixtieth of a second, and a further knot changes none of them", (): void => {
+    const props: IProps = unhurried(raiseBoom(60));
+    /** The same parabola, written in several pieces. */
+    const cut = (...inside: readonly number[]): IProps => {
+      const times: readonly number[] = [0, ...inside, 6];
+      const rise: number = 80;
+      const coefficients = Float64Array.from(times.slice(0, -1).flatMap((second) => [-20 + (2 * rise * second) / 3 - (rise * second * second) / 9, (2 * rise) / 3 - (2 * rise * second) / 9, -rise / 9, 0]));
+      return {
+        ...props,
+        pieces: props.pieces.map((one) => ({ ...one, coordinates: one.coordinates.map((curve) => curve && { ...curve, times: Float64Array.from(times), coefficients }) })),
+      };
+    };
+    const missed = (asked: IProps): readonly IMiss[] => missesOf(acceptStaged(AutoMovieKinematicsBaseChecking.check(asked)));
+    const [whole, ...others] = missed(cut());
+    assert.ok(whole && others.length === 0);
+    assertCells([whole]);
+    for (const [index, weight] of whole.cells.weights.entries()) {
+      // The cell that is nearest to 3 seconds holds its greatest value at its near border.
+      const cell: number = whole.cells.first + index;
+      const away: number = Math.max(0, cell / 60 - 3, 3 - (cell + 1) / 60);
+      assert.ok(Math.abs(weight - (15 - (rise(60) * away * away) / 9) / PAST) < 1e-6 / PAST);
+    }
+    const [divided] = missed(cut(1.7, 2.61, 3.333));
+    assert.deepEqual([divided!.cells.first, divided!.cells.weights.length], [whole.cells.first, whole.cells.weights.length]);
+    for (const [index, weight] of divided!.cells.weights.entries()) assert.ok(Math.abs(weight - whole.cells.weights[index]!) < 1e-6);
+  });
+
+  test("a speed that is passed on every way through the same poses says how far, and more time ends it", (): void => {
+    const missed = (seconds: number): readonly IMiss[] => {
+      const keys = [[20, 0], [20 + seconds, 40]].map(([second, value]) => [second!, [{ of: "boom", value: value!, rate: 0 }]] as const);
+      const staged = stageBases([EXCAVATOR_RIG], [[]], [{ from: 20, to: 40, keys }], 60);
+      const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
+      return missesOf(acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, last: null })));
+    };
+    const speed = (seconds: number): IMiss | undefined => missed(seconds).find(({ of }) => of.type === "limit" && of.part === "boom" && of.field === "speed");
+    const limit: number = (speed(1)!.of as Extract<IAutoMovieStagingOpponent, { readonly type: "limit" }>).limit.value;
+    // The mean of a way of 40 degrees passes the limit, however the way runs between both rests.
+    const fast: number = 40 / (1.25 * limit);
+    assert.ok(Math.abs(speed(fast)!.certain! - 0.25 * limit) < 1e-9 * limit);
+    // Here only the middle of the cubic does, which is half as fast again as the mean.
+    assert.equal(speed(40 / (0.8 * limit))!.certain, 0);
+    assert.equal(speed(40 / (0.6 * limit)), undefined);
+    // Neither time nor a knot is told where a range is left.
+    assert.ok(missesOf(check(60)).every((one) => one.certain === undefined));
   });
 
   test("one coordinate beyond its range opens that coordinate alone", (): void => {
@@ -316,6 +384,12 @@ interface IStood {
 
   /** How often the rack turns about `+Z` in the first 6 seconds. Nothing bears it then. */
   readonly turns?: number;
+
+  /** Newtons along `+X` at a height of 1 m from 40 to 50 seconds, handed as a force. */
+  readonly push?: number;
+
+  /** The arm rests up to a second and then goes at one speed, metres per second, instead of there and back. */
+  readonly kink?: { readonly second: number; readonly speed: number };
 }
 
 function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
@@ -355,7 +429,7 @@ interface IStand extends IChecked, Pick<IProps, "staging"> {
 }
 
 /** Stand a rack on the ground for 60 seconds and check it. */
-function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0 }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
@@ -384,14 +458,24 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
     body: number, interval, holder: number === 2 ? numberOf("carries") : -1,
     place: curve("place", [none, number === 1 ? there(rises) : none, none]),
     attitude: number === 1 && turns > 0 ? turning(turns) : curve("attitude", [none, none, none, [1, 0, 0, 0]]),
-    still: new Float64Array(body.rig.coordinates.length), coordinates: body.rig.coordinates.map((_, index) => (index === 0 ? curve("scalar", [there(out)]) : null)),
+    still: new Float64Array(body.rig.coordinates.length), coordinates: body.rig.coordinates.map((_, index) => (index > 0 ? null
+      : kink === undefined ? curve("scalar", [there(out)])
+      : { kind: "scalar", width: 1, times: Float64Array.of(0, kink.second, 60), coefficients: Float64Array.of(0, 0, 0, 0, 0, kink.speed, 0, 0) })),
   }));
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
   const masses: readonly IAutoMovieResolvedMass[] = turns === 0 ? [] : [{
     bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, rate: 0, centre: new Float64Array(18), turning: null, loads: [],
   }];
-  const asked: Pick<IProps, "pieces" | "masses" | "wanted"> =
-    { pieces, masses, wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })) };
+  const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] | undefined = push === undefined ? undefined : schedule.phases.map((_, phase) => ({
+    phase, bodies: Int32Array.of(1),
+    applied: [{
+      statement: numberOf("pushes"), moment: null, at: curve("place", [none, [1, 0, 0, 0], none]),
+      force: { kind: "place", width: 3, times: Float64Array.of(0, 40, 50, 60), coefficients: Float64Array.from([0, push, 0].flatMap((x) => [x, ...new Array<number>(11).fill(0)])) },
+    }],
+  }));
+  const asked: Pick<IProps, "pieces" | "masses" | "wanted" | "forces"> = {
+    pieces, masses, wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })), ...(forces === undefined ? {} : { forces }),
+  };
   const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ staging, schedule, reads, clearances: [], interval, last, ...asked }));
   return { ...checked, staging, look: { ...asked, checked } };
 }
@@ -421,6 +505,19 @@ describe("Whether bodies stay on what bears them", (): void => {
     assert.ok(found.interval.end >= 60 - passes - 0.01 && found.interval.end < 60 - passes + 1.5);
     assert.ok(Math.abs(found.worst - 30) < 6);
     assert.ok(found.remains.value <= -0.099 && found.remains.value >= -0.106);
+  });
+
+  test("each cell of a fault tells how far the mass lies beyond the edge there", (): void => {
+    const own = missesOf(stand({ out: 0.4 })).filter(balance);
+    assertCells(own);
+    const [{ cells: { first, weights } }] = own as [IMiss];
+    for (const [index, weight] of weights.entries()) {
+      const [from, to]: readonly [number, number] = [(first + index) / 60, (first + index + 1) / 60];
+      const outside = (second: number): number => (0.8 / 60) * second * (1 - second / 60) - 0.1;
+      const most: number = from <= 30 && 30 <= to ? outside(30) : Math.max(outside(from), outside(to));
+      // Each part is found to one tolerance. At its ends the fault lies on the border of it.
+      if (most > 0.006) assert.ok(Math.abs(weight - most / 0.005) <= 1.3, `${weight} is not ${most / 0.005} in cell ${first + index}`);
+    }
   });
 
   test("every joint that shifts the mass may mend it, and the root that is borne may not", (): void => {
@@ -461,12 +558,62 @@ describe("Whether bodies stay on what bears them", (): void => {
     assert.ok(pushed.holds.filter(balance).every(({ interval }) => interval.end <= 40 || interval.start >= 50));
   });
 
+  test("a force that is given counts, and another one asks for another look", (): void => {
+    const pushes: IAutoMovieStagingStatement = {
+      type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+      law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
+    };
+    // The place that is pressed goes aside by the moment over the weight of 20 kilograms: 0.051 m and 0.204 m of 0.1 m.
+    const look = (push: number, last: ILast | null = null): IStand => stand({ out: 0, statements: [pushes], push, last });
+    const [weak, strong] = [look(10), look(40)];
+    assert.deepEqual([weak.violations.filter(balance).length, weak.untested.filter(balance).length], [0, 0]);
+    const [found, ...others] = strong.violations.filter(balance);
+    assert.ok(found !== undefined && others.length === 0 && strong.untested.filter(balance).length === 0);
+    assert.deepEqual(found.interval, { start: 40, end: 50 });
+    assert.ok(Math.abs(found.remains.value - (0.1 - 40 / (20 * 9.81))) <= 0.005);
+    assert.deepEqual(look(40, weak.look).look.checked, strong.look.checked);
+    assert.deepEqual(look(10, strong.look).look.checked, weak.look.checked);
+    assert.equal(look(10, { ...weak.look, checked: strong.look.checked }).violations.filter(balance).length, 1);
+  });
+
   test("a mass that moves otherwise is looked at again, and one that does not keeps its answer", (): void => {
     const [still, falls] = [stand({ out: 0.15, load: 1 }), stand({ out: 0.4, load: 1 })];
     assert.deepEqual([still.violations.filter(balance).length, falls.violations.filter(balance).length], [0, 1]);
     assert.deepEqual(stand({ out: 0.4, load: 1, last: still.look }).look.checked, falls.look.checked);
     assert.deepEqual(stand({ out: 0.15, load: 1, last: falls.look }).look.checked, still.look.checked);
     assert.equal(fault({ out: 0.4, load: 1, last: { ...falls.look, checked: still.look.checked } }), undefined);
+  });
+});
+
+describe("Where a speed changes at once", (): void => {
+  const jumps = (stood: Omit<IStood, "out">): readonly IMiss[] =>
+    missesOf(stand({ out: 0, ...stood })).filter(({ of }) => of.type === "limit" && of.field === "jump");
+
+  test("a jump that nothing explains is told once, with its size", (): void => {
+    const [found, ...others] = jumps({ kink: { second: 25, speed: 0.02 } });
+    assert.ok(found !== undefined && others.length === 0 && found.of.type === "limit");
+    assert.deepEqual([found.of.part, found.remains.unit, found.interval, found.worst], ["slide-0", "m/s", { start: 25, end: 25 }, 25]);
+    assert.ok(Math.abs(found.remains.value - 0.02) < 1e-12 && Math.abs(found.weight - 4) < 1e-9);
+    assert.deepEqual([found.cells.first, [...found.cells.weights]], [1500, [found.weight]]);
+    assert.deepEqual(found.reads.map(({ body, root, coordinates }) => [body, root, [...coordinates]]), [[1, false, [0]]]);
+  });
+
+  test("a rate that differs by less than the tolerance for each second does not jump", (): void => {
+    assert.equal(jumps({ kink: { second: 25, speed: 0.0049 } }).length, 0);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.0051 } }).length, 1);
+  });
+
+  test("what meets or parts at that second explains it, also through what a body carries", (): void => {
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, leaves: "s25" }).length, 0);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, leaves: "s30" }).length, 1);
+    // Something takes the load at that second, and the load hangs on the arm.
+    const taken: IAutoMovieStagingStatement = {
+      type: "relation", id: "takes", location, meet: "frames", a: frameOf("ground", "top"), b: frameOf("load", "side"),
+      hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      during: { type: "interval", from: instant("s25"), to: null },
+    };
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1 }).length, 1);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken] }).length, 0);
   });
 });
 
@@ -490,6 +637,13 @@ describe("What is asked between two frames", (): void => {
     const met = reach(0.35);
     assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
     assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "proof"]]);
+    assertCells(missesOf(stand({
+      out: 0.4,
+      statements: [{
+        type: "goal", id: "reaches", location, when: { type: "interval", from: instant("s20"), to: instant("s40") },
+        aim: { type: "measure", measure: { type: "distance", from: frameOf("ground", "top"), to: frameOf("rack", "hand"), along: { x: 1, y: 0, z: 0 } }, within: { least: 0.39 } },
+      }],
+    })).filter((one) => one.of.type === "statement"));
     const { violations: [before, behind, ...others] } = reach(0.39);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0);
     assert.ok(before.interval.start === 20 && Math.abs(before.interval.end - passes(0.385)) < 0.002 && before.interval.end >= passes(0.385) - 1e-6);

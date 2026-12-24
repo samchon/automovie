@@ -8,12 +8,16 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinematicsMassProof";
+import { sameContent } from "../frame-reading/sameContent";
 import type { IBearingGroup } from "./IBearingGroup";
 import type { IFault } from "./IFault";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { bearingGroups } from "./bearingGroups";
+import { cellBorders } from "./cellBorders";
+import { fillCells } from "./fillCells";
 import { heldReads } from "./heldReads";
 import { joinFaults } from "./joinFaults";
 import type { keepAnswers } from "./keepAnswers";
@@ -26,6 +30,7 @@ import { wholeBody } from "./wholeBody";
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
 type IHold = AutoMovieKinematicsBaseChecking.IHold;
 type IReserve = AutoMovieKinematicsMassProof.IReserve;
+type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
@@ -35,12 +40,13 @@ const RESOLUTION: number = 0.1;
  *
  * A reserve of 0 is the best that one corner can give, so it is asked for less the
  * tolerance, as everything else is. A phase in which nothing bears a body is a flight and
- * asks nothing. Unknown masses, frictions and pushes leave the balance untested with their
- * reason. What is missing has no end where no force could hold the bodies at all.
+ * asks nothing. Unknown masses and frictions leave the balance untested with their reason, and
+ * so does a push whose force is not given, for its seconds. What is missing has no end where no
+ * force could hold the bodies at all.
  *
  * The first look ends where the balance is shown to hold, which is cheap for a quiet
  * movement. Only a part that fails is looked at again, to a tolerance, for its seconds and
- * its amount.
+ * its amount in each cell.
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
  *
@@ -51,7 +57,7 @@ export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
-  const { staging, schedule, reads, interval } = props;
+  const { staging, schedule, reads, interval, last } = props;
   const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
   if (!held.success) return held;
   const answers: IFindings[] = [];
@@ -69,7 +75,10 @@ export function readSupports(
         answers.push({ violations: [], holds: [], untested: [] });
         continue;
       }
-      const kept: IFindings | null = keep("supports", answers.length, {
+      const applied: readonly IApplied[] | null = appliedOn(props.forces, phase, bodies);
+      // The curves of a force are inputs like those of the bodies, so another force is another question.
+      const pushed: boolean = last !== null && !sameContent(applied, appliedOn(last.forces, phase, bodies));
+      const kept: IFindings | null = pushed ? null : keep("supports", answers.length, {
         statement: -1, interval: time,
         reads: heldReads(props, [...own, ...met.map((body: number): IUnknown => wholeBody(staging, body))]),
         // A frame of a contact may stay where it was at another moment.
@@ -77,19 +86,31 @@ export function readSupports(
           statementMoments(staging.statements[relation]!, reads.statements[relation]!).map((moment: number): IAutoMovieMotionInterval =>
             ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
       });
-      answers.push(kept ?? proveGroup(props, group, phase, own, window));
+      answers.push(kept ?? proveGroup(props, group, phase, own, window, applied));
     }
   return { success: true, value: answers };
 }
 
-/** Test the balance of bodies that are borne together, over a part of one phase. */
+/** The forces on bodies that are borne together, or `null` when nobody has given them. */
+function appliedOn(forces: AutoMovieKinematicsBaseChecking.IProps["forces"], phase: number, bodies: Int32Array): readonly IApplied[] | null {
+  const own = forces?.find((one): boolean => one.phase === phase && sameContent([...one.bodies].sort((a, b) => a - b), [...bodies]));
+  return own?.applied ?? null;
+}
+
+/**
+ * Test the balance of bodies that are borne together, over a part of one phase.
+ *
+ * @param given The forces from outside, or `null` when nobody has given them.
+ */
 function proveGroup(
   props: AutoMovieKinematicsBaseChecking.IProps,
   { first, bodies }: IBearingGroup,
   phase: number,
   own: readonly IUnknown[],
   window: IAutoMovieMotionInterval,
+  given: readonly IApplied[] | null,
 ): IFindings {
+  const applied: readonly IApplied[] = given ?? [];
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
   const violations: IFinding[] = [];
@@ -100,16 +121,18 @@ function proveGroup(
   const contacts = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase });
   if (contacts.success && contacts.value.length === 0) return { violations, holds, untested };
   const reserves = contacts.success
-    ? AutoMovieKinematicsMassProof.prove({ staging, schedule, pieces, bodies, phase, applied: [], tolerance: RESOLUTION * near, enough: -near })
+    ? AutoMovieKinematicsMassProof.prove({ staging, schedule, pieces, bodies, phase, applied, tolerance: RESOLUTION * near, enough: -near })
     : contacts;
   if (!reserves.success) return { violations, holds, untested: [{ of, interval: window, missing: reserves.errors[0]?.reason ?? "The balance has no answer." }] };
   // A part is named as soon as one second of it fails, so where the fault begins and ends is found in a second look.
   const parts: readonly IReserve[] = reserves.value.flatMap((one: IReserve): readonly IReserve[] => {
     if (one.reserve >= -near) return [one];
-    const again = AutoMovieKinematicsMassProof.prove({ staging, schedule, pieces, bodies, phase, within: one.interval, applied: [], tolerance: near, border: -near });
+    const again = AutoMovieKinematicsMassProof.prove({
+      staging, schedule, pieces, bodies, phase, within: one.interval, applied, tolerance: near, border: -near, cuts: cellBorders(one.interval),
+    });
     return again.success ? again.value : [one];
   });
-  for (const { interval: asked, pushed } of divide(window, pushedIntervals(props, bodies))) {
+  for (const { interval: asked, pushed } of divide(window, given === null ? pushedIntervals(props, bodies) : [])) {
     if (pushed) {
       untested.push({ of, interval: asked, missing: "The force from outside that acts on the bodies is not given over time." });
       continue;
@@ -119,7 +142,13 @@ function proveGroup(
       const seconds: IAutoMovieMotionInterval = { start: Math.max(part.start, asked.start), end: Math.min(part.end, asked.end) };
       if (seconds.start > seconds.end || (seconds.start === seconds.end && asked.start < asked.end)) continue;
       if (reserve >= -near) hold({ of, interval: seconds, by });
-      else faults.push({ interval: seconds, worst: Math.min(Math.max(worst, seconds.start), seconds.end), remains: { value: reserve, unit: "m" }, weight: -reserve / near });
+      else {
+        const weight: number = -reserve / near;
+        faults.push({
+          interval: seconds, worst: Math.min(Math.max(worst, seconds.start), seconds.end), remains: { value: reserve, unit: "m" }, weight,
+          cells: fillCells(seconds, (): number => weight),
+        });
+      }
     }
     for (const fault of joinFaults(faults)) violations.push({ of, statement: -1, bodies, ...fault, reads: own });
   }

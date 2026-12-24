@@ -73,7 +73,7 @@ interface IStretch {
  * between the ends is not bounded.
  */
 export function proveMassSupport(
-  { staging, schedule, pieces, bodies, phase, within, applied, tolerance, enough = Infinity, border }: AutoMovieKinematicsMassProof.IProps,
+  { staging, schedule, pieces, bodies, phase, within, applied, tolerance, enough = Infinity, border, cuts }: AutoMovieKinematicsMassProof.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]> {
   const { interval } = schedule.phases[phase]!;
   const { gravity } = staging.staging;
@@ -114,7 +114,7 @@ export function proveMassSupport(
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
   ];
-  const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), within ?? interval);
+  const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), within ?? interval, cuts);
   for (const [index, end] of knots.slice(1).entries()) {
     const whole: IAutoMovieMotionInterval = { start: knots[index]!, end };
     const opened: IAutoMovieStagingResult<IMassReading> = look(whole, whole.start);
