@@ -1,4 +1,8 @@
-import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanTumblingCourse as Course,
+  type AutoMovieMotionHumanFloor,
+} from "@automovie/motions";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanExerciseKey,
@@ -11,7 +15,6 @@ import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 import { SceneFloor } from "./SceneFloor";
 import { stockBallRadius } from "./stockBallRadius";
-import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -34,6 +37,12 @@ const STANDING_GET_UP: {
     { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
   ],
 };
+
+/** The vault hall's handspring, over its box and onto its mat. */
+const VAULT = Course.handspringVault({
+  box: { type: "site", entity: "box", site: "surface" },
+  mat: { type: "site", entity: "mat", site: "surface" },
+});
 
 /**
  * The shot's aim: low inside the keeper's right post, his right lying toward
@@ -424,10 +433,10 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("eun", "f1", -3, -3.5, 90, [
         act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...cartwheel("right", -3, -3.5, 90), blend: 0.15 }),
-        act("tumble", { ...roundOff("right", -3, -1.89, 90), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
+        act("tumble", { ...Course.roundOff({ lead: "right" }), blend: 0.15 }),
         act("stand", { hold: 0.3 }),
-        act("tumble", { ...frontHandspring("right", -0.8, -1.89, 270), blend: 0.15 }),
+        act("tumble", { ...Course.frontHandspring({ lead: "right" }), blend: 0.15 }),
         act("handstand", {
           hold: 0.5,
           ...SceneFloor.HANDSTAND,
@@ -436,10 +445,10 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("flo", "f2", -1.5, 1, 90, [
         act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
+        act("tumble", { ...VAULT, blend: 0.15 }),
         act("jog", { to: to(-0.3, 2.2) }),
         act("jog", { to: to(-1.5, 1), face: 90 }),
-        act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
+        act("tumble", { ...VAULT, blend: 0.15 }),
         act("raiseHand", SCENE_GESTURES.raiseHand),
       ]),
     ],

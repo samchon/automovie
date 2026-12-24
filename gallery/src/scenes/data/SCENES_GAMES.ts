@@ -1,5 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
+import { AutoMovieMotionHumanPace as Pace, AutoMovieMotionHumanTumblingCourse as Course } from "@automovie/motions";
 
 import type {
   IAutoMovieBodyMeasure,
@@ -34,7 +34,6 @@ import {
   prepareBaseballImpact,
   prepareGolfImpact,
 } from "./sportImpact";
-import { cartwheel, frontHandspring, roundOff } from "./tumblingCourse";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -858,13 +857,13 @@ export const SCENES_GAMES: readonly IScene[] = [
     "gymnastics",
     [
       person("g1", "f1", -3, -2, 90, [
-        act("tumble", { ...cartwheel("left", -3, -2, 90), blend: 0.15 }),
-        act("tumble", { ...roundOff("left", -3, -3.61, 90), blend: 0.15 }),
-        act("tumble", { ...frontHandspring("left", -0.8, -3.61, 270), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "left" }), blend: 0.15 }),
+        act("tumble", { ...Course.roundOff({ lead: "left" }), blend: 0.15 }),
+        act("tumble", { ...Course.frontHandspring({ lead: "left" }), blend: 0.15 }),
         act("cheer", SCENE_GESTURES.cheer),
-        act("tumble", { ...cartwheel("right", -3, -3.61, 270), blend: 0.15 }),
-        act("tumble", { ...roundOff("right", -3, -5.22, 270), blend: 0.15 }),
-        act("tumble", { ...frontHandspring("right", -5.2, -5.22, 90), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
+        act("tumble", { ...Course.roundOff({ lead: "right" }), blend: 0.15 }),
+        act("tumble", { ...Course.frontHandspring({ lead: "right" }), blend: 0.15 }),
         act("cheer", SCENE_GESTURES.cheer),
       ]),
       person("g2", "f2", -3, 1, 90, [
@@ -877,7 +876,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 0.3 }),
         act("forwardRoll", SceneFloor.ROLL),
         act("walk", { to: to(-2, 1), face: 90 }),
-        act("tumble", { ...cartwheel("right", -2, 1, 90), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
         act("cheer", SCENE_GESTURES.cheer),
       ]),
       // Each standing salto travels about a metre ahead or 0.7 m back, the
@@ -889,8 +888,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...leap(0.3, 4, 90),
         ...salto("frontSalto", 1.3, 4, 90),
         ...salto("backSalto", 0.6, 4, 90),
-        act("tumble", { ...cartwheel("right", 0.6, 4, 90), blend: 0.15 }),
-        act("tumble", { ...roundOff("right", 0.6, 5.61, 90), blend: 0.15 }),
+        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
+        act("tumble", { ...Course.roundOff({ lead: "right" }), blend: 0.15 }),
         act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
