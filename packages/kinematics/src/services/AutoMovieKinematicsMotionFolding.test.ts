@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -75,9 +76,16 @@ describe("A correction on a laid base", (): void => {
     coordinates: base.coordinates.map((_, index) => (at.includes(index) ? curve("scalar", [start, start + 1, start + 2], bump) : null)),
     still: new Float64Array(base.still.length),
   });
+  /** A curve stands still outside its knots, so a corrected value needs none over the rest of the time. */
+  const values = (own: IAutoMovieStagedCurve | null | undefined, second: number): readonly number[] => {
+    if (!own) return [Number.NaN];
+    const value = new Float64Array(own.width);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(own, second, "right", value);
+    return Array.from(value);
+  };
   const read = (one: IAutoMovieResolvedPieces | undefined, second: number): readonly number[] => [
-    ...(evaluateStagedCurve(one?.place, second)), ...(evaluateStagedCurve(one?.attitude, second)),
-    ...(one?.coordinates ?? []).map((own, index) => (own === null ? one?.still[index] ?? Number.NaN : evaluateStagedCurve(own, second)[0] ?? Number.NaN)),
+    ...(values(one?.place, second)), ...(values(one?.attitude, second)),
+    ...(one?.coordinates ?? []).map((own, index) => (own === null ? one?.still[index] ?? Number.NaN : values(own, second)[0] ?? Number.NaN)),
   ];
 
   test("inside it every number is the sum, and a piece that it does not cut keeps every bit", (): void => {
@@ -93,7 +101,7 @@ describe("A correction on a laid base", (): void => {
         if (second < 0.5) assert.deepEqual(after, before);
         else if (active === undefined) after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN)) < 1e-12));
         else {
-          const added = [...evaluateStagedCurve(active.place, second), 0, 0, 0, 0, ...active.coordinates.map((own) => (own === null ? 0 : evaluateStagedCurve(own, second)[0] ?? Number.NaN))];
+          const added = [...values(active.place, second), 0, 0, 0, 0, ...active.coordinates.map((own) => (own === null ? 0 : values(own, second)[0] ?? Number.NaN))];
           after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN) - (added[index] ?? Number.NaN)) < 1e-12));
         }
       }
