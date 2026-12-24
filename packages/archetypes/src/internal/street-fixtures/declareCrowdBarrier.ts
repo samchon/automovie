@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { touching } from "../contact-surfaces/touching";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
  * A foot under each end post, two rails between the posts and pickets between
@@ -34,7 +35,7 @@ export function declareCrowdBarrier(
     right: { operator: "*", left: 2, right: tube },
   } as const;
   const track = { operator: "-", left: length, right: tube } as const;
-  const color: string = "#a7abb0";
+  const color: string = params.colors?.frame ?? STREET_COLORS.crowdBarrier.frame;
   return {
     type: "model",
     location: params.location,

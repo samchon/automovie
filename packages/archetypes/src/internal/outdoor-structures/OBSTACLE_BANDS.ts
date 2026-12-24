@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
 import { OBSTACLE_SANDBAG } from "./OBSTACLE_SANDBAG";
 
@@ -56,6 +57,12 @@ export const OBSTACLE_BANDS: Readonly<
     lowerFace: AutoMovieArchetypeBand.metres(
       10 * AutoMovieArchetypeUnits.INCH,
       10 * AutoMovieArchetypeUnits.INCH,
+      OBSTACLE_JERSEY,
+    ),
+    lowerAngle: AutoMovieArchetypeBand.of(
+      "degrees",
+      JERSEY_BARRIER_LOWER_FACE,
+      JERSEY_BARRIER_LOWER_FACE,
       OBSTACLE_JERSEY,
     ),
     massPerMetre: AutoMovieArchetypeBand.of(

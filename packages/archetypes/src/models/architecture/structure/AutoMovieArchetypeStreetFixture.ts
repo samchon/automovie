@@ -69,6 +69,7 @@ export namespace AutoMovieArchetypeStreetFixture {
    * - `pumper`, `hoseLeft`, `hoseRight`: a hydrant's pumper nozzle face on `+Z`
    *   and hose nozzle faces on `+X` and `-X`, sockets a hose couples to.
    * - `face`: a sign's front, a surface a production letters.
+   * - `light`: the middle of a lamp post's luminaire.
    */
   export type Affordance =
     | "top"
@@ -77,7 +78,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "nut"
     | "pumper"
     | "hoseLeft"
-    | "hoseRight";
+    | "hoseRight"
+    | "light";
   /**
    * The free dimensions, metres unless stated:
    *
@@ -164,6 +166,15 @@ export namespace AutoMovieArchetypeStreetFixture {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 
+  /** The parts whose color an author may choose, by kind. */
+  export interface IKindColored {
+    trafficCone: AutoMovieArchetypeTrafficCone.Colored;
+    bollard: AutoMovieArchetypeBollard.Colored;
+    hydrant: AutoMovieArchetypeFireHydrant.Colored;
+    lampPost: AutoMovieArchetypeLampPost.Colored;
+    signPost: AutoMovieArchetypeSignPost.Colored;
+  }
+
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
@@ -181,7 +192,15 @@ export namespace AutoMovieArchetypeStreetFixture {
      * `specimen` is one the author measured, who then states what a model fixes.
      */
     source?: [IKindModels[K]] extends [never] ? never : "published" | "specimen";
-    /** A cone's white collars, as `AutoMovieArchetypeTrafficCone` reads them. */
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<IKindColored[K], string>>>;
+    /** The outlets a hydrant has, as `AutoMovieArchetypeFireHydrant` reads them. */
+    outlets?: K extends "hydrant"
+      ? readonly AutoMovieArchetypeFireHydrant.Outlet[]
+      : never;
+    /** The shape of a sign's blank, as `AutoMovieArchetypeSignPost` reads it. */
+    outline?: K extends "signPost" ? AutoMovieArchetypeSignPost.Outline : never;
+    /** A cone's collars, as `AutoMovieArchetypeTrafficCone` reads them. */
     collars?: K extends "trafficCone"
       ? readonly AutoMovieArchetypeTrafficCone.ICollar[]
       : never;

@@ -32,13 +32,19 @@ export namespace AutoMovieArchetypeLampPost {
   }
 
   /**
-   * The affordance id `post`: the shaft from the top of its base (`baseHeight`)
-   * to the luminaire (`height`), a bar a hand grips in a power grip round the
-   * shaft's `diameter`, or a person leans on. Its frame sits on the axis
-   * halfway up that run, with `+X` up the shaft and `+Y` along `+Z`; any turn
-   * about the shaft is the same grasp.
+   * The affordance ids:
+   *
+   * - `post`: the shaft from the top of its base (`baseHeight`) to the luminaire
+   *   (`height`), a bar a hand grips in a power grip round the shaft's
+   *   `diameter`, or a person leans on. Its frame sits on the axis halfway up that
+   *   run, with `+X` up the shaft and `+Y` along `+Z`; any turn about the shaft
+   *   is the same grasp.
+   * - `light`: the middle of the luminaire, where a production lights its lamp.
    */
-  export type Affordance = "post";
+  export type Affordance = "post" | "light";
+
+  /** The parts whose color an author may choose: the base with its shaft and the luminaire. */
+  export type Colored = "post" | "luminaire";
 
   /**
    * The dimensions, as `AutoMovieArchetypeStreetFixture.Dimension` explains
@@ -61,5 +67,8 @@ export namespace AutoMovieArchetypeLampPost {
     mass: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

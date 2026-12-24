@@ -42,10 +42,16 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "height" | "length" | "mass" | "spacing" | "tube" | "foot" | "bottomRail" | "picket";
 
+  /** The parts whose color an author may choose: the tubes. */
+  export type Colored = "frame";
+
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

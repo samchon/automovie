@@ -49,7 +49,10 @@ export namespace AutoMovieArchetypeTrafficCone {
    */
   export type Affordance = "top";
 
-  /** A white collar round the cone. */
+  /** The parts whose color an author may choose: the shell, its collars and its foot plate. */
+  export type Colored = "cone" | "collar" | "base";
+
+  /** A collar round the cone. */
   export interface ICollar {
     /** Its upper edge below the cone's tip, along the axis, metres. */
     below: number;
@@ -111,8 +114,8 @@ export namespace AutoMovieArchetypeTrafficCone {
     foot?: number;
     tip?: number;
     /**
-     * The white collars from the tip down, apart or touching; `NIGHT_COLLARS`
-     * are the manual's, an empty list leaves the cone orange. Absent, one collar
+     * The collars from the tip down, apart or touching; `NIGHT_COLLARS`
+     * are the manual's, an empty list leaves the cone plain. Absent, one collar
      * covers the middle third of the cone, an authored look.
      */
     collars?: readonly ICollar[];
@@ -123,6 +126,9 @@ export namespace AutoMovieArchetypeTrafficCone {
     source?: "published" | "specimen";
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The road-class model, drawn from the seed when omitted. */
     model?: Model;

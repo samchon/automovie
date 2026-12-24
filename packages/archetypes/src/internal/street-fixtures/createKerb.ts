@@ -1,73 +1,74 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { KERB_BANDS } from "./KERB_BANDS";
+import { KERB_FORMS } from "./KERB_FORMS";
 import { KERB_UNITS } from "./KERB_UNITS";
 
-/** Declare a road kerb or a free-standing step. */
+/** Declare a block that a foot goes up on, bedded in the ground or standing on it. */
 export function createKerb(
   params: AutoMovieArchetypeKerb.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeKerb.Affordance, Dimension> {
-  const { kind } = params;
-  const kerb = kind === "kerb";
+  const form: AutoMovieArchetypeKerb.IForm = params.form ?? KERB_FORMS[params.kind];
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    params.form === undefined ? KERB_BANDS[params.kind] : {};
+  const { name, bedded, color = "#9a9a96" } = form;
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const length = quantity<Dimension>("length");
-  const whole = kerb ? quantity<Dimension>("unitHeight") : height;
+  const whole = bedded ? quantity<Dimension>("unitHeight") : height;
   const battered =
     params.batterWidth !== undefined || params.batterHeight !== undefined;
   // What the batter leaves of the top.
   const tread = battered
     ? difference(depth, quantity<Dimension>("batterWidth"))
     : depth;
-  const front = { part: kind, align: { y: "max", z: "min" } } as const;
-  const batter = battered
-    ? {
-        batterWidth: {
-          ...authoredLimit<Dimension>("m", "The batter leaves a top to step on."),
-          maximum: "depth",
-          open: "both",
-        } as const,
-        batterHeight: {
-          ...authoredLimit<Dimension>("m", "The batter ends above the block's foot."),
-          maximum: kerb ? "unitHeight" : "height",
-          open: "both",
-        } as const,
-      }
-    : {};
+  const front = { part: name, align: { y: "max", z: "min" } } as const;
+  const own: readonly Dimension[] = [
+    "height", "depth", "length", "mass", "batterWidth", "batterHeight",
+    ...(bedded ? (["unitHeight"] as const) : []),
+  ];
+  const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};
+  for (const key of own)
+    if (!key.startsWith("batter") && published[key] === undefined)
+      limits[key] = authoredLimit(KERB_UNITS[key], `The block has a ${key}.`);
+  if (battered) {
+    limits.batterWidth = {
+      ...authoredLimit("m", "The batter leaves a top to step on."),
+      maximum: "depth",
+      open: "both",
+    };
+    limits.batterHeight = {
+      ...authoredLimit("m", "The batter ends above the block's foot."),
+      maximum: bedded ? "unitHeight" : "height",
+      open: "both",
+    };
+  }
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: kind,
+    id: params.id ?? name,
+    name,
     draw: {
       family: "kerb",
       units: KERB_UNITS,
       seed,
       fixed: params,
-      choices: {
-        kind: {
-          value: kind,
-          options: {
-            kerb: { bands: KERB_BANDS.kerb, limits: batter },
-            step: {
-              bands: KERB_BANDS.step,
-              limits: {
-                ...batter,
-                length: authoredLimit<Dimension>("m", "The tread has a width."),
-                mass: authoredLimit<Dimension>("kg", "The step has a mass."),
-              },
-            },
-          },
-        },
-      },
-      constraints: kerb
+      bands: published,
+      limits,
+      choices: { parts: foreignSizes(KERB_UNITS, own) },
+      constraints: bedded
         ? [
             {
               terms: { unitHeight: 1, height: -1 },
@@ -79,8 +80,8 @@ export function createKerb(
     },
     parts: [
       {
-        id: kind,
-        color: kerb ? "#9a9a96" : "#b8b2a7",
+        id: name,
+        color,
         shape: battered
           ? {
               type: "loft",
@@ -100,7 +101,7 @@ export function createKerb(
     connections: [
       {
         parent: { part: null, offset: { y: height } },
-        child: { part: kind, align: { y: "max", z: "min" } },
+        child: { part: name, align: { y: "max", z: "min" } },
       },
     ],
     sites: touching([

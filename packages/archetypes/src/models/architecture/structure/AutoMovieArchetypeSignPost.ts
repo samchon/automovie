@@ -9,15 +9,15 @@ import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreet
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {
   /**
-   * An upright square post carrying a STOP sign blank above its grip span.
+   * An upright square post carrying a sign blank above its grip span, a STOP sign's
+   * where its author gives no other outline.
    *
    * The sign faces +Z, and its measured lower edge bounds the upright post
-   * contact. The lowest point of the fixture stands on Y = 0. The blank is the
-   * R1-1 regular octagon, its across-flats size the model's. `face` is a
-   * surface on the blank's front, read with model `+Y` up, whose width and
-   * depth are the across-flats size and whose outline is the octagon, so
-   * graphics placed in the square's four corners are clipped at the blank's
-   * edge. The legend is not drawn here; a production letters it on `face` with
+   * contact. The lowest point of the fixture stands on Y = 0. Without an
+   * `outline` the blank is the R1-1 regular octagon, its across-flats size the
+   * model's. `face` is a surface on the blank's front, read with model `+Y` up,
+   * as wide and as high as the blank and with its outline, so graphics are
+   * clipped at the blank's edge. The legend is not drawn here; a production letters it on `face` with
    * its own font.
    *
    * @param params The scene identifier, model choice and supported dimension
@@ -55,10 +55,19 @@ export namespace AutoMovieArchetypeSignPost {
    *   a turn.
    * - `face`: the sign blank's front at its centre, a surface whose `+Y` points
    *   out along `+Z`, read with local `+X` to the reader's right and local `-Z`
-   *   up. It is the blank's across-flats size (`head`) square, and its outline
-   *   is the octagon, so graphics stop at the cut corners.
+   *   up. It has the size and the outline of the blank.
    */
   export type Affordance = "post" | "face";
+
+  /** The parts whose color an author may choose: the post and the blank. */
+  export type Colored = "post" | "sign";
+
+  /**
+   * The corners of a blank round its middle, right and up as a reader sees it, in
+   * shares of `head` and in one order round it, at least three. A triangle, a
+   * circle's polygon, a shield or an arrow are all written so.
+   */
+  export type Outline = readonly Readonly<Record<"x" | "y", number>>[];
 
   /**
    * The dimensions an author may state, in the same units. `head` belongs to a
@@ -84,6 +93,12 @@ export namespace AutoMovieArchetypeSignPost {
     blankThickness: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** The shape of the blank; the octagon of a STOP sign when absent. */
+    outline?: Outline;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The STOP road class, drawn from the seed when omitted. */
     model?: Model;

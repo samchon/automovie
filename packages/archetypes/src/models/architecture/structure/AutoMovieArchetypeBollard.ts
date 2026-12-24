@@ -68,6 +68,9 @@ export namespace AutoMovieArchetypeBollard {
    */
   export type Dimension = "diameter" | "height" | "mass";
 
+  /** The parts whose color an author may choose: the pipe. */
+  export type Colored = "shaft";
+
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
    * pipe diameter and mass.
@@ -77,6 +80,9 @@ export namespace AutoMovieArchetypeBollard {
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The measured pipe model, drawn from the seed when omitted. */
     model?: Model;

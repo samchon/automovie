@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { KERB_FORMS } from "../../../internal/street-fixtures/KERB_FORMS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
@@ -19,6 +20,24 @@ export namespace AutoMovieArchetypeKerb {
    * - `step`: a single free-standing step, its riser the step's height.
    */
   export type Kind = "kerb" | "step";
+
+  /** What a block is by its traits, whose name is the model's and its part's. */
+  export interface IForm {
+    /** What it is called. */
+    readonly name: string;
+
+    /**
+     * Whether a part of it stands in the ground. It then has a `unitHeight`, its whole
+     * height, beside the `height` that is seen.
+     */
+    readonly bedded: boolean;
+
+    /** Its color; that of concrete when absent. */
+    readonly color?: string;
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = KERB_FORMS;
 
   /**
    * The affordance ids:
@@ -49,17 +68,38 @@ export namespace AutoMovieArchetypeKerb {
     | "mass";
 
   /**
-   * The parameters: the kind, and any dimension the author states in place of
-   * its published figure. The two batter dimensions go together. Without them
-   * the front is upright: the read kerb is a half battered one, but its sheet
-   * gives only the outside sizes. A step states no `unitHeight`.
+   * The parameters: a kind, or the traits of a block of the author's own, and its
+   * dimensions.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    location?: IAutoMovieCompilerLocation;
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A named block, whose published figures stand where its author states none. */
+  export interface IKindParams extends ISharedParams {
     /** Which one. */
     kind: Kind;
 
-    /** The model's id, unique in a scene; `kerb` when absent. */
+    /** A named block has the traits of its kind. */
+    form?: never;
+  }
+
+  /** A block of the author's own traits, who states each of its dimensions. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+  }
+
+  /**
+   * What every block states. The two batter dimensions go together. Without them the
+   * front is upright: the read kerb is a half battered one, but its sheet gives only
+   * the outside sizes. Only a bedded block has a `unitHeight`.
+   */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; its name when absent. */
     id?: string;
   }
 

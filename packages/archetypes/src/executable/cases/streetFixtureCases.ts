@@ -191,6 +191,37 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "fire-hydrant-with-one-hose": {
+    create: () => hydrant({ outlets: ["hoseRight"], colors: { body: "#e2b714" } }),
+    promises: [
+      {
+        name: "the hydrant reaches out to the side of its one outlet",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { x: "min" } },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "hoseReach" }, times: -1 },
+        within: 1e-9,
+      },
+      {
+        name: "and no farther than its barrel to the front",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "fire-hydrant-bore-of-an-outlet-it-lacks": {
+    create: () => hydrant({ outlets: ["hoseRight"], pumperBore: 0.12 }),
+    faults: "Only an option that is not chosen has this measurement.",
+  },
   "lamp-post-of-its-author": {
     create: () =>
       AutoMovieArchetypeLampPost.create({
@@ -235,6 +266,33 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 1.6,
         within: 1e-3,
+      },
+    ],
+  },
+  "sign-post-warning-triangle": {
+    create: () =>
+      AutoMovieArchetypeSignPost.create({
+        location: LOCATION, source: "specimen", height: 2.1, diameter: 0.06,
+        head: 0.9, blankThickness: 0.003, mass: 11, colors: { sign: "#f2f2f2" },
+        outline: [{ x: -0.5, y: -0.25 }, { x: 0.5, y: -0.25 }, { x: 0, y: 0.6 }],
+      }),
+    promises: [
+      {
+        name: "the post ends at the top corner of the blank",
+        read: { type: "extent", along: "y", parts: ["post"] },
+        equals: 2.1 + 0.85 * 0.9,
+        within: 1e-9,
+      },
+      {
+        name: "the blank hangs its lower edge where its author says",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["sign"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 2.1,
+        within: 1e-9,
       },
     ],
   },
@@ -323,6 +381,26 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the kerb is as high as its author says, its bedded part included",
         read: { type: "extent", along: "y" },
         equals: 0.3,
+        within: 1e-9,
+      },
+    ],
+  },
+  "kerb-of-its-traits": {
+    create: () =>
+      AutoMovieArchetypeKerb.create({
+        location: LOCATION, form: { name: "threshold", bedded: true, color: "#5b4632" },
+        height: 0.02, unitHeight: 0.05, depth: 0.1, length: 0.9, mass: 9,
+      }),
+    promises: [
+      {
+        name: "a block of its author's traits reaches down by its bedded part",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["threshold"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.02 - 0.05,
         within: 1e-9,
       },
     ],

@@ -7,25 +7,41 @@ import type {
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { STREET_COLORS } from "./STREET_COLORS";
+
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
 
 /**
- * A square post up to the top of a STOP sign on its front. The R1-1 blank is a
- * regular octagon with flats at its top, bottom and sides, `head` across them.
+ * A square post up to the top of a sign on its front. Where the author gives no
+ * outline, the blank is the octagon of a STOP sign, R1-1, with flats at its top,
+ * bottom and sides and `head` across them.
  */
 export function declareSignPost(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
-  params: { location?: IAutoMovieCompilerLocation; id?: string },
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: {
+    location?: IAutoMovieCompilerLocation;
+    id?: string;
+    outline?: AutoMovieArchetypeSignPost.Outline;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeSignPost.Colored, string>>>;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSignPost.Affordance,
-  AutoMovieArchetypeStreetFixture.Dimension
+  Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const head = { dimension: "head" } as const;
-  const mass = { dimension: "mass" } as const;
-  const half = { operator: "*", left: 0.5, right: head } as const;
-  const octagon: IAutoMovieModelDeclaration.IBind<IAutoMovieModelEllipticArc, AutoMovieArchetypeStreetFixture.Dimension> = {
+  const colors: Readonly<Record<AutoMovieArchetypeSignPost.Colored, string>> = {
+    ...STREET_COLORS.signPost,
+    ...params.colors,
+  };
+  const height = quantity<Dimension>("height");
+  const diameter = quantity<Dimension>("diameter");
+  const head = quantity<Dimension>("head");
+  const mass = quantity<Dimension>("mass");
+  const half = scaled(0.5, head);
+  const octagon: IAutoMovieModelDeclaration.IBind<IAutoMovieModelEllipticArc, Dimension> = {
     center: { x: 0, y: 0 },
     radii: { x: half, y: half },
     from: 22.5,
@@ -33,6 +49,8 @@ export function declareSignPost(
     segments: 8,
     touch: "face",
   };
+  const { outline } = params;
+  const ups: readonly number[] = outline?.map(({ y }) => y) ?? [0, 1];
   return {
     type: "model",
     location: params.location,
@@ -42,20 +60,20 @@ export function declareSignPost(
     parts: [
       {
         id: "post",
-        color: "#9aa1a8",
+        color: colors.post,
         shape: {
           type: "box",
           width: diameter,
-          height: { operator: "+", left: height, right: head },
+          height: sum(height, scaled(Math.max(...ups) - Math.min(...ups), head)),
           depth: diameter,
         },
       },
       {
         id: "sign",
-        color: "#c8102e",
+        color: colors.sign,
         shape: {
           type: "extrusion",
-          outer: [octagon],
+          outer: outline?.map(({ x, y }) => ({ x: scaled(x, head), y: scaled(y, head) })) ?? [octagon],
           depth: { dimension: "blankThickness" },
         },
       },
@@ -84,7 +102,7 @@ export function declareSignPost(
           part: "post",
           align: { y: "min" },
           offset: {
-            y: { operator: "*", left: 0.5, right: height },
+            y: scaled(0.5, height),
           },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },

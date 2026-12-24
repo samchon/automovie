@@ -50,18 +50,25 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     | "curb"
     | "height"
     | "length"
+    | "lowerAngle"
     | "lowerFace"
     | "massPerMetre"
     | "top"
     | "width";
+
+  /** The parts whose color an author may choose: the concrete. */
+  export type Colored = "block";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
+  /** The published slope of the lower face above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
   export const LOWER_FACE: number = JERSEY_BARRIER_LOWER_FACE;
 }

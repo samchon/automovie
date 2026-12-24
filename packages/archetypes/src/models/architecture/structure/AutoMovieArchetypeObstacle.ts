@@ -92,8 +92,10 @@ export namespace AutoMovieArchetypeObstacle {
    * - `height`: the top above the ground; for the stanchions, a post's.
    * - `width`: along `Z`, a crosstie's face or a sandbag's laid width; a concrete
    *   barrier's base.
-   * - `top`, `curb`, `lowerFace`: a concrete barrier's top width, its vertical
-   *   curb and the height of its lower sloped face.
+   * - `top`, `curb`, `lowerFace`, `lowerAngle`: a concrete barrier's top width, its
+   *   vertical curb, and the height of its lower sloped face with its angle from
+   *   the ground, degrees. `lowerRun` is how far that face leans in by then, which
+   *   follows from the two.
    * - `tube`, `spacing`: a crowd barrier's tube and its pickets' spacing.
    * - `edge`: what a sandbag's long edges are cut back by.
    * - `post`, `base`, `ropeDiameter`, `sag`: a stanchion's post and base
@@ -108,6 +110,8 @@ export namespace AutoMovieArchetypeObstacle {
     | "top"
     | "curb"
     | "lowerFace"
+    | "lowerAngle"
+    | "lowerRun"
     | "foot"
     | "bottomRail"
     | "picket"
@@ -159,8 +163,8 @@ export namespace AutoMovieArchetypeObstacle {
     tieLength?: never;
   }
   /**
-   * The angle of a concrete barrier's lower face from the ground, degrees, as
-   * FHWA-RD-89-036 Figure 1 gives it.
+   * The published angle of a concrete barrier's lower face from the ground,
+   * degrees, as FHWA-RD-89-036 Figure 1 gives it.
    */
   export const LOWER_FACE: number = AutoMovieArchetypeJerseyBarrier.LOWER_FACE;
   /** The band of each free dimension, by kind. */
@@ -180,7 +184,8 @@ export namespace AutoMovieArchetypeObstacle {
    * dimensions, in that dimension's unit, inside its published range or not. Each
    * dimension left out is drawn from the seed.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends Partial<Record<Exclude<Dimension, "lowerRun">, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `obstacle` when absent. */
     id?: string;

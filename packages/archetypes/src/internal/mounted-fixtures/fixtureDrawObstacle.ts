@@ -14,6 +14,8 @@ export const fixtureDrawObstacle: Readonly<
   top: "m",
   curb: "m",
   lowerFace: "m",
+  lowerAngle: "degrees",
+  lowerRun: "m",
   tube: "m",
   spacing: "m",
   post: "m",
