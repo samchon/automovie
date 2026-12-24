@@ -295,6 +295,9 @@ export function prepareHumanTexturedSkin(
             baseColorTexture: image,
             roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
             metallicRoughnessTexture: film,
+            // The white scatters light as the wall behind the lids does. Were the eyeball
+            // opaque, the light of the lids would brighten the wall alone.
+            subsurfaceRadius: HUMAN_SKIN_DIFFUSION,
           }));
         return entry;
       }),
