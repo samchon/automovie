@@ -18,6 +18,7 @@ import { joinFaults } from "./joinFaults";
 import { certainExcess } from "./certainExcess";
 import { jointStretches } from "./jointStretches";
 import { limitOf } from "./limitOf";
+import { rateAllowance } from "./rateAllowance";
 import { tableFaults } from "./tableFaults";
 
 /**
@@ -25,12 +26,12 @@ import { tableFaults } from "./tableFaults";
  * coordinate.
  *
  * They hold over all the time of the body, with the growth and the fading of every
- * correction. A range has the allowance of its coordinate. No value is known for a speed or an
- * acceleration, so their limits stand as they are stated. Beside such a miss stands what every
+ * correction. A range has the allowance of its coordinate. A speed or an acceleration may
+ * pass its limit by what the tolerance of time takes away. Beside such a miss stands what every
  * way through the same poses passes, which tells whether more time or another knot mends it.
  */
 export function limitRequirements(
-  { staging, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule, pieces }: AutoMovieKinematicsBaseChecking.IProps,
   body: number,
   interval: IAutoMovieMotionInterval,
 ): IRequirement[] {
@@ -60,7 +61,9 @@ export function limitRequirements(
           faults: joinFaults(
             jointStretches(pieces, body, [number], asked).flatMap(({ start, seconds, curves }: IJointStretch): IFault[] => {
               const own: Float64Array = cubicDerivative(curves[0]!, order);
-              const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: order ? 0 : past, scale: (order ? tolerance : past) || 1, unit: per });
+              const allowed: number = order === 0 ? past
+                : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
+              const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
               if (order === 0) return faults;
               return faults.map((fault: IFault): IFault => ({ ...fault, certain: certainExcess(own, seconds, order, high) }));
             }),
