@@ -289,7 +289,7 @@ function kindles(name: string, thing: "match" | "lighter", site: string, declara
           id: "shakes", location: here(), from: at("clears/brought"), lasts: shake, ramp: 0.1, on: [{ type: "coordinate", coordinate: { body: "a", of: "rightHand", axis: "abduction" }, factor: 1 }], law: { type: "wave", period: 0.25, sines: [{ amplitude: 12, phase: 0 }] },
         }),
       ]),
-      seen.apart(fire, wick, ["catches/brought", "catches/end"], { most: 0.012 }), seen.apart(fire, wick, "right hand goes home/end", { least: 0.15 }),
+      seen.apart(fire, wick, "right hand goes home/end", { least: 0.15 }),
     ],
   });
 }

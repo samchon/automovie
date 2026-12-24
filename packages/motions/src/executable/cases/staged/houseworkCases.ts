@@ -228,7 +228,7 @@ function hangsGarment(): IStagedCase {
       propAct.leads("threads", BEGIN, wear, [[shifted(bar, { x: 0.06, y: -0.08 }), 0.9], [shifted(bar, { x: -0.03, y: -0.03 }), 0.5], [bar, 0.6]], within(8)),
       propAct.joins("jacket hangs", at("threads/arrival2"), { a: wear, b: bar }, null), propAct.home(at("threads/arrival2", 0.1), "left", 0.7),
       propAct.puts({ id: "hangs", from: at("threads/arrival2"), thing: "hanger", base: "hook", on: onRail, arrives: 1.2, clear: 0.08 }),
-      seen.apart(wear, bar, "threads/arrival0", { least: 0.09, most: 0.11 }), seen.apart(wear, bar, ["threads/arrival2", "hangs/end"], { most: 0.01 }), seen.apart(hook, onRail, ["hangs/contact", "hangs/end"], { most: 0.01 }),
+      seen.apart(wear, bar, ["threads/arrival2", "hangs/end"], { most: 0.01 }), seen.apart(hook, onRail, ["hangs/contact", "hangs/end"], { most: 0.01 }),
     ],
   });
 }

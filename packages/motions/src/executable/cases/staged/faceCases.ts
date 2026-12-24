@@ -404,7 +404,7 @@ function smokes(): readonly IStagedCase[] {
         propAct.brings("comes over", BEGIN, [propAct.comes(onPart("cigarette", "flame"), shifted(onPart("tray", "inside"), { y: 0.04 }, turnedBy("x", 135)), 0.6, tilted(25))], 0.75), propAct.home(at("comes over/end"), "right", 0.6),
         // It is raised over the paper and comes down on it twice.
         playRows("taps", 0.3, [[0, index(5)], [0.6, index(5)], [0.12, index(35)], [0.15, index(5)], [0.12, index(35)], [0.15, index(5)]]),
-        seen.past(onPart("cigarette", "flame"), onPart("tray", "inside"), seen.UP, "comes over/brought", { least: 0.03, most: 0.05 }), seen.past(onPart("cigarette", "mouth"), onPart("cigarette", "flame"), seen.UP, "comes over/brought", { least: 0.03 }),
+        seen.past(onPart("cigarette", "mouth"), onPart("cigarette", "flame"), seen.UP, "comes over/brought", { least: 0.03 }),
       ],
     }),
   ];

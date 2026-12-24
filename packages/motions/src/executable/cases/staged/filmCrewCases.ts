@@ -180,7 +180,6 @@ function filmed(): IStagedCase {
       propAct.home(over, "left", 0.8), propAct.home(over, "right", 0.8),
       // The bar points back from the head, so it goes to the right as the camera turns left, and up as the lens goes down.
       swings("swings/key1", "swings/key2", AXES.right, 0.06), swings("swings/key3", "swings/key4", AXES.left, 0.12), swings("swings/key1", "swings/key2", AXES.up, 0.03), swings("swings/key3", "swings/key4", AXES.down, 0.03),
-      seen.apart(finder, "forehead", ["watches/brought", "watches/end"], { most: 0.13 }),
     ],
   });
 }

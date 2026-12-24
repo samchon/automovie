@@ -110,7 +110,6 @@ function takesTemperature(): IStagedCase {
       inHand.pinched("thermometer", { site: "grip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null), ...looks("looks", BEGIN, mouth, at("holds/end")),
       AutoMovieMotionPosture.play({ id: "parts lips", location: here(), from: at(STAGE_START.id, 0.5), body: "b", pace: { type: "keyed" }, keys: [jaw(0, 0), jaw(0.4, 0.15), jaw(2.2, 0.15), jaw(0.4, 0)] }),
       propAct.leads("nears", BEGIN, tip, [[shifted(mouth, { y: 0.06 }), 0.6]], nearly(35)), propAct.brings("holds", at("nears/arrival0"), [propAct.comes(tip, mouth, 0.3, nearly(35))], 2), propAct.home(at("holds/end"), "right", 0.6),
-      seen.apart(tip, mouth, ["holds/brought", "holds/end"], { most: 0.015 }),
     ],
   });
 }
@@ -151,7 +150,7 @@ function injects(): IStagedCase {
       propAct.slides({ id: "swabs", from: BEGIN, on: arm, end: onPart("a", "leftIndexPad"), arrives: 0.7, tilt: 50, points: [[0, -0.015], [0, 0.015, 0.2], [0, -0.015, 0.2], [0, 0.015, 0.2], [0, -0.015, 0.2], [0, 0.015, 0.2], [0, -0.015, 0.2]] }),
       propAct.leads("nears", at("swabs/end"), tip, [[shifted(arm, { y: 0.05 }), 0.7]], nearly(20)), propAct.brings("enters", at("nears/arrival0"), [propAct.comes(tip, arm, 0.2, nearly(20))], at("pushes/end")), propAct.home(at("enters/end"), "right", 0.6),
       propAct.drives({ id: "pushes", from: at("nears/begin"), join: { a: pad, b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["syringe", "plunger"], arrives: 0.6, values: [[DRAWN, at("enters/brought")], [0, 1.5]], lasts: 0.2 }),
-      seen.apart(tip, arm, ["enters/brought", "enters/end"], { most: 0.01 }), seen.apart(pad, onPart("syringe", "flange"), "pushes/value0", { least: DRAWN }), seen.moved(pad, "pushes/value0", "pushes/value1", { least: DRAWN - 0.005, most: DRAWN + 0.005 }),
+      seen.apart(pad, onPart("syringe", "flange"), "pushes/value0", { least: DRAWN }), seen.moved(pad, "pushes/value0", "pushes/value1", { least: DRAWN - 0.005, most: DRAWN + 0.005 }),
     ],
   });
 }

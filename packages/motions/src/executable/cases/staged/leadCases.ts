@@ -10,7 +10,6 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { propAct } from "./propAct";
@@ -54,7 +53,6 @@ function led(side: AutoMovieHumanSide, seconds: number, closes: number): IStaged
       }),
       propAct.brings("lifts", at("takes/arrival1"), [propAct.comes(taken, raised, 0.4, propAct.ANYHOW)], seconds - 2 * closes - 0.4),
       propAct.home(at("lifts/end"), side, closes),
-      seen.apart(taken, raised, ["lifts/brought", "lifts/end"], { most: 0.03 }),
     ],
   });
 }

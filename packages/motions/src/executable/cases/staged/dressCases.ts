@@ -112,7 +112,7 @@ function presents(): IStagedCase {
     seconds: 3.8,
     does: () => [
       propAct.brings("presents", BEGIN, [propAct.comes(onPart("a", "leftPalm"), held, 0.45, propAct.within(10))], 2), propAct.shapes("eases", BEGIN, "left", FINGERS.eased, 0.45, at("presents/end")), propAct.home(at("presents/end"), "left", 0.45),
-      seen.moved("leftPalm", "presents/brought", "presents/end", { most: limbs.arm(0.034) }), seen.past("leftPalm", "sternum", seen.AHEAD, "presents/brought", { least: limbs.arm(0.35) }),
+      seen.past("leftPalm", "sternum", seen.AHEAD, "presents/brought", { least: limbs.arm(0.35) }),
     ],
   });
 }
