@@ -5,7 +5,7 @@ import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
 
 /**
  * Build a generic adult face (millimetres, `+X` forward, `+Y` up, `+Z` right)
- * on the head of {@link createHumanSkinTubeFrames} scaled by `scale`: a mouth
+ * on the head of {@link createHumanTubeConstruction} scaled by `scale`: a mouth
  * whose stomion stands 42 mm below the head's frame and 100 mm before it, and
  * the face's landmarks about it, round values of an adult head (Farkas 1994).
  *

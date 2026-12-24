@@ -8,7 +8,5 @@ import { prepareHumanMasterSurface } from "./prepareHumanMasterSurface";
 export function prepareHumanMasterSkin(
   person: Pick<IHumanTestPerson, "params">,
 ): IAutoMovieHumanPreparedSkin {
-  const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-    prepareHumanMasterSurface(person);
-  return AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
+  return AutoMovieHumanPreparedSkin.prepare(prepareHumanMasterSurface(person));
 }

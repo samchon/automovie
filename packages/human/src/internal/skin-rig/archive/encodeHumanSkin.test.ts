@@ -1,6 +1,5 @@
 import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieConstructionRealization,
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
@@ -17,12 +16,10 @@ import { inflateRawSync } from "node:zlib";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { verifyHumanArchive } from "../../model/verifyHumanArchive";
 import { prepareHumanSelfContact } from "../../self-contact/prepareHumanSelfContact";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "../../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
@@ -39,8 +36,6 @@ function open(bytes: Uint8Array, identity: string): IHumanStoredSkin {
 }
 
 describe("prepared skin archive", (): void => {
-  const mesh: IAutoMovieConstructionRealization.IMesh = createHumanSkinTubeMesh();
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue = face.mouth.tongue;
   const options: Skin.IPrepareOptions = {
@@ -86,8 +81,9 @@ describe("prepared skin archive", (): void => {
     },
   };
   const maximumBytes: number = 64 * 1024 ** 2;
-  const identity: string = Skin.identity(mesh, frames, options);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, options);
+  const construction: Skin.IConstruction = createHumanTubeConstruction(1, options);
+  const identity: string = Skin.identity(construction);
+  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
   const bytes: Uint8Array = Skin.encode(prepared, identity, maximumBytes);
 
   test("the storage verifier rejects stale identities and damaged envelopes", (): void => {
@@ -118,10 +114,11 @@ describe("prepared skin archive", (): void => {
       contact: false,
       jaw: { mouthOpening: 48, mandibularLaterotrusion: 9, mandibularProtrusion: 6, mandibularWidth: 98 },
     };
-    const key: string = Skin.identity(mesh, frames, input);
-    assert.notEqual(key, Skin.identity(mesh, frames, { ...options, contact: false }));
-    assert.notEqual(key, Skin.identity(mesh, frames, { ...input, jaw: { ...input.jaw!, mouthOpening: 47 } }));
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, input);
+    const nameOf = (change: Skin.IPrepareOptions): string => Skin.identity({ ...construction, options: change });
+    const key: string = nameOf(input);
+    assert.notEqual(key, nameOf({ ...options, contact: false }));
+    assert.notEqual(key, nameOf({ ...input, jaw: { ...input.jaw!, mouthOpening: 47 } }));
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: input });
     assert.ok(Math.abs(cold.jaw.maximum - 48) < 1e-9);
     assert.deepEqual([cold.jaw.lateral, cold.jaw.protrusion], [9, 6]);
     const payload: Uint8Array = Skin.encode(cold, key, maximumBytes);
@@ -227,28 +224,38 @@ describe("prepared skin archive", (): void => {
     }
   });
 
-  test("keys the realized mesh, named frames and options by content", (): void => {
-    assert.equal(Skin.identity(mesh, new Map([...frames].reverse()), {
-      mouthPieces: options.mouthPieces,
-      faceLandmarks: options.faceLandmarks,
-      eyePieces: options.eyePieces,
-      mouth: options.mouth,
-      diagnostics: options.diagnostics,
-      pieceDiagnostics: options.pieceDiagnostics,
-      onStage: (): void => assert.fail("Hashing must not prepare the skin"),
-      onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
+  test("keys the skeleton, the bind, the mesh, the frames and the options by content", (): void => {
+    const { skeleton, bind, mesh, frames, leftFrames }: Skin.IConstruction = construction;
+    const nameOf = (change: Partial<Skin.IConstruction>): string => Skin.identity({ ...construction, ...change });
+    assert.equal(nameOf({
+      frames: new Map([...frames].reverse()),
+      leftFrames: new Map([...leftFrames].reverse()),
+      options: {
+        mouthPieces: options.mouthPieces,
+        faceLandmarks: options.faceLandmarks,
+        eyePieces: options.eyePieces,
+        mouth: options.mouth,
+        diagnostics: options.diagnostics,
+        pieceDiagnostics: options.pieceDiagnostics,
+        onStage: (): void => assert.fail("Hashing must not prepare the skin"),
+        onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
+      },
     }), identity);
+    assert.notEqual(nameOf({ skeleton: { ...skeleton, bones: skeleton.bones.slice(1) } }), identity);
+    assert.notEqual(nameOf({ bind: bind.slice(1) }), identity);
     for (const key of ["positions", "coordinates", "indices"] as const) {
-      const values: number[] = mesh[key].slice();
+      const values: number[] = Array.from(mesh[key]);
       values[0] = values[0]! + 1;
-      assert.notEqual(Skin.identity({ ...mesh, [key]: values }, frames, options), identity);
+      assert.notEqual(nameOf({ mesh: { ...mesh, [key]: values } }), identity);
     }
     const owners: string[] = mesh.owners.slice();
     owners[0] += ".mirror";
-    assert.notEqual(Skin.identity({ ...mesh, owners }, frames, options), identity);
-    const moved: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
-    moved.get("eye")!.origin[0] += 1;
-    assert.notEqual(Skin.identity(mesh, moved, options), identity);
+    assert.notEqual(nameOf({ mesh: { ...mesh, owners } }), identity);
+    for (const side of ["frames", "leftFrames"] as const) {
+      const moved: Skin.IConstruction["frames"] = structuredClone(construction[side]);
+      moved.get("eye")!.origin[0] += 1;
+      assert.notEqual(nameOf({ [side]: moved }), identity);
+    }
     for (const change of [
       { revision: "changed" },
       { skeletonId: "another" },
@@ -269,7 +276,7 @@ describe("prepared skin archive", (): void => {
           options.mouthPieces![1]!,
         ],
       },
-    ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
+    ]) assert.notEqual(nameOf({ options: { ...options, ...change } }), identity);
   });
 
   test("prepares weights that sum to one, and stores what is known of the numbers in fewer bytes", (): void => {

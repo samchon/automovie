@@ -13,11 +13,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
-import { deriveHumanJawRig } from "./deriveHumanJawRig";
-import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 describe("the rig of a drawn skin", () => {
@@ -84,10 +81,7 @@ describe("the rig of a drawn skin", () => {
 });
 
 function prepare() {
-  const derived: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    createHumanSkinTubeFrames(),
-    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
-  );
+  const derived: IHumanDerivedSkinRig = deriveHumanTubeRig();
   const rig: IAutoMovieSkinRig = stateHumanSkinRig({
     ...derived,
     skeleton: { ...derived.skeleton, helpers: [], floors: [] },

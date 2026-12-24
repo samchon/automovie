@@ -26,13 +26,10 @@ import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
-import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
-import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { placeHumanBones } from "../skin-rig/placeHumanBones";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import { humanGazeJoints } from "./humanGazeJoints";
@@ -84,12 +81,7 @@ function syntheticLids(eye: IEye = EYES.middle): {
   input: Parameters<typeof deriveHumanLidRig>[0];
   positions: number[];
 } {
-  const frames = createHumanSkinTubeFrames();
-  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    frames,
-    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
-    "lids",
-  );
+  const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
   const restBones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
   const globe: number[] = [];
   for (let i: number = 0; i <= 36; ++i)

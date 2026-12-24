@@ -6,13 +6,31 @@ import type {
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
+/**
+ * A neutral skin registered on the skeleton of its person.
+ *
+ * The mesh and the segment frames share the skin's space: +X forward, +Y up and
+ * +Z anatomical right.
+ */
 export interface IRegisteredHumanConstruction {
+  /** The skeleton of the person. */
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
+
+  /** Stations of the same skeleton in the posture of the mesh. They place the joints. */
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
-  // Original row numbers index the material chart until skin compaction.
+
+  /**
+   * The neutral surface in metres. Vertices share an index across a seam, so two
+   * of them at one place are the two sides of a closed fissure.
+   */
   readonly mesh: IAutoMovieConstructionRealization.IMesh;
-  readonly loops?: Readonly<Record<string, Int32Array>>;
+
+  /** Segment frames of the midline and the right side, millimetres. */
   readonly frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
+  /** Segment frames of the left side by the names of the right one. */
+  readonly leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
   readonly options: IPrepareHumanSkinOptions;
 }
 

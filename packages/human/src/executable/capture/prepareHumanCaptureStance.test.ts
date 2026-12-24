@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { createHumanClinicalRig } from "../../internal/test/skin-rig/createHumanClinicalRig";
-import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { HUMAN_CAPTURE_STANCES } from "./HUMAN_CAPTURE_STANCES";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
@@ -16,7 +16,7 @@ import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 import { prepareHumanCaptureStance } from "./prepareHumanCaptureStance";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
-const { skin: prepared }: { readonly skin: IAutoMovieHumanPreparedSkin } = prepareHumanSkinTube(false);
+const { skin: prepared }: { readonly skin: IAutoMovieHumanPreparedSkin } = bindHumanTube(false);
 const rig: IAutoMovieSkinRig = prepared.model.rig!;
 
 /** Every named stance and every step of the sweep on the rig of the tube. */
@@ -85,7 +85,7 @@ test("no pose raises a humerus past its clinical shoulder limit", (): void => {
       if (!values.some(({ coordinate }) => coordinate.of.endsWith("UpperArm"))) continue;
       instance.applyPose({ root: null, values });
       const lateral: THREE.Vector3 = point("leftUpperLeg").sub(point("rightUpperLeg")).normalize();
-      const rough: THREE.Vector3 = point("hips").sub(point("upperChest")).normalize();
+      const rough: THREE.Vector3 = point("hips").sub(point("chest")).normalize();
       const forward: THREE.Vector3 = new THREE.Vector3().crossVectors(lateral, rough).normalize();
       if (point("rightToes").sub(point("rightFoot")).dot(forward) < 0) forward.negate();
       const down: THREE.Vector3 = new THREE.Vector3().crossVectors(forward, lateral).normalize();

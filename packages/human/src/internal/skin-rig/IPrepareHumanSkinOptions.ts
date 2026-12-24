@@ -6,7 +6,6 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
 import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
@@ -16,17 +15,10 @@ import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
-  /**
-   * Complete left eye, limb and digit frames, keyed like the right side.
-   * Use world millimetres with +X forward, +Y up and +Z anatomical right.
-   * Omission reflects the right side across the midsagittal plane.
-   */
-  leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
-
   /** Revision key identifying the shape input (default `"default"`). */
   revision?: string;
 
-  /** Skeleton id published in `skeleton.id` (default `"human-realistic"`). */
+  /** Name of the rig that the skin is bound to. Without it the preparation's own name holds. */
   skeletonId?: string;
 
   /** Bake and resolve skin contact by default. */

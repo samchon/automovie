@@ -13,9 +13,9 @@ describe("the sounds of a prepared person", (): void => {
   let inspection: IHumanVisemeInspection;
 
   beforeAll((): void => {
-    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-      prepareHumanMasterSurface(HUMAN_TEST_PEOPLE.averageWoman);
-    inspection = prepareHumanVisemeInspection(AutoMovieHumanPreparedSkin.prepare(mesh, frames, options));
+    inspection = prepareHumanVisemeInspection(
+      AutoMovieHumanPreparedSkin.prepare(prepareHumanMasterSurface(HUMAN_TEST_PEOPLE.averageWoman)),
+    );
   }, 900_000);
 
   afterAll((): void => inspection?.dispose());

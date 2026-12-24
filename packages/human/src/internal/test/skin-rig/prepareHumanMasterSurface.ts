@@ -5,7 +5,7 @@ import type { IRegisteredHumanConstruction } from "../../skin-rig/IRegisteredHum
 import type { IHumanTestPerson } from "../people/IHumanTestPerson";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
 
-/** The neutral surface, frames and options that the package delivers for one person. */
+/** The neutral surface that the package registers for one person, with its skeleton and options. */
 export function prepareHumanMasterSurface(
   person: Pick<IHumanTestPerson, "params">,
 ): IRegisteredHumanConstruction {

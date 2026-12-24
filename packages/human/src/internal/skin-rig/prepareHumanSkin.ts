@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
@@ -69,11 +68,10 @@ import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 import { trimHumanSkin } from "./trimHumanSkin";
-import { weldHumanSkinCopies } from "./weldHumanSkinCopies";
 
 /**
- * Prepare an immutable skinned realistic Human from a realized neutral skin
- * mesh and its anatomical segment frames.
+ * Prepare an immutable skinned realistic Human from a registered neutral skin
+ * and the rig of its skeleton.
  *
  * Every per-vertex table is a flat typed or number array indexed by vertex,
  * owner or palette joint; objects are built only where an API returns one.
@@ -82,17 +80,12 @@ import { weldHumanSkinCopies } from "./weldHumanSkinCopies";
  * when all source rows survive. Its own work is excluded from stage time.
  */
 export function prepareHumanSkin(
-  source: Pick<
-    IAutoMovieConstructionRealization.IMesh,
-    "positions" | "indices" | "coordinates" | "owners"
-  > | IRegisteredHumanConstruction.IPacked["mesh"],
-  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-  options: IPrepareHumanSkinOptions,
+  construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
+  registered: IRegisteredHumanSkinRig,
   onRemap?: (rawToRetained: Int32Array | null) => void,
-  registered?: IRegisteredHumanSkinRig,
 ): IAutoMovieHumanPreparedSkin {
+  const { mesh: source, options } = construction;
   const revision: string = options.revision ?? "default";
-  const skeletonId: string = registered?.skeleton.id ?? options.skeletonId ?? "human-realistic";
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
   function lap(stage: AutoMovieHumanSkinPreparationStageName): void {
@@ -119,24 +112,14 @@ export function prepareHumanSkin(
           clock += performance.now() - start;
         };
 
-  const eye: IAutoMovieHumanSegmentFrame | undefined = frames.get("eye");
-  if (eye === undefined)
-    throw new Error('prepareHumanSkin: missing segment frame "eye".');
-  const leftEye: IAutoMovieHumanSegmentFrame | undefined = options.leftFrames?.get(
-    "eye",
-  );
-  if (options.leftFrames !== undefined && leftEye === undefined)
-    throw new Error('prepareHumanSkin: missing left segment frame "eye".');
-  const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
-  if (registered && !pivot) throw new Error("Missing native jaw pivot.");
+  const pivot: AutoMovieVector3Tuple | undefined = registered.jointPositions.get("jaw");
+  if (!pivot) throw new Error("The registered skin has no jaw.");
   const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
   const mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   const jaw: IHumanJawRig = deriveHumanJawRig(mouth, options.jaw, pivot, jawNotes);
-  const native: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    frames, jaw, skeletonId, options.leftFrames, registered, options.eyeTurn,
+  const rig: IHumanDerivedSkinRig = alignHumanSkinJoints(
+    deriveHumanSkinSkeleton(registered, construction, jaw, options.eyeTurn), registered,
   );
-  const rig: IHumanDerivedSkinRig = registered === undefined
-    ? native : alignHumanSkinJoints(native, registered);
   const restBones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
   // The tongue's helpers ride the jaw, on which its base lies.
   const jawRest: IAutoMovieResolvedBone = restBones.find(
@@ -200,12 +183,9 @@ export function prepareHumanSkin(
     ),
   );
 
-  // The copies along a seam are one place, and the two sides of a closed
-  // fissure stay two. A registered surface shares indices across its seams, so
-  // two of its rows at one place are always such sides.
-  const coincident: Int32Array = registered
-    ? Int32Array.from({ length: vertexCount }, (_, i: number): number => i)
-    : weldHumanSkinCopies(mesh.positions);
+  // A registered surface shares indices across its seams, so two of its rows at
+  // one place are the two sides of a closed fissure and stay two.
+  const coincident: Int32Array = Int32Array.from({ length: vertexCount }, (_, i: number): number => i);
   const { held, plates }: ReturnType<typeof holdHumanSkinRows> = holdHumanSkinRows({
     owners: mesh.owners,
     coordinates: mesh.coordinates,

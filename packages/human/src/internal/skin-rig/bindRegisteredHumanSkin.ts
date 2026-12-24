@@ -26,7 +26,7 @@ export function bindRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
 ): IRegisteredHumanSkin {
-  const { skeleton, bind, mesh, frames, options } = construction;
+  const { skeleton, bind, options } = construction;
   const rig: IRegisteredHumanSkinRig = registeredHumanSkinRig(
     skeleton,
     bind,
@@ -34,13 +34,11 @@ export function bindRegisteredHumanSkin(
   );
   let remap: Int32Array | null = null;
   const bound: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    mesh,
-    frames,
-    options,
+    construction,
+    rig,
     (map: Int32Array | null): void => {
       remap = map;
     },
-    rig,
   );
   if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
   const notes: IAutoMovieConstructionDiagnostic[] = [];

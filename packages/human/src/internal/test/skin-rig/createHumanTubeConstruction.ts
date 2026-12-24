@@ -45,9 +45,9 @@ export function createHumanTubeConstruction(
   const { skeleton, bind } = rig.value;
   const { frames, leftFrames } = registerHumanSkinFrames(bind, { left: [0, 1], right: [0, 1] });
   return {
-    skeleton, bind, frames,
+    skeleton, bind, frames, leftFrames,
     mesh: createHumanSkinTubeMesh(scale),
-    options: { ...createHumanSkinTubeFace(scale), leftFrames, ...options },
+    options: { ...createHumanSkinTubeFace(scale), ...options },
   };
 }
 

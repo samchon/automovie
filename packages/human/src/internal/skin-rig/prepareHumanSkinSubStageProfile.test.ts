@@ -1,22 +1,13 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieHumanPreparedSkin,
-} from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 describe("human skin opt-in sub-stage profiling", (): void => {
-  const mesh: IAutoMovieConstructionRealization.IMesh =
-    createHumanSkinTubeMesh();
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> =
-    createHumanSkinTubeFrames();
   const face: ReturnType<typeof createHumanSkinTubeFace> =
     createHumanSkinTubeFace();
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
@@ -61,22 +52,22 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     ],
   };
   const maximumBytes: number = 64 * 1024 ** 2;
+  const construction: Skin.IConstruction = createHumanTubeConstruction(1, baseOptions);
 
   test("keeps identity and encoded archive bytes identical while emitting bounded sub-stages", (): void => {
-    const baselineIdentity: string = Skin.identity(mesh, frames, baseOptions);
-    const profiledIdentity: string = Skin.identity(mesh, frames, {
-      ...baseOptions,
-      onSubStage: (): void => {
-        assert.fail("identity hashing must not invoke onSubStage");
+    const baselineIdentity: string = Skin.identity(construction);
+    const profiledIdentity: string = Skin.identity({
+      ...construction,
+      options: {
+        ...baseOptions,
+        onSubStage: (): void => {
+          assert.fail("identity hashing must not invoke onSubStage");
+        },
       },
     });
     assert.equal(profiledIdentity, baselineIdentity);
 
-    const baselinePrepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      baseOptions,
-    );
+    const baselinePrepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
     const baselineBytes: Uint8Array<ArrayBuffer> = Skin.encode(
       baselinePrepared,
       baselineIdentity,
@@ -89,14 +80,9 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     ): void => {
       events.push(entry);
     };
-    const profiledPrepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      {
-        ...baseOptions,
-        onSubStage,
-      },
-    );
+    const profiledPrepared: IAutoMovieHumanPreparedSkin = Skin.prepare({
+      ...construction, options: { ...baseOptions, onSubStage },
+    });
     const profiledBytes: Uint8Array<ArrayBuffer> = Skin.encode(
       profiledPrepared,
       profiledIdentity,
@@ -129,7 +115,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       byKey.set(key, entry);
     }
 
-    const vertexCount: number = mesh.positions.length / 3;
+    const vertexCount: number = construction.mesh.positions.length / 3;
     const expectedKeys: readonly string[] = [
       "bodyWeights.heat",
       "faceBinding.rimAndContact",

@@ -19,7 +19,7 @@ import { test } from "vitest";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
@@ -156,7 +156,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
 });
 
 test("baked elbow targets preserve triangle orientation after skinning", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const { bodyMesh } = prepared;
   const { contact, indices } = bodyMesh;
   assert.ok(contact && indices);
@@ -210,7 +210,7 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
 });
 
 test("baked contact excludes sub-threshold rest offsets from sparse supports", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const contacts: IAutoMovieMeshMorphTarget[] = (
     prepared.bodyMesh.targets ?? []
   ).filter((target: IAutoMovieMeshMorphTarget): boolean =>
@@ -320,7 +320,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
 });
 
 test("multi-DOF hip and head-neck contacts resolve per pose instead of baking 1D flexion morphs", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const targetNames: string[] = (prepared.bodyMesh.targets ?? []).map(
     (t: IAutoMovieMeshMorphTarget): string => t.name,
   );

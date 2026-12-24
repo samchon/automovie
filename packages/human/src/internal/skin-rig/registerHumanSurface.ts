@@ -86,10 +86,10 @@ export function registerHumanSurface(input: {
     bind,
     mesh,
     frames,
+    leftFrames,
     options: {
       ...options,
       ...face,
-      leftFrames,
       eyePieces,
       ...(eyeGlobe && { eyeGlobe }),
       diagnostics: notes,

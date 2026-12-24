@@ -9,15 +9,11 @@ import assert from "node:assert/strict";
 import { Quaternion, Vector3 } from "three";
 import { test } from "vitest";
 
-import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
-import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
-import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { stateSkinHelper } from "../skin-rig/stateSkinHelper";
 import { prepareTwistShares } from "../skin-weights/prepareTwistShares";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 import { deriveHumanBodyRig } from "./deriveHumanBodyRig";
@@ -28,11 +24,7 @@ const SIDES: readonly Side[] = ["left", "right"];
 
 /** The bones of the tube figure, each after its parent. */
 function tubeBones(): readonly Pick<IHumanBone, "bone" | "parent" | "rest">[] {
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
-  return deriveHumanSkinSkeleton(
-    frames,
-    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
-  ).skeleton.bones;
+  return deriveHumanTubeRig().skeleton.bones;
 }
 
 /** The rest bones of the tube figure, its rest offsets scaled. */

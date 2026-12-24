@@ -20,7 +20,7 @@ import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIr
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
-import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
@@ -496,7 +496,7 @@ test.each([
   "%s leaves the figure hidden and releases the dressing in reverse",
   (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
     // The tube has no lids. Every stage here fails before a garment is measured.
-    const subject: IFigure = figure(prepareHumanSkinTube(false).skin);
+    const subject: IFigure = figure(bindHumanTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
     const before: ITemplateState = capture(instance);
@@ -533,7 +533,7 @@ test.each([
 );
 
 test("an open pelvis refuses measurement and releases the previous layers", () => {
-  const subject = figure(prepareHumanSkinTube(false).skin);
+  const subject = figure(bindHumanTube(false).skin);
   const record = blank();
   const before = capture(subject.instance);
   try {

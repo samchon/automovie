@@ -57,10 +57,9 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
   let decoded: IAutoMovieHumanPreparedSkin;
 
   beforeAll((): void => {
-    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-      prepareHumanMasterSurface(person);
-    skin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
-    const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+    const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
+    skin = AutoMovieHumanPreparedSkin.prepare(surface);
+    const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
     // The master archive limit of #5152.
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(skin, identity, 15 * 1024 ** 2);
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);

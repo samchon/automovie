@@ -8,9 +8,9 @@ import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPr
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 
 test("a face at rest wakes none of its driven shapes", (): void => {
-  const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-    prepareHumanMasterSurface({ params: F1_PARAMETERS });
-  const { bodyMesh, model } = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
+  const { bodyMesh, model } = AutoMovieHumanPreparedSkin.prepare(
+    prepareHumanMasterSurface({ params: F1_PARAMETERS }),
+  );
   const driven: IAutoMovieMeshMorphTarget[] = bodyMesh.targets!.filter(({ weight }): boolean => weight !== undefined);
   const lids: string[] = driven.map(({ name }): string => name).filter((name): boolean => /^(left|right)(Upper|Lower)Lid_/.test(name));
   assert.ok(lids.length > 0);

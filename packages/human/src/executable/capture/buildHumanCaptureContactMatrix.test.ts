@@ -22,7 +22,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
-import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
 import { faceHumanCaptureAction } from "./faceHumanCaptureAction";
@@ -36,7 +36,7 @@ interface IContactView {
 }
 
 function createContactView(options?: { readback?: boolean }): IContactView {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   const { instance, prepared, camera }: IHumanCaptureFigure = figure;
   return { matrix: buildHumanCaptureContactMatrix(figure, options), instance, prepared, camera };
 }
@@ -53,7 +53,7 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
         continue;
       await matrix.seek(frame);
       if (arm && !instant.label.includes(" | body | ")) {
-        const chest: THREE.Vector3 = instance.model.bones.get("upperChest")!
+        const chest: THREE.Vector3 = instance.model.bones.get("chest")!
           .getWorldPosition(new THREE.Vector3());
         if (camera.position.z <= chest.z)
           clipped.push(instant.label + " behind head");

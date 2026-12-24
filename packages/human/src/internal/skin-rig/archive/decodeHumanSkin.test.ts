@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
@@ -9,25 +8,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "../../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
 import { compactHumanSkin } from "../compactHumanSkin";
 import { pickHumanMouthLining } from "../pickHumanMouthLining";
 
 describe("decodeHumanSkin", (): void => {
-  const mesh: IAutoMovieConstructionRealization.IMesh =
-    createHumanSkinTubeMesh();
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> =
-    createHumanSkinTubeFrames();
   const face: ReturnType<typeof createHumanSkinTubeFace> =
     createHumanSkinTubeFace();
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
     face.mouth.tongue;
-  const options: Skin.IPrepareOptions = {
-    ...face,
+  const construction: Skin.IConstruction = createHumanTubeConstruction(1, {
     eyePieces: [
       {
         name: "eye.globe",
@@ -59,14 +51,10 @@ describe("decodeHumanSkin", (): void => {
         indices: [0, 1, 2],
       },
     ],
-  };
+  });
   const maximumBytes: number = 64 * 1024 * 1024;
-  const identity: string = Skin.identity(mesh, frames, options);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-    mesh,
-    frames,
-    options,
-  );
+  const identity: string = Skin.identity(construction);
+  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
   const bytes: Uint8Array<ArrayBuffer> = Skin.encode(
     prepared,
     identity,
@@ -160,11 +148,7 @@ describe("decodeHumanSkin", (): void => {
   });
 
   test("prepares the typed arrays that an archive holds", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      options,
-    );
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
     assert.ok(cold.bodyMesh.positions instanceof Float32Array);
     assert.ok(cold.bodyMesh.normals instanceof Float32Array);
     assert.ok(cold.bodyMesh.indices instanceof Uint16Array);
@@ -209,11 +193,7 @@ describe("decodeHumanSkin", (): void => {
   });
 
   test("evaluates a decoded skin as the prepared one, and writes the arrays of neither", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      options,
-    );
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
     const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
       bytes,
       identity,

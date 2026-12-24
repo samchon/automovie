@@ -51,11 +51,10 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
   let wall: Uint8Array;
 
   beforeAll((): void => {
-    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-      prepareHumanMasterSurface(person);
-    const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+    const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
+    const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
-      AutoMovieHumanPreparedSkin.prepare(mesh, frames, options), identity, 15 * 1024 ** 2,
+      AutoMovieHumanPreparedSkin.prepare(surface), identity, 15 * 1024 ** 2,
     );
     skin = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
     corners = skin.bodyMesh.indices!;

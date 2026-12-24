@@ -3,11 +3,11 @@ import type { IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 
-const rig: IAutoMovieSkinRig = prepareHumanSkinTube(false).skin.model.rig!;
+const rig: IAutoMovieSkinRig = bindHumanTube(false).skin.model.rig!;
 
 test("a shoulder is stated by its clinical angles, as the rig reads them of its ball", (): void => {
   const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(rig);

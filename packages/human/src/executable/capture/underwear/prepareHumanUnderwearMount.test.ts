@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
-import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
@@ -162,6 +162,6 @@ function refuse(
 }
 
 it("draws nothing on a body whose pelvis is open", (): void => {
-  refuse(prepareHumanSkinTube(false).skin, CHOICE,
+  refuse(bindHumanTube(false).skin, CHOICE,
     /Cannot (?:measure the wearer|resolve the fitted sports set)|Garment coverage failed/u);
 }, 900_000);

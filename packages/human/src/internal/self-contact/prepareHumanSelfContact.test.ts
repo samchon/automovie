@@ -8,12 +8,12 @@ import { test } from "vitest";
 
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { restoreHumanSkin } from "../skin-rig/restoreHumanSkin";
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import { prepareHumanSelfContact } from "./prepareHumanSelfContact";
 
 test("contact preserves distinct touching rows and explicit cross-part aliases through refits", (): void => {
-  const template: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
+  const template: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
   const centre = template.restBones.find((bone) => bone.bone === "rightEye")!.worldPosition;
   const body: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
   const eye: number[] = [0, 0, 0, 0.25, 0.25, 1, 0.5, 0.25, 1];

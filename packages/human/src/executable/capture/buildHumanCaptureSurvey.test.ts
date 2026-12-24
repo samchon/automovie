@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
-import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
 import { HUMAN_CAPTURE_REGIONS } from "./HUMAN_CAPTURE_REGIONS";
 import { HUMAN_CAPTURE_SURVEYS } from "./HUMAN_CAPTURE_SURVEYS";
@@ -36,7 +36,7 @@ interface IView {
 
 /** Draw a listed survey of the tube, and seek its pictures by their names. */
 function createView(name: keyof typeof HUMAN_CAPTURE_SURVEYS, targets?: readonly string[]): IView {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin, targets);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin, targets);
   const { list, fps = 1 }: { readonly fps?: number; readonly list: (person: IHumanCaptureSurveyed) => readonly IHumanCaptureGroup[] } =
     HUMAN_CAPTURE_SURVEYS[name];
   const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, listHumanCaptureShots(list(surveyedOf(figure))), { fps });
@@ -62,7 +62,7 @@ function weightsOf({ instance: { model } }: IHumanCaptureFigure, name: string): 
 }
 
 test("a survey shows each asked pose, part and view once, under their names", (): void => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
   try {
     const bow = { name: "bow", stance: { spine: [1] } } as const;
@@ -85,7 +85,7 @@ test("a survey shows each asked pose, part and view once, under their names", ()
 });
 
 test("each joint that a person can move is swept and seen from near on its own side", (): void => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   try {
     const swept: readonly string[] = sweepHumanCaptureJoints(figure.prepared.model.rig!).map(({ name }) => name);
     const groups: readonly IHumanCaptureGroup[] = HUMAN_CAPTURE_SURVEYS["body-closeups"].list(surveyedOf(figure));
@@ -106,7 +106,7 @@ test("each joint that a person can move is swept and seen from near on its own s
 });
 
 test("a region that the person lacks is told by its bone", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   try {
     const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, listHumanCaptureShots([{
       actions: [surveyedOf(figure).pose("neutral")], of: [{ name: "tail", bones: ["tail" as "hips"], from: ["back"] }],
@@ -137,7 +137,7 @@ function sharesOf({ bodyMesh: { skin, positions }, model }: IAutoMovieHumanPrepa
 test("a picture holds the whole part that it names, on a child as on a giant", async (): Promise<void> => {
   const cut: string[] = [];
   for (const scale of SCALES) {
-    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false, scale).skin);
+    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false, scale).skin);
     const { prepared, camera, instance }: IHumanCaptureFigure = figure;
     const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
     const shares: readonly ReadonlyMap<string, number>[] = sharesOf(prepared);
@@ -294,7 +294,7 @@ test("both reaches speak the same line at 24 pictures per second without a cut",
 });
 
 test("each step of the sweep turns its bone by the angle in its name", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
   const turned = ["head", "jaw", "rightEye", "leftEye"] as const;
   const steps = sweepHumanCaptureJoints(figure.prepared.model.rig!)

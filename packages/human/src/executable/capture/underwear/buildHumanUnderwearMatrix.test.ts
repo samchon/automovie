@@ -10,7 +10,7 @@ import { test } from "vitest";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
-import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import { listHumanCaptureShots } from "../listHumanCaptureShots";
@@ -34,7 +34,7 @@ function garmentShots(figure: IHumanCaptureFigure, poses: readonly string[]): Re
 const SET: IAutoMovieHumanUnderwear = { top: "bra", bottom: "boxerBriefs", color: "#145c78" };
 
 test("fitted layers follow posed knees once per pose and hide incomplete placements", async (): Promise<void> => {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanSkinTube(false).skin);
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   const { root }: IHumanCaptureFigure = figure;
   const knees: THREE.Vector3[] = [];
   let hideTop: boolean = false;

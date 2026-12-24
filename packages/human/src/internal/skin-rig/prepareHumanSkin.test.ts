@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import {
   AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometrySkinKeys,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
@@ -21,16 +22,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
-import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
-import { prepareHumanSkin } from "./prepareHumanSkin";
 
 /**
  * The dense tube scaled by `scale`, with one forward-facing patch of each lip.
@@ -72,15 +69,17 @@ function syntheticMesh(
 }
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
+  /** The small registered body under the tube with the two patches of the lips. */
+  function synthetic(
+    options: Partial<AutoMovieHumanPreparedSkin.IPrepareOptions> = {}, scale: number = 1,
+  ): AutoMovieHumanPreparedSkin.IConstruction {
+    return { ...createHumanTubeConstruction(scale, options), mesh: syntheticMesh(scale) };
+  }
   const lowerLip: number = createHumanSkinTubeMesh().positions.length / 3 + 3;
   const upperLip: number = lowerLip - 3;
   let skin: IAutoMovieHumanPreparedSkin | undefined;
   function prepareSyntheticSkin(): IAutoMovieHumanPreparedSkin {
-    return skin ??= prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      createHumanSkinTubeFace(),
-    );
+    return skin ??= AutoMovieHumanPreparedSkin.prepare(synthetic());
   }
 
   test("trimming away a vertex preserves the surface and its attachment chart", (): void => {
@@ -90,12 +89,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     trimmed.coordinates.splice(3, 0, 0, 900, Math.PI / 3);
     trimmed.indices = trimmed.indices.map((v: number): number => v === 0 ? 0 : v + 1);
     const original: typeof trimmed = structuredClone(trimmed);
-    const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
-    const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
-      ...createHumanSkinTubeFace(), contact: false,
-    };
-    const left: IAutoMovieHumanPreparedSkin = prepareHumanSkin(source, frames, options);
-    const right: IAutoMovieHumanPreparedSkin = prepareHumanSkin(trimmed, frames, options);
+    const construction: AutoMovieHumanPreparedSkin.IConstruction = synthetic({ contact: false });
+    const left: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare({ ...construction, mesh: source });
+    const right: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare({ ...construction, mesh: trimmed });
     assert.deepEqual(trimmed, original);
     const end: number = right.coordinate(upperLip).station;
     assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
@@ -132,19 +128,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
   test("stage progress preserves the measured times and reports only executed stages", (): void => {
     const events: IAutoMovieHumanSkinPreparationStage[] = [];
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      {
-        ...createHumanSkinTubeFace(),
-        contact: false,
-        onContactProgress: (): never => assert.fail("Contact is disabled"),
-        onStage: (stage: IAutoMovieHumanSkinPreparationStage): void => {
-          events.push({ ...stage });
-          stage.milliseconds = -1;
-        },
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({
+      contact: false,
+      onContactProgress: (): never => assert.fail("Contact is disabled"),
+      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void => {
+        events.push({ ...stage });
+        stage.milliseconds = -1;
       },
-    );
+    }));
     assert.deepEqual(events, prepared.stages);
     assert.equal(events[0]!.stage, "skeleton");
     assert.equal(events.at(-1)!.stage, "model");
@@ -156,14 +147,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
   test("prepares a single right globe without a left piece", (): void => {
     const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      {
-        ...createHumanSkinTubeFace(),
-        eyePieces: [{ name: "eye.globe", positions, indices: [0, 1, 2] }],
-      },
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({
+      eyePieces: [{ name: "eye.globe", positions, indices: [0, 1, 2] }],
+    }));
     assert.equal(prepared.eyeMeshes.length, 1);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
@@ -178,8 +164,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("binds the skin to every bone and twist joint and passes model admission", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
-      ...createHumanSkinTubeFace(1),
+    const prepared = AutoMovieHumanPreparedSkin.prepare(synthetic({
       revision: "synth-v1",
       eyePieces: [
         {
@@ -204,7 +189,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0.0, 0.09, 1.53, -0.01],
         indices: [0, 1, 2],
       })),
-    });
+    }));
     const { rig, twists }: IAutoMovieSkinRig = prepared.model.rig!;
     const links: string[] = rig.links.map(({ id }) => id);
     assert.equal(new Set(links).size, links.length);
@@ -299,11 +284,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      { ...createHumanSkinTubeFace(), contact: false },
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({ contact: false }));
     // The folds are laid by rays from each joint, so only the weights and
     // joints are symmetric to the last bit.
     const { correctives, ...plain }: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
@@ -363,26 +344,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
     assert.ok(worst < 1e-10, `a mirrored pair differs by ${worst} m`);
 
-    // Seam copies stay 0.000 mm apart under an extreme pose.
-    const seams: Map<string, number> = new Map();
-    let copies: number = 0;
-    for (let v: number = 0; v < posed.length / 3; ++v) {
-      const key: string = `${restOut[3 * v]},${restOut[3 * v + 1]},${restOut[3 * v + 2]}`;
-      const first: number | undefined = seams.get(key);
-      if (first === undefined) {
-        seams.set(key, v);
-        continue;
-      }
-      ++copies;
-      const gap: number = Math.hypot(
-        posed[3 * first]! - posed[3 * v]!,
-        posed[3 * first + 1]! - posed[3 * v + 1]!,
-        posed[3 * first + 2]! - posed[3 * v + 2]!,
-      );
-      assert.ok(gap < 1e-12, `seam pair (${first},${v}) split by ${gap} m`);
-    }
-    assert.ok(copies > 0);
-
     // Return to neutral restores exact rest coordinates.
     assert.equal(
       inst.applyPose({ root: null, values: [] }).success,
@@ -395,11 +356,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("a gaze channel turns its eye and weighs a shape of its name", (): void => {
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      { ...createHumanSkinTubeFace(), contact: false },
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({ contact: false }));
     // Supply matching morph names independently of the synthetic landmarks.
     const targets: IAutoMovieMeshMorphTarget[] = [
       "eyeLookDownLeft",
@@ -459,11 +416,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("two interleaved instances pose independently with atomic rollback, disposal and zero warm regen", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1.12),
-      createHumanSkinTubeFrames(1.12),
-      createHumanSkinTubeFace(1.12),
-    );
+    const prepared = AutoMovieHumanPreparedSkin.prepare(synthetic({}, 1.12));
     const a = prepared.instantiate();
     const b = prepared.instantiate();
 
@@ -563,7 +516,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("skins every located vertex onto its posed and expressed position", (): void => {
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+    const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
     const undriven: IAutoMovieMeshMorphTarget | undefined = (
       prepared.bodyMesh.targets ?? []
     ).find(
@@ -604,14 +557,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("a preparation that finds its stages kept gives the same archive", (): void => {
-    const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
-    const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
-    const mesh: ReturnType<typeof syntheticMesh> = syntheticMesh();
     const kept: Map<string, Buffer> = new Map();
     const ran: string[] = [];
     const archive = (): Uint8Array => {
-      const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, {
-        ...face,
+      const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({
         // An answer returns as a file would give it, and the input is what it was then.
         keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
           const name: string = createHash("sha256")
@@ -624,7 +573,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
           kept.set(name, serialize(answer));
           return answer;
         },
-      });
+      }));
       return AutoMovieHumanPreparedSkin.encode(
         prepared, "sha256:" + "0".repeat(64), 64 * 1024 ** 2,
       );
@@ -636,16 +585,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test.each([false, true])("the body rig uses 8 slots, a rigid blend and twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
-    const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
-    const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
-      ...createHumanSkinTubeFace(),
-      contact,
-    };
+    const body: AutoMovieHumanPreparedSkin.IConstruction = createHumanTubeConstruction(1, { contact });
     // Enclose the skeleton with a lateral face just beyond each hand.
     // Project the elbow onto it so the skin has a vertex beside the joint.
-    const elbow: IAutoMovieHumanSegmentFrame = frames.get("forearm")!;
-    const x: number = elbow.origin[0] / 1000;
-    const y: number = elbow.origin[1] / 1000;
+    const [forward, up] = body.frames.get("forearm")!.origin;
+    const x: number = forward / 1000;
+    const y: number = up / 1000;
     const mesh: IAutoMovieConstructionRealization.IMesh = {
       owners: ["trunk", "hand", "hand.mirror"],
       positions: [
@@ -665,11 +610,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         2, 0, 0, 1, 0, 0,
       ],
     };
-    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-      mesh,
-      frames,
-      options,
-    );
+    const construction: AutoMovieHumanPreparedSkin.IConstruction = { ...body, mesh };
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(construction);
     const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
     assert.equal(skin.method, "dual-quaternion");
     assert.equal(skin.influences, 8);
@@ -679,7 +621,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       prepared.model.rig!.twists!.length,
       HUMAN_TWIST_SEGMENTS.flatMap(({ fractions }) => fractions!).length,
     );
-    const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+    const identity: string = AutoMovieHumanPreparedSkin.identity(construction);
     const maximumBytes: number = 64 * 1024 ** 2;
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
     const restored: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
@@ -738,35 +680,38 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 });
 
-test("preparation and archive preserve unilateral rest landmarks and invalidate edited frames", (): void => {
-  const frames = createHumanSkinTubeFrames();
-  const mesh = createHumanSkinTubeMesh();
-  const leftFrames = new Map<string, IAutoMovieHumanSegmentFrame>();
-  for (const [key, frame] of frames) leftFrames.set(key, humanSegmentFrameMirror(frame));
-  const options = { ...createHumanSkinTubeFace(), contact: false, leftFrames };
-  const symmetric = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
-  leftFrames.set("forearm", { ...leftFrames.get("forearm")!, origin: [30, 1170, -300] });
-  leftFrames.set("eye", { ...leftFrames.get("eye")!, origin: [79, 1579, -31] });
-  const identity = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+test("preparation and archive preserve a person whose sides differ and tell their edited bind", (): void => {
+  const body: AutoMovieHumanPreparedSkin.IConstruction = createHumanTubeConstruction(1, { contact: false });
+  // The bind counts to the left, up and forward in metres.
+  const shifts: ReadonlyMap<string, IAutoMovieVector3> = new Map([
+    ["leftLowerArm", { x: 0.01, y: 0.07, z: 0.03 }],
+    ["leftEye", { x: -0.001, y: -0.001, z: -0.001 }],
+  ]);
+  const edited: AutoMovieHumanPreparedSkin.IConstruction = {
+    ...body,
+    bind: body.bind.map((line) => ({
+      ...line,
+      stations: line.stations.map((station) => {
+        const shift: IAutoMovieVector3 | undefined = station.joints.map((joint) => shifts.get(joint)).find(Boolean);
+        return shift ? { ...station, position: AutoMovieGeometryVector3.add(station.position, shift) } : station;
+      }),
+    })),
+  };
+  const symmetric: string = AutoMovieHumanPreparedSkin.identity(body);
+  const identity: string = AutoMovieHumanPreparedSkin.identity(edited);
   assert.notEqual(identity, symmetric);
-  assert.equal(identity, AutoMovieHumanPreparedSkin.identity(mesh, frames, {
-    ...options, leftFrames: new Map([...leftFrames].reverse()),
-  }));
-  const prepared = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
-  const maximum = 64 * 1024 ** 2;
-  const bytes = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximum);
-  const loaded = AutoMovieHumanPreparedSkin.decode(bytes, identity, maximum);
+  const plain: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(body);
+  const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(edited);
+  const maximum: number = 64 * 1024 ** 2;
+  const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximum);
+  const loaded: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(bytes, identity, maximum);
   assert.throws(() => AutoMovieHumanPreparedSkin.decode(bytes, symmetric, maximum));
-  for (const skin of [prepared, loaded]) {
-    for (const [bone, frame] of [
-      ["leftLowerArm", leftFrames.get("forearm")!],
-      ["rightLowerArm", frames.get("forearm")!],
-      ["leftEye", leftFrames.get("eye")!],
-      ["rightEye", frames.get("eye")!],
-    ] as const) {
-      const p = skin.restBones.find((entry) => entry.bone === bone)!.worldPosition;
-      const [x, y, z] = frame.origin;
-      assert.ok(Math.hypot(p.x * 1000 - x, p.y * 1000 - y, p.z * 1000 - z) < 1e-9, bone);
+  const placeOf = (skin: IAutoMovieHumanPreparedSkin, name: string): IAutoMovieVector3 =>
+    skin.restBones.find(({ bone }) => bone === name)!.worldPosition;
+  for (const skin of [prepared, loaded])
+    for (const name of ["leftLowerArm", "rightLowerArm", "leftEye", "rightEye"]) {
+      const { x, y, z }: IAutoMovieVector3 = shifts.get(name) ?? { x: 0, y: 0, z: 0 };
+      const at: IAutoMovieVector3 = AutoMovieGeometryVector3.add(placeOf(plain, name), { x: z, y, z: -x });
+      assert.ok(AutoMovieGeometryVector3.distance(placeOf(skin, name), at) < 1e-12, name);
     }
-  }
 });

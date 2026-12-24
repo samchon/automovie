@@ -18,8 +18,15 @@ import { humanHumanoid } from "../model/humanHumanoid";
 import type { IHumanBone } from "./IHumanBone";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
-// humanBindFindings pairs paths and stations before construction. Read them
-// by joint identity, since the two surveys can arrive in different orders.
+/**
+ * Place the joints of a skeleton in the posture of its skin.
+ *
+ * The bind and the skeleton are read by the names of the joints, since the two
+ * surveys can arrive in different orders.
+ *
+ * @reference Momentum (MIT), https://github.com/facebookresearch/momentum, how linear skinning
+ *   multiplies an inverse bind by the joint's transform.
+ */
 export function registeredHumanSkinRig(
   skeleton: IAutoMovieHumanSharedSkeleton,
   bind: readonly IAutoMovieHumanSharedSkeleton.ILine[],
@@ -50,9 +57,7 @@ export function registeredHumanSkinRig(
       y,
       V.cross(x, y),
     );
-    // Mesh -> anatomical station -> joint in T. Multiply by the current
-    // joint transform as in Momentum 2bca5d672cd6 character/linear_skinning.cpp:25-39
-    // and test/character/linear_skinning_test.cpp:638-675.
+    // Mesh -> anatomical station -> joint in T, to multiply by the current joint transform.
     const inverseBind: IAutoMovieRigidTransform = R.prepareCompose({
       position: anatomicalToRest.translation, rotation: anatomicalToRest.rotation,
     })(R.inverse({ position, rotation }));

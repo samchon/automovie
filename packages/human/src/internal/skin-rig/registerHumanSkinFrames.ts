@@ -7,8 +7,6 @@ import type {
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFrameFromYZ } from "../kinematics/segment-frame/humanSegmentFrameFromYZ";
-import { humanSegmentFramePerpendicular } from "../kinematics/segment-frame/humanSegmentFramePerpendicular";
-import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Segment frames of the native bind in the skin's space: millimetres, +X
@@ -16,8 +14,7 @@ import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentF
  *
  * The conventions are those of Wu et al. (2002, 2005). The joint centres are
  * the bind's own. The knuckles supply the forearm's radial direction in place
- * of the styloids. The shin's lateral axis follows the malleoli. The knee bends
- * square to the foot's heading.
+ * of the styloids. The shin's lateral axis follows the malleoli.
  *
  * @param malleoli Each foot's line from the medial to the lateral malleolus,
  *   along and across its heading (`humanMalleolarLine`).
@@ -146,28 +143,7 @@ export function registerHumanSkinFrames(
         ]),
       ),
     );
-    result.set("knee", humanSegmentFrameFromYZ(knee, shin, floor.axes[2]));
     result.set("foot", floor);
-    for (const [name, role] of [
-      ["Hallux", "bigtoe"],
-      ["Toe2", "indextoe"],
-      ["Toe3", "middletoe"],
-      ["Toe4", "ringtoe"],
-      ["Toe5", "littletoe"],
-    ] as const) {
-      const joint = `${side}${name}Proximal` as const;
-      const x: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-        V.sub(end(joint), point(joint)),
-      );
-      const y: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
-        floor.axes[1],
-        x,
-      );
-      result.set(`${role}.proximal`, {
-        origin: point(joint),
-        axes: [x, y, V.cross(x, y)],
-      });
-    }
     return result;
   };
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = limb("right");

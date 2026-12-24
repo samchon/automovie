@@ -14,7 +14,7 @@ const tubes: Map<string, IHumanSkinTube> = new Map();
  * @param contact Whether to bake self-contact, the preparation's default.
  * @param scale Size of the person against the tube's own 1.64 metres.
  */
-export function prepareHumanSkinTube(contact: boolean, scale: number = 1): IHumanSkinTube {
+export function bindHumanTube(contact: boolean, scale: number = 1): IHumanSkinTube {
   const key: string = `${contact} ${scale}`;
   const cached: IHumanSkinTube | undefined = tubes.get(key);
   if (cached !== undefined) return cached;

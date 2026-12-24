@@ -12,44 +12,36 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
 import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
-import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 
 let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
-  return jawSkin ??= prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      mouthPieces: [{
-        name: "mouth.teeth.lower", indices: [0, 1, 2],
-        positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
-      }],
-    },
-  );
+  return jawSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+    mouthPieces: [{
+      name: "mouth.teeth.lower", indices: [0, 1, 2],
+      positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
+    }],
+  }));
 }
 
 const teethPositions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
 let faceSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
-  return faceSkin ??= prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      contact: false,
-      eyePieces: [{
-        name: "eye.globe", indices: [0, 1, 2],
-        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
-      }],
-      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
-    },
-  );
+  return faceSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+    contact: false,
+    eyePieces: [{
+      name: "eye.globe", indices: [0, 1, 2],
+      positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
+    }],
+    mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
+  }));
 }
 
 test("self-contact appends eye and tooth triangles in the same order at rest and in motion", (): void => {
@@ -186,7 +178,7 @@ test("a part rests where its piece was built and moves in its own buffer", (): v
 });
 
 test("contact follows the expressed surface through expression and restore", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const base: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   const left: number = fields.carriers.indexOf("leftUpperLeg");
   const right: number = fields.carriers.indexOf("rightUpperLeg");
@@ -278,11 +270,7 @@ test("two instances of one skin pose apart", (): void => {
 });
 
 test("an expression moves the posed body by its share of the target", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(), contact: false,
-    },
-  );
+  const base: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, { contact: false }));
   const source: IAutoMovieMesh = base.bodyMesh;
   const delta: number[] = Array.from(
     source.positions,

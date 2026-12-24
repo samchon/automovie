@@ -2,12 +2,12 @@ import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
 
 test("the jaw opens by quarters of the person's own reach", (): void => {
   for (const scale of [0.55, 1]) {
-    const { skin }: { readonly skin: IAutoMovieHumanPreparedSkin } = prepareHumanSkinTube(false, scale);
+    const { skin }: { readonly skin: IAutoMovieHumanPreparedSkin } = bindHumanTube(false, scale);
     for (const jaw of [skin.jaw, { ...skin.jaw, protrusion: 0, lateral: 0 }]) {
       const asked = listHumanCaptureMouthActions({ model: skin.model, tongueMotions: skin.tongueMotions, jaw })
         .flatMap(({ jaw: request }) => request ? [request] : []);

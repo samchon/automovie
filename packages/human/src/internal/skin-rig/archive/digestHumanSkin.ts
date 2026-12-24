@@ -1,30 +1,30 @@
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
-import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import type { IPrepareHumanSkinOptions } from "../IPrepareHumanSkinOptions";
+import type { IRegisteredHumanConstruction } from "../IRegisteredHumanConstruction";
 
 /**
- * Name a preparation by all its arguments but those that cannot change the skin.
+ * Name a preparation by all of its construction but the options that cannot change the skin.
  *
  * The store that keeps the archive adds the program that prepared it.
  *
- * @reference naver/anny 8f35dc2df1 (Apache-2.0), `src/anny/models/model_data.py`
- *   `cache_builder`. The method is taken: a result is named by its builder and all
- *   arguments.
+ * @reference Anny (Apache-2.0), https://github.com/naver/anny, a result named by its builder and
+ *   all arguments.
  * @throws {TypeError} When an argument holds a function that `OBSERVERS` does not name.
  */
 export function digestHumanSkin(
-  { positions, indices, coordinates, owners }: IAutoMovieConstructionRealization.IMesh,
-  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-  options: IPrepareHumanSkinOptions,
+  { skeleton, bind, mesh, frames, leftFrames, options }: IRegisteredHumanConstruction,
 ): string {
+  const { positions, indices, coordinates, owners }: typeof mesh = mesh;
   const inputs: IPrepareHumanSkinOptions = { ...options };
   for (const name of OBSERVERS) delete inputs[name];
   return AutoMovieGeometryPlainContentOperations.digestPlainContent({
     builder: "AutoMovieHumanPreparedSkin.prepare",
+    skeleton,
+    bind,
     mesh: { positions, indices, coordinates, owners },
     frames,
+    leftFrames,
     options: inputs,
   });
 }
