@@ -1,8 +1,8 @@
 /**
- * The hood of FreeSewing's hoodie, the defaults of its options and the shares
- * its draft states: `designs/huey/src/hood.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock), https://github.com/freesewing/freesewing.
- * Every length is a share of the head's girth.
+ * The proportions of a hoodie's hood. Every length is a share of the head's girth.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/huey/src/hood.mjs`:
+ *   the defaults of its options and the shares its draft states.
  */
 export const HUEY_HOOD = {
   /** Degrees the neck seam rises toward the back (`hoodAngle`). */

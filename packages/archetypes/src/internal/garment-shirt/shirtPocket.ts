@@ -4,13 +4,15 @@ import { JAEGER_POCKET } from "./JAEGER_POCKET";
 
 /**
  * The corners of the left front's chest pocket: `pocketOuter` and `pocketInner`
- * at its mouth, by `designs/jaeger/src/front.mjs` 47-66 of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock), level with the handle below the armhole's
- * pitch, and `pocketOuterLow` and `pocketInnerLow` square below them. The pocket
- * is as deep as half the armhole.
+ * at its mouth, level with the handle below the armhole's pitch, and
+ * `pocketOuterLow` and `pocketInnerLow` square below them. The pocket is as deep
+ * as half the armhole.
  *
  * They read the point `pitchBefore` of `shirtArmhole` and the figure
  * `left.chest.front`.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
+ *   47-66: the pocket's place, width and level.
  */
 export function shirtPocket(
   depth: number,

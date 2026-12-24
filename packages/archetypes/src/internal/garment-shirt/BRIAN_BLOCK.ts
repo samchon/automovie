@@ -1,9 +1,8 @@
 /**
- * The proportions of FreeSewing's body block and its sleeve, the defaults of its
- * options: `designs/brian/src/base.mjs` and `sleevecap.mjs` of
- * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock),
- * https://github.com/freesewing/freesewing. Its shirt, `designs/simon`, is drawn
- * on this block.
+ * The proportions of a body block and its sleeve, on which the shirt is drawn.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`
+ *   and `sleevecap.mjs`: the defaults of the options.
  */
 export const BRIAN_BLOCK = {
   /** The armhole's pitch, of half the shoulder width (`base.mjs` 39). */

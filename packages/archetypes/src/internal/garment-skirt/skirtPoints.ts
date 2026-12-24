@@ -3,20 +3,23 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
- * The construction points of one quarter of a skirt, by `FittedSkirtPanel` in
- * `assets/garment_programs/skirt_paneled.py` of maria-korosteleva/GarmentCode
- * `d449629979` (MIT, Maria Korosteleva), whose lines the steps name.
+ * The construction points of one quarter of a skirt.
  *
- * Both curves of the side stand upright at the hip, as `curve_from_tangents` of
- * `pygarment/garmentcode/edge_factory.py` fits them from the same starting
- * guesses as the source. The curve below the hip is walked from the hem, because
- * the source gives the direction at its end. The points read the figures of
- * `skirtTop`, and those of a dart are found only while its intake is positive.
+ * Both curves of the side stand upright at the hip. The curve below the hip is
+ * walked from the hem, because its direction is given at that end. The points read
+ * the figures of `skirtTop`, and those of a dart are found only while its intake is
+ * positive.
  *
  * @todo Waits for the engine to find a curve from one direction without a `guess`, which
  *   now decides the shape of both curves.
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
+ *   `FittedSkirtPanel`: the points, by the lines that the steps name.
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
+ *   `curve_from_tangents`: both curves of the side, from the same starting guesses.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`,
+ *   `BuildMainShape`: how far the side's corner stands above the centre's.
  */
 export function skirtPoints(
   length: number,
@@ -52,9 +55,7 @@ export function skirtPoints(
     },
     // The side's corner stands above the centre's by `waistToSeat * 0.0615 *
     // sideFactor` (0.97), and its unknown moves it along the waist until the
-    // curve, less its dart, is the eased quarter waist: `designs/penelope/src/
-    // shape.mjs` `BuildMainShape` of freesewing/freesewing `8a8de5a271` (MIT, Joost
-    // De Cock).
+    // curve, less its dart, is the eased quarter waist.
     {
       type: "point",
       id: `${side}.waist`,
@@ -138,16 +139,20 @@ export function skirtPoints(
 }
 
 /**
- * The mouth, tip and handles of a quarter's dart, as `designs/charlie/src/back.mjs`
- * 106-126 "Shape waist" of freesewing/freesewing `8a8de5a271` (MIT, Joost De
- * Cock) draws a dart set into a curved waist: each handle leaves its mouth point
- * square to the dart's leg toward the tip, and a handle is a third of its own
- * curve's length, as `constructDart` of `designs/bibi/src/front.mjs` draws it,
- * so that no curve folds wherever the dart stands; the chord stands for the
- * length. The mouth points lie on the waist curve itself, half the intake beside
- * the dart's middle by arc length, as `constructDart` places them; Core makes
- * the dart's legs equal where it folds the dart, and the tip lies its depth in,
- * square to the waist.
+ * The mouth, tip and handles of a quarter's dart in a curved waist. Each handle
+ * leaves its mouth point square to the dart's leg toward the tip and is a third of
+ * its own curve's length, so that no curve folds wherever the dart stands; the
+ * chord stands for the length. The mouth points lie on the waist curve itself,
+ * half the intake beside the dart's middle by arc length. Core makes the dart's
+ * legs equal where it folds the dart, and the tip lies its depth in, square to the
+ * waist.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
+ *   106-126, "Shape waist": the handles square to the dart's legs.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
+ *   `constructDart`: the handles' length and the mouth's place.
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
+ *   `dart_shape`: the tip square to the mouth's chord from its middle.
  */
 function dartPoints(
   face: "front" | "back",
@@ -232,7 +237,7 @@ function dartPoints(
     chord("dartMouthIn", -1),
     chord("dartMouthOut", 1),
     // The tip stands square to the mouth's chord from its middle, as Core folds
-    // the dart and `dart_shape` of GarmentCode stands it.
+    // the dart.
     {
       type: "toward",
       id: `${side}.dartMid`,

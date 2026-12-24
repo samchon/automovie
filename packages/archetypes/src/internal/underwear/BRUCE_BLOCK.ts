@@ -1,9 +1,9 @@
 /**
- * What a cut leaves of the proportions of FreeSewing's boxer briefs, the defaults of its options:
- * `designs/bruce/src/back.mjs` 197-220 and `init.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT), https://github.com/freesewing/freesewing.
+ * What a cut leaves of the proportions of boxer briefs. Every height is a share of
+ * the hips to the upper leg.
  *
- * Every height is a share of the hips to the upper leg.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce/src/back.mjs`
+ *   197-220 and `init.mjs`: the defaults of the options and the shares of the draft.
  */
 export const BRUCE_BLOCK = {
   /** What the waistband rises further at each seam (`init.mjs` 12-15). */

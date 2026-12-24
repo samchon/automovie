@@ -11,10 +11,11 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The construction points of one quarter of trousers: the centre line at `X =
  * 0`, the side outward from it and the fork along `Y = 0`.
  *
- * The steps follow `designs/titan/src/back.mjs` and `front.mjs` of
- * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock). The front lies there
- * as the mirror image of ours. The floor's points are absent where the leg ends
- * above the knee, and its hem then takes the knee's place.
+ * The floor's points are absent where the leg ends above the knee, and its hem
+ * then takes the knee's place.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs`
+ *   and `front.mjs`: the steps. The front lies there as the mirror image of ours.
  */
 export function trouserPoints(
   params: Trousers.IParams,
@@ -277,17 +278,21 @@ function handle(
 }
 
 /**
- * The mouth, tip and handles of a dart set into the waist as `designs/charlie/
- * src/back.mjs` 106-126 "Shape waist" draws it: each handle leaves its point
- * square to the line it follows, the far ends square to the seams as above and
- * the mouths square to the dart's legs toward the tip. A handle is a third of
- * its own curve's length, as `constructDart` of `designs/bibi/src/front.mjs` of
- * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock) draws it, so that no
- * curve folds wherever the dart stands; the chord stands for the length. The
- * mouth points lie on the waist curve itself, half the intake beside the dart's
- * middle by arc length, as `constructDart` places them; the dart's legs are made
+ * The mouth, tip and handles of a dart set into the waist. Each handle leaves its
+ * point square to the line it follows, the far ends square to the seams as above
+ * and the mouths square to the dart's legs toward the tip. A handle is a third of
+ * its own curve's length, so that no curve folds wherever the dart stands; the
+ * chord stands for the length. The mouth points lie on the waist curve itself,
+ * half the intake beside the dart's middle by arc length. The dart's legs are made
  * equal where Core folds the dart over the mouth, and the tip lies its depth in,
  * square to the waist.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
+ *   106-126, "Shape waist": the handles square to the lines they follow.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
+ *   `constructDart`: the handles' length and the mouth's place.
+ * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
+ *   `dart_shape`: the tip square to the mouth's chord from its middle.
  */
 function dartPoints(
   params: Trousers.IParams,
@@ -349,7 +354,7 @@ function dartPoints(
     along("dartMouthIn", share(`${figures}.mouthIn`, 1)),
     along("dartMouthOut", share(`${figures}.mouthOut`, 1)),
     // The tip stands square to the mouth's chord from its middle, as Core folds
-    // the dart and `dart_shape` of GarmentCode stands it.
+    // the dart.
     {
       type: "toward",
       id: `dartMid${fit}`,

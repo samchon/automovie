@@ -7,11 +7,8 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * The shoulder line and the neckline of one face, from the shoulder to the
  * centre. The hem lies along `Y = 0`, and the centre line at `X = 0`.
  *
- * The steps follow `designs/brian/src/base.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock). The caller states how deep the neck is cut,
- * which the source fits to a collar. A front's neckline is cut where its facing
- * ends, as `lineIntersectsCurve` cuts it in
- * `designs/simon/src/buttonplacket.mjs` 36-43.
+ * The caller states how deep the neck is cut. A front's neckline is cut where its
+ * facing ends.
  *
  * The points read the figures `slopeTurn`, the direction of the shoulder line,
  * and `<face>.neck`, the neckline's height, which `declareShirt` states.
@@ -19,6 +16,10 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * @param lap How far past the centre the neckline ends, at the front's edge.
  * @param lapel The neckline runs straight, as the roll line of a lapel does that goes on
  *   from it.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`:
+ *   the steps. It fits the neck's depth to a collar.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/buttonplacket.mjs`
+ *   36-43: `lineIntersectsCurve` cuts the neckline at the facing.
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs` 110-119:
  *   a lapel breaks at the front's edge and rolls straight up to the neck.
  */

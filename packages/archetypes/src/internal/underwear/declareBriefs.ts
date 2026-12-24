@@ -20,10 +20,9 @@ const SIDES: readonly Side[] = ["left", "right"];
  * Briefs of a front that reaches under the crotch and a back, each in two halves
  * from the centre line outward.
  *
- * They follow FreeSewing's `designs/umbra` of freesewing/freesewing `8a8de5a271`
- * (MIT), without its bulge and its pockets. The source cuts each face in one and
- * folds its draft along the centre line, so the centre seams stand where that fold
- * lies.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra`: the pieces
+ *   without its bulge and its pockets. It cuts each face in one and folds its draft
+ *   along the centre line, so the centre seams stand where that fold lies.
  */
 export function declareBriefs(
   location: IAutoMovieCompilerLocation,

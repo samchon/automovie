@@ -1,7 +1,8 @@
 /**
- * Body measures that FreeSewing's blocks use and a garment's caller may leave
- * out: `packages/models/src/neckstimate.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock), https://github.com/freesewing/freesewing.
+ * Body measures that the blocks use and a garment's caller may leave out.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT),
+ *   `packages/models/src/neckstimate.mjs`: the measures of its standing bodies.
  */
 export const FREESEWING_BODY = {
   /**

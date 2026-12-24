@@ -1,8 +1,8 @@
 /**
- * What a cut leaves of the proportions of FreeSewing's knitted top, the defaults of
- * its options without sleeves: `designs/bibi` by Jonathan Haas on `designs/brian`, of
- * freesewing/freesewing `8a8de5a271` (MIT),
- * https://github.com/freesewing/freesewing.
+ * What a cut leaves of the proportions of a knitted top without sleeves.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi` by Jonathan
+ *   Haas on `designs/brian`: the defaults of the options.
  */
 export const BIBI_BLOCK = {
   /** The neck's girth over its half width (`brian/src/base.mjs` 23). */

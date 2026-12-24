@@ -3,14 +3,18 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
 /**
  * The cuts a caller may name.
  *
- * `block` has the defaults of the source's options, of freesewing/freesewing `8a8de5a271`
- * (MIT), https://github.com/freesewing/freesewing: `designs/bibi/src/waistband.mjs` 21-86
- * and `front.mjs` 42 on `designs/brian`, `designs/umbra/src/base.mjs` 656-789 and
- * `designs/bruce/src/back.mjs` 197-220. Its waist to the underarm is shortened by 2 % for
- * `armholeDepth` and half of 5 % for `bicepsEase`.
+ * `block` has the defaults of the cited options. Its waist to the underarm is
+ * shortened by 2 % for `armholeDepth` and half of 5 % for `bicepsEase`.
  *
  * `close` is an authored sports cut. It is made for a knit that extends by 30 % round the
  * chest, 25 % round the hips and the thigh and 18 % along the cross seam.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/waistband.mjs`
+ *   21-86 and `front.mjs` 42 on `designs/brian`: `block` for a top.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`
+ *   656-789: `block` for briefs.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce/src/back.mjs`
+ *   197-220: `block` for boxer briefs.
  */
 export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>> = {
   block: {

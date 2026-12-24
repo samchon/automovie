@@ -19,9 +19,10 @@ const SIDES = ["left", "right"] as const;
  * Boxer briefs of a front, a back, and a side and an inset on each leg, with the
  * hips at `Y = 0`.
  *
- * They follow FreeSewing's `designs/bruce` of freesewing/freesewing `8a8de5a271`
- * (MIT), whose files the steps name, with its `bulge` at 0, the least it offers.
- * The front and the back lie here in two halves along their centre line.
+ * The front and the back lie in two halves along their centre line.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce`: the pieces,
+ *   by the files that the steps name, with its `bulge` at 0, the least it offers.
  */
 export function declareBoxerBriefs(
   location: IAutoMovieCompilerLocation,

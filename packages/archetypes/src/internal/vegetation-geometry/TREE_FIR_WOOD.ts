@@ -3,14 +3,16 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
 const DEGREE: number = 180 / Math.PI;
 
 /**
- * The wood of a tall conifer: the levels of ez-tree's `pine_large.json` at commit
- * `dcf309bd86` (https://github.com/dgreenheck/ez-tree), its radians in degrees. A
- * leading shoot bears shorter, drooping limbs the nearer they stand to its tip.
+ * The wood of a tall conifer. A leading shoot bears shorter, drooping limbs the
+ * nearer they stand to its tip.
  *
- * The preset is a drawn conifer, not a measured one, and its levels have its own
- * unit. It bears limbs from 0.29 of its trunk. Here the wood begins at the crown's
- * base, so its limbs begin there. Its width is an authored share: an old fir's
- * crown is far narrower than it is deep.
+ * The wood begins at the crown's base, so its limbs begin there. Its width is an
+ * authored share: an old fir's crown is far narrower than it is deep.
+ *
+ * @reference dgreenheck/ez-tree `dcf309bd86` (MIT), `src/lib/presets/pine_large.json`:
+ *   the levels, its radians in degrees. The preset is a drawn conifer, not a
+ *   measured one, its levels have its own unit, and it bears limbs from 0.29 of its
+ *   trunk.
  */
 export const TREE_FIR_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 44166,

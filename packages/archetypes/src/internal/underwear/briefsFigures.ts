@@ -5,9 +5,11 @@ import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 
 /**
- * The figures the points of both faces read, by `designs/umbra/src/base.mjs` of
- * freesewing/freesewing `8a8de5a271` (MIT), whose lines the steps name. A depth
- * is measured down the source's sheet.
+ * The figures the points of both faces read.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`:
+ *   the figures, by the lines that the steps name. A depth is measured down its
+ *   sheet.
  */
 export function briefsFigures(
   measures: Underwear.IMeasures,

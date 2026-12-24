@@ -22,16 +22,15 @@ const ORIGIN = { x: 0, y: 0 };
  * below it. Each quarter is measured outward from its centre line and down from
  * the high point of the shoulder.
  *
- * It follows FreeSewing's knitted top `designs/bibi` (Jonathan Haas) on the block
- * `designs/brian`, of freesewing/freesewing `8a8de5a271` (MIT), without sleeves,
- * cut to its `underbust` length and with its ribbed band. The steps name the lines
- * of `bibi/src/shared.mjs` unless they say otherwise. The underbust line is where a
- * bra's band sits (https://freesewing.eu/docs/measurements/underbust), the level
- * of the under bust girth of ISO 8559-1:2017, 5.3.8. The band hangs from it
- * because the source lets no hem end higher (500-503).
+ * The underbust line is where a bra's band sits, the level of the under bust girth
+ * of ISO 8559-1:2017, 5.3.8. The band hangs from it. Front and back share their
+ * levels, and there is no dart.
  *
- * Front and back share their levels, the source's `lengthAdjustment` at 0, and it
- * has no dart.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi` by Jonathan
+ *   Haas on `designs/brian`: a knitted top without sleeves, cut to its `underbust`
+ *   length with its ribbed band and its `lengthAdjustment` at 0. The steps name the
+ *   lines of `bibi/src/shared.mjs` unless they say otherwise; 500-503 let no hem
+ *   end above the underbust line.
  */
 export function declareBra(
   location: IAutoMovieCompilerLocation,
