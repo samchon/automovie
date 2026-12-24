@@ -13,6 +13,10 @@ import type { ICoursePath } from "./ICoursePath";
  *
  * An oval is the closed path of two straights and two half circles that starts at the `-X`
  * side of its middle.
+ *
+ * A copy with a length of its own lies between two places of the path, as the link of a chain
+ * does on its pitch line. Its middle and its direction are those of the chord, so nothing is
+ * searched.
  */
 export function coursePath(
   course: IAutoMovieModelCourseOval | IAutoMovieModelCoursePath,
@@ -26,15 +30,16 @@ export function coursePath(
       ...(straight > 0 ? [{ length: straight }] : []),
       { radius, turn: 180 },
     ];
-    return read([...side, ...side], true, true, -radius, -straight / 2);
+    return read([...side, ...side], true, true, course.link, -radius, -straight / 2);
   }
-  return read(course.pieces, !!course.closed, course.turns ?? true, 0, 0);
+  return read(course.pieces, !!course.closed, course.turns ?? true, course.link, 0, 0);
 }
 
 function read(
   pieces: IAutoMovieModelCoursePath["pieces"],
   closed: boolean,
   turns: boolean,
+  link: number | undefined,
   x: number,
   z: number,
 ): ICoursePath {
@@ -72,35 +77,72 @@ function read(
         `A closed path ends where it starts, and this one ends ${apart} m and ${off} degrees off`,
       );
   }
+  if (link === undefined)
+    return {
+      length: way,
+      closed,
+      ways,
+      at: (at): IAutoMovieTransform => {
+        const on: IOnPath = placeAt(at);
+        return of({ x: on.x, y: 0, z: on.z }, about(turns ? on.heading : 0));
+      },
+    };
+  if (!(link > 0 && link < way))
+    throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
+  const half: number = link / 2;
+  const wrap = (at: number): number => closed ? ((at % way) + way) % way : Math.min(way, Math.max(0, at));
   return {
     length: way,
     closed,
-    ways,
+    // The link turns otherwise wherever one of its ends does.
+    ways: [...new Set([0, way, ...ways.flatMap((at) => [wrap(at - half), wrap(at + half)])])].sort((a, b) => a - b),
     at: (at): IAutoMovieTransform => {
-      const next: number = laid.findIndex((one) => one.way > at);
-      const piece: ILaidPiece = laid.at(next === -1 ? -1 : Math.max(0, next - 1))!;
-      const on = placeOn(piece, at - piece.way);
+      const back: IOnPath = placeAt(closed ? wrap(at - half) : at - half);
+      const front: IOnPath = placeAt(closed ? wrap(at + half) : at + half);
+      const [dx, dz] = [front.x - back.x, front.z - back.z];
       return of(
-        { x: on.x, y: 0, z: on.z },
-        about(turns ? piece.heading + (piece.turn * (at - piece.way)) / piece.length : 0),
+        { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
+        // Where the path crosses itself at both ends, the link lies along it.
+        about(!turns ? 0 : Math.hypot(dx, dz) > ROUNDING * link ? (Math.atan2(dx, dz) * 180) / Math.PI : placeAt(at).heading),
       );
     },
   };
+
+  /** The place at a way. Before the start and beyond the end the path goes straight on. */
+  function placeAt(at: number): IOnPath {
+    if (at < 0) {
+      const [first] = laid;
+      return placeOn({ ...first!, turn: 0 }, at);
+    }
+    if (at > way) return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
+    const next: number = laid.findIndex((one) => one.way > at);
+    const piece: ILaidPiece = laid.at(next === -1 ? -1 : next - 1)!;
+    return placeOn(piece, at - piece.way);
+  }
+}
+
+/** A place on a path and the direction of the path there, degrees from `+Z` toward `+X`. */
+interface IOnPath {
+  readonly x: number;
+  readonly z: number;
+  readonly heading: number;
 }
 
 /** The place some way along a piece. */
 function placeOn(
   { x, z, heading, turn, length, radius }: ILaidPiece,
   way: number,
-): { x: number; z: number } {
+): IOnPath {
   const from: number = (heading * Math.PI) / 180;
   if (turn === 0)
-    return { x: x + way * Math.sin(from), z: z + way * Math.cos(from) };
-  const to: number = from + (((turn * way) / length) * Math.PI) / 180;
+    return { x: x + way * Math.sin(from), z: z + way * Math.cos(from), heading };
+  const now: number = heading + (turn * way) / length;
+  const to: number = (now * Math.PI) / 180;
   const side: number = Math.sign(turn) * radius;
   return {
     x: x + side * (Math.cos(from) - Math.cos(to)),
     z: z + side * (Math.sin(to) - Math.sin(from)),
+    heading: now,
   };
 }
 

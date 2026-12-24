@@ -2,9 +2,12 @@ import type { IAutoMovieRigCouplingTable } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { assembleTestModel } from "../test/model/assembleTestModel";
+import type { ICoursePath } from "./ICoursePath";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { coursePath } from "./coursePath";
 
 const PLAIN: IModelInput = {
   id: "thing", family: "thing", name: "thing", stands: false, dimensions: {},
@@ -94,6 +97,31 @@ describe("modelJoints", (): void => {
     const third = tables(door).find(({ id }) => id.includes("run2-turn"))!;
     assert.equal(third.repeats, undefined);
     assert.ok(Math.abs(third.rows.at(-1)!.follower - 180) < 1e-6);
+  });
+
+  test("a stiff link lies on a path with both of its ends", (): void => {
+    const [radius, link] = [0.25, 0.4];
+    const path: ICoursePath = coursePath({
+      type: "path", closed: true, link,
+      pieces: [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }],
+    });
+    for (const way of [0.1, 0.9, 1.3, path.length - 0.05]) {
+      const { translation, rotation } = path.at(way);
+      for (const side of [-1, 1]) {
+        const end = rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        const bare = coursePath({
+          type: "path", closed: true,
+          pieces: [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }],
+        }).at((way + side * link / 2 + path.length) % path.length).translation;
+        const [dx, dz] = [bare.x - translation.x, bare.z - translation.z];
+        // Each end of the path's chord lies on the line of the link, to its own side.
+        assert.ok(Math.abs(dx * end.z - dz * end.x) < 1e-9);
+        assert.ok(side * (dx * end.x + dz * end.z) > 0);
+      }
+    }
+    // In the middle of a turn the chord lies nearer to its centre by the sagitta.
+    const { translation } = path.at(1 + Math.PI * radius / 2);
+    assert.ok(Math.abs(translation.z - 1 - radius * Math.cos(link / 2 / radius)) < 1e-9);
   });
 
   test("a formed part has one target for each other shape, and its site goes along", (): void => {
