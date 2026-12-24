@@ -22,3 +22,4 @@ export type * from "./IAutoMovieSweepSectionSketch";
 export type * from "./IAutoMovieSweepSectionSuperellipse";
 export type * from "./IAutoMovieSweepSpine";
 export type * from "./IAutoMovieSweepSurface";
+export type * from "./IAutoMovieSweepVolume";

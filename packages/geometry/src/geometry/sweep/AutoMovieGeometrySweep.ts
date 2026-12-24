@@ -35,6 +35,7 @@ import {
   type IAutoMovieSweepSectionSketch,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
+  type IAutoMovieSweepVolume,
 } from "@automovie/interface";
 
 import { bufferBones as bufferBonesImplementation } from "../../internal/mesh-sweep/bufferBones";
@@ -664,9 +665,9 @@ export namespace AutoMovieGeometrySweep {
    * once.
    *
    * @param surface A compiled sweep, only read.
-   * @returns Cubic metres.
+   * @returns Cubic metres, and how far a grid half as fine is from them.
    */
-  export function measureSweepVolume(surface: IAutoMovieSweepSurface): number {
+  export function measureSweepVolume(surface: IAutoMovieSweepSurface): IAutoMovieSweepVolume {
     return measureSweepVolumeImplementation(surface);
   }
 
