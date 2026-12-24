@@ -10,22 +10,15 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IDogPartnerStage {
-  gap?: number;
-  pat?: Omit<AutoMovieMotionHumanEveryday.IPatSurface, "target">;
-}
-
 /**
  * On a cue the partner walks up to a standing dog, stops the stated gap before the
  * named site and, when a touch is asked, pats that site.
  */
-export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMotionFeatureCase[] {
-  const gap = stage.gap ?? 0.5;
-  const pat = stage.pat ?? DEFAULT_PAT;
+export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
   /** One approach that starts when the cue sounds and ends the gap away. */
   function approaching(
     name: string,
-    answer: { touch: false } | { touch: true; pat: typeof pat },
+    answer: { touch: false } | { touch: true; pat: typeof PAT },
     promises: readonly IMotionFeaturePromise[],
   ): IMotionFeatureCase {
     return {
@@ -57,7 +50,7 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
           cue: { type: "cue", track: "call", event: "go", index: 0 },
           // The lead's handle, the one site the stock dog offers a hand.
           site: "lead",
-          gap,
+          gap: GAP,
           ...answer,
         },
       ),
@@ -70,18 +63,18 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
         {
           type: "apart", on: "floor",
           a: { type: "region", subject: "a", region: "sternum" }, b: LEAD,
-          during: { type: "at", instants: [on("approach", "arrive")] }, minimum: gap - NEAR, maximum: gap + NEAR,
+          during: { type: "at", instants: [on("approach", "arrive")] }, minimum: GAP - NEAR, maximum: GAP + NEAR,
         },
         ...promises,
       ],
     };
   }
   return [
-    approaching("scene-dog-partner-touch", { touch: true, pat }, [
+    approaching("scene-dog-partner-touch", { touch: true, pat: PAT }, [
       { type: "meet", a: PALM, b: LEAD, during: { type: "at", instants: [on("touch", "ready")] } },
       // The hand comes down on it once a pat.
       {
-        type: "touches", a: PALM, b: LEAD, count: pat.count,
+        type: "touches", a: PALM, b: LEAD, count: PAT.count,
         during: { type: "between", from: on("touch", "start"), to: on("touch", "end") },
       },
     ]),
@@ -98,6 +91,9 @@ const { FILM_REFINEMENT } = AutoMovieGeometryFilmToleranceOperations;
 /** Seconds of the film at which the call sounds. */
 const CALL = 0.5;
 
+/** Metres left between the partner and the lead's handle. */
+const GAP = 0.5;
+
 /** Metres by which a stop may miss the gap, as for the approaches of a gait. */
 const NEAR = 0.02;
 
@@ -109,7 +105,7 @@ function on(action: string, event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", action, event };
 }
 
-const DEFAULT_PAT: NonNullable<IDogPartnerStage["pat"]> = {
+const PAT: Omit<AutoMovieMotionHumanEveryday.IPatSurface, "target"> = {
   hand: "right",
   above: {
     type: "offset",

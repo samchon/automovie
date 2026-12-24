@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -20,16 +19,6 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { siteAt, UP } from "./workCase";
 
-interface ICrossbowStage {
-  bolt?: IAutoMovieModelDeclaration;
-  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed">;
-  loadBolt?: Pick<AutoMovieMotionHumanCrossbow.ILoadBolt, "carry" | "releaseSeconds" | "release" | "setback" | "retreat">;
-  aim?: Omit<AutoMovieMotionHumanCrossbow.IAim, "crossbow">;
-  shoot?: Omit<Extract<AutoMovieMotionHumanCrossbow.IShoot, { bolt?: never }>, "crossbow">;
-  spanStirrup?: Omit<AutoMovieMotionHumanCrossbow.ISpanStirrup, "crossbow">;
-  spanCranequin?: Omit<AutoMovieMotionHumanCrossbow.ISpanCranequin, "crossbow">;
-}
-
 /**
  * A crossbowman takes the crossbow by its grip, sets the butt in the shoulder
  * with the stock on the mark and shoots: the finger draws the trigger, the
@@ -39,7 +28,7 @@ interface ICrossbowStage {
  * in the hand and draws the string by the crank's share. A loaded bolt's nock
  * sits on the crossbow's and the hand has let the bolt go.
  */
-export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFeatureCase[] {
+export function crossbowFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "crossbow-aim",
@@ -47,11 +36,11 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
-        return held(stage).play({
+        return held().play({
           id: "aim",
           location: here(),
           ...AutoMovieMotionHumanCrossbow.aim({
-            ...(stage.aim ?? DEFAULT_AIM),
+            ...AIMING,
             crossbow: "crossbow",
           }),
         });
@@ -70,14 +59,14 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       // Spanned beforehand, with a bolt on the string.
-      get props() { return [spanned(), onNock(stage.bolt ?? DEFAULT_BOLT_MODEL)]; },
+      get props() { return [spanned(), onNock()]; },
       get composition() {
-        return held(stage)
+        return held()
           .play({
             id: "aim",
             location: here(),
             ...AutoMovieMotionHumanCrossbow.aim({
-              ...(stage.aim ?? DEFAULT_AIM),
+              ...AIMING,
               crossbow: "crossbow",
             }),
           })
@@ -85,7 +74,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
             id: "shoot",
             location: here(),
             ...AutoMovieMotionHumanCrossbow.shoot({
-              ...(stage.shoot ?? DEFAULT_SHOOT),
+              ...SHOOTING,
               crossbow: "crossbow",
               bolt: "bolt",
               speed: 45,
@@ -131,7 +120,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           id: "span",
           location: here(),
           ...AutoMovieMotionHumanCrossbow.spanStirrup({
-            ...(stage.spanStirrup ?? DEFAULT_SPAN_STIRRUP),
+            ...BY_STIRRUP,
             crossbow: "crossbow",
             ...(both ? { both } : {}),
           }),
@@ -177,7 +166,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           id: "span",
           location: here(),
           ...AutoMovieMotionHumanCrossbow.spanCranequin({
-            ...(stage.spanCranequin ?? DEFAULT_SPAN_CRANEQUIN),
+            ...BY_CRANEQUIN,
             crossbow: "crossbow",
           }),
         });
@@ -198,12 +187,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       name: "crossbow-load-bolt",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() {
-        return [
-          crossbow(),
-          bolt(stage.bolt ?? DEFAULT_BOLT_MODEL),
-        ];
-      },
+      get props() { return [crossbow(), bolt()]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "load",
         location: here(),
@@ -211,7 +195,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           crossbow: "crossbow",
           bolt: "bolt",
           hand: "right",
-          ...(stage.loadBolt ?? LOAD_BOLT_TIMING),
+          ...LOADING,
         }),
       }),
       promises: [
@@ -273,35 +257,36 @@ function standing(): IAutoMovieMotionPerformance.IProp {
 }
 
 /** A bolt that lies on the rest with its nock on the string. */
-function onNock(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
+function onNock(): IAutoMovieMotionPerformance.IProp {
   return {
-    ...AutoMovieMotionHumanObject.prop({
-      id: "bolt",
-      location: here(),
-      subject,
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-      fixed: false,
-    }),
+    ...lying({ x: 0, y: 0, z: 0 }),
     mounted: { prop: "crossbow", point: "nock", offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
   };
 }
 
 /** A bolt held in the right hand by the grip ahead of its nock. */
-function bolt(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
+function bolt(): IAutoMovieMotionPerformance.IProp {
   return {
-    ...AutoMovieMotionHumanObject.prop({
-      id: "bolt",
-      location: here(),
-      subject,
-      frame: { position: { x: -0.2, y: 0.9, z: 0.3 }, rotation: IDENTITY },
-      fixed: false,
-    }),
+    ...lying({ x: -0.2, y: 0.9, z: 0.3 }),
     held: { subject: "a", side: "right", site: "nockGrip" },
   };
 }
 
+/** A bolt after a museum piece, level at a place. */
+function lying(position: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "bolt",
+    location: here(),
+    subject: AutoMovieArchetypeProjectile.create({
+      location: here(), id: "bolt", kind: "bolt", model: "nmm11461", headWidth: 0.018, mass: 0.065, pinch: 0.03,
+    }, 1),
+    frame: { position, rotation: IDENTITY },
+    fixed: false,
+  });
+}
+
 /** The crossbowman stands and takes the crossbow by its grip in the right hand. */
-function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
+function held(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
@@ -316,7 +301,8 @@ function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
         handle: "grip",
         hand: "right",
         lift: 0,
-        ...(stage.pickUp ?? PICK_UP_TIMING),
+        reach: 0.35,
+        gripClosed: 0,
       }),
     });
 }
@@ -339,9 +325,7 @@ const STOCK: number = 0.92;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const PICK_UP_TIMING = { reach: 0.35, gripClosed: 0 } as const;
-
-const LOAD_BOLT_TIMING = { carry: 0.45, releaseSeconds: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
+const LOADING = { carry: 0.45, releaseSeconds: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
 
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
@@ -362,7 +346,7 @@ const shouldered = (at: keyof typeof AutoMovieMotionHumanRifle.SHOULDERS): IAuto
     type: "proportional", of: { type: "place", name: "shoulder", side: "right" }, axes: "world", z: { metres: 100 },
   }, AutoMovieMotionHumanRifle.SHOULDERS[at]);
 
-const DEFAULT_AIM: NonNullable<ICrossbowStage["aim"]> = {
+const AIMING: Omit<AutoMovieMotionHumanCrossbow.IAim, "crossbow"> = {
   goal: shouldered("aim"),
   at: "butt",
   support: "foreEnd",
@@ -370,7 +354,7 @@ const DEFAULT_AIM: NonNullable<ICrossbowStage["aim"]> = {
   hold: 0.4,
 };
 
-const DEFAULT_SHOOT: NonNullable<ICrossbowStage["shoot"]> = {
+const SHOOTING: Omit<Extract<AutoMovieMotionHumanCrossbow.IShoot, { bolt?: never }>, "crossbow"> = {
   goal: shouldered("aim"),
   recoil: shouldered("recoil"),
   at: "butt",
@@ -380,7 +364,7 @@ const DEFAULT_SHOOT: NonNullable<ICrossbowStage["shoot"]> = {
   recover: 0.25,
 };
 
-const DEFAULT_SPAN_STIRRUP: NonNullable<ICrossbowStage["spanStirrup"]> = {
+const BY_STIRRUP: Omit<AutoMovieMotionHumanCrossbow.ISpanStirrup, "crossbow"> = {
   travel: DRAW,
   lean: 45,
   knees: 60,
@@ -389,25 +373,13 @@ const DEFAULT_SPAN_STIRRUP: NonNullable<ICrossbowStage["spanStirrup"]> = {
   release: 0.5,
 };
 
-const DEFAULT_SPAN_CRANEQUIN: NonNullable<ICrossbowStage["spanCranequin"]> = {
+const BY_CRANEQUIN: Omit<AutoMovieMotionHumanCrossbow.ISpanCranequin, "crossbow"> = {
   angle: 360,
   approach: 0.5,
   wind: 0.7,
   release: 0.4,
   steady: true,
 };
-
-const BOLT_LOCATION = here();
-
-const DEFAULT_BOLT_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeProjectile.create({
-  location: BOLT_LOCATION,
-  kind: "bolt",
-  model: "nmm11461",
-  headWidth: 0.018,
-  mass: 0.065,
-  pinch: 0.03,
-  id: "bolt",
-}, 1);
 
 /** A crossbow spanned by its stirrup beforehand, lying at the right hand's reach. */
 function spanned(): IAutoMovieMotionPerformance.IProp {

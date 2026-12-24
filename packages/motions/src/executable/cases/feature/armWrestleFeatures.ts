@@ -18,23 +18,16 @@ import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/socia
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IArmWrestleStage {
-  sit?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "seat">;
-  reversals?: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]];
-}
-
 /**
  * Two people sit on dining chairs across a dining table and arm wrestle: the
  * palms meet as the bout is set and stay clasped, the clasp rocks to the one who is
  * ahead, and the author's winner is the one whose palm presses the other's hand over.
  */
-export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMotionFeatureCase[] {
-  const sit = stage.sit ?? DEFAULT_SIT;
-  const reversals = stage.reversals ?? DEFAULT_REVERSALS;
+export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
   return ([["one", "right"], ["other", "right"], ["one", "left"]] as const).map(
     ([winner, side]): IMotionFeatureCase => {
       const bout: AutoMovieMotionHumanSocial.IBout = {
-        ...contest(winner), side, reversals,
+        ...contest(winner), side, reversals: REVERSALS,
         first: { performer: "a", action: "armWrestleRole" },
         second: { performer: "b", action: "armWrestleRole" },
       };
@@ -52,7 +45,10 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
             id: "sit",
             location: here(),
             ...AutoMovieMotionHumanEveryday.sit({
-              ...sit,
+              descent: 0.4,
+              forward: 0.3,
+              settle: 0.4,
+              hold: 0.3,
               seat: { carrier: index === 0 ? "chairA" : "chairB", point: "seat" },
             }),
           }),
@@ -81,7 +77,7 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
           during: { type: "at", instants: ["set", "go", "turn", "pin", "relax"].map(event) },
           flat: true,
         },
-        ...reversals.map(({ toward }, i) => over(side, toward, SWAY, `sway${i + 1}`)),
+        ...REVERSALS.map(({ toward }, i) => over(side, toward, SWAY, `sway${i + 1}`)),
         over(side, winner, PIN, "pin"),
         over(side, winner, PIN, "relax"),
       ],
@@ -190,14 +186,8 @@ const TIMING: IAutoMovieMotionHumanArmWrestle.ITiming = {
 /** The seconds a clock reading may differ by, as the lead cases allow. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
 
-const DEFAULT_SIT: NonNullable<IArmWrestleStage["sit"]> = {
-  descent: 0.4,
-  forward: 0.3,
-  settle: 0.4,
-  hold: 0.3,
-};
-
-const DEFAULT_REVERSALS: NonNullable<IArmWrestleStage["reversals"]> = [
+/** Who is ahead, and since when, before the winner presses the other's hand over. */
+const REVERSALS: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]] = [
   { second: 1, toward: "one" },
   { second: 2, toward: "other" },
 ];

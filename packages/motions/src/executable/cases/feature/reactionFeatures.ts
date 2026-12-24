@@ -14,37 +14,24 @@ import { actPromises as See } from "../internal/actPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IStaging {
-  flinch?: Omit<AutoMovieMotionHumanReaction.IFlinch, "target">;
-  startle?: Omit<AutoMovieMotionHumanReaction.IStartle, "target">;
-  grabbed?: Omit<AutoMovieMotionHumanReaction.ITrunk, "target">;
-  shoveSpeed?: number;
-  duck?: Omit<Parameters<typeof AutoMovieMotionHumanReaction.duck>[0], "depth"> & { depth: number };
-  dive?: Parameters<typeof AutoMovieMotionHumanReaction.diveForCover>[0];
-  knockdown?: AutoMovieMotionHumanReaction.IKnockdown;
-}
-
 /** Each reaction of one standing performer, judged by where it takes the body. */
-export function reactionFeatures(stage: IStaging = {}): readonly IMotionFeatureCase[] {
-  const flinch = stage.flinch ?? DEFAULT_FLINCH;
-  const startle = stage.startle ?? DEFAULT_STARTLE;
-  const grabbed = stage.grabbed ?? DEFAULT_GRABBED;
+export function reactionFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...THREATS.map((threat) => single(
       `reaction-flinch-${threat.label}`,
-      () => AutoMovieMotionHumanReaction.flinch({ ...flinch, target: from(threat.at) }),
-      covered(threat, flinch, flinch.intensity ?? 1),
+      () => AutoMovieMotionHumanReaction.flinch({ ...DEFAULT_FLINCH, target: from(threat.at) }),
+      covered(threat, DEFAULT_FLINCH, 1),
     )),
     // Half as startled, the body goes half as far.
     ...THREATS.map((threat) => single(
       `reaction-flinch-slight-${threat.label}`,
-      () => AutoMovieMotionHumanReaction.flinch({ ...flinch, intensity: 0.5, target: from(threat.at) }),
-      covered(threat, flinch, 0.5),
+      () => AutoMovieMotionHumanReaction.flinch({ ...DEFAULT_FLINCH, intensity: 0.5, target: from(threat.at) }),
+      covered(threat, DEFAULT_FLINCH, 0.5),
     )),
     ...THREATS.map((threat) => single(
       `reaction-startle-${threat.label}`,
-      () => AutoMovieMotionHumanReaction.startle({ ...startle, target: from(threat.at) }),
-      covered(threat, startle, 1),
+      () => AutoMovieMotionHumanReaction.startle({ ...STARTLE, target: from(threat.at) }),
+      covered(threat, STARTLE, 1),
     )),
     ...THREATS.map((threat) => single(
       `reaction-stagger-${threat.label}`,
@@ -53,15 +40,15 @@ export function reactionFeatures(stage: IStaging = {}): readonly IMotionFeatureC
     )),
     ...THREATS.map((threat) => single(
       `reaction-shoved-${threat.label}`,
-      () => AutoMovieMotionHumanReaction.shoved({ speed: stage.shoveSpeed ?? DEFAULT_SHOVE_SPEED, target: from(threat.at) }),
-      pushed(threat, stage.shoveSpeed ?? DEFAULT_SHOVE_SPEED),
+      () => AutoMovieMotionHumanReaction.shoved({ speed: PUSH, target: from(threat.at) }),
+      pushed(threat, PUSH),
     )),
     ...THREATS.map((threat) => single(
       `reaction-grabbed-${threat.label}`,
-      () => AutoMovieMotionHumanReaction.grabbed({ ...grabbed, target: from(threat.at) }),
+      () => AutoMovieMotionHumanReaction.grabbed({ ...TRUNK, target: from(threat.at) }),
       [
         { type: "order", instants: ["strokeStart", "stroke", "relax"] },
-        ...leaned(opposite(threat.away), grabbed.lean, grabbed.shift),
+        ...leaned(opposite(threat.away), TRUNK.lean, TRUNK.shift),
         rests("neck", "stroke", "relax"), ...returned(),
       ],
     )),
@@ -77,16 +64,16 @@ export function reactionFeatures(stage: IStaging = {}): readonly IMotionFeatureC
     )),
     ...(["ahead", "back"] as const).map((way) => single(
       `reaction-give-trunk-${way}`,
-      () => AutoMovieMotionHumanReaction.give({ ...DEFAULT_GRABBED, part: "trunk", way: way === "ahead" ? "toward" : "away" }),
+      () => AutoMovieMotionHumanReaction.give({ ...TRUNK, part: "trunk", way: way === "ahead" ? "toward" : "away" }),
       [
-        ...leaned(way === "ahead" ? AHEAD : opposite(AHEAD), DEFAULT_GRABBED.lean, DEFAULT_GRABBED.shift),
-        See.tips("a", "chest", way === "ahead" ? DEFAULT_GRABBED.lean : -DEFAULT_GRABBED.lean, See.at("stroke")),
+        ...leaned(way === "ahead" ? AHEAD : opposite(AHEAD), TRUNK.lean, TRUNK.shift),
+        See.tips("a", "chest", way === "ahead" ? TRUNK.lean : -TRUNK.lean, See.at("stroke")),
         ...returned(),
       ],
     )),
-    knockdown(stage.knockdown ?? DEFAULT_KNOCKDOWN),
-    duck(stage.duck ?? DEFAULT_DUCK),
-    dive(stage.dive ?? DEFAULT_DIVE),
+    knockdown(DEFAULT_KNOCKDOWN),
+    duck({ depth: 0.35, pitch: 18, descend: 0.3, hold: 0.4, ascend: 0.35 }),
+    dive({ from: "standing", kneel: 0.4, stage: 0.4, hold: 0.6 }),
     ...(["left", "right"] as const).map(slip),
     recovery(),
     perturbed(),
@@ -185,7 +172,7 @@ function headed(side: AutoMovieHumanSide): readonly IMotionFeaturePromise[] {
 }
 
 /** A knockdown from a blow ahead: onto the seat behind the feet, then onto the back. */
-function knockdown(timing: NonNullable<IStaging["knockdown"]>): IMotionFeatureCase {
+function knockdown(timing: AutoMovieMotionHumanReaction.IKnockdown): IMotionFeatureCase {
   const rests = { minimum: -Tolerance.FILM_RIGID, maximum: Tolerance.FILM_SITE } as const;
   return single("reaction-knockdown", () => AutoMovieMotionHumanReaction.knockdown(timing), [
     { type: "order", instants: [START, "seated", END] },
@@ -213,7 +200,9 @@ function knockdown(timing: NonNullable<IStaging["knockdown"]>): IMotionFeatureCa
 }
 
 /** The hips go down the stated way with the head, both palms bear on the thighs, and the body stands again. */
-function duck(props: NonNullable<IStaging["duck"]>): IMotionFeatureCase {
+function duck(
+  props: Omit<Parameters<typeof AutoMovieMotionHumanReaction.duck>[0], "depth"> & { depth: number },
+): IMotionFeatureCase {
   const low: IMotionFeatureCase.IBetween = See.during("lowest", "ascend");
   return single("reaction-duck", () => AutoMovieMotionHumanReaction.duck(props), [
     { type: "order", instants: ["descend", "lowest", "ascend"] },
@@ -232,7 +221,7 @@ function duck(props: NonNullable<IStaging["duck"]>): IMotionFeatureCase {
 }
 
 /** The hands are down before the trunk, which ends on its front. */
-function dive(props: NonNullable<IStaging["dive"]>): IMotionFeatureCase {
+function dive(props: Parameters<typeof AutoMovieMotionHumanReaction.diveForCover>[0]): IMotionFeatureCase {
   return single("reaction-dive-for-cover", () => AutoMovieMotionHumanReaction.diveForCover(props), [
     { type: "order", instants: ["kneeContact", "handsDown", "prone"] },
     ...(["leftHand", "rightHand"] as const).map((part): IMotionFeaturePromise =>
@@ -401,7 +390,7 @@ const SLIP: number = 0.3;
 const START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
 const END: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
 
-const DEFAULT_STARTLE: NonNullable<IStaging["startle"]> = {
+const STARTLE: Omit<AutoMovieMotionHumanReaction.IStartle, "target"> = {
   rise: 0.2,
   recover: 0.4,
   lean: 12,
@@ -418,12 +407,12 @@ const DEFAULT_STARTLE: NonNullable<IStaging["startle"]> = {
 };
 
 /** A person throwing both fists before the face and bowing away. */
-export const DEFAULT_FLINCH: NonNullable<IStaging["flinch"]> = {
-  ...DEFAULT_STARTLE,
+export const DEFAULT_FLINCH: Omit<AutoMovieMotionHumanReaction.IFlinch, "target"> = {
+  ...STARTLE,
   intensity: 1,
 };
 
-const DEFAULT_GRABBED: NonNullable<IStaging["grabbed"]> = {
+const TRUNK: Omit<AutoMovieMotionHumanReaction.ITrunk, "target"> = {
   lean: 14,
   shift: 0.06,
   rise: 0.25,
@@ -431,25 +420,8 @@ const DEFAULT_GRABBED: NonNullable<IStaging["grabbed"]> = {
   recover: 0.35,
 };
 
-const DEFAULT_SHOVE_SPEED: number = 1.0;
-
-const DEFAULT_DUCK: NonNullable<IStaging["duck"]> = {
-  depth: 0.35,
-  pitch: 18,
-  descend: 0.3,
-  hold: 0.4,
-  ascend: 0.35,
-};
-
-const DEFAULT_DIVE: NonNullable<IStaging["dive"]> = {
-  from: "standing",
-  kneel: 0.4,
-  stage: 0.4,
-  hold: 0.6,
-};
-
 /** A fall onto the seat, then onto the back. */
-export const DEFAULT_KNOCKDOWN: NonNullable<IStaging["knockdown"]> = {
+export const DEFAULT_KNOCKDOWN: AutoMovieMotionHumanReaction.IKnockdown = {
   seated: 0.45,
   roll: 0.4,
   hold: 0.6,

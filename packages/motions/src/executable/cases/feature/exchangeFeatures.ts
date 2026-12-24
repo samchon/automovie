@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
-  IAutoMovieBody,
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionPerformance,
@@ -21,17 +20,13 @@ import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IExchangeStage {
-  bottle?: IAutoMovieBody;
-  lift?: number;
-  handoverMeeting?: IAutoMovieMotionHumanMeeting.IShared;
-  handshake?: {
-    meeting: IAutoMovieMotionHumanMeeting.IShared;
-    hold: number;
-    count: number;
-    cycleSeconds: number;
-    amplitude: number;
-  };
+/** The meeting and the pumps of one handshake. */
+interface IShaking {
+  meeting: IAutoMovieMotionHumanMeeting.IShared;
+  hold: number;
+  count: number;
+  cycleSeconds: number;
+  amplitude: number;
 }
 
 /**
@@ -39,9 +34,7 @@ interface IExchangeStage {
  * face one another across the original greeting plane at z = 0.42 m.
  * Their measured arms determine where the palms meet between them.
  */
-export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFeatureCase[] {
-  const bottleProp = () => bottle(stage.bottle ?? DEFAULT_BOTTLE_BODY);
-  const handshakeStage = (hand: AutoMovieHumanSide = "right") => stage.handshake ?? handshakeDefaults(hand);
+export function exchangeFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...HANDSHAKE_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
@@ -51,8 +44,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           { subject: "a", body: first },
           { subject: "b", body: second, at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
         ],
-        get composition() { return shaking(handshakeStage(), "right", "right"); },
-        promises: [...handshaking(), ...pumping(handshakeStage())],
+        get composition() { return shaking(greeting(), "right", "right"); },
+        promises: [...handshaking(), ...pumping(greeting())],
       }),
     ),
     {
@@ -62,8 +55,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return shaking({ ...handshakeStage(), count: 3 }, "right", "right"); },
-      promises: pumping({ ...handshakeStage(), count: 3 }),
+      get composition() { return shaking({ ...greeting(), count: 3 }, "right", "right"); },
+      promises: pumping({ ...greeting(), count: 3 }),
     },
     {
       // One slow shake that goes down first.
@@ -73,8 +66,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return shaking({ ...handshakeStage(), ...ONE_DOWN }, "right", "right"); },
-      promises: pumping({ ...handshakeStage(), ...ONE_DOWN }),
+      get composition() { return shaking({ ...greeting(), ...ONE_DOWN }, "right", "right"); },
+      promises: pumping({ ...greeting(), ...ONE_DOWN }),
     },
     {
       name: "exchange-handshake-left-handed",
@@ -83,7 +76,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average", dominance: { hand: "left" } },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return shaking(handshakeStage("left"), "left", "left"); },
+      get composition() { return shaking(greeting("left"), "left", "left"); },
       promises: [
         {
           type: "meet",
@@ -91,7 +84,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           b: { type: "socket", subject: "b", socket: "palmLeft" },
           during: { type: "between", from: shake("clasp"), to: shake("release") },
         },
-        ...pumping(handshakeStage("left"), "left"),
+        ...pumping(greeting("left"), "left"),
       ],
     },
     {
@@ -101,7 +94,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return offeringShake(handshakeStage().hold); },
+      get composition() { return offeringShake(greeting().hold); },
       promises: offering(),
     },
     {
@@ -111,7 +104,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return shaking({ ...handshakeStage(), count: 0 }, "right", "right"); },
+      get composition() { return shaking({ ...greeting(), count: 0 }, "right", "right"); },
       promises: [{ type: "refuse", axis: "count", value: 0 }],
     },
     ...HANDOVER_PAIRS.map(
@@ -122,8 +115,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           { subject: "a", body: first },
           { subject: "b", body: second },
         ],
-        get props() { return [bottleProp()]; },
-        get composition() { return handingOver("transfer", stage); },
+        get props() { return [bottle()]; },
+        get composition() { return handingOver("transfer"); },
         promises: handing(),
       }),
     ),
@@ -135,9 +128,9 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      get props() { return [bottleProp()]; },
+      get props() { return [bottle()]; },
       get composition() {
-        return handingOver("transfer", stage, { giver: [AutoMovieMotionHumanTrunk.lean({
+        return handingOver("transfer", { giver: [AutoMovieMotionHumanTrunk.lean({
           share: "hips", angle: BOWED, toward: { type: "heading", azimuth: 0 }, start: "start", end: "end",
           rise: { start: "start", end: "contact" }, fall: { start: "release", end: "end" },
         })] });
@@ -159,8 +152,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      get props() { return [bottleProp()]; },
-      get composition() { return handingOver("withdraw", stage); },
+      get props() { return [bottle()]; },
+      get composition() { return handingOver("withdraw"); },
       promises: kept({ type: "event", subject: "b", event: "stopped", action: "receive" }),
     },
     {
@@ -170,8 +163,8 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      get props() { return [bottleProp()]; },
-      get composition() { return handingOver("decline", stage); },
+      get props() { return [bottle()]; },
+      get composition() { return handingOver("decline"); },
       promises: [
         ...kept(offered()),
         // A decline keeps the receiver's entry pose.
@@ -183,7 +176,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
 
 /** Both partners stand, then shake with the authored shared meeting and pump parameters. */
 function shaking(
-  spec: NonNullable<IExchangeStage["handshake"]>,
+  spec: IShaking,
   firstHand: AutoMovieHumanSide,
   secondHand: AutoMovieHumanSide,
 ): IMotionFeatureCase["composition"] {
@@ -245,14 +238,12 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
  */
 function handingOver(
   outcome: IAutoMovieMotionHumanHandover.Outcome,
-  stage: IExchangeStage,
   body?: AutoMovieMotionHumanExchange.IHandover["body"],
 ): IMotionFeatureCase["composition"] {
-  const lift = stage.lift ?? DEFAULT_LIFT;
   const handover: AutoMovieMotionHumanExchange.IHandover = {
     giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
     giverHand: "right", receiverHand: "right", prop: "bottle", handle: "high", outcome,
-    meeting: stage.handoverMeeting ?? DEFAULT_HANDOVER_MEETING,
+    meeting: HANDOVER_MEETING,
     approach: 0.45,
     release: 0.45,
     ...(body === undefined ? {} : { body }),
@@ -284,7 +275,7 @@ function handingOver(
             prop: "bottle",
             handle: "low",
             hand: "right",
-            lift,
+            lift: 0.08,
             reach: 0.35,
             gripClosed: 0.12,
             liftOff: 0.25,
@@ -306,7 +297,7 @@ function handingOver(
  * so do hands that pump lower, or once more or once less.
  */
 function pumping(
-  { count, amplitude, cycleSeconds }: NonNullable<IExchangeStage["handshake"]>, side: AutoMovieHumanSide = "right",
+  { count, amplitude, cycleSeconds }: IShaking, side: AutoMovieHumanSide = "right",
 ): readonly IMotionFeaturePromise[] {
   const palm = side === "left" ? "palmLeft" : "palmRight";
   return [
@@ -537,7 +528,7 @@ function shake(event: string): IMotionFeatureCase.IEvent {
  * A glass bottle with two power-grip handles, a low one to take it by and a
  * high one to hand it over by, standing on the giver's side at a hand's height.
  */
-function bottle(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
+function bottle(): IAutoMovieMotionPerformance.IProp {
   return rigidCaptureProp(
     {
       id: "bottle",
@@ -549,7 +540,7 @@ function bottle(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
       points: {},
     },
     "bottle",
-    body,
+    { mass: 0.42, centerOfMass: { x: 0, y: 0.095, z: 0 } },
     [
       {
         id: "glass",
@@ -620,13 +611,6 @@ const HANDOVER_PAIRS: readonly (readonly [string, string])[] = [
   ["m-average", "m-average"],
 ];
 
-const DEFAULT_BOTTLE_BODY: IAutoMovieBody = {
-  mass: 0.42,
-  centerOfMass: { x: 0, y: 0.095, z: 0 },
-};
-
-const DEFAULT_LIFT: number = 0.08;
-
 const HANDOVER_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
   kind: "handover",
   prop: "bottle",
@@ -640,7 +624,7 @@ const HANDOVER_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
   },
 };
 
-const DEFAULT_HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
+const HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
   frames: {
     giver: { type: "meeting", meeting: HANDOVER_SHARE, role: "giver" },
     receiver: { type: "meeting", meeting: HANDOVER_SHARE, role: "receiver" },
@@ -649,7 +633,8 @@ const DEFAULT_HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
   dwell: 0.35,
 };
 
-function handshakeDefaults(hand: AutoMovieHumanSide): NonNullable<IExchangeStage["handshake"]> {
+/** A greeting of two pumps between the two waists, in one hand of each. */
+function greeting(hand: AutoMovieHumanSide = "right"): IShaking {
   const meeting: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
     kind: "handshake",
     roles: [

@@ -10,30 +10,20 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { handlingPassageFeatures } from "./handlingPassageFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IHandlingStage {
-  lift?: number;
-  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
-  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted">;
-  putDown?: Pick<AutoMovieMotionHumanHandling.IPutDown, "carry" | "releaseSeconds" | "release" | "setback" | "retreat">;
-}
-
 /**
  * A held prop is lifted clear and set down at a mark and let go: the grip is
  * closed until the prop is placed, the fingers have opened by the release, the
  * prop stays on its mark with the heading it was given, and the hand holds
  * nothing after it.
  */
-export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFeatureCase[] {
-  const lift: number = stage.lift ?? DEFAULT_LIFT;
-  const pickUpTiming = stage.pickUp ?? DEFAULT_PICK_UP;
-  const putDownTiming = stage.putDown ?? DEFAULT_PUT_DOWN;
+export function handlingFeatures(): readonly IMotionFeatureCase[] {
   return [...(["right", "left", "turned"] as const).map((variant): IMotionFeatureCase => {
     const hand = variant === "left" ? "left" : "right";
     return {
       name: `handling-put-down-${variant}`,
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      props: [carton(stage.box ?? DEFAULT_BOX)],
+      props: [carton()],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
@@ -43,13 +33,13 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
         .play({
           id: "pickUp",
           location: here(),
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand, lift, ...pickUpTiming }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand, lift: LIFT, ...PICK_UP }),
         })
         .play({
           id: "putDown",
           location: here(),
           ...AutoMovieMotionHumanHandling.putDown({
-            type: "world", prop: "load", hand, to: MARK, ...putDownTiming, ...(variant === "turned" ? { yaw: TURN } : {}),
+            type: "world", prop: "load", hand, to: MARK, ...PUT_DOWN, ...(variant === "turned" ? { yaw: TURN } : {}),
           }),
         }),
       promises: [
@@ -86,7 +76,7 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
           type: "travel", point: { type: "root", subject: "load" },
           from: { type: "event", subject: "a", event: "gripClosed", action: "pickUp" },
           to: { type: "event", subject: "a", event: "lifted", action: "pickUp" },
-          measure: "height", minimum: lift - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          measure: "height", minimum: LIFT - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "meet", a: { type: "root", subject: "load" }, b: { type: "world", point: MARK },
@@ -102,7 +92,7 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
         }] as const : []),
       ],
     };
-  }), ...cutShort(stage), ...handlingPassageFeatures()];
+  }), ...cutShort(), ...handlingPassageFeatures()];
 }
 
 /**
@@ -110,11 +100,11 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
  * and once the prop is clear of its support, or once a placing hand has opened. In between
  * the prop would be left half held, and the film is refused.
  */
-function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
+function cutShort(): readonly IMotionFeatureCase[] {
   const pickUp = (cut: boolean, carry?: AutoMovieMotionHumanHandling.IPickUp["carry"]) => ({
     id: "pickUp", location: here(),
     ...AutoMovieMotionHumanHandling.pickUp({
-      prop: "load", handle: "right", hand: "right", lift: stage.lift ?? DEFAULT_LIFT, ...(stage.pickUp ?? DEFAULT_PICK_UP),
+      prop: "load", handle: "right", hand: "right", lift: LIFT, ...PICK_UP,
       ...(carry === undefined ? {} : { carry }),
     }),
     ...(cut ? { interruptedBy: { performer: "a", action: "after" } } : {}),
@@ -122,7 +112,7 @@ function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
   const placing = {
     id: "putDown", location: here(),
     ...AutoMovieMotionHumanHandling.putDown({
-      type: "world", prop: "load", hand: "right", to: MARK, ...(stage.putDown ?? DEFAULT_PUT_DOWN),
+      type: "world", prop: "load", hand: "right", to: MARK, ...PUT_DOWN,
     }),
     interruptedBy: { performer: "a", action: "after" },
   };
@@ -133,7 +123,7 @@ function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
   const filmed = (
     name: string, composition: IMotionFeatureCase["composition"], promises: IMotionFeatureCase["promises"],
   ): IMotionFeatureCase => ({
-    name, location: here(), performers: [{ subject: "a", body: "m-average" }], props: [carton(stage.box ?? DEFAULT_BOX)],
+    name, location: here(), performers: [{ subject: "a", body: "m-average" }], props: [carton()],
     composition, promises,
   });
   const cue = (anchor: string, name: string) =>
@@ -142,7 +132,7 @@ function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
   const end = { type: "film", bound: "end" } as const;
   const load = { type: "root", subject: "load" } as const;
   /** An equal carton out of the way, whose handle says where this one's comes to be. */
-  const twin = { ...carton(stage.box ?? DEFAULT_BOX), id: "twin", frame: at(TWIN) };
+  const twin = { ...carton(), id: "twin", frame: at(TWIN) };
   const carried = { x: 0, y: 1, z: 0.4 };
   return [
     {
@@ -155,7 +145,7 @@ function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
           during: { type: "at", instants: [event("pickUp", "upright")] },
         },
       ]),
-      props: [carton(stage.box ?? DEFAULT_BOX), twin],
+      props: [carton(), twin],
     },
     filmed("handling-pick-up-cut-before-grip",
       chain().play(pickUp(true)).until({ type: "share", ratio: 0.15 }).play(after), [
@@ -190,16 +180,13 @@ function cutShort(stage: IHandlingStage): readonly IMotionFeatureCase[] {
 }
 
 /** An empty carton with two side handles, on a table before the person. */
-function carton(spec: NonNullable<IHandlingStage["box"]>): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...box } = spec;
+function carton(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: here(),
     subject: AutoMovieArchetypeBox.create({
-      ...box,
-      location: here(),
-      sideHandles: true,
-    }, seed),
+      location: here(), width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true,
+    }, 1),
     frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }
@@ -217,31 +204,11 @@ function at(position: IAutoMovieVector3) {
 /** Degrees the carton is turned as it is set down. */
 const TURN = 30;
 
-/** Synthetic authored pickup lift clearance, metres. */
-const DEFAULT_LIFT: number = 0.08;
+/** Metres the carton is lifted clear of the table. */
+const LIFT = 0.08;
 
-/** Synthetic authored cardboard carton dimensions and mass. */
-const DEFAULT_BOX: NonNullable<IHandlingStage["box"]> = {
-  width: 0.3,
-  depth: 0.28,
-  height: 0.2,
-  mass: 0.6,
-  seed: 1,
-};
+/** The seconds of each phase of the pick-up. */
+const PICK_UP = { reach: 0.4, gripClosed: 0.14, liftOff: 0.25, lifted: 0.3 };
 
-/** Synthetic authored pickup phase timings, seconds. */
-const DEFAULT_PICK_UP: NonNullable<IHandlingStage["pickUp"]> = {
-  reach: 0.4,
-  gripClosed: 0.14,
-  liftOff: 0.25,
-  lifted: 0.3,
-};
-
-/** Synthetic authored put-down phase timings and clearance distances. */
-const DEFAULT_PUT_DOWN: NonNullable<IHandlingStage["putDown"]> = {
-  carry: 0.45,
-  releaseSeconds: 0.18,
-  release: 0.35,
-  setback: 0.05,
-  retreat: 0.05,
-};
+/** The seconds of each phase of the placement, and the metres the hand goes away. */
+const PUT_DOWN = { carry: 0.45, releaseSeconds: 0.18, release: 0.35, setback: 0.05, retreat: 0.05 };

@@ -1,7 +1,7 @@
 import { AutoMovieArchetypePlyoBox, AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieModelDeclaration,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,27 +19,18 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface ISceneStage {
-  cup?: IAutoMovieModelDeclaration;
-  lift?: number;
-  look?: Pick<AutoMovieMotionHumanEveryday.ILook, "rise" | "hold" | "fall">;
-}
-
 /**
  * A listener answers a speaker with the response the scene asked for. A look back
  * reaches its target from planted feet, on the way of a walk or before a turn. A
  * prop is carried from where it stands to a mark or into a receptacle.
  */
-export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureCase[] {
+export function sceneFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-respond-look",
       location: here(),
       performers: [LISTENER, SPEAKER],
-      get composition() {
-        const gaze = stage.look ?? DEFAULT_LOOK;
-        return addressed({ response: "look", gaze });
-      },
+      get composition() { return addressed({ response: "look", gaze: LOOK }); },
       promises: [
         ...facing(
           { type: "region", subject: "b", region: "noseBridge" },
@@ -71,7 +62,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       performers: [LISTENER, SPEAKER],
       get composition() {
         return addressed({
-          response: "acknowledge", gaze: stage.look ?? DEFAULT_LOOK, nod: { ...NOD, kind: "nod" },
+          response: "acknowledge", gaze: LOOK, nod: { ...NOD, kind: "nod" },
         });
       },
       promises: [
@@ -93,21 +84,9 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       name: "scene-clear-away",
       location: here(),
       performers: [LISTENER],
-      get props() {
-        return [
-          AutoMovieMotionHumanObject.prop({
-            id: "cup",
-            location: here(),
-            subject: stage.cup ?? defaultCup(),
-            frame: { position: TAKEN, rotation: IDENTITY },
-          }),
-        ];
-      },
+      get props() { return [cup()]; },
       get composition() {
-        return clearedAway({
-          lift: stage.lift ?? 0.08,
-          deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } },
-        });
+        return clearedAway({ deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } } });
       },
       promises: [
         {
@@ -129,10 +108,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       performers: [LISTENER],
       get props() {
         return [
-          AutoMovieMotionHumanObject.prop({
-            id: "cup", location: here(), subject: stage.cup ?? defaultCup(),
-            frame: { position: TAKEN, rotation: IDENTITY },
-          }),
+          cup(),
           AutoMovieMotionHumanObject.prop({
             id: "plinth", location: here(), fixed: true, frame: { position: PLINTH, rotation: IDENTITY },
             subject: AutoMovieArchetypePlyoBox.create({
@@ -143,7 +119,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       },
       get composition() {
         return clearedAway({
-          lift: stage.lift ?? 0.08, walk: { to: STOP },
+          walk: { to: STOP },
           deposit: { type: "receptacle", onto: { prop: "plinth", point: "surface" } },
         });
       },
@@ -169,14 +145,13 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       get composition() {
-        const timing = stage.look ?? DEFAULT_LOOK;
         return AutoMovieMotionHumanScene.lookBack(
           standing("a", "wait", 0.5),
           {
             location: here(),
             type: "planted",
             gaze: {
-              ...timing,
+              ...LOOK,
               target: { type: "world", transform: { position: BEHIND, rotation: IDENTITY } },
               cue: "signal",
             },
@@ -198,7 +173,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
         return AutoMovieMotionHumanScene.lookBack(AutoMovieMotionHumanChain.subject("a"), {
           location: here(), type: "travel",
           travel: kind === "walk" ? { kind, params: { to: AWAY } } : { kind, params: { to: AWAY, pace: Pace.JOG } },
-          gaze: { ...stage.look ?? DEFAULT_LOOK, target: worldAt(BESIDE), cue: "signal" },
+          gaze: { ...LOOK, target: worldAt(BESIDE), cue: "signal" },
         });
       },
       promises: [
@@ -219,12 +194,11 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       location: here(),
       performers: [LISTENER],
       get composition() {
-        const timing = stage.look ?? DEFAULT_LOOK;
         return AutoMovieMotionHumanScene.lookBack(standing("a", "wait", 0.5), {
           location: here(), type: "turn",
-          gaze: { ...timing, target: worldAt(BEHIND), cue: "signal" },
+          gaze: { ...LOOK, target: worldAt(BEHIND), cue: "signal" },
           turn: { facing: { type: "yaw", yaw: 180 }, seconds: 3 },
-          after: { ...timing, target: worldAt(BEHIND) },
+          after: { ...LOOK, target: worldAt(BEHIND) },
         });
       },
       promises: [
@@ -244,27 +218,25 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
 
 /** The cup is taken by its handle, carried where a walk is stated, and left. */
 function clearedAway(
-  props: Pick<Parameters<typeof AutoMovieMotionHumanScene.clearAway>[1], "lift" | "walk" | "deposit">,
+  props: Pick<Parameters<typeof AutoMovieMotionHumanScene.clearAway>[1], "walk" | "deposit">,
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanScene.clearAway(AutoMovieMotionHumanChain.subject("a"), {
-    location: here(), prop: "cup", handle: "handle", hand: "right", ...props,
+    location: here(), prop: "cup", handle: "handle", hand: "right", lift: 0.08, ...props,
     pickUp: { reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 },
     putDown: { carry: 0.45, releaseSeconds: 0.12, release: 0.35, setback: 0.08, retreat: 0.08 },
   });
 }
 
-function defaultCup(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypePourVessel.create(
-    { location: here(), kind: "cup", id: "cup" },
-    1,
-  );
+/** A cup that stands free before the body. */
+function cup(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "cup", location: here(), frame: { position: TAKEN, rotation: IDENTITY },
+    subject: AutoMovieArchetypePourVessel.create({ location: here(), kind: "cup", id: "cup" }, 1),
+  });
 }
 
-const DEFAULT_LOOK: NonNullable<ISceneStage["look"]> = {
-  rise: 0.35,
-  hold: 0.6,
-  fall: 0.35,
-};
+/** The seconds in which the eyes go to a target, stay on it and come back. */
+const LOOK = { rise: 0.35, hold: 0.6, fall: 0.35 };
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
