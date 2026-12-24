@@ -41,6 +41,7 @@ import type {
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
+import { prepareBoneRangeScan } from "./prepareBoneRangeScan";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
@@ -76,8 +77,9 @@ export function createHumanSkinInstance(
   );
   // The gate that motion's poses pass, on the skin's own axes.
   const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
-  for (const { bone, constraint } of prepared.skeleton.bones)
-    if (constraint !== null) scans.set(bone, JointRom.prepareScanJointRom(bone, constraint));
+  for (const bone of prepared.skeleton.bones)
+    if (bone.constraint !== null)
+      scans.set(bone.bone, prepareBoneRangeScan(bone, bone.constraint, prepared.jointAxes[bone.bone]));
   const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,

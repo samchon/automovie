@@ -1,4 +1,7 @@
-import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometrySwingTwistRange as SwingTwist,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMoviePerformanceReader as Reader,
@@ -30,7 +33,9 @@ export function prepareRange(skeleton?: Skeleton) {
       let scan = scans.get(bone);
       if (scan === undefined) {
         const limit = Rom.readJointRomConstraint(bone, limits.get(bone) ?? null);
-        scan = limit ? Rom.prepareScanJointRom(bone, limit) : null;
+        // Read by the axes that turn the bone, or the audit and the clamp bound it differently.
+        const frame = limit?.swingTwist ? SwingTwist.of(bone, skeleton) : undefined;
+        scan = limit ? Rom.prepareScanJointRom(bone, limit, frame && SwingTwist.prepare(bone, frame, limit)) : null;
         scans.set(bone, scan);
       }
       if (scan) {
