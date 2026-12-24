@@ -383,8 +383,8 @@ export function declareDoor(
       shape: {
         type: "strut",
         radius: bolt.diameter / 2,
-        from: edgeAt(above, SUNK),
-        to: edgeAt(above, SUNK + bolt.throw),
+        from: edgeAt(above, bolt.sunk),
+        to: edgeAt(above, bolt.sunk + bolt.throw),
       },
     });
     fixed.push("deadbolt-cylinder", "deadbolt-keyway", "deadbolt-rose");
@@ -572,7 +572,7 @@ export function declareDoor(
         ? [
             {
               id: "latch" as const,
-              kind: "knob" as const,
+              kind: "hinge" as const,
               at: {
                 ...at(side.pin, { y: grasp }),
                 facing: {
@@ -598,7 +598,7 @@ export function declareDoor(
         : [
             {
               id: "deadboltThumbturn" as const,
-              kind: "knob" as const,
+              kind: "hinge" as const,
               at: {
                 ...at("min", {
                   y: above,
@@ -694,8 +694,5 @@ export function declareDoor(
     },
   };
 }
-
-/** How far a drawn deadbolt's end lies behind the leaf's edge, metres. */
-const SUNK: number = 0.0005;
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

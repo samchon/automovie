@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CREATE_DOOR_MEASURES_BREAKING } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
 import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE";
@@ -67,7 +66,7 @@ export namespace AutoMovieArchetypeDoor {
    * A ram's blow, measured on a softwood frame without reinforcement; no kick
    * was measured.
    */
-  export const BREAKING: number = CREATE_DOOR_MEASURES_BREAKING;
+  export const BREAKING: number = DOOR_BUILD.breaking;
 
   /** Chooses rotation about a hinge or translation along the frame. */
   export type Kind = CreateDoorMeasuresKind;
@@ -264,6 +263,9 @@ export namespace AutoMovieArchetypeDoor {
   export interface IDeadboltBuild {
     /** How far the bolt comes out. */
     throw: number;
+
+    /** How far the end of the drawn bolt lies behind the leaf's edge. */
+    sunk: number;
 
     /** The share of the thumbturn's turn from which the bolt holds the leaf. */
     holds: number;
