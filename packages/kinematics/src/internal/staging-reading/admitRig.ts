@@ -12,6 +12,7 @@ import { addFinding } from "./addFinding";
 import { checkRigChannels } from "./checkRigChannels";
 import { checkRigComfort } from "./checkRigComfort";
 import { checkRigJoints } from "./checkRigJoints";
+import { checkRigLandmarks } from "./checkRigLandmarks";
 import { checkRigLinks } from "./checkRigLinks";
 import { checkRigMaterials } from "./checkRigMaterials";
 import { checkRigRelations } from "./checkRigRelations";
@@ -45,6 +46,7 @@ export function admitRig(rig: IAutoMovieRig): IAutoMovieStagingResult<IAutoMovie
   refuseLoose(rig, report);
   checkRigMaterials(layout, report);
   checkRigRelations(layout, report);
+  checkRigLandmarks(layout, report);
   const refused: boolean = report.errors.length > 0;
   const masses: readonly (number | null)[] = rig.links.map(({ mass }): number | null => mass && mass.mass);
   return closeReport(report, {

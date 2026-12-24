@@ -21,10 +21,10 @@ export namespace AutoMovieKinematicsRigAdmission {
    * single root and a tree of joints, ids that are unique in their namespace,
    * names that exist, unit directions, ranges that enclose the rest value,
    * masses that some matter can have, outlines that do not cross themselves,
-   * couplings
-   * that some pose can meet, and shares that sum to 1. All broken
-   * rules are returned together, in the order of the rig, each with the field
-   * and the value that breaks it.
+   * couplings that some pose can meet, shares that sum to 1, and keypoint
+   * pictures whose points and shapes have a place. All broken rules are
+   * returned together, in the order of the rig, each with the field and the
+   * value that breaks it.
    *
    * An absent value is no error. It stays absent, and the solve that needs it
    * refuses with its name. `mass` is `null` as soon as one link does not state

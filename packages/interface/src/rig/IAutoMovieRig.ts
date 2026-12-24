@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../compiler/IAutoMovieCompilerNode";
+import type { IAutoMovieLandmarkSet } from "../render/inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieRigCarrier } from "./IAutoMovieRigCarrier";
 import type { IAutoMovieRigChannel } from "./IAutoMovieRigChannel";
 import type { IAutoMovieRigCoupling } from "./IAutoMovieRigCoupling";
@@ -76,6 +77,17 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
    * range, and a question about the rig alone can prove it.
    */
   readonly relations?: readonly IAutoMovieRigRelation[];
+
+  /**
+   * Its keypoint pictures, each a set of named points with what is drawn between
+   * them. A place at a joint names a link or a site here, and its offset lies in
+   * that frame, so whoever has the frames of a pose can place it. A place on a
+   * surface needs the drawn body as well.
+   *
+   * No solve reads them. They touch and hold nothing: a point that does is a
+   * site.
+   */
+  readonly landmarks?: readonly IAutoMovieLandmarkSet[];
 
   /** Rest rhythms and amplitudes, for whoever writes additions for this rig. */
   readonly habits?: readonly IAutoMovieRigHabit[];

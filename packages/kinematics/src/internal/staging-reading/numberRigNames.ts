@@ -38,6 +38,8 @@ export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRig
   rig.loose?.forEach(({ id }, index: number): void => add(frames, id, { kind: "loose", index }, ["loose", index]));
   rig.materials?.forEach(({ id }, index: number): void => add(materials, id, index, ["materials", index]));
   addAll(rig.relations, ["relations"]);
+  addAll(rig.landmarks, ["landmarks"]);
+  rig.landmarks?.forEach(({ points }, index: number): void => addAll(points, ["landmarks", index, "points"]));
   addAll(rig.habits, ["habits"]);
   return { frames, coordinates, ends, materials, solids };
 

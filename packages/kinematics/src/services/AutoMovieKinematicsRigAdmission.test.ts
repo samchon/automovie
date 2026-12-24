@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
+  IAutoMovieLandmarkSet,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieRigComfort,
@@ -312,10 +313,41 @@ describe("Admission of a rig", (): void => {
         loose: [{ type: "joints", id: "tail", joints: ["loin"] }],
         materials: [{ id: "horn", friction: 0.6, restitution: 1.5 }],
         relations: [{ type: "covered", id: "shoe", of: "fore-left-hoof", on: "nowhere", tolerance: 0.001 }],
+        landmarks: [{ id: "tips", label: "Tips", points: [{ id: "tip", source: [{ type: "joint", joint: "wing", weight: 1 }] }], layers: [] }],
       },
     }));
     assert.deepEqual(errors.map(({ segments }) => segments[0]), [
-      "links", "joints", "channels", "couplings", "shares", "sites", "ends", "carriers", "symmetries", "loose", "materials", "relations",
+      "links", "joints", "channels", "couplings", "shares", "sites", "ends", "carriers", "symmetries", "loose", "materials", "relations", "landmarks",
+    ]);
+  });
+
+  test("a keypoint picture of any body stands on its links and sites, and draws its own points alone", (): void => {
+    const picture = (joints: readonly [first: string, second: string]): IAutoMovieLandmarkSet => ({
+      id: "two-points", label: "Two points",
+      points: [
+        { id: "first", source: [{ type: "joint", joint: joints[0], offset: { x: 0, y: 0.1, z: 0 }, weight: 1 }] },
+        // As far beyond the first as the second lies before it.
+        { id: "beyond", source: [{ type: "joint", joint: joints[0], weight: 2 }, { type: "joint", joint: joints[1], weight: -1 }], cover: 0 },
+      ],
+      layers: [[{ type: "line", from: "first", to: "beyond", width: 4, color: [1, 0.5, 0] }], [{ type: "disc", at: "beyond", radius: 4, color: [1, 1, 1] }]],
+    });
+    const admit = (rig: IAutoMovieRig, ...landmarks: readonly IAutoMovieLandmarkSet[]) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, landmarks } });
+    const horse: IAutoMovieLandmarkSet = picture(["chest", "fore-left-hoof"]);
+    for (const [rig, set] of [[EXCAVATOR_RIG, picture(["boom", "teeth"])], [FOUR_LEGGED_RIG, horse]] as const) {
+      const admitted: IAutoMovieResolvedRig = acceptStaged(admit(rig, set));
+      assert.deepEqual(admitted.rig.landmarks, [set]);
+      assert.deepEqual({ ...admitted, rig, digest: "" }, { ...acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig })), digest: "" });
+    }
+    const [first, beyond] = horse.points;
+    assert.ok(first && beyond);
+    const faults = (...sets: readonly IAutoMovieLandmarkSet[]) => refuseStaged(admit(FOUR_LEGGED_RIG, ...sets)).map(({ kind, segments }) => [kind, segments.slice(1).join(".")]);
+    assert.deepEqual(faults(horse, horse), [["duplicate", "1.id"]]);
+    assert.deepEqual(faults({ ...horse, points: [first, beyond, first] }), [["duplicate", "0.points.2.id"]]);
+    assert.deepEqual(faults({ ...horse, points: [first, { ...beyond, source: beyond.source.slice(0, 1) }] }), [["range", "0.points.1.source"]]);
+    assert.deepEqual(faults({ ...horse, points: [first, { ...beyond, cover: -0.01 }] }), [["range", "0.points.1.cover"]]);
+    assert.deepEqual(faults({ ...horse, points: [first] }), [["reference", "0.layers.0.0.to"], ["reference", "0.layers.1.0.at"]]);
+    assert.deepEqual(faults({ ...horse, height: 0, layers: [[{ type: "disc", at: "first", radius: 0, color: [0, 2, 0] }]] }), [
+      ["range", "0.layers.0.0.radius"], ["range", "0.layers.0.0.color.1"], ["range", "0.height"],
     ]);
   });
 

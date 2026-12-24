@@ -84,7 +84,10 @@ export namespace IAutoMovieLandmarkSet {
     /** Discriminates a place at a joint. */
     readonly type: "joint";
 
-    /** Name of the bone, or of the part of a body without bones. */
+    /**
+     * Name of the bone, or of the part of a body without bones. In a set that a
+     * rig carries, the id of a link or a site of that rig.
+     */
     readonly joint: string;
 
     /** The place in the joint's own frame, in metres; its origin when absent. */

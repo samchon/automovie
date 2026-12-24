@@ -24,6 +24,7 @@ export interface IAutoMovieModelRig
     | "materials"
     | "loose"
     | "relations"
+    | "landmarks"
   > {
   /**
    * Members that replace those of a made coordinate. A range may only become
