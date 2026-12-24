@@ -1,7 +1,8 @@
 import type { IAutoMovieResolvedSpan, IAutoMovieResolvedViolation } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { ISpanWork } from "./ISpanWork";
+import { isUnborne } from "./isUnborne";
 import { needsTime } from "./needsTime";
 import { uniteSpans } from "./uniteSpans";
 
@@ -77,15 +78,26 @@ function middleOf({ span, knots }: ISpanWork, violation: IAutoMovieResolvedViola
   if (next < 1 || seconds[next - 1] === violation.worst) return null;
   const [before, behind]: readonly [number, number] = [seconds[next - 1]!, seconds[next]!];
   if (behind - before <= (span.interval.end - span.interval.start) / PARTS) return null;
+  const isOfMass: boolean = isUnborne(violation);
+  // Without a place of the mass no solve can bring the body back over what bears it.
+  if (isOfMass && !knots.some(({ parts }) => parts.some(({ answers }) => answers.some(isEdge)))) return null;
   const missed = (second: number): boolean =>
     knots.some(
       (knot) =>
         knot.second === second &&
         knot.parts.some(({ answers }) =>
-          answers.some(({ statement, outcome }) => statement === violation.statement && outcome.type !== "met"),
+          answers.some(
+            (answer) =>
+              (isOfMass ? isEdge(answer) : answer.statement === violation.statement) && answer.outcome.type !== "met",
+          ),
         ),
     );
-  return violation.statement >= 0 && missed(before) && missed(behind) ? null : (before + behind) / 2;
+  return (isOfMass || violation.statement >= 0) && missed(before) && missed(behind) ? null : (before + behind) / 2;
+}
+
+/** Whether an answer speaks of a border of what bears a mass. */
+function isEdge({ statement, part }: AutoMovieKinematicsPoseSolve.IAnswer): boolean {
+  return statement === -1 && part === "edge";
 }
 
 function covers(outer: IAutoMovieResolvedSpan, inner: IAutoMovieResolvedSpan): boolean {

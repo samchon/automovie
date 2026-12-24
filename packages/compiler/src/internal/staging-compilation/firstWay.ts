@@ -30,8 +30,8 @@ interface IPlace {
  *
  * The contacts need the way of the body, and the way of the mass needs the contacts. This
  * way opens the ring once: evenly between the places that wishes state for the root or the
- * mass, and to the place where something else takes the root over. Then the mass is found
- * over the contacts, and nothing of this way is left.
+ * mass, and to the place where something else takes the root over. Without such a place the
+ * root stands. Then the mass is found over the contacts, and nothing of this way is left.
  *
  * @param step Number of the step whose bodies are led.
  */
@@ -73,7 +73,6 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
       if (!next.success) return next;
       places.push({ second: interval.end, root: rootOf(next.value, body) });
     }
-    if (places.length === 1) continue;
 
     const index: number = stated.findIndex((one) => one.body === body);
     const entry: IAutoMovieResolvedPieces = stated[index]!;
@@ -81,15 +80,18 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
       overwriteCurve({
         kind,
         before: entry[kind],
-        curve: chainCurves(
-          places.slice(1).map((to, number) => {
-            const from: readonly number[] = numbersOf(places[number]!);
-            const goal: readonly number[] = numbersOf(to);
-            // Both signs of all four numbers are one attitude, and the nearer one is the shorter turn.
-            const sign: number = kind === "attitude" && from.reduce((sum, one, c) => sum + one * goal[c]!, 0) < 0 ? -1 : 1;
-            return lineCurve(kind, places[number]!.second, to.second, from, goal.map((one) => sign * one));
-          }),
-        ),
+        curve:
+          places.length === 1
+            ? null
+            : chainCurves(
+                places.slice(1).map((to, number) => {
+                  const from: readonly number[] = numbersOf(places[number]!);
+                  const goal: readonly number[] = numbersOf(to);
+                  // Both signs of all four numbers are one attitude, and the nearer one is the shorter turn.
+                  const sign: number = kind === "attitude" && from.reduce((sum, one, c) => sum + one * goal[c]!, 0) < 0 ? -1 : 1;
+                  return lineCurve(kind, places[number]!.second, to.second, from, goal.map((one) => sign * one));
+                }),
+              ),
         values: Float64Array.from(numbersOf(places[0]!)),
         time: interval,
         life,

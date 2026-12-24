@@ -7,6 +7,7 @@ import type { ISpanWork } from "./ISpanWork";
 import type { ITimed } from "./ITimed";
 import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
+import { placeMasses } from "./placeMasses";
 import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
 import { solveSecond } from "./solveSecond";
@@ -21,7 +22,8 @@ import { statementInterval } from "./statementInterval";
  * squeeze the correction to nothing.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through
- * it, it is taken as it is, and where a base leads elsewhere the solve begins at it.
+ * it, it is taken as it is, and where a base leads elsewhere the solve begins at it. It knew
+ * nothing of a mass that was moved behind it, so where one has a place it is asked again.
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
@@ -37,11 +39,14 @@ export function solveSpan(
   const knots: ISolvedKnot[] = [];
   const solve = (
     seconds: readonly number[],
-    pieces: readonly IAutoMovieResolvedPieces[],
+    movement: IMovement,
   ): IAutoMovieStagingResult<null> => {
+    const { pieces } = movement;
     for (const second of seconds) {
+      const masses: ReturnType<typeof placeMasses> = placeMasses(timed, movement, second);
+      if (!masses.success) return masses;
       const target: IPosedTarget | undefined = targets.find((one) => one.second === second);
-      if (target !== undefined) {
+      if (target !== undefined && masses.value.length === 0) {
         const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
           passes,
           staging,
@@ -66,6 +71,7 @@ export function solveSpan(
         open: span.unknowns,
         stated: () => true,
         solved: knots,
+        masses: masses.value,
         ...(target === undefined ? {} : { guess: target.knot.pose }),
       });
       if (!knot.success) return knot;
@@ -75,7 +81,7 @@ export function solveSpan(
   };
   const join = (): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> => joinSpan(timed, span, below.pieces, knots);
 
-  const first: IAutoMovieStagingResult<null> = solve([...span.seconds], below.pieces);
+  const first: IAutoMovieStagingResult<null> = solve([...span.seconds], below);
   if (!first.success) return first;
   let corrections: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = join();
   if (!corrections.success) return corrections;
@@ -85,7 +91,7 @@ export function solveSpan(
       corrections: [...below.corrections, ...corrections.value],
     });
     if (!grown.success) return grown;
-    const others: IAutoMovieStagingResult<null> = solve(work.between, grown.value.pieces);
+    const others: IAutoMovieStagingResult<null> = solve(work.between, grown.value);
     if (!others.success) return others;
     corrections = join();
     if (!corrections.success) return corrections;

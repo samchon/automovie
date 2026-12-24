@@ -11,7 +11,7 @@ export interface IPlayed {
   /** What the last look at it has found. */
   readonly checked: AutoMovieKinematicsBaseChecking.IChecked;
 
-  /** What stood against a statement where a pose was solved. */
+  /** What stood against a statement where a pose was solved or a mass was moved. */
   readonly held: readonly IAutoMovieStagingHeld[];
 
   /** Work that stopped at its number of rounds. */

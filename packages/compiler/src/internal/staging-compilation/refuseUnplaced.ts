@@ -1,6 +1,5 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { rootSections } from "./rootSections";
@@ -9,15 +8,13 @@ import { stagingFinding } from "./stagingFinding";
 /**
  * Refuse every body of one step whose root has no place at its first second.
  *
- * A start gives one, and so does a base, a way, a relation that holds the root whole, its
- * mass, or a pose that was solved at that second.
- *
- * @param led Times in which the mass moves the root.
+ * A start gives one, and so does a base, a way, a relation that holds the root whole, or a
+ * pose that was solved at that second. The movement of its mass gives none, because it sets
+ * off from the place that the body has then.
  */
 export function refuseUnplaced(
   timed: ITimed,
   step: number,
-  led: readonly IMovement.ILed[],
   targets: readonly IPosedTarget[],
 ): IAutoMovieStagingResult<null> {
   const { staging, schedule, steps } = timed;
@@ -27,7 +24,6 @@ export function refuseUnplaced(
     const first: number = schedule.seconds[from]!;
     if (start !== null || by !== "rest" || interval.start !== first) continue;
     if (!steps[step]!.stretches.some((one) => one.body === body && schedule.seconds[one.from] === first)) continue;
-    if (led.some((one) => one.body === body && one.interval.start === first)) continue;
     if (targets.some(({ second, laid }) => second === first && laid.some((one) => one.body === body && one.root))) continue;
     errors.push(
       stagingFinding({

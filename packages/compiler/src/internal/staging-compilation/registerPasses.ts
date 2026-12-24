@@ -25,6 +25,7 @@ import {
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsPoseJoining,
   AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsSolveOrder,
   AutoMovieKinematicsStagingReading,
@@ -33,6 +34,7 @@ import {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
+import { AutoMoviePhysicsFlight } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
 
@@ -81,6 +83,7 @@ export function registerPasses(
   const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve);
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
+  const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
   const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
@@ -99,6 +102,7 @@ export function registerPasses(
     solvePose: solvePose(context),
     layApproach: layApproach(context),
     moveMass: moveMass(context),
+    fly: fly(context),
     proveMass: proveMass(context),
     checkBase: checkBase(context),
     writeMotion: writeMotion(context),
@@ -109,6 +113,7 @@ export function registerPasses(
     orderSolve: AutoMovieKinematicsSolveOrder.order,
     readContacts: AutoMovieKinematicsContactReading.read,
     measureSupport: AutoMovieKinematicsMassSupport.measure,
+    boundReach: AutoMovieKinematicsReach.bound,
     shapeStep: AutoMovieKinematicsEasedStep.shape,
     joinPoses: AutoMovieKinematicsPoseJoining.join,
     foldMotion: AutoMovieKinematicsMotionFolding.fold,

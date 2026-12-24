@@ -20,6 +20,7 @@ import type {
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsPoseJoining,
   AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsSolveOrder,
   AutoMovieKinematicsStagingReading,
@@ -28,6 +29,7 @@ import type {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
+import type { AutoMoviePhysicsFlight } from "@automovie/physics";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -48,6 +50,7 @@ export interface IPasses {
   readonly solvePose: IPasses.IRecorded<typeof AutoMovieKinematicsPoseSolve.solve>;
   readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
+  readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
   readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;
   readonly writeMotion: IPasses.IRecorded<typeof AutoMovieKinematicsMotionWriting.write>;
@@ -58,6 +61,7 @@ export interface IPasses {
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
   readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
+  readonly boundReach: typeof AutoMovieKinematicsReach.bound;
   readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;
   readonly joinPoses: typeof AutoMovieKinematicsPoseJoining.join;
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
