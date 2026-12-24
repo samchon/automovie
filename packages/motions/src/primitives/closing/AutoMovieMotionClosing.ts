@@ -1,0 +1,173 @@
+import type {
+  IAutoMovieBodySet,
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
+
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { at } from "../../internal/statement/at";
+import { comes } from "../../internal/statement/comes";
+import { during } from "../../internal/statement/during";
+import { lasts } from "../../internal/statement/lasts";
+import { meets } from "../../internal/statement/meets";
+import { valued } from "../../internal/statement/valued";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+/** Members that open, close until they touch, or stand between others. */
+export namespace AutoMovieMotionClosing {
+  /** Members that close on something. */
+  export interface IClose extends IAutoMovieMotionStart {
+    /** What they close on. */
+    readonly on: IAutoMovieBodySet;
+
+    /**
+     * Where each joint stands before it closes, so that nothing touches yet. A member that
+     * begins behind the thing would touch it from there.
+     *
+     * @minItems 1
+     */
+    readonly opens: readonly [IAutoMovieMotionBend, ...IAutoMovieMotionBend[]];
+
+    /** When they are open, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** When the first member has closed, counted from then. */
+    readonly closes: AutoMovieMotionWhen;
+
+    /**
+     * The members, such as each segment of a digit, or a jaw.
+     *
+     * @minItems 1
+     */
+    readonly members: readonly [IClose.IMember, ...IClose.IMember[]];
+
+    /**
+     * Metres by which both may press into each other.
+     *
+     * @minimum 0
+     */
+    readonly depth: number;
+
+    /** How long they stay closed. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+  export namespace IClose {
+    /** One member. */
+    export interface IMember {
+      /** Its solid. */
+      readonly solid: IAutoMovieBodySet.IPart;
+
+      /**
+       * The joints that close it.
+       *
+       * @minItems 1
+       */
+      readonly by: readonly [IAutoMovieCoordinateReference, ...IAutoMovieCoordinateReference[]];
+
+      /**
+       * Seconds by which it has closed later than the first one.
+       *
+       * @minimum 0
+       */
+      readonly later: number;
+
+      /**
+       * Metres from the surface at which it still counts as closed.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly spread: number;
+    }
+  }
+
+  /**
+   * Close members on a thing until each touches it.
+   *
+   * A member that is too short misses its wish by its distance and breaks no hold. What
+   * holds the thing is a contact of its own. No angle of a closed member is stated.
+   *
+   * @returns The act with the moments `begin`, `open`, `closed` and `end`.
+   */
+  export function close(props: IClose): IAutoMovieStagingGroup {
+    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays }) => {
+      const { moments, end } = lasts("closed", stays);
+      const solids: IAutoMovieBodySet = {
+        bodies: Array.from(new Set(members.map(({ solid }: IClose.IMember): string => solid.body))),
+        only: members.map(({ solid }: IClose.IMember): IAutoMovieBodySet.IPart => solid),
+      };
+      return {
+        moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
+        way: [
+          { type: "meeting", id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid", depth } },
+          ...opens.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => valued(`opens${index}`, at("open"), bend)),
+          ...members.map(({ solid, by, later, spread }: IClose.IMember, index: number): StatementDraft => ({
+            type: "goal", id: `closes${index}`, when: during(at("closed", later), end), by, approach: { from: at("open") },
+            aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
+          })),
+        ],
+      };
+    });
+  }
+
+  /** Members that stand between others. */
+  export interface IThread extends IAutoMovieMotionStart {
+    /**
+     * The members, each in its gap.
+     *
+     * @minItems 1
+     */
+    readonly members: readonly [IThread.IMember, ...IThread.IMember[]];
+
+    /** When each stands in its gap, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long they stay there. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+  export namespace IThread {
+    /** One member. */
+    export interface IMember {
+      /** Its frame, such as the middle of the first segment of a digit. */
+      readonly frame: IAutoMovieFrameReference;
+
+      /**
+       * What bounds the gap. The gap is the mean of these frames, so it moves with them and
+       * fits any size.
+       *
+       * @minItems 2
+       */
+      readonly gap: readonly [IAutoMovieFrameReference, IAutoMovieFrameReference, ...IAutoMovieFrameReference[]];
+
+      /** What is wanted there, in the axes of the mean. Along the gap it is open. */
+      readonly hold: IAutoMovieDirections;
+
+      /** The joints that may move for it. */
+      readonly by: readonly IAutoMovieCoordinateReference[];
+    }
+  }
+
+  /**
+   * Hold members in gaps, as laced fingers before the palms meet, or a thread at an eye.
+   *
+   * The author states which member stands between which others. Nothing here chooses it.
+   *
+   * @returns The act with the moments `begin`, `arrival` and `end`.
+   */
+  export function thread(props: IThread): IAutoMovieStagingGroup {
+    return act(props, ({ members, arrives, lasts: stays }) => {
+      const { moments, end } = meets("arrival", arrives, stays);
+      return {
+        moments,
+        way: members.map(({ frame, gap, hold, by }: IThread.IMember, index: number): StatementDraft => ({
+          type: "goal", id: `gap${index}`, when: during(at("arrival"), end), by, approach: { from: at("begin") },
+          aim: { type: "frame", in: { type: "between", members: gap.map((one: IAutoMovieFrameReference) => ({ frame: one, weight: 1 })) }, frame, hold },
+        })),
+      };
+    });
+  }
+}

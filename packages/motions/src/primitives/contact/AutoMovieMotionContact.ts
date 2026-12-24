@@ -1,0 +1,381 @@
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingNumber,
+  IAutoMovieStagingPace,
+  IAutoMovieStagingRelationEdge,
+  IAutoMovieStagingScalar,
+} from "@automovie/interface";
+
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { after } from "../../internal/statement/after";
+import { approached } from "../../internal/statement/approached";
+import { at } from "../../internal/statement/at";
+import { borne } from "../../internal/statement/borne";
+import { comes } from "../../internal/statement/comes";
+import { during } from "../../internal/statement/during";
+import { facing } from "../../internal/statement/facing";
+import { joined } from "../../internal/statement/joined";
+import { lasts } from "../../internal/statement/lasts";
+import { led } from "../../internal/statement/led";
+import { meets } from "../../internal/statement/meets";
+import { placed } from "../../internal/statement/placed";
+import { posed } from "../../internal/statement/posed";
+import { stated } from "../../internal/statement/stated";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
+
+/**
+ * Two frames that meet and stay together: a grip, a touch, a support, a bond.
+ *
+ * Neither side is named by a part of a body, so the same function serves a hand on a
+ * cup, a mouth on a rope, a hoof on the ground and a hook in an eye.
+ */
+export namespace AutoMovieMotionContact {
+  /** When two frames meet, how long they stay, and where the body stands then. */
+  export interface IHold extends IAutoMovieMotionStart, IAutoMovieMotionJoin {
+    /** When they meet, counted from the begin. Absent, they have met already. */
+    readonly arrives?: AutoMovieMotionWhen;
+
+    /** How long they stay together after that. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** How the body stands when they meet. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+
+  /**
+   * Bring two frames together and keep them so.
+   *
+   * It leaves open which of both gives way, unless `lead` says it, and every joint that
+   * the stance does not name.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`. An act that stays to
+   *   the end of the staging has no `end`.
+   */
+  export function hold(props: IHold): IAutoMovieStagingGroup {
+    return act(props, ({ arrives, lasts: stays, stance, a, b, ...join }) => {
+      const { moments, end } = meets("contact", arrives, stays);
+      const begin: IAutoMovieStagingRelationEdge | undefined = arrives === undefined ? join.begin : approached(join.begin, at("begin"));
+      return {
+        moments,
+        lasting: stance === null ? [] : borne(stance.bearings, end),
+        way: [
+          joined("holds", during(at("contact"), end), a, b, { ...join, begin }),
+          ...(stance === null ? [] : posed(at("contact"), stance)),
+        ],
+      };
+    });
+  }
+
+  /**
+   * Lay one site on another one and keep it there.
+   *
+   * It is {@link hold} for two sites whose outward normals oppose each other.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`.
+   */
+  export function rest(props: IHold): IAutoMovieStagingGroup {
+    return hold({ ...props, b: facing(props.b) });
+  }
+
+  /** The ends that bear one or more bodies for a time. */
+  export interface IBear extends IAutoMovieMotionStart {
+    /**
+     * Each site `b` that bears on a site `a`. Both sites face each other.
+     *
+     * @minItems 1
+     */
+    readonly ends: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
+
+    /** When they bear, counted from the begin. Absent, they do so already. */
+    readonly arrives?: AutoMovieMotionWhen;
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** Bodies whose common weight stays over these ends. Empty where it may be lost. */
+    readonly balanced: readonly string[];
+
+    /** Root, further frames and free joints at the moment `contact`. */
+    readonly pose: Pick<IAutoMovieMotionStance, "root" | "named" | "free">;
+  }
+
+  /**
+   * Stand, sit, lie, kneel or lean on stated places.
+   *
+   * To change from one posture to another, let the next act begin before this one ends.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`.
+   */
+  export function bear(props: IBear): IAutoMovieStagingGroup {
+    return act(props, ({ ends, arrives, lasts: stays, balanced, pose }) => {
+      const { moments, end } = meets("contact", arrives, stays);
+      const interval: IAutoMovieStagingInterval = during(at("contact"), end);
+      return {
+        moments,
+        way: [
+          ...ends.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
+            joined(`bears${index}`, interval, a, facing(b), { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) })),
+          ...(balanced.length === 0 ? [] : [{
+            type: "goal", id: "balance", when: interval,
+            aim: { type: "measure", measure: { type: "support", bodies: balanced }, within: { least: 0 } },
+          } satisfies StatementDraft]),
+          ...posed(at("contact"), pose),
+        ],
+      };
+    });
+  }
+
+  /** A thing that goes from one holder to the next. */
+  export interface IHandOver extends IAutoMovieMotionStart {
+    /** The holder that gives it. `null`, a statement of the author already holds it, at least until `parts`. */
+    readonly giver: IAutoMovieMotionJoin | null;
+
+    /** The holder that takes it. */
+    readonly receiver: IAutoMovieMotionJoin;
+
+    /** When the receiver has it, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /**
+     * Seconds for which both hold it.
+     *
+     * @minimum 0
+     */
+    readonly overlap: number;
+
+    /** How long the receiver holds it after the giver has let go. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** Where a frame of the thing is when the receiver takes it. `null`, nobody states it. */
+    readonly place: { readonly frame: IAutoMovieFrameReference; readonly target: IAutoMovieFrameReference } | null;
+
+    /** How the receiver stands then. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+
+  /**
+   * Pass a thing from one holder to another one, without a gap between them.
+   *
+   * Two ends of one body, two bodies, or a body and a place such as a table may be the
+   * holders. When the act is called off, both let go.
+   *
+   * @returns The act with the moments `begin`, `contact`, `parts` and `end`.
+   */
+  export function handOver(props: IHandOver): IAutoMovieStagingGroup {
+    return act(props, ({ giver, receiver, arrives, overlap, lasts: stays, place, stance }) => {
+      const { moments, end } = lasts("parts", stays);
+      return {
+        moments: [comes("contact", at("begin"), arrives), after("parts", at("contact"), overlap), ...moments],
+        lasting: stance === null ? [] : borne(stance.bearings, end),
+        way: [
+          ...(giver === null ? [] : [joined("given", during(at("begin"), at("parts")), giver.a, giver.b, giver)]),
+          joined("taken", during(at("contact"), end), receiver.a, receiver.b, { ...receiver, begin: approached(receiver.begin, at("begin")) }),
+          ...(place === null ? [] : [placed("place", at("contact"), place.frame, place.target)]),
+          ...(stance === null ? [] : posed(at("contact"), stance)),
+        ],
+      };
+    });
+  }
+
+  /** A contact that wanders along a surface. */
+  export interface ISlide extends Omit<IHold, "hold" | "lasts"> {
+    /** What stays, in the axes of `a`. The directions along which it slides are open. */
+    readonly hold: IAutoMovieDirections;
+
+    /** The way of `b` in the axes of `a`. */
+    readonly way: IAutoMovieMotionWay;
+
+    /** How long the way takes. */
+    readonly lasts: AutoMovieMotionWhen;
+  }
+
+  /**
+   * Draw one frame along another one while both keep touching.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`.
+   */
+  export function slide(props: ISlide): IAutoMovieStagingGroup {
+    return act(props, ({ arrives, lasts: takes, stance, way, a, b, ...join }) => {
+      const { moments } = meets("contact", arrives, takes);
+      const interval: IAutoMovieStagingInterval = during(at("contact"), at("end"));
+      return {
+        moments,
+        lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+        way: [
+          joined("touches", interval, a, b, { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) }),
+          led("way", interval, b, a, way),
+          ...(stance === null ? [] : posed(at("contact"), stance)),
+        ],
+      };
+    });
+  }
+
+  /** A round surface on another one. */
+  export interface IRoll extends IAutoMovieMotionStart, IAutoMovieMotionJoin {
+    /** The way of `b` in the axes of `a`. `null`, weight, push or a joint moves it. */
+    readonly way: IAutoMovieMotionWay | null;
+
+    /** How long it rolls. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Let a surface roll on another one without slipping.
+   *
+   * Its turns are open unless `hold` states them. An open `x` or `z` lets it slip.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function roll(props: IRoll): IAutoMovieStagingGroup {
+    return act(props, ({ way, lasts: stays, a, b, ...join }) => {
+      const { moments, end } = lasts("begin", stays);
+      const interval: IAutoMovieStagingInterval = during(at("begin"), end);
+      return {
+        moments,
+        way: [
+          joined("rolls", interval, a, b, { ...join, hold: { ...OPEN_TURNS, ...join.hold } }, "surfaces"),
+          ...(way === null ? [] : [led("way", interval, b, a, way)]),
+        ],
+      };
+    });
+  }
+
+  /** One end that touches several places in turn. */
+  export interface IPress extends IAutoMovieMotionStart {
+    /** Site of the end. */
+    readonly end: IAutoMovieFrameReference;
+
+    /**
+     * The places in order.
+     *
+     * @minItems 1
+     */
+    readonly sites: readonly [IPress.ISite, ...IPress.ISite[]];
+
+    /** What the end may do there. Absent, what both sites state. */
+    readonly hold?: IAutoMovieDirections;
+
+    /** Newtons with which it presses. `null`, what the bodies give. */
+    readonly force: IAutoMovieStagingScalar | null;
+
+    /**
+     * Metres by which it stands off a place just before and after it touches it.
+     *
+     * @minimum 0
+     */
+    readonly clear: number;
+  }
+  export namespace IPress {
+    /** One place. */
+    export interface ISite {
+      /** The site. Its normal faces that of the end. */
+      readonly on: IAutoMovieFrameReference;
+
+      /** When the end is there, counted from when it left the place before. */
+      readonly when: AutoMovieMotionWhen;
+
+      /**
+       * Seconds for which it stays.
+       *
+       * @minimum 0
+       */
+      readonly lasts: number;
+    }
+  }
+
+  /**
+   * Touch several places one after another with one end, as on keys, buttons or strings.
+   *
+   * Several digits are several acts whose moments may overlap.
+   *
+   * @returns The act with the moments `begin` and `end`, and for each place, counted from
+   *   0, `contact0` and `leave0`.
+   */
+  export function press(props: IPress): IAutoMovieStagingGroup {
+    return act(props, ({ end, sites, hold: held, force, clear }) => ({
+      moments: [
+        ...sites.flatMap(({ when, lasts: stays }: IPress.ISite, index: number) => [
+          comes(`contact${index}`, at(index === 0 ? "begin" : `leave${index - 1}`), when),
+          after(`leave${index}`, at(`contact${index}`), stays),
+        ]),
+        after("end", at(`leave${sites.length - 1}`), 0),
+      ],
+      way: sites.map(({ on }: IPress.ISite, index: number): StatementDraft =>
+        joined(`touch${index}`, during(at(`contact${index}`), at(`leave${index}`)), on, facing(end), stated({
+          hold: held,
+          begin: approached({ over: 0, clear }, at(index === 0 ? "begin" : `leave${index - 1}`)),
+          end: { over: 0, clear },
+          load: force === null ? undefined : { type: "force" as const, normal: force },
+        }))),
+    }));
+  }
+
+  /** An end that moves a joint of a thing. */
+  export interface IDrive extends IHold {
+    /** The joint of the thing, such as that of a door, a crank, a lever or a slider. */
+    readonly coordinate: IAutoMovieCoordinateReference;
+
+    /**
+     * Its values in order, degrees or metres. The first one begins when the end has met it.
+     *
+     * @minItems 1
+     */
+    readonly values: readonly [IDrive.IValue, ...IDrive.IValue[]];
+
+    /** How time runs between them. */
+    readonly pace: IAutoMovieStagingPace;
+  }
+  export namespace IDrive {
+    /** A value of the joint. */
+    export interface IValue {
+      /** Degrees or metres. */
+      readonly value: IAutoMovieStagingNumber;
+
+      /** When it is reached, counted from the one before, the first one from `contact`. */
+      readonly when: AutoMovieMotionWhen;
+    }
+  }
+
+  /**
+   * Move a joint of a thing with an end that holds it.
+   *
+   * The joint has the stated values and the end goes with it. Nothing is said about the
+   * force. A thing that shall answer to the force is held by {@link hold} alone, and a
+   * wish moves the end.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`, and `value0` and so on
+   *   for each value. `lasts` counts from the last one.
+   */
+  export function drive(props: IDrive): IAutoMovieStagingGroup {
+    return act(props, ({ arrives, lasts: stays, stance, coordinate, values, pace, a, b, ...join }) => {
+      const contact: StatementDraft = arrives === undefined ? after("contact", at("begin"), 0) : comes("contact", at("begin"), arrives);
+      const { moments, end } = lasts(`value${values.length - 1}`, stays);
+      const reached = (index: number): IAutoMovieInstantReference => at(index === 0 ? "contact" : `value${index - 1}`);
+      return {
+        moments: [contact, ...values.map(({ when }: IDrive.IValue, index: number): StatementDraft => comes(`value${index}`, reached(index), when)), ...moments],
+        lasting: stance === null ? [] : borne(stance.bearings, end),
+        way: [
+          joined("holds", during(at("contact"), end), a, b, { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) }),
+          {
+            type: "keys", id: "drives", body: coordinate.body, pace,
+            keys: values.map(({ value }: IDrive.IValue, index: number) => ({
+              at: at(`value${index}`), values: [stated({ of: coordinate.of, axis: coordinate.axis, value })],
+            })),
+          },
+          ...(stance === null ? [] : posed(at("contact"), stance)),
+        ],
+      };
+    });
+  }
+}

@@ -1,0 +1,330 @@
+import type {
+  IAutoMovieBodySet,
+  IAutoMovieCompilerLocation,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingAimFrame,
+  IAutoMovieStagingApproach,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
+import { borne } from "../../internal/statement/borne";
+import { comes } from "../../internal/statement/comes";
+import { during } from "../../internal/statement/during";
+import { edge } from "../../internal/statement/edge";
+import { held } from "../../internal/statement/held";
+import { idsOf } from "../../internal/statement/idsOf";
+import { joined } from "../../internal/statement/joined";
+import { located } from "../../internal/statement/located";
+import { measured } from "../../internal/statement/measured";
+import { outward } from "../../internal/statement/outward";
+import { placed } from "../../internal/statement/placed";
+import { posed } from "../../internal/statement/posed";
+import { shifted } from "../../internal/statement/shifted";
+import { stated } from "../../internal/statement/stated";
+import { touching } from "../../internal/statement/touching";
+import { wound } from "../../internal/statement/wound";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionImpact } from "../act/IAutoMovieMotionImpact";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
+import type { IAutoMovieMotionWindupPlace } from "../act/IAutoMovieMotionWindupPlace";
+
+/**
+ * Something that is met or let go with speed: a blow, a swing of a tool, a throw, and what
+ * follows from what was met.
+ *
+ * What two things do to each other when they meet is never decided here. It is the `law`
+ * of the pair, which the author states.
+ */
+export namespace AutoMovieMotionStrike {
+  /** Seconds of a movement that winds up and goes through a moment. */
+  export interface ITimes {
+    /**
+     * Seconds from the begin to the turning point.
+     *
+     * @minimum 0
+     */
+    readonly preparation: number;
+
+    /**
+     * Seconds from the turning point to the contact or the release.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly delivery: number;
+
+    /**
+     * Seconds after it in which what still moves comes to rest. A joint is at rest
+     * `begins (1 / share - 1)` seconds behind the contact, and a shorter time cuts it.
+     *
+     * @minimum 0
+     */
+    readonly finish: number;
+  }
+
+  /** An end that meets a target with speed. */
+  export interface IStrike extends IAutoMovieMotionStart, IAutoMovieMotionImpact, ITimes {
+    /** How the coordinates come to the target that `windup` does not name. */
+    readonly approach?: IAutoMovieStagingApproach;
+  }
+
+  /**
+   * Bring an end from a turning point to a target with a speed.
+   *
+   * The end may be a fist, a foot, a head, a hoof, a beak, a bucket or the tip of a held
+   * thing. A blow that is called off leaves the bearings and the law of the pair in
+   * force, so what follows it hangs on that moment and not on `end`.
+   *
+   * It leaves open every joint that neither the windup nor the stance names.
+   *
+   * @returns The act with the moments `begin`, `turn`, `contact` and `end`.
+   */
+  export function strike(props: IStrike): IAutoMovieStagingGroup {
+    return act(props, (given) => ({ moments: times("contact", given), lasting: standing(given), way: blow(given) }));
+  }
+
+  /** A blow with something that is held. */
+  export interface ISwing extends IStrike {
+    /**
+     * What holds the thing, from the begin on.
+     *
+     * @minItems 1
+     */
+    readonly grips: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
+
+    /** Until when it is held. `null`, to the end of the staging. */
+    readonly holds: IAutoMovieInstantReference | null;
+  }
+
+  /**
+   * Strike with a held thing, such as a bat, a racket, an axe or a sword.
+   *
+   * `end` is a frame of the thing. The attitude of the thing in its grips is what they
+   * state.
+   *
+   * @returns The act with the moments `begin`, `turn`, `contact` and `end`.
+   */
+  export function swing(props: ISwing): IAutoMovieStagingGroup {
+    return act(props, (given) => ({
+      moments: times("contact", given),
+      lasting: [
+        ...standing(given),
+        ...given.grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), given.holds), grip.a, grip.b, grip)),
+      ],
+      way: blow(given),
+    }));
+  }
+
+  /** The release after movements of single joints. */
+  export interface IFromJoints extends IAutoMovieMotionWindupJoints {
+    /** Where the thing is at the release. Absent, where the joints bring it. */
+    readonly release?: IAutoMovieFrameReference;
+  }
+
+  /** The release after a turning point of the thing itself. */
+  export interface IFromPlace extends IAutoMovieMotionWindupPlace {
+    /** Where the thing is at the release. The turning point is stated in its axes. */
+    readonly release: IAutoMovieFrameReference;
+  }
+
+  /** The thing leaves with a stated speed. */
+  export interface ILeavesSpeed extends Required<Pick<IAutoMovieStagingAimFrame, "velocity" | "speedTolerance">>, Pick<IAutoMovieStagingAimFrame, "turnTolerance"> {
+    /** The variant. */
+    readonly type: "speed";
+
+    /** The frame in whose axes the speed is stated and against which it counts. */
+    readonly in: IAutoMovieFrameReference;
+  }
+
+  /** The thing reaches a place. The speed with which it leaves follows. */
+  export interface ILeavesPlace {
+    /** The variant. */
+    readonly type: "place";
+
+    /** The place. */
+    readonly target: IAutoMovieFrameReference;
+
+    /** Its attitude there. Absent, open. */
+    readonly hold?: IAutoMovieDirections;
+
+    /** When it is there, counted from the release. */
+    readonly arrives: AutoMovieMotionWhen;
+  }
+
+  /** A thing that is let go with speed. */
+  export interface ILaunch extends IAutoMovieMotionStart, IAutoMovieMotionStance, ITimes {
+    /** The frame of the thing that flies, such as its middle. */
+    readonly thrown: IAutoMovieFrameReference;
+
+    /**
+     * What holds it from the begin to the release. Empty, a statement of the author does so
+     * and ends at `release`.
+     */
+    readonly grips: readonly IAutoMovieMotionJoin[];
+
+    /** Turning point and movement through the release. */
+    readonly windup: IFromJoints | IFromPlace;
+
+    /** How the thing leaves. */
+    readonly leaves: ILeavesSpeed | ILeavesPlace;
+  }
+
+  /**
+   * Let a thing go so that it flies with a speed or to a place.
+   *
+   * It may be thrown, tossed, kicked off a foot that carries it or shot by a string. After
+   * the release nothing leads it but weight, air and what it meets.
+   *
+   * @returns The act with the moments `begin`, `turn`, `release` and `end`, and `arrival`
+   *   where it reaches a place.
+   */
+  export function launch(props: ILaunch): IAutoMovieStagingGroup {
+    return act(props, (given) => {
+      const { thrown, grips, windup, leaves, preparation, delivery } = given;
+      return {
+        moments: [...times("release", given), ...(leaves.type === "place" ? [comes("arrival", at("release"), leaves.arrives)] : [])],
+        lasting: borne(given.bearings, at("end")),
+        way: [
+          ...grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
+          ...(windup.type === "joints"
+            ? wound(windup.joints, "release", preparation + delivery)
+            : [placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn))]),
+          ...(windup.release === undefined ? [] : [placed("leaves", at("release"), thrown, windup.release)]),
+          leaves.type === "speed" ? leaving(thrown, leaves) : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
+          ...posed(at("release"), given),
+        ],
+      };
+    });
+  }
+
+  /** What may be met, and what then happens. */
+  export interface IOutcomes {
+    /** Id of the group in the staging, without a slash. */
+    readonly id: string;
+
+    /** Where the author calls it. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Nothing before this moment counts. */
+    readonly after: IAutoMovieInstantReference;
+
+    /** The moment at which it is over when nothing has touched. */
+    readonly latest: IAutoMovieInstantReference;
+
+    /**
+     * What may touch, in the order in which it counts when several touch at once.
+     *
+     * @minItems 1
+     */
+    readonly cases: readonly [IOutcomes.ICase, ...IOutcomes.ICase[]];
+
+    /** What happens when nothing has touched. */
+    readonly otherwise: readonly IAutoMovieStagingStatement[];
+  }
+  export namespace IOutcomes {
+    /** One pair that may touch. */
+    export interface ICase {
+      /** Id of the case, without a slash. `otherwise` is taken. */
+      readonly id: string;
+
+      /** One group of solids. */
+      readonly a: IAutoMovieBodySet;
+
+      /** The other group. */
+      readonly b: IAutoMovieBodySet;
+
+      /** What happens then. It begins at `met` and changes nothing before. */
+      readonly statements: readonly IAutoMovieStagingStatement[];
+    }
+  }
+
+  /**
+   * Answer the first of several touches, or that none came.
+   *
+   * To stop a blow at the touch, give `met` as its `until`. The statements of a case are
+   * read as if they stood where the author calls this function.
+   *
+   * @returns A group with the moments `begin`, `met` and `end`. `met` always comes, and
+   *   `end` is that of the taken case.
+   */
+  export function outcomes({ id, location, after: from, latest, cases, otherwise }: IOutcomes): IAutoMovieStagingGroup {
+    const [first] = cases;
+    // An answer stands in a case of the choice of this group, so what it names outside itself lies two further out.
+    const answer = (statements: readonly IAutoMovieStagingStatement[]): readonly IAutoMovieStagingStatement[] => {
+      const own: ReadonlySet<string> = idsOf(statements);
+      return outward(outward(statements, [own]), [own]);
+    };
+    return {
+      type: "group", id, location,
+      statements: located(location, [
+        after("begin", outward(from), 0),
+        // It only marks that the latest moment has come. What it asks is never needed.
+        { type: "condition", id: "late", when: during(outward(latest), null), that: touching(first.a, first.b) },
+        {
+          type: "instant", id: "met",
+          at: {
+            type: "event", after: at("begin"),
+            that: { type: "any", of: [...cases.map(({ a, b }: IOutcomes.ICase) => touching(a, b)), { type: "active", statement: "late" }] },
+          },
+        },
+        {
+          type: "choice", id: "outcome", at: at("met"),
+          groups: [
+            ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements: answer(statements) })),
+            { id: "otherwise", statements: answer(otherwise) },
+          ],
+        },
+        after("end", edge("outcome", "end"), 0),
+      ]),
+    };
+  }
+
+  function times(through: "contact" | "release", { preparation, delivery, finish }: ITimes): readonly StatementDraft[] {
+    return [after("turn", at("begin"), preparation), after(through, at("turn"), delivery), after("end", at(through), finish)];
+  }
+
+  /** What outlasts a blow that is called off. */
+  function standing({ between, law, bearings }: Pick<IStrike, "between" | "law" | "bearings">): readonly StatementDraft[] {
+    return [
+      { type: "meeting", id: "touch", during: during(at("begin"), null), a: between.a, b: between.b, law: law ?? { type: "solid" } },
+      ...borne(bearings, at("end")),
+    ];
+  }
+
+  function blow({ end, target, hold, speed, stiffness, windup, approach, preparation, delivery, ...stance }: Omit<IStrike, "id" | "location">): readonly StatementDraft[] {
+    return [
+      ...(windup.type === "joints"
+        ? wound(windup.joints, "contact", preparation + delivery)
+        : [placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn))]),
+      stated({
+        type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") }, approach,
+        aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
+      }),
+      ...(speed === null ? [] : [measured(
+        "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },
+        { least: speed.value, most: speed.value }, speed.tolerance,
+      )]),
+      ...posed(at("contact"), stance),
+    ];
+  }
+
+  function leaving(thrown: IAutoMovieFrameReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed): StatementDraft {
+    return {
+      type: "goal", id: "leavesWith", when: { type: "moment", at: at("release") },
+      aim: stated({
+        type: "frame" as const, in: carrier, frame: thrown, velocity, speedTolerance, turnTolerance,
+        hold: { x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const }, ...OPEN_TURNS },
+      }),
+    };
+  }
+}

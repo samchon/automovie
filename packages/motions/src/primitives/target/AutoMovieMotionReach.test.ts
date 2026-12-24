@@ -1,0 +1,129 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { onPart } from "../../internal/test/staging/onPart";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { playActs } from "../../internal/test/staging/playActs";
+import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
+
+const LENGTHS: readonly number[] = [0.4, 0.55];
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const tip = onPart("arm", "tip");
+
+describe("An end that comes to targets", (): void => {
+  // The targets are shares of the arm, so they lie in reach of both sizes.
+  test.each(LENGTHS)("two uses follow each other, each at its place and second, with bars of %d m", (length): void => {
+    const near: IAutoMovieVector3 = { x: 0.2 * length, y: 0.6 + 0.5 * length, z: 1.2 * length };
+    const far: IAutoMovieVector3 = { x: -0.5 * length, y: 0.6 - 0.3 * length, z: 1.4 * length };
+    const played = playActs({
+      seconds: 3, bodies: [placeReacher({ id: "arm", length, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "first", location, from: STAGE_START, end: tip, target: worldAt(near), arrives: 0.8, stays: 0.4, stance: null }),
+        AutoMovieMotionReach.bring({ id: "second", location, from: { type: "instant", id: "first/end" }, end: tip, target: worldAt(far), arrives: 1, stance: null }),
+      ],
+    });
+    const seconds: readonly (readonly [string, number])[] = [["first/arrival", 0.8], ["first/end", 1.2], ["second/begin", 1.2], ["second/arrival", 2.2], ["second/end", 2.2]];
+    for (const [name, second] of seconds) assertNear(played.second(name), second, name);
+    for (const second of [0.8, 1, 1.2]) assertNear(distanceOf(played.frame("arm", "tip", second).position, near), 0, `near at ${second}`);
+    assertNear(distanceOf(played.frame("arm", "tip", 2.2).position, far), 0, "far");
+  });
+
+  test("an end that stays follows a target that moves", (): void => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.2, y: 0.8, z: 0.6 }, velocity: { x: 0.2, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: onPart("box", "top"), arrives: 1, stays: null, stance: null })],
+    });
+    // Nothing acts on the box, so it goes on evenly.
+    for (const second of [1, 1.3, 1.6, 2]) {
+      const box: IAutoMovieVector3 = { x: -0.2 + 0.2 * second, y: 0.85, z: 0.6 };
+      assertNear(distanceOf(played.frame("arm", "tip", second).position, box), 0, `at ${second}`);
+    }
+  });
+
+  test("an act that is called off comes to nothing afterwards", (): void => {
+    const target: IAutoMovieVector3 = { x: 0.3, y: 0.7, z: 0.6 };
+    const cut = { type: "instant" as const, id: "start", offset: 0.5 };
+    const bodies = [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })];
+    const whole = { id: "goes", location, from: STAGE_START, end: tip, target: worldAt(target), arrives: 1, stance: null };
+    const full = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring(whole)] });
+    const off = playActs({ seconds: 2, bodies, statements: [AutoMovieMotionReach.bring({ ...whole, until: cut })] });
+    for (const second of [0.1, 0.3, 0.49]) {
+      assertNear(distanceOf(off.frame("arm", "tip", second).position, full.frame("arm", "tip", second).position), 0, `before the cut at ${second}`, 1e-12);
+    }
+    assertNear(distanceOf(full.frame("arm", "tip", 1).position, target), 0, "the whole act");
+    assert.ok(distanceOf(off.frame("arm", "tip", 1).position, target) > 0.05);
+  });
+
+  test.each(LENGTHS)("three targets are passed without a stop, with bars of %d m", (length): void => {
+    // Every joint goes one way through all three, so none has to rest at the middle one.
+    const poses = [{ turn: 10, lift: 50, bend: -100 }, { turn: 25, lift: 35, bend: -75 }, { turn: 40, lift: 20, bend: -50 }] as const;
+    const target = (index: 0 | 1 | 2) => ({ end: tip, target: worldAt(reacherTip(length, poses[index])), arrives: 0.6, stance: null });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.through({ id: "goes", location, from: STAGE_START, targets: [target(0), target(1), target(2)] })],
+    });
+    poses.forEach((pose, index): void => {
+      const second: number = 0.6 * (index + 1);
+      assertNear(played.second(`goes/arrival${index}`), second, `second ${index}`);
+      assertNear(distanceOf(played.frame("arm", "tip", second).position, reacherTip(length, pose)), 0, `target ${index}`);
+    });
+    const step: number = distanceOf(played.frame("arm", "tip", 1.205).position, played.frame("arm", "tip", 1.195).position);
+    assert.ok(step / 0.01 > 0.05, `it stands still at the middle target: ${step / 0.01} m/s`);
+  });
+
+  test("an axis points at what moves", (): void => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.4, at: ORIGIN }),
+        placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.6, y: 1, z: 2 }, velocity: { x: 0.5, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionReach.look({
+        id: "looks", location, from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("box", "middle"), within: 2, arrives: 0.7, lasts: null,
+      })],
+    });
+    for (const second of [0.7, 1.1, 1.5, 2]) {
+      const { position, rotation: { x, y, z, w } } = played.frame("arm", "tip", second);
+      const { position: box } = played.frame("box", "middle", second);
+      const axis = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] as const;
+      const way = [box.x - position.x, box.y - position.y, box.z - position.z] as const;
+      const angle: number = (Math.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+      assert.ok(angle <= 2.5, `${angle} degrees at ${second}`);
+    }
+  });
+
+  test("a way leads around what it keeps apart from", (): void => {
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: { turn: -40, lift: 20, bend: -40 } }),
+        placeBox({ id: "wall", half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: { x: 0, y: 0.2, z: 0.8 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.apart({
+          id: "clear", location, from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.03, yields: "a", lasts: null,
+        }),
+        AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: null }),
+      ],
+    });
+    assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "target");
+    // The tip is the end of a bar of 2 cm radius, so its centre line keeps 3 + 2 cm less what the round end adds.
+    for (let step = 0; step <= 200; step++) {
+      const { x, y, z } = played.frame("arm", "tip", step / 100).position;
+      const gap: number = Math.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
+      assert.ok(gap >= 0.029, `${gap} m at ${step / 100}`);
+    }
+  });
+});

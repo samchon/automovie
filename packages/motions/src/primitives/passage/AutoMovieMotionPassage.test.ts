@@ -1,0 +1,133 @@
+import type { IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { onPart } from "../../internal/test/staging/onPart";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeWalker } from "../../internal/test/staging/placeWalker";
+import { playActs } from "../../internal/test/staging/playActs";
+import { walkerHips } from "../../internal/test/staging/walkerHips";
+import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
+
+const STILL = { x: 0, y: 0, z: 0, w: 1 };
+const HEIGHT: number = 0.52;
+const STRIDE: number = 0.24;
+const STANCE: number = 0.6;
+const NO_POSE = { root: null, named: [], free: [] } as const;
+const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+const spot = (x: number, z: number): IAutoMovieFrameOffset => ({ type: "offset", from: onPart("ground", "top"), by: { position: { x, y: 0, z }, rotation: STILL } });
+const PASSES: number = 3;
+
+/** Where a foot stands, so that the hip passes over it in the middle of its stance. */
+const footfall = (hip: IAutoMovieVector3, phase: number, pass: number): number => hip.z + STRIDE * (pass + phase + STANCE / 2);
+
+describe("A body that goes from place to place", (): void => {
+  test.each([2, 4, 6])("%d ends take turns at their places while the body goes evenly", (legs): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
+    const ends = hips.map((hip, leg) => ({
+      id: `leg${leg}`, phase: leg / legs, limb: null,
+      contacts: [{ a: spot(hip.x, footfall(hip, leg / legs, 0)), b: onPart("walker", `foot${leg}`), from: 0, to: STANCE, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }] as const,
+    }));
+    const [first, ...others] = ends;
+    assert.ok(first);
+    // The passes end when the end with the latest phase leaves its last place.
+    const last: number = PASSES - 1 + (legs - 1) / legs + STANCE;
+    const played = playActs({
+      seconds: last, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: STRIDE })],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "goes", location, from: STAGE_START, ends: [first, ...others], period: { least: 1, most: 1 }, count: PASSES, balanced: [],
+        shift: { in: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: STRIDE }, rotation: STILL } },
+        // Ends that land late in a pass still stand on the place of the pass before.
+        beside: hips.flatMap((hip, leg) => (leg / legs + STANCE <= 1 ? [] : [{
+          a: spot(hip.x, footfall(hip, leg / legs, -1)), b: onPart("walker", `foot${leg}`), from: STAGE_START, to: { ...STAGE_START, offset: leg / legs + STANCE - 1 },
+        }])),
+        carrier: {
+          pace: { type: "even", ramp: 0 },
+          course: { type: "points", frame: onPart("walker"), in: { type: "world" }, points: [{ place: { x: 0, y: HEIGHT, z: 0 } }, { place: { x: 0, y: HEIGHT, z: last * STRIDE } }], attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: STILL }] } },
+        },
+      })],
+    });
+    assertNear(played.second("goes/end"), last, "end");
+    for (const second of [0, 0.7, 1.4, 2.3]) assertNear(played.frame("walker", null, second).position.z, STRIDE * second, `trunk at ${second}`, 0.003);
+    hips.forEach((hip, leg): void => {
+      for (let pass = 0; pass < PASSES; pass++) {
+        for (const share of [0.02, 0.3, 0.58]) {
+          const second: number = pass + leg / legs + share;
+          assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { x: hip.x, y: 0, z: footfall(hip, leg / legs, pass) }), 0, `foot ${leg} at ${second}`);
+        }
+        const swing: number = pass + leg / legs + 0.8;
+        if (swing < 2.4) assert.ok(played.frame("walker", `foot${leg}`, swing).position.y > 0.005, `foot ${leg} drags at ${swing}`);
+      }
+    });
+  });
+
+  test("the time in the air gives the height of a jump", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
+    const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
+    const at = (y: number, z: number) => ({ frame: onPart("walker"), in: { type: "world" as const }, place: { x: 0, y, z }, facing: 0, spread: { distance: 0.01, angle: 1 } });
+    const played = playActs({
+      seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.jump({
+        id: "jumps", location, from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
+        low: { ...NO_POSE, root: at(0.4, 0) }, air: NO_POSE, turns: null,
+      })],
+    });
+    assertNear(played.second("jumps/leave"), 0.65, "leave");
+    assertNear(played.second("jumps/land"), 1.05, "land");
+    assertNear(played.frame("walker", null, 0.4).position.y, 0.4, "low", 0.011);
+    const leave: IAutoMovieVector3 = played.frame("walker", null, 0.65).position;
+    const land: IAutoMovieVector3 = played.frame("walker", null, 1.05).position;
+    // All mass is in the trunk, so its middle flies on a parabola.
+    for (const share of [0.25, 0.5, 0.75]) {
+      const { y } = played.frame("walker", null, 0.65 + 0.4 * share).position;
+      assertNear(y, leave.y + share * (land.y - leave.y) + (9.81 * 0.4 ** 2 * share * (1 - share)) / 2, `height at ${share}`);
+    }
+    feet(0.3).forEach((_, leg): void => {
+      const hip: IAutoMovieVector3 | undefined = hips[leg];
+      assert.ok(hip);
+      for (const second of [1.05, 1.5, 2]) assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { x: hip.x, y: 0, z: hip.z + 0.3 }), 0, `foot ${leg} at ${second}`);
+    });
+  });
+
+  test("a body turns on its ends without a step", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
+    const played = playActs({
+      seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.turn({
+        id: "turns", location, from: STAGE_START, arrives: 1, pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) })),
+        faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+      })],
+    });
+    const { rotation } = played.frame("walker", null, 1);
+    assertNear((2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "facing", 0.51);
+    hips.forEach((hip, leg): void => {
+      for (const second of [0.3, 0.6, 1]) assertNear(distanceOf(played.frame("walker", `foot${leg}`, second, "left").position, { x: hip.x, y: 0, z: hip.z }), 0, `foot ${leg} at ${second}`);
+    });
+  });
+
+  test("what sits on a carrier goes with it", (): void => {
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        placeBox({ id: "cart", half: { x: 0.3, y: 0.1, z: 0.4 }, mass: 30, at: { x: 0, y: 0.1, z: 0 } }),
+        placeBox({ id: "rider", half: { x: 0.1, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.4, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionPassage.ride({
+        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, pose: NO_POSE,
+        carrier: {
+          pace: { type: "eased" },
+          course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.1, z: 0 } }, { place: { x: 0.5, y: 0.1, z: 1 } }], attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: STILL }] } },
+        },
+      })],
+    });
+    assertNear(distanceOf(played.frame("cart", null, 2).position, { x: 0.5, y: 0.1, z: 1 }), 0, "cart");
+    for (const second of [0, 0.6, 1.2, 2]) {
+      const { x, y, z } = played.frame("cart", null, second).position;
+      assertNear(distanceOf(played.frame("rider", null, second).position, { x, y: y + 0.3, z }), 0, `rider at ${second}`);
+    }
+  });
+});

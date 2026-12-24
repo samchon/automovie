@@ -1,0 +1,246 @@
+import type {
+  AutoMovieStagingRank,
+  IAutoMovieBodySet,
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingApproach,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingMeetingClear,
+  IAutoMovieStagingStiffness,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
+import { borne } from "../../internal/statement/borne";
+import { comes } from "../../internal/statement/comes";
+import { during } from "../../internal/statement/during";
+import { lasts } from "../../internal/statement/lasts";
+import { meets } from "../../internal/statement/meets";
+import { posed } from "../../internal/statement/posed";
+import { stated } from "../../internal/statement/stated";
+import { windowOf } from "../../internal/statement/windowOf";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+/**
+ * An end that comes to a target, passes several, or points at one.
+ *
+ * A target is a frame, whether it rests or moves.
+ */
+export namespace AutoMovieMotionReach {
+  /** An end and where it shall be. */
+  export interface ITarget {
+    /** The end. */
+    readonly end: IAutoMovieFrameReference;
+
+    /** Where it shall be. */
+    readonly target: IAutoMovieFrameReference;
+
+    /** What is wanted there in the axes of the target. An absent turn is open. */
+    readonly hold?: IAutoMovieDirections;
+
+    /** How it comes there. Its begin is that of the act unless it states one. */
+    readonly approach?: IAutoMovieStagingApproach;
+
+    /** How hard it stands there against a push. Absent, strength and mass decide. */
+    readonly stiffness?: IAutoMovieStagingStiffness;
+
+    /** Coordinates that may move for it. Absent, all that move the end. */
+    readonly by?: readonly IAutoMovieCoordinateReference[];
+
+    /** Its rank among the wishes. Absent, that of a goal. */
+    readonly rank?: AutoMovieStagingRank;
+  }
+
+  /** An end that comes to a target. */
+  export interface IBring extends IAutoMovieMotionStart, ITarget {
+    /** When it is there, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long it stays there and follows the target. Absent, it only comes there. `null`, to the end of the staging. */
+    readonly stays?: AutoMovieMotionWhen | null;
+
+    /** How the body stands when it is there. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+
+  /**
+   * Bring an end to a target.
+   *
+   * It is a wish and no hold, so it gives way to contacts and balance, and what is
+   * missing is reported.
+   *
+   * @returns The act with the moments `begin`, `arrival` and `end`.
+   */
+  export function bring(props: IBring): IAutoMovieStagingGroup {
+    return act(props, ({ arrives, stays, stance, ...target }) => {
+      const { moments, end } = meets("arrival", arrives, stays === undefined ? 0 : stays);
+      return {
+        moments: stays === undefined ? [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)] : moments,
+        lasting: stance === null ? [] : borne(stance.bearings, end),
+        way: [
+          wish("arrives", stays === undefined ? at("arrival") : during(at("arrival"), end), target, at("begin")),
+          ...(stance === null ? [] : posed(at("arrival"), stance)),
+        ],
+      };
+    });
+  }
+
+  /** An end that passes several targets. */
+  export interface IThrough extends IAutoMovieMotionStart {
+    /**
+     * The targets in order.
+     *
+     * @minItems 1
+     */
+    readonly targets: readonly [IThrough.IPlace, ...IThrough.IPlace[]];
+  }
+  export namespace IThrough {
+    /** One target. */
+    export interface IPlace extends ITarget {
+      /** When it is met, counted from the one before. */
+      readonly arrives: AutoMovieMotionWhen;
+
+      /** How the body stands then. `null`, further statements or nobody say it. */
+      readonly stance: Omit<IAutoMovieMotionStance, "bearings"> | null;
+    }
+  }
+
+  /**
+   * Lead ends through targets in turn as one movement.
+   *
+   * What bears the body meanwhile is stated beside it. Nothing stops at a target unless
+   * the overlap of the next approach is 0 or a joint turns back there.
+   *
+   * @returns The act with the moments `begin` and `end`, and `arrival0` and so on for each
+   *   target.
+   */
+  export function through(props: IThrough): IAutoMovieStagingGroup {
+    return act(props, ({ targets }) => {
+      const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
+      return {
+        moments: [
+          ...targets.map(({ arrives }: IThrough.IPlace, index: number): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
+          after("end", at(`arrival${targets.length - 1}`), 0),
+        ],
+        way: targets.flatMap(({ stance, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => {
+          const moment: IAutoMovieInstantReference = at(`arrival${index}`);
+          // The wishes for the body are told apart by the target to which they belong.
+          const poses: readonly StatementDraft[] = stance === null ? [] : posed(moment, stance);
+          return [
+            wish(`arrives${index}`, moment, target, index === 0 ? at("begin") : undefined),
+            ...poses.map((pose: StatementDraft): StatementDraft => ({ ...pose, id: `${pose.id}at${index}` })),
+          ];
+        }),
+      };
+    });
+  }
+
+  /** An axis that points at something. */
+  export interface ILook extends IAutoMovieMotionStart {
+    /** What points, such as an eye, a head, a barrel or a lamp. */
+    readonly frame: IAutoMovieFrameReference;
+
+    /** Its unit axis that points. */
+    readonly axis: IAutoMovieVector3;
+
+    /** What it points at. */
+    readonly toward: IAutoMovieFrameReference;
+
+    /**
+     * Degrees by which it may miss.
+     *
+     * @minimum 0
+     */
+    readonly within: number;
+
+    /** When it points there, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long it follows. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** How it comes there. Its begin is that of the act unless it states one. */
+    readonly approach?: IAutoMovieStagingApproach;
+
+    /** Coordinates that may move for it. Absent, all that turn the frame. */
+    readonly by?: readonly IAutoMovieCoordinateReference[];
+
+    /** Its rank among the wishes. Absent, that of a goal. */
+    readonly rank?: AutoMovieStagingRank;
+  }
+
+  /**
+   * Point an axis at a frame and follow it.
+   *
+   * Eyes and head are two acts, each with its own time and spread.
+   *
+   * @returns The act with the moments `begin`, `arrival` and `end`.
+   */
+  export function look(props: ILook): IAutoMovieStagingGroup {
+    return act(props, ({ frame, axis, toward, within, arrives, lasts: stays, approach, by, rank }) => {
+      const { moments, end } = meets("arrival", arrives, stays);
+      return {
+        moments,
+        way: [stated({
+          type: "goal" as const, id: "points", when: during(at("arrival"), end), by, rank, approach: { from: at("begin"), ...approach },
+          aim: {
+            type: "measure" as const, within: { least: 0, most: within },
+            measure: { type: "angle" as const, a: frame, axisA: axis, b: { type: "aimed" as const, from: frame, axis, toward }, axisB: axis },
+          },
+        })],
+      };
+    });
+  }
+
+  /** Two groups that keep apart. */
+  export interface IApart extends IAutoMovieMotionStart {
+    /** One group. */
+    readonly a: IAutoMovieBodySet;
+
+    /** The other group. */
+    readonly b: IAutoMovieBodySet;
+
+    /**
+     * Metres between them.
+     *
+     * @minimum 0
+     */
+    readonly margin: number;
+
+    /** Which of them goes out of the way. Absent, what the engine finds cheaper. */
+    readonly yields?: IAutoMovieStagingMeetingClear["yields"];
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Keep two groups of solids apart, so that ways lead around.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function apart(props: IApart): IAutoMovieStagingGroup {
+    return act(props, ({ a, b, margin, yields, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      const interval: IAutoMovieStagingInterval = during(at("begin"), end);
+      return { moments, way: [{ type: "meeting", id: "clear", during: interval, a, b, law: stated({ type: "clear" as const, margin, yields }) }] };
+    });
+  }
+
+  function wish(id: string, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, { end, target, hold, approach, stiffness, by, rank }: ITarget, from?: IAutoMovieInstantReference): StatementDraft {
+    return stated({
+      type: "goal" as const, id, when: windowOf(when), by, rank,
+      approach: from === undefined ? approach : { from, ...approach },
+      aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
+    });
+  }
+}
