@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { SQUID_BUILD } from "../../../internal/squid-geometry/SQUID_BUILD";
+import { SQUID_COLORS } from "../../../internal/squid-geometry/SQUID_COLORS";
 import { SQUID_REFERENCE } from "../../../internal/squid-geometry/SQUID_REFERENCE";
 import { SQUID_UNITS } from "../../../internal/squid-geometry/SQUID_UNITS";
 import { createSquidArchetype } from "../../../internal/squid-geometry/createSquidArchetype";
@@ -83,7 +84,19 @@ export namespace AutoMovieArchetypeSquid {
 
     /** What the squid is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `body`: the mantle with its fins, the head and the funnel.
+   * - `limbs`: the arms and the tentacles.
+   * - `eyes`: the eyes.
+   */
+  export type Colored = "body" | "limbs" | "eyes";
 
   /**
    * What a squid is made to, beside its measurements. A length without another
@@ -193,16 +206,13 @@ export namespace AutoMovieArchetypeSquid {
 
     /** The tentacles' tips from the middle. */
     tentacleSpread: number;
-
-    /** The squid's colour. */
-    color: string;
-
-    /** The eyes' colour. */
-    eyeColor: string;
   }
 
   /** One authored build. */
   export const BUILD: Readonly<IBuild> = SQUID_BUILD;
+
+  /** The authored colors of the squid whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SQUID_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

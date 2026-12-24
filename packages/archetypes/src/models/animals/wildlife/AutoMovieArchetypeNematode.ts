@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
+import { NEMATODE_COLORS } from "../../../internal/nematode-geometry/NEMATODE_COLORS";
 import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE_REFERENCE";
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
@@ -67,7 +68,13 @@ export namespace AutoMovieArchetypeNematode {
 
     /** What the worm is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the whole worm. */
+  export type Colored = "body";
 
   /** What a roundworm is made to, beside its measurements. */
   export interface IBuild {
@@ -81,13 +88,13 @@ export namespace AutoMovieArchetypeNematode {
 
     /** The turn of each hinge to either side, degrees. */
     bend: number;
-
-    /** The worm's colour. */
-    color: string;
   }
 
   /** One authored build. */
   export const BUILD: Readonly<IBuild> = NEMATODE_BUILD;
+
+  /** The authored colors of the roundworm whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = NEMATODE_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

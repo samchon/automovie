@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
-const GREEN: string = "#5f7f3a";
-
 /** A joint that only flexes. */
 const PIN: IJointedBuild.ILimits = {
   abduction: { min: 0, max: 0 },
@@ -10,7 +8,8 @@ const PIN: IJointedBuild.ILimits = {
 };
 
 /**
- * A sitting frog, in snout-to-vent lengths; authored. Its hip turns about three
+ * A sitting frog, in snout-to-vent lengths; no specimen was measured, and every
+ * value is a choice that its author may replace. Its hip turns about three
  * axes, its knee flexes and lets the shank turn about its own length, and its
  * ankle is a pin, the least a jumping frog needs in Kargo, Nelson and Rome
  * (2002), Jumping in frogs: assessing the design of the skeletal system by
@@ -22,7 +21,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
   bodies: [
     {
       id: "trunk",
-      color: GREEN,
+      color: "skin",
       shape: {
         type: "ellipsoid",
         radii: [0.22, 0.17, 0.4],
@@ -31,7 +30,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
     },
     {
       id: "head",
-      color: GREEN,
+      color: "skin",
       shape: {
         type: "ellipsoid",
         radii: [0.19, 0.12, 0.2],
@@ -41,7 +40,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
     {
       id: "Eye",
       paired: true,
-      color: "#1c1a12",
+      color: "eyes",
       shape: {
         type: "ellipsoid",
         radii: [0.045, 0.045, 0.045],
@@ -53,7 +52,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
     {
       id: "Hind",
       paired: true,
-      color: GREEN,
+      color: "skin",
       radius: 0.04,
       points: [
         [0.15, 0.28, -0.32],
@@ -67,7 +66,7 @@ export const FROG_BUILD: AutoMovieArchetypeFrog.IBuild = {
     {
       id: "Fore",
       paired: true,
-      color: GREEN,
+      color: "skin",
       radius: 0.04,
       points: [
         [0.15, 0.28, 0.14],

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
-/** An authored layout; no specimen was measured. */
+/** An authored layout; no specimen was measured, and every value is a choice that its author may replace. */
 export const JELLYFISH_REFERENCE: Readonly<
   Record<AutoMovieArchetypeJellyfish.Dimension, number>
 > = {

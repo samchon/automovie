@@ -1,9 +1,6 @@
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
-const ORANGE: string = "#a8512f";
-const DARK: string = "#5d2a1a";
-
 /**
  * The shore crab's walking legs turn, each joint moved to both ends by hand, by
  * 123 degrees fore and aft and 138 up and down where the leg leaves the shell, by
@@ -27,7 +24,7 @@ const LEG: readonly IJointedBuild.ILimits[] = [
   },
 ];
 
-/** The walking legs of the left side, front to back; authored. */
+/** The walking legs of the left side, front to back. */
 const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
   [
     [0.36, 0.24, 0.16],
@@ -53,21 +50,21 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 
 /**
  * A shore crab, in shell widths. Its shell is 0.82 as long as it is wide, the
- * ratio of Carcinus in section 3.2 of the same paper; every other size is
- * authored.
+ * ratio of Carcinus in section 3.2 of the same paper; no other size was measured,
+ * and every value is a choice that its author may replace.
  */
 export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
   bodies: [
     {
       id: "shell",
-      color: ORANGE,
+      color: "shell",
       shape: { type: "ellipsoid", radii: [0.5, 0.13, 0.41], at: [0, 0.28, 0] },
     },
     {
       id: "Claw",
       paired: true,
       rides: "ClawJoint2",
-      color: ORANGE,
+      color: "claws",
       shape: {
         type: "ellipsoid",
         radii: [0.08, 0.06, 0.17],
@@ -77,7 +74,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
     {
       id: "Eye",
       paired: true,
-      color: DARK,
+      color: "eyes",
       shape: {
         type: "ellipsoid",
         radii: [0.025, 0.025, 0.025],
@@ -89,7 +86,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
     {
       id: "Claw",
       paired: true,
-      color: ORANGE,
+      color: "claws",
       radius: 0.035,
       points: [
         [0.3, 0.26, 0.2],
@@ -104,7 +101,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
     ...LEGS.map((points, index) => ({
       id: `Leg${index + 1}`,
       paired: true,
-      color: ORANGE,
+      color: "legs" as const,
       radius: 0.025,
       points,
       joints: LEG,

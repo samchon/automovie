@@ -7,7 +7,7 @@ import type {
 
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
 import { FISH_BUILD } from "../../../internal/fish-geometry/FISH_BUILD";
-import { FISH_SEGMENTS } from "../../../internal/fish-geometry/FISH_SEGMENTS";
+import { FISH_COLORS } from "../../../internal/fish-geometry/FISH_COLORS";
 import { FISH_UNITS } from "../../../internal/fish-geometry/FISH_UNITS";
 import { declareFish } from "../../../internal/fish-geometry/declareFish";
 
@@ -19,7 +19,8 @@ export namespace AutoMovieArchetypeFish {
    * at the origin, `+Z` ahead. Its deepest section touches `Y = 0`.
    *
    * The body from snout to caudal peduncle is one link between each two of the
-   * stated sections, all of equal length, each an eight-sided cell deeper than
+   * stated sections, so one fewer than there are sections, all of equal length, each
+   * of the build's `sides` and deeper than
    * it is wide, as a trout is compressed. The head's link rides the model's root
    * and carries the pectoral fins, each on a hinge along its root; each later link
    * hangs on a hinge, `segment1`
@@ -43,12 +44,6 @@ export namespace AutoMovieArchetypeFish {
   > {
     return declareFish(params, seed);
   }
-
-  /**
-   * The links of a body of seven sections, from snout to caudal peduncle. A body
-   * of other sections has one link fewer than it has sections.
-   */
-  export const SEGMENTS: number = FISH_SEGMENTS;
 
   /**
    * The hinge ahead of each link but the head's, `segment1` behind the head to
@@ -100,7 +95,19 @@ export namespace AutoMovieArchetypeFish {
     finThickness: number;
     /** What the fish is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `head`: the head.
+   * - `flanks`: the body behind it.
+   * - `fins`: the fins.
+   */
+  export type Colored = "head" | "flanks" | "fins";
 
   /** What a fish is made to, beside its measures. */
   export interface IBuild {
@@ -128,18 +135,20 @@ export namespace AutoMovieArchetypeFish {
     /** The pectoral fins' roots below the axis, a share of the half depth there. */
     pectoralRoot: number;
 
-    /** The colour of the head. */
-    headColor: string;
-
-    /** The colour of the body behind it. */
-    flankColor: string;
-
-    /** The colour of the fins. */
-    finColor: string;
+    /**
+     * The flat sides round the body.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    sides: number;
   }
 
   /** One authored build. */
   export const BUILD: Readonly<IBuild> = FISH_BUILD;
+
+  /** The authored colors of the trout whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FISH_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<

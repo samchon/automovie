@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { FROG_BUILD } from "../../../internal/frog-geometry/FROG_BUILD";
+import { FROG_COLORS } from "../../../internal/frog-geometry/FROG_COLORS";
 import { FROG_REFERENCE } from "../../../internal/frog-geometry/FROG_REFERENCE";
 import { FROG_UNITS } from "../../../internal/frog-geometry/FROG_UNITS";
 import { createFrogArchetype } from "../../../internal/frog-geometry/createFrogArchetype";
@@ -69,16 +70,30 @@ export namespace AutoMovieArchetypeFrog {
 
     /** What the frog is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `skin`: the trunk, the head and the legs.
+   * - `eyes`: the eyes.
+   */
+  export type Colored = "skin" | "eyes";
 
   /**
    * The bodies, limbs and joints of a frog, every length a share of its own. A
    * field that is stated replaces the whole field of {@link BUILD}.
    */
-  export type IBuild = IJointedBuild;
+  export type IBuild = IJointedBuild<Colored>;
 
   /** One authored build, with the source of its joints' freedoms. */
   export const BUILD: Readonly<IBuild> = FROG_BUILD;
+
+  /** The authored colors of the frog whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FROG_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

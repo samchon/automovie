@@ -1,9 +1,7 @@
 import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
-const DARK: string = "#3a2a1c";
-
-/** The legs of the left side, front to back; authored. */
+/** The legs of the left side, front to back. */
 const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
   [
     [0.06, 0.17, 0.23],
@@ -23,25 +21,26 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 ];
 
 /**
- * A worker honey bee's silhouette, in body lengths; authored, with the wings
- * above the back so that they fold clear of it. No measured end of a leg joint's
+ * A worker honey bee's silhouette, in body lengths, with the wings above the back
+ * so that they fold clear of it. No specimen was measured, and every value is a
+ * choice that its author may replace. No measured end of a leg joint's
  * turn was found.
  */
 export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
   bodies: [
     {
       id: "head",
-      color: DARK,
+      color: "body",
       shape: { type: "ellipsoid", radii: [0.13, 0.13, 0.13], at: [0, 0.27, 0.37] },
     },
     {
       id: "thorax",
-      color: DARK,
+      color: "body",
       shape: { type: "ellipsoid", radii: [0.16, 0.16, 0.16], at: [0, 0.27, 0.16] },
     },
     {
       id: "abdomen",
-      color: "#b8862f",
+      color: "abdomen",
       shape: {
         type: "turned",
         at: [0, 0.27, 0],
@@ -57,7 +56,7 @@ export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
     {
       id: "Antenna",
       paired: true,
-      color: DARK,
+      color: "limbs",
       shape: {
         type: "rod",
         radius: 0.008,
@@ -69,7 +68,7 @@ export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
       // The scale over a wing's root, up to the wing's underside.
       id: "Tegula",
       paired: true,
-      color: DARK,
+      color: "body",
       shape: {
         type: "ellipsoid",
         radii: [0.018, 0.0215, 0.018],
@@ -80,7 +79,7 @@ export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
   limbs: LEGS.map((points, index) => ({
     id: `Leg${index + 1}`,
     paired: true,
-    color: DARK,
+    color: "limbs" as const,
     radius: 0.012,
     points,
     joints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
@@ -119,7 +118,7 @@ export const INSECT_BUILD: AutoMovieArchetypeInsect.IBuild = {
       // Half the 90 degrees a hovering honey bee's wing sweeps: Altshuler et al.
       // 2005, PNAS 102:18213 (doi:10.1073/pnas.0506590102).
       ahead: 45,
-      color: "#dfe9ee",
+      color: "wings",
       opacity: 0.35,
     },
   ],

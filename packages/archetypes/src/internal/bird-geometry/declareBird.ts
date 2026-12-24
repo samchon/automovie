@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoM
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
+import { BIRD_COLORS } from "./BIRD_COLORS";
 
 /**
  * A standing pigeon with its wings spread level on four hinges. Each leg has
@@ -29,7 +30,7 @@ export function declareBird(
     ...BIRD_BUILD,
     ...params.build,
   };
-  const { colors } = build;
+  const colors = { ...BIRD_COLORS, ...params.colors };
   const lengthOf = (factor: number): Bind<number> => ({
     operator: "*",
     left: factor,

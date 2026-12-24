@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { CRAB_BUILD } from "../../../internal/crab-geometry/CRAB_BUILD";
+import { CRAB_COLORS } from "../../../internal/crab-geometry/CRAB_COLORS";
 import { CRAB_REFERENCE } from "../../../internal/crab-geometry/CRAB_REFERENCE";
 import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
@@ -69,16 +70,36 @@ export namespace AutoMovieArchetypeCrab {
 
     /** What the crab is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `shell`: the shell.
+   * - `claws`: the claws.
+   * - `legs`: the walking legs.
+   * - `eyes`: the eyes.
+   */
+  export type Colored =
+    | "shell"
+    | "claws"
+    | "legs"
+    | "eyes";
 
   /**
    * The bodies, limbs and joints of a crab, every length a share of its width.
    * A field that is stated replaces the whole field of {@link BUILD}.
    */
-  export type IBuild = IJointedBuild;
+  export type IBuild = IJointedBuild<Colored>;
 
   /** The shore crab's build, with the measured values' source. */
   export const BUILD: Readonly<IBuild> = CRAB_BUILD;
+
+  /** The authored colors of the crab whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CRAB_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

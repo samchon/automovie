@@ -32,11 +32,13 @@ const ROUND = { latitudes: 10, longitudes: 20 } as const;
  *
  * @param build What the animal is made of.
  * @param size What the shares are of.
+ * @param colors The animal's colors by the names that its parts state.
  * @returns What to put into the model.
  */
 export function declareJointedBuild<D extends string, Id extends string>(
   build: IJointedBuild,
   size: Bind<D>,
+  colors: Readonly<Record<string, string>> = {},
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
@@ -49,6 +51,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     y: share(y),
     z: share(z),
   });
+  const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ?? color;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
@@ -76,14 +79,14 @@ export function declareJointedBuild<D extends string, Id extends string>(
             share(shape.radius),
             offset(shape.from, sign),
             offset(shape.to, sign),
-            body.color,
+            colorOf(body),
             true,
           ),
         );
       else if (shape.type === "turned") {
         parts.push({
           id,
-          color: body.color,
+          color: colorOf(body),
           shape: {
             type: "ring",
             profile: shape.profile.map(([radius, along]) => ({
@@ -101,7 +104,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
         const [x, y, z] = shape.radii;
         parts.push({
           id,
-          color: body.color,
+          color: colorOf(body),
           shape: {
             type: "ellipsoid",
             radii: { x: share(x), y: share(y), z: share(z) },
@@ -166,7 +169,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       bones.forEach(({ part, joint, from, to, limits }, index) => {
         parts.push({
           id: part,
-          color: limb.color,
+          color: colorOf(limb),
           shape: {
             type: "strut",
             radius: share(limb.radius),

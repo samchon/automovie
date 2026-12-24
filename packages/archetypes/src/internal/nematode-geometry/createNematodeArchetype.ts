@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { scaled } from "../authored-measures/scaled";
 import { rodPart } from "../device-parts/rodPart";
 import { NEMATODE_BUILD } from "./NEMATODE_BUILD";
+import { NEMATODE_COLORS } from "./NEMATODE_COLORS";
 import { NEMATODE_UNITS } from "./NEMATODE_UNITS";
 
 /** A straight chain of round links, each lying on the floor. */
@@ -12,8 +13,9 @@ export function createNematodeArchetype(
   params: AutoMovieArchetypeNematode.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeNematode.Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
-  const { taper, bend, color } = { ...NEMATODE_BUILD, ...build };
+  const { location, id, build, colors, ...fixed } = params;
+  const { taper, bend } = { ...NEMATODE_BUILD, ...build };
+  const { body } = { ...NEMATODE_COLORS, ...colors };
   const diameter = { dimension: "diameter" } as const;
   const step = {
     operator: "/",
@@ -50,7 +52,7 @@ export function createNematodeArchetype(
         radiusOf(share),
         { y: radiusOf(share), z: scaled(-index, step) },
         { y: radiusOf(share), z: scaled(-(index + 1), step) },
-        color,
+        body,
         false,
       ),
     ),

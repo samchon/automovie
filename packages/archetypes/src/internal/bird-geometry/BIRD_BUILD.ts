@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 
-/** The pigeon's build, each measured value under its source. */
+/**
+ * The pigeon's build, each measured value under its source. What is called authored was
+ * not measured, and every value is a choice that its author may replace.
+ */
 export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // Johnston (1990), Variation in size and shape in pigeons, Columba livia, Wilson
   // Bulletin 102:213-225, table 2, the means of 105 adult males
@@ -59,11 +62,4 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   leadShare: 0.15,
   stroke: 90,
   tuck: 90,
-  colors: {
-    plumage: "#8f949e",
-    hood: "#5f6774",
-    primaries: "#4a4f58",
-    bill: "#3b3936",
-    legs: "#b5605a",
-  },
 };

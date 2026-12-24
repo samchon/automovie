@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
 
-/** A squid's build; authored. */
+/** A squid's build; no specimen was measured, and every value is a choice that its author may replace. */
 export const SQUID_BUILD: AutoMovieArchetypeSquid.IBuild = {
   jet: 0.3,
   finBeat: 45,
@@ -31,6 +31,4 @@ export const SQUID_BUILD: AutoMovieArchetypeSquid.IBuild = {
   tentacleRadius: 0.035,
   tentacleRoot: 0.07,
   tentacleSpread: 0.1,
-  color: "#c98f86",
-  eyeColor: "#1d1a1c",
 };

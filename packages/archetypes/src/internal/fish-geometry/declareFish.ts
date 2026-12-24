@@ -10,11 +10,12 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
+import { FISH_COLORS } from "./FISH_COLORS";
 import { FISH_UNITS } from "./FISH_UNITS";
 import { TROUT_MASS } from "./TROUT_MASS";
 
 /**
- * A straight fish: a chain of eight-sided links between its sections, each on a
+ * A straight fish: a chain of links between its sections, each on a
  * hinge at its joint with the link ahead, with the fins on the links under them.
  * Each pectoral fin beats about its root as a stiff blade. A dorsal fin that is
  * stated off the hinged links stands on the nearest one, and the draw reports it.
@@ -24,6 +25,7 @@ export function declareFish(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> {
   const build = { ...FISH_BUILD, ...params.build };
+  const colors = { ...FISH_COLORS, ...params.colors };
   const links: number = params.sections.length - 1;
   const dorsal: number = Math.max(1, Math.min(build.dorsal, links - 1));
   const length = { dimension: "length" } as const;
@@ -43,15 +45,15 @@ export function declareFish(
   for (let i: number = 0; i < links; i++) {
     parts.push({
       id: `segment-${i}`,
-      color: i === 0 ? build.headColor : build.flankColor,
+      color: i === 0 ? colors.head : colors.flanks,
       shape: {
         type: "loft",
         outer: [
-          { y: 0, radius: { x: widths[i]!, z: depths[i]! }, segments: 8 },
+          { y: 0, radius: { x: widths[i]!, z: depths[i]! }, segments: build.sides },
           {
             y: step,
             radius: { x: widths[i + 1]!, z: depths[i + 1]! },
-            segments: 8,
+            segments: build.sides,
           },
         ],
       },
@@ -95,7 +97,7 @@ export function declareFish(
   parts.push(
     {
       id: "dorsal-fin",
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "extrusion",
         outer: [
@@ -112,7 +114,7 @@ export function declareFish(
     },
     {
       id: "caudal-fin",
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "extrusion",
         outer: [
@@ -149,7 +151,7 @@ export function declareFish(
     const out: number = x * pectoral;
     parts.push({
       id: `${side}-pectoral-fin`,
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "loft",
         outer: [0, thickness].map((y: number) => [

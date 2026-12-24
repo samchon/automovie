@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { JELLYFISH_BUILD } from "../../../internal/jellyfish-geometry/JELLYFISH_BUILD";
+import { JELLYFISH_COLORS } from "../../../internal/jellyfish-geometry/JELLYFISH_COLORS";
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
@@ -80,7 +81,19 @@ export namespace AutoMovieArchetypeJellyfish {
 
     /** What the animal is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `bell`: the bell.
+   * - `tentacles`: the tentacles.
+   * - `arms`: the mouth arms.
+   */
+  export type Colored = "bell" | "tentacles" | "arms";
 
   /** What a jellyfish is made to, beside its measurements. */
   export interface IBuild {
@@ -152,13 +165,13 @@ export namespace AutoMovieArchetypeJellyfish {
 
     /** The bell's opacity, from 0 to 1. */
     opacity: number;
-
-    /** The animal's colour. */
-    color: string;
   }
 
   /** One authored build. */
   export const BUILD: Readonly<IBuild> = JELLYFISH_BUILD;
+
+  /** The authored colors of the jellyfish whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = JELLYFISH_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

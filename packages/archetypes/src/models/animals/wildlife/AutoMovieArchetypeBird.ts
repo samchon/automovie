@@ -7,6 +7,7 @@ import type {
 
 import { BIRD_BANDS } from "../../../internal/bird-geometry/BIRD_BANDS";
 import { BIRD_BUILD } from "../../../internal/bird-geometry/BIRD_BUILD";
+import { BIRD_COLORS } from "../../../internal/bird-geometry/BIRD_COLORS";
 import { BIRD_UNITS } from "../../../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../../../internal/bird-geometry/createBird";
 
@@ -76,7 +77,26 @@ export namespace AutoMovieArchetypeBird {
 
     /** What the bird is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `plumage`: the trunk, the tail and the arm wings.
+   * - `hood`: the head and the neck.
+   * - `primaries`: the hand wings.
+   * - `bill`: the bill.
+   * - `legs`: the legs and the toes.
+   */
+  export type Colored =
+    | "plumage"
+    | "hood"
+    | "primaries"
+    | "bill"
+    | "legs";
 
   /** What a bird is made to, beside its dimensions. */
   export interface IBuild {
@@ -196,31 +216,13 @@ export namespace AutoMovieArchetypeBird {
 
     /** The wrist's turn back from the spread wing, degrees. */
     tuck: number;
-
-    /** Its colours, stated together. */
-    colors: Readonly<IColors>;
-  }
-
-  /** The colours of a bird. */
-  export interface IColors {
-    /** The trunk, the tail and the arm wings. */
-    plumage: string;
-
-    /** The head and the neck. */
-    hood: string;
-
-    /** The hand wings. */
-    primaries: string;
-
-    /** The bill. */
-    bill: string;
-
-    /** The legs and the toes. */
-    legs: string;
   }
 
   /** The rock pigeon's build, with the measured values' sources. */
   export const BUILD: Readonly<IBuild> = BIRD_BUILD;
+
+  /** The authored colors of the pigeon whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BIRD_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

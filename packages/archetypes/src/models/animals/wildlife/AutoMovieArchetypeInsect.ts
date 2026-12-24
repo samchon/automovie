@@ -7,6 +7,7 @@ import type {
 
 import { INSECT_BANDS } from "../../../internal/insect-geometry/INSECT_BANDS";
 import { INSECT_BUILD } from "../../../internal/insect-geometry/INSECT_BUILD";
+import { INSECT_COLORS } from "../../../internal/insect-geometry/INSECT_COLORS";
 import { INSECT_UNITS } from "../../../internal/insect-geometry/INSECT_UNITS";
 import { createInsect } from "../../../internal/insect-geometry/createInsect";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
@@ -77,13 +78,30 @@ export namespace AutoMovieArchetypeInsect {
 
     /** What the insect is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `body`: the head and the thorax with the scales over the wings' roots.
+   * - `abdomen`: the abdomen.
+   * - `limbs`: the legs and the antennae.
+   * - `wings`: the wings.
+   */
+  export type Colored =
+    | "body"
+    | "abdomen"
+    | "limbs"
+    | "wings";
 
   /**
    * The bodies, limbs, joints and wings of an insect, every length a share of its
    * body's. A field that is stated replaces the whole field of {@link BUILD}.
    */
-  export interface IBuild extends IJointedBuild {
+  export interface IBuild extends IJointedBuild<Colored> {
     /** The pairs of wings: one of a bee, two of a dragonfly, none of an ant. */
     wings: readonly IWings[];
   }
@@ -112,8 +130,8 @@ export namespace AutoMovieArchetypeInsect {
     /** The greatest turn ahead from there, degrees. */
     ahead: number;
 
-    /** The blades' colour. */
-    color: string;
+    /** Which of the insect's colors the blades have, or one of their own as `#rrggbb`. */
+    color: Colored | `#${string}`;
 
     /** How opaque they are, from 0 to 1. */
     opacity: number;
@@ -134,6 +152,9 @@ export namespace AutoMovieArchetypeInsect {
 
   /** The honey bee's authored build. */
   export const BUILD: Readonly<IBuild> = INSECT_BUILD;
+
+  /** The authored colors of the honey bee whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = INSECT_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -9,6 +9,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { SQUID_BUILD } from "./SQUID_BUILD";
+import { SQUID_COLORS } from "./SQUID_COLORS";
 import { SQUID_UNITS } from "./SQUID_UNITS";
 
 type Dimension = AutoMovieArchetypeSquid.Dimension;
@@ -33,8 +34,9 @@ export function createSquidArchetype(
   params: AutoMovieArchetypeSquid.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: own, ...fixed } = params;
   const made = { ...SQUID_BUILD, ...build };
+  const colors = { ...SQUID_COLORS, ...own };
   const mantleLength = { dimension: "mantleLength" } as const;
   const finSpan = { dimension: "finSpan" } as const;
   const share = (factor: number) =>
@@ -61,7 +63,7 @@ export function createSquidArchetype(
       out: share(made.armSpread),
     },
     limits: {},
-    color: made.color,
+    color: colors.limbs,
   });
   const tentacles = declareRadialLimbs<Dimension, Affordance>({
     count: SIDES.length,
@@ -75,7 +77,7 @@ export function createSquidArchetype(
       out: share(made.tentacleSpread),
     },
     limits: {},
-    color: made.color,
+    color: colors.limbs,
   });
   return {
     type: "model",
@@ -106,12 +108,12 @@ export function createSquidArchetype(
     parts: [
       {
         id: "mantle",
-        color: made.color,
+        color: colors.body,
         shape: mantle(1),
       },
       ...SIDES.map(([side, x]) => ({
         id: `${side}Fin`,
-        color: made.color,
+        color: colors.body,
         shape: {
           type: "loft" as const,
           // The whole root along the mantle, then an edge as long as the fin is thick.
@@ -138,12 +140,12 @@ export function createSquidArchetype(
       })),
       {
         id: "head",
-        color: made.color,
+        color: colors.body,
         shape: { type: "sphere", radius: share(made.headRadius) },
       },
       ...SIDES.map(([side]) => ({
         id: `${side}Eye`,
-        color: made.eyeColor,
+        color: colors.eyes,
         shape: { type: "sphere" as const, radius: share(made.eyeRadius) },
       })),
       rodPart<Dimension>(
@@ -151,7 +153,7 @@ export function createSquidArchetype(
         share(made.funnelRadius),
         { y: share(made.funnelRoot[0]), z: share(made.funnelRoot[1]) },
         { y: share(made.funnelMouth[0]), z: share(made.funnelMouth[1]) },
-        made.color,
+        colors.body,
         false,
       ),
       ...arms.parts,

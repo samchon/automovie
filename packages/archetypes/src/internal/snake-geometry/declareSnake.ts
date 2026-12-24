@@ -10,6 +10,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_BUILD } from "./SNAKE_BUILD";
+import { SNAKE_COLORS } from "./SNAKE_COLORS";
 import { SNAKE_UNITS } from "./SNAKE_UNITS";
 
 /**
@@ -20,7 +21,8 @@ export function declareSnake(
   params: AutoMovieArchetypeSnake.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSnake.Affordance, Dimension> {
-  const { bend, color } = { ...SNAKE_BUILD, ...params.build };
+  const { bend } = { ...SNAKE_BUILD, ...params.build };
+  const colors = { ...SNAKE_COLORS, ...params.colors };
   const { radii } = params;
   const links: number = radii.length - 1;
   const step = {
@@ -31,7 +33,7 @@ export function declareSnake(
   const parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] = [
     {
       id: "head",
-      color,
+      color: colors.head,
       shape: {
         type: "sphere",
         radius: params.headRadius,
@@ -49,7 +51,7 @@ export function declareSnake(
     const [from, to] = [radii[i]!, radii[i + 1]!];
     parts.push({
       id: `segment-${i}`,
-      color,
+      color: colors.body,
       shape: {
         type: "strut",
         radius: 0.5 * (from + to),
@@ -67,7 +69,7 @@ export function declareSnake(
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     parts.push({
       id: `joint-${i}`,
-      color,
+      color: colors.body,
       // The links already weigh the tissue the ball covers.
       density: 0,
       shape: { type: "sphere", radius: from },

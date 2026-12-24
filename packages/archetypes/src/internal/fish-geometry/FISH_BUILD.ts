@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 
-/** A trout's build; authored. */
+/** A trout's build; no specimen was measured, and every value is a choice that its author may replace. */
 export const FISH_BUILD: AutoMovieArchetypeFish.IBuild = {
   // Five hinges bent this far curl the body past a half turn, as a startled
   // fish's does.
@@ -9,7 +9,5 @@ export const FISH_BUILD: AutoMovieArchetypeFish.IBuild = {
   dorsal: 2,
   dorsalPeak: 0.3,
   pectoralRoot: 0.5,
-  headColor: "#6f7a52",
-  flankColor: "#a7a98f",
-  finColor: "#8b7f6a",
+  sides: 8,
 };

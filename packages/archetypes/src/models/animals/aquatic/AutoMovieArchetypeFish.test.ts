@@ -8,6 +8,9 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 
+/** The links between the sections of the fish. */
+const LINKS: number = CHAIN_INPUTS.fish.sections.length - 1;
+
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
@@ -71,7 +74,7 @@ describe("AutoMovieArchetypeFish", (): void => {
   test("hinges the body's equal links one behind another and chains them head to tail in the rig", (): void => {
     const model: Fish = fish(0);
     const stations: number[] = Array.from(
-      { length: AutoMovieArchetypeFish.SEGMENTS - 1 },
+      { length: LINKS - 1 },
       (_, i: number): number => model.model.affordances.find(({ id }) => id === `segment${i + 1}`)!.frame.translation.z,
     );
     assert.ok(stations[0]! < 0, "the first hinge lies behind the snout");
@@ -79,7 +82,7 @@ describe("AutoMovieArchetypeFish", (): void => {
       assert.ok(Math.abs(z - (i + 1) * stations[0]!) <= 1e-12, `segment${i + 1} a link behind the one ahead: ${z}`),
     );
     const { joints } = requireArchetypeFixture(compiler.model.prepare(model, { tables: [], sites: [] }));
-    for (let k: number = 1; k < AutoMovieArchetypeFish.SEGMENTS; ++k)
+    for (let k: number = 1; k < LINKS; ++k)
       assert.equal(
         joints.find(({ id }) => id === `segment${k}`)?.parent,
         k === 1 ? null : `segment${k - 1}`,

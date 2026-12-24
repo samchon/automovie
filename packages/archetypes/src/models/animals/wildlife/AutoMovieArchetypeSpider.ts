@@ -6,6 +6,7 @@ import type {
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import { SPIDER_BUILD } from "../../../internal/spider-geometry/SPIDER_BUILD";
+import { SPIDER_COLORS } from "../../../internal/spider-geometry/SPIDER_COLORS";
 import { SPIDER_REFERENCE } from "../../../internal/spider-geometry/SPIDER_REFERENCE";
 import { SPIDER_UNITS } from "../../../internal/spider-geometry/SPIDER_UNITS";
 import { createSpiderArchetype } from "../../../internal/spider-geometry/createSpiderArchetype";
@@ -69,16 +70,31 @@ export namespace AutoMovieArchetypeSpider {
 
     /** What the spider is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `foreBody`: the fore body.
+   * - `abdomen`: the abdomen.
+   * - `legs`: the legs.
+   */
+  export type Colored = "foreBody" | "abdomen" | "legs";
 
   /**
    * The bodies, limbs and joints of a spider, every length a share of its
    * body's. A field that is stated replaces the whole field of {@link BUILD}.
    */
-  export type IBuild = IJointedBuild;
+  export type IBuild = IJointedBuild<Colored>;
 
   /** One authored build. */
   export const BUILD: Readonly<IBuild> = SPIDER_BUILD;
+
+  /** The authored colors of the spider whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPIDER_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

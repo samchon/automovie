@@ -12,6 +12,7 @@ import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
 import { strayRides } from "../jointed-legs/strayRides";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_BUILD } from "./INSECT_BUILD";
+import { INSECT_COLORS } from "./INSECT_COLORS";
 import { INSECT_UNITS } from "./INSECT_UNITS";
 
 /** A standing insect: a jointed body with its wings spread level on hinges. */
@@ -19,12 +20,11 @@ export function declareInsect(
   params: AutoMovieArchetypeInsect.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, sizes, build, ...fixed } = params;
+  const { location, id, sizes, build, colors: own, ...fixed } = params;
+  const colors: Readonly<Record<string, string>> = { ...INSECT_COLORS, ...own };
   const { wings, ...body } = { ...INSECT_BUILD, ...build };
-  const jointed = declareJointedBuild<Dimension, Affordance>(body, {
-    dimension: "length",
-  });
-  const flying = wings.map(declareWings);
+  const jointed = declareJointedBuild<Dimension, Affordance>(body, { dimension: "length" }, colors);
+  const flying = wings.map((wing) => declareWings(wing, colors[wing.color] ?? wing.color));
   return {
     type: "model",
     location,
@@ -60,7 +60,7 @@ type Affordance = AutoMovieArchetypeInsect.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A pair of wings, each side's blades under one another on one hinge. */
-function declareWings(wing: AutoMovieArchetypeInsect.IWings): {
+function declareWings(wing: AutoMovieArchetypeInsect.IWings, color: string): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   joints: Node<IAutoMovieModelJoint<Affordance>>[];
@@ -76,7 +76,7 @@ function declareWings(wing: AutoMovieArchetypeInsect.IWings): {
     wing.blades.forEach((blade, index) => {
       parts.push({
         id: names[index]!,
-        color: wing.color,
+        color,
         opacity: wing.opacity,
         shape: {
           type: "extrusion",

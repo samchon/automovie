@@ -3,24 +3,24 @@
  * is a share of the animal's stated size, and every place is one at rest in the
  * model's frame: `+X` left, `+Y` up, `+Z` ahead, the floor at `Y = 0`.
  */
-export interface IJointedBuild {
+export interface IJointedBuild<Colored extends string = string> {
   /**
    * The body whose frame the root link takes; the model's own frame when absent.
    */
   root?: string;
 
   /** The rounded bodies. */
-  bodies: readonly IJointedBuild.IBody[];
+  bodies: readonly IJointedBuild.IBody<Colored>[];
 
   /** The limbs. */
-  limbs: readonly IJointedBuild.ILimb[];
+  limbs: readonly IJointedBuild.ILimb<Colored>[];
 }
 export namespace IJointedBuild {
   /** A place, a direction or three half sizes along `X`, `Y` and `Z`. */
   export type Point = readonly [x: number, y: number, z: number];
 
   /** What a body and a limb have in common. */
-  export interface IPart {
+  export interface IPart<Colored extends string = string> {
     /**
      * Its name. One of a pair takes its side before the name, such as `leftEye`
      * and `rightEye` for `Eye`.
@@ -37,12 +37,12 @@ export namespace IJointedBuild {
      */
     rides?: string;
 
-    /** Its colour. */
-    color: string;
+    /** Which of the animal's colors it has, or one of its own as `#rrggbb`. */
+    color: Colored | `#${string}`;
   }
 
   /** A rounded body. */
-  export interface IBody extends IPart {
+  export interface IBody<Colored extends string = string> extends IPart<Colored> {
     /** An ellipsoid, a bar with round ends or a body turned about its length. */
     shape: IEllipsoid | IRod | ITurned;
 
@@ -138,7 +138,7 @@ export namespace IJointedBuild {
   }
 
   /** Round bones from joint to joint. */
-  export interface ILimb extends IPart {
+  export interface ILimb<Colored extends string = string> extends IPart<Colored> {
     /**
      * Its joints from the body to the tip.
      *

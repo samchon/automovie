@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { JELLYFISH_BUILD } from "./JELLYFISH_BUILD";
+import { JELLYFISH_COLORS } from "./JELLYFISH_COLORS";
 import { JELLYFISH_UNITS } from "./JELLYFISH_UNITS";
 
 /**
@@ -20,8 +21,9 @@ export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: own, ...fixed } = params;
   const made = { ...JELLYFISH_BUILD, ...build };
+  const colors = { ...JELLYFISH_COLORS, ...own };
   const bellHeight = { dimension: "bellHeight" } as const;
   const bellWall = { dimension: "bellWall" } as const;
   const tentacleLength = { dimension: "tentacleLength" } as const;
@@ -56,7 +58,7 @@ export function createJellyfishArchetype(
       out: scaled(made.tentacleSpread, radius),
     },
     limits: {},
-    color: made.color,
+    color: colors.tentacles,
   });
   const arms = declareRadialLimbs<Dimension, Affordance>({
     count: made.arms,
@@ -73,7 +75,7 @@ export function createJellyfishArchetype(
       out: scaled(made.armSpread, radius),
     },
     limits: {},
-    color: made.color,
+    color: colors.arms,
   });
   return {
     type: "model",
@@ -108,7 +110,7 @@ export function createJellyfishArchetype(
     parts: [
       {
         id: "bell",
-        color: made.color,
+        color: colors.bell,
         opacity: made.opacity,
         shape: bell(radius, bellHeight),
       },
