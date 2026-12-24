@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedDuration,
@@ -16,15 +17,9 @@ import { relativeMotion } from "./relativeMotion";
 import { secondsWithin } from "./secondsWithin";
 
 /**
- * Longest time between two readings of a speed, seconds. A speed that changes by 5 m/s in every second is
- * then followed within a millimetre.
- */
-const LONGEST: number = 1 / 30;
-
-/**
  * Tell how much way a frame has covered in another one at each second, in a movement that is laid.
  *
- * The speed is read where the movement bends and at least thirty times a second, and grows evenly from one
+ * The speed is read where the movement bends and at least once for each picture, and grows evenly from one
  * reading to the next. A bend is read on both sides, because a speed may jump there. Every part of the
  * way counts, also one that leads back.
  *
@@ -57,7 +52,7 @@ export function coverWay(
   let metres: number = 0;
   for (const [index, end] of knots.slice(1).entries()) {
     const start: number = knots[index]!;
-    const count: number = Math.ceil((end - start) / LONGEST);
+    const count: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
     let before: number | null = null;
     for (let step: number = 0; step <= count; ++step) {
       const second: number = step === count

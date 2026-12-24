@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMotionSampling,
+} from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
@@ -23,7 +26,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { FRAME_STEP } from "../internal/motion-measuring/FRAME_STEP";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -691,7 +693,7 @@ describe("What is asked between two frames", (): void => {
     // A miss reaches to the next reading that holds, which is one step of the pictures away at most.
     assert.ok(before.interval.start === 20 && behind.interval.end === 40);
     for (const beyond of [before.interval.end - passes(0.385), 60 - passes(0.385) - behind.interval.start])
-      assert.ok(beyond >= -1e-6 && beyond <= FRAME_STEP + 1e-6, `${beyond}`);
+      assert.ok(beyond >= -1e-6 && beyond <= AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6, `${beyond}`);
     assert.ok(before.worst === 20 && Math.abs(before.remains.value - (0.4 * (80 / 90) - 0.39)) < 1e-6);
   });
 
@@ -746,8 +748,8 @@ describe("What is asked between two frames", (): void => {
     // It slows down to 0 at 30 seconds and is as fast the other way at 40.
     const { violations: [before, behind, ...others], untested } = speed(during(20, 40), 0, 0.005);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0 && untested.length === 0);
-    near(before.interval.end, passesSpeed(0.005), FRAME_STEP + 1e-6);
-    near(behind.interval.start, passesSpeed(-0.005), FRAME_STEP + 1e-6);
+    near(before.interval.end, passesSpeed(0.005), AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6);
+    near(behind.interval.start, passesSpeed(-0.005), AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6);
   });
 
   test("a turning speed is compared in degrees", (): void => {
@@ -770,7 +772,7 @@ describe("What is asked between two frames", (): void => {
       });
       assert.ok(found !== undefined && others.length === 0 && untested.length === 0);
       // The rate of a coordinate is a cubic and told exactly. That of a distance is read at the steps of the pictures.
-      near(found.interval.start, passesSpeed(0.0049), measure.type === "distance" ? FRAME_STEP + 1e-6 : 1e-6);
+      near(found.interval.start, passesSpeed(0.0049), measure.type === "distance" ? AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6 : 1e-6);
       assert.equal(found.interval.end, 25);
       near(found.remains.value, speedAt(25) - 0.005, 1e-9);
     }
@@ -1075,7 +1077,7 @@ describe("What a ball bounds together", (): void => {
     // The smooth step leaves 50 degrees, passed by the allowance, at the share (50 + PAST) / 60 of the way.
     const u: number = (found.interval.start - 20) / 10;
     // It is told from the step of the pictures before, and the smooth step rises by 1.5 of its way at most.
-    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < (1.5 * FRAME_STEP) / 10);
+    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < (1.5 * AutoMovieGeometryMotionSampling.FRAME_STEP) / 10);
     assert.deepEqual(swing([[across!, 0], [along!, 90]], rig).violations.map(field).sort(), ["border", "range"]);
   });
 

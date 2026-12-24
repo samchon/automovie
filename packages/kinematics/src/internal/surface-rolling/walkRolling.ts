@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -10,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { IRollHeading } from "./IRollHeading";
 import type { IRollLook } from "./IRollLook";
 import type { IRollView } from "./IRollView";
@@ -67,7 +67,7 @@ export function walkRolling({
       const start: number = cuts[cut]!;
       const count: number = Math.max(
         2,
-        Math.ceil((end - start) / FRAME_STEP),
+        Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
       );
       const at = (index: number): number =>
         index === count ? end : start + ((end - start) * index) / count;

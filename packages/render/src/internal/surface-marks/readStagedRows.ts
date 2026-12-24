@@ -1,10 +1,8 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
-
-/** Seconds between two readings of what passes. */
-const STEP: number = 1 / 30;
 
 /** Most readings in one step, for a link that moves faster than its marks are seen. */
 const MOST: number = 8;
@@ -19,7 +17,7 @@ export function readStagedRows(
   { start, end }: IAutoMovieMotionInterval,
   move: number,
 ): readonly IAutoMovieStagedSample[] {
-  const count: number = Math.max(1, Math.ceil((end - start) / STEP));
+  const count: number = Math.max(1, Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP));
   const out: IAutoMovieStagedSample[] = [read(start)];
   for (let step: number = 1; step <= count; ++step) {
     const [from, to]: readonly [number, number] = [step - 1, step].map(

@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMotionSampling } from "../../motion/interpolation/AutoMovieGeometryMotionSampling";
 import type { INextTieChange } from "./INextTieChange";
 import type { IRigFollow } from "./IRigFollow";
 import type { ITieState } from "./ITieState";
@@ -15,8 +16,8 @@ import { slackOf } from "./slackOf";
  * Find the first second behind a begin at which a tie engages, lets go or would give back what it
  * has gained one way, and what all ties remember from there on.
  *
- * Whoever plays a movement cuts it there. The movement is read at a fixed step, and the second is
- * then narrowed to the tolerance, so a tie that engages and lets go again within one step is
+ * Whoever plays a movement cuts it there. The movement is read once for each picture, and the second is
+ * then narrowed to the tolerance, so a tie that engages and lets go again within one picture is
  * passed over. Where a slack that goes one way turns back, the second is that of its farthest
  * place. One that turns back from the begin on contradicts its tie, and a cut would not help it.
  *
@@ -52,7 +53,7 @@ export function nextTieChange(
   const along = (tie: RigTie, second: number): number =>
     (tie.oneWay?.sign ?? 1) * slackOf(rig, tie, read(second)).value;
 
-  const steps: number = Math.ceil((end - start) / STEP);
+  const steps: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
   /** The step at which each slack was farthest, with that place. */
   const farthest: IPlace[] = ties.map((tie) => ({
     step: 0,
@@ -89,7 +90,7 @@ export function nextTieChange(
   return null;
 
   function secondOf(step: number): number {
-    return step === steps ? end : start + step * STEP;
+    return step === steps ? end : start + step * AutoMovieGeometryMotionSampling.FRAME_STEP;
   }
 
   /** The second at which a slack is farthest on its way, beside the step that was the farthest. */
@@ -138,6 +139,3 @@ interface IPlace {
   /** The slack, counted along the way that it goes. */
   readonly place: number;
 }
-
-/** Seconds between two readings of the movement, a frame of a film with thirty. */
-const STEP: number = 1 / 30;

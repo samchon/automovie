@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -11,7 +12,6 @@ import type {
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IPlaceState } from "../least-work/IPlaceState";
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { IRollingPair } from "./IRollingPair";
 import { placeRound } from "./placeRound";
 import { rollingCuts } from "./rollingCuts";
@@ -22,7 +22,7 @@ import { touchRound } from "./touchRound";
  * touch, or say what is missing.
  *
  * The slip is the sum of the speed of its own point where it touches, by the rule of Simpson
- * over steps of {@link FRAME_STEP}. It is added up to the second that is asked and no further.
+ * over steps of {@link AutoMovieGeometryMotionSampling.FRAME_STEP}. It is added up to the second that is asked and no further.
  *
  * @param interval From the second at which both begin to touch to the last one that is asked.
  */
@@ -54,7 +54,7 @@ export function prepareRolling(
   };
   /** The way within one smooth piece. */
   const wayOver = (start: number, end: number): Slip | string => {
-    const steps: number = Math.ceil((end - start) / FRAME_STEP);
+    const steps: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
     let [x, z]: Slip = [0, 0];
     // Each second between two steps closes one and opens the next.
     for (let half: number = 0; half <= 2 * steps; ++half) {

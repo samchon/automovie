@@ -1,6 +1,5 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 
 /**
  * Take a short step beside a second, within a smooth part, over which a rate is read from two values.
@@ -22,4 +21,4 @@ export function stepBeside(
 }
 
 /** Seconds of the step, a quarter of a picture. */
-const STEP: number = FRAME_STEP / 4;
+const STEP: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;

@@ -1,6 +1,5 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-
-import { FRAME_STEP } from "./FRAME_STEP";
 
 /**
  * List the seconds at which a movement is read over an interval, rising and each once: both ends,
@@ -27,12 +26,12 @@ export function seenSeconds(
     const inside: number[] = middle > from && middle < to ? [middle] : [];
     // Counted from the begin of the film and not of the interval, as the pictures are.
     for (
-      let step: number = Math.floor(from / FRAME_STEP) + 1;
-      step * FRAME_STEP < to;
+      let step: number = Math.floor(from / AutoMovieGeometryMotionSampling.FRAME_STEP) + 1;
+      step * AutoMovieGeometryMotionSampling.FRAME_STEP < to;
       ++step
     )
-      if (Math.abs(step * FRAME_STEP - middle) > SAME)
-        inside.push(step * FRAME_STEP);
+      if (Math.abs(step * AutoMovieGeometryMotionSampling.FRAME_STEP - middle) > SAME)
+        inside.push(step * AutoMovieGeometryMotionSampling.FRAME_STEP);
     seconds.push(...inside.sort((a, b) => a - b), to);
   }
   return seconds;

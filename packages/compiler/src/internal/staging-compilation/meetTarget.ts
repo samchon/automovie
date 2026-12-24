@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -15,7 +16,6 @@ import type {
 import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
 import { DIRECTIONS } from "./DIRECTIONS";
-import { MEETING_STEP } from "./MEETING_STEP";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
 import type { IMovement } from "./IMovement";
@@ -149,7 +149,7 @@ export function meetTarget(
   };
   const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
-    step: MEETING_STEP,
+    step: AutoMovieGeometryMotionSampling.FRAME_STEP,
     tolerance: tolerance.time,
     target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.

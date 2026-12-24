@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -7,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
-import { MEETING_STEP } from "./MEETING_STEP";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
 import type { IMovement } from "./IMovement";
@@ -109,7 +109,7 @@ export function meetGap(
       : null;
     const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
       interval,
-      step: MEETING_STEP,
+      step: AutoMovieGeometryMotionSampling.FRAME_STEP,
       tolerance: tolerance.time,
       target: (second) => {
         const there: ReturnType<typeof gapAt> = gapAt(

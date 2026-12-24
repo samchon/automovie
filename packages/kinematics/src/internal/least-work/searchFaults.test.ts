@@ -1,7 +1,7 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { IFaults } from "./IFaults";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
@@ -38,11 +38,11 @@ describe("Where something that is asked does not hold", (): void => {
   test("a miss between two knots is found and reaches to the readings that hold", (): void => {
     // Above 1.1 from 0.4 to 0.6 seconds, with its greatest value in the middle.
     const { found, seconds } = ask((second) => 1.3 - 20 * (second - 0.5) ** 2, [[0, 1, false]]);
-    assert.ok(seconds.every((second, index) => index === 0 || second - seconds[index - 1]! <= FRAME_STEP + 1e-12));
+    assert.ok(seconds.every((second, index) => index === 0 || second - seconds[index - 1]! <= AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-12));
     const [miss, ...others] = found.faults;
     assert.ok(miss !== undefined && others.length === 0);
-    assert.ok(miss.interval.start <= 0.4 && miss.interval.start >= 0.4 - FRAME_STEP - 1e-9);
-    assert.ok(miss.interval.end >= 0.6 && miss.interval.end <= 0.6 + FRAME_STEP + 1e-9);
+    assert.ok(miss.interval.start <= 0.4 && miss.interval.start >= 0.4 - AutoMovieGeometryMotionSampling.FRAME_STEP - 1e-9);
+    assert.ok(miss.interval.end >= 0.6 && miss.interval.end <= 0.6 + AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-9);
     assert.ok(Math.abs(miss.worst - 0.5) < 1e-9 && Math.abs(miss.weight - 3) < 1e-9);
     assert.ok(Math.abs(Math.max(...miss.cells.weights) - miss.weight) < 1e-9);
   });

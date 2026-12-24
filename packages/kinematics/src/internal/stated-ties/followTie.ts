@@ -1,10 +1,12 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryRigRoomOperations as Room,
+} from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { poseStatement } from "../least-work/poseStatement";
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
@@ -126,27 +128,27 @@ export function followTie(
   const before = (second: number): IInstant | string => {
     if (known.length === 0) {
       let values: Float64Array | string = valuesAt(begin, "right", null);
-      const steps: number = Math.ceil((start - begin) / FRAME_STEP);
+      const steps: number = Math.ceil((start - begin) / AutoMovieGeometryMotionSampling.FRAME_STEP);
       for (let step: number = 1; step <= steps && typeof values !== "string"; ++step)
         values = valuesAt(
-          step === steps ? start : begin + step * FRAME_STEP,
+          step === steps ? start : begin + step * AutoMovieGeometryMotionSampling.FRAME_STEP,
           "right",
           values,
         );
       if (typeof values === "string") return values;
       known.push({ second: start, values, state: carry(null, values) });
     }
-    while (start + known.length * FRAME_STEP < second) {
+    while (start + known.length * AutoMovieGeometryMotionSampling.FRAME_STEP < second) {
       const next: IInstant | string = go(
         known.at(-1)!,
-        start + known.length * FRAME_STEP,
+        start + known.length * AutoMovieGeometryMotionSampling.FRAME_STEP,
       );
       if (typeof next === "string") return next;
       known.push(next);
     }
     let last: number = Math.min(
       known.length - 1,
-      Math.max(0, Math.ceil((second - start) / FRAME_STEP)),
+      Math.max(0, Math.ceil((second - start) / AutoMovieGeometryMotionSampling.FRAME_STEP)),
     );
     while (last > 0 && known[last]!.second >= second) --last;
     return known[last]!;

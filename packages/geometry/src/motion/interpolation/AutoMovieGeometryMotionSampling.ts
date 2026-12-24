@@ -8,8 +8,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-/** Clip clock types and normalized rest-to-rest interpolation. */
+/** The step at which motion is read, clip clock types and normalized rest-to-rest interpolation. */
 export namespace AutoMovieGeometryMotionSampling {
+  /**
+   * Greatest number of seconds between two readings of a movement that is judged as it is seen.
+   *
+   * It is one picture of a film with 30 in a second. What changes and changes back within one
+   * picture is passed over.
+   */
+  export const FRAME_STEP: number = 1 / 30;
+
   /** A constraint on the source clock, its placement or its window. */
   export type PlaybackTimeFailure = "interval" | "scale" | "loop";
 

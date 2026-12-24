@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryRigRoomOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
@@ -19,7 +22,7 @@ type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
  *
  * What a tie holds can itself be what its condition reads. Then it lets go at once, holds again at
  * once, and so on without end. So ties that come back to the states before two times in a row, each
- * within the time of one look at the movement, stay as they are from there on, and that is told.
+ * within one picture, stay as they are from there on, and that is told.
  *
  * @param props Those of `nextDecision`. The rigs of `staging` are the declared ones.
  */
@@ -71,8 +74,8 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
     const stays: boolean =
       before !== undefined &&
       last !== undefined &&
-      last.second - before.second <= LOOK &&
-      next.second - last.second <= LOOK &&
+      last.second - before.second <= AutoMovieGeometryMotionSampling.FRAME_STEP &&
+      next.second - last.second <= AutoMovieGeometryMotionSampling.FRAME_STEP &&
       before.states.every(
         ({ engaged }, index) => engaged === next.states[index]!.engaged,
       );
@@ -103,6 +106,3 @@ interface INextTies {
     readonly second: number;
   }[];
 }
-
-/** Seconds between two looks at a movement, a frame of a film with thirty. Nobody sees a tie that changes faster. */
-const LOOK: number = 1 / 30;

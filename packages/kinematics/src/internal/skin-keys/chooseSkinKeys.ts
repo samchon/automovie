@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMotionKeys,
+  AutoMovieGeometryMotionSampling,
   AutoMovieGeometrySkinKeys,
 } from "@automovie/geometry";
 import type {
@@ -14,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsSkinKeys } from "../../services/AutoMovieKinematicsSkinKeys";
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { pointsAt } from "../staged-motion/pointsAt";
@@ -105,7 +105,7 @@ export function chooseSkinKeys(
     const keys: IAutoMovieSkinTrack.IKey[] = cutSkinSteps({
       motion, body: 0, interval, folds, reaches: listReaches(skin), tolerance,
       // The curves decide a shorter step where they are quick.
-      longest: FRAME_STEP,
+      longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
     }).flatMap((steps) => {
       const part: ISkinPart = partOf(steps);
       let [solved, off]: ReturnType<typeof choose> = choose(part);

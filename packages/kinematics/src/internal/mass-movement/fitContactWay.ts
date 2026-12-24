@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { FRAME_STEP } from "../motion-measuring/FRAME_STEP";
 import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
@@ -79,7 +79,7 @@ export function fitContactWay(
   for (const [index, end] of knots.slice(1).entries()) {
     const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
     const length: number = end - stretch.start;
-    const parts: number = Math.max(1, Math.ceil(length / FRAME_STEP));
+    const parts: number = Math.max(1, Math.ceil(length / AutoMovieGeometryMotionSampling.FRAME_STEP));
 
     let before: readonly (readonly number[])[] | null = null;
     for (let part: number = 0; part <= parts; ++part) {
