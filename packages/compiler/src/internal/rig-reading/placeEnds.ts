@@ -71,7 +71,7 @@ export function placeEnds(
     warnings.push(rigFinding({
       kind: "missing",
       severity: "warning",
-      segments: ["entity", "rig", "ends"],
+      segments: ["rig", "ends"],
       value: rig.ends.filter((end) => end.rest === undefined).map((end) => end.id).join(", "),
       expected: "A rig whose joints can be put at rest",
       reason: "The rest values cannot be applied to this rig, so these ends rest where every joint stands at 0.",
@@ -90,7 +90,7 @@ function lost(
   if (begins && on === "loose")
     return rigFinding({
       kind: "missing",
-      segments: ["entity", "rig", "ends", index, "rest"],
+      segments: ["rig", "ends", index, "rest"],
       value: end.id,
       expected: "The place of the site at rest",
       reason: `The site "${end.site}" rides matter that moves by itself, so no joint gives its place. The end is left out.`,
@@ -98,7 +98,7 @@ function lost(
     });
   return rigFinding({
     kind: "reference",
-    segments: ["entity", "rig", "ends", index, begins ? "site" : "from"],
+    segments: ["rig", "ends", index, begins ? "site" : "from"],
     value: begins ? end.site : end.from,
     expected: begins ? "A site of the rig" : "A link of the rig",
     reason: `The end "${end.id}" names no such part and is left out.`,

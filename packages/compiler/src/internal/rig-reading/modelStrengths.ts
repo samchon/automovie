@@ -57,7 +57,7 @@ export function modelStrengths(
       value: [...strengths.keys()].join(", "),
       expected: "A strength at a contact whose joint has one coordinate",
       reason: "These contacts state what drives them, and none of them moves a single coordinate. Their strength is left out.",
-      fix: "State the travel of the contact, or name the coordinate by `{ of, axis }` in `entity.rig.coordinates`.",
+      fix: "State the travel of the contact, or name the coordinate by `{ of, axis }` in `rig.coordinates`.",
     }));
   return driven;
 }

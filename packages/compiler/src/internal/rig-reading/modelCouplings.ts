@@ -115,7 +115,7 @@ export function modelCouplings(
         value: bound,
         expected: "Two joints that each turn or slide about one axis",
         reason: `"${bound}" is coupled with "${other}", and ${wrong.map((id) => `"${id}"`).join(" and ")} has no single coordinate. The coupling is left out.`,
-        fix: "State it in `entity.rig.couplings`, where `{ of, axis }` names one coordinate of such a joint, or couple joints of one axis.",
+        fix: "State it in `rig.couplings`, where `{ of, axis }` names one coordinate of such a joint, or couple joints of one axis.",
       }));
     return wrong.length === 0;
   }

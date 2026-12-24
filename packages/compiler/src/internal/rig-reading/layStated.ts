@@ -43,7 +43,6 @@ export function layStated(
     (coordinates ?? []).entries()
   ) {
     const segments: readonly (string | number)[] = [
-      "entity",
       "rig",
       "coordinates",
       index,

@@ -236,7 +236,7 @@ describe("The rig of a declaration", (): void => {
     const wider = reading.read("model", "flap");
     reading.close();
     assert.ok(!wider.success);
-    assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["entity", "rig", "coordinates", 0, "range"]]]);
+    assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["rig", "coordinates", 0, "range"]]]);
     // The rig comes all the same, with the measured end of the range.
     const kept = wider.value!.joints![0]!.motion;
     assert.ok(kept.type === "axes");

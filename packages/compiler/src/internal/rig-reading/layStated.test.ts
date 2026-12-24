@@ -65,7 +65,7 @@ describe("What a declaration states for its rig", (): void => {
       { coordinate: { of: "neck", axis: "x" }, range: null },
       { coordinate: { of: "neck", axis: "x" }, range: { least: -20, most: 90 }, rest: 5 },
     ] }, report);
-    assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(3), feasible]), [
+    assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(2), feasible]), [
       ["reference", [0, "coordinate"], { kind: "alternatives", values: ["neck"] }],
       ["reference", [1, "coordinate"], { kind: "alternatives", values: ["x", "y", "twist"] }],
       ["range", [2, "range"], undefined],
