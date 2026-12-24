@@ -80,12 +80,21 @@ export namespace AutoMovieKinematicsPathPlaying {
    * of the frame when the way goes on backward. A balanced lean is about the direction
    * of travel, whatever way the frame faces, and leaves out how the way bends up and down.
    *
-   * Playback then evaluates one curve and no second one behind it. It reads no rig. It
-   * refuses a tolerance of 0, a heading or a bank without an attitude or not over the
-   * whole time, and a balanced lean where the bend jumps or the way goes straight up.
+   * Playback then evaluates one curve and no second one behind it. It reads no rig.
+   *
+   * What cannot be played as it is asked is told beside the way:
+   *
+   * - A progress that passes an end of the way rests there.
+   * - A heading or a bank is left out where the way has no attitude or no level direction,
+   *   and stays as it is outside of its own seconds.
+   * - Where the bend jumps a balanced lean takes half of its jump before that second and
+   *   half behind it. Where the way goes straight up it goes over to the next known lean.
+   * - A tolerance of 0 becomes that of the engine. One that asks for too many pieces is
+   *   kept as nearly as a share of them allows, and `error` tells what is met.
+   *
    * The cost grows with the pieces.
    */
-  export function play(props: IProps): IAutoMovieStagingResult<IPlayed> {
+  export function play(props: IProps): IAutoMovieStagingResult<IPlayed, IPlayed> {
     return playWay(props);
   }
 }

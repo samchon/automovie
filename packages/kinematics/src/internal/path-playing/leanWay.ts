@@ -2,8 +2,8 @@ import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@a
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { Bounds } from "./Bounds";
-import type { ILean } from "./ILean";
-import type { ILeanFault } from "./ILeanFault";
+import type { IBalancedLean } from "./IBalancedLean";
+import type { ILeanJump } from "./ILeanJump";
 import type { IWaySpan } from "./IWaySpan";
 import { MOST_PIECES } from "./MOST_PIECES";
 import { chainBounds } from "./chainBounds";
@@ -44,9 +44,14 @@ interface IState {
  * `|d| |k × p‴| s′² / (2 |k|)`, so near enough both the lean and its cubic are smaller than the
  * tolerance.
  *
+ * Where the bend of the way jumps the lean does too, and the curve has both values at that
+ * second. Where the way runs along its up direction no side is known, and the lean goes over from
+ * the last known one to the next.
+ *
  * @param fall Acceleration of free fall.
  * @param directionOf 1 where the frame travels ahead at a parameter of the way, -1 where back.
  * @param tolerance Greatest error, degrees.
+ * @returns The lean, or the number of pieces when that is more than {@link MOST_PIECES}.
  */
 export function leanWay(
   way: IAutoMovieStagedCurve,
@@ -54,7 +59,7 @@ export function leanWay(
   fall: number,
   directionOf: (parameter: number) => number,
   tolerance: number,
-): ILean | ILeanFault {
+): IBalancedLean | number {
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const times: number[] = [progress.times[0]!];
   const coefficients: number[] = [];
@@ -62,30 +67,35 @@ export function leanWay(
   const all: number = progress.times.at(-1)! - times[0]!;
   let error: number = 0;
   let before: number | null = null;
+  let upward: number | null = null;
+  const jumps: ILeanJump[] = [];
   for (const span of listWaySpans(way, progress)) {
     const lean = prepare(span);
-    const jump: number = before === null ? 0 : Math.abs(lean.read(span.from).value - before);
-    if (jump > tolerance) return { fault: "jump", second: span.from, value: jump };
+    const jump: number = before === null ? 0 : lean.read(span.from).value - before;
+    if (Math.abs(jump) > tolerance) jumps.push({ second: span.from, value: jump });
     const open: (readonly [from: number, to: number])[] = [[span.from, span.to]];
     for (let part = open.pop(); part !== undefined; part = open.pop()) {
       const [from, to] = part;
       const [begin, end]: readonly [IState, IState] = [lean.read(from), lean.read(to)];
       const missed: number = lean.miss(from, to, begin, end);
-      if (missed <= tolerance) {
-        writeCubicPiece(cubic, 0, to - from, begin.value, begin.rate, end.value, end.rate);
+      const known: boolean = missed <= tolerance;
+      if (known || to - from <= SHORTEST * all) {
+        // A part this short that still misses has no side, so its lean goes straight over.
+        const even: number = (end.value - begin.value) / (to - from);
+        writeCubicPiece(cubic, 0, to - from, begin.value, known ? begin.rate : even, end.value, known ? end.rate : even);
         coefficients.push(...cubic);
         times.push(to);
-        error = Math.max(error, missed);
+        if (known) error = Math.max(error, missed);
+        else upward ??= from;
         before = end.value;
-        if (times.length > MOST_PIECES) return { fault: "count", second: from, value: times.length };
+        if (times.length > MOST_PIECES) return times.length;
         continue;
       }
-      if (to - from <= SHORTEST * all) return { fault: "upward", second: from, value: 90 };
       const middle: number = (from + to) / 2;
       open.push([middle, to], [from, middle]);
     }
   }
-  return { curve: { kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) }, error };
+  return { curve: { kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) }, error, jumps, upward };
 
   function prepare({ pace, piece, from: first, to: last }: IWaySpan): {
     readonly read: (second: number) => IState;

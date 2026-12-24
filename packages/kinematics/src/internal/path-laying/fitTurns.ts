@@ -20,7 +20,8 @@ const ROUNDING = 1e-4;
  * @param slopes Its rate at the first and at the last one on the side of `face`, or `null`
  *   where the spline chooses it.
  * @param before The attitude from which this stretch goes on, or `null`.
- * @returns The spline, or `null` when it would need too many knots.
+ * @returns The spline, and what it misses at the middles of its intervals when the tolerance
+ *   needs too many knots, or else 0.
  */
 export function fitTurns(
   face: (at: number) => readonly number[],
@@ -28,7 +29,7 @@ export function fitTurns(
   slopes: readonly [begin: readonly number[] | null, end: readonly number[] | null],
   before: readonly number[] | null,
   tolerance: number,
-): IWayPart | null {
+): { readonly part: IWayPart; readonly missed: number } {
   const allowed: number = Math.max(tolerance, ROUNDING);
   const known: Map<number, readonly number[]> = new Map();
   const read = (at: number): readonly number[] => {
@@ -48,9 +49,10 @@ export function fitTurns(
     });
     const part: IWayPart = fitSpline(points);
     const middles: readonly number[] = spots.slice(1).map((at, index) => (at + spots[index]!) / 2);
-    const added: readonly number[] = middles.filter((at) => turnBetween(read(at), readPart(part, 4, at)) > allowed);
-    if (added.length === 0) return part;
-    if (spots.length + added.length > MOST_KNOTS) return null;
+    const misses: readonly number[] = middles.map((at) => turnBetween(read(at), readPart(part, 4, at)));
+    const added: readonly number[] = middles.filter((_, index) => misses[index]! > allowed);
+    if (added.length === 0) return { part, missed: 0 };
+    if (spots.length + added.length > MOST_KNOTS) return { part, missed: misses.reduce((most, one) => Math.max(most, one), 0) };
     spots = [...spots, ...added].sort((a, b) => a - b);
   }
 }

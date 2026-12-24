@@ -139,7 +139,7 @@ describe("Ways of any size over time", (): void => {
     assert.ok(small === plain && plain === great && (plain ?? 0) > 9);
   });
 
-  test("a tolerance of 0, one that no motion has and a progress past the end are refused", (): void => {
+  test("a tolerance of 0, one that no motion has and a progress past the end are told beside the way", (): void => {
     const random = draw(2);
     const bent = through("place", list(3, () => [random(), random(), random()]), list(3, () => [9, -9, 9]), 1);
     const far: Curve = { ...even, coefficients: Float64Array.of(0, 0.3, 0, 0) };
@@ -149,7 +149,17 @@ describe("Ways of any size over time", (): void => {
     ] as const) {
       const answer = AutoMovieKinematicsPathPlaying.play(props);
       assert.equal(answer.success ? "" : answer.errors[0]?.kind, kind);
+      const { place, error } = answer.value ?? assert.fail("Nothing is played.");
+      assert.ok(place.coefficients.every(Number.isFinite) && error.distance < 1e-3);
+      for (const share of [0, 0.3, 0.9]) {
+        const at = Math.min(1, evaluateStagedCurve(props.progress, share * (props.progress.times.at(-1) ?? 0))[0] ?? Number.NaN);
+        const [wanted, met] = [evaluateStagedCurve(bent, at), evaluateStagedCurve(place, 2 + share * (props.progress.times.at(-1) ?? 0))];
+        assert.ok(Math.hypot(...wanted.map((value, c) => value - (met[c] ?? Number.NaN))) <= error.distance + 1e-12);
+      }
     }
+    // It comes to the end of the way after 1 / 0.3 s and rests there.
+    const rested = AutoMovieKinematicsPathPlaying.play(ask(bent, far, 1e-3)).value?.place ?? assert.fail("Nothing is played.");
+    for (const second of [2 + 1 / 0.3 + 0.01, 5.8, 6]) assert.deepEqual(evaluateStagedCurve(rested, second, 1), [0, 0, 0]);
   });
 });
 
@@ -312,7 +322,7 @@ describe("A frame that leans and faces aside on its way", (): void => {
     assert.ok(Math.abs((evaluateStagedCurve(play({ ...laid, place: line, attitude: null }, even(2), {}).place, 1.5)[2] ?? 0) - 1.5) < 1e-12);
   });
 
-  test("a lean on a way that jumps in its bend or goes straight up is refused", (): void => {
+  test("a lean on a way that jumps in its bend is taken half before it and half behind, and one straight up is told", (): void => {
     const laid = route([{ kind: "straight", length: 5 }]);
     const kink: Curve = {
       kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
@@ -322,8 +332,27 @@ describe("A frame that leans and faces aside on its way", (): void => {
     for (const place of [kink, upward]) {
       const answer = AutoMovieKinematicsPathPlaying.play({ place, attitude: laid.attitude, heading: null, bank: balanced, progress: even(1), begin: 0, tolerance: TOLERANCE });
       assert.equal(answer.success ? "" : answer.errors[0]?.kind, "conflict");
+      const { attitude: turned } = answer.value ?? assert.fail("Nothing is played.");
+      assert.ok(turned && turned.coefficients.every(Number.isFinite));
+      // No knot of the attitude jumps, up to the side of its four numbers.
+      for (let piece = 1; piece < turned.times.length - 1; piece += 1) {
+        const at = turned.times[piece] ?? Number.NaN;
+        const [before, after] = [evaluateStagedCurve(turned, at - 1e-9), evaluateStagedCurve(turned, at)];
+        assert.ok(Math.abs(Math.abs(dot(before, after)) / Math.hypot(...before) / Math.hypot(...after) - 1) < 1e-9);
+      }
     }
+    // A way straight on and then around a circle at once: the frame leans by half at the joint.
+    const joint: Curve = { ...kink, coefficients: kink.coefficients.slice() };
+    const leaned = AutoMovieKinematicsPathPlaying.play({ place: joint, attitude: laid.attitude, heading: null, bank: balanced, progress: even(1), begin: 0, tolerance: TOLERANCE });
+    // At the joint 10 m/s with a sideways acceleration of 40 m/s² ask for atan(40 / 9.81).
+    const [i = 0, j = 0, k = 0, r = 0] = evaluateStagedCurve(leaned.value?.attitude ?? null, 0.5);
+    const lean = 2 * Math.atan2(Math.hypot(i, j, k), Math.abs(r)) * DEGREES;
+    assert.ok(Math.abs(lean - (Math.atan(40 / FALL) * DEGREES) / 2) < 1);
     const short = AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: laid.attitude, heading: steady(5, 0.5), bank: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
-    assert.equal(short.success ? "" : short.errors[0]?.kind, "conflict");
+    assert.deepEqual(short.success ? (short.warnings ?? []).map((one) => one.kind) : [], ["missing"]);
+    assert.deepEqual(evaluateStagedCurve(short.value?.attitude ?? null, 0.4), evaluateStagedCurve(short.value?.attitude ?? null, 1));
+    const bare = AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: null, heading: steady(5, 1), bank: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
+    assert.equal(bare.success ? "" : bare.errors[0]?.kind, "conflict");
+    assert.deepEqual(evaluateStagedCurve(bare.value?.place ?? null, 1), evaluateStagedCurve(laid.place, 1));
   });
 });

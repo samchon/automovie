@@ -1,10 +1,9 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigSurfaceLine, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieRigSurfaceLine, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ISurfaceChart } from "./ISurfaceChart";
-import { refuseWay } from "./refuseWay";
-
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
+import { tellWay } from "./tellWay";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -58,12 +57,21 @@ interface IStretch {
  * The site keeps its distance from the line and turns with it by the least turn at each bend.
  * On the outside of a bend it goes around the corner on an arc. On the inside both straight
  * ways meet before the corner, and there the join is rounded within the tolerance.
+ *
+ * Where the site cannot keep its distance all along, it runs on the line itself.
+ *
+ * @param findings Gets why the site does not keep its distance.
+ * @param onto Whether the site runs on the line itself, wherever it begins.
  */
-export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, tolerance: number): IAutoMovieStagingResult<ISurfaceChart> {
+export function chartLine(line: IAutoMovieRigSurfaceLine, tolerance: number, findings: StagedFinding[], onto: boolean = false): ISurfaceChart {
+  const { points, closed } = line;
   const V = AutoMovieGeometryVector3;
   const Q = AutoMovieGeometryQuaternion;
-  const conflict = (value: number, expected: string, reason: string, fix: string): IAutoMovieStagingResult<never> =>
-    refuseWay(PRODUCER, { kind: "conflict", value, expected, reason, fix }, ["course", "on"]);
+  /** Without a distance no bend, end or turn of the line stands against the site. */
+  const runOnto = (value: number, expected: string, reason: string, fix: string): ISurfaceChart => {
+    findings.push(tellWay({ kind: "conflict", value, expected, reason: `${reason} The way runs on the line itself.`, fix }, ["course", "on"]));
+    return chartLine(line, tolerance, findings, true);
+  };
   const steps = points.slice(closed ? 0 : 1).map((_, index) => {
     const step: IAutoMovieVector3 = V.subtract(points[(index + 1) % points.length]!, points[index]!);
     const length: number = V.length(step);
@@ -81,10 +89,10 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
   for (let part: number = near.part + 1; part < steps.length; ++part) turns[part] = Q.normalize(Q.multiply(between(part - 1, part), turns[part - 1]!));
   for (let part: number = near.part - 1; part >= 0; --part) turns[part] = Q.normalize(Q.multiply(between(part + 1, part), turns[part + 1]!));
   /** From the line to the site where the site is nearest. */
-  const arm: IAutoMovieVector3 = V.scale(V.addScaled(steps[near.part]!.from, steps[near.part]!.way, near.at), -1);
+  const arm: IAutoMovieVector3 = V.scale(V.addScaled(steps[near.part]!.from, steps[near.part]!.way, near.at), onto ? 0 : -1);
   const beside: number = Math.abs(V.dot(arm, steps[near.part]!.way));
   if (beside > tolerance)
-    return conflict(beside, "A site beside a part of its line", `The site lies ${beside} m beyond the nearest part of the line, so it has no distance that it could keep.`, "Put the site beside a part of the line.");
+    return runOnto(beside, "A site beside a part of its line", `The site lies ${beside} m beyond the nearest part of the line, so it has no distance that it could keep.`, "Put the site beside a part of the line.");
   const straights: readonly IStraight[] =steps.map(({ from, way, length }, part) =>
     ({ from: V.add(from, Q.rotateVector(turns[part]!, arm)), way, length, turn: turns[part]! }));
 
@@ -93,7 +101,7 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     const around: IAutoMovieVector3 = Q.rotateVector(Q.normalize(Q.multiply(between(last, 0), turns[last]!)), arm);
     const missed: number = V.distance(around, Q.rotateVector(turns[0]!, arm));
     if (missed > tolerance)
-      return conflict(missed, "A line that brings its site back as it was", `Once around the closed line the site has turned about it and lies ${missed} m beside its place.`, "Put the site on the line itself, or lay the line in a plane.");
+      return runOnto(missed, "A line that brings its site back as it was", `Once around the closed line the site has turned about it and lies ${missed} m beside its place.`, "Put the site on the line itself, or lay the line in a plane.");
   }
   const bends: IBend[] = [];
   for (let part: number = 0; part < (closed ? straights.length : last); ++part) {
@@ -101,9 +109,11 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     const turned: IAutoMovieVector3 = V.cross(came.way, goes.way);
     const [sine, cosine]: readonly [number, number] = [V.length(turned), V.dot(came.way, goes.way)];
     const angle: number = AutoMovieGeometryMath.atan2(sine, cosine);
-    if (cosine < 0 && sine <= ROUNDING)
-      return conflict(180, "A line that does not fold onto itself", `The line turns back at point ${(part + 1) % points.length}, so its site has no side there.`, "Lead the line around by one more point.");
-    const axis: IAutoMovieVector3 = sine <= ROUNDING ? UP : V.scale(turned, 1 / sine);
+    const folds: boolean = cosine < 0 && sine <= ROUNDING;
+    if (folds && V.length(arm) > tolerance)
+      return runOnto(180, "A line that does not fold onto itself", `The line turns back at point ${(part + 1) % points.length}, so its site has no side there.`, "Lead the line around by one more point.");
+    // Where the line folds back the parts before and behind it differ by the turn that joins them.
+    const axis: IAutoMovieVector3 = folds ? V.normalize(between(part, (part + 1) % straights.length)) : sine <= ROUNDING ? UP : V.scale(turned, 1 / sine);
     const held: IAutoMovieVector3 = Q.rotateVector(came.turn, arm);
     // The side to which the line bends. A site there is inside of the bend.
     const inward: number = V.dot(held, V.cross(axis, came.way));
@@ -118,7 +128,7 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     const [before, after]: readonly (IBend | undefined)[] = [bends[part - 1] ?? (closed ? bends.at(-1) : undefined), bends[part]];
     const passed: number = length - (before?.spared ?? 0) - (after?.spared ?? 0);
     if (passed <= 0)
-      return conflict(length, "Parts longer than the distance of the site from the line asks for", `Part ${part} of the line is ${length} m long, and its bends leave the site nothing of it.`, "Move the site nearer to the line, or take points out of it.");
+      return runOnto(length, "Parts longer than the distance of the site from the line asks for", `Part ${part} of the line is ${length} m long, and its bends leave the site nothing of it.`, "Move the site nearer to the line, or take points out of it.");
     // Where the site would be at the begin of the part, also where it does not pass that.
     begins.push(whole - (before?.spared ?? 0));
     stretches.push({ begin: whole, end: whole + passed, part, bend: null });
@@ -170,18 +180,20 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
       turn: Q.multiply(Q.fromAxisAngleVector(V.scale(spin, side * inside)), turn), spin,
     };
   };
-  /** The coordinate at which the site stands at a distance along the line itself. */
-  const metresAt = (along: number): number | null => {
+  /** The coordinate at which the site stands at a distance along the line itself, or the nearest one. */
+  const metresAt = (along: number): ReturnType<ISurfaceChart["locate"]> => {
     const lengths: readonly number[] = straights.map(({ length }) => length);
     const total: number = lengths.reduce((sum, length) => sum + length, 0);
-    let rest: number = lengths.slice(0, near.part).reduce((sum, length) => sum + length, near.at) + along;
-    if (closed) rest -= total * Math.floor(rest / total);
-    if (rest < -ROUNDING * total || rest > total * (1 + ROUNDING)) return null;
+    const asked: number = lengths.slice(0, near.part).reduce((sum, length) => sum + length, near.at) + along;
+    let rest: number = closed ? asked - total * Math.floor(asked / total) : Math.min(total, Math.max(0, asked));
+    const beyond: number = closed ? 0 : Math.abs(asked - rest);
     let part: number = 0;
     while (part < last && rest > lengths[part]!) rest -= lengths[part++]!;
     const stretch: IStretch = stretches.find((one) => one.part === part && one.bend === null)!;
-    const metres: number = begins[part]! + rest;
-    return metres < stretch.begin - ROUNDING * total || metres > stretch.end + ROUNDING * total ? null : metres;
+    const wanted: number = begins[part]! + rest;
+    const metres: number = Math.min(stretch.end, Math.max(stretch.begin, wanted));
+    const out: number = beyond + Math.abs(wanted - metres);
+    return { at: [metres], out: out > ROUNDING * total ? out : 0 };
   };
   const enter: ISurfaceChart["enter"] = (place) => {
     let best: { readonly at: number; readonly miss: number } = { at: 0, miss: Infinity };
@@ -200,36 +212,24 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     return { at: [best.at], miss: best.miss };
   };
   return {
-    success: true,
-    value: {
-      locate:({ along }) => {
-        const metres: number | null = metresAt(along);
-        return metres === null ? refuseWay(PRODUCER, {
-          kind: "missed",
-          value: along,
-          expected: "A place that the site reaches along the line",
-          reason: `At ${along} m the line has ended, or its bend keeps the site away.`,
-          fix: "State a place on the line outside of its inner bends.",
-        }, ["course", "places"]) : { success: true, value: [metres] };
-      },
-      enter,
-      turn: (place, direction) => [V.dot(direction, V.normalize(read(enter(place).at[0]!).slope))],
-      lift: ([at], [rate]) => {
-        const { place, slope } = read(at!);
-        return { place, rate: V.scale(slope, rate!) };
-      },
-      up: ([at], [rate]) => {
-        const { turn, spin } = read(at!);
-        const direction: IAutoMovieVector3 = Q.rotateVector(turn, UP);
-        return { direction, change: V.scale(V.cross(spin, direction), rate!) };
-      },
-      period: closed ? whole : null, widest: null,
-      breaks: [...new Set(stretches.flatMap(({ begin, end, part, bend }) => {
-        const before: number = part > 0 || closed ? reaches[part > 0 ? part - 1 : last]! : 0;
-        const after: number = part < last || closed ? reaches[part]! : 0;
-        return bend ? [begin, end] : [begin, begin + before, end - after, end];
-      }))].sort((a, b) => a - b),
-      outside: () => 0,
+    locate: ({ along }) => metresAt(along),
+    enter,
+    turn: (place, direction) => [V.dot(direction, V.normalize(read(enter(place).at[0]!).slope))],
+    lift: ([at], [rate]) => {
+      const { place, slope } = read(at!);
+      return { place, rate: V.scale(slope, rate!) };
     },
+    up: ([at], [rate]) => {
+      const { turn, spin } = read(at!);
+      const direction: IAutoMovieVector3 = Q.rotateVector(turn, UP);
+      return { direction, change: V.scale(V.cross(spin, direction), rate!) };
+    },
+    period: closed ? whole : null, widest: null,
+    breaks: [...new Set(stretches.flatMap(({ begin, end, part, bend }) => {
+      const before: number = part > 0 || closed ? reaches[part > 0 ? part - 1 : last]! : 0;
+      const after: number = part < last || closed ? reaches[part]! : 0;
+      return bend ? [begin, end] : [begin, begin + before, end - after, end];
+    }))].sort((a, b) => a - b),
+    outside: () => 0,
   };
 }

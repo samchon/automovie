@@ -3,14 +3,15 @@ import type { IAutoMovieQuaternion, IAutoMovieStagedCurve, IAutoMovieStagingResu
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
 import type { IWayState } from "./IWayState";
 import { bendingOf } from "./bendingOf";
 import { crossStates } from "./crossStates";
-import { refuseWay } from "./refuseWay";
+import { standAt } from "./standAt";
+import { tellWay } from "./tellWay";
+import { turnBetween } from "./turnBetween";
 import { turnByStep } from "./turnByStep";
-
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
 /** Least share of the time for a straight piece and for what lies between both. */
 const LEAST_SHARE = 0.02;
@@ -28,15 +29,18 @@ const SEARCH_ROUNDS = 3;
  * cubics with these straight pieces it has the least integral of the squared second
  * derivative: over the speeds at both clearances by one small linear system, over the
  * times at which they are passed by a search. Without a straight piece at an end it leaves
- * or arrives with the eased step. Its attitude turns about one axis by that step.
+ * or arrives with the eased step. Its attitude turns about one axis by that step. An end that
+ * arrives where it left turns on the spot.
  *
  * @param tolerance Greatest error of the attitude, degrees.
+ * @param findings Gets a way on which nothing moves.
  *
  * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `TwoWaypointSwingGenerator` and `MultiCubicSpline1DSolver`: a swing through two waypoints by cubics with the least integral of the squared acceleration. The method alone, no code. Departure: the speeds at the waypoints keep the straight pieces straight, and the times are found with the same integral and not stated.
  */
 export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,
   tolerance: number,
+  findings: StagedFinding[],
 ): IAutoMovieStagingResult<{ readonly place: IWayPart; readonly attitude: IAutoMovieStagedCurve }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } });
@@ -79,14 +83,24 @@ export function layFreeEnd(
   const size: number = [[begin.value, clear], [clear, near], [near, end.value]].reduce(
     (sum, [a, b]) => sum + Math.sqrt(a!.reduce((square, value, c) => square + (b![c]! - value) ** 2, 0)), 0,
   );
-  if (size === 0 && [...begin.slope, ...end.slope].every((value) => value === 0))
-    return refuseWay(PRODUCER, {
-      kind: "conflict",
-      value: 0,
-      expected: "Two places that differ, or a direction with a distance",
-      reason: "The end arrives where it left and is lifted nowhere, so there is no way.",
-      fix: "Leave the movement out, or state how far it leaves.",
-    });
+  const four = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
+  const [turn, next] = [four(from.at.rotation), four(to.at.rotation)];
+  const turned: IWayPart = turnByStep(turn, next, 0, 1, step.value.bends, tolerance);
+  const complete = (place: IWayPart): ReturnType<typeof layFreeEnd> => ({
+    success: true,
+    value: { place, attitude: { kind: "attitude", width: 4, times: Float64Array.from(turned.times), coefficients: Float64Array.from(turned.coefficients) } },
+  });
+  if (size === 0 && [...begin.slope, ...end.slope].every((value) => value === 0)) {
+    if (turnBetween(turn, next) <= tolerance)
+      findings.push(tellWay({
+        kind: "missing",
+        value: 0,
+        expected: "Two places or attitudes that differ, or a direction with a distance",
+        reason: "The end arrives where it left and is lifted nowhere, so it stays there.",
+        fix: "Leave the movement out, or state how far it leaves.",
+      }, [], "warning"));
+    return complete(standAt(begin.value, 0).place);
+  }
 
   /** The bending is quadratic in both speeds, so six values tell its least one. */
   const settle = (shares: readonly [number, number]): IWayPart => {
@@ -108,14 +122,5 @@ export function layFreeEnd(
     if (last) shares = [low, AutoMovieGeometryMath.bracketedMinimum((at) => bendingOf(settle([low, at])), low + LEAST_SHARE, 1 - LEAST_SHARE, SEARCH_WIDTH).at];
   }
 
-  const four = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
-  const [turn, next] = [four(from.at.rotation), four(to.at.rotation)];
-  const turned: IWayPart = turnByStep(turn, next, 0, 1, step.value.bends, tolerance);
-  return {
-    success: true,
-    value: {
-      place: settle(shares),
-      attitude: { kind: "attitude", width: 4, times: Float64Array.from(turned.times), coefficients: Float64Array.from(turned.coefficients) },
-    },
-  };
+  return complete(settle(shares));
 }

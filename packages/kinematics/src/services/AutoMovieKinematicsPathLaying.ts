@@ -32,7 +32,7 @@ export namespace AutoMovieKinematicsPathLaying {
     /** The variant. */
     readonly type: "course";
 
-    /** The course. A coordinate at a rate has no way in space and is refused. */
+    /** The course. A coordinate at a rate has no way in space. */
     readonly course: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
 
     /** The frame that follows it as it is at the begin, in the course's frame. */
@@ -50,14 +50,15 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly surface: IAutoMovieRigSurface | null;
 
     /**
-     * The solid that `surface` names, in the course's frame. A surface that is a solid
-     * is refused without it.
+     * The solid that `surface` names, in the course's frame. Without it a
+     * surface that is a solid is taken for the plane of its site.
      */
     readonly solid?: IAutoMovieRigSolid | null;
 
     /**
      * The second of each key of a keyed attitude after the begin. Absent or `null`, a key
-     * lies at the point that names the same moment, and one without such a point is refused.
+     * lies at the point that names the same moment, and one without such a point lies evenly between
+     * the keys around it.
      */
     readonly keys?: Float64Array | null;
 
@@ -160,13 +161,25 @@ export namespace AutoMovieKinematicsPathLaying {
    * A bank that balances weight and turning depends on the speed. It is returned
    * upright here and is added when time runs along the way.
    *
-   * Neighbours at one place are one point of the way, which has two moments. It
-   * refuses them when they do not state both, a surface on which no way joins two places
-   * or whose places metres do not tell, a way that leaves its ground, and a first
-   * direction that the first point forbids. The cost grows with the points, the
-   * pieces and the cells of the ground under the way.
+   * Neighbours at one place are one point of the way, which has two moments.
+   *
+   * What contradicts itself or cannot be met is told beside the nearest way:
+   *
+   * - Points and keys are passed in the order of their moments. One without a moment of
+   *   its own, and a piece without a length, is left out.
+   * - Where two ways around are as short, the way turns to the left. This holds for a
+   *   first point behind the begin, for opposite places on a ball and for half a turn
+   *   between two keys.
+   * - A surface that does not unroll is taken for the plane of its site, a place outside
+   *   of a border is passed all the same, and a ground goes on by its own rule.
+   * - A tolerance of 0 becomes that of the engine, and one that asks for too much is
+   *   met as nearly as the most pieces allow.
+   * - A course on which nothing leads away from the begin is a way that stands: its length
+   *   is 0 and all points are passed at 1.
+   *
+   * The cost grows with the points, the pieces and the cells of the ground under the way.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
+  export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid | null> {
     return layWay(props);
   }
 }

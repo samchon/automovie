@@ -2,9 +2,6 @@ import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geom
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
-import { refuseWay } from "./refuseWay";
-
-const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
 /** Share of a length below which a distance is rounding. */
 const ROUNDING = 1e-9;
@@ -49,13 +46,7 @@ export function chartRound(
       const way: IAutoMovieVector3 = { x: along, y: 0, z: across };
       const metres: number = V.dot(way, axis);
       const out: number = Math.max(ends[0] - metres, metres - ends[1]);
-      return out > ROUNDING * (ends[1] - ends[0]) ? refuseWay(PRODUCER, {
-        kind: "missed",
-        value: out,
-        expected: "A place between both ends of the side",
-        reason: `The place at ${along} m along and ${across} m across lies ${out} m behind the end of the side.`,
-        fix: "State a place on the side.",
-      }, ["course", "places"]) : { success: true, value: [metres, (V.dot(way, around) * distance) / radius] };
+      return { at: [metres, (V.dot(way, around) * distance) / radius], out: out > ROUNDING * (ends[1] - ends[0]) ? out : 0 };
     },
     turn: (place, direction) => [V.dot(direction, axis), V.dot(direction, at(enter(place).at[1]!)[1])],
     lift: ([along, metres], [slope, turning]) => {
