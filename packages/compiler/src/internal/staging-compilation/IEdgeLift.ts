@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
 
 /** What a frame lacks in height just outside a relation that asks for a clearance there. */
 export interface IEdgeLift {
@@ -10,6 +10,9 @@ export interface IEdgeLift {
 
   /** Which of its two frames moves away: 0 for `a`, 1 for `b`. */
   readonly moving: 0 | 1;
+
+  /** Both frames, `a` first. One on something that moves by itself stands in the world where the contact has it. */
+  readonly frames: readonly IAutoMovieResolvedFrame[];
 
   /** From the contact to the next second that decides the frame, or the reverse. */
   readonly interval: IAutoMovieMotionInterval;

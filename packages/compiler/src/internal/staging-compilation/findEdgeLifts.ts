@@ -18,11 +18,13 @@ import { findEdgeMover } from "./findEdgeMover";
 import { findingsOf } from "./findingsOf";
 import { frameMotion } from "./frameMotion";
 import { holdOf } from "./holdOf";
+import { isOnLoose } from "./isOnLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { placeFinding } from "./placeFinding";
 import { relativeMotion } from "./relativeMotion";
 import { sharesUnknown } from "./sharesUnknown";
 import { stagingFinding } from "./stagingFinding";
+import { standLooseFrame } from "./standLooseFrame";
 import { statementInterval } from "./statementInterval";
 
 /** Halvings after which a second between two others is no longer told apart from them. */
@@ -40,13 +42,17 @@ const HALVINGS: number = 52;
  * No other number enters. The rise takes the time in which the frame itself goes as far sideways, so
  * it asks for accelerations of the size that its own way has.
  *
+ * A surface that moves by itself counts where the contact has it, because its own movement follows
+ * later.
+ *
  * @param step Number of the step whose bodies are looked at.
  */
 export function findEdgeLifts(
   timed: ITimed,
-  { pieces }: Pick<IMovement, "pieces">,
+  movement: Pick<IMovement, "pieces" | "runs">,
   step: number,
 ): IAutoMovieStagingResult<readonly IEdgeLift[], readonly IEdgeLift[]> {
+  const { pieces } = movement;
   const { staging, schedule: { seconds }, steps } = timed;
   const { distance, time } = staging.staging.tolerance;
   const lifts: IEdgeLift[] = [];
@@ -58,31 +64,44 @@ export function findEdgeLifts(
       const clear: number = statement[edge]?.clear ?? 0;
       const contact: number = edge === "begin" ? during.start : during.end;
       if (clear <= 0 || Number.isNaN(contact)) continue;
+      const pair: readonly IAutoMovieResolvedFrame[] = frames.slice(0, 2);
+      const loose: number = pair.findIndex(isOnLoose);
       const mover: IEdgeMover | null = findEdgeMover(timed, number);
-      if (mover === null) continue;
+      if (mover === null) {
+        // Two bodies of which none may move ask for nothing. What moves by itself goes where its laws lead it.
+        if (loose !== -1)
+          findings.push(
+            placeFinding(staging, number, stagingFinding({
+              kind: "missed",
+              severity: "warning",
+              segments: [edge, "clear"],
+              value: clear,
+              expected: "A frame that the relation may move, on something that is led",
+              reason: "One side moves by itself and nothing may move the other one, so no way is lifted. How far both part follows from their movement.",
+              fix: "Let the relation move the body on the other side, or leave the clearance out.",
+            })),
+          );
+        continue;
+      }
       const { moving, body, last } = mover;
       const gap: IAutoMovieMotionInterval | null = gapOf(number, edge, contact, mover);
       if (gap === null) continue;
-      const pair: readonly IAutoMovieResolvedFrame[] = frames.slice(0, 2);
-      if (pair.some(({ type }) => type === "loose")) {
-        findings.push(
-          placeFinding(staging, number, stagingFinding({
-            kind: "uncalculated",
-            segments: [edge, "clear"],
-            value: clear,
-            expected: "Two frames of which none lies on a loose part",
-            reason: "A frame on a part that moves by itself has no place yet when the ways are laid, so nothing is lifted over it.",
-            fix: "Nothing is wrong with the statement. State a goal at a second between both contacts, if the motion needs the height now.",
-          })),
-        );
-        continue;
+      const outside: AutoMovieCompilerSide = edge === "end" ? "right" : "left";
+      let stood: readonly IAutoMovieResolvedFrame[] = pair;
+      if (loose === 0 || loose === 1) {
+        const stands: ReturnType<typeof standLooseFrame> = standLooseFrame(timed, movement, number, loose, contact, outside);
+        if (!stands.success) {
+          findings.push(...findingsOf(stands));
+          continue;
+        }
+        stood = pair.map((frame, place) => (place === loose ? stands.value : frame));
       }
 
       const placeAt = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<Float64Array> => {
-        const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, pair, second, side);
+        const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, stood, second, side);
         return read.success ? { success: true, value: relativeMotion(read.value[0]!, read.value[1]!).place.values } : read;
       };
-      const held: IAutoMovieStagingResult<Float64Array> = placeAt(contact, edge === "end" ? "right" : "left");
+      const held: IAutoMovieStagingResult<Float64Array> = placeAt(contact, outside);
       if (!held.success) {
         findings.push(...findingsOf(held));
         continue;
@@ -111,7 +130,7 @@ export function findEdgeLifts(
       const height: number = there.value[1];
       if (height <= distance) continue;
       lifts.push({
-        statement: number, edge, moving, interval: gap, second, height,
+        statement: number, edge, moving, frames: stood, interval: gap, second, height,
         lasts: edge === "end" && gap.end === seconds[staging.bodies[body]!.to]! && !decidingSeconds(timed, [last]).some((one) => one > contact),
       });
     }

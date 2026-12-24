@@ -2,19 +2,22 @@ import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPart } from "@automovie
 
 import type { IEdgeMover } from "./IEdgeMover";
 import type { ITimed } from "./ITimed";
+import { isOnLoose } from "./isOnLoose";
 import { ownersOfFrame } from "./ownersOfFrame";
 
 /**
  * Find the frame of a relation that goes away from the other one, or answer `null` when neither may
  * move for it.
  *
- * It is the second one, and the first only where nothing moves that.
+ * It is the second one, and the first only where nothing moves that. One on something loose is never
+ * led, because it moves by itself.
  */
 export function findEdgeMover({ staging, reads }: Pick<ITimed, "staging" | "reads">, relation: number): IEdgeMover | null {
   const { frames } = staging.statements[relation]!;
   const may: readonly IAutoMovieResolvedPart.IUnknown[] = reads.statements[relation]!.may;
   for (const moving of [1, 0] as const) {
     const frame: IAutoMovieResolvedFrame = frames[moving]!;
+    if (isOnLoose(frame)) continue;
     const owners: readonly number[] = ownersOfFrame(frame);
     const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find(
       ({ body, root, coordinates }) => owners.includes(body) && (coordinates.length > 0 || (root && !staging.bodies[body]!.fixed)),

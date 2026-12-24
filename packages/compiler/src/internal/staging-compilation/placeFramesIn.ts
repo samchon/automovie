@@ -25,6 +25,8 @@ export function placeFramesIn(props: {
   /** Numbers of the relations that hold there. */
   readonly relations: Iterable<number>;
   readonly kept?: readonly AutoMovieKinematicsFrameReading.IKept[];
+  /** Where the sites on loose parts are that the frames read. No pose tells it. */
+  readonly loose?: readonly AutoMovieKinematicsFrameReading.ILoose[];
   readonly bases?: IAutoMovieResolvedPose | null;
 }): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> {
   const relations: AutoMovieKinematicsFrameReading.IRelation[] = [];
@@ -68,7 +70,7 @@ export function placeFramesIn(props: {
   return props.passes.placeFrames({
     bodies: props.staging.bodies,
     relations,
-    loose: [],
+    loose: props.loose ?? [],
     frames: props.frames,
     links: links.value,
     bases,

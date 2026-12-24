@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -60,13 +60,29 @@ interface IStage {
 
   /** Whether the pad comes down again. */
   readonly lands?: boolean;
+
+  /** What the pad touches. The ground if it is absent. */
+  readonly on?: { readonly body: IAutoMovieStagingBody; readonly site: string };
 }
 
+/** A cord along X at the height of the ground, with a spot in its middle, on a post that stands turned about X. */
+const lineOf = (turn: number): NonNullable<IStage["on"]> => ({
+  site: "spot",
+  body: placeBody("line", {
+    type: "rig", id: "line", location: TRIAL_LOCATION, materials: [{ id: "stuff" }], links: [{ id: "post", mass: null, solids: [] }],
+    loose: [{
+      type: "cord", id: "cord", material: "stuff", fixed: [{ link: "post", points: Uint32Array.of(0, 2) }], closed: false, radius: 0.01,
+      density: 0.2, stretch: null, bend: 0, twist: 0, rest: Float64Array.of(-1, 0, 0, 0, 0, 0, 1, 0, 0),
+    }],
+    sites: [{ id: "spot", on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] }, surface: { type: "point" } }],
+  }, { place: { position: TRIAL_ORIGIN.position, rotation: turnBy("x", turn) } }, true),
+});
+
 /** The pad lies on the ground until 1 s and again from 3 s on. A base leads it there. */
-const stage = ({ clear, way, own = 0, most = 1, lands = true }: IStage): IAutoMovieStaging => {
+const stage = ({ clear, way, own = 0, most = 1, lands = true, on = { body: placeGround(), site: "floor" } }: IStage): IAutoMovieStaging => {
   const contact = (id: string, from: string, to: string, z: number) =>
     meetAt(id, spanOf(atMoment(from), atMoment(to)), {
-      type: "offset", from: onBody("ground", "floor"), by: { position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation },
+      type: "offset", from: onBody(on.body.id, on.site), by: { position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation },
     }, onBody("gantry", "face"), {
       hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN }, begin: { over: 0, clear }, end: { over: 0, clear },
     });
@@ -74,7 +90,7 @@ const stage = ({ clear, way, own = 0, most = 1, lands = true }: IStage): IAutoMo
     ({ at: atMoment(at), values: [{ of: "slide", axis: "along", value: along }, { of: "slide", axis: "up", value: up }] });
   return {
     ...TRIAL_SETTING, id: "lifts", end: atMoment("end"),
-    bodies: [placeGround(), placeBody("gantry", gantry(most), {}, true)],
+    bodies: [on.body, placeBody("gantry", gantry(most), {}, true)],
     statements: [
       momentAt("begin", 0), momentAt("leaves", 1), momentAt("half", 2), momentAt("lands", 3), momentAt("end", 4),
       baseOf("goes", "gantry", spanOf(atMoment("begin"), atMoment("end")), [
@@ -99,7 +115,7 @@ interface ILifted {
 
 const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value): Value =>
   withTimed(stage(props), (timed: ITimed) => {
-    const movement: Pick<IMovement, "pieces"> = valueOf(layBase(timed));
+    const movement: Pick<IMovement, "pieces" | "runs"> = valueOf(layBase(timed));
     const body: number = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
     const laid = liftOverEdges(timed, movement, step);
@@ -152,6 +168,21 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
   test("one that nothing decides behind the contact stays lifted", (): void => {
     lift({ clear: 0.1, way: 0, lands: false }, ({ after }) => {
       for (const second of [2.6, 3, 4]) near(after(second).at.position.y, 0.1, TOLERANCE, `height at ${second} s`);
+    });
+  });
+
+  test("over a place on a loose part it is lifted from where the contact has that place", (): void => {
+    lift({ clear: 0.1, way: 0, on: lineOf(0) }, ({ laid, after }) => {
+      assert.ok(laid.success);
+      near(after(2).at.position.y, 0.1, TOLERANCE, "the middle");
+      near(after(1).at.position.y, 0, 1e-6, "the contact");
+    });
+    // The contact leaves every turn open, so the normal is the one of the part itself.
+    lift({ clear: 0.1, way: 0, on: lineOf(60) }, ({ laid, after }) => {
+      assert.ok(laid.success);
+      const { y, z } = after(2).at.position;
+      near(y / 2 + (z * Math.sqrt(3)) / 2, 0.1, TOLERANCE, "along its normal");
+      near(z / 2 - (y * Math.sqrt(3)) / 2, 0, TOLERANCE, "beside it");
     });
   });
 

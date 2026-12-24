@@ -57,7 +57,7 @@ export function wishLifts(
     }
     const relation: IAutoMovieResolvedStatement = staging.statements[lift.statement]!;
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed, pieces, [relation.frames[0]!, relation.frames[lift.moving]!], second, second === schedule.seconds[1] ? "left" : "right",
+      timed, pieces, [lift.frames[0]!, lift.frames[lift.moving]!], second, second === schedule.seconds[1] ? "left" : "right",
     );
     if (!placed.success) return placed;
     const [{ at: { rotation } }, { at }] = placed.value as readonly [IMoving, IMoving];

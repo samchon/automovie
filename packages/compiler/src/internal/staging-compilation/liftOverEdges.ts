@@ -51,7 +51,7 @@ interface IGroup {
  */
 export function liftOverEdges(
   timed: ITimed,
-  movement: Pick<IMovement, "pieces">,
+  movement: Pick<IMovement, "pieces" | "runs">,
   step: number,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging, schedule: { seconds } } = timed;
