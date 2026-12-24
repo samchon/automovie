@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { afterAll, describe, it } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PLAYGROUND_BODIES } from "../../playground/data/PLAYGROUND_BODIES";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { PLAYGROUND_BODIES } from "./PLAYGROUND_BODIES";
+import { performerModel } from "../../playground/package/performerModel";
 import { playgroundGarments } from "../../playground/package/playgroundGarments";
 import { SceneBuild } from "./SceneBuild";
 import { sewnTrousers } from "./sewnTrousers";
@@ -17,7 +17,7 @@ const bodies: readonly string[] = Object.keys(PLAYGROUND_BODIES);
 
 function tape(body: string): IAutoMovieModelProducts.ITailorMeasurements {
   return ArchetypeRegistry.requireValue(
-    compiler.model.product(PlaygroundBodies.source(body, body), { type: "tailorMeasurements" }),
+    compiler.model.product(performerModel.person(body, body), { type: "tailorMeasurements" }),
   );
 }
 

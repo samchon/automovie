@@ -4,7 +4,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 import { test } from "vitest";
 
-import { PLAYGROUND_BODIES } from "../playground/data/PLAYGROUND_BODIES";
+import { PLAYGROUND_BODIES } from "../scenes/data/PLAYGROUND_BODIES";
 
 function calibrate(id: string) {
   const { parameters, mass } = PLAYGROUND_BODIES[id]!;

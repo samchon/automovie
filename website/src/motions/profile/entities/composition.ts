@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGait,
 } from "@automovie/motions";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { performerModel } from "@automovie/gallery/compute";
 
 import { createProfileCompiler } from "../profileCompiler";
 import {
@@ -87,7 +87,7 @@ function compositionPlan(build: (intent: IAutoMovieIntent) => IAutoMovieComposit
                 seed: node.type,
                 source: {
                   type: "spawn",
-                  subject: PlaygroundBodies.source("m1", "a"),
+                  subject: performerModel.person("m1", "a"),
                   frame: origin,
                 },
                 profile: { proficiency: { type: "level", level: "trained" } },

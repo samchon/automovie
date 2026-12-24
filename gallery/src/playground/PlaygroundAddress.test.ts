@@ -128,6 +128,19 @@ describe("PlaygroundAddress", (): void => {
     for (const [value, kept, lost] of cases) assert.deepEqual(rest(value), { value: kept, lost: [lost] });
   });
 
+  test("round-trips a performer who is declared, and leaves out one whose body is neither a name nor a declaration", (): void => {
+    const location = { file: "scene.ts", line: 1, column: 1 };
+    const visitor = { type: "human", id: "visitor", location, massKg: 70, parameters: { body: {} } };
+    const declared = { ...composition(3, []), performers: [{ ...performer([]), body: visitor }] };
+    assert.deepEqual(whole(saved(declared)), declared);
+    const wrong = rest({ ...declared, performers: [
+      performer([]),
+      { ...performer([]), subject: "ben", body: { type: "garment", id: "coat", location } },
+    ] });
+    assert.deepEqual(wrong.value.performers.map(({ subject }) => subject), ["ana"]);
+    assert.deepEqual(wrong.lost, ["performers[1]"]);
+  });
+
   test("round-trips a declared garment and leaves out one without a wearer or a pattern, or an unsupported cloth law", (): void => {
     const trousers: Record<string, unknown> = JSON.parse(JSON.stringify(sewnTrousers("trousers", "ana", {
       waist: 0.8, waistHeight: 1.05, hip: 1, waistToSeat: 0.2, crotchFront: 0.32, crotchBack: 0.38,

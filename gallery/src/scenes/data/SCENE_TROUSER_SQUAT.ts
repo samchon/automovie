@@ -1,5 +1,5 @@
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { sewnTrousers } from "./sewnTrousers";
@@ -46,7 +46,7 @@ export const SCENE_TROUSER_SQUAT: IScene = staged(
     ],
     garments: [
       sewnTrousers("trousers", "wearer", ArchetypeRegistry.drawable(
-        compiler.model.product(PlaygroundBodies.source(body, "wearer"), { type: "tailorMeasurements" }),
+        compiler.model.product(performerModel.person(body, "wearer"), { type: "tailorMeasurements" }),
       )),
     ],
   }),

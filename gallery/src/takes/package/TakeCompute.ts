@@ -13,7 +13,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -657,7 +657,7 @@ export namespace TakeCompute {
     compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null> {
     const people: string[] = composition.performers
-      .filter(({ body }) => PlaygroundBodies.has(body))
+      .filter(({ body, subject }) => performerModel.human(body, subject) !== null)
       .map(({ subject }) => subject);
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();

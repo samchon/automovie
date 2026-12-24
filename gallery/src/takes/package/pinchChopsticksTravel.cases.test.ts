@@ -6,7 +6,7 @@ import { assert, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { playMovement } from "../../playground/package/playMovement";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -79,7 +79,7 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
         seed: composition.seed,
         source: {
           type: "spawn",
-          subject: PlaygroundBodies.source("m1", "a"),
+          subject: performerModel.person("m1", "a"),
           frame: ORIGIN,
         },
         profile: { proficiency: { type: "level", level: "trained" } },

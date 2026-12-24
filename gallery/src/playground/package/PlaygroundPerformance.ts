@@ -12,7 +12,7 @@ import { playgroundFigureBones } from "./playgroundFigureBones";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
@@ -29,8 +29,8 @@ export namespace PlaygroundPerformance {
     /** The performer's subject id, which names the figure in the scene. */
     subject: string;
 
-    /** The id of the performer's body among the site's bodies. */
-    body: string;
+    /** The performer's body, as the composition gives it. */
+    body: IPlaygroundComposition.Body;
 
     /** The admitted bind and its joints when a recording requests polygon placements. */
     bones?: ReturnType<typeof playgroundFigureBones>;
@@ -96,12 +96,12 @@ export namespace PlaygroundPerformance {
     const unavailable = new Set<string>();
     const errors: IAutoMovieError[] = [];
     for (const { subject, body } of composition.performers)
-      if (!PlaygroundBodies.has(body)) {
+      if (performerModel(body, subject) === null) {
         unavailable.add(subject);
         errors.push(PlaygroundConstraintRefusal.finding(
           subject, "performers.body", body,
-          `No installed playground body is named ${body}.`,
-          "Pick an installed playground body for this performer.",
+          `Nobody in the stock of people is named ${performerModel.name(body)}.`,
+          "Name a person of the stock, or declare the performer's model.",
         ));
       }
     const mutuals = composition.mutuals.filter(({ name, cast }) => {
@@ -109,8 +109,8 @@ export namespace PlaygroundPerformance {
       if (absent.length !== 0)
         errors.push(PlaygroundConstraintRefusal.finding(
           absent[0]!, "cast", absent,
-          `${name} is left out because ${absent.join(", ")} has no installed body.`,
-          "Pick an installed playground body for this performer.",
+          `${name} is left out because ${absent.join(", ")} has no known body.`,
+          "Name a person of the stock, or declare the performer's model.",
         ));
       return absent.length === 0;
     });
@@ -208,7 +208,8 @@ export namespace PlaygroundPerformance {
     const performers: IAutoMovieMotionPerformance.IPerformer[] = composition.performers.map((person) => ({
       id: person.subject, location: playMovement.location, seed: composition.seed,
       source: {
-        type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
+        // Performers without a model were left out with a finding.
+        type: "spawn", subject: performerModel(person.body, person.subject)!,
         frame: playgroundEntityLaw.placement(person),
       },
       profile: { proficiency: { type: "level", level: person.proficiency } },
@@ -240,7 +241,9 @@ export namespace PlaygroundPerformance {
     const roots = compiler.replace([...models.values()].map((model) => model.declaration));
     warnings.push(...(roots.warnings ?? []));
     if (!roots.success) errors.push(...roots.errors);
-    const people = figures.map(({ subject }) => subject);
+    const people = figures
+      .filter(({ body, subject }) => performerModel.human(body, subject) !== null)
+      .map(({ subject }) => subject);
     const result = compiler.motion.author.prepare(source, {
       ...(demand ?? {}),
       keypoints: demand?.keypoints ?? (hold ? [] : people),
@@ -253,7 +256,16 @@ export namespace PlaygroundPerformance {
       const fitted = new Set((composition.objects ?? []).flatMap((object) =>
         object.worn && !("bone" in object.worn) ? [object.worn.subject] : []));
       for (const figure of figures) {
-        const human = PlaygroundBodies.source(figure.body, figure.subject);
+        const human = performerModel.human(figure.body, figure.subject);
+        if (human === null) {
+          // @todo Draw every performer from the links of its rig once the engine samples all bodies in one form.
+          errors.push(PlaygroundConstraintRefusal.finding(
+            figure.subject, "performers.body", performerModel.name(figure.body),
+            `${figure.subject} performs, but only the body of a person can be drawn from its performance.`,
+            "Place the model among the objects to see it.",
+          ));
+          continue;
+        }
         const bind = compiler.model.product(human, { type: "polygonBind" });
         const rig = compiler.model.product(human, { type: "humanoid" });
         warnings.push(...(bind.warnings ?? []), ...(rig.warnings ?? []));

@@ -1,6 +1,6 @@
 import { FILM_FPS, SceneBuild } from "@automovie/gallery";
 import { createProfileCompiler } from "./profileCompiler";
-import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
+import { performerModel, PlaygroundChain } from "@automovie/gallery/compute";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { admitted, origin, profileEntityLocation, type IProfileEntityPlan } from "./entities/plan";
@@ -25,7 +25,7 @@ export function profileMotionTracks(): IProfileEntityPlan {
       seed,
       source: {
         type: "spawn",
-        subject: PlaygroundBodies.source("m1", "actor"),
+        subject: performerModel.person("m1", "actor"),
         frame: origin,
       },
       profile: { proficiency: { type: "level", level: "trained" } },

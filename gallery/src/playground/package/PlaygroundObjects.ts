@@ -13,7 +13,7 @@ import { fittedBone } from "../../scenes/package/fittedBone";
 import { wornSurface } from "../../scenes/package/wornSurface";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playMovement } from "./playMovement";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
@@ -194,11 +194,11 @@ export namespace PlaygroundObjects {
           if (fitting !== undefined) return { ...initiallyPlaced, mate: fitting.mate };
           if (object.worn === undefined || !("bone" in object.worn)) return initiallyPlaced;
           const { subject, bone, contact, hip, offset } = object.worn;
-          if (!performers.some((person) => person.subject === subject && PlaygroundBodies.has(person.body))) {
+          if (!performers.some((person) => person.subject === subject && performerModel(person.body, subject) !== null)) {
             errors.push(PlaygroundConstraintRefusal.finding(
               object.subject, "worn.subject", subject,
-              `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-              "Name a placed performer with an installed body as the wearer.",
+              `No performer named ${subject} with a known body can wear ${object.subject}.`,
+              "Name a placed performer as the wearer.",
             ));
             return initiallyPlaced;
           }
@@ -369,15 +369,17 @@ export namespace PlaygroundObjects {
         const person: IPlaygroundComposition.IPerformer | undefined = performers.find(
           (candidate: IPlaygroundComposition.IPerformer): boolean => candidate.subject === subject,
         );
-        if (person === undefined || !PlaygroundBodies.has(person.body)) {
+        // @todo Fit a piece to any wearer once the engine measures the links of every rig.
+        const wearer = person === undefined ? null : performerModel.human(person.body, subject);
+        if (wearer === null) {
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "worn.subject", subject,
-            `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-            "Name a placed performer with an installed body as the wearer.",
+            `${object.subject} is fitted to the measures of a person, and no person named ${subject} is placed.`,
+            "Name a placed person as the wearer.",
           ));
           continue;
         }
-        const measured = session.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
+        const measured = session.model.product(wearer, { type: "measure" });
         warnings.push(...(measured.warnings ?? []));
         if (!measured.success) errors.push(...measured.errors);
         const body: IAutoMovieBodyMeasure | null = measured.value;

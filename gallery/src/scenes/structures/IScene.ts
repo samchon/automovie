@@ -127,7 +127,7 @@ export namespace IScene {
     seed?: string;
 
     /** The body of each named performer, by subject id. */
-    bodies?: Record<string, string>;
+    bodies?: Record<string, IPlaygroundComposition.Body>;
 
     /** The skill of each named performer, by subject id. */
     proficiency?: Record<string, IPlaygroundComposition.Proficiency>;

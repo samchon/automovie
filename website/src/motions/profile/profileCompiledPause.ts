@@ -1,4 +1,4 @@
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { performerModel } from "@automovie/gallery/compute";
 import { createProfileCompiler } from "./profileCompiler";
 import type { IAutoMovieMotionHumanComposition, IAutoMovieMotionPerformance } from "@automovie/interface";
 import {
@@ -42,7 +42,7 @@ export function profileCompiledPause(): IProfileEntityPlan {
       seed: "lobby",
       source: {
         type: "spawn",
-        subject: PlaygroundBodies.source("m1", "a"),
+        subject: performerModel.person("m1", "a"),
         frame: origin,
       },
       profile: { proficiency: { type: "level", level: "trained" } },

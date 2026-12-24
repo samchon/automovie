@@ -391,7 +391,7 @@ export const SCENES_EVERYDAY: readonly IScene[] = [
     cast: LINEUP.performers.map(
       (performer: SceneBuild.Performer): IScene.ICast => ({
         subject: performer.subject,
-        role: performer.body,
+        role: performer.subject,
       }),
     ),
     composition: LINEUP,

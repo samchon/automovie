@@ -226,7 +226,7 @@ function buildFigure(
   }
   const { figures, performance } = prepared.value!;
   const figure = figures[0]!;
-  if (!figure.bones) throw new Error(`Missing polygon bind for ${body}.`);
+  if (!figure.bones) throw new Error(`Missing polygon bind for ${figure.subject}.`);
   const sample = performance.read({ filmSecond: 0 });
   if (!sample.success) throw new Error(JSON.stringify(sample.errors));
   const performer = sample.value.performers.find(({ id }) => id === "figure");

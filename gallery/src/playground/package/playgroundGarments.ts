@@ -11,7 +11,7 @@ import { AutoMovieMotionGarmentPose } from "@automovie/motions";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
@@ -97,10 +97,10 @@ export namespace playgroundGarments {
     models: ReadonlyMap<string, SceneArchetype.Model>,
   ): IAutoMovieDressing | null {
     const performer = composition.performers.find(({ subject }) => subject === wearer);
-    const body: IAutoMovieDressing["wearer"] | undefined = performer === undefined
-      ? models.get(wearer)?.declaration
-      : PlaygroundBodies.source(performer.body, wearer);
-    if (body === undefined) return null;
+    const body: IAutoMovieDressing["wearer"] | null = performer === undefined
+      ? models.get(wearer)?.declaration ?? null
+      : performerModel(performer.body, wearer);
+    if (body === null) return null;
     return {
       type: "dressing",
       id: `${wearer}.dressing`,

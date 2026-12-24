@@ -6,7 +6,7 @@ import {
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 
-import { PlaygroundBodies } from "../playground/package/PlaygroundBodies";
+import { performerModel } from "../playground/package/performerModel";
 import { playgroundRefusal } from "../playground/package/playgroundRefusal";
 import { playgroundGarments } from "../playground/package/playgroundGarments";
 import { readPerformance } from "../takes/package/readPerformance";
@@ -40,7 +40,7 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
 
       const dressing = playgroundGarments.dressing(composition, wearer, new Map());
       assert(dressing, `${wearer} is a performer`);
-      const clear = prepareDrawnWearer(dressing, PlaygroundBodies.source(body, wearer), compiler);
+      const clear = prepareDrawnWearer(dressing, performerModel.person(body, wearer), compiler);
       const faces: number[] = topology.indices.map((row) => topology.particles[row]!);
       const bones = readPerformance.bones(performance, wearer);
       const inspect = measureWornCloth.prepare(topology, compiler);

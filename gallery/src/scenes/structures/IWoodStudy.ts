@@ -1,5 +1,7 @@
 import type { IAutoMovieEnvironmentTerrain, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+
 /**
  * A still wood as data: its ground, the plants and rocks at its edge, the adult
  * that gives the scale, one sun and the cameras every review round repeats.
@@ -89,8 +91,8 @@ export namespace IWoodStudy {
 
   /** The standing adult. */
   export interface IFigure extends IPlace {
-    /** The body's id in `PlaygroundBodies`. */
-    body: string;
+    /** Who stands there. */
+    body: IPlaygroundComposition.Body;
   }
 
   /** A directional light on a sky. */

@@ -2,6 +2,7 @@ import type { AutoMovieHumanoidBone, IAutoMovieError, IAutoMovieMotionPerformanc
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
+import { performerModel } from "../playground/package/performerModel";
 import { playgroundCues, type IPlaygroundCues } from "../playground/package/playgroundCues";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { sceneFrame } from "./data/sceneFrame";
@@ -98,13 +99,20 @@ export function formatSceneChain(
     names.rows, imports, composition.performers, value, claim,
   );
 
-  // The human declaration of the performer a fitted costume piece is worn by.
+  // The model of a performer, a person of the stock by name.
+  function bodySource(body: IPlaygroundComposition.Body, subject: string): string {
+    return typeof body === "string"
+      ? `bodies[${JSON.stringify(body)}]!`
+      : value({ ...body, id: subject });
+  }
+
+  // The model of the performer a fitted costume piece is worn by.
   function wearer(subject: string): string {
     const found: IPlaygroundComposition.IPerformer | undefined =
       composition.performers.find(
         (p: IPlaygroundComposition.IPerformer): boolean => p.subject === subject,
       );
-    return `bodies[${JSON.stringify(found?.body ?? subject)}]!`;
+    return bodySource(found?.body ?? subject, subject);
   }
 
   declarationsBody.push(
@@ -137,7 +145,8 @@ export function formatSceneChain(
     const name: string = nameOf(o.subject);
     const worn: IPlaygroundComposition.IWornFitted | undefined = SceneArchetype.fits(o) ? o.worn : undefined;
     const missingWearer: IPlaygroundComposition.IWornFitted | undefined =
-      worn !== undefined && !composition.performers.some(({ subject }) => subject === worn.subject)
+      worn !== undefined && !composition.performers.some(({ body, subject }) =>
+        subject === worn.subject && performerModel.human(body, subject) !== null)
         ? worn
         : undefined;
     const factory: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(o.producer);
@@ -149,8 +158,8 @@ export function formatSceneChain(
       declarationsBody.push(
         `errors.push(${value(PlaygroundConstraintRefusal.finding(
           o.subject, "worn.subject", missingWearer.subject,
-          `No performer named ${missingWearer.subject} with an installed body can wear ${o.subject}.`,
-          "Name a placed performer with an installed body as the wearer.",
+          `${o.subject} is fitted to the measures of a person, and no person named ${missingWearer.subject} is placed.`,
+          "Name a placed person as the wearer.",
         ))});`,
         `const ${name} = null;`,
       );
@@ -302,7 +311,7 @@ export function formatSceneChain(
   for (const performer of composition.performers) {
     if (performer.actions.length === 0) continue;
     sessionBody.push(
-      `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
+      `// ${performer.subject}: body ${performerModel.name(performer.body)}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
       `const ${nameOf(performer.subject)} = ${opening(performer.subject)}`,
       ...calls(performer.subject, performer.actions, "  "),
     );
@@ -447,7 +456,7 @@ ${parts.map(({ subject, id, role, act }) =>
     "  performers: [",
     ...composition.performers.map((p: IPlaygroundComposition.IPerformer): string => {
       const rotation = sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, p.yaw);
-      return `    { id: ${JSON.stringify(p.subject)}, location, seed: ${JSON.stringify(composition.seed)}, source: { type: "spawn", subject: bodies[${JSON.stringify(p.body)}]!, frame: { position: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, rotation: ${literal(rotation, imports)} } }, profile: { proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } }, actions: ${tracks.has(p.subject) ? `${tracks.get(p.subject)}.actions` : "[]"} },`;
+      return `    { id: ${JSON.stringify(p.subject)}, location, seed: ${JSON.stringify(composition.seed)}, source: { type: "spawn", subject: ${bodySource(p.body, p.subject)}, frame: { position: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, rotation: ${literal(rotation, imports)} } }, profile: { proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } }, actions: ${tracks.has(p.subject) ? `${tracks.get(p.subject)}.actions` : "[]"} },`;
     }),
     "  ],",
     ...(composition.forces === undefined

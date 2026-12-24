@@ -513,9 +513,16 @@ export namespace PlaygroundAddress {
     }
   }
 
+  /** Whether a value declares the person or the model of a performer. */
+  function model(value: unknown): boolean {
+    return record(value) && (value.type === "human" || value.type === "model") &&
+      token(value.id) && record(value.location);
+  }
+
   /** Read a performer and those of their actions that can be read. */
   function performer(value: unknown, path: string, lose: Lose): Fields | null {
-    if (!record(value) || typeof value.subject !== "string" || typeof value.body !== "string" ||
+    if (!record(value) || typeof value.subject !== "string" ||
+      (typeof value.body !== "string" && !model(value.body)) ||
       !numeric(value.x) || !numeric(value.z) || !numeric(value.yaw) || typeof value.proficiency !== "string")
       return null;
     const { actions, ...rest } = value;

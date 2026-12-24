@@ -11,6 +11,7 @@ import type {
   IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
@@ -141,8 +142,8 @@ export namespace ITake {
     /** The performer's subject id. */
     subject: string;
 
-    /** Its body id, a key of `PLAYGROUND_BODIES`. */
-    body: string;
+    /** Its body, as the composition gives it. */
+    body: IPlaygroundComposition.Body;
 
     /**
      * The body's rest bones, which the polygon man is built from, each with the

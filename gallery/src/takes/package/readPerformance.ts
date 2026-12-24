@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
 /**
@@ -278,44 +278,44 @@ export namespace readPerformance {
   /** Read a body's physical measures through the compiler model service. */
   export function measure(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
   ): IAutoMovieBodyMeasure {
     return ArchetypeRegistry.drawable(
-      compiler.model.product(PlaygroundBodies.source(body, id), { type: "measure" }),
+      compiler.model.product(performerModel.person(body, id), { type: "measure" }),
     );
   }
 
   /** Read a body's bone-local physical solids through the compiler model service. */
   export function solids(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
   ) {
     return ArchetypeRegistry.drawable(
-      compiler.model.product(PlaygroundBodies.source(body, id), { type: "solids" }),
+      compiler.model.product(performerModel.person(body, id), { type: "solids" }),
     );
   }
 
   /** Read a body's canonical humanoid skeleton through the compiler model service. */
   export function skeleton(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
   ) {
     return ArchetypeRegistry.drawable(
-      compiler.model.product(PlaygroundBodies.source(body, id), { type: "humanoid" }),
+      compiler.model.product(performerModel.person(body, id), { type: "humanoid" }),
     ).skeleton;
   }
 
   /** Read a named humanoid material site in its carrying bone's rest frame via the compiler model service. */
   export function humanoidSite(
     compiler: AutoMovieCompiler,
-    body: string,
+    body: IPlaygroundComposition.Body,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-    id: string = body,
+    id: string = performerModel.name(body),
   ) {
-    return ArchetypeRegistry.drawable(compiler.model.product(PlaygroundBodies.source(body, id), {
+    return ArchetypeRegistry.drawable(compiler.model.product(performerModel.person(body, id), {
       type: "humanoidSite",
       site: siteName,
     }));
@@ -324,14 +324,14 @@ export namespace readPerformance {
   /** Project a body's compiler-measured heel, ball and toe sites onto any resolved bones (live or decoded). */
   export function prepareBoneFootSockets(
     compiler: AutoMovieCompiler,
-    body: string,
+    body: IPlaygroundComposition.Body,
     side: AutoMovieHumanSide,
-    id: string = body,
+    id: string = performerModel.name(body),
   ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
     const suffix = side === "left" ? "Left" : "Right";
     const sockets = ["heel", "ball", "toe"] as const;
     const result = compiler.model.prepareSites(
-      PlaygroundBodies.source(body, id),
+      performerModel.person(body, id),
       sockets.map((socket) => `${socket}${suffix}` as AutoMovieHumanoidSocket),
     );
     if (!result.success)
@@ -351,8 +351,8 @@ export namespace readPerformance {
   /** Read a body's bones at rest at the world origin through the compiler rig service. */
   export function restBones(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
   ): IAutoMovieResolvedBones {
     const bind = skeleton(compiler, body, id);
     const rig = compiler.motion.query.prepareRig({ skeleton: bind });
@@ -377,11 +377,11 @@ export namespace readPerformance {
     return bones;
   }
 
-  /** Resolve a performer's body archetype id from a composition. */
+  /** The body a composition gives a performer. */
   export function bodyOf(
     composition: Pick<IPlaygroundComposition, "performers">,
     subject: string,
-  ): string {
+  ): IPlaygroundComposition.Body {
     const performer = composition.performers.find((candidate) => candidate.subject === subject);
     if (performer === undefined)
       throw new Error(`Missing performer "${subject}" in composition.`);
@@ -391,8 +391,8 @@ export namespace readPerformance {
   /** Read a body's collider segments grouped by humanoid bone via the compiler model service. */
   export function colliderSegments(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
   ): readonly {
     bone: AutoMovieHumanoidBone;
     offset: IAutoMovieVector3;
@@ -410,8 +410,8 @@ export namespace readPerformance {
   /** Bind a body's compiler collider segments to place them on any resolved world bones. */
   export function prepareColliderPlacement(
     compiler: AutoMovieCompiler,
-    body: string,
-    id: string = body,
+    body: IPlaygroundComposition.Body,
+    id: string = performerModel.name(body),
     segments?: ReturnType<typeof colliderSegments>,
   ): (
     bones: IAutoMovieResolvedBones,
@@ -444,15 +444,15 @@ export namespace readPerformance {
   /** Bind a compiler-measured humanoid material site once via `compiler.model.prepareSites`. */
   export function prepareBoneSite(
     compiler: AutoMovieCompiler,
-    body: string,
+    body: IPlaygroundComposition.Body,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-    id: string = body,
+    id: string = performerModel.name(body),
   ): {
     site: IAutoMovieModelProducts.IHumanoidSite;
     at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
   } {
     const result = compiler.model.prepareSites(
-      PlaygroundBodies.source(body, id),
+      performerModel.person(body, id),
       [siteName],
     );
     if (!result.success)

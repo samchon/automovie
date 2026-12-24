@@ -540,7 +540,7 @@ function readBicycle(played: checkSceneTakes.IPlayed): void {
 /** Bind compiler-owned bone collider shapes for point-distance checks on one bone. */
 function prepareBoneDistance(
   compiler: AutoMovieCompiler,
-  body: string,
+  body: IPlaygroundComposition.Body,
   subject: string,
 ): (bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone, point: IAutoMovieVector3) => number {
   const probes = new Map(

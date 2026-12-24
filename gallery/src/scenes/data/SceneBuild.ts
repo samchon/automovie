@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { performerModel } from "../../playground/package/performerModel";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
@@ -261,7 +261,7 @@ export namespace SceneBuild {
    * A performer.
    *
    * @param subject Its id.
-   * @param body Its body's id.
+   * @param body Its body: a person of the stock by name, or a declared model.
    * @param x Starting floor point, metres.
    * @param z Starting floor point, metres.
    * @param yaw Starting heading, degrees; 0 faces +Z.
@@ -271,7 +271,7 @@ export namespace SceneBuild {
    */
   export function person(
     subject: string,
-    body: string,
+    body: IPlaygroundComposition.Body,
     x: number,
     z: number,
     yaw: number,
@@ -867,8 +867,8 @@ export namespace SceneBuild {
 
   /** One performer's body in a take and its measures. */
   export interface IMember {
-    /** The body's id. */
-    body: string;
+    /** The body, as a performer takes it. */
+    body: IPlaygroundComposition.Body;
 
     /** Its measures. */
     measure: IAutoMovieBodyMeasure;
@@ -907,26 +907,26 @@ export namespace SceneBuild {
   export function staged<Subject extends string>(
     about: IAbout,
     seed: string,
-    bodies: Readonly<Record<Subject, string>>,
+    bodies: Readonly<Record<Subject, IPlaygroundComposition.Body>>,
     stage: (cast: Readonly<Record<Subject, IMember>>, compiler: AutoMovieCompiler) => IStage,
   ): IScene {
     return lazyScene(about, (compiler: AutoMovieCompiler): IScene => {
-      function cast(chosen: Readonly<Record<string, string>>): Record<Subject, IMember> {
+      function cast(chosen: Readonly<Record<string, IPlaygroundComposition.Body>>): Record<Subject, IMember> {
         return Object.fromEntries(
-          Object.entries<string>({ ...bodies, ...chosen }).map(
+          Object.entries<IPlaygroundComposition.Body>({ ...bodies, ...chosen }).map(
             ([subject, body]): [string, IMember] => [
               subject,
               {
                 body,
                 measure: ArchetypeRegistry.drawable(
-                  compiler.model.product(PlaygroundBodies.source(body, subject), { type: "measure" }),
+                  compiler.model.product(performerModel.person(body, subject), { type: "measure" }),
                 ),
               },
             ],
           ),
         ) as Record<Subject, IMember>;
       }
-      function record(chosen: Readonly<Record<string, string>>): IScene {
+      function record(chosen: Readonly<Record<string, IPlaygroundComposition.Body>>): IScene {
         const { performers, objects, mutuals, cues, garments }: IStage = stage(cast(chosen), compiler);
         return scene(about, seed, performers, objects, mutuals, undefined, cues, garments);
       }

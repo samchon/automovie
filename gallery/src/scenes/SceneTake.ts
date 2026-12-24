@@ -20,7 +20,7 @@ export namespace SceneTake {
     const next: IPlaygroundComposition = structuredClone(take.staging ?? composition);
     if (take.seed !== undefined) next.seed = take.seed;
     for (const performer of next.performers) {
-      const body: string | undefined = take.bodies?.[performer.subject];
+      const body: IPlaygroundComposition.Body | undefined = take.bodies?.[performer.subject];
       if (body !== undefined) performer.body = body;
       const level: IPlaygroundComposition.Proficiency | undefined =
         take.proficiency?.[performer.subject];

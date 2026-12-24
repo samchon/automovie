@@ -12,7 +12,7 @@ import { formatSceneChain } from "../../scenes/formatSceneChain";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
+import { performerModel } from "./performerModel";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 
 describe("PlaygroundObjects", (): void => {
@@ -108,7 +108,7 @@ describe("PlaygroundObjects", (): void => {
         source: {
           type: "spawn" as const,
           frame: playgroundEntityLaw.placement(person),
-          subject: PlaygroundBodies.source(person.body, person.subject),
+          subject: performerModel.person(person.body, person.subject),
         },
       }));
       const prepared = compiler.motion.author.prepare({
@@ -176,7 +176,7 @@ describe("PlaygroundObjects", (): void => {
       try {
         return ["m2", "f1"].map((body) => {
           const measured = compiler.model.product(
-            PlaygroundBodies.source(body, "ser"),
+            performerModel.person(body, "ser"),
             { type: "measure" },
           );
           assert.ok(measured.success, JSON.stringify(measured));
@@ -327,7 +327,7 @@ describe("PlaygroundObjects", (): void => {
         performers: composition.performers.map((person) => ({
           id: person.subject, location: playMovement.location, actions: [],
           source: {
-            type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
+            type: "spawn", subject: performerModel.person(person.body, person.subject),
             frame: playgroundEntityLaw.placement(person),
           },
         })),

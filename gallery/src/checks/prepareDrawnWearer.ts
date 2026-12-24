@@ -8,12 +8,12 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieDressing,
+  IAutoMovieHumanInput,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
-import type { PlaygroundBodies } from "../playground/package/PlaygroundBodies";
 import type { readPerformance } from "../takes/package/readPerformance";
 
 /**
@@ -29,7 +29,7 @@ import type { readPerformance } from "../takes/package/readPerformance";
  */
 export function prepareDrawnWearer(
   dressing: IAutoMovieDressing,
-  wearer: ReturnType<typeof PlaygroundBodies.source>,
+  wearer: IAutoMovieHumanInput,
   compiler: AutoMovieCompiler,
 ): (
   bones: ReturnType<ReturnType<typeof readPerformance.bones>>,

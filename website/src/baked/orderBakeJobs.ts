@@ -31,6 +31,6 @@ export function orderBakeJobs<
 /** The distinct bodies of a composition's performers, sorted. */
 function bodySignature(composition: IPlaygroundComposition): string {
   const distinct: Set<string> = new Set();
-  for (const { body } of composition.performers) distinct.add(body);
+  for (const { body } of composition.performers) distinct.add(typeof body === "string" ? body : body.id);
   return [...distinct].sort().join(",");
 }

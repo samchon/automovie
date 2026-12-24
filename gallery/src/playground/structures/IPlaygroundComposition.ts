@@ -4,8 +4,10 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieDressing,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieHumanInput,
   IAutoMovieIntent,
   IAutoMovieMaterial,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanImpulse,
@@ -26,9 +28,8 @@ import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLa
  * the address carries and the adapter turns into a chain of
  * `@automovie/motions`.
  *
- * It names actions, parameters and authored impulses. Bodies are named by the
- * id of a body the adapter offers, so an address stays short and never carries
- * a skeleton.
+ * It names actions, parameters and authored impulses. A person of the stock is
+ * named by an id, so an address stays short; any other performer is declared.
  */
 export interface IPlaygroundComposition {
   /** The composition format version. */
@@ -385,13 +386,20 @@ export namespace IPlaygroundComposition {
     mouth: IAutoMovieVector3;
   }
 
-  /** One person and what they do, in order. */
+  /**
+   * Who or what performs: the name of a person in `PLAYGROUND_BODIES`, or the
+   * declaration of any person or model, such as a dog. The engine says what the
+   * rig of a model cannot do.
+   */
+  export type Body = string | IAutoMovieHumanInput | IAutoMovieModelDeclaration;
+
+  /** One performer and what they do, in order. */
   export interface IPerformer {
     /** The subject id, unique in the composition. */
     subject: string;
 
-    /** The id of one of the adapter's bodies. */
-    body: string;
+    /** The model that performs. */
+    body: IPlaygroundComposition.Body;
 
     /** Starting floor point, world metres: x to the left of a person facing +Z. */
     x: number;
