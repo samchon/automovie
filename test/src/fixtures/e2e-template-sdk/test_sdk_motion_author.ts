@@ -139,7 +139,7 @@ export function test_sdk_motion_author(): void {
       [...staging.statements, sdkStand("a", null)],
       "duplicate",
       "aStands",
-      "id: `${person}Stands`",
+      `id: \`\${person}Stands\``,
     );
     diagnose(
       [...staging.statements.slice(0, -4), ...presses(-0.01)],
