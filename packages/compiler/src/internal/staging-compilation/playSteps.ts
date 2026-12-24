@@ -299,7 +299,7 @@ export function playSteps(
       movement,
       step,
     );
-    const { targets, plans, renew } = led;
+    const { targets, plans } = led;
     ({ timed } = led);
     tellUnplaced(timed, step, targets);
     const bounds: readonly IAskedDuration[] = madeOr(
@@ -357,11 +357,9 @@ export function playSteps(
         step,
         targets,
         (violations) => stretchTimes(timed, state, step, violations, solve),
-        renew,
       ),
       {
         type: "settled",
-        timed,
         movement: around,
         look: null,
         works: [],
@@ -370,7 +368,7 @@ export function playSteps(
       },
     );
     if (corrected.type === "again") return corrected;
-    ({ timed, movement, look } = corrected);
+    ({ movement, look } = corrected);
     const solved: readonly ISolvedKnot[] = corrected.works.flatMap(
       (work) => work.knots,
     );
@@ -435,9 +433,6 @@ export function playSteps(
 /** The end of a step, also of one whose corrections found nothing. */
 interface IStepEnd extends Pick<ICorrected, "movement" | "works" | "rounds"> {
   readonly type: "settled";
-
-  /** The staging as it was solved for this movement. */
-  readonly timed: ITimed;
 
   /** The last look at it, or `null` when nobody has looked. */
   readonly look: ILook | null;

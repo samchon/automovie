@@ -55,8 +55,6 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param start The movement through the targets of the step.
  * @param led The same movement with the ways around what comes too near.
  * @param stretch Asks for the time that the step still lacks.
- * @param renew Gives the staging for the poses of another movement, because what a strike is asked for
- *   depends on its pose. Absent, it stays as it is.
  */
 export function settleStep(
   declared: ITimed,
@@ -67,7 +65,6 @@ export function settleStep(
   stretch: (
     violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
   ) => IRetiming,
-  renew: (movement: IMovement) => ITimed = () => declared,
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -83,7 +80,7 @@ export function settleStep(
   const { round, ended } = settled.value;
   round.release();
   const raised: ReturnType<typeof raiseFrames> = raiseFrames(
-    round.timed,
+    declared,
     round.corrected,
     step,
   );
@@ -94,7 +91,6 @@ export function settleStep(
       movement: raised.movement,
       look: raised.look,
       type: "settled",
-      timed: round.timed,
       held: [...round.held, ...raised.held],
       rounds: [
         ...round.corrected.rounds,
@@ -110,8 +106,7 @@ export function settleStep(
     lists: ILists,
   ): IAutoMovieStagingResult<IStepRound | IRetimed> {
     const read: IMovement = best?.corrected.movement ?? led;
-    const own: ITimed = best === null ? declared : renew(read);
-    const { timed, release } = holdFindings(own);
+    const { timed, release } = holdFindings(declared);
     // An influence is measured along the way that the bodies have now, so each round measures it again.
     const outside: IMovement["outside"] = measureOutside(
       timed,
@@ -206,7 +201,6 @@ export function settleStep(
         },
         grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
         open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
-        timed: own,
         corrected: corrected.value,
         held: moved.held,
         tipped: tipped.violations,
@@ -234,9 +228,6 @@ interface ILists {
 
 /** One round with its movement. */
 interface IStepRound extends IRound<ILists> {
-  /** The staging as it was solved. */
-  readonly timed: ITimed;
-
   readonly corrected: ICorrected;
   readonly held: readonly IAutoMovieStagingHeld[];
 
@@ -253,9 +244,6 @@ interface IStepRound extends IRound<ILists> {
 /** The movement of a step, with what stood against the places of its masses. */
 interface ISettled extends ICorrected {
   readonly type: "settled";
-
-  /** The staging as it was solved for this movement. */
-  readonly timed: ITimed;
   readonly held: readonly IAutoMovieStagingHeld[];
 }
 

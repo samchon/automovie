@@ -28,8 +28,8 @@ import { writeImpact } from "./writeImpact";
  * Resolve the impacts of one second with the speeds that the bodies have in a movement.
  *
  * A strike whose end does not get to its target meets nothing. How far it misses is told where its
- * pose is judged. A struck body whose departure is stated gains what it needs for that, and where the
- * strike gives another push, the difference is told.
+ * pose is judged. A struck body whose departure is stated gains what it needs for that, whatever the
+ * strike gives. The difference is told as a warning, because nothing stated is missed.
  *
  * @param pieces The movement. What comes before the second counts.
  * @param strikes All that is declared for that second, at least one.
@@ -78,7 +78,7 @@ export function impactsAt(
     if (!written.success)
       return { ...written, value: { met, gains, turnings } };
     const { request, bodies, touches, parts } = written.value;
-    const impact = AutoMoviePhysicsImpact.resolve({ ...request, wanted: null });
+    const impact = AutoMoviePhysicsImpact.resolve(request);
     const { statement } = first;
     findings.push(
       ...near.flatMap((strike) => strike.findings.map((finding) => placeFinding(staging, strike.statement, finding))),
@@ -194,11 +194,12 @@ export function impactsAt(
     const { id } = staging.bodies[b.body]!;
     findings.push(placeFinding(staging, statement, stagingFinding({
       kind: "missed",
+      severity: "warning",
       segments: [],
       value: missed,
       expected: `A push that lets ${id} leave as it is stated, within ${most} m/s`,
       reason: `The strike at ${second} s would let ${id} leave with a speed that is ${missed.toPrecision(3)} m/s away from the stated one. It leaves as stated.`,
-      fix: "Leave the speed of the strike open, give it more room or time, or state another departure.",
+      fix: "Let the strike arrive with another speed, or state another departure.",
     })));
   }
 

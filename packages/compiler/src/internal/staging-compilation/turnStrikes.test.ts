@@ -1,0 +1,60 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { playBlow } from "../test/trial/playBlow";
+import type { ITimed } from "./ITimed";
+import { pushOfStrike } from "./pushOfStrike";
+import { strikesAt } from "./strikesAt";
+import { turnStrikes } from "./turnStrikes";
+
+/** The block shall be 4 m along X a second after the blow. */
+const LANDS: IAutoMovieStagingGoal = goalOnPlace("there", atMoment("lands"), onBody("block"), { x: 4, y: 0, z: 0 });
+
+/** The staging of the blow before and after its end was turned. */
+function strike(isStated: boolean, work: (props: {
+  readonly timed: ITimed;
+  readonly turned: ITimed;
+  readonly statement: number;
+  readonly normal: IAutoMovieVector3 | null;
+}) => void): void {
+  playBlow({ law: { type: "solid", rebound: 0 }, leaves: isStated ? [4, 0, 0] : [0, 0, 0], more: isStated ? [LANDS] : [] }, (timed, pieces) => {
+    const { statement } = strikesAt(timed).get(1)![0]!;
+    const turned: ReturnType<typeof turnStrikes> = turnStrikes(timed, { pieces }, [statement]);
+    assert.ok(turned.success);
+    work({ timed, turned: turned.value, statement, normal: pushOfStrike(timed, { pieces }, statement).value?.normal ?? null });
+  });
+}
+
+describe("A strike that shall send its target somewhere", (): void => {
+  test("its end points along the push and may turn about it", (): void => {
+    strike(true, ({ turned, statement, normal }) => {
+      const { statement: goal, frames: [around] } = turned.staging.statements[statement]!;
+      assert.ok(goal.type === "goal" && goal.aim.type === "frame" && around!.type === "fixed");
+      // The block stands along the axes of the world.
+      const up: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(around!.transform.rotation, { x: 0, y: 1, z: 0 });
+      for (const axis of ["x", "y", "z"] as const) near(up[axis], normal![axis], 1e-12, `the push along ${axis}`);
+      assert.deepEqual(goal.aim.hold, {
+        x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 },
+        turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "held", value: 0 },
+      });
+      assert.equal(goal.aim.velocity, undefined);
+    });
+  });
+
+  test("a later step does not turn it again", (): void => {
+    strike(true, ({ turned, statement }) => {
+      const again: ReturnType<typeof turnStrikes> = turnStrikes(turned, { pieces: [] }, [statement]);
+      assert.equal(again.value, turned);
+    });
+  });
+
+  test("one whose target may leave as it does stays as it is stated", (): void => {
+    strike(false, ({ timed, turned }) => assert.equal(turned, timed));
+  });
+});

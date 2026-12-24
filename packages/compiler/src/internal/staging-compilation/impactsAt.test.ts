@@ -1,12 +1,16 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import type { IAutoMovieStagingGoal, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { playBlow } from "../test/trial/playBlow";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { eventsOfImpacts } from "./eventsOfImpacts";
+import { findingsOf } from "./findingsOf";
 import { impactsAt } from "./impactsAt";
 import { meetOutside } from "./meetOutside";
 import { strikesAt } from "./strikesAt";
@@ -40,6 +44,17 @@ describe("An impact between two bodies that are led", (): void => {
     const { gains } = gainsOf({ type: "solid", rebound: 1, moves: "b" });
     assert.equal(gains.has(0), false);
     near(gains.get(1)!, 12, EXACT, "2 kg from rest to 6 m/s");
+  });
+
+  test("a stated departure is given, and a strike that would give another one is a warning", (): void => {
+    const lands: IAutoMovieStagingGoal = goalOnPlace("there", atMoment("lands"), onBody("block"), { x: 4, y: 0, z: 0 });
+    playBlow({ law: ELASTIC, leaves: [4, 0, 0], more: [lands] }, (timed, pieces) => {
+      const found = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
+      const gain = found.value.gains.find(({ body }) => body === 1)!;
+      near(gain.impulse.x, 2 * 4, 0.01, "2 kg over 4 m in a second");
+      assert.equal(found.success, true);
+      assert.deepEqual(findingsOf(found).map(({ kind, severity }) => [kind, severity]), [["missed", "warning"]]);
+    });
   });
 
   test("an end that does not get there meets nothing", (): void => {

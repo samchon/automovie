@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ILedStrike } from "./ILedStrike";
 import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
@@ -39,9 +38,9 @@ export function turnStrikes(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
   statements: Iterable<number>,
-): IAutoMovieStagingResult<ITurned> {
+): IAutoMovieStagingResult<ITimed> {
   const { staging, schedule: { seconds } } = timed;
-  const strikes: ILedStrike[] = [];
+  const strikes: number[] = [];
   let turned: ITimed = timed;
   for (const statement of new Set(statements)) {
     const { statement: goal, frames, from } = staging.statements[statement]!;
@@ -53,7 +52,7 @@ export function turnStrikes(
       continue;
     const { value: pushed } = pushOfStrike(timed, { pieces }, statement);
     if (!pushed) continue;
-    strikes.push({ statement, pushed });
+    strikes.push(statement);
 
     const { hold = {} } = goal.aim;
     const place: IAutoMovieVector3 | null = placeOf(hold.x, hold.y, hold.z);
@@ -104,26 +103,12 @@ export function turnStrikes(
       },
     }));
   }
-  if (strikes.length === 0) return { success: true, value: { timed, strikes } };
   return {
     success: true,
-    value: {
-      timed: {
-        ...turned,
-        struck: new Set([
-          ...(timed.struck ?? []),
-          ...strikes.map((one) => one.statement),
-        ]),
-      },
-      strikes,
-    },
+    value: strikes.length === 0
+      ? timed
+      : { ...turned, struck: new Set([...(timed.struck ?? []), ...strikes]) },
   };
-}
-
-/** The strikes of some statements, with the staging in which they are turned. */
-interface ITurned {
-  readonly timed: ITimed;
-  readonly strikes: readonly ILedStrike[];
 }
 
 /** A place that is a number in each direction, or `null`. An absent direction is held at 0. */

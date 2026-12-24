@@ -275,7 +275,7 @@ interface IHeld {
 
 /** Everything that an impact reaches, as its service takes it. */
 interface IWritten {
-  readonly request: Omit<AutoMoviePhysicsImpact.IProps, "wanted">;
+  readonly request: AutoMoviePhysicsImpact.IProps;
 
   /** The bodies in the order of the request. */
   readonly bodies: readonly IImpactBody[];

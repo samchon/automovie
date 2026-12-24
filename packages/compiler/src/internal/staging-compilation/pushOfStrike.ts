@@ -73,7 +73,7 @@ export function pushOfStrike(
     ? straight
     : turned(straight, AutoMovieGeometryVector3.subtract(angular, turning));
   return answerWith(
-    { push, ...touched, mass, linear, angular, tolerance },
+    { push, ...touched, mass, angular, tolerance },
     findingsOf(leaves),
   );
 

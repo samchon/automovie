@@ -14,12 +14,9 @@ export interface IPushed {
   /** Kilograms of the struck body. */
   readonly mass: number;
 
-  /** Speed of its centre of mass afterwards, metres per second. */
-  readonly linear: IAutoMovieVector3;
-
   /** Its turning speed afterwards, degrees per second, or `null` when nothing states it. */
   readonly angular: IAutoMovieVector3 | null;
 
-  /** Greatest error of that speed, metres per second. */
+  /** Greatest error of the speed that it gives, metres per second. */
   readonly tolerance: number;
 }

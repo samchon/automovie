@@ -8,7 +8,6 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
-import { askStrikes } from "./askStrikes";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
@@ -18,7 +17,6 @@ import { placeFinding } from "./placeFinding";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
-import { readPose } from "./readPose";
 import { straightWays } from "./straightWays";
 import { turnStrikes } from "./turnStrikes";
 import { valueOrBefore } from "./valueOrBefore";
@@ -36,7 +34,7 @@ import { weighTargets } from "./weighTargets";
  * and has to be found again.
  *
  * A strike whose struck body leaves as it is stated is turned along the push that this needs before its
- * pose is solved, and that pose tells the speed with which it has to arrive.
+ * pose is solved. The striking body keeps its declared way, and the struck one gets its departure.
  *
  * Without such a target the movement stays as it is. A target that finds no pose is told at its statement
  * and left out, and each further part that finds nothing leaves what was there before it.
@@ -52,7 +50,6 @@ export function leadTargets(
   if (found.length === 0)
     return {
       timed: declared,
-      renew: () => declared,
       movement: start,
       targets: [],
       plans: [],
@@ -70,15 +67,14 @@ export function leadTargets(
       answer,
       before,
     );
-  const { timed: facing, strikes } = madeOr(
+  const timed: ITimed = madeOr(
     turnStrikes(
       declared,
       start,
       found.flatMap(({ statements }) => statements),
     ),
-    { timed: declared, strikes: [] },
+    declared,
   );
-  let timed: ITimed = facing;
   const ranks: readonly number[] = rankTargets(timed.reads, found);
   const weighed = madeOr(
     weighTargets(
@@ -137,12 +133,6 @@ export function leadTargets(
     madeOr(lay(), null);
   }
 
-  timed = madeOr(
-    askStrikes(facing, movement, strikes, (second) =>
-      poseAt(movement, second),
-    ),
-    facing,
-  );
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
     const one = madeOr(fitRates(timed, movement, targets, plans, index), {
@@ -170,51 +160,19 @@ export function leadTargets(
     [],
   );
   release();
-  const asked: ITimed = timed;
-  const renew: ILed["renew"] = (other) => {
-    if (strikes.length === 0) return facing;
-    // What stands against a strike was told with its first pose.
-    const again: ReturnType<typeof askStrikes> = askStrikes(
-      { ...facing, passes: { ...facing.passes, tell: () => undefined } },
-      other,
-      strikes,
-      (second) => poseAt(other, second),
-    );
-    return again.success ? { ...again.value, passes: facing.passes } : asked;
-  };
   return {
     timed,
-    renew,
     movement,
     targets,
     plans,
     assumed: [...assumed, ...beyond],
   };
-
-  /** All bodies as they come to a second. */
-  function poseAt(
-    { pieces }: IMovement,
-    second: number,
-  ): ReturnType<typeof readPose> {
-    const { schedule: { seconds } } = facing;
-    return readPose({
-      passes,
-      staging: facing.staging,
-      pieces,
-      bodies: facing.staging.bodies.keys(),
-      second,
-      side: second === seconds[0] ? "right" : "left",
-    });
-  }
 }
 
 /** The movement through the targets of one step. */
 interface ILed {
-  /** The staging in which each strike is asked for what its struck body needs. */
+  /** The staging in which each strike is turned along its push. */
   readonly timed: ITimed;
-
-  /** The same for the poses of another movement. Where it finds no speed there, that of the first poses stays. */
-  readonly renew: (movement: IMovement) => ITimed;
 
   readonly movement: IMovement;
 
