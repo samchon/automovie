@@ -1,6 +1,6 @@
 # Regions
 
-Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md), and split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts) that are lofted, joined and cut into one closed skin. Keep modelled skin free of genitals and nipples.
+Split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts) that are lofted, joined and cut into one closed skin. Keep modelled skin free of genitals and nipples.
 
 ## Connections
 
@@ -14,9 +14,11 @@ Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lof
 | The surface opens at the eye, mouth or nostril | Difference with a cutter shaped to the rim, continued into the lining |
 | A piece moves or stays rigid on its own, such as an eyeball or a tooth | Separate solid with a measured clearance |
 
-Correct a gap, dent or fold in the profiles of the part that owns it, or in the blend, and hold unrelated neighbouring surfaces fixed.
-
-Check that the carrier encloses the end of the joined part all the way round, that each web and fold follows its landmarks, and that each opening has one closed rim that its lining continues without a step. Refine the mesh where an edge cuts across a narrow fold, and measure the clearance of facing surfaces, such as lids and lips, along the whole rim.
+- Correct a fault at a seam in the rule of the join, for every part it joins. Moving the points of one section only moves the fault. Correct any other gap, dent or fold in the profiles of the part that owns it.
+- Let two skins cross at a clear angle. Where they run along each other within a few millimetres, the seam ripples or leaves a groove.
+- Never treat two skins that face each other, such as lips, lids or neighbouring digits, as one skin.
+- Draw a thin feature with cells smaller than its thickness.
+- Check that the carrier encloses the end of the joined part all the way round, that each web and fold follows its landmarks, and that each opening has one closed rim that its lining continues without a step. Measure the clearance of facing surfaces along the whole rim.
 
 ## Head
 
@@ -29,8 +31,12 @@ Place the skull and mandible in separate frames, with the upper teeth and gums o
 
 ## Hands and feet
 
-Keep the surface smooth through the wrist and the ankle in flexion and twist. Control thumb opposition apart from finger curl, and palm size and digit roots apart from finger lengths. Shape the heel pad, arch and forefoot separately, and keep the bone landmarks apart from the contact points.
+Control thumb opposition apart from finger curl, and palm size and digit roots apart from finger lengths. Shape the heel pad, arch and forefoot separately, and keep the bone landmarks apart from the contact points.
 
-Through spread, curl and opposition, keep every web and root join whole and no digit inside another. Through flexion, keep each nail plate on its bed and clear of the folds around it.
+Check that:
 
-Test a posed hand against the actual grip through approach, closure and release, with the thickness of its pads. Test a foot at heel strike, flat support and toe roll with its loaded sole, and a shod foot for toe clearance inside the shoe through insertion and flexion.
+- the surface stays smooth through the wrist and the ankle in flexion and twist;
+- every web and root join stays whole and no digit enters another through spread, curl and opposition;
+- each nail plate stays on its bed and clear of the folds around it through flexion;
+- a posed hand fits the actual grip through approach, closure and release, with the thickness of its pads;
+- a foot bears on its loaded sole at heel strike, flat support and toe roll, and keeps toe clearance inside a shoe through insertion and flexion.
