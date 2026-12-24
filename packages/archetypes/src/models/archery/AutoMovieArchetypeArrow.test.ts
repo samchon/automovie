@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeArrow } from "./AutoMovieArchetypeArrow";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";

@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledModelCavity,

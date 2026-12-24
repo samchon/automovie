@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 

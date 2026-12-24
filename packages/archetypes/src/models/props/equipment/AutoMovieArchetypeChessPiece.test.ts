@@ -6,7 +6,7 @@ import { prepareStationery, stationerySite } from "../../../internal/test/archet
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeChessPiece } from "./AutoMovieArchetypeChessPiece";
 
 /**

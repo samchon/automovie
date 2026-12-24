@@ -6,7 +6,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePoolEdge } from "./AutoMovieArchetypePoolEdge";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";

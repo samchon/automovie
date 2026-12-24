@@ -6,7 +6,7 @@ import { prepareStationery, stationerySite } from "../../../internal/test/archet
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { markCentre } from "../../../internal/test/archetypes/markCentre";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeChessBoard } from "./AutoMovieArchetypeChessBoard";
 
 /** FIDE Handbook C.02 section 3.3: a square 5 to 6 cm on its side. */

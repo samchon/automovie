@@ -3,7 +3,7 @@ import { TEXTILE_INPUTS } from "../../../executable/cases/internal/TEXTILE_INPUT
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
 import { AutoMovieArchetypeScenicParadeBanner } from "./AutoMovieArchetypeScenicParadeBanner";

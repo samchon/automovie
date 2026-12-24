@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";

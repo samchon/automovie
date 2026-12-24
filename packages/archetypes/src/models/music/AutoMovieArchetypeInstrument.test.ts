@@ -6,7 +6,7 @@ import { afterAll, describe, test } from "vitest";
 import { inspectArchetypeKindFaults } from "../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";

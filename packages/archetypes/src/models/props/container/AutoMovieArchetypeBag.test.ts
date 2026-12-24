@@ -5,7 +5,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";

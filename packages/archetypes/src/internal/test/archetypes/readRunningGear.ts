@@ -2,7 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelProducts, IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /** Read the running gear of a compiled model that has one. */
 export function readRunningGear(

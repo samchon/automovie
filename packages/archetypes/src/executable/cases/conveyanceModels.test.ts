@@ -5,7 +5,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 

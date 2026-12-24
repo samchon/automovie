@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoM
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();

@@ -10,7 +10,7 @@ import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } fro
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 
 /** Michelin's folded footprint is 110 by 250 mm. */

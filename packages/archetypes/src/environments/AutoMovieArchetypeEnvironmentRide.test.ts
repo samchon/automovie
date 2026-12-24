@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 

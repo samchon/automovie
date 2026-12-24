@@ -3,7 +3,7 @@ import { afterAll, describe, it } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 
 import { SWING_INPUTS } from "../../../executable/cases/internal/SWING_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 
 import { AutoMovieArchetypeSwing } from "./AutoMovieArchetypeSwing";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";

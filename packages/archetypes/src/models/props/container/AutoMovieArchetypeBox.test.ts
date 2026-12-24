@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { requireStatedFaults } from "../../../executable/cases/internal/requireStatedFaults";

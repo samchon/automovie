@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());

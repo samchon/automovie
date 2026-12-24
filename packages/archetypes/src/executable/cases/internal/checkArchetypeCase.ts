@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";

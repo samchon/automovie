@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 describe("a barbell", (): void => {
   test("keeps its mass and its shaft between the collars at every grip", (): void => {

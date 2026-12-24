@@ -5,7 +5,7 @@ import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";

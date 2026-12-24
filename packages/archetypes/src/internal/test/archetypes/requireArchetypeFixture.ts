@@ -1,7 +1,13 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
-/** Resolve a stock recipe whose fixed inputs belong to the package. */
-export function requireStockArchetype<Value, Finding extends IAutoMovieError, Fallback>(
+/**
+ * The value of a result that a test or a tool needs without a finding.
+ *
+ * @param result What the compiler answered.
+ * @returns The value.
+ * @throws AggregateError with every finding when the result has one.
+ */
+export function requireArchetypeFixture<Value, Finding extends IAutoMovieError, Fallback>(
   result: IAutoMovieResult<Value, Finding, Fallback>,
 ): Value {
   if (!result.success)

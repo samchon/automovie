@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { WEARABLE_INPUTS } from "../../../executable/cases/internal/WEARABLE_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageFootwear } from "./AutoMovieArchetypeStageFootwear";
 

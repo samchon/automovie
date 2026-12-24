@@ -11,7 +11,7 @@ import { CART_INPUTS } from "../../../executable/cases/internal/CART_INPUTS";
 import { CART_SPECIMENS } from "../../../executable/cases/internal/CART_SPECIMENS";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";

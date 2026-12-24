@@ -2,7 +2,7 @@ import type { IAutoMovieAffordance, IAutoMovieModelDeclaration } from "@automovi
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /** Read a writing or handling specimen through one publication. */
 export function prepareStationery(declaration: IAutoMovieModelDeclaration, moving = false) {

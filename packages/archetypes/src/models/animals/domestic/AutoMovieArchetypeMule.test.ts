@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 
 test("preserves both measured mule cohorts without assigning ears from sex", () => {

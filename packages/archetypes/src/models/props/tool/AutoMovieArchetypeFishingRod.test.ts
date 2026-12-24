@@ -10,7 +10,7 @@ import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LON
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
 
 /**

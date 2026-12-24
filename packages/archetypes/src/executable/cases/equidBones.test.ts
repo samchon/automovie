@@ -4,7 +4,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";

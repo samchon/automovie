@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 

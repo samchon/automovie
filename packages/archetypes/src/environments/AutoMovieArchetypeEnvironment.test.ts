@@ -17,7 +17,7 @@ import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS"
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 
 type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>;
 

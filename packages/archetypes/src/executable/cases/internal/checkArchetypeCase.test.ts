@@ -5,7 +5,7 @@ import { afterAll, describe, it } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
 import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";

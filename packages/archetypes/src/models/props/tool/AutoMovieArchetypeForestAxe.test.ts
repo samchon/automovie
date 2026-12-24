@@ -11,7 +11,7 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 

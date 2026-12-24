@@ -1,4 +1,4 @@
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";

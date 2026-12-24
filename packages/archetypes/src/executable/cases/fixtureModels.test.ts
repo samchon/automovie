@@ -11,7 +11,7 @@ import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/A
 import { BREACHING } from "./internal/BREACHING";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;

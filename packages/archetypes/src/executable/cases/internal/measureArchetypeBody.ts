@@ -1,7 +1,7 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 
 /** Compare physical outputs independently of draw provenance and source location. */
 export function measureArchetypeBody(

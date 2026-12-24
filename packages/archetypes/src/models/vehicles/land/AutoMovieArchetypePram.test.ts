@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { PRAM_INPUTS } from "../../../executable/cases/internal/PRAM_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePram } from "./AutoMovieArchetypePram";
 
 const compiler = new AutoMovieCompiler();

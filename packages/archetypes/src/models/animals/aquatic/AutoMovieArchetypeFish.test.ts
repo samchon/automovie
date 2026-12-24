@@ -4,7 +4,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelPublication, IAutoMovieVector3 } from "@automovie/interface";
 
 import { CHAIN_INPUTS } from "../../../executable/cases/internal/CHAIN_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 

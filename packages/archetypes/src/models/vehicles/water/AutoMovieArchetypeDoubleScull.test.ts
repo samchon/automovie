@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readRunningGear } from "../../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 

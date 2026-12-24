@@ -12,7 +12,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /**

@@ -3,7 +3,7 @@ import type { IAutoMovieModelBand, IAutoMovieModelFigures } from "@automovie/int
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 

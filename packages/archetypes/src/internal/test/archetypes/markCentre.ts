@@ -1,6 +1,6 @@
 import type { IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
  * The middle of a painted marking on the model at rest, from its own triangles;

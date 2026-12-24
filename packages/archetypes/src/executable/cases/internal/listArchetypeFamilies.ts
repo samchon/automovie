@@ -36,7 +36,7 @@ import type {
   IAutoMovieModelFigures,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { BICYCLE_INPUTS } from "./BICYCLE_INPUTS";
 import { CAR_INPUTS } from "./CAR_INPUTS";
 import { CART_INPUTS } from "./CART_INPUTS";

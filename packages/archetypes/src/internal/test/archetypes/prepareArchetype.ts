@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
  * Compile one model and read its parts and sites in any state of its joints.

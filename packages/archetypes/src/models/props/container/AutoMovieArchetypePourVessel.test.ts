@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 

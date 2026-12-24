@@ -1,6 +1,6 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
  * Read collider support only. The compiler reports a named part without

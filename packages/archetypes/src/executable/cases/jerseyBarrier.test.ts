@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 /**
  * FHWA-RD-89-036, Figure 1: the New Jersey shape's lower face rises at 55

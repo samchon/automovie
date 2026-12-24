@@ -12,7 +12,7 @@ import { CUP_INPUTS } from "../../../executable/cases/internal/CUP_INPUTS";
 import { MUG_INPUTS } from "../../../executable/cases/internal/MUG_INPUTS";
 import { impactBottle } from "../../../executable/cases/internal/impactBottle";
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {
   prepareStationery,
