@@ -329,7 +329,7 @@ describe("The rig of a declaration", (): void => {
   });
 
   test("a name that is not declared and a declaration that is no body have no rig", (): void => {
-    const reading = open(lever, filmSequence(100, 0));
+    const reading = open(lever, stillFilm(100, 0));
     const absent = reading.read("rig", "winch");
     const film = reading.read("sequence", "film");
     reading.close();

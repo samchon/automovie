@@ -99,7 +99,7 @@ test("share equal push and clearance samples until a geometric input changes", (
   for (const radius of [0.1, 0.2]) {
     const production: IAutoMovieProductionReader = prepare(session, stillFilm(100, 0, 0, false, radius));
     const check: IAutoMovieCompilerFilm.ICheck = {
-      check: "clearance", target: "camera", representation: "proxy", interval: [0, 1],
+      check: "clearance", target: "camera", interval: [0, 1],
       grid: { rate: { numerator: 2, denominator: 1 }, origin: 0 },
       subject: { type: "retained", entryId: "play", production },
     };

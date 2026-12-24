@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieDirections,
-  IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -12,7 +11,7 @@ import {
 } from "@automovie/motions";
 import type { IAutoMovieMotionPlacing } from "@automovie/motions";
 
-import { beside, facing, frame, moment, stood } from "./frame";
+import { facing, frame, moment, stood } from "./frame";
 import { FLOOR, footprint, START, UNSTATED } from "./stage";
 import type { ISpot } from "./stage";
 
