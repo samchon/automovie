@@ -10,6 +10,8 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
  *   narrowest one of the way that would need the least change.
  * - `unfinished`: the search reached its greatest number of placements, so a route
  *   may exist. The placement is the one nearest to the goal.
+ *
+ * A failed plan still holds the part of the way that can be gone.
  */
 export interface IAutoMovieRouteError extends IAutoMovieErrorBase<
   "route",
@@ -26,15 +28,16 @@ export interface IAutoMovieRouteError extends IAutoMovieErrorBase<
   readonly limit: IAutoMovieRoutePlan.ILimit | null;
 
   /**
-   * What was found there: metres of room, rise or missing ground, or metres of rise
-   * for each metre of a slope. Null where no ground follows at all, and where
+   * What was found there: metres of room, rise or missing ground, metres of rise for
+   * each metre of a slope, or the degrees between the body's way and the one way of a
+   * ground. Null where no ground follows at all, and where
    * `limit` is null.
    */
   readonly measured: number | null;
 
   /**
    * What the body needs or takes at most, in the unit of `measured`: the room it
-   * takes up with its clearance, or its greatest slope, step or gap. It is the
+   * takes up with its clearance, or its greatest slope, step, gap or angle. It is the
    * greatest number of placements where `limit` is null.
    */
   readonly bound: number;

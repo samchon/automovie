@@ -20,6 +20,7 @@ import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieModel,
   IAutoMovieModelPublication,
+  IAutoMovieModelReader,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
@@ -82,18 +83,21 @@ export interface IAutoMovieCompilerEnvironment {
   ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
   /**
-   * Plan a way for one body through everything that stands in the environment.
+   * Plan a way for one body through everything that stands in the environment at
+   * the second it leaves.
    *
-   * The scene is the environment's collision world at rest, movable shapes
-   * included, so a closed door is a wall. The body bears only on ground that is
-   * walkable. A refusal of the plan names the placement that fails.
+   * Mechanisms stand as declared unless a state says otherwise, so a door that
+   * nothing opens is a wall. The body bears only on ground that is walkable and
+   * available by then. A refusal of the plan names the placement that fails and
+   * holds the way to the reachable place nearest to the goal, for a preview. That
+   * is null where the body cannot stand at its start, or the request fails.
    */
   route(
     request: IAutoMovieCompilerEnvironment.IRoute,
   ): IAutoMovieResult<
     IAutoMovieRoutePlan.IRoute,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
-    null
+    IAutoMovieRoutePlan.IRoute | null
   >;
 
   /** One shared rest index. Drake geometry_state.cc:435–468. */
@@ -276,6 +280,25 @@ export declare namespace IAutoMovieCompilerEnvironment {
   /** A plan whose scene is the environment itself. */
   export interface IRoute extends Omit<IAutoMovieRoutePlan.IProps, "scene"> {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
+
+    /** Mechanisms that have moved by some second; none when absent. */
+    readonly states?: readonly IState[];
+  }
+
+  /** How the joints of one placement stand from a second on. */
+  export interface IState {
+    /** The placement's path, such as building, storey and opening of a door. */
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+
+    /** Values of its joints, as its model's `pose` query takes them. */
+    readonly state: IAutoMovieModelReader.IState;
+
+    /**
+     * Second on the scene's clock from which it holds; from the beginning when
+     * absent. Of several states of a placement, the one with the latest second
+     * that has come holds, and of equal ones the last.
+     */
+    readonly from?: number;
   }
 
   /** Jolt AABox.h:164–168 includes touching faces. */

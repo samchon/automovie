@@ -1,4 +1,3 @@
-import type { IAutoMovieEnvironmentCollisionShape } from "../../environment/IAutoMovieEnvironmentCollisionShape";
 import type { IAutoMovieRoutePlan } from "../../environment/IAutoMovieRoutePlan";
 
 /**
@@ -6,7 +5,9 @@ import type { IAutoMovieRoutePlan } from "../../environment/IAutoMovieRoutePlan"
  * between them.
  *
  * Each way is planned once by `AutoMovieGeometryRoutePlan.plan` from one place to
- * the next with the actor's body. It lasts the route's length divided by the
+ * the next with the actor's body, at the second the actor leaves: a way that leaves
+ * at agenda second `t` is planned with {@link IAutoMovieRoutePlan.IProps.at} equal to
+ * `t`. It lasts the route's length divided by the
  * actor's speed. A way that the planner refuses fails its job with the planner's
  * finding.
  *
@@ -15,8 +16,11 @@ import type { IAutoMovieRoutePlan } from "../../environment/IAutoMovieRoutePlan"
  *   resources, replaces this type.
  */
 export interface IAutoMovieMotionAgendaRoutes {
-  /** What the actors go through, as {@link IAutoMovieRoutePlan.IProps.scene}. */
-  readonly scene: readonly IAutoMovieEnvironmentCollisionShape[];
+  /**
+   * What the actors go through, as {@link IAutoMovieRoutePlan.IProps.scene}. Its
+   * seconds are read on the agenda's clock.
+   */
+  readonly scene: readonly IAutoMovieRoutePlan.IStanding[];
 
   /**
    * Each named place by name: every station id, every actor's `from`, every

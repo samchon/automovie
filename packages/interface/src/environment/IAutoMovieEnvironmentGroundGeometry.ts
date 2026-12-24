@@ -23,4 +23,11 @@ export interface IAutoMovieEnvironmentGroundGeometry {
 
   /** Excluded interiors in world XZ metres. */
   readonly holes: readonly (readonly IAutoMovieEnvironmentPlanPoint[])[];
+
+  /**
+   * The one way over this ground, a direction in world XZ of any length above 0.
+   * A route with a contact here goes at most a quarter turn off it. Absent, every
+   * way is open.
+   */
+  readonly onward?: IAutoMovieEnvironmentPlanPoint;
 }
