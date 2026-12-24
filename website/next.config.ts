@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { SITE_BASE } from "./src/SITE_BASE";
+import { recordChunkModules } from "./src/workspace/recordChunkModules";
 import {
   type IWorkspaceBundle,
   workspaceBundles,
@@ -42,7 +43,15 @@ const config: NextConfig = {
   transpilePackages: [
     ...new Set(BUNDLES.map(({ name }: IWorkspaceBundle): string => name)),
   ],
-  webpack: (webpack, { dev }) => {
+  webpack: (webpack, { dev, isServer }) => {
+    // `pnpm run bundles` reads which sources the pages load.
+    if (!dev && !isServer)
+      webpack.plugins.push(
+        recordChunkModules(
+          path.resolve(process.cwd(), ".next", "chunk-modules.json"),
+        ),
+      );
+
     const prebundleDir: string = path.resolve(process.cwd(), ".next-workspace");
     if (!dev && fs.existsSync(prebundleDir)) {
       const aliases: Record<string, string> = {};

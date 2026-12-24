@@ -30,7 +30,9 @@ The guide in `src/content/docs/` tells the filmmaker what to do, what happens an
 
 ## Imports
 
-Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. A program in `scripts/` calls `@automovie/config` by its function's entry. `scripts/imports.ts` refuses every other subpath and any relative import into `packages/`.
+Import packages by the names their manifests publish. A program in `scripts/` calls `@automovie/config` by its function's entry. `scripts/imports.ts` refuses every other subpath and any relative import into `packages/`.
+
+A component of the browser takes values from `@automovie/gallery/page` and loads every other package with `import()` when the reader asks for it. `scripts/bundles.ts` refuses an export whose first load of a page carries any other package.
 
 `check` fails while the gallery's [generated archetype exports](../gallery/AGENTS.md#catalogs-and-checks) are stale.
 

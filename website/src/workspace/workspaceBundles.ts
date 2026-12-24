@@ -8,6 +8,9 @@ export interface IWorkspaceBundle {
   /** The package that publishes it. */
   name: string;
 
+  /** That package's folder, absolute. */
+  folder: string;
+
   /** The source the name loads, absolute. */
   source: string;
 
@@ -23,9 +26,10 @@ export interface IWorkspaceBundle {
  */
 export function workspaceBundles(site: string): IWorkspaceBundle[] {
   return workspaceModules(site).map(
-    ({ specifier, name, source }): IWorkspaceBundle => ({
+    ({ specifier, name, folder, source }): IWorkspaceBundle => ({
       specifier,
       name,
+      folder,
       source,
       file: `${specifier.slice(specifier.indexOf("/") + 1).replaceAll("/", "-")}.mjs`,
     }),
