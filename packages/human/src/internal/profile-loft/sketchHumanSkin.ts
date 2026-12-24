@@ -15,7 +15,7 @@ import { sketchHumanBody } from "./limb/sketchHumanBody";
  * person's measures alone.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
- * @returns The parts by name, and the face with its landmarks. The cavity of the mouth is not among them. The notes name each measure that no part reaches.
+ * @returns The parts by name, and the face with its landmarks. A right part stands beside the left one, as `<name>.right`, where the sides differ. The cavity of the mouth is not among them. The notes name each measure that no part reaches.
  */
 export function sketchHumanSkin(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,

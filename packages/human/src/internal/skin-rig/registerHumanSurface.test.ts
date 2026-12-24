@@ -72,6 +72,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     endocanthion: mark(side - 15, -1, 8), exocanthion: mark(side + 15, 1, 2), cheilion: mark(25, -65, 12),
     tragion: mark(70, -10, -90), gonion: mark(50, -85, -70), vertex: mark(0, 115, -70),
   };
+  const right: IHumanFace["right"] = { endocanthion: mark(15 - side, -1, 8), exocanthion: mark(-15 - side, 1, 2) };
   const vermilion: IHumanFace["vermilion"] = {
     upper: [mark(-25, -65, 12), mark(0, -57, 27), mark(25, -65, 12)], lower: [mark(-25, -65, 12), mark(0, -74, 25), mark(25, -65, 12)],
   };
@@ -93,7 +94,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
-    face: registerHumanSkinFace({ landmarks, vermilion }, { ...joints, jaw: joint("jaw") }, "female"),
+    face: registerHumanSkinFace({ landmarks, right, vermilion }, { ...joints, jaw: joint("jaw") }, "female"),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   });

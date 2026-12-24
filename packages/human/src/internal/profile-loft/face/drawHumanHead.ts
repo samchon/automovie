@@ -30,9 +30,11 @@ const BEHIND: number = 2;
 /**
  * Draw the head in level sketches from the neck to the vertex. Under the lids and
  * the lips, which are parts of their own, the skin steps back behind them.
+ *
+ * @param lids Openings of the left eye, and in the mirror of the right one where it differs.
  */
 export function drawHumanHead(
-  { tube, carry, steep }: IHumanHead, lids: IHumanLidOpening, mouth: IHumanMouth,
+  { tube, carry, steep }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const places: number[] = [
@@ -40,12 +42,15 @@ export function drawHumanHead(
     ...placeHumanSketches(tube, TURNS, STEP, [BROW, to - CLOSE]).slice(1),
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
-    const half: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
+    const bare: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
       const [x, y, z] = carry(tube.at(place, turn));
-      const point: AutoMovieVector3Tuple = i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
-      return turn > 0 ? sinkUnderLips(sinkUnderLids(point, lids, steep), mouth, steep) : point;
+      return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
     });
-    return [...half, ...half.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
+    const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((point, i) =>
+      (TURNS[i]! > 0 ? sinkUnderLips(sinkUnderLids(point, own, steep), mouth, steep) : point));
+    const left: AutoMovieVector3Tuple[] = sink(lids[0]);
+    const right: AutoMovieVector3Tuple[] = lids[1] ? sink(lids[1]) : left;
+    return [...left, ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
   });
   const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
     [0, row.reduce((sum, [, y]) => sum + y, 0) / row.length, row.reduce((sum, [, , z]) => sum + z, 0) / row.length];

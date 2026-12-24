@@ -17,7 +17,6 @@ import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
-import { noteHumanSides } from "../profile-loft/noteHumanSides";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
@@ -85,7 +84,6 @@ export function prepareHumanSkinSurface(
         surface: {
           ...surface,
           notes: [
-            ...noteHumanSides(input.parameters),
             ...notes,
             ...mouth,
             ...surface.notes,

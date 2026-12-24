@@ -84,6 +84,20 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
   },
 );
 
+test("a right limb of its own is drawn from its own joints", (): void => {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const LIFT: number = 6;
+  const raised: Record<string, AutoMovieVector3Tuple> = Object.fromEntries(Object.entries(JOINTS).map(([name, [x, y, z]]) =>
+    [name, name === "rightHand" ? [x, y + LIFT, z] : [x, y, z]]));
+  const [same, own]: Readonly<Record<string, ISketch>>[] = [JOINTS, raised].map((joints) => sketchHumanBody(joints, body, HEAD));
+  assert.ok(Object.keys(same!).every((name) => !name.endsWith(".right")));
+  assert.deepEqual(own!.arm, same!.arm);
+  const top = ({ rows }: ISketch): number => Math.max(...rows.flat().filter(([x]) => x > JOINTS.leftHand![0] - 20).map(([, y]) => y));
+  assert.ok(top(own!["arm.right"]!) > top(same!.arm!) + LIFT / 2);
+  // The legs keep their joints, so the trunk stays the same.
+  assert.deepEqual(own!.trunk, same!.trunk);
+});
+
 test("a missing joint is refused", (): void => {
   for (const name of ["leftLowerArm", "leftRingDistal", "leftToe4Proximal"]) {
     const { [name]: _, ...rest } = JOINTS;

@@ -20,7 +20,7 @@ import type { IHumanFace } from "../profile-loft/face/IHumanFace";
  * @param notes Takes an entry for each piece of the mouth that does not fit.
  */
 export function registerHumanSkinFace(
-  { landmarks, vermilion }: Pick<IHumanFace, "landmarks" | "vermilion">,
+  { landmarks, right, vermilion }: Pick<IHumanFace, "landmarks" | "right" | "vermilion">,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
   dentition?: IAutoMovieHumanDentition,
@@ -35,9 +35,9 @@ export function registerHumanSkinFace(
   const place = (name: HumanFaceLandmark): AutoMovieVector3Tuple => turn(
     landmarks[name],
   );
-  const [jaw, eye] = [turn(joints.jaw), joints.leftEye!];
+  const jaw: AutoMovieVector3Tuple = turn(joints.jaw);
   const left: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> = {
-    globe: turn(eye),
+    globe: turn(joints.leftEye!),
     endocanthion: place("endocanthion"),
     exocanthion: place("exocanthion"),
   };
@@ -82,9 +82,9 @@ export function registerHumanSkinFace(
       vermilion: { upper: line(vermilion.upper), lower: line(vermilion.lower) },
     },
     faceLandmarks: {
-      globe: reflect(left.globe),
-      endocanthion: reflect(left.endocanthion),
-      exocanthion: reflect(left.exocanthion),
+      globe: turn(joints.rightEye!),
+      endocanthion: turn(right.endocanthion),
+      exocanthion: turn(right.exocanthion),
       leftEye: left,
       nasion: place("nasion"),
       pronasale: place("pronasale"),

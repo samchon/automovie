@@ -46,6 +46,29 @@ test("a join is never narrower than a cell of the part that measures it", (): vo
   assert.deepEqual(thin!.positions, cell!.positions);
 });
 
+test("a right part of its own shapes the right side alone", (): void => {
+  const pair: IHumanSkinNode = { type: "union", radius: 0.5, children: ["trunk", { type: "pair", radius: 0, child: "arm" }] };
+  const { trunk } = cross(1);
+  // An arm from inside the trunk to the left.
+  const arm = (long: number): IHumanSkinSketch => {
+    const { rows, start, end, ...rest } = rod(0, 2, long / 2);
+    const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + long / 2 + 1, y, z];
+    return { ...rest, rows: rows.map((row) => row.map(move)), start: move(start!), end: move(end!) };
+  };
+  /** Reach of the skin to the left and to the right, in millimetres. */
+  const reach = ({ positions }: IHumanSurface): [left: number, right: number] => {
+    const across: number[] = [...positions.filter((_, i) => i % 3 === 2)];
+    return [-1000 * Math.min(...across), 1000 * Math.max(...across)];
+  };
+  const sides: Readonly<Record<string, IHumanSkinSketch>> = { trunk: trunk!, arm: arm(16) };
+  const [same, longer]: IHumanSurface[] = [sides, { ...sides, "arm.right": arm(20) }].map((sketches) => buildHumanSurface(pair, sketches));
+  assert.equal(reach(same!)[0], reach(same!)[1]);
+  // Within one cell of the mesh.
+  assert.ok(Math.abs(reach(longer!)[0] - reach(same!)[0]) < 0.5);
+  assert.ok(Math.abs(reach(longer!)[1] - reach(same!)[1] - 4) < 0.5);
+  assert.deepEqual([longer!.parts.includes("arm.right"), longer!.notes], [true, []]);
+});
+
 test("a part that the assembly does not name is named", (): void => {
   const notes = (sketches: ReturnType<typeof cross>): string[] => buildHumanSurface(joined(1), sketches).notes.map(({ node }) => node);
   assert.deepEqual(notes(cross(1)), []);

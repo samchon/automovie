@@ -12,6 +12,10 @@ import { keepOuterSkin } from "./keepOuterSkin";
  * assembly leaves out, and faces of the mesh that lie turned over.
  *
  * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
+ *   A paired part is the left one, and its reflection is the right one unless a
+ *   part of its name with `.right` stands beside it. That one is drawn in the
+ *   mirror, as a left part. Where no such part stands, half the skin is meshed and
+ *   reflected.
  */
 export function buildHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
@@ -22,9 +26,11 @@ export function buildHumanSurface(
     if (!sketch) throw new RangeError(`Missing part: ${name}`);
     return sketch;
   };
+  const right = (name: string): string => `${name}.right`;
   const widthOf = (radius: IHumanSkinNode.IBlend["radius"]): number => {
     if (typeof radius === "number") return radius;
-    return Math.min(...radius.of.map((name) => {
+    // The smaller part of both sides measures the joins of both.
+    return Math.min(...radius.of.flatMap((name) => [name, ...(sketches[right(name)] ? [right(name)] : [])]).map((name) => {
       const { half, detail } = find(name);
       if (half === undefined)
         throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
@@ -37,11 +43,12 @@ export function buildHumanSurface(
     mirrored: boolean,
   ): AutoMovieGeometryLoftAssembly.INode => {
     if (typeof node === "string") {
-      used.add(node);
+      const own: string = mirrored && sketches[right(node)] ? right(node) : node;
+      used.add(own);
       return {
         type: "part",
-        name: mirrored ? `${node}.right` : node,
-        sketch: find(node),
+        name: mirrored ? right(node) : node,
+        sketch: find(own),
         mirrored,
       };
     }
@@ -55,10 +62,10 @@ export function buildHumanSurface(
       children: node.children.map((child) => compose(child, mirrored)),
     };
   };
-  // The left side stands for both.
+  const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, false);
   const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
-    compose(assembly, false),
-    true,
+    tree,
+    ![...used].some((name) => name.endsWith(".right")),
   );
   const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
     name,

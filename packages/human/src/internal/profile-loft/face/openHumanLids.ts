@@ -46,16 +46,18 @@ const OVER: number = 3.4;
 const POINTS: number = 24;
 
 /**
- * Lay the opening of the left eye's lids by the person's fissure.
+ * Lay the opening of one eye's lids by the person's fissure, as a left one.
  *
  * ESTIMATE: the shares and the course of the margins were read on one woman,
  * whose margins they follow within 0.3 mm.
+ *
+ * @param eye Middle of the eyeball, left of the midline. That of a right eye is its reflection.
  */
-export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHumanHeadIdentity): IHumanLidOpening {
+export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHumanHeadIdentity, side: "left" | "right" = "left"): IHumanLidOpening {
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
     canthalTilt = TILT, creaseHeight = CREASE.height, creaseDepth = CREASE.depth,
-  } = face.eyePair.left;
+  } = face.eyePair[side];
   const rise: number = Math.tan(canthalTilt * Math.PI / 180);
   const upward: number = Math.max(BREADTH.up, (creaseHeight + OVER) / LAP);
   const inside: number = face.intercanthalWidth / 2 - eye[0];
