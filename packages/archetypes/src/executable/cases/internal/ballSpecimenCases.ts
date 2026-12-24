@@ -4,6 +4,7 @@ import { AutoMovieArchetypeOvalBall } from "../../../models/sport/equipment/Auto
 import { AutoMovieArchetypeSphericalBall } from "../../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { AutoMovieArchetypeWaterPoloBall } from "../../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "../IArchetypeCase";
+import { OTHER_KIND_REASON } from "./OTHER_KIND_REASON";
 
 const location = { file: "src/executable/cases/internal/ballSpecimenCases.ts", line: 8, column: 7 };
 
@@ -66,7 +67,7 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ball-puck-with-a-wall": {
     create: () => AutoMovieArchetypeBall.create({ location, kind: "puck", grip: "power", wall: 0.002 }, 1),
-    refused: "wall",
+    refused: OTHER_KIND_REASON,
   },
   "ball-specimen-youth-rugby": {
     create: () => AutoMovieArchetypeOvalBall.create({

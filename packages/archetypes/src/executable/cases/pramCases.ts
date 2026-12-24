@@ -139,11 +139,12 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => specimen({}, { hood: { radius: 0.24, cover: 120 } }),
     promises: [
       {
-        // Its lip, inside the two gores before it, passes over the top.
-        name: "the open hood stands as high over the bed's walls as its lip reaches",
+        // Its lip lies ahead of the top and its foot behind it. The upper edge of
+        // the gore between them, at 0.232 m, stands ten degrees off the upright.
+        name: "the open hood stands as high over the bed's walls as its middle gore reaches",
         read: { type: "extent", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], along: "y" },
-        equals: 0.224,
-        within: 0.003,
+        equals: 0.232 * Math.cos(Math.PI / 18),
+        within: 1e-6,
       },
     ],
   },

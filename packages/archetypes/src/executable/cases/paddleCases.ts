@@ -235,7 +235,8 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
           name: `the ${station}'s heels rest the authored 0.18 m under the seat`,
           read: {
             type: "distance",
-            from: { parts: [`${station}Left-footplate`], align: { y: "max", z: "max" } },
+            // Half the plate's depth down its face from its middle.
+            from: { site: `${station}LeftFoot`, offset: { x: -0.13 } },
             to: { site: `${station}Seat` },
             along: "y",
           },

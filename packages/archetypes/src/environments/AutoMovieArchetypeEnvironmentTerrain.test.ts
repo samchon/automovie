@@ -257,7 +257,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     const errors = refuse(disk(100000));
     assert.deepEqual(
       errors.map(({ path }) => path),
-      ['$.entries.land.content.plantings["grove"].count'],
+      ["$.entries.land.content.plantings.grove.count"],
     );
     const [error] = errors;
     assert.ok(error !== undefined && "feasible" in error, JSON.stringify(error));

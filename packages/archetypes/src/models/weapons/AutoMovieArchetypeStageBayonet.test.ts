@@ -31,7 +31,9 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     const musketReader = requireArchetypeFixture(
       compiler.model.prepare(musket, { tables: ["extent"], sites: [] }),
     );
-    const radius: number = archetypeExtent(musketReader, "x", ["barrel"]).size / 2;
+    // Flat faces lie above and below the bore at the barrel's stated radius. The
+    // corners at its sides stand a few hundredths of a millimetre farther out.
+    const radius: number = archetypeExtent(musketReader, "y", ["barrel"]).size / 2;
     const bayonet = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageBayonet.create({

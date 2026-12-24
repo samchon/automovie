@@ -125,10 +125,10 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-rolling-pin-turning": {
     create: () => create({ location: LOCATION, kind: "rollingPin", ...R.rollingPin }, 1),
-    state: { roll: 1000 },
+    state: { roll: 1080 },
     promises: [
       RESTING_PROMISE,
-      { name: "the barrel turns past a whole turn", read: { type: "travel", joint: "roll" }, equals: 1000 },
+      { name: "the barrel turns past a whole turn", read: { type: "travel", joint: "roll" }, equals: 1080 },
       facingPromise("leftHandle", "y", 0), facingPromise("rightHandle", "y", 0), facingPromise("barrel", "y", 0),
     ],
   },

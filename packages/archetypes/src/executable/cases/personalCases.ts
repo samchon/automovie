@@ -312,7 +312,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "personal-medal-pinched-at-its-nape-refused": [
       { holdHeight: 0.2 },
-      "Value outside The pinch lies on the lower half of the loop.",
+      "The pinch lies on the lower half of the loop.",
     ],
   }),
   "personal-clipboard": {
@@ -919,7 +919,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
             from: [`${cuff}Single`],
             to: [`${cuff}Double`, `${cuff}DoubleUnder`],
           },
-          least: { read: { type: "dimension", id: "play" } },
+          equals: { read: { type: "dimension", id: "play" } },
           within: 1e-6,
         }),
       ),
@@ -955,11 +955,11 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(ownHandcuffs, {
     "personal-handcuffs-with-strands-thicker-than-their-lock-refused": [
       { strand: 0.007 },
-      "Value outside The fixed strands lie above and below the swinging one.",
+      "The fixed strands lie above and below the swinging one.",
     ],
     "personal-handcuffs-with-a-slot-through-the-lock-refused": [
       { slotDepth: 0.02 },
-      "Value outside The slot ends inside the lock box.",
+      "The slot ends inside the lock box.",
     ],
     "personal-handcuffs-with-a-shallow-slot-refused": [
       { slotDepth: 0.004 },

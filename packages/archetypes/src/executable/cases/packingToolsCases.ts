@@ -196,15 +196,16 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     cutter({ cornerCut: 0.012 }),
   ),
   "packing-tools-dispenser-small-taping": {
+    // The roll turns by 90 degrees, so that a corner of its round stands on top.
     create: () => dispenser(SMALL),
-    state: { roller: -360 },
+    state: { roller: -450 },
     promises: [
       spanPromise("x", "rollWidth", ["tape"]),
       spanPromise("y", "rollDiameter", ["roll"]),
       {
-        name: "one turn of the roller draws its own girth off the roll",
+        name: "a turn and a quarter of the roller draws as much of its girth off the roll",
         read: { type: "travel", joint: "tapeRoll" },
-        equals: 72,
+        equals: 90,
         within: 1e-9,
       },
       {

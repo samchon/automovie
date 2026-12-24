@@ -528,6 +528,7 @@ describe("a double scull", (): void => {
     }));
     assert.ok(!result.success, "admitted");
     assert.deepEqual(result.errors.map(({ segments }) => segments.slice(-2).join(".")).sort(), [
+      "constraints.10",
       "fixed.beam",
       "fixed.oarLength",
     ]);

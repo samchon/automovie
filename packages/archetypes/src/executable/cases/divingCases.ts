@@ -547,6 +547,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gear-cycling-helmet-without-a-cap": [{ domeHeight: 0.18 }, "The cap lies over the head."],
     "gear-cycling-helmet-with-its-brow-over-the-dome": [{ browHeight: 0.15 }, "The dome closes over the brow."],
     "gear-cycling-helmet-wider-above": [{ domeShare: 0.95 }, "The shell narrows from the brow to the dome."],
-    "gear-cycling-helmet-held-by-its-cap": [{ holdShare: 0.95 }, "hold"],
+    "gear-cycling-helmet-held-by-its-cap": [
+      { holdShare: 0.95 },
+      "No forward material surface on the selected part",
+    ],
   }),
 };

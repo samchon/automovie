@@ -55,6 +55,9 @@ interface ILimpProp {
   parts: readonly string[];
   along: "x" | "y" | "z";
   held: readonly string[];
+
+  /** The seams of one part alone, where each hangs from its own. */
+  heldBy?: Readonly<Record<string, readonly string[]>>;
 }
 
 const PROPS: Readonly<Record<string, ILimpProp>> = {
@@ -234,17 +237,12 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     along: "x",
     held: ["strapSeam"],
   },
-  "scarf's left end": {
+  "scarf's ends": {
     create: (sheet) => scarf(sheet),
-    parts: ["left-tail"],
+    parts: ["left-tail", "right-tail"],
     along: "y",
-    held: ["leftRoot"],
-  },
-  "scarf's right end": {
-    create: (sheet) => scarf(sheet),
-    parts: ["right-tail"],
-    along: "y",
-    held: ["rightRoot"],
+    held: [],
+    heldBy: { "left-tail": ["leftRoot"], "right-tail": ["rightRoot"] },
   },
   "swim fin": {
     create: (sheet) =>
@@ -288,7 +286,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   ),
 };
 
-for (const [name, { create, parts, along, held }] of Object.entries(PROPS))
+for (const [name, { create, parts, along, held, heldBy }] of Object.entries(PROPS))
   test(`${name} hangs limp from its rigid parts only when its cloth is measured`, (): void => {
     const read = (sheet: Sheet) => {
       const publication = requireArchetypeFixture(
@@ -303,13 +301,16 @@ for (const [name, { create, parts, along, held }] of Object.entries(PROPS))
     };
     assert.deepEqual(read(undefined).yields, {});
     const { publication, yields } = read(SHEET);
-    const law = { type: "sheet", ...SHEET, along, held };
+
     assert.deepEqual(
       yields,
       Object.fromEntries(
-        parts
-          .flatMap((part) => publishedParts({ compiler, publication }, part))
-          .map((id) => [id, law]),
+        parts.flatMap((part) =>
+          publishedParts({ compiler, publication }, part).map((id) => [
+            id,
+            { type: "sheet", ...SHEET, along, held: heldBy?.[part] ?? held },
+          ]),
+        ),
       ),
     );
   });

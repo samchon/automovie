@@ -1,6 +1,7 @@
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
+import { publishedParts } from "./publishedParts";
 
 /** Read one test observation at the requested joint coordinates. */
 export function readArchetypeMeasure(
@@ -45,7 +46,9 @@ export function readArchetypeMeasure(
     case "mass":
       return read.parts === undefined
         ? measured(model.properties?.mass, "mass")
-        : read.parts.reduce((sum, id) => sum + measured(model.masses[id], id), 0);
+        : read.parts
+            .flatMap((part) => publishedParts({ compiler, publication }, part))
+            .reduce((sum, id) => sum + measured(model.masses[id], id), 0);
     case "moment": {
       const { unit } = requireArchetypeFixture(
         reader.read({ type: "direction", state, from: read.along }),

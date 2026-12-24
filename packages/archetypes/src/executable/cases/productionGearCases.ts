@@ -287,9 +287,10 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "each foot rises by the way its section goes up",
         read: { type: "extent", parts: RODS, along: "y", end: "min" },
-        least:
+        equals:
           leg.lower *
           (size.headHeight - ((1 + leg.rod) / 2) * size.legDiameter),
+        within: 1e-9,
       },
     ],
     travelEndState({

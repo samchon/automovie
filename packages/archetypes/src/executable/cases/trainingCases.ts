@@ -279,7 +279,6 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 3.5 * INCH,
         within: 1e-9,
       },
-      travelPromise("fold"),
       MASS_PROMISE,
     ],
   },
@@ -287,6 +286,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => gloveOf({}),
     state: travelEndState("fold"),
     promises: [
+      travelPromise("fold"),
       {
         name: "the shut glove is as thick as its author measured it",
         read: { type: "extent", along: "y" },
