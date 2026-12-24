@@ -85,7 +85,7 @@ export function packMemory(
         ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
         ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
         ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips),
-        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot, sunk }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk]),
+        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot, sunk, slides }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk, Number(slides)]),
       ]),
     };
   })];

@@ -55,15 +55,16 @@ export function strikeRigids(
 
   const met: readonly ILooseHit[] = hits.filter(({ meet: { rule } }) => rule.kind === "meets");
   const touches: AutoMoviePhysicsImpact.ITouch[] = [];
-  for (const { meet: { a, b, rule }, place, normal } of met) {
-    const { friction, restitution, stated, statement } = rule;
+  for (const { meet: { a, b, rule }, place, normal, strikes, spot: { slides } } of met) {
+    const { friction, sliding, restitution, stated, statement } = rule;
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => (solids[solid].rigid >= 0
       ? speedOf(state.rigids.subarray(STATE * solids[solid].rigid, STATE * (solids[solid].rigid + 1)), place) : readSpeed(frames[carriers[solid]], place)));
     const closes: number = normal.reduce((sum, value, axis) => sum + value * (u[axis] - v[axis]), 0);
     const rises: boolean = (restitution * closes) ** 2 > 2 * weight * RISES * distance;
     touches.push({
       statement, a: sideOf(solids[a].rigid, carriers[a]), b: sideOf(solids[b].rigid, carriers[b]), point: vector(place, 0), normal: vector(normal, 0),
-      response: { friction, restitution: rises ? restitution : 0, stated: rises && stated, compliance: null },
+      // What held until now has a slip by rounding alone.
+      response: { friction, sliding: strikes || slides ? sliding : friction, restitution: rises ? restitution : 0, stated: rises && stated, compliance: null },
     });
   }
 

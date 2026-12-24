@@ -67,6 +67,13 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
         `Touch ${index} has a normal without a length. ${source.response || !given.response ? "It is taken along the line between the centres of both sides." : "No line between both sides tells it either, so the pair passes."}`,
         "Give the normal of the two features that touch.",
       ));
+    const { friction, sliding }: Partial<AutoMoviePhysicsImpact.IResponse> = source.response ?? {};
+    if (friction !== undefined && sliding !== undefined && sliding > friction)
+      told.push(tellImpact(
+        "conflict", [friction, sliding], "A friction in motion that is not above that at rest",
+        `Touch ${index} has a friction of ${friction} at rest and of ${sliding} in motion, so it would let go and hold in turns. ${friction} counts for both.`,
+        "Give the friction in motion a number that is at most that at rest.",
+      ));
     return { source, row: 3 * index, axes: spanTouch(source.normal) };
   });
 
@@ -110,7 +117,7 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
     projected = projectJoins(whole, free, goals);
   }
   const { system, given, answer } = projected;
-  const contacts: readonly IImpactContact[] = prepareContacts(whole, system, touches, told);
+  const contacts: readonly IImpactContact[] = prepareContacts(whole, system, touches, strike ? strike.row : -1, told);
 
   let needed: Vector | null = null;
   let missed: boolean = false;

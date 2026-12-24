@@ -344,8 +344,11 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** The other side. */
     readonly b: IPart;
 
-    /** Friction that was taken. */
+    /** Friction that was taken for a touch that holds. */
     readonly friction: number;
+
+    /** Friction that was taken for a touch that slides. */
+    readonly sliding: number;
 
     /** Restitution that was taken. */
     readonly restitution: number;

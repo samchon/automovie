@@ -247,6 +247,37 @@ describe("A free body", (): void => {
     near(stretches[0].interval.end, turning / brake, 1e-3);
   });
 
+  test("a ball slides with the friction in motion and rolls as long as that at rest bears it", (): void => {
+    const [speed, radius, friction, sliding] = [3, 0.1, 0.5, 0.2];
+    const response = { friction, sliding, restitution: 0, stated: true, compliance: null };
+    const level = fly({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 4 }, start: closed(vector(0, radius), vector(speed)), solids: [floor({ response })] });
+    assert.deepEqual(level.stretches.map(({ kind }) => kind), ["slides", "rolls"]);
+    near(level.stretches[0].interval.end, speed / (sliding * 9.81 * 3.5), 1e-9);
+    // At 45 degrees a roll asks for 2 / 7 of the push.
+    const angle = Math3.radians(45);
+    const slope = floor({ response, attitude: line("attitude", [0, 0, Math3.sin(angle / 2), Math3.cos(angle / 2)], []) });
+    const flight = fly({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 1 }, start: closed(vector(-radius * Math3.sin(angle), radius * Math3.cos(angle)), zero), solids: [slope] });
+    assert.deepEqual(flight.stretches.map(({ kind }) => kind), ["rolls"]);
+    const strange = tell({ body: ball(radius, 5, 0.4), interval: { start: 0, end: 4 }, start: closed(vector(0, radius), vector(speed)), solids: [floor({ response: { ...response, friction: sliding, sliding: friction } })] });
+    assert.deepEqual(strange.kinds, ["conflict"]);
+    near(strange.flight.stretches[0].interval.end, speed / (sliding * 9.81 * 3.5), 1e-9);
+  });
+
+  test("a spin is braked by the patch on which a ball lies in a measured layer", (): void => {
+    const [radius, mass, turning, depth, friction] = [0.1, 5, 4, 0.002, 0.5];
+    const press = mass * 9.81;
+    // The layer gives evenly, so the ball rests where it has pushed away this much of it.
+    const steep = press / ((Math.PI * depth * depth * (3 * radius - depth)) / 3);
+    const pressed = { area: 0.01, rows: [{ force: steep * 0.01 * 0.001, depth: 0.001 }], greatest: 0.02 };
+    const brake = ((2 / 3) * friction * press * Math.sqrt(2 * radius * depth)) / (0.4 * mass * radius * radius);
+    const { stretches } = fly({
+      body: ball(radius, mass, 0.4), start: closed(vector(0, radius), zero, vector(0, Math3.degrees(turning))),
+      solids: [floor({ response: { friction, restitution: 0, stated: true, compliance: null, pressed } })],
+    });
+    assert.deepEqual(stretches.map(({ kind }) => kind), ["spins", "rests"]);
+    near(stretches[0].interval.end, turning / brake, 1e-3);
+  });
+
   test("on a slope a ball rolls while friction bears it, else it slides", (): void => {
     const [radius, share] = [0.1, 0.4];
     for (const friction of [0.1, 0.3])

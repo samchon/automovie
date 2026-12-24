@@ -187,6 +187,44 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
   });
 
+  test("a box that slides has the friction in motion until it stands, and that at rest from then on", (): void => {
+    const [friction, sliding] = [0.5, 0.3];
+    const stated = answers(friction);
+    const contacts = [{ ...stated, response: { friction, sliding, restitution: 0, stated: true, compliance: null } }];
+    /** Way down a slope after half a second, from a speed down it. */
+    function slide(degrees: number, speed: number, change: Partial<IProps> = {}): number {
+      const tilt: number = (degrees * Math.PI) / 180;
+      const start: readonly number[] = [-0.05 * Math.sin(tilt), 0.05 * Math.cos(tilt), 0];
+      const begin = [at(0, start, tilt, [-speed * Math.cos(tilt), -speed * Math.sin(tilt), 0, 0, 0, 0])];
+      const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate(tilt)], contacts, start: begin, ...change }));
+      return -(found[0] - start[0]) * Math.cos(tilt) - (found[1] - start[1]) * Math.sin(tilt);
+    }
+    const [sine, cosine]: [number, number] = [Math.sin((25 * Math.PI) / 180), Math.cos((25 * Math.PI) / 180)];
+    // Between both numbers a slope holds what stands on it and carries on what slides.
+    near(slide(25, 0), 0, 0.001, "what stands");
+    near(slide(25, 1), 0.5 + (G * (sine - sliding * cosine) * 0.25) / 2, 0.002, "what slides down");
+    // What slides up stands where its speed is gone, and does not come down again.
+    near(slide(25, -1), -1 / (2 * G * (sine + sliding * cosine)), 0.002, "what slides up");
+    near(slide(0, 1), 1 / (2 * G * sliding), 0.002, "what slides on level ground");
+    // The materials tell both numbers as well as a statement does.
+    const matter: IAutoMovieRigMaterial = { ...wood, id: "stone", pairs: [{ with: "wood", friction, sliding }] };
+    near(slide(0, 1, { contacts: [], led: [plate(0, matter)] }), slide(0, 1), 1e-9, "by the row of the pair");
+  });
+
+  test("a sliding body goes on with the same friction in a second request", (): void => {
+    const contacts = [{ ...answers(0.5), response: { friction: 0.5, sliding: 0.3, restitution: 0, stated: true, compliance: null } }];
+    const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], contacts, start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
+    const whole = simulate({ ...props, interval: { start: 0, end: 0.5 } });
+    const first = simulate({ ...props, interval: { start: 0, end: 0.25 } });
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+  });
+
+  test("a friction in motion above that at rest is told, and that at rest counts", (): void => {
+    const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
+    const strange = { ...answers(0.3), response: { friction: 0.3, sliding: 0.5, restitution: 0, stated: true, compliance: null } };
+    assert.deepEqual(last(told({ ...props, contacts: [strange] }, ["conflict"])), last(simulate({ ...props, contacts: [answers(0.3)] })));
+  });
+
   test("a high box tips when its weight falls beside its foot", (): void => {
     for (const [degrees, tips] of [[10, false], [20, true]] as const) {
       const tilt: number = (degrees * Math.PI) / 180;
@@ -208,7 +246,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const load = found.loads.find(({ body }) => body === 9);
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -3 * G, 0.01, "weight of three");
-    assert.deepEqual(found.assumed.map(({ friction, restitution }) => [friction, restitution]), [[0.5, 0], [0.5, 0], [0.5, 0]]);
+    assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
   });
 
   test("a ball rebounds by the share that is stated", (): void => {

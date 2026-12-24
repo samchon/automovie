@@ -14,4 +14,7 @@ export interface ILooseRoll {
 
   /** What both keep of it: by how much the first has turned without going on. */
   readonly spot: ILooseSpot;
+
+  /** Whether another friction counts from the next step on. */
+  readonly turns: boolean;
 }

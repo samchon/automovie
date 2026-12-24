@@ -33,4 +33,7 @@ export interface ILooseSpot {
 
   /** Metres by which both overlap there without a push, from the begin or from an impact. */
   readonly sunk: number;
+
+  /** Whether the friction of a touch in motion counts there from now on. Of what rolls it is that against the spin. */
+  readonly slides: boolean;
 }

@@ -133,6 +133,22 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test("a slip at the arrival takes the friction in motion, and none takes that at rest", (): void => {
+    // The way from the touch to the centre leans, so the push that stops the body needs 0.493 of itself across.
+    const strike = (response: Partial<AutoMoviePhysicsImpact.IResponse>, across: number) => ({
+      bodies: [ball(1, V.create(across, -1), V.create(0.3, 0.4), Math.sqrt(1 / 4.8))], touches: [touch(side(-1), side(0), zero, { ...answer(0), ...response })],
+    });
+    const both = { friction: 0.6, sliding: 0.2 };
+    assert.deepEqual(resolve(strike(both, 0)), resolve(strike({ friction: 0.6 }, 0)));
+    assert.deepEqual(resolve(strike(both, 3)), resolve(strike({ friction: 0.2 }, 3)));
+    assert.equal(resolve(strike(both, 0)).touches[0].kind, "sticks");
+    assert.equal(resolve(strike({ friction: 0.2 }, 0)).touches[0].kind, "slides");
+    // One that is greater in motion than at rest contradicts itself.
+    const [kind, value] = tell(strike({ friction: 0.2, sliding: 0.6 }, 3));
+    assert.equal(kind, "conflict");
+    assert.deepEqual(value, resolve(strike({ friction: 0.2 }, 3)));
+  });
+
   test("two balls keep momentum, and all energy at a full rebound", (): void => {
     for (const ratio of [1e-3, 1 / 3, 1, 40, 1e3]) {
       const { bodies: [lower, upper], lost } = resolve({

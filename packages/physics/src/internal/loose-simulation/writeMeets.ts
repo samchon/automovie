@@ -14,6 +14,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { RISES } from "./RISES";
 import { addGrips } from "./addGrips";
+import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
@@ -23,6 +24,7 @@ import { pushSpring } from "./pushSpring";
 import { readRunOut } from "./readRunOut";
 import { readSlip } from "./readSlip";
 import { readSpeed } from "./readSpeed";
+import { staysSliding } from "./staysSliding";
 import { writeRoll } from "./writeRoll";
 
 /** Number of the one point at which something that passes is held back. */
@@ -58,7 +60,8 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * the request or in the state of an impact pushes nothing, because it would throw both
  * apart. How far one has slid against the
  * other is added up from the movements of both at that point. So a ball that rolls has slid
- * by nothing, and a box that rests is held where it is.
+ * by nothing, and a box that rests is held where it is. Whether a point slid until now tells which
+ * friction is its limit in the whole step.
  *
  * Both push each other where the pressure of both sides is the same, by as much below the
  * surface of the first as it gives way. The points of a measured layer share the force by their
@@ -139,8 +142,8 @@ export function writeMeets(
       addGrips(system, gripsAt(meet, centre), spring.force, spring.stiffness);
       const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
       hits.push({
-        meet, depth: -gap, sinks: -gap, first: 0, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false,
-        spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk: 0 },
+        meet, depth: -gap, sinks: -gap, first: 0, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false, turns: false,
+        spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk: 0, slides: false },
       });
       continue;
     }
@@ -150,7 +153,7 @@ export function writeMeets(
       const link: Float64Array = frames[a][1];
       const spots: readonly ILooseSpot[] = kept.length > 0 ? kept : held.get(key) ?? contacts.filter(({ depth }) => depth > 0).map(({ id, place: [x, y, z] }): ILooseSpot => ({
         a, b, id, kind: "sticks",
-        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(link, 0, x - link[0], y - link[1], z - link[2]), sunk: 0,
+        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(link, 0, x - link[0], y - link[1], z - link[2]), sunk: 0, slides: false,
       }));
       if (spots.length === 0) continue;
       held.set(key, spots);
@@ -161,13 +164,13 @@ export function writeMeets(
         const meets: number = Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2) + weight * length;
         const strikes: boolean = kept.length === 0 && meets * meets > 2 * weight * RISES * distance;
         if (opens && strikes) {
-          hits.push({ meet, depth: 0, sinks: 0, first: 0, force: [0, 0, 0], place, normal: [0, 0, 0], strikes, spot });
+          hits.push({ meet, depth: 0, sinks: 0, first: 0, force: [0, 0, 0], place, normal: [0, 0, 0], strikes, turns: false, spot });
           continue;
         }
         const spring = pushSpring(way, give, Infinity);
         addGrips(system, gripsAt(meet, place), spring.force, spring.stiffness);
         const apart: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
-        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes, spot });
+        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes, turns: false, spot });
       }
       continue;
     }
@@ -178,9 +181,9 @@ export function writeMeets(
       const [x, y, z]: readonly number[] = contact.place;
       const foot: readonly [number, number, number] = rule.layers.length > 0 ? turnInto(after, 0, x - after[0], y - after[1], z - after[2]) : [0, 0, 0];
       const old: ILooseSpot | undefined = rule.layers.length === 0 ? kept.find(({ id }) => id === contact.id)
-        : kept.length === 0 ? undefined : { ...kept[0], slip: readSlip(kept, foot), foot, sunk: 0 };
+        : kept.length === 0 ? undefined : { ...nearestOf(kept, foot), slip: readSlip(kept, foot), foot, sunk: 0 };
       if (old && contact.depth <= old.sunk) {
-        lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth });
+        lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth, slides: false });
         continue;
       }
       const depth: number = contact.depth - (old?.sunk ?? 0);
@@ -232,18 +235,22 @@ export function writeMeets(
     // How deep a blow goes into an even spring. Nobody sees one that is less, so it is resolved at once.
     const taken: boolean = blow !== null && (rule.layers.length > 0 || closes * Math.sqrt(blow.mass * (rule.give ?? 0)) > RISES * distance);
     const strikes: boolean = !taken && (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
+    const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
+    const slides: boolean = countsSliding(rule, !old || old.kind === "lies" ? null : old.slides, slip, normal, 2 * weight * RISES * distance);
     if (opens && strikes)
-      return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole } };
+      return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, strikes, turns: false, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole, slides } };
 
     const [q, r]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][1], place));
-    const rate: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (q[axis] - r[axis]), 0);
+    const goes: readonly number[] = q.map((value, axis) => value - r[axis]);
+    const rate: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * goes[axis], 0);
     const late: number = blow ? readRunOut(rule, pressed.first, depth, blow.mass, blow.stiffness) : 0;
     const { press, climb } = easePress(pressed.force, 1 / pressed.give + (area > 0 ? (growth * pressed.force) / area : 0), depth, rate, late, reach);
-    const { friction } = rule;
+    const friction: number = slides ? rule.sliding : rule.friction;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
     const way: readonly number[] = wayAt(meet, place).map((value, axis) => value + slid[axis]);
     const rise: number = way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
     const spring = pushSpring([way[0] - rise * normal[0], way[1] - rise * normal[1], way[2] - rise * normal[2]], give, friction * press);
+    const stays: boolean = staysSliding(rule, slides, spring.slips, slip, goes, normal);
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = EVEN.map(() => 0);
     for (let row: number = 0; row < 3; ++row) {
@@ -257,10 +264,18 @@ export function writeMeets(
     addGrips(system, gripsAt(meet, place), force, stiffness);
     const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
     return {
-      meet, sinks: depth, first: pressed.first, force, place, normal, strikes, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
-      spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot, sunk },
+      meet, sinks: depth, first: pressed.first, force, place, normal, strikes, turns: stays !== slides, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
+      spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot, sunk, slides: stays },
     };
   }
+}
+
+/** The point that stood nearest to a place in the second solid. */
+function nearestOf(spots: readonly ILooseSpot[], place: readonly number[]): ILooseSpot {
+  function apart({ foot }: ILooseSpot): number {
+    return (place[0] - foot[0]) ** 2 + (place[1] - foot[1]) ** 2 + (place[2] - foot[2]) ** 2;
+  }
+  return spots.reduce((nearest, spot) => (apart(spot) < apart(nearest) ? spot : nearest));
 }
 
 function turnBy(frame: Float64Array, [x, y, z]: readonly [number, number, number]): readonly number[] {

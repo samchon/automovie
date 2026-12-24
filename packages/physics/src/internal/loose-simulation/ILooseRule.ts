@@ -10,13 +10,16 @@ export interface ILooseRule {
   /** Whether they meet, stay together at the first touch, or pass. */
   readonly kind: "meets" | "sticks" | "passes";
 
-  /** Coefficient of friction. */
+  /** Coefficient of friction of a touch that holds. */
   readonly friction: number;
+
+  /** Coefficient of friction of a touch that slides, never above `friction`. */
+  readonly sliding: number;
 
   /** Share of the closing speed with which both part. */
   readonly restitution: number;
 
-  /** Which of the two numbers the materials do not tell together, and what was taken for them. */
+  /** Which of these numbers are not told, or contradict each other, and what was taken for them. */
   readonly guesses: readonly ILooseGuess[];
 
   /** Whether somebody stated that share, so that it is reached exactly. */

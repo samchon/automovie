@@ -15,6 +15,12 @@ export interface ILooseTouch {
   /** Whether both meet in this step with a speed that something firm ends at once. */
   readonly strikes: boolean;
 
+  /** Whether the friction of a touch in motion counts there from now on. */
+  readonly slides: boolean;
+
+  /** Whether that is another one than in this step. */
+  readonly turns: boolean;
+
   /** What the solid receives. */
   readonly load: ILooseLoad;
 }

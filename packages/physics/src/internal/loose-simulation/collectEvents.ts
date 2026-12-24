@@ -41,10 +41,10 @@ export function collectEvents(
   function keyOf(...parts: readonly AutoMoviePhysicsLooseSimulation.IPart[]): string {
     return parts.map(({ body, link, loose }) => `${body}/${link}/${loose}`).join(" ");
   }
-  function assume(a: AutoMoviePhysicsLooseSimulation.IPart, b: AutoMoviePhysicsLooseSimulation.IPart, { statement, friction, restitution }: ILooseRule): void {
+  function assume(a: AutoMoviePhysicsLooseSimulation.IPart, b: AutoMoviePhysicsLooseSimulation.IPart, { statement, friction, sliding, restitution }: ILooseRule): void {
     if (statement >= 0 || taken.has(keyOf(a, b))) return;
     taken.add(keyOf(a, b));
-    assumed.push({ a, b, friction, restitution });
+    assumed.push({ a, b, friction, sliding, restitution });
   }
   function add(sum: IPush, force: readonly number[], place: readonly number[], share: number): void {
     const size: number = Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2);

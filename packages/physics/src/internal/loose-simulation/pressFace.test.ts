@@ -72,7 +72,7 @@ test("two layers share the depth so that both carry one pressure", (): void => {
 });
 
 test("the slip of a layer is found again where a point stood, and between points it is a mean", (): void => {
-  const spots = [0, 1].map((x) => ({ a: 0, b: 1, id: -3 - x, kind: "touches", slip: [x, 0, 2], foot: [x, 0, 0], sunk: 0 }) as const);
+  const spots = [0, 1].map((x) => ({ a: 0, b: 1, id: -3 - x, kind: "touches", slip: [x, 0, 2], foot: [x, 0, 0], sunk: 0, slides: false }) as const);
   assert.deepEqual(readSlip(spots, [1, 0, 0]), [1, 0, 2]);
   assert.deepEqual(readSlip(spots, [0.5, 0, 0]), [0.5, 0, 2]);
   assert.deepEqual(readSlip([], [0, 0, 0]), [0, 0, 0]);

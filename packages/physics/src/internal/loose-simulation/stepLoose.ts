@@ -248,8 +248,8 @@ export function stepLoose(
   const last = readPairs(one, pairs.filter(({ slot }) => from.marks[slot] === 2), places, states, end);
   let waiting: number = 0;
   for (const { slot } of pairs) if (from.marks[slot] === 2 && last[waiting++].distance <= 0) marks[slot] = 2;
-  for (const { pair, depth: own, anchor } of touches) {
-    marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
+  for (const { pair, depth: own, anchor, slides } of touches) {
+    marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1;
     anchors.set(anchor, 3 * pair.slot);
     depth = Math.max(depth, sinks(pair.rule, own));
   }
@@ -299,10 +299,12 @@ export function stepLoose(
 
   const changed: boolean = parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
+  /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
+  const turned: boolean = [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));
   // A step that looks back over one place has no jump behind it, only a lower order.
-  const calm: number = jumps ? -1 : changed || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
+  const calm: number = jumps ? -1 : changed || turned || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
-  const caught: boolean = jumps || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
+  const caught: boolean = jumps || turned || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);

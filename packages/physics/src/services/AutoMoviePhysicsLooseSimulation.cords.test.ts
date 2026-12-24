@@ -302,6 +302,19 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     }
   });
 
+  test("a cord that slides has the friction in motion until it lies still", (): void => {
+    const [speed, sliding]: [number, number] = [1, 0.3];
+    const points = row(10, 0.4, [0, 0.004, 0]);
+    const [begin] = lay(points) as readonly AutoMoviePhysicsLooseSimulation.IState[];
+    const start = [{ ...begin, speeds: Float64Array.from(points.flatMap(() => [speed, 0, 0])) }];
+    const contacts = [{ ...rubs(0.5), response: { friction: 0.5, sliding, restitution: 0, stated: true, compliance: null } }];
+    const props = { bodies: [body(points, [])], led: [plate(material)], contacts, start };
+    const whole = simulate({ ...props, interval: { start: 0, end: 0.5 } });
+    near(last(whole)[0], (speed * speed) / (2 * sliding * G), 0.002, "way to rest");
+    const first = simulate({ ...props, interval: { start: 0, end: 0.25 } });
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+  });
+
   test("a cord at rest loads what bears it with its weight, and nothing moves on", (): void => {
     const points = row(10, 0.4, [0, 0.05, 0]);
     const found = simulate({ bodies: [body(points, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(points), interval: { start: 0, end: 2 } });

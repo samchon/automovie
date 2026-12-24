@@ -1,11 +1,13 @@
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import { readSliding } from "../impact/readSliding";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import type { ISystem } from "./ISystem";
 import { STATE } from "./STATE";
 import { integrateSystem } from "./integrateSystem";
+import { preparePatch } from "./preparePatch";
 import { writeRoot } from "./writeRoot";
 
 /** Longest step beside forces that change by themselves, seconds. A gust is longer. */
@@ -35,6 +37,9 @@ interface IGrip {
  * surface that lies ahead of the touch slows it. On an even floor each of these is one
  * constant rate, so one step holds all of it and ends exactly where the kind changes.
  *
+ * What slides or spins has the friction of a touch in motion. What keeps a roll has that of one at
+ * rest, because the lowest point of a ball that rolls stands still.
+ *
  * @param touch Where it lies on which solid.
  * @returns The movement with what it does, and whether it ends because the ball leaves the
  *   surface, or `null` when the steps are used up.
@@ -50,8 +55,11 @@ export function followSurface(
 ): { readonly way: IFlightWay; readonly kind: AutoMoviePhysicsFlight.IStretch["kind"]; readonly lifts: boolean } | null {
   const { second: start, normal: [nx, ny, nz], solid } = touch;
   const { response, rolling } = solids[solid];
-  const { friction, compliance } = response as AutoMoviePhysicsImpact.IResponse;
+  const known = response as AutoMoviePhysicsImpact.IResponse;
+  const { friction } = known;
+  const sliding: number = readSliding(known);
   const radius: number = ball!;
+  const wide: (press: number) => number = preparePatch(known, radius);
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
   const inertia: number = shape[6];
@@ -131,14 +139,14 @@ export function followSurface(
       out.set([(a * w + b * z - c * y) / 2, (b * w + c * x - a * z) / 2, (c * w + a * y - b * x) / 2, -(a * x + b * y + c * z) / 2], 3);
       const twist: number = a * nx + b * ny + c * nz;
       // A touch with a known firmness is a disk, whose friction brakes a spin about the normal.
-      const patch: number = compliance === null ? 0 : (2 / 3) * friction * held.press * Math.sqrt(2 * radius * held.press * compliance);
+      const patch: number = (2 / 3) * sliding * held.press * wide(held.press);
       const brake: number = twist === 0 ? 0 : (-Math.sign(twist) * patch) / inertia;
       if (kind === "rests" || kind === "spins") return void out.set([brake * nx, brake * ny, brake * nz], 10);
       let [grasp, turn]: [readonly number[], readonly number[]] = [[0, 0, 0], held.moment];
       if (kind === "slides") {
         const length: number = size(held.slip);
         if (length > still) direction = held.slip.map((one) => one / length);
-        grasp = direction.map((one) => -friction * held.press * one);
+        grasp = direction.map((one) => -sliding * held.press * one);
       } else {
         const own: readonly number[] = flat(now.subarray(7, 10));
         const length: number = size(own);

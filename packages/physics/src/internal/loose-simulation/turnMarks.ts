@@ -91,7 +91,7 @@ export function turnMarks(
   for (const [index, { slot, points, solid, cord, rule }] of pairs.entries()) {
     const gap: number = read[index].distance;
     if (points.some((point) => holders.get(point)?.has(keys[solid]))) marks[slot] = gap > 0 ? 0 : 2;
-    else if (marks[slot] === 1 && rule.kind !== "meets") marks[slot] = 0;
+    else if ((marks[slot] === 1 || marks[slot] === 5) && rule.kind !== "meets") marks[slot] = 0;
     else if (marks[slot] === 3 && rule.kind !== "sticks") marks[slot] = 2;
     /** By how much this piece or point would push, beyond what its ends do. */
     const own: number = -gap - (points.length > 1 ? Math.max(0, ...points.map((point) => depths.get(`${point}/${solid}`) ?? 0)) : 0);
@@ -132,7 +132,7 @@ export function turnMarks(
     else if (begins) {
       const deeper: boolean = fresh && gap < -bears(rule);
       if (deeper) overlap(-gap, firm ? "keeps" : "passes", `${namePart(solids[a].part)} and ${namePart(solids[b].part)}`);
-      if (firm) laid.push(...contacts.filter(({ depth }) => depth > 0).map(({ id, depth }): ILooseSpot => ({ a, b, id, kind: "lies", slip: [0, 0, 0], foot: [0, 0, 0], sunk: depth })));
+      if (firm) laid.push(...contacts.filter(({ depth }) => depth > 0).map(({ id, depth }): ILooseSpot => ({ a, b, id, kind: "lies", slip: [0, 0, 0], foot: [0, 0, 0], sunk: depth, slides: false })));
       else if (deeper) loosed.add(pair);
     } else if (fresh && gap < -distance) loosed.add(pair);
   }

@@ -95,7 +95,7 @@ export interface ILooseState {
 
   /**
    * For each point and then each piece, against each solid: 0 apart, 1 in touch, 2 let go
-   * and not apart since, 3 stuck.
+   * and not apart since, 3 stuck, 5 in touch and sliding with a friction of its own.
    */
   marks: Uint8Array;
 

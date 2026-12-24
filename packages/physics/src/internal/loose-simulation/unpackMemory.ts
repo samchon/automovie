@@ -19,7 +19,7 @@ import { readStartBases } from "./readStartBases";
 const HEAD: number = 10;
 
 /** Numbers of one point at which solids touch. */
-const SPOT: number = 11;
+const SPOT: number = 12;
 
 /** One part with how many numbers its state has. */
 interface IAsked {
@@ -177,8 +177,8 @@ function readMemory({ cords, masses, solids, holds, gives, rigids: bodies, group
       const touching: number = take(1)[0];
       if (memory.length !== at + SPOT * touching) return null;
       for (let spot: number = 0; spot < touching; ++spot) {
-        const [a, b, id, kind, x, y, z, u, v, w, sunk] = take(SPOT);
-        spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk });
+        const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] = take(SPOT);
+        spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
       }
     }
     // Every memory holds the same of the holds, so the last one counts.

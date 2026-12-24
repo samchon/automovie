@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigMaterial, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { resolveImpact } from "../internal/impact/resolveImpact";
 
@@ -118,11 +118,20 @@ export namespace AutoMoviePhysicsImpact {
   /** The answer of a pair, as its materials or the author state it. */
   export interface IResponse {
     /**
-     * Coefficient of friction.
+     * Coefficient of friction of a touch that holds, and of one whose sides arrive
+     * without a slip.
      *
      * @minimum 0
      */
     readonly friction: number;
+
+    /**
+     * Coefficient of friction of a touch that slides, and of one whose sides arrive with
+     * a slip. Absent, `friction` counts for both. It is never above it.
+     *
+     * @minimum 0
+     */
+    readonly sliding?: number;
 
     /**
      * Share of the closing speed with which they part.
@@ -143,6 +152,13 @@ export namespace AutoMoviePhysicsImpact {
      * unknown. It gives the length of the touch and never changes a speed.
      */
     readonly compliance: number | null;
+
+    /**
+     * How both together give way when that was measured under a flat face, in place of
+     * `compliance`. Absent or `null`, nothing was measured. It tells on how wide a patch
+     * a round body lies, and never changes a speed.
+     */
+    readonly pressed?: IAutoMovieRigMaterial.IPressed | null;
   }
 
   /** Directions in which two links are held to each other. */
@@ -251,7 +267,10 @@ export namespace AutoMoviePhysicsImpact {
     /** Mass that both sides show each other along the normal, kilograms. */
     readonly mass: number;
 
-    /** Seconds that the touch lasts, or `null` when a side is rigid or unknown. */
+    /**
+     * Seconds that the touch lasts, or `null` when a side is rigid or unknown. So it is
+     * for `pressed`, where it depends on the shape of both sides.
+     */
     readonly lasts: number | null;
   }
 

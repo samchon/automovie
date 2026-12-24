@@ -34,7 +34,7 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  */
 export function prepareFlightCase(
   report: IFindingReport,
-  { body: given, gravity, outside, tolerance, solids }: Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "outside" | "tolerance" | "solids">,
+  { body: given, gravity, outside, tolerance, solids: declared }: Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "outside" | "tolerance" | "solids">,
   from: number,
   to: number,
 ): IFlightCase {
@@ -42,6 +42,14 @@ export function prepareFlightCase(
   const degrees: number = tolerance.angle > 0 ? tolerance.angle : CLOSE;
   if (near !== tolerance.distance || degrees !== tolerance.angle)
     report.tell("range", [tolerance.distance, tolerance.angle], "tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a distance and an angle above 0.");
+
+  const solids: readonly AutoMoviePhysicsFlight.ISolid[] = declared.map((one, solid) => {
+    const { response } = one;
+    if (!response || response === "sticks" || response.sliding === undefined || response.sliding <= response.friction) return one;
+    const { friction, sliding } = response;
+    report.tell("conflict", [solid, friction, sliding], "a friction in motion that is not above that at rest", `Solid ${solid} meets body ${given.body} with a friction of ${friction} at rest and of ${sliding} in motion, so it would let go and hold in turns. ${friction} counts for both.`, "Give the friction in motion a number that is at most that at rest.");
+    return { ...one, response: { ...response, sliding: friction } };
+  });
 
   const known: boolean = given.mass !== null && given.mass > 0;
   const mass: number = known ? given.mass! : assumeMass(given.solids);

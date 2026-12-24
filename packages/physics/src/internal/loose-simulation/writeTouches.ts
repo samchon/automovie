@@ -15,6 +15,7 @@ import { addForce } from "./addForce";
 import { addGripBlocks } from "./addGripBlocks";
 import { addGrips } from "./addGrips";
 import { areaOfContact } from "./areaOfContact";
+import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
 import { pressMatter } from "./pressMatter";
@@ -22,6 +23,7 @@ import { pushSpring } from "./pushSpring";
 import { readDampingRatio } from "./readDampingRatio";
 import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
+import { staysSliding } from "./staysSliding";
 
 /** A cord does not rebound from what is firm, so nothing of its speed is left there. */
 const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDampingRatio(0) };
@@ -41,6 +43,9 @@ const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDamp
  * same matter. A piece is met where it lies nearest, and a cord that runs along itself over a round
  * solid leaves that place where it is while its matter goes through it. So of a piece the way of its
  * matter in each step is added up, and not the way of the place.
+ *
+ * What the touch did before tells which friction is its limit in the whole step. So the force jumps
+ * from the one to the other between two steps alone.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
@@ -133,6 +138,8 @@ export function writeTouches(
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     let anchor: readonly [number, number, number];
+    /** Whether it slides at the begin and at the end of the step. */
+    let [slides, stays]: [boolean, boolean] = [false, false];
     /** Metres below the surface of the cord at which both push each other. */
     let below: number = 0;
     /** Newtons for each metre by which the deeper end goes in, against the push of the piece. */
@@ -158,19 +165,23 @@ export function writeTouches(
       const lies = rule.layers.length > 0 && !middle ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
       const pressed = middle ? { force: 0, give, first: 0 } : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
       const speed: readonly number[] = readSpeed(after, at);
-      const rate: number = [0, 1, 2].reduce((sum, axis) =>
-        sum - up[axis] * (points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]), 0);
+      const goes: readonly number[] = [0, 1, 2].map((axis) =>
+        points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]);
+      const rate: number = [0, 1, 2].reduce((sum, axis) => sum - up[axis] * goes[axis], 0);
+      const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
+      slides = !middle && countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, 2 * weight * RISES * tolerance);
+      const friction: number = slides ? rule.sliding : rule.friction;
       const late: number = middle ? 0 : readRunOut(isSoft(rule) ? rule : FIRM, pressed.first, depth, points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0), pressed.force / depth);
       const { press: push, climb, deepen } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
       below = pressed.first;
       if (rule.layers.length > 0) depth = from.give * push;
       const most: number = middle
-        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : rule.friction * push;
+        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : friction * push;
       // Where this place of the cord was at the begin of the step.
       const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
       const begun: [number, number, number] = turnInto(before, 0, start[0], start[1], start[2]);
       const drawn: [number, number, number] = [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]];
-      const kept: [number, number, number] = mark !== 1 ? begun : points.length > 1 ? [begun[0] - drawn[0], begun[1] - drawn[1], begun[2] - drawn[2]] : drawn;
+      const kept: [number, number, number] = mark !== 1 && mark !== 5 ? begun : points.length > 1 ? [begun[0] - drawn[0], begun[1] - drawn[1], begun[2] - drawn[2]] : drawn;
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const way: [number, number, number] = [at[0] - x, at[1] - y, at[2] - z];
       const rise: number = middle ? 0 : way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
@@ -183,10 +194,11 @@ export function writeTouches(
           stiffness[3 * row + column] = spring.stiffness[3 * row + column];
           if (middle) continue;
           stiffness[3 * row + column] += up[row] * up[column] * climb - own * up[column];
-          if (spring.slips) stiffness[3 * row + column] -= rule.friction * spring.along[row] * up[column] * climb;
+          if (spring.slips) stiffness[3 * row + column] -= friction * spring.along[row] * up[column] * climb;
         }
       }
-      eased = up.map((value, axis) => deepen * (value - (spring.slips ? rule.friction * spring.along[axis] : 0)));
+      eased = up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
+      stays = !middle && staysSliding(rule, slides, spring.slips, slip, goes, up);
       const [p, q, r]: readonly number[] = points.length > 1 ? spring.force.map((value) => -give * value)
         : [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]);
       anchor = points.length > 1 || spring.slips ? turnInto(after, 0, p, q, r) : kept;
@@ -213,7 +225,7 @@ export function writeTouches(
       addGripBlocks(system, pushed, gripsAt([deeper], [1], [spot.x, spot.y, spot.z]), eased.flatMap((value) => [-value * out.x, -value * out.y, -value * out.z]));
     }
     touches.push({
-      pair, depth, anchor, strikes,
+      pair, depth, anchor, strikes, slides: stays, turns: stays !== slides,
       load: { statement: rule.statement, mover: carriers[solid], force: [-force[0], -force[1], -force[2]], point: at },
     });
   }

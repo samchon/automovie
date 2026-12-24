@@ -5,6 +5,7 @@ import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import { STILL } from "./STILL";
 import { prepareContact } from "./prepareContact";
+import { readSliding } from "./readSliding";
 import { tellImpact } from "./tellImpact";
 
 /**
@@ -24,15 +25,20 @@ const BOUND: Pick<AutoMoviePhysicsImpact.IResponse, "friction" | "restitution" |
  * A pair that passes, and one of which no side answers, is left out. So is one whose sides
  * are held to each other along the normal, because no push between them changes a speed.
  *
+ * Where both arrive with a slip the friction of a touch that slides counts, and that of one that
+ * holds where they arrive without one.
+ *
  * @param whole All rows without the joins.
  * @param system The free rows while the joins hold.
  * @param touches The touches, whose rows come first.
+ * @param struck First row of the touch whose arrival is looked for, or -1. It slides.
  * @param told What is wrong. It is added to.
  */
 export function prepareContacts(
   whole: IImpactSystem,
   { rows, inverse, speeds, scales }: IImpactSystem,
   touches: readonly IImpactTouch[],
+  struck: number,
   told: IFinding[],
 ): readonly IImpactContact[] {
   const free: number = rows.length;
@@ -58,7 +64,8 @@ export function prepareContacts(
         `The bodies of touch ${row / 3} answer it on one side and are held to each other on both, so its push does not come back along the same line. It is resolved with the mean of both ways.`,
         "Let both sides answer the touch, or let the join go at this second.",
       ));
-    const contact: IImpactContact = prepareContact(row, block, HELD * greatest, response);
+    const slips: boolean = row === struck || (count > 1 && [row + 1, row + 2].some((across) => Math.abs(speeds[across]) > STILL * scales[across]));
+    const contact: IImpactContact = prepareContact(row, block, HELD * greatest, slips ? { ...response, friction: readSliding(response) } : response);
     if (contact.normal > 0) contacts.push(contact);
     else if (speeds[row] < -STILL * scales[row])
       told.push(tellImpact(

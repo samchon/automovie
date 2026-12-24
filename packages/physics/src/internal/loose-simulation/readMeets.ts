@@ -88,7 +88,7 @@ export function readMeets(
             const at: number = 7 * (pool + corner);
             return turnInto(base, 0, poses[at] - base[0], poses[at + 1] - base[1], poses[at + 2] - base[2]);
           }), corners.map(({ distance }) => distance), kept ? { corner: kept.id, foot: kept.foot, through: kept.slip[0] > 0 } : null);
-        side = { a, b, id: sides.kept.corner, kind: "side", slip: [Number(sides.kept.through), 0, 0], foot: sides.kept.foot, sunk: 0 };
+        side = { a, b, id: sides.kept.corner, kind: "side", slip: [Number(sides.kept.through), 0, 0], foot: sides.kept.foot, sunk: 0, slides: false };
       }
       const listed: readonly ILooseSunken[] = corners.map(({ distance, normal, pointA }, corner): ILooseSunken => {
         const turned: 1 | -1 = sides?.through[corner] ? -1 : 1;

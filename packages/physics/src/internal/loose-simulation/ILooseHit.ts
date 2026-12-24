@@ -35,4 +35,7 @@ export interface ILooseHit {
    * resolved. Matter that gives way visibly takes up the blow by itself.
    */
   readonly strikes: boolean;
+
+  /** Whether another friction counts there from the next step on, because it let go or holds again. */
+  readonly turns: boolean;
 }
