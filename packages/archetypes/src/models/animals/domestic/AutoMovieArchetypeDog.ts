@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeDog {
    * Omit the collar to build a bare dog.
    */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene-unique model ID. Defaults to `dog`. */
     id?: string;
     /**

@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeSnorkel {
       Record<"length" | "mass", number>,
       Partial<Record<"diameter" | "bore" | "reach", number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene subject ID. Defaults to `snorkel`. */
     id?: string;

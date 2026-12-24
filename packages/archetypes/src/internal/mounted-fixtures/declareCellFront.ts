@@ -14,7 +14,7 @@ import { touching } from "../contact-surfaces/touching";
  * bars behind them every `brace` up to the ceiling.
  */
 export function declareCellFront(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {

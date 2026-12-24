@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeSquid {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `squid`. */
     id?: string;

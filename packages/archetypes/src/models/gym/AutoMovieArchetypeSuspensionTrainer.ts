@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
 
   /** One trainer. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `suspensionTrainer` when absent. */
     id?: string;

@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeBattleRope {
 
   /** One rope. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `battleRope` when absent. */
     id?: string;

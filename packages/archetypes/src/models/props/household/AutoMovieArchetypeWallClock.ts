@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeWallClock {
   /** Source location, optional scene ID and the measurements. */
   export type IParams = IMeasures & {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wallClock`. */
     id?: string;

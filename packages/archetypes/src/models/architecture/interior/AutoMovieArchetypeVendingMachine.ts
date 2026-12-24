@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty vending machine mass, kilograms. */
     mass: number;

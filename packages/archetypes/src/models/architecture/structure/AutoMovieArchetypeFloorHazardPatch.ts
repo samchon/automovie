@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   /** What every kind states. */
   export interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `floorHazard`. */
     id?: string;

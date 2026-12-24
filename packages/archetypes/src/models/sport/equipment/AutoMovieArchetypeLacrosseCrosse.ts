@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * stated in place of its reference.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     depth: number;
 

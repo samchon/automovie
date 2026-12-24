@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
 
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     width: number;
     height: number;

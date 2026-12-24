@@ -51,7 +51,7 @@ const FACE = { front: "Front", back: "Back" } as const;
  *   69-72, 124-129 and 157-174, `PantPanel`: the darts.
  */
 export function declareTrousers(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Trousers.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;

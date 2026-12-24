@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeStillRings {
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Installed assembly, including both hanging sets, in kilograms. */
     mass: number;

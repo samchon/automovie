@@ -165,7 +165,7 @@ export namespace AutoMovieArchetypeSword {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which blade. */
     kind: K;

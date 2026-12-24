@@ -139,7 +139,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * the maker's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     hold: number;
     spacing: number;
     diameter: number;

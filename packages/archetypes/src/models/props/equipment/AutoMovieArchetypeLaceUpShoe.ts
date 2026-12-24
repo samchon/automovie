@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
       Record<FootprintDimension, number>,
       Partial<Record<PlaceDimension | keyof IReference, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Unique scene prop id. */
     id?: string;

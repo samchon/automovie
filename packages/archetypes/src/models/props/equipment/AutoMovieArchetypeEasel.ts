@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeEasel {
 
   /** The scene id. */
   export interface IParams extends ISize {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `easel` when absent. */
     id?: string;
   }

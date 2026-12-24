@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeStartingGate {
    * The parameters: the stalls, and any free dimension the author states.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     depth: number;
     height: number;

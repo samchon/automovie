@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeJavelin {
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     cordThickness: number;
     /** Which category. */
     kind: Kind;

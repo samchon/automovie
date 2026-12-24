@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeSnowboard {
 
   /** The author states the mass and the outline's sizes, in metres. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The board's whole mass with its bindings, kilograms. */
     mass: number;

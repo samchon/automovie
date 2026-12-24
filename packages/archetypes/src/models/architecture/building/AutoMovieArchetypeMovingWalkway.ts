@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /** The dimensions the author states; a seed draws the rest from their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source of the builder call. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Installed mass in kilograms. */
     mass: number;

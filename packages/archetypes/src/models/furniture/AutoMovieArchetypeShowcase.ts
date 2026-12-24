@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeShowcase {
   /** Source location, the model and what the author states otherwise. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /**
      * Selects a recorded size and mass pair, or `specimen` for the author's.

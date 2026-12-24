@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeLungeWhip {
 
   /** The model's scene id and its own sizes. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `lungeWhip` when absent. */
     id?: string;
 

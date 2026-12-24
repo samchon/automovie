@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeCamera {
 
   /** What every camera takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 

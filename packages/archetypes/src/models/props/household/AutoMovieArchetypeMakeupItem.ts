@@ -220,7 +220,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     kind: "compactMirror";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
@@ -235,7 +235,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     kind: "makeupBrush";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
@@ -250,7 +250,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     kind: "mascaraTube";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
@@ -265,7 +265,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     kind: "mascaraWand";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;

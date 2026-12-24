@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeTransitBus {
   /** Source location, optional scene identifier, aisle width and build. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique in the scene; defaults to `transitBus`. */
     id?: string;

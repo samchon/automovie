@@ -24,7 +24,7 @@ import { declareBuildingDoor } from "./declareBuildingDoor";
  * @returns The building and its inline opening declarations.
  */
 export function declareEnvironmentBuilding(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
   seed?: number,
 ): IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass {

@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeHandkerchief {
   /** Source location, optional scene ID, state and cloth. */
   export interface IParams extends ICloth {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handkerchief`. */
     id?: string;

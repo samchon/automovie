@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeSpectacles {
 
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
   export interface IParams extends Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Lens shape and tint. */
     style: Style;

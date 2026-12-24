@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeObstacle {
    * dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `obstacle` when absent. */
     id?: string;
   }

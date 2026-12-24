@@ -231,7 +231,7 @@ export namespace AutoMovieArchetypeTree {
    * where the source is published.
    */
   export type IParams = Partial<Record<TreeDimension, number>> & {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;
 

@@ -17,7 +17,7 @@ import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 export function declareStageFieldImplement(props: {
   id: string | undefined;
   name: string;
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
   draw: IAutoMovieModelDraw<LongImplementDrawDimension>;
   rods: readonly [IStageImplementRod, ...IStageImplementRod[]];
   held: IStageImplementRod;

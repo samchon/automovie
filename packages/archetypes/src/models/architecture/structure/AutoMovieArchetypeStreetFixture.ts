@@ -168,7 +168,7 @@ export namespace AutoMovieArchetypeStreetFixture {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Which fixture. */
     kind: K;
     /**

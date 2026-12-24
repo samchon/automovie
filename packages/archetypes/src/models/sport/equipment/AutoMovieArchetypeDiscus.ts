@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeDiscus {
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Which category. */
     kind: Kind;
 

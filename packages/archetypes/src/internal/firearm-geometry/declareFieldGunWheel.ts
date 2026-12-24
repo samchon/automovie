@@ -16,7 +16,7 @@ import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
  * @param side `1` when its outer face looks along `+X`, `-1` along `-X`.
  */
 export function declareFieldGunWheel(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   side: 1 | -1,
   shares: AutoMovieArchetypeCannon.IFieldGunBuild,
 ): IAutoMovieModelDeclaration {

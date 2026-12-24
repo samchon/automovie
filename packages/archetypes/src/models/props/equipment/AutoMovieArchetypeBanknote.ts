@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeBanknote {
 
   /** The scene id. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `banknote` when absent. */
     id?: string;
 

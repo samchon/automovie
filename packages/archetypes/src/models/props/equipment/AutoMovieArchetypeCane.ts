@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeCane {
 
   /** What both canes take from the author. */
   export interface IHandleParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     handleLength: number;
     handleDiameter: number;

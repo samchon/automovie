@@ -36,7 +36,7 @@ const ORIGIN = { x: 0, y: 0 };
  *   end above the underbust line.
  */
 export function declareBra(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { hpsToWaistBack } = params.measures;

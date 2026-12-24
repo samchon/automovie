@@ -374,7 +374,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function cafeKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: ICafeKitParams,
     seed?: number,
   ): ReturnType<typeof createCafeKit> {
@@ -399,7 +399,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function officeKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IOfficeKitParams,
     seed?: number,
   ): ReturnType<typeof createOfficeKit> {
@@ -423,7 +423,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   gap, a room without positive size and an override that names no piece.
    */
   export function bedroomKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IBedroomKitParams,
     seed?: number,
   ): ReturnType<typeof createBedroomKit> {
@@ -470,7 +470,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function gymKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IGymKitParams,
     seed?: number,
   ): ReturnType<typeof createGymKit> {
@@ -495,7 +495,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   that names no piece.
    */
   export function kitchenKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IKitchenKitParams,
     seed?: number,
   ): ReturnType<typeof createKitchenKit> {
@@ -523,7 +523,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   that names no piece.
    */
   export function livingRoomKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: ILivingRoomKitParams,
     seed?: number,
   ): ReturnType<typeof createLivingRoomKit> {

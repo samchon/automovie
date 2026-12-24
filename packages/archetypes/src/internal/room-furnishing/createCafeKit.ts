@@ -24,7 +24,7 @@ const CHAIRS = {
  * stated side, one aisle from the walls and from each other.
  */
 export function createCafeKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

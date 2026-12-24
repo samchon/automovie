@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeJumpRope {
    * lengths in their place, metres.
    */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Weighed mass of both handles and the installed cable, kilograms. */
     mass: number;
 

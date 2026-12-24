@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeSled {
     extends
       Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
       Partial<Record<"length" | "width" | "height" | "mass", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * Rogue's sled, which gives the length, width, height and mass the author
      * leaves out; drawn from the seed when absent.

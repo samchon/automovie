@@ -255,7 +255,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayCup";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayCup`. */
     id?: string;
@@ -282,7 +282,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayCup";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayCup`. */
     id?: string;
@@ -297,7 +297,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayLid";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayLid`. */
     id?: string;
@@ -318,7 +318,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "beverageCan";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `beverageCan`. */
     id?: string;

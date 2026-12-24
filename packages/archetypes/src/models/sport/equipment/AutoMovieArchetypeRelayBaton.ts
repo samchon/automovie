@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeRelayBaton {
    * rule asks for 0.28 to 0.30 m of length, 38 to 42 mm across and at least 50 g.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** What it is made of, which the rule leaves open; aluminium when absent. */
     material?: AutoMovieModelMaterial;

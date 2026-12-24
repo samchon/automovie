@@ -15,7 +15,7 @@ import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
  */
 export function declareQuiver(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string; color?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string; color?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension

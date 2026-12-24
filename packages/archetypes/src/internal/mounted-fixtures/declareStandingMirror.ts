@@ -35,7 +35,7 @@ const SIDES = [
 export function declareStandingMirror(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     post?: number;
     pivot?: number;

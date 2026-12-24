@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypePuttingGreen {
 
   /** The author states the green's extent and mass; the rules fix a golf hole. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The square's side, metres. */
     side: number;

@@ -29,7 +29,7 @@ const dim = quantity<Dimension>;
  * the carriage runs back with it on recoil, its trucks rolling on the deck.
  */
 export function declareNavalGun(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,

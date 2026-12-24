@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeSpinningRod {
     extends
       Record<StatedDimension, number>,
       Partial<Record<BuildDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The longest rod the place takes, which `length` may not pass; no bound when absent. */
     maximumLength?: number;
     /**

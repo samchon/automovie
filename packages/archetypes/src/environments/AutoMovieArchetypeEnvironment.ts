@@ -480,7 +480,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @returns The building or mass declaration. The compiler validates its openings.
    */
   export function building(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     props: IBuildingProps,
     seed?: number,
   ): ReturnType<typeof declareEnvironmentBuilding> {
@@ -509,7 +509,7 @@ export namespace AutoMovieArchetypeEnvironment {
    *   rest state.
    */
   export function lift(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     input: ILiftProps,
     seed: number,
   ): ReturnType<typeof declareEnvironmentLift> {

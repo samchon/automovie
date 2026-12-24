@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeSnake {
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** The source location and scene model id, which defaults to snake. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Whether the length is the corn snake's published one or a specimen's,

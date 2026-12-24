@@ -134,7 +134,7 @@ export namespace AutoMovieArchetypeHelicopter {
       Partial<Record<DrawnDimension, number>>,
       Record<FormDimension, number> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to helicopter. */
     id?: string;

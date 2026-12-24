@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeSculptingStand {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends IMeasures {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `sculptingStand`. */
     id?: string;

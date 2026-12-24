@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeWateringCan {
   /** Source location, optional scene ID and the authored dimensions. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wateringCan`. */
     id?: string;

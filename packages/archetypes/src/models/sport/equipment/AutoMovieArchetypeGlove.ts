@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeGlove {
    * dimension the author measures. A mitt also needs its width.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     thickness: number;
     /** Which glove. */

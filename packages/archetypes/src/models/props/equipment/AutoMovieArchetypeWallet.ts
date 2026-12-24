@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeWallet {
     extends
       Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
   }
 

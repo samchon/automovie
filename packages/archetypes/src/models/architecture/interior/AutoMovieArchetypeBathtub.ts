@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeBathtub {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the bath of the read sheet. `specimen` is one
      * the author measured, who then states every dimension.

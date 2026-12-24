@@ -25,7 +25,7 @@ import { declareSleeve } from "./declareSleeve";
 export function declareHolster(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     color?: string;
     strap?: Partial<AutoMovieArchetypeHolster.IStrap>;

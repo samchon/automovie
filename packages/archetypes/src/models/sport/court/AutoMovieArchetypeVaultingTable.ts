@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeVaultingTable {
    * one, inside the norm's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     frameDensity: number;
     mass: number;

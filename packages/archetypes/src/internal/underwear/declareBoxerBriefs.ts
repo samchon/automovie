@@ -28,7 +28,7 @@ const SIDES = ["left", "right"] as const;
  *   by the files that the steps name, with its `bulge` at 0, the least it offers.
  */
 export function declareBoxerBriefs(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;

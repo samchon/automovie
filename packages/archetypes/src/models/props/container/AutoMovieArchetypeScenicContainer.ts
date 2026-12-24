@@ -161,7 +161,7 @@ export namespace AutoMovieArchetypeScenicContainer {
 
   /** Scene ID and outside sizes and mass, common to every form. */
   export interface IBase extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `scenicContainer`. */
     id?: string;

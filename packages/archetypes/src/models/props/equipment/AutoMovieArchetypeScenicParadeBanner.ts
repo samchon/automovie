@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
 
   /** One finished banner, including both poles. */
   export interface IParams extends Record<ScenicParadeBannerDimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene-unique id. The producer supplies a default when omitted. */
     id?: string;
     /** What was measured of the panel's cloth; absent, the panel is a stiff board. */

@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeHandFan {
     stickLength?: number;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handFan`. */
     id?: string;
@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeHandFan {
     kind: "paddle";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handFan`. */
     id?: string;

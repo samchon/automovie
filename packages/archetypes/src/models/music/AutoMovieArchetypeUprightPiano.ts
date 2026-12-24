@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeUprightPiano {
 
   /** Authored sizes in metres, mass in kilograms and angles in degrees. */
   export type IParams = Record<Dimension, number> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     white: number;
     blackWidth: number;

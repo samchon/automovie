@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Handle grip diameter, metres. */
     gripDiameter: number;

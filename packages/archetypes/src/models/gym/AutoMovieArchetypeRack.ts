@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeRack {
    * a bar at every height the competition rules ask for.
    */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     height: number;
     width: number;
     mass: number;

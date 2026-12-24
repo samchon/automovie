@@ -8,7 +8,7 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 export interface ILongImplementDrawKindParams<K extends LongImplementDrawKind> extends Partial<
   Record<LongImplementDrawDimension, number>
 > {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Which tool.
    */

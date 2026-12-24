@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeCraftTool {
    */
   export interface IParams extends ISize {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which tool. */
     kind: Kind;

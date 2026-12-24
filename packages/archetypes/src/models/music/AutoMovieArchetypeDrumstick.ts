@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeDrumstick {
   /** Construction sizes in metres, mass in kilograms and ratios without units. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique scene id; defaults to `drumstick`. */
     id?: string;

@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeBaseballBat {
 
   /** The bat's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     diameter: number;
     handleDiameter: number;
 

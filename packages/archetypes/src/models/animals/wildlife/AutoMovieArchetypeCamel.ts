@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeCamel {
    * required.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 

@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeCurlBar {
 
   /** One curl bar. Lengths are in metres. */
   export interface IParams extends IBarSleeveParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `curlBar` when absent. */
     id?: string;

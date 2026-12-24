@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeLariat {
     | "mass";
   /** The parameters: the rope and how it is held, as its author measured it. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     length: number;
     diameter: number;
     loop: number;

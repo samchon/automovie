@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "guitarStrap";
@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "saxophoneStrap";
@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   /** Source location, optional scene ID and plectrum measurements. */
   export interface IPlectrumParams extends Record<PlectrumDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "plectrum";

@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeDressGlove {
     side: "left" | "right";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `dressGlove`. */
     id?: string;

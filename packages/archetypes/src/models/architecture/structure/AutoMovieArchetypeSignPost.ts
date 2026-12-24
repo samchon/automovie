@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeSignPost {
    * size of the sign blank.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** The sign blank's thickness, in metres. */
     blankThickness: number;

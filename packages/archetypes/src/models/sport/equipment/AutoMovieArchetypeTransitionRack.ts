@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeTransitionRack {
     | "mass";
   /** The parameters: the bay as its author measured it; none is drawn. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     barDiameter: number;

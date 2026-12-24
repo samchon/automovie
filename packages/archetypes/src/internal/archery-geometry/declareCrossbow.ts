@@ -32,7 +32,7 @@ import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
  */
 export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   spanning: AutoMovieArchetypeBow.Spanning,
   build: AutoMovieArchetypeBow.ICrossbow,

@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeSpacecraft {
    */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to spacecraft. */
     id?: string;

@@ -14,7 +14,7 @@ import { scaled } from "../authored-measures/scaled";
  */
 export function declareFlower(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeFlower.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeFlower.Colored, string>>,

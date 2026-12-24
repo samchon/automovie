@@ -12,7 +12,7 @@ import { declareSwitchPlate } from "./declareSwitchPlate";
 
 /** A round button that stands on a wall plate and goes straight into it. */
 export function declarePushButton(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwitch.Affordance, Dimension> {

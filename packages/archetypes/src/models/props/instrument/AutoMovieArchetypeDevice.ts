@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeDevice {
 
   /** A kind known only at run time, built as one of its makers' models. */
   export interface IOpenParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Selects the catalogue. */
     kind: Kind;
 

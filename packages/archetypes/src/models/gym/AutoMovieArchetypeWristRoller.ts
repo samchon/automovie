@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeWristRoller {
 
   /** One wrist roller. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `wristRoller` when absent. */
     id?: string;

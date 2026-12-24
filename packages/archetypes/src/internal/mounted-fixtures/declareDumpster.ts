@@ -29,7 +29,7 @@ const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
  * side of that half for the truck's forks.
  */
 export function declareDumpster(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {

@@ -20,7 +20,7 @@ import { declareFurnishing } from "./declareFurnishing";
  * cooker's height is set to suit the worktop (APPLIANCE_COOKERS).
  */
 export function createKitchenKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

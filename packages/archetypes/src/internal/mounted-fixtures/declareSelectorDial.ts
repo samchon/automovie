@@ -21,7 +21,7 @@ const FORM = { bezel: 0.4, length: 0.94, width: 0.26 } as const;
 export function declareSelectorDial(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     source?: AutoMovieArchetypeControl.Source;
     reverse?: number;

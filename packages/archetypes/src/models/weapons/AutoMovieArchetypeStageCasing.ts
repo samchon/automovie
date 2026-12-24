@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeStageCasing {
   /** The casing, any of its sizes and the scene id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The catalogued .30-06 case, as when absent, or a `specimen` whose

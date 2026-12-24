@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeBowlingPin {
 
   /** The `params` argument of `create`. */
   export interface ICreateParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * Whose sizes the pin has: the USBC ten-pin's, or a `specimen` whose author
      * states every one of them. The profile keeps its curves between them.

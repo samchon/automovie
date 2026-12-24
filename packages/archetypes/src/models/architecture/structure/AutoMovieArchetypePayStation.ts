@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypePayStation {
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty pay station mass, kilograms. */
     mass: number;

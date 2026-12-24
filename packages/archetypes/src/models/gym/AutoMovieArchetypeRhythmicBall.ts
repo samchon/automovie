@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
 
   /** Fixed dimensions and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /** How deep the ball sinks under a measured load; rigid when absent. */

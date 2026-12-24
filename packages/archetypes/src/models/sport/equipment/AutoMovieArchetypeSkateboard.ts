@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeSkateboard {
   export interface IParams extends Partial<
     Record<Free | "width" | "length" | "wheelbase", number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     tread: number;
     baseplate: number;

@@ -26,7 +26,7 @@ const HALVES = [
  * A staging turns it to one of the two ends of its travel.
  */
 export function declareRockerSwitch(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwitch.Affordance, Dimension> {

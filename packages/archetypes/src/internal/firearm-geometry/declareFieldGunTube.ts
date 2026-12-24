@@ -16,7 +16,7 @@ import { declareBoredTube } from "./declareBoredTube";
  * bore runs its read length into the breech.
  */
 export function declareFieldGunTube(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   shares: AutoMovieArchetypeCannon.IFieldGunBuild,
 ): IAutoMovieModelDeclaration {
   const front: number = FIELD_GUN_TUBE.trunnionToFace;

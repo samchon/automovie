@@ -267,7 +267,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * @returns A model declaration with seat and boarding sites.
    */
   export function coasterCar(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     id?: string,
     car: ICar = {},
   ): IAutoMovieModelDeclaration<CarAffordance, CarDimension> {

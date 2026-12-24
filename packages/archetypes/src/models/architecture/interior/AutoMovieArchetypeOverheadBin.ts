@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeOverheadBin {
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `overheadBin`. */
     id?: string;

@@ -236,7 +236,7 @@ export namespace AutoMovieArchetypeUnderwear {
    * @returns The layers, support and coverage requirements for fitting.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
     underwear: IAutoMovieHumanUnderwear,
   ): IAutoMovieGarmentStretchSet {

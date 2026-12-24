@@ -546,7 +546,7 @@ export namespace AutoMovieArchetypeHolster {
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;

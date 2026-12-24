@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeSquashCourt {
 
   /** The author states the mass, and any size other than the rule's. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The court's whole mass, kilograms. */
     mass: number;

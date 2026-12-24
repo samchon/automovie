@@ -22,7 +22,7 @@ export function declareBladeCarrier(
   kind: AutoMovieArchetypeStageBladeCarrier.Kind,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass?: number;
     color?: string;

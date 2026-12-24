@@ -29,7 +29,7 @@ const dim = quantity<Dimension>;
  * floor and a front doorway onto a level gangway.
  */
 export function declareLoadingTower(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<

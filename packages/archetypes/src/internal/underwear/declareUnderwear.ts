@@ -15,7 +15,7 @@ const GARMENTS: Readonly<
   Record<
     "bra" | "briefs" | "boxerBriefs",
     (
-      location: IAutoMovieCompilerLocation,
+      location: IAutoMovieCompilerLocation | undefined,
       params: Underwear.IParams,
     ) => IAutoMovieGarmentDeclaration
   >
@@ -31,7 +31,7 @@ const GARMENTS: Readonly<
  * chosen leaves its region uncovered.
  */
 export function declareUnderwear(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
   underwear: IAutoMovieHumanUnderwear,
 ): IAutoMovieGarmentStretchSet {

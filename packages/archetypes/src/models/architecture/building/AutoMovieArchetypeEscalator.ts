@@ -169,7 +169,7 @@ export namespace AutoMovieArchetypeEscalator {
   /** What every escalator's author states. */
   interface ISharedParams extends Partial<Record<Drawn, number>> {
     /** Source of the builder call. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Installed mass in kilograms. */
     mass: number;

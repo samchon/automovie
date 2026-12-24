@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeKeyRing {
 
   /** Source location, optional scene ID, the key count and every dimension. */
   export interface IParams extends Record<AuthoredDimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Number of keys on the ring.

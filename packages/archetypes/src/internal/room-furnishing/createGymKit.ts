@@ -15,7 +15,7 @@ import { declareFurnishing } from "./declareFurnishing";
  * one weight on the floor at each side.
  */
 export function createGymKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

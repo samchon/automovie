@@ -17,7 +17,7 @@ import { touching } from "../contact-surfaces/touching";
 export function declareControl(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     turn?: number;
     reverse?: number;

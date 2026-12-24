@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeCricketBat {
    * face's flat middle half of its width, where the author states none of them.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     handleDiameter: number;
   } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;

@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeLandmine {
 
   /** One landmine. Lengths are in metres and angles in degrees. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `landmine` when absent. */
     id?: string;

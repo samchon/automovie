@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeCue {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "butt" | "tip">, number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Viking's butt size, which sets `butt`; drawn from the seed when absent. */
     buttSize?: Butt;
 

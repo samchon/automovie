@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeSwimFin {
       Record<BladeDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject ID. Defaults to `swimFin`. */
     id?: string;

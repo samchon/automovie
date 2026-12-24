@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeGolfClub {
   /** The parameters: the kind, its measured head, shaft and grip, and its angles. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;
     shaftDiameter: number;

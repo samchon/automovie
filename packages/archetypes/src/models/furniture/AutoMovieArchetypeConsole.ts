@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeConsole {
   /** Source location, required mass, width option and any other size. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty control console mass, kilograms. */
     mass: number;

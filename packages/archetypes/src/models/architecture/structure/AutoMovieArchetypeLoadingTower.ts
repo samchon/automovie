@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeLoadingTower {
       Record<Exclude<Dimension, RunningDimension>, number>,
       Partial<Record<RunningDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;

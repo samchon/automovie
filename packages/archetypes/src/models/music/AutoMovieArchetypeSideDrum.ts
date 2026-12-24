@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeSideDrum {
    * out is the published drum's.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** The build; each part left out is {@link BUILD}'s. */

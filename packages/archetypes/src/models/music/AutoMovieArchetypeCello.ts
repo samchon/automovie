@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeCello {
 
   /** Source location, optional scene ID and the dimensions of a kind. */
   export interface IShared extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
   }
 

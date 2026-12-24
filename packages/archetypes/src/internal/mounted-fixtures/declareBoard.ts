@@ -14,7 +14,7 @@ import { BOARD_NAMES } from "./BOARD_NAMES";
  */
 export function declareBoard(
   kind: AutoMovieArchetypeBoard.Kind,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoard.Affordance, Dimension> {

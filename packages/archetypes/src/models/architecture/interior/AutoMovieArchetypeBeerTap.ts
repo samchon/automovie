@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeBeerTap {
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `beerTap` when absent. */
     id?: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the tower and the faucet of the read
      * drawings. `specimen` is one the author measured, who then states every

@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeIceSkate {
 
   /** The author states the mass and every main section, sizes in metres. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole skate's mass, kilograms. */
     mass: number;

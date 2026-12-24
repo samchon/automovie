@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeSelfieStick {
     extends
       Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * How many tubes slide in one another, the fast one counted; `7` when absent.

@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
 
   /** The sword the carrier is made for and its scene identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
     /**

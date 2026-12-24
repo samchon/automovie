@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeRake {
   /** Source location, kind, optional scene id and required positive dimensions. */
   export interface IParams extends Record<"length" | "width" | "mass", number> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;

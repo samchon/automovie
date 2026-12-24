@@ -228,7 +228,7 @@ export namespace AutoMovieArchetypeShield {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which shield. */
     kind: K;

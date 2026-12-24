@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeLighter {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
     /** BIC lighter model; drawn from the seed when it and `length` are omitted. */

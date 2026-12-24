@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeGuitar {
   /** Authored sizes in metres, mass in kilograms and ratios without units. */
   export type IParams = Partial<Record<"scale" | "nut" | "saddle", number>> &
     Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /**

@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeOx {
    * cohort.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The survey lacks neck and limb control lengths. Supply them in metres. */
     rig: Readonly<IOxLimbSegments>;
 

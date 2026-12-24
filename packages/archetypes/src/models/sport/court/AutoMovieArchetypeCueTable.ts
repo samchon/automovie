@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeCueTable {
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "cut">, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Mass of the whole table, kilograms. */
     mass: number;

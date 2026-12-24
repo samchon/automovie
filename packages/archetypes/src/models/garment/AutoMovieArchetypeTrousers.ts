@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypeTrousers {
    * @returns The four quarters, darts and seam constraints for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     return declareTrousers(location, params);

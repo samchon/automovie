@@ -27,7 +27,7 @@ const dim = quantity<Dimension>;
  * pin pans about the vertical and the tube tilts on the arms.
  */
 export function declareSwivelGun(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.ISwivelGunBuild>,

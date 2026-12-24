@@ -130,7 +130,7 @@ export namespace AutoMovieArchetypeNecktie {
 
   interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to the kind's name. */
     id?: string;

@@ -32,7 +32,7 @@ const ENDS = ["Front", "Back"] as const;
  */
 export function declareTent(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const outer: string = "#c9c2a8";

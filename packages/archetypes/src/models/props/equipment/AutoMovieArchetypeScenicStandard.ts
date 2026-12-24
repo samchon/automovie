@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeScenicStandard {
 
   /** What every standard states. */
   export interface IStandardParams extends Record<StatedDimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene-unique id. */
     id?: string;

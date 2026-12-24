@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeDrumKit {
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** What the kit is made to, over {@link BUILD}. */

@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeSledgehammer {
   export interface ISledgehammerParams
     extends IBuild, Record<"length" | "head" | "headMass" | "mass", number> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeSledgehammer {
     droop?: number;
 
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;

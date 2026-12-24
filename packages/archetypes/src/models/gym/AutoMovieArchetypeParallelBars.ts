@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeParallelBars {
    * size of gymnastics' bars left out.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     /** Centre distance of the two rails and radius of each post in metres. */

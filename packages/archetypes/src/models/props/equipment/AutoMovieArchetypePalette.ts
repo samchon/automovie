@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypePalette {
   /** Source location, kind and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which board. */
     kind: Kind;

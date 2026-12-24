@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeBook {
 
   /** Measurements for one physical specimen. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** The thickness of one cover, metres; a paperback's 0.3 mm when absent. */

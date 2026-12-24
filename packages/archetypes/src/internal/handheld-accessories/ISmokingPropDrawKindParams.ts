@@ -9,7 +9,7 @@ export interface ISmokingPropDrawKindParams<K extends SmokingPropDrawKind> exten
   Record<SmokingPropDrawDimension, number>
 > {
   /** Authoring source location. */
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
 
   /**
    * Which thing.

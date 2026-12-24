@@ -328,7 +328,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface IHandTrowelParams
     extends Record<HandTrowelDimension, number>, ILook<"handTrowel"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "handTrowel";
@@ -341,7 +341,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface IPruningShearsParams
     extends Record<PruningShearsDimension, number>, ILook<"pruningShears"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "pruningShears";
@@ -354,7 +354,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface ISeedlingParams
     extends Record<SeedlingDimension, number>, ILook<"seedling"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "seedling";
@@ -367,7 +367,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface ISeedlingPlugParams
     extends Record<SeedlingPlugDimension, number>, ILook<"seedlingPlug"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "seedlingPlug";
@@ -380,7 +380,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface INurseryPotParams
     extends Record<NurseryPotDimension, number>, ILook<"nurseryPot"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "nurseryPot";

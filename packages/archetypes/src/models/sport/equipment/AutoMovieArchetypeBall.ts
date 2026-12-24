@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeBall {
    * admits or to a specimen's own.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
     /** Which ball. */

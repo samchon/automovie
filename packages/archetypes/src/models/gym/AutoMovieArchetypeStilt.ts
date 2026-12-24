@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeStilt {
     "height" | "length" | "width" | "platform" | "poleDiameter" | "mass",
     number
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The strap over the foot; none when absent. */
     strap?: IStrap;

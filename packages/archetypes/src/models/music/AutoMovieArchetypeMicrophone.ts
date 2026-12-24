@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeMicrophone {
    * its band.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** `published` when absent. */
     size?: Size;

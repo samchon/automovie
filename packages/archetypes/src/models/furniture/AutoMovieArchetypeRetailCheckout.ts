@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the handheld barcode scanner. */
     kind: "barcodeScanner";
@@ -145,7 +145,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the retail checkout counter. */
     kind: "checkoutCounter";

@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeOvalBall {
     | "sizes"
     | "color"
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
     /** The sport profile. */

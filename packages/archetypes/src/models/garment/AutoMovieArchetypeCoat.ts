@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeCoat {
    * @returns The coat's pieces, seams, closures and sites for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, ...shirt } = params;

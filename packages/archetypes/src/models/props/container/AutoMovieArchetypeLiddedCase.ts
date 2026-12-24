@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeLiddedCase {
 
   /** Optional scene ID, a maker's case or a specimen's own sizes, and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Select a complete maker row or a separately measured six-board case. */
     readonly model: "thon60" | "flyht120" | "specimen";
     /** Scene model id. Uses `liddedCase` when omitted. */

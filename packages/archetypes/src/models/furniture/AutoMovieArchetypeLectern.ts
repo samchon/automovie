@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeLectern {
       Record<Exclude<Dimension, "pitch" | "rise" | "run" | "seat">, number>
     > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Mass of the empty lectern, kilograms. */
     mass: number;

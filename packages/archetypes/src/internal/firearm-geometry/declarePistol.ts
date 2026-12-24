@@ -23,7 +23,7 @@ import { placeAlongGun } from "./placeAlongGun";
  * draws out of the grip by its base.
  */
 export function declarePistol(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   frame: "fullSize" | "compact",
   rounds: number,
   build: AutoMovieArchetypeHandgun.IBuild,

@@ -267,7 +267,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `kitchenUtensil`. */
     id?: string;

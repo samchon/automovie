@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeShower {
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is a stall that keeps the read standard.
      * `specimen` is one the author measured, who then states every dimension.

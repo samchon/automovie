@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeStylus {
   export interface IParams
     extends Record<Authored, number>, Partial<Record<Drawn, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `stylus`. */
     id?: string;

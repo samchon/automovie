@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeToothbrush {
     | "tuftGap";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     width: number;

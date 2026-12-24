@@ -23,7 +23,7 @@ const dim = quantity<Dimension>;
 
 /** A mortar on its bed, its tube fixed at 45 degrees about its middle. */
 export function declareMortar(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,

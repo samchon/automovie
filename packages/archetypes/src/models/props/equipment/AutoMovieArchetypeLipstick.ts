@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeLipstick {
     | "capLength";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     exposure: number;

@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeMagazine {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which magazine. */
     kind: Kind;

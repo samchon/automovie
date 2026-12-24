@@ -331,7 +331,7 @@ export namespace AutoMovieArchetypeProjectile {
     Record<Exclude<Dimension, FeatherDimension>, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which projectile. */
     kind: K;

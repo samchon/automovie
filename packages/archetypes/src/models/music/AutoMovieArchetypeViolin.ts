@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeViolin {
 
   /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /**

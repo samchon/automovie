@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeCord {
   export interface IParams extends Record<Dimension, number> {
     model: Model;
     id: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** What was measured of the line's whole cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;

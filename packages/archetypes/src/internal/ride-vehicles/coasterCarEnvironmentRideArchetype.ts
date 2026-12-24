@@ -27,7 +27,7 @@ import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
  * author asks for one.
  */
 export function coasterCarEnvironmentRideArchetype(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   car: AutoMovieArchetypeEnvironmentRide.ICar,
 ): IAutoMovieModelDeclaration<

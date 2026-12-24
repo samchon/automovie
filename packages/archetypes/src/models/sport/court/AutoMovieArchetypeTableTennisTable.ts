@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeTableTennisTable {
 
   /** The author states the mass, and any size other than the laws'. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The table's whole mass, kilograms. */
     mass: number;

@@ -16,7 +16,7 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareFireRing(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   plates: number,
 ): IAutoMovieModelDeclaration<

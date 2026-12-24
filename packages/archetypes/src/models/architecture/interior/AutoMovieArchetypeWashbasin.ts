@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeWashbasin {
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the basin and the mixer of the read sheets.
      * `specimen` is one the author measured, who then states every dimension.

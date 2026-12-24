@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeUnevenBars {
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;

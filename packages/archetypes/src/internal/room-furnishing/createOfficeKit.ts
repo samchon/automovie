@@ -20,7 +20,7 @@ import { declareFurnishing } from "./declareFurnishing";
  * free in front overhangs it.
  */
 export function createOfficeKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

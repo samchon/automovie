@@ -12,7 +12,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArche
 export namespace AutoMovieArchetypeEquine {
   /** Body proportions belong to this specimen, including its distal limbs and ears. */
   export interface IBody {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** The compiler distributes the residual mass after weighing the tack. */
     body: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> & { mass?: never };

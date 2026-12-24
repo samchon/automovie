@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The gun's sizes, its build and its lock, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageMatchlock` when absent. */
     id?: string;

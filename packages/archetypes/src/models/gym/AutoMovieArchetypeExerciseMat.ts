@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeExerciseMat {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Exclude<Dimension, "roll" | "core">, number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The mat rolled up as it is carried; laid out when absent. */
     rolled?: IRoll;

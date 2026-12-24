@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeFoodPortion {
   /** Source location, kind and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which portion. */
     kind: Kind;

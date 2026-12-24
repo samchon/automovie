@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeFlower {
       >
     > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Mass of the live shoot, kilograms. */
     mass: number;

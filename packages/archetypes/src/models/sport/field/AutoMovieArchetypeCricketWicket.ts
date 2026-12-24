@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeCricketWicket {
 
   /** The parameters: the kind, and any dimension that kind leaves open. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which wicket; `senior` when absent. */
     kind?: Kind;

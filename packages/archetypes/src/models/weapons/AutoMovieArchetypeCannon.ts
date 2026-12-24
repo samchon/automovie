@@ -225,7 +225,7 @@ export namespace AutoMovieArchetypeCannon {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which cannon. */
     kind: K;

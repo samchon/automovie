@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeBarbell {
    * kind's published figure holds for each size of the bar left out.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Distance between grip centres and length of each occupied grip, metres. */
     grip: number;
     hand: number;

@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypePram {
   /** Source location, required authored dimensions and optional overrides. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Bassinet underside clearance above rear wheel tops, metres. */
     clearance: number;

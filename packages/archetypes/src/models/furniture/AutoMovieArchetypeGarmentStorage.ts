@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the shaped clothes hanger. */
     kind: "clothesHanger";
@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the freestanding garment rack. */
     kind: "garmentRack";

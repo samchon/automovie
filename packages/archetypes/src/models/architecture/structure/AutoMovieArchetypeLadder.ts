@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeLadder {
    * mass per rung, and optionally fixes ID and spacing.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     width: number;
     mass: number;
     rungDiameter: number;

@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
 
   /** The identifier and overrides that apply to this profile. */
   export type IParams = IOwn & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /**

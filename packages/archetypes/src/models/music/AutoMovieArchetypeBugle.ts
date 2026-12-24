@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeBugle {
    * outside diameter and `flare` the bell's length.
    */
   export type IParams = Record<Dimension, number> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     tube: number;
     flare: number;

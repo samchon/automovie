@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypePoolEdge {
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     deck: number;
     ledge: number;
     mass: number;

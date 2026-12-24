@@ -530,7 +530,7 @@ export namespace AutoMovieArchetypeBed {
    * no bands and states every dimension of its kind.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `bed` when absent. */
     id?: string;
 

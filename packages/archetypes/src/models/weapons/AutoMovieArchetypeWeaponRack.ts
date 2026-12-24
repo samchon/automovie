@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   /** Source location, model selection and authored rack dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which read stand; picked from the seed when absent. */
     model?: Model;

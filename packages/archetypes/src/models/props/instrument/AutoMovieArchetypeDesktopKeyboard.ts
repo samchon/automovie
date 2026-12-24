@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** What every keyboard takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Front and side key field inset in metres. */
     margin: number;
     /** The identifier the scene uses. */

@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeFingerRing {
    * measured mass.
    */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     circumference?: number;
     wire: number;
     mass: number;

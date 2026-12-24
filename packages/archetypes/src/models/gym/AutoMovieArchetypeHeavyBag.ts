@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeHeavyBag {
     "height" | "diameter" | "mass",
     number
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The chain it hangs on; hung straight from its top when absent. */
     chain?: IChain;

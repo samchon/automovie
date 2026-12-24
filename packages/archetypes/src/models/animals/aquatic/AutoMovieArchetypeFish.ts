@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeFish {
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** The source location and scene model id, which defaults to fish. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Whether the length is the rainbow trout's published one or a specimen's,

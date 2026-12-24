@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeChessBoard {
 
   /** Measurements and source for the board. */
   export interface IParams extends IBoard {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `chessBoard`. */
     id?: string;
   }

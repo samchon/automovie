@@ -14,7 +14,7 @@ import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/c
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     rootWidth: number;
     vaneThickness: number;
     vaneTipWidth: number;

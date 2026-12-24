@@ -15,7 +15,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 /** A glass in an open frame on the wall at `z = 0`, both facing `+Z`. */
 export function declareWallMirror(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");

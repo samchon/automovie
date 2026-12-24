@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The rifle's sizes, its build, its lock and its cap, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stagePercussionRifle` when absent. */
     id?: string;

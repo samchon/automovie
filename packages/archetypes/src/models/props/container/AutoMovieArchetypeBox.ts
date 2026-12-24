@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeBox {
     "width" | "height" | "depth" | "mass",
     number
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * Adds the four hinged top flaps, which close the top at the carton's height.

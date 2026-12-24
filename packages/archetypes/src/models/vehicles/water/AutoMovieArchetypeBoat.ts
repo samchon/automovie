@@ -326,7 +326,7 @@ export namespace AutoMovieArchetypeBoat {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /**
      * Author measurements specific to one offered hull (e.g. `whitehall17`

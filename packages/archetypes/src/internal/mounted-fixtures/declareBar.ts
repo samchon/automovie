@@ -14,7 +14,7 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareBar(
   kind: AutoMovieArchetypeBar.Kind,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {

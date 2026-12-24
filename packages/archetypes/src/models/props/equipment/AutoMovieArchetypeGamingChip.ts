@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeGamingChip {
 
   /** Measurements and source for the chip. */
   export interface IParams extends IChip {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `gamingChip`. */
     id?: string;
   }

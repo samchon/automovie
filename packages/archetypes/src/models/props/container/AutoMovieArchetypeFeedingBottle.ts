@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
     Exclude<Dimension, "milkMass">,
     number
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
 

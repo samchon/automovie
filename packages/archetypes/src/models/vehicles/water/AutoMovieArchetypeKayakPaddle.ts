@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
     | "featherTurn";
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
   }

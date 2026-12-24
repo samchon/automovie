@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeRowingMachine {
         Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness">, number
       >,
       Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * Concept2's legs, which give a seat height and a mass the author leaves out;
      * drawn from the seed when absent.

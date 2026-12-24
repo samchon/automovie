@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypeSeat {
     SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
-  export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location: IAutoMovieCompilerLocation };
+  export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location?: IAutoMovieCompilerLocation };
 
   /** A seat for one. */
   export interface ISingleParams extends ISharedParams {

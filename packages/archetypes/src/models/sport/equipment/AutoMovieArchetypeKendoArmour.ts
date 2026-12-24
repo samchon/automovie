@@ -203,7 +203,7 @@ export namespace AutoMovieArchetypeKendoArmour {
    * lesser size its author measured. A size of another kind is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     width: number;
     height: number;
     depth: number;

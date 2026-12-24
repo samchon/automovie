@@ -176,7 +176,7 @@ export namespace AutoMovieArchetypeCompactMirror {
     build?: Partial<IClamshellBuild>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `compactMirror`. */
     id?: string;
@@ -194,7 +194,7 @@ export namespace AutoMovieArchetypeCompactMirror {
     build?: Partial<IHandMirrorBuild>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `compactMirror`. */
     id?: string;

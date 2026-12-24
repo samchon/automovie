@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeChopsticks {
   /** Source location, scene ID, kind and sizes. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `chopsticks`. */
     id?: string;

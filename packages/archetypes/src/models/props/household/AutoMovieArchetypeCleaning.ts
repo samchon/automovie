@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeCleaning {
   /** What both kinds take. */
   export interface IBase extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `cleaning` when absent. */
     id?: string;

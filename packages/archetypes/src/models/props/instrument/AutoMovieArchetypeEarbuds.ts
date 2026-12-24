@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeEarbuds {
     side: "left" | "right";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `earbud`. */
     id?: string;
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeEarbuds {
     kind: "chargingCase";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `earbudCase`. */
     id?: string;

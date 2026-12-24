@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeLure {
     extends
       Record<"length" | "mass" | "thickness", number>,
       Partial<Record<"hook" | "lip" | "wire", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }

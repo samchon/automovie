@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypePoloMallet {
     | "mass";
   /** The parameters: the sizes of one mallet, as its author measured it. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;
     caneDiameter: number;

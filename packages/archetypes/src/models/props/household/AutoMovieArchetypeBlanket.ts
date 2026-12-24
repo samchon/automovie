@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeBlanket {
   /** Source location, kind and the authored measurements. */
   export interface IParams extends Record<Size, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which blanket is declared. */
     kind: Kind;

@@ -13,7 +13,7 @@ import { scaled } from "../authored-measures/scaled";
  */
 export function declareShrub(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeShrub.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeShrub.Colored, string>>,

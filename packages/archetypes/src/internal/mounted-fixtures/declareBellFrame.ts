@@ -28,7 +28,7 @@ const dim = quantity<Dimension>;
  * crossbeam, with a clapper that swings in it.
  */
 export function declareBellFrame(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeBellFrame.IBellForm>,
   draw: IAutoMovieModelDraw<Dimension>,

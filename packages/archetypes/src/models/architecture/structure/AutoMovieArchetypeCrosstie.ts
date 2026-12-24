@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeCrosstie {
    * with.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
     /** The measured section, drawn from the seed when no `height` or `width` is stated either. */

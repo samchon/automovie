@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypePoolWater {
 
   /** Positive spans of the water surface and its optional model id. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     width: number;
     length: number;
 

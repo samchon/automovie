@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeSpringboard {
 
   /** The parameters: the mass, and any figure in place of the norm's. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /**

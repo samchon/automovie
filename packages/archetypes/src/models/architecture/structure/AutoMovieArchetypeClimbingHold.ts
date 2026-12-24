@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeClimbingHold {
   /** Source location, author-supplied dimensions and optional model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `climbingHold` when omitted. */
     id?: string;

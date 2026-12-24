@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeCoin {
 
   /** Source location, optional scene ID, every dimension and the build. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** How the coin is struck, over {@link BUILD}. */

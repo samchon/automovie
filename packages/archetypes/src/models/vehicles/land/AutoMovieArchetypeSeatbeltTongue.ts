@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
       Record<StatedDimension, number>,
       Partial<Record<PlateDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `seatbeltTongue`. */
     id?: string;

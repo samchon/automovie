@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 

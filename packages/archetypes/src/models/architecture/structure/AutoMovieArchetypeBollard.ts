@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeBollard {
    * pipe diameter and mass.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

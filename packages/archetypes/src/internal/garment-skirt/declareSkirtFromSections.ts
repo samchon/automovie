@@ -31,7 +31,7 @@ const PANELS = [
  *   103-105: the wider of two sections governs.
  */
 export function declareSkirtFromSections(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   waist: string | IAutoMovieGarmentSection,
   hip: string | IAutoMovieGarmentSection,
   style: Skirt.IStyle,

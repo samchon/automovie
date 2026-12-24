@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeWoodStock {
       Record<Exclude<BoardDimension, "cut" | "hold">, number>,
       Partial<Record<"cut" | "hold", number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the board. */
     kind: "board";
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeWoodStock {
   /** Source location, optional scene ID and sawhorse measurements. */
   export interface ISawhorseParams extends ISawhorseMeasures {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the sawhorse. */
     kind: "sawhorse";

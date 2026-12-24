@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
   /** The parameters: the event, and any figure of it but what is derived. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** How far the circle's or the runway's top stands above the floor, metres. */
     lineHeight: number;

@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeFood {
     Record<Dimension, number>
   > {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which food. */
     kind: K;

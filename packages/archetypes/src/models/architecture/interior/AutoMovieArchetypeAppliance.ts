@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeAppliance {
     Record<FreeDimension, number>
   > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which appliance. */
     kind: K;

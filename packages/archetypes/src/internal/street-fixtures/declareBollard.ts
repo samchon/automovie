@@ -11,7 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 /** One upright steel pipe. */
 export function declareBollard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBollard.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension

@@ -121,6 +121,6 @@ export namespace AutoMovieArchetypeValve {
 
     /** The model's id, unique in a scene; `valve` when absent. */
     id?: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
   }
 }

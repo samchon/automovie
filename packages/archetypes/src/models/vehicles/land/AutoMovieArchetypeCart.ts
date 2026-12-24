@@ -697,7 +697,7 @@ export namespace AutoMovieArchetypeCart {
    * read model keeps its own figures, so a value for one of them is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Measurements supplied only if the named catalogue row is selected. */
     readonly measurements?: {
       readonly dennettGig?: { readonly track: number };

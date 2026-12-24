@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeToilet {
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the toilet of the read sheet. `specimen` is
      * one the author measured, who then states every dimension.

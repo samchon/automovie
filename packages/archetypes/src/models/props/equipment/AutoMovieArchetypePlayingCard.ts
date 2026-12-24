@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypePlayingCard {
     extends
       Pick<ICard, "mass" | "thickness">,
       Partial<Pick<ICard, "width" | "length" | "border" | "pip">> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `playingCard`. */
     id?: string;
     /**

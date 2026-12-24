@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeStageBayonet {
   /** The scene id and the barrel it goes over. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageBayonet` when absent. */
     id?: string;

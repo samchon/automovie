@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeFireRing {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which ring. */
     kind: Kind;

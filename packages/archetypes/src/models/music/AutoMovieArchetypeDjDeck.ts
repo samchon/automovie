@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeDjDeck {
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** What the console is made to, over {@link BUILD}. */

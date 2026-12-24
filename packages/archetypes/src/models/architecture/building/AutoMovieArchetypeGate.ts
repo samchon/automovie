@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeGate {
    * to that kind.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /** Selects the cabinet and barrier arrangement and its measurement bands. */

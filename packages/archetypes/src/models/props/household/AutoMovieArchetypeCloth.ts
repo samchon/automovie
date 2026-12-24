@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeCloth {
 
   /** Only a mounted flag needs a measured staff. */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id: string;
     width: number;
     length: number;

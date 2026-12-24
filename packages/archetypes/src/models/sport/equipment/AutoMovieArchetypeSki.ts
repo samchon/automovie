@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeSki {
    * states its `length`; a listed size brings its own.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** LINE Blend's size or `specimen`; a listed one, drawn from the seed, when absent. */
     size?: Length | "specimen";
 

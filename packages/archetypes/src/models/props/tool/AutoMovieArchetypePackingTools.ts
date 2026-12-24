@@ -142,7 +142,7 @@ export namespace AutoMovieArchetypePackingTools {
     build?: Partial<IBoxCutterBuild>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which packing tool. */
     kind: "boxCutter";
@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypePackingTools {
      */
     teeth?: number;
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which packing tool. */
     kind: "packingTapeDispenser";

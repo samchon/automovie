@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypePell {
   /** Source location, author-supplied dimensions and optional id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** What holds the post, a stand when absent. */
     footing?: Footing;

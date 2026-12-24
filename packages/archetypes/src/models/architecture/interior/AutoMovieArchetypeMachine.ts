@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeMachine {
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which machine. */
     kind: K;

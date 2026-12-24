@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeNecklace {
       Record<Exclude<Dimension, "semiBreadth" | "semiDepth">, number>
     > {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the chain or ribbon bands. */
     kind: Kind;

@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeControl {
   interface ISharedParams
     extends Partial<Record<Exclude<Dimension, "radius">, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which control. */
     kind: Kind;

@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeGolfTee {
 
   /** The tee's sizes and identity. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Wood density in kilograms per cubic metre. */
     density: number;
     /** The seat's height above the turf, metres. */

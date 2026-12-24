@@ -149,7 +149,7 @@ export namespace AutoMovieArchetypeStairs {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "width" | "slant">, number>
   > {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     tread: number;
     mass: number;
 

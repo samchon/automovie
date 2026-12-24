@@ -13,7 +13,7 @@ import { sewRuns } from "../garment-pattern/sewRuns";
  * along `Y = 0`. A circumference lies flat in two equal widths, one per half.
  */
 export function declareSock(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Sock.IParams,
 ): IAutoMovieGarmentDeclaration {
   return {

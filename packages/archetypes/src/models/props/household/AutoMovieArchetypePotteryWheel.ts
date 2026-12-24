@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypePotteryWheel {
   /** Source location and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `potteryWheel` when absent. */
     id?: string;

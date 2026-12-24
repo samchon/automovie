@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeSeesaw {
     extends Readonly<
       Record<Dimension | Exclude<BeamDimension, "mass">, number>
     > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `seesaw` when omitted. */
     id?: string;

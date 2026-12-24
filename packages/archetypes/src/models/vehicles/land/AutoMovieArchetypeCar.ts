@@ -534,7 +534,7 @@ export namespace AutoMovieArchetypeCar {
       Partial<Record<Exclude<Dimension, Installed>, number>> {
     /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Which class. */
     kind: Kind;
 

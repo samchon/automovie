@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypePourVessel {
   /** Select a serving vessel and optionally fix its size, mass and build. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which silhouette to construct. */
     kind: Kind;

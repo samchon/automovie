@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeRacket {
    * its band.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     thickness: number;
     handleLength: number;
     /** Which racket. */

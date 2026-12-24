@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeTissueBox {
   export interface IShared
     extends Record<SharedDimension, number>, Partial<Record<Lesser, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `tissueBox`. */
     id?: string;

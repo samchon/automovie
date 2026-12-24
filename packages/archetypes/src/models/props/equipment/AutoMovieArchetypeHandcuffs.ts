@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     extends
       Readonly<Record<HardwareDimension, number>>,
       Readonly<Partial<Record<keyof IReference | "slotDepth" | "perimeter", number>>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The scene identifier, `handcuffs` when absent. */
     readonly id?: string;

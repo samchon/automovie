@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeHoodie {
    * @returns The hoodie's pieces, seams, closures and sites for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, ...shirt } = params;

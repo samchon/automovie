@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** What every laptop takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Display assembly thickness in metres. */
     lidThickness: number;
     /** Display assembly mass in kilograms, included in the laptop mass. */

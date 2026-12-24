@@ -134,7 +134,7 @@ export namespace AutoMovieArchetypeWalker {
 
   /** What both frames take from the author. */
   export interface IFrameParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     variant: "standard";
     depth: number;
@@ -184,7 +184,7 @@ export namespace AutoMovieArchetypeWalker {
 
   /** The rollator's settings; every dimension is authored. */
   export interface IRollatorParams extends Record<RollatorDimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     variant: "rollator";
 

@@ -40,7 +40,7 @@ export function declareLongGun(
   lock: ILongGunLockSizes,
   hold: Quantity,
   action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLongGun.Affordance, Dimension> {

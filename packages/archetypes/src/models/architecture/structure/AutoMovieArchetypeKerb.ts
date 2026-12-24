@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeKerb {
    * gives only the outside sizes. A step states no `unitHeight`.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Which one. */
     kind: Kind;
 

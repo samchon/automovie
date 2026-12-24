@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeBowlingLane {
   /** The whole lane's mass, and any size to state, in metres. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "mass">, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole lane's mass, kilograms. */
     mass: number;

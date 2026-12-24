@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeHammerThrow {
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     handleDiameter: number;
     handleWidth: number;
     wireDiameter: number;

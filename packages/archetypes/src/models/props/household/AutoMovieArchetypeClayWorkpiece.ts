@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
    */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which stage of throwing. */
     kind: Kind;

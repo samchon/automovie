@@ -261,7 +261,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
   /** Stage outline, specified scale, and scene identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
     /** The padded outline. */

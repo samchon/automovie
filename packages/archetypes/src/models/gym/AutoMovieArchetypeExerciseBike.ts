@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeExerciseBike {
         number
       >,
       Partial<Record<"mass" | "length" | "width", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The flywheel the crank drives; none when absent. */
     flywheel?: IFlywheel;

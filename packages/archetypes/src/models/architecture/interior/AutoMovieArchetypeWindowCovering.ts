@@ -168,7 +168,7 @@ export namespace AutoMovieArchetypeWindowCovering {
   /** Authored layout of a curtain's rod. */
   export interface ICurtainParams extends Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the rod with its rings, leading hems and wand. */
     kind: "curtain";
@@ -212,7 +212,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the cloth. */
     kind: "curtainPanel";
@@ -224,7 +224,7 @@ export namespace AutoMovieArchetypeWindowCovering {
   /** Authored layout of a venetian blind. */
   export interface IBlindsParams extends Record<BlindsDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the venetian blind. */
     kind: "blinds";

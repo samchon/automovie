@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeCellFront {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The cell's width the front closes, metres, a site dimension: the bars are

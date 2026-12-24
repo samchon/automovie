@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeHighJump {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     uprightDensity: number;
     /** Density relative to the unweighted parts of this model. */

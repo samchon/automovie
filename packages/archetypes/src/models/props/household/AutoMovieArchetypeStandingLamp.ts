@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeStandingLamp {
   /** Shared standing-lamp geometry inputs in metres. */
   export interface IBaseParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `light`. */
     id?: string;

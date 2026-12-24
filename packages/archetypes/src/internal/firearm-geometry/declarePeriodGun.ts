@@ -31,7 +31,7 @@ export function declarePeriodGun<Id extends string>(
   sizes: Readonly<IStagePeriodGunSizes>,
   build: Readonly<IStagePeriodGunBuild>,
   lock: IFirearmMechanism<Id, Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string,
   channel?: Readonly<{ radius: number; below: number }>,
 ): IAutoMovieModelDeclaration<

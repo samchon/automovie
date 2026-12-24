@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeCableCar {
   /** Source location, optional scene ID, the measurements and the build. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `cableCar`. */
     id?: string;

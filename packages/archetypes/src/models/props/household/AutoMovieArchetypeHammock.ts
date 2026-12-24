@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeHammock {
     /** The swing to either side, degrees; 60 when left out. */
     swing?: number;
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hammock`. */
     id?: string;

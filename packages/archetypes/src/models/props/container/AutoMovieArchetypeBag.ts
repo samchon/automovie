@@ -529,7 +529,7 @@ export namespace AutoMovieArchetypeBag {
       >
     > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which bag. */
     kind: Kind;

@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeSafe {
   /** Source location, the hinge side, and what the author states otherwise. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** `left` places the hinge on `-X` and `right` on `+X`. */
     hinge: "left" | "right";

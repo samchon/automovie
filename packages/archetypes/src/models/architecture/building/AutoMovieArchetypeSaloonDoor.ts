@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     gap: number;
     mass: number;
 

@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeSkirt {
    * @returns The panel and dart declarations for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     input: IDraft,
   ): IAutoMovieGarmentDeclaration {
     return declareSkirt(location, input);
@@ -153,7 +153,7 @@ export namespace AutoMovieArchetypeSkirt {
    * @returns The panel declarations with the measured quarters and style.
    */
   export function fromSections(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     waist: string | IAutoMovieGarmentSection,
     hip: string | IAutoMovieGarmentSection,
     style: IStyle,

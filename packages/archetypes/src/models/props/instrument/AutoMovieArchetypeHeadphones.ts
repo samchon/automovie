@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeHeadphones {
     kind: Kind;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `headphones`. */
     id?: string;

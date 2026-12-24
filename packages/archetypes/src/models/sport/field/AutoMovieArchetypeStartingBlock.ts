@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     setback: number;
     spacing: number;
     angle: number;

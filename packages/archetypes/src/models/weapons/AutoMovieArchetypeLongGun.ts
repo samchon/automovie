@@ -325,7 +325,7 @@ export namespace AutoMovieArchetypeLongGun {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which long gun. */
     kind: K;

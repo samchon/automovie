@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypePuck {
   export type Affordance = "grip" | "edge" | "top";
 
   /** The identifier, dimensions and choices of this shape. */
-  export type IParams = { location: IAutoMovieCompilerLocation } & Pick<
+  export type IParams = { location?: IAutoMovieCompilerLocation } & Pick<
     AutoMovieArchetypeBall.IParams,
     "id" | "diameter" | "length" | "mass" | "sizes" | "color"
   >;

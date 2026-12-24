@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeClipboard {
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
   /** Optional scene ID and a recorded Esselte clipboard model or an own size. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
     /** Selects `56055` or `604037`. Supply a seed when omitting the model. */

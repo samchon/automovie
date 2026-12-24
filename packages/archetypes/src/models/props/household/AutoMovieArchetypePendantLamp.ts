@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypePendantLamp {
    */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `light`. */
     id?: string;

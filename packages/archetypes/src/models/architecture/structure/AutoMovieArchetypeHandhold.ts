@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeHandhold {
    * fixed to a value inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which handhold. */
     kind: Kind;

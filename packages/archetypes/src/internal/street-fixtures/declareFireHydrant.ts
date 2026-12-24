@@ -20,7 +20,7 @@ import { touching } from "../contact-surfaces/touching";
 export function declareFireHydrant(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     nutHeight?: number;
     nutTurn?: number;

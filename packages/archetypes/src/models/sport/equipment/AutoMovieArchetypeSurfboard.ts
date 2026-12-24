@@ -187,7 +187,7 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** The board, its measured mass and any fixed places on it for a rider. */
   export interface IParams extends Partial<Record<Place | Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Nose to tail, metres; a specimen's alone. */
     length?: number;

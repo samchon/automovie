@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeResistanceBand {
 
   /** What both kinds state. Lengths are in metres. */
   export interface ICommonParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `resistanceBand` when absent. */
     id?: string;

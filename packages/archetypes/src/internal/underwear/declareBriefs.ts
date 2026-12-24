@@ -28,7 +28,7 @@ const SIDES: readonly Side[] = ["left", "right"];
  *   along the centre line, so the centre seams stand where that fold lies.
  */
 export function declareBriefs(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;

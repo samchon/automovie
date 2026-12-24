@@ -22,7 +22,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 export function declareTrafficCone(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     collars?: readonly AutoMovieArchetypeTrafficCone.ICollar[];
   },

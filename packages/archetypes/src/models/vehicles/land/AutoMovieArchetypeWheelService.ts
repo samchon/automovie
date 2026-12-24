@@ -16,7 +16,7 @@ import { createWheelServiceWrench } from "../../../internal/wheel-service/create
 export namespace AutoMovieArchetypeWheelService {
   /** Each part has an independent, authorable scene identity. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Weighed component in kilograms. */
     mass: number;
     /**

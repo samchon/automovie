@@ -362,7 +362,7 @@ interface IBoat {
   /** Whether the oars and their locks are fitted. */
   oared: boolean;
   draw: IAutoMovieModelDraw<Dimension>;
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
   id: string | undefined;
 }
 

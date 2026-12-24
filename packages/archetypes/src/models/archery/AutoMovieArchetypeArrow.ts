@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeArrow {
     >
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Historical arrow specimen; drawn from the seed when absent. */
     model?: Model;

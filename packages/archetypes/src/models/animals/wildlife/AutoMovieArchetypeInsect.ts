@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeInsect {
   /** Source location, optional model id and fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to insect. */
     id?: string;

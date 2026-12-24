@@ -22,7 +22,7 @@ import { drawHolster } from "./drawHolster";
  */
 export function declareCartridgeBox(
   params: Parameters<typeof drawHolster>[1] & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     color?: string;
     build?: Partial<AutoMovieArchetypeHolster.IBoxBuild>;

@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeMedal {
   /** Source location, optional scene ID and any positive size or mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `medal`. */
     id?: string;

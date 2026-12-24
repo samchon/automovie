@@ -139,7 +139,7 @@ export namespace AutoMovieArchetypeAircraft {
       Partial<Record<DrawnDimension, number>>,
       Record<FormDimension, number> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to aircraft. */
     id?: string;

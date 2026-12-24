@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeFootballFlag {
    * range.
    */
   export interface IParams extends Partial<Record<Size, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** How far the strip turns at a hinge either way, degrees; 80 when absent. */
     fold?: number;

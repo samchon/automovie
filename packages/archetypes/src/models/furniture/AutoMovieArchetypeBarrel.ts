@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeBarrel {
    * dimensions.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     diameter?: number;
     height?: number;

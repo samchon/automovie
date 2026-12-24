@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
   interface IBase extends Record<StrapDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `belt`. */
     id?: string;

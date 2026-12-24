@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeScissors {
   /** Source location, the author's own sizes and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `scissors` when absent. */
     id?: string;

@@ -183,7 +183,7 @@ export namespace AutoMovieArchetypeBin {
   /** The parameters both kinds of container share. */
   interface ISharedParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which container. */
     kind: Kind;

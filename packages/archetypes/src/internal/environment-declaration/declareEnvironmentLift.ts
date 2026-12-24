@@ -24,7 +24,7 @@ import { shareModels } from "./shareModels";
  * @param seed Draws what the car leaves free.
  */
 export function declareEnvironmentLift(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   input: AutoMovieArchetypeEnvironment.ILiftProps,
   seed: number,
 ): IAutoMovieEnvironmentCarrier {

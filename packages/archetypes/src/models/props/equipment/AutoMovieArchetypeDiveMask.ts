@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeDiveMask {
       Record<LensDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;

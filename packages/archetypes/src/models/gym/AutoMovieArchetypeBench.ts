@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeBench {
 
   /** What both kinds state. Lengths are in metres. */
   export interface ICommonParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `bench` when absent. */
     id?: string;

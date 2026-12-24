@@ -9,7 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 
 /** A ledge on a wall, gripped by its upper front lip and stood on by its top. */
 export function declareClimbingHold(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   color: string,

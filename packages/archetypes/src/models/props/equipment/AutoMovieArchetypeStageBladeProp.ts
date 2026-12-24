@@ -155,7 +155,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
 
   /** A stage silhouette, specified size and model identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
     /** The padded silhouette. */

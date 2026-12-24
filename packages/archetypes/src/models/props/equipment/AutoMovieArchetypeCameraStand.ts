@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeCameraStand {
 
   /** Source location, optional scene ID, the kind, its dimensions and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 

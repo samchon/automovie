@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeRing {
 
   /** Measurements of the installed apparatus. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     postDiameter: number;
     mass: number;
 

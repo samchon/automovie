@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeRock {
    * sixteen-digit hexadecimal outline seed.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     kind: Kind;
     id?: string;
 

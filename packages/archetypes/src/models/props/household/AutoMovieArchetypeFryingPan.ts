@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeFryingPan {
   /** Source location, optional scene ID, authored dimensions and the helper handle. */
   export interface IParams extends Record<PrimaryDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `fryingPan`. */
     id?: string;

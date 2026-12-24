@@ -112,7 +112,7 @@ export namespace AutoMovieArchetypeTableware {
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the body footprint and the applicable measurement table. */
     kind: K;

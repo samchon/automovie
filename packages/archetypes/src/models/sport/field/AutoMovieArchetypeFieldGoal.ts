@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeFieldGoal {
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "bar" | "mass"
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole goal's mass, kilograms. */
     mass: number;

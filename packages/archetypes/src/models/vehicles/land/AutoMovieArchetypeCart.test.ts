@@ -54,7 +54,7 @@ function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 type Form = {
   name: string;
   kind: AutoMovieArchetypeCart.Kind;
-  create: (params: { location: IAutoMovieCompilerLocation; id?: string; mass?: number }, seed?: number) => ReturnType<typeof AutoMovieArchetypeCart.create>;
+  create: (params: { location?: IAutoMovieCompilerLocation; id?: string; mass?: number }, seed?: number) => ReturnType<typeof AutoMovieArchetypeCart.create>;
 };
 
 const FORMS: readonly Form[] = [

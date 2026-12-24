@@ -45,7 +45,7 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
  *   here in two halves along its centre line.
  */
 export function declareShirt(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Shirt.IParams,
   style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {

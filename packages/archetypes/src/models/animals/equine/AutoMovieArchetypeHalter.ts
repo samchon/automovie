@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeHalter {
 
   /** The model's scene id and its own sizes. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;
 

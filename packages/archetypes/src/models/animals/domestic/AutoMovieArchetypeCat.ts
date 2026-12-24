@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeCat {
 
   /** Optional independently authored instance data. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Model id used by ordinary staging and motion APIs. */
     id?: string;
 

@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeShirt {
    * @returns The shirt pieces, seam constraints and closures for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     return declareShirt(location, params);

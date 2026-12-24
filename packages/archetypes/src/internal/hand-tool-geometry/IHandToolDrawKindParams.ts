@@ -8,7 +8,7 @@ import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
 export interface IHandToolDrawKindParams<K extends HandToolDrawKind> extends Partial<
   Record<HandToolDrawDimension, number>
 > {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /** Selects the tool's measurement table, model admission and body. */
   kind: K;
 

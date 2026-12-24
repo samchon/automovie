@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeDragged {
 
   /** Measure only the spans present on the selected implement. */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     length: number;

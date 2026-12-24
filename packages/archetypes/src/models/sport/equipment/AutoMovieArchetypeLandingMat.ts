@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeLandingMat {
 
   /** The parameters: the kind, a pole vault mat's layout, the foam and the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which mat. */
     kind: Kind;

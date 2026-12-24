@@ -221,7 +221,7 @@ export namespace AutoMovieArchetypeGoal {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Exclude<Dimension, "lean" | "slope">, number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which goal. */
     kind: K;

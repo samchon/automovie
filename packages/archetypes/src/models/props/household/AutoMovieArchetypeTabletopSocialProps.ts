@@ -228,7 +228,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and deck measurements. */
   export interface ICardDeckParams extends Measures<CardDeckDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "cardDeck";
@@ -243,7 +243,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and the hand's measurements. */
   export interface ICardHandParams extends Measures<CardHandDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "cardHand";
@@ -258,7 +258,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and one card's measurements. */
   export interface ISingleCardParams extends Measures<SingleCardDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "singleCard";
@@ -270,7 +270,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, the number of cards and one card's measurements. */
   export interface ISingleCardsParams extends Measures<SingleCardDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** How many cards lie in the deck. */
     cards: number;
@@ -282,7 +282,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and matchbox measurements. */
   export interface IMatchboxParams extends Measures<MatchboxDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "matchbox";
@@ -300,7 +300,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "matchStick";
@@ -312,7 +312,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, optional scene ID and clock measurements. */
   export interface IChessClockParams extends Measures<ChessClockDimension> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "chessClock";

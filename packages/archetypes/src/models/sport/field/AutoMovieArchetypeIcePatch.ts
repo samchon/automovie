@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeIcePatch {
 
   /** The rectangular footprint and scene identity. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Unique scene prop id. */
     id?: string;
     /** Extent along X, in metres. */

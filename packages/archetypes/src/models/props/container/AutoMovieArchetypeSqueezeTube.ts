@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export type Dimension = "mass" | "capLength" | "capDiameter" | "capTravel" | "length" | "width";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     capLength: number;

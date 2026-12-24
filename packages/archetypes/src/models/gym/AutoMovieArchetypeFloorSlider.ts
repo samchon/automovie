@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeFloorSlider {
 
   /** One slider. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `floorSlider` when absent. */
     id?: string;

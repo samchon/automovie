@@ -29,7 +29,7 @@ import { declareFieldGunWheel } from "./declareFieldGunWheel";
  * carriage's wood and irons share the rest by volume.
  */
 export function declareFieldGun(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,

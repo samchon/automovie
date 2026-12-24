@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    */
   export interface IParams
     extends Record<Authored, number>, Partial<Record<Listed | Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Paricon's sled or `specimen`; a listed one, drawn from the seed, when absent. */
     model?: Model | "specimen";
 

@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeSwitch {
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which control. */
     kind: Kind;

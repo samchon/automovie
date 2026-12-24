@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeTennisNet {
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & { location: IAutoMovieCompilerLocation;
+  export type IParams = IOwn & { location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     netDensity: number; mass: number;
     /**

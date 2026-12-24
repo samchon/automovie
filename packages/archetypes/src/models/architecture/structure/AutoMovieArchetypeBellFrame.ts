@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeBellFrame {
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The bell's form; an authored one stands in for each share left out. */
     bell?: Partial<IBellForm>;

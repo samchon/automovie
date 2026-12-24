@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeWindow {
    * pane fracture calibration.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     mass: number;
     width: number;
     height: number;

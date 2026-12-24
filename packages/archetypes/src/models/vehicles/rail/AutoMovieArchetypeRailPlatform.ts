@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeRailPlatform {
   /** Source location, optional scene id and optional sizes. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique scene id; defaults to `railPlatform`. */
     id?: string;

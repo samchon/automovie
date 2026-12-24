@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeWeightPlate {
 
   /** One plate, weighed and measured. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `weightPlate` when absent. */
     id?: string;

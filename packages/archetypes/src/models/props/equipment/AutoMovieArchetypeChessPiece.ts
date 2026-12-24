@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeChessPiece {
 
   /** Piece kind, render side, mass, optional scene ID and sizes. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Selects the head and the tournament height. */
     kind: Kind;

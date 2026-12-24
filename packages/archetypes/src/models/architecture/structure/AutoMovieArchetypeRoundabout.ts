@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeRoundabout {
         number
       >
     > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * How many grab bars stand on the disc; four when omitted.

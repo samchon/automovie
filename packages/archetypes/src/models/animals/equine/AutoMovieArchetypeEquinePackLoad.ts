@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeEquinePackLoad {
   export interface ILoad {
     /** Shared asset id. */
     id: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * The box's length along the horse's back, metres.
      *

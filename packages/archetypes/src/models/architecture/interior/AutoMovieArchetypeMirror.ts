@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /** One kind's parameters, offering only the models that kind reads. */
   export type IKindParams<K extends Kind> = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which mirror. */
     kind: K;

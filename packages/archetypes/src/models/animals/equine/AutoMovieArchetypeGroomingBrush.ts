@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
 
     /** Thickness of the wooden back in metres. */
     backThickness: number;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Complete brush mass in kilograms. */
     mass: number;
     /** The model's id, unique in a scene; `groomingBrush` when absent. */

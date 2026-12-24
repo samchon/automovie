@@ -11,7 +11,7 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /** Cohorts with the same joint topology and a separate set of body measurements. */
 export interface IDeclareQuadrupedAnimalProps<Id extends string> {
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
   id?: string;
   family: string;
   name: string;

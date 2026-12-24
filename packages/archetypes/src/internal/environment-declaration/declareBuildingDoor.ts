@@ -8,7 +8,7 @@ import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 
 /** Bind the opening panel to the leaf joint when declaring the door. */
 export function declareBuildingDoor(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   { door, open, id }: AutoMovieArchetypeEnvironment.IBuildingDoorOpening,
   seed?: number,
 ): IAutoMovieEnvironmentOpeningFillModel {

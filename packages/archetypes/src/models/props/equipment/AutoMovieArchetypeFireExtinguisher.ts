@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    */
   export interface IParams extends Partial<Record<UnitDimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which unit; the 5 lb one when absent. */
     kind?: Kind;

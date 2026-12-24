@@ -33,7 +33,7 @@ import { placeAlongGun } from "./placeAlongGun";
  * it: the chamber under the hammer stays empty.
  */
 export function declareRevolver(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
   id: string | undefined,

@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeKayak {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
   }

@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeTightrope {
 
   /** Measurements of one specimen. */
   export interface IParams extends Record<Exclude<Dimension, "sag">, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Greatest sag of the wire's middle, metres; absent, the wire stays straight. */
     sag?: number;
     /** The model's id, unique in a scene; `tightrope` when absent. */

@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeFloorCushion {
   /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Mass in kilograms. */
     mass: number;

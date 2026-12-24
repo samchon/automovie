@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeJumpPit {
 
   /** The parameters: any figure fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     reach: number;
     sandDepth: number;

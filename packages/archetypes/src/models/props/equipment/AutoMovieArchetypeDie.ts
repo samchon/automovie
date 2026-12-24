@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeDie {
 
   /** Mass and sizes of the die. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Mass of this die in kilograms. */
     readonly mass: number;
 

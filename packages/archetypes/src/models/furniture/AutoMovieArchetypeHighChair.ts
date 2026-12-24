@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeHighChair {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty high chair mass, kilograms. */
     mass: number;

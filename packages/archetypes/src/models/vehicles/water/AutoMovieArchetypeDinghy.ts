@@ -177,7 +177,7 @@ export namespace AutoMovieArchetypeDinghy {
     build?: Partial<IBuild>;
 
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Complete rigged dinghy mass, kilograms. */
     mass: number;

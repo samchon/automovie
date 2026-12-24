@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   export type Dimension = "circumference" | "diameter" | "mass" | "wall";
   /** Scene identity, whose sizes the ball has and any of them fixed. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "diameter">, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
 

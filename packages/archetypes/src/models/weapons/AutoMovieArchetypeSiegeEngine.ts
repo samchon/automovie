@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
       Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which engine. */
     kind: Kind;

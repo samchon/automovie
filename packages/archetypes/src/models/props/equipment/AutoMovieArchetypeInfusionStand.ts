@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeInfusionStand {
 
   /** The published stand at one height. */
   export interface IPublishedParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes?: "published";
     height?: number;
@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeInfusionStand {
 
   /** A stand of the author's sizes. */
   export interface ISpecimenParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes: "specimen";
     height: number;

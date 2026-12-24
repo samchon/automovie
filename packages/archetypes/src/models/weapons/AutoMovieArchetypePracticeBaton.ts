@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypePracticeBaton {
 
   /** The baton's sizes and identity. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /** Of a `specimen`, metres; a recorded baton has its own. */

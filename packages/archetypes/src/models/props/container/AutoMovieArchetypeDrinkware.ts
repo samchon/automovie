@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeDrinkware {
     /** Which vessel. */
     kind: K;
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** An impact threshold measured on this beer bottle at this fill, joules. */
     fracture?: K extends "beerBottle" ? number : never;
 

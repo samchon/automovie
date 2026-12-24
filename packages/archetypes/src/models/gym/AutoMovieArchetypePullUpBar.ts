@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypePullUpBar {
    * height is stated by the bar's axis or by its upper edge.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Radius of either post in metres. */
     upright: number;

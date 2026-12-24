@@ -20,7 +20,7 @@ import { declareFurnishing } from "./declareFurnishing";
  * keep it free in front.
  */
 export function createBedroomKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

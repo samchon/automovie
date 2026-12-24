@@ -278,7 +278,7 @@ export namespace AutoMovieArchetypeStorage {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Chooses the saved construction, catalogue and applicable dimensions. */
     kind: K;
 

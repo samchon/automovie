@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeHurdle {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     barDensity: number;
     mass: number;

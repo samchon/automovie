@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeSock {
    * @returns The sock's halves, seam and sites for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     return declareSock(location, params);

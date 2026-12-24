@@ -193,7 +193,7 @@ export namespace AutoMovieArchetypeDoor {
    * The parameters: the kind, the hinge side, the hardware, the picked sizes
    * and style, and any remaining free dimension the author states.
    */
-  export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
+  export type IParams = (IHingedParams | ISlidingParams) & { readonly location?: IAutoMovieCompilerLocation };
 
   /** What a door is made to, metres unless stated. */
   export interface IBuild {

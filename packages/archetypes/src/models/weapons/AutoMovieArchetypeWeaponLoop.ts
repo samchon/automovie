@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which carrier. */
     kind: K;

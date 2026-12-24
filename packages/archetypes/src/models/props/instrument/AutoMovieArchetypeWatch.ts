@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeWatch {
   /** Source and measured dimensions shared by both strap forms. */
   export interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;

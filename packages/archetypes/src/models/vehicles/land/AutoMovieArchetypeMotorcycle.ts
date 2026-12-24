@@ -251,7 +251,7 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /** Installation measurements in metres alongside the maker's catalogue. */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     gripDiameter: number;
     footrestHeight: number;

@@ -18,7 +18,7 @@ import { declareFurnishing } from "./declareFurnishing";
  * The armchairs keep to the sofa also when an override moves the table.
  */
 export function createLivingRoomKit(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {

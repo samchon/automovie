@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypePadelCourt {
 
   /** The author states the mass, and any size other than the rule's. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole mass of walls, fence, frame and net, kilograms. */
     mass: number;

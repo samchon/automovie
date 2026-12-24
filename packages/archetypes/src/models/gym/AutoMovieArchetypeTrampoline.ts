@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeTrampoline {
 
   /** The parameters, and any free dimension stated in place of a drawn one. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     railRadius: number;
     bedThickness: number;

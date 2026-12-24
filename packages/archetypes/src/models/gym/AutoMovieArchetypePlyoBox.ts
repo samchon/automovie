@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypePlyoBox {
 
   /** Where the box is declared, its sizes and its mass. */
   export interface IParams extends Record<Exclude<Dimension, "board">, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Thickness of the boards, metres; 3/4 inch when absent. */
     board?: number;

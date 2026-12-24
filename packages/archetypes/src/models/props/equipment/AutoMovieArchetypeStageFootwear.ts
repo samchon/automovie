@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeStageFootwear {
       Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The shape rendered by the scene. */
     kind: Kind;

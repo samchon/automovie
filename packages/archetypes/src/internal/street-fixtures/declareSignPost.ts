@@ -15,7 +15,7 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareSignPost(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSignPost.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension

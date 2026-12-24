@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeDeck {
     Record<Exclude<Dimension, "minBeam" | "mass">, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Stretch length fore and aft, metres. */
     length: number;

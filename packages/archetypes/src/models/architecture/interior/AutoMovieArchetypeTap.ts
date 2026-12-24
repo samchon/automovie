@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeTap {
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is a mixer of the read series. `specimen` is one
      * the author measured, who then states every dimension.

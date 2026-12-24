@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeGamepad {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** The sticks' distance behind the body's middle; a fifth of its depth. */
     stickBack?: number;

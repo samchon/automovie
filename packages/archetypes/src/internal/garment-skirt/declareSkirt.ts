@@ -52,7 +52,7 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  *   dart's share (127-133 and 243-246) and the longer back (359 and 237-238).
  */
 export function declareSkirt(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   draft: ISkirtDraft,
   limits: readonly IAutoMovieGarmentLimit[] = [],
   figures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [],

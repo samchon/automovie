@@ -284,7 +284,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   /** Source location, optional scene id and optional seat height in metres. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene model id, defaulting to railCarriage. */
     id?: string;

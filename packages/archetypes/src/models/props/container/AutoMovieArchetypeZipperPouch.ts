@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeZipperPouch {
   /** Authorable parameters for the zipper pouch producer. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model id, unique in a scene; `zipper-pouch` when absent. */
     id?: string;

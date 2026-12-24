@@ -14,7 +14,7 @@ import { garmentLimits } from "./garmentLimits";
  * intake, as figures the compiler computes before it places the corners.
  */
 export function declareBlocks(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
   return {

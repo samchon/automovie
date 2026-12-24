@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeRitualProps {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "meditationCushion";
@@ -143,7 +143,7 @@ export namespace AutoMovieArchetypeRitualProps {
       Record<Exclude<PrayerMatDimension, PrayerMatZone>, number>,
       Partial<Record<PrayerMatZone, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "prayerMat";
@@ -158,7 +158,7 @@ export namespace AutoMovieArchetypeRitualProps {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "incenseStick";
@@ -173,7 +173,7 @@ export namespace AutoMovieArchetypeRitualProps {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which prop. */
     kind: "incenseBurner";

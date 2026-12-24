@@ -64,7 +64,7 @@ const PIECES: Readonly<Partial<Record<string, WornPropDrawDimension>>> = {
 export function drawWearable(
   kind: Exclude<WornPropDrawKind, "hat">,
   { location, id, kind: selector, ...fixed }: Stated & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind?: WornPropDrawKind;
   },

@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    * half of its breadth, where the author states neither.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     toeLength: number;
   } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;

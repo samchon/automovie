@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeHatch {
 
   /** Optional scene ID, size and mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hatch`. */
     id?: string;

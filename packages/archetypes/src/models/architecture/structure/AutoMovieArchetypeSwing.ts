@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeSwing {
 
   /** The installation and its separate moving assembly, metres and kilograms. */
   export interface IParams extends Readonly<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `swing` when omitted. */
     id?: string;

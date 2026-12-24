@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypePaper {
 
   /** Loose sheet with measured dimensions and mass. */
   export interface ISheetParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     format: "sheet";
 
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypePaper {
    * the author's, or a maker's regional map where the author states none.
    */
   export interface IFoldedMapParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     format: "foldedMap";
 

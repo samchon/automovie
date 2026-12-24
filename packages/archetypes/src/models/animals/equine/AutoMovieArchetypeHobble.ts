@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeHobble {
 
   /** The strap's length between the cuffs and the model's scene id. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /**
      * The most the cuffs' middles stand apart, metres, greater than the two
      * cuffs are wide.

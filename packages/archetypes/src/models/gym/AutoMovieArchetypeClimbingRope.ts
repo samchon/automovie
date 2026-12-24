@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeClimbingRope {
 
   /** Measurements of one specimen. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `climbingRope` when absent. */
     id?: string;
   }

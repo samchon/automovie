@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeChoppingBlock {
   /** Source location, scene identity and authored dimensions. */
   export interface IParams extends Record<Dimension, number> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;

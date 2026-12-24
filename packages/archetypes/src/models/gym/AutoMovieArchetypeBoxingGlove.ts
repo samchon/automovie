@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * its published range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     width: number;
 
     /** The hand it is worn on, whose thumb it shows; the left when absent. */

@@ -13,7 +13,7 @@ import { touching } from "../contact-surfaces/touching";
  * end for the stud on the barrel.
  */
 export function declareSocketBayonet(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   barrelRadius: number,
   build: Readonly<AutoMovieArchetypeStageBayonet.IBuild>,

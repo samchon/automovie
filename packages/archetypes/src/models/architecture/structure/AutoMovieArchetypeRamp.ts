@@ -120,7 +120,7 @@ export namespace AutoMovieArchetypeRamp {
    * 0.915 m (405.5). An author may state others.
    */
   export interface IParams extends Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     width: number;
     mass: number;
 

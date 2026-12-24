@@ -256,7 +256,7 @@ export namespace AutoMovieArchetypeArmour {
   > {
     /** The silhouette and body segment to cover. */
     kind: K;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Attach to a named wearer, with the shell centre expressed in bone space. */
     wearer?: IAutoMovieCompilerReference<"human">;

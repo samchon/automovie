@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeInfant {
     extends
       Record<Exclude<Dimension, "back" | "neck">, number>,
       Partial<Record<"back" | "neck", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
   }

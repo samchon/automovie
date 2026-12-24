@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeBalancePole {
     extends
       Record<Exclude<Dimension, "drop">, number>,
       Partial<Record<"drop", number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `balancePole` when absent. */
     id?: string;
   }

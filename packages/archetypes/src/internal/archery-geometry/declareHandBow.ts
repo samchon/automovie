@@ -28,7 +28,7 @@ import { touching } from "../contact-surfaces/touching";
 export function declareHandBow(
   kind: AutoMovieArchetypeStageHandBowProp.Kind,
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   build: AutoMovieArchetypeBow.IHandBow,
   braced: boolean,

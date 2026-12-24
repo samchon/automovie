@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeRemote {
 
   /** What every remote takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 

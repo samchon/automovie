@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     build?: Partial<IBuild>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `vacuumCleaner`. */
     id?: string;

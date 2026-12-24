@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeLoad {
 
   /** Where the load is declared, its measured box and its own mass. */
   interface ISharedParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     depth: number;

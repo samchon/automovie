@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeBicycle {
 
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly id?: string;
     /** Stem length in metres. Omit for the Syncros stock sizes. */
     readonly stem?: number;

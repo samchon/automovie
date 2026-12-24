@@ -17,7 +17,7 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareLampPost(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLampPost.Affordance,
   Dimension

@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeCymbal {
   /** Construction sizes in metres and mass in kilograms. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique scene id; defaults to `cymbal`. */
     id?: string;

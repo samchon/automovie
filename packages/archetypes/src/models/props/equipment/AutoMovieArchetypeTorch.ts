@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeTorch {
     Record<"length" | "diameter" | "headDiameter" | "mass", number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;

@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeCrutch {
 
   /** Source and independent measurements. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     height?: number;
     shaft: number;

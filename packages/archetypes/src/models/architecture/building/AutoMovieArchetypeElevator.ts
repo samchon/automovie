@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeElevator {
     Record<Exclude<Dimension, "height" | "doorHeight">, number>
   > {
     /** Position of the builder call. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Wall, floor and roof thickness in metres. */
     readonly wall: number;
     /** Door panel thickness in metres. */

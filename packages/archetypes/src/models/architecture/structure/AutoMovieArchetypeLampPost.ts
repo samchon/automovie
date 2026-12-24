@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeLampPost {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

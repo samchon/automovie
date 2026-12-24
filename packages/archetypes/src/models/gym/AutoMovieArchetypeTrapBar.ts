@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeTrapBar {
 
   /** One trap bar. Lengths are in metres. */
   export interface IParams extends IBarSleeveParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `trapBar` when absent. */
     id?: string;

@@ -23,7 +23,7 @@ import { placeAlongGun } from "./placeAlongGun";
  * barrel.
  */
 export function declareFlintlockPistol(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
   id: string | undefined,

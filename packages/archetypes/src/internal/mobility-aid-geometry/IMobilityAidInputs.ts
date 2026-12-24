@@ -7,7 +7,7 @@ export interface IMobilityAidInputs
   extends Readonly<
     Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>>
   > {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   readonly id?: string;
   readonly kind?: AutoMovieArchetypeMobilityAid.Kind;
   readonly variant?: "standard";

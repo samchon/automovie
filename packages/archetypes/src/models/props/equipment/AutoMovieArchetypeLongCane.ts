@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeLongCane {
 
   /** Source and independent measurements. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     diameter: number;

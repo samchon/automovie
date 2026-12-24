@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeShrub {
   /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;

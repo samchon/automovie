@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * height class. A cone whose `wall` is absent is an authored 4 mm thick.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;
     /**

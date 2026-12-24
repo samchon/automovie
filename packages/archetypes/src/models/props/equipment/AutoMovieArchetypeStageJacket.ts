@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeStageJacket {
     extends
       Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;
   }

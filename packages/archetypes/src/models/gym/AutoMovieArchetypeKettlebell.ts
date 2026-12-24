@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** The parameters: the measured body and handle, and any size in place of the published. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Measured body diameter and clear span between horns in metres. */
     diameter: number;
     window: number;

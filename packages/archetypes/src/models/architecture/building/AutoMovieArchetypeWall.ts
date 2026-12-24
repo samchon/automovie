@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeWall {
     Exclude<Dimension, "fractureEnergy">,
     number
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Which wall. */
     kind: Kind;
 

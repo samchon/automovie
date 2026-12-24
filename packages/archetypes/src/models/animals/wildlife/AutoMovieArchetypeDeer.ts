@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeDeer {
    * complete mass.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Fix male4+ or female2+; seeded omission draws between them. */
     cohort?: DeerCohortsName;
 

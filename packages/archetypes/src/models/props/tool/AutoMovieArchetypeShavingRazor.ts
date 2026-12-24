@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeShavingRazor {
     | "bladeRise";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     width: number;
     headLength: number;

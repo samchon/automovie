@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
     extends Record<
       Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "give" | "play">, number
     > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** How far the trunk reaches below the leg's axis, metres; the leg's radius when absent. */
     below?: number;

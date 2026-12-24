@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypePetBowl {
     colors?: Readonly<Partial<Record<"shell" | "foot", string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
@@ -165,7 +165,7 @@ export namespace AutoMovieArchetypePetBowl {
     colors?: Readonly<Partial<Record<"cup" | "handle", string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
@@ -186,7 +186,7 @@ export namespace AutoMovieArchetypePetBowl {
     colors?: Readonly<Partial<Record<"bag" | "food", string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;

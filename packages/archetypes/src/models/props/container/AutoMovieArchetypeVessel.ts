@@ -269,7 +269,7 @@ export namespace AutoMovieArchetypeVessel {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the body, material, admissible measurements and grip arrangement. */
     kind: K;

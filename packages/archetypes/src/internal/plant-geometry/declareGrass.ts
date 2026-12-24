@@ -14,7 +14,7 @@ import { scaled } from "../authored-measures/scaled";
  */
 export function declareGrass(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeGrass.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeGrass.Colored, string>>,

@@ -242,7 +242,7 @@ export namespace AutoMovieArchetypeScenicShip {
       Partial<Record<Exclude<Dimension, ChiefDimension | "keelWidth">, number>>,
       Record<ChiefDimension, number> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Selects the hull and scenery silhouette. */
     kind: Kind;

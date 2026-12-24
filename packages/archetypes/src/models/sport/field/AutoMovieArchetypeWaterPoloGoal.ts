@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
 
   /** The author states the pocket's depth and the mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The clear pocket behind the mouth, metres.
