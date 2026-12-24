@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { CLOTH_COLORS } from "./CLOTH_COLORS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
@@ -29,7 +30,7 @@ export function createCloth(
   AutoMovieArchetypeCloth.Affordance,
   AutoMovieArchetypeCloth.Dimension
 > {
-  const { location, id, model } = params;
+  const { location, id, model, name = model, color = CLOTH_COLORS[model] } = params;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -66,13 +67,13 @@ export function createCloth(
     type: "model",
     location,
     id,
-    name: model,
+    name,
     draw,
     parts: [
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: model === "towel" ? "#d9ccb4" : "#e9edf2",
+        color,
         ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
       },
     ],
@@ -104,7 +105,7 @@ export function createCloth(
     type: "model",
     location,
     id,
-    name: model,
+    name,
     draw,
     parts: [
       {
@@ -121,7 +122,7 @@ export function createCloth(
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#b8322a",
+        color,
         massPer: { squareMetre: arealMass, across: "y" },
         ...sheetOf(params.sheet, "z", ["hoist"]),
       },

@@ -95,6 +95,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     | "rail"
     | "mass"
     | "sizes"
+    | "squeeze"
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.hospital`. */
     build?: Partial<AutoMovieArchetypeBed.IHospitalBuild>;

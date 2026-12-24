@@ -286,6 +286,9 @@ export namespace AutoMovieArchetypeBed {
     /** Never present: only a loose mattress has a catalogue size. */
     size?: never;
 
+    /** How its mattress gives under a weight; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** What this bed is made to, over {@link BUILD}. */
     build?: Partial<IBuild[K]>;
   }

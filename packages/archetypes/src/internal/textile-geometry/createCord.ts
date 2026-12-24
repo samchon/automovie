@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { CORD_LOOKS } from "./CORD_LOOKS";
 import { CORD_UNITS } from "./CORD_UNITS";
 
 /**
@@ -58,7 +59,10 @@ export function createCord(
     },
     choices: { model: { value: params.model, options: { rope: {}, lace: {} } } },
   };
-  const rope = params.model === "rope";
+  const { name = params.model, color, grip } = {
+    ...CORD_LOOKS[params.model],
+    ...params,
+  };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const linearMass = { dimension: "linearMass" } as const;
@@ -75,7 +79,7 @@ export function createCord(
     type: "model",
     location: params.location,
     id: params.id,
-    name: params.model,
+    name,
     draw,
     parts: [
       {
@@ -86,7 +90,7 @@ export function createCord(
           from: { part: null, offset: second },
           to: { part: null, offset: first },
         },
-        color: rope ? "#c9a96e" : "#f1f1ee",
+        color,
         ...cordOf(params.matter, []),
       },
     ],
@@ -100,7 +104,7 @@ export function createCord(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: rope ? "power" : "precision",
+        grip,
         aperture: diameter,
       },
       {
@@ -112,7 +116,7 @@ export function createCord(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
-        grip: rope ? "power" : "precision",
+        grip,
         aperture: diameter,
       },
     ]),

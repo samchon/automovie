@@ -71,8 +71,15 @@ export namespace AutoMovieArchetypeHairTie {
    * left out is the kind's in {@link REFERENCE}.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
-    /** Which tie: it gives every size left out, the name and the colour. */
+    /** Which tie: it gives every size, the name and the color left out. */
     kind: Kind;
+
+    /** What it is called, such as a rubber band; the kind's name when absent. */
+    name?: string;
+
+    /** Color of the band, as `#rrggbb`; the kind's when absent. */
+    color?: string;
+
     /** The elastic's limit; two and a half diameters when left out. */
     widest?: number;
 

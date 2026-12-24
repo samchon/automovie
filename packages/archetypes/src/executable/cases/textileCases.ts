@@ -119,6 +119,8 @@ function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
     location: { file: "src/executable/cases/textileCases.ts", line: 118, column: 10 },
     id: "mooring-rope",
     model: "rope",
+    name: "mooring rope",
+    color: "#e7e2d2",
     length: 12,
     diameter: 0.048,
     linearMass: 1.4,

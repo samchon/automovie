@@ -60,6 +60,7 @@ export function createPlatformBedArchetype(
         shape: { type: "box", width, height: thickness, depth: length },
         color: build.mattressColor,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "base",

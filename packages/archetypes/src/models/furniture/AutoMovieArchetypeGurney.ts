@@ -83,6 +83,7 @@ export namespace AutoMovieArchetypeGurney {
     | "thickness"
     | "mass"
     | "sizes"
+    | "squeeze"
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.gurney`. */
     build?: Partial<AutoMovieArchetypeBed.IGurneyBuild>;

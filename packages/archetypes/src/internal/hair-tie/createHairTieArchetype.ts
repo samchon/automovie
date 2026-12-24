@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
@@ -61,7 +62,8 @@ export function createHairTieArchetype(
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
   const radius = difference(scaled(0.5, quantity("diameter")), tube);
-  const color = params.kind === "scrunchie" ? "#8b5a83" : "#1d1f22";
+  const looks = HAIR_TIE_LOOKS[params.kind];
+  const color = params.color ?? looks.color;
   const centre = (
     id: "wristWear" | "hairWear",
     out: 1 | -1,
@@ -77,7 +79,7 @@ export function createHairTieArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "hairTie",
-    name: params.kind === "scrunchie" ? "scrunchie" : "elastic hair band",
+    name: params.name ?? looks.name,
     draw: withReference<Dimension>(
       {
         family: "hairTie",
@@ -87,17 +89,13 @@ export function createHairTieArchetype(
         laws: {
           widest: scaled(2.5, quantity("diameter")),
         },
-        limits: {
-          ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
-            diameter: "A loop has a diameter.",
-            thickness: "A band has a thickness.",
-            stretch: "Each side of the loop draws out.",
-            mass: "A tie has a weight.",
-          }),
-          ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
-            widest: "Elastic gives up to a width.",
-          }),
-        },
+        limits: authoredLimits<Dimension>(HAIR_TIE_UNITS, {
+          diameter: "A loop has a diameter.",
+          thickness: "A band has a thickness.",
+          stretch: "Each side of the loop draws out.",
+          mass: "A tie has a weight.",
+          widest: "Elastic gives up to a width.",
+        }),
         constraints: [
           {
             terms: { diameter: 1, thickness: -3 },

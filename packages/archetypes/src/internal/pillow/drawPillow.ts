@@ -11,20 +11,13 @@ export function drawPillow(
   params: AutoMovieArchetypePillow.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const {
-    location: _location,
-    id: _id,
-    squeeze: _squeeze,
-    build: _build,
-    kind,
-    ...fixed
-  } = params;
+  const { kind } = params;
   return withReference<Dimension>(
     {
       family: "pillow",
       units: PILLOW_UNITS,
       ...(seed === undefined ? {} : { seed }),
-      fixed,
+      fixed: params,
       limits: authoredLimits<Dimension>(PILLOW_UNITS, {
         width: "The width of the pillow across X.",
         length: "The depth of the pillow along Z.",

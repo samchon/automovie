@@ -106,6 +106,12 @@ export namespace AutoMovieArchetypeCloth {
     thickness: number;
     arealMass: number;
 
+    /** What it is called, such as a tablecloth; the model's name when absent. */
+    name?: string;
+
+    /** Color of the cloth, as `#rrggbb`; the model's when absent. */
+    color?: string;
+
     /** What was measured of the cloth; stiff when absent. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   } & (

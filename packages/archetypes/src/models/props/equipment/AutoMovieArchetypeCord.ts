@@ -70,6 +70,15 @@ export namespace AutoMovieArchetypeCord {
     id: string;
     location?: IAutoMovieCompilerLocation;
 
+    /** What it is called, such as a string; the model's name when absent. */
+    name?: string;
+
+    /** Color of the line, as `#rrggbb`; the model's when absent. */
+    color?: string;
+
+    /** A fist or the fingertips at either end; the model's when absent. */
+    grip?: "power" | "precision";
+
     /** What was measured of the line's whole cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;
   }

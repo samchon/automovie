@@ -71,6 +71,7 @@ export function createCribArchetype(
         shape: { type: "box", width, height: thickness, depth: length },
         color: build.mattressColor,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...BED_CORNERS.map(
         (

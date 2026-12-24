@@ -14,11 +14,8 @@ import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
 /**
- * Rigid blades stacked on a rivet, each turning about its foot and wide enough
- * at its tip to cover part of its neighbour when the fan is open.
- *
- * The blades are the whole fan. No leaf of paper or cloth is drawn between
- * them.
+ * A brisé fan: rigid blades stacked on a rivet, each turning about its foot and
+ * wide enough at its tip to cover part of its neighbour when the fan is open.
  */
 export function createFoldingFan(
   params: AutoMovieArchetypeHandFan.IFoldingParams,

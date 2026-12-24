@@ -135,6 +135,7 @@ export function createBunkBedArchetype(
           shape: { type: "box", width, height: thickness, depth: length },
           color: build.mattressColor,
           density: build.mattressDensity,
+          ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
         },
       ]),
       guardrail("guard-left", "post-4", "post-2", 0),

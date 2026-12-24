@@ -9,6 +9,8 @@ const FILE = "src/executable/cases/pillowCases.ts";
 const REFERENCE = AutoMovieArchetypePillow.REFERENCE;
 
 type Changes = Partial<Record<AutoMovieArchetypePillow.Dimension, number>> & {
+  name?: string;
+  color?: string;
   build?: Partial<AutoMovieArchetypePillow.IBuild>;
 };
 
@@ -121,6 +123,8 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   }),
   "pillow-lumbar-rest": rest("throwCushion", {
+    name: "lumbar cushion",
+    color: "#355e3b",
     width: 0.5,
     length: 0.3,
     thickness: 0.12,

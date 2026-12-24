@@ -64,6 +64,7 @@ export function createGurneyArchetype(
         },
         color: build.mattressColor,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...(rails?.parts ?? []),
     ],

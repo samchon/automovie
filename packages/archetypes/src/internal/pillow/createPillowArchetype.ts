@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { PILLOW_BUILD } from "./PILLOW_BUILD";
+import { PILLOW_LOOKS } from "./PILLOW_LOOKS";
 import { drawPillow } from "./drawPillow";
 
 /** A stuffed bed pillow or throw cushion lying on its broad face. */
@@ -20,6 +21,7 @@ export function createPillowArchetype(
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const build = { ...PILLOW_BUILD, ...params.build };
+  const looks = PILLOW_LOOKS[params.kind];
 
   const corner = (
     id: "leftCornerGrip" | "rightCornerGrip",
@@ -62,7 +64,7 @@ export function createPillowArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "pillow",
-    name: params.kind === "bed" ? "bed pillow" : "throw cushion",
+    name: params.name ?? looks.name,
     draw: drawPillow(params, seed),
     parts: [
       {
@@ -77,7 +79,7 @@ export function createPillowArchetype(
             build.swelling,
           ),
         },
-        color: params.kind === "bed" ? "#eef0f4" : "#8f6f9f",
+        color: params.color ?? looks.color,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],

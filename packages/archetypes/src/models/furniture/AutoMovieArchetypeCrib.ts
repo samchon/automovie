@@ -58,7 +58,16 @@ export namespace AutoMovieArchetypeCrib {
    */
   export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass" | "sizes"
+    | "location"
+    | "id"
+    | "width"
+    | "length"
+    | "height"
+    | "rail"
+    | "thickness"
+    | "mass"
+    | "sizes"
+    | "squeeze"
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.crib`. */
     build?: Partial<AutoMovieArchetypeBed.ICribBuild>;

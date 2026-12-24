@@ -95,6 +95,7 @@ export namespace AutoMovieArchetypeBunkBed {
     | "gap"
     | "mass"
     | "sizes"
+    | "squeeze"
   > {
     /** What it is made to, over `AutoMovieArchetypeBed.BUILD.bunk`. */
     build?: Partial<AutoMovieArchetypeBed.IBunkBuild>;

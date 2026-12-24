@@ -69,8 +69,14 @@ export namespace AutoMovieArchetypePillow {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
-    /** Which pillow: it gives every size left out, the name and the colour. */
+    /** Which pillow: it gives every size, the name and the color left out. */
     kind: Kind;
+
+    /** What it is called, such as a bolster; the kind's name when absent. */
+    name?: string;
+
+    /** Color of the cover, as `#rrggbb`; the kind's when absent. */
+    color?: string;
 
     /** Scene object ID, defaulting to `pillow`. */
     id?: string;
