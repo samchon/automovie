@@ -547,14 +547,16 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("scales slides with the tongue's length and keeps the angles", (): void => {
-    const long: IHumanTongueRig = deriveHumanTongueRig(rest(2), JAW);
+    // As long as a tongue gets before a joint divides.
+    const size: number = 1.4;
+    const long: IHumanTongueRig = deriveHumanTongueRig(rest(size), JAW);
     assert.equal(long.motions.length, rig.motions.length);
     rig.motions.forEach((m, i: number): void => {
       const n = long.motions[i]!;
       assert.equal(n.joint, m.joint);
       assert.equal(n.flexion, m.flexion);
       for (const key of ["x", "y", "z"] as const)
-        assert.ok(Math.abs(n.translation![key] - 2 * m.translation![key]) < 1e-15);
+        assert.ok(Math.abs(n.translation![key] - size * m.translation![key]) < 1e-15);
     });
   });
 

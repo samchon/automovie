@@ -6,8 +6,9 @@ import type { IHumanTongueLaw } from "./IHumanTongueLaw";
  * Between two joints the tongue is stiff, so it lies off the arc of a bend. A part of
  * length `s` that turns by `a` radians lies off by `s a / 8` at its middle, and by a
  * share of one over the square of `n` of that when `n` joints divide both. So a joint whose part would lie
- * off by more than `law.sag` at its greatest turn becomes several, evenly along its part,
- * each with an equal share of its turns. The first one keeps its name and its slides, and
+ * off by more than `law.sag` at its greatest turn in any one motion becomes several, evenly
+ * along its part, each with an equal share of its turns. The bound holds for one motion at
+ * its usual strength, neither for a sum of motions nor for a person's own strengths. The first one keeps its name and its slides, and
  * a margin rides on the last one behind it.
  *
  * @param law The tongue's joints and motions.

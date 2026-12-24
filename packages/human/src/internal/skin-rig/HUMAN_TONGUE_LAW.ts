@@ -3,7 +3,11 @@ import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 /** Length of the measured tongue from its furthest-back point to its tip, mm. */
 const LENGTH: number = 68.69;
 
-/** Own: the measured tongue lies off its bends by 2.3 mm at most, so an adult keeps its joints. */
+/**
+ * Own: the measured tongue lies off its bends by 2.3 mm at most in any one motion at its
+ * usual strength, so an adult keeps its joints. Motions that add up bend it further: put
+ * out and lowered at once, its root lies off by 4.3 mm.
+ */
 const SAG: number = 3;
 
 /** Length share that each chain joint slides back by at `protrusion` -1. */
