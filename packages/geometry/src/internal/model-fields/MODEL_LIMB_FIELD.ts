@@ -4,7 +4,7 @@ import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 
 /** The limbs of one level. Their lengths are in the unit of the growth that has them. */
-export const MODEL_LIMB_FIELD: ModelField.IRecord<IAutoMovieModelShapePattern.ILimb> = {
+export const MODEL_LIMB_FIELD: ModelField.IRecord<IAutoMovieModelShapePattern.ILevel> = {
   fields: {
     length: MODEL_PLACE.own,
     radius: MODEL_PLACE.own,
@@ -21,5 +21,6 @@ export const MODEL_LIMB_FIELD: ModelField.IRecord<IAutoMovieModelShapePattern.IL
       },
     },
     goesOn: MODEL_PLACE.fixed,
+    sides: MODEL_PLACE.ratio,
   },
 };

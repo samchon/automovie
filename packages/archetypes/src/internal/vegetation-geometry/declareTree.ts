@@ -125,11 +125,16 @@ export function declareTree(
         color: bark,
         drawn: true,
         shape: {
-          type: "growth",
-          ...wood,
-          height: depth,
-          radius,
-          ...(width === undefined ? {} : { width: scaled(width, depth) }),
+          type: "pattern",
+          rule: {
+            type: "growth",
+            ...wood,
+            fit: {
+              height: depth,
+              radius,
+              ...(width === undefined ? {} : { width: scaled(width, depth) }),
+            },
+          },
         },
       },
       {
@@ -137,9 +142,9 @@ export function declareTree(
         drawn: true,
         color: colors.leaf,
         shape: {
-          type: "foliage",
-          seed: leaf.seed,
-          blade: {
+          type: "pattern",
+          element: {
+            type: "blade",
             length: leaf.length,
             widths: [
               { at: 0, width: 0 },
@@ -149,15 +154,19 @@ export function declareTree(
             bend: 0,
             rows: 2,
           },
-          place: {
-            type: "twigs",
-            part: "wood",
-            count: leaf.count,
-            start: leaf.start,
-            pitch: leaf.pitch,
-            scaled: leaf.scaled,
+          rule: {
+            type: "scatter",
+            seed: leaf.seed,
+            place: {
+              type: "twigs",
+              part: "wood",
+              count: leaf.count,
+              start: leaf.start,
+              pitch: leaf.pitch,
+              scaled: leaf.scaled,
+            },
+            vary: { size: leaf.vary },
           },
-          vary: { size: leaf.vary },
         },
       },
     ],

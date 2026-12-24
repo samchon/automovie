@@ -26,7 +26,6 @@ import { torusPlan } from "../model-form/torusPlan";
 import { scatteredForm } from "../model-pattern/scatteredForm";
 import { movedSkin } from "../model-skin/movedSkin";
 import { skinForm } from "../model-skin/skinForm";
-import { foliageForm } from "../model-vegetation/foliageForm";
 import type { TellWrap } from "../model-wrapping/TellWrap";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { overForms } from "../model-wrapping/overForms";
@@ -684,9 +683,7 @@ export function placeModel(
     shape: IAutoMovieModelShape,
     index: number,
   ): (() => IModelForm) | undefined {
-    if (shape.type === "foliage")
-      return () => foliageForm(name, shape, place, anchor);
-    if (shape.type !== "pattern") return undefined;
+    if (shape.type !== "pattern" || !("element" in shape)) return undefined;
     const { element, rule } = shape;
     return rule.type === "scatter"
       ? () =>
@@ -711,6 +708,24 @@ export function placeModel(
     ): IAutoMovieModelShapeLoft.Section => "radius" in row ? row : row.map(point);
     switch (shape.type) {
       case "pattern": {
+        if (!("element" in shape)) {
+          const { rule } = shape;
+          if (rule.type !== "strings") return shape;
+          const { panel } = rule;
+          return {
+            ...shape,
+            rule: {
+              ...rule,
+              panel: "outline" in panel
+                ? {
+                    ...panel,
+                    outline: ring(panel.outline),
+                    ...(panel.holes && { holes: panel.holes.map(ring) }),
+                  }
+                : { ...panel, sections: panel.sections.map(section) },
+            },
+          };
+        }
         const element: IAutoMovieModelShape = resolve(shape.element);
         if (shape.rule.type !== "lattice") return { ...shape, element };
         const { fill, loose } = shape.rule;
@@ -766,19 +781,6 @@ export function placeModel(
           ...shape,
           points: shape.points.map((p) => "center" in p ? p : point(p)),
         };
-      case "net": {
-        const { panel } = shape;
-        return {
-          ...shape,
-          panel: "outline" in panel
-            ? {
-                ...panel,
-                outline: ring(panel.outline),
-                ...(panel.holes && { holes: panel.holes.map(ring) }),
-              }
-            : { ...panel, sections: panel.sections.map(section) },
-        };
-      }
       case "extrusion":
       case "sheet": {
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
@@ -796,6 +798,7 @@ export function placeModel(
       }
       case "assembly":
       case "bar":
+      case "blade":
       case "box":
       case "capsule":
       case "cone":
@@ -803,8 +806,6 @@ export function placeModel(
       case "dome":
       case "drape":
       case "ellipsoid":
-      case "foliage":
-      case "growth":
       case "mesh":
       case "revolution":
       case "ring":

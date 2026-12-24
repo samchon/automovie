@@ -167,17 +167,19 @@ test("a loft station intersects the actual tapered face at a fractional section"
   } }] }));
 });
 
-test("a drawn crown attaches a single foliage mesh and weighs just its physical carrier", (): void => {
+test("a drawn crown attaches a single mesh of leaves and weighs just its physical carrier", (): void => {
   const crown: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts,
-      { id: "leaves", drawn: true, shape: { type: "foliage", seed: 27,
-        blade: { length: 0.2, rows: 2, widths: [{ at: 0, width: 0 }, { at: 0.5, width: 0.1 }, { at: 1, width: 0 }],
-          crossed: true, bend: 30 },
-        place: { type: "twigs", count: 3, pitch: 42, start: 0.1, part: "wood" },
-        stem: { length: 0.01, radius: 0.001, stiffness: 1e9, density: 400, damping: 0.1 },
-        vary: { size: 0.2, tone: 0.4 } } },
-      { id: "wood", drawn: true, shape: { type: "growth", seed: 11, height: 2, radius: 0.1,
-        levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } },
+      { id: "leaves", drawn: true, shape: { type: "pattern",
+        element: { type: "blade", length: 0.2, rows: 2,
+          widths: [{ at: 0, width: 0 }, { at: 0.5, width: 0.1 }, { at: 1, width: 0 }], crossed: true, bend: 30 },
+        rule: { type: "scatter", seed: 27,
+          place: { type: "twigs", count: 3, pitch: 42, start: 0.1, part: "wood" },
+          stem: { length: 0.01, radius: 0.001, stiffness: 1e9, density: 400, damping: 0.1 },
+          vary: { size: 0.2, tone: 0.4 } } } },
+      { id: "wood", drawn: true, shape: { type: "pattern", rule: { type: "growth", seed: 11,
+        fit: { height: 2, radius: 0.1 },
+        levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } } },
     ],
     connections: [...panel.connections,
       { parent: { part: "leaf", align: { y: "max" } }, child: { part: "wood" } }],

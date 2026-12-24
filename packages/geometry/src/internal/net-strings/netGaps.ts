@@ -1,4 +1,4 @@
-import type { IAutoMovieModelShapeNet } from "@automovie/interface";
+import type { IAutoMovieModelShapePattern } from "@automovie/interface";
 
 /**
  * How many equal gaps a family has over a width in metres.
@@ -7,7 +7,7 @@ import type { IAutoMovieModelShapeNet } from "@automovie/interface";
  *   where they lean.
  */
 export function netGaps(
-  { pitch, gaps }: IAutoMovieModelShapeNet.IFamily,
+  { pitch, gaps }: IAutoMovieModelShapePattern.IFamily,
   width: number,
   spread: number = 1,
 ): number {

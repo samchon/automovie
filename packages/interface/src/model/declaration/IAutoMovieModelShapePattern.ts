@@ -1,15 +1,17 @@
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
+import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
 
 /**
- * Copies of one element as a single part, laid in rows, scattered by a seed or
- * grown level by level from each other.
+ * One thing repeated by a rule as a single part: copies of an element laid in
+ * rows, scattered by a seed or grown level by level from each other, or lines
+ * that are strung over a panel or grown and drawn through.
  *
- * The part is a solid where its element is one, and then every copy keeps its own
- * convex cells. Copies of a drawn surface are one drawn surface. Copies that have
- * to be named, jointed or weighed apart are a repeat of parts instead.
+ * Copies that have to be named, jointed or weighed apart are a repeat of parts
+ * instead.
  *
  * Bricks in half bond, cut to a wall of 2 m by 1 m, are
  *
@@ -23,27 +25,57 @@ import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
  * and tiles or scales that lap over the row below are the same rule with a
  * tilted, rounded element whose rows are closer than it is long. A bond of
  * several kinds of brick, such as a herringbone, is one part for each kind.
+ *
+ * A square net on a hexagonal frame has no element, for its strings run through:
+ *
+ *     { type: "pattern", rule: { type: "strings", width: 0.002, depth: 0.002,
+ *       panel: { outline: [{ center: { x: 0, y: 0 }, radii: { x: 1, y: 1 },
+ *         from: 0, to: 360, segments: 6 }] },
+ *       families: [{ along: { x: 0, y: 1 }, pitch: 0.05 },
+ *         { along: { x: 1, y: 0 }, pitch: 0.05 }] } }
+ *
+ * and a net whose meshes have another form, such as hexagons, lays one mesh in
+ * rows.
  */
-export interface IAutoMovieModelShapePattern {
-  /** Discriminator. */
-  type: "pattern";
+export type IAutoMovieModelShapePattern =
+  | IAutoMovieModelShapePattern.ICopies
+  | IAutoMovieModelShapePattern.IRuns;
+export namespace IAutoMovieModelShapePattern {
+  /**
+   * Copies of one element.
+   *
+   * The part is a solid where its element is one, and then every copy keeps its own
+   * convex cells. Copies of a drawn surface are one drawn surface.
+   */
+  export interface ICopies {
+    /** Discriminator. */
+    type: "pattern";
+
+    /**
+     * The element before it is copied, in its own frame.
+     *
+     * It is a shape that stands by itself: one that another part lays, such as a
+     * `strap` or a `skin`, an `assembly` and a scattered pattern cannot be copied. A
+     * `strut`, `plate` or `oval` runs between points of the element's frame.
+     */
+    element: IAutoMovieModelShape;
+
+    /** Where the copies stand. */
+    rule: ILattice | IScatter | IGrowth;
+  }
 
   /**
-   * The element before it is copied, in its own frame.
-   *
-   * It is a shape that stands by itself: one that another part lays, such as a
-   * `strap` or a `skin`, an `assembly` and a scattered pattern cannot be copied. A
-   * `strut`, `plate` or `oval` runs between points of the element's frame.
+   * Lines without an element, each drawn through from its start to its end as one
+   * skin. It has no mass and no collider.
    */
-  element: IAutoMovieModelShape;
+  export interface IRuns {
+    /** Discriminator. */
+    type: "pattern";
 
-  /** Where the copies stand. */
-  rule:
-    | IAutoMovieModelShapePattern.ILattice
-    | IAutoMovieModelShapePattern.IScatter
-    | IAutoMovieModelShapePattern.IGrowth;
-}
-export namespace IAutoMovieModelShapePattern {
+    /** Where the lines run and how thick they are. */
+    rule: IStrings | IRound;
+  }
+
   /**
    * Copies in rows, at one step along a row and one from row to row.
    *
@@ -153,6 +185,19 @@ export namespace IAutoMovieModelShapePattern {
 
     /** Most by which one copy differs from the element; nothing when absent. */
     vary?: IVariation;
+
+    /**
+     * Darkens each copy by the share of light from straight above that the copies
+     * over it take. Absent draws all of them fully lit.
+     */
+    shade?: IShade;
+
+    /**
+     * The stem each copy turns on in the wind, which is not drawn. The compiler
+     * adds the element's area and publishes the beam as the model's `stems`.
+     * Absent, the copies keep still.
+     */
+    stem?: IStem;
   }
 
   /**
@@ -192,7 +237,7 @@ export namespace IAutoMovieModelShapePattern {
     /** Discriminator. */
     type: "twigs";
 
-    /** The part, a `growth` or a pattern whose rule is one. */
+    /** The part, a pattern whose rule is a `growth`. */
     part: string;
 
     /**
@@ -213,6 +258,13 @@ export namespace IAutoMovieModelShapePattern {
 
     /** Angle of a copy off the twig, degrees. */
     pitch: number;
+
+    /**
+     * Measures the element in the unit of the growth's levels: each copy is
+     * multiplied by the growth's height over the top it grew to, so the copies keep
+     * their size against the limbs. In metres when absent.
+     */
+    scaled?: boolean;
   }
 
   /**
@@ -265,12 +317,77 @@ export namespace IAutoMovieModelShapePattern {
     turn?: number;
 
     /**
+     * Degrees by which a copy bends about its X axis over its whole height, further
+     * than the element does.
+     */
+    bend?: number;
+
+    /**
      * Most a copy is darker than the part's colour, as a share of it.
      *
      * @minimum 0
      * @maximum 1
      */
     tone?: number;
+  }
+
+  /** How the light among scattered copies is worked out. */
+  export interface IShade {
+    /**
+     * Side of the square columns the copies' area is averaged over, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    cell: number;
+  }
+
+  /**
+   * A copy's stem as a tapered beam: the measures and the material that no drawn
+   * shape gives, each from a measurement.
+   */
+  export interface IStem {
+    /**
+     * Metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * The radius at its base, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * The radius where it meets the copy, metres; `radius` when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    tip?: number;
+
+    /**
+     * Young's modulus, pascals.
+     *
+     * @exclusiveMinimum 0
+     */
+    stiffness: number;
+
+    /**
+     * Kilograms per cubic metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    density: number;
+
+    /**
+     * The damping ratio of the copy's turn on it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    damping: number;
   }
 
   /**
@@ -281,6 +398,10 @@ export namespace IAutoMovieModelShapePattern {
    * across it until its point farthest from its Y axis lies at the limb's radius
    * where the section starts. A coral's branch, a cactus's pad and a frost's needle
    * are elements of such a rule.
+   *
+   * The sections follow ez-tree. Limbs that go on at their ends make the crown of a
+   * broadleaf. One that runs out to a point, with limbs that get shorter toward it,
+   * makes that of a conifer.
    */
   export interface IGrowth {
     /** Discriminator. */
@@ -295,12 +416,61 @@ export namespace IAutoMovieModelShapePattern {
 
     /**
      * The first limb, then the limbs each level bears, or one limb that bears
-     * smaller ones like itself. Lengths and the first radius are in metres.
+     * smaller ones like itself.
      */
     levels: readonly ILimb[] | ISimilar;
 
     /** Turns the limbs toward a direction as they grow. */
     pull?: IPull;
+
+    /**
+     * Gives the growth its metres, so its levels may have a unit of their own, as a
+     * preset's do. Absent, their lengths and the first radius are in metres.
+     */
+    fit?: IFit;
+  }
+
+  /** The size a growth is brought to, its limbs taken as round. */
+  export interface IFit {
+    /**
+     * Height of its highest point over its base, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    height: number;
+
+    /**
+     * Radius at its base, metres. Every other radius keeps its share of it.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * Twice the distance of its farthest point from the axis, metres; as it grew
+     * when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    width?: number;
+  }
+
+  /** The limbs of a growth drawn round, each as one skin from end to end. */
+  export interface IRound extends Omit<IGrowth, "levels"> {
+    /** As those of a growth. */
+    levels: readonly ILevel[] | ISimilar;
+  }
+
+  /** The limbs of one level, drawn round. */
+  export interface ILevel extends ILimb {
+    /**
+     * Flat sides around it. Absent, the fewest within a millimetre of the level's
+     * thickest limb, with a multiple of four, so a thin twig gets four.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    sides?: number;
   }
 
   /** Levels that repeat the first one at a smaller size. */
@@ -324,8 +494,8 @@ export namespace IAutoMovieModelShapePattern {
     radius: number;
 
     /**
-     * The shortest length a level may have, metres. No level follows the last one
-     * that is as long.
+     * The shortest length a level may have, in the unit of the growth. No level
+     * follows the last one that is as long.
      *
      * @exclusiveMinimum 0
      */
@@ -426,5 +596,132 @@ export namespace IAutoMovieModelShapePattern {
      * thinner one turns more, as the inverse of its radius. Negative turns away.
      */
     strength: number;
+  }
+
+  /**
+   * Families of strings over one panel, such as a tennis net, the string bed of a
+   * racket, a fence, a hammock or the basket under a hoop.
+   *
+   * The strings of a family run one way at equal gaps, and two families or more
+   * cross. One rope along a line of its own is an `extrusion` with a `course`.
+   */
+  export interface IStrings {
+    /** Discriminator. */
+    type: "strings";
+
+    /**
+     * A string's width in the panel's surface, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    width: number;
+
+    /**
+     * A string's depth square to the surface, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    depth: number;
+
+    /** What the strings cover. */
+    panel: IOpening | ISurface;
+
+    /**
+     * The families of strings.
+     *
+     * @minItems 1
+     */
+    families: readonly IFamily[];
+
+    /**
+     * Weaves the strings: at every crossing one passes half its depth before the
+     * surface and the other half its depth behind it, and by turns along each string.
+     * Round a closed surface the turns meet where every family has an even number of
+     * gaps. Without it every string stays at its `offset`.
+     */
+    weave?: true;
+  }
+
+  /**
+   * A flat opening in the part's plane of X and Y. Every string is straight and ends on
+   * the outline, and the outline itself has none.
+   */
+  export interface IOpening {
+    /**
+     * The outline. On one whole ellipse the strings end on the ellipse itself, not on
+     * the edges it is drawn with.
+     */
+    outline: readonly IAutoMovieModelOutlinePoint[];
+
+    /** Openings in it, which no string crosses. */
+    holes?: readonly (readonly IAutoMovieModelOutlinePoint[])[];
+  }
+
+  /**
+   * A surface through sections, as a `loft` without a thickness: two edges for a net
+   * between four corners, level rings for a basket. It is ruled straight from each
+   * point of a section to the same point of the next, and its front is on the side
+   * from which the points run to the right where the sections run up.
+   */
+  export interface ISurface {
+    /**
+     * The sections in order, metres, with equal point counts of two or more.
+     *
+     * @minItems 2
+     */
+    sections: readonly IAutoMovieModelShapeLoft.Section[];
+
+    /** Joins the last point of each section to its first; open when absent. */
+    closed?: boolean;
+  }
+
+  /** Strings that run one way at equal gaps. State `pitch` or `gaps`. */
+  export interface IFamily {
+    /**
+     * The way the strings run, of any length. On an opening these are X and Y. On a
+     * surface X is a share of the way along a section and Y a share of the way from the
+     * first section to the last, so `{ x: 0, y: 1 }` runs from section to section,
+     * `{ x: 1, y: 0 }` along them, and `{ x: 0.25, y: 1 }` gains a quarter of a section
+     * on its way.
+     */
+    along: IAutoMovieVector2;
+
+    /**
+     * Greatest distance between neighbouring strings, metres: square to them on an
+     * opening, along the sections or from section to section on a surface. As few
+     * equal gaps as keep it are laid.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch?: number;
+
+    /**
+     * Equal gaps over the panel. An opening has one string fewer, for its own edges
+     * have none. A surface has strings on both its edges too, and as many as gaps
+     * round a closed one.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    gaps?: number;
+
+    /** How far the strings stand before the surface, metres; on it when absent. */
+    offset?: number;
+
+    /** Lowers both ends of every string, as they enter a frame; level when absent. */
+    seat?: ISeat;
+  }
+
+  /** The lowered end of a string. */
+  export interface ISeat {
+    /**
+     * Length over which a string descends to its end, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /** How far its end lies behind the rest, metres. */
+    depth: number;
   }
 }

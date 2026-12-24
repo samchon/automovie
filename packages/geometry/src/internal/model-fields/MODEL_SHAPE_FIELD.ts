@@ -8,8 +8,6 @@ import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
 import { MODEL_CLEAR_FIELD } from "./MODEL_CLEAR_FIELD";
 import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
-import { MODEL_FOLIAGE_FIELD } from "./MODEL_FOLIAGE_FIELD";
-import { MODEL_GROWTH_FIELD } from "./MODEL_GROWTH_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
@@ -300,40 +298,23 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       profile: { list: modelPlaneField() },
       segments: MODEL_PLACE.ratio,
     },
-    net: {
+    blade: {
       type: MODEL_PLACE.fixed,
-      width: MODEL_PLACE.metres,
-      depth: MODEL_PLACE.metres,
-      panel: {
-        fields: {
-          outline: { list: MODEL_OUTLINE_POINT_FIELD },
-          holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
-          sections: { list: LOFT_SECTION },
-          closed: MODEL_PLACE.fixed,
-        },
+      length: MODEL_PLACE.metres,
+      widths: {
+        list: { fields: { at: MODEL_PLACE.ratio, width: MODEL_PLACE.metres } },
       },
-      strings: {
-        list: {
-          fields: {
-            along: { fields: { x: MODEL_PLACE.ratio, y: MODEL_PLACE.ratio } },
-            pitch: MODEL_PLACE.metres,
-            gaps: MODEL_PLACE.ratio,
-            offset: MODEL_PLACE.metres,
-            seat: {
-              fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres },
-            },
-          },
-        },
-      },
-      weave: MODEL_PLACE.fixed,
+      bend: MODEL_PLACE.degrees,
+      cup: { number: "1/m" },
+      twist: MODEL_PLACE.degrees,
+      crossed: MODEL_PLACE.fixed,
+      rows: MODEL_PLACE.ratio,
     },
     sheet: {
       type: MODEL_PLACE.fixed,
       outline: { list: MODEL_OUTLINE_POINT_FIELD },
       holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
     },
-    growth: MODEL_GROWTH_FIELD.fields,
-    foliage: MODEL_FOLIAGE_FIELD.fields,
     pattern: {
       type: MODEL_PLACE.fixed,
       element: (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD,

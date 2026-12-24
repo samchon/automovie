@@ -1,6 +1,5 @@
-import type { IAutoMovieModelShapeGrowth } from "@automovie/interface";
-
 import { roundSegments } from "../model-form/roundSegments";
+import type { IGrowthRule } from "./IGrowthRule";
 
 /**
  * Flat sides of each level's limbs. A level is as thick as its share of the level
@@ -10,9 +9,9 @@ import { roundSegments } from "../model-form/roundSegments";
  * and not how sharply their sides meet.
  */
 export function growthSides(
-  { levels, radius }: IAutoMovieModelShapeGrowth,
+  { levels, fit }: IGrowthRule,
 ): number[] {
-  let thickest: number = radius;
+  let thickest: number = fit?.radius ?? levels[0]!.radius;
   return levels.map(({ sides, radius: share }, i): number => {
     const bearer = levels[i - 1];
     if (bearer)

@@ -15,9 +15,9 @@ import { drawnForm } from "../model-form/drawnForm";
 import { formsMesh } from "../model-form/formsMesh";
 import type { IGrowthRule } from "../model-vegetation/IGrowthRule";
 import type { IGrowthTwigs } from "../model-vegetation/IGrowthTwigs";
-import { growthBranches } from "../model-vegetation/growthBranches";
+import { fitGrowth } from "../model-vegetation/fitGrowth";
 import { growthLimbs } from "../model-vegetation/growthLimbs";
-import { of } from "../rigid-transforms/transform/of";
+import { growthSides } from "../model-vegetation/growthSides";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, distance } from "../vectors/vector3";
 import { growthLevels } from "./growthLevels";
@@ -72,15 +72,15 @@ export function grownForms(
   if (failure) throw new FormFailure("model.pattern", failure.errors);
   const copies: IAutoMovieMesh[] = [];
   const branches: IAutoMovieTransform[][] = [];
-  for (const { level, rows } of growthBranches(growth)) {
-    if (level === growth.levels.length - 1)
-      branches.push(rows.map(({ translation, rotation }): IAutoMovieTransform => of(translation, rotation)));
+  const grown = fitGrowth(growth, growthSides(growth), tell);
+  for (const { level, rows } of grown.wood) {
+    const stations: readonly IAutoMovieTransform[] = rows.map(grown.place);
+    if (level === growth.levels.length - 1) branches.push([...stations]);
     for (let i: number = 1; i < rows.length; ++i) {
-      const { translation, rotation, radius } = rows[i - 1]!;
-      const along: number = distance(translation, rows[i]!.translation) /
-        (high -
-        low);
-      const across: number = radius / widest;
+      const { translation, rotation } = stations[i - 1]!;
+      const along: number = distance(translation, stations[i]!.translation) /
+        (high - low);
+      const across: number = rows[i - 1]!.radius * grown.thickness / widest;
       const placed = {
         translation: add(
           translation,
@@ -92,7 +92,7 @@ export function grownForms(
       for (const mesh of meshes) copies.push(transformMesh(mesh, placed));
     }
   }
-  const twigs: IGrowthTwigs = { branches, scale: 1 };
+  const twigs: IGrowthTwigs = { branches, scale: grown.scale };
   if (!solid) return [{ ...drawnForm(mergeMeshes(copies)), twigs }];
   const cells: IModelForm[] = [];
   for (const { positions } of copies) {

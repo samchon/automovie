@@ -9,6 +9,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { patternForms } from "../model-pattern/patternForms";
+import { bladeForm } from "../model-vegetation/bladeForm";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -73,17 +74,12 @@ export function modelForms({ shape, physical }: {
           success: true,
           value: [meshForm(shape, physical)],
         };
-      case "growth":
-        if (physical) told.push(familyFinding("model.form", "unsupported", ["type"], shape.type,
-          "Wood growth is a drawing and needs an independent collider",
-          "Mark the part as drawn and give the model a part that takes its loads."));
-        return drawn([growthForm(shape, tell)]);
+      case "blade":
+        return { success: true, value: [bladeForm(shape)] };
       case "oval":
         return { success: true, value: [ovalForm(shape)] };
       case "stone":
         return drawn([stoneForm(shape, tell)]);
-      case "net":
-        return { success: true, value: [netForm(shape)] };
       case "bar":
       case "path":
       case "strut":
@@ -112,6 +108,14 @@ export function modelForms({ shape, physical }: {
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {
+        if (!("element" in shape)) {
+          const { rule } = shape;
+          if (rule.type === "strings") return { success: true, value: [netForm(rule)] };
+          if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
+            "Limbs without an element are a drawing and need an independent collider",
+            "Mark the part as drawn and give the model a part that takes its loads."));
+          return drawn([growthForm(rule, tell)]);
+        }
         const element: ReturnType<typeof modelForms> = modelForms({
           shape: shape.element,
           physical,
@@ -124,7 +128,6 @@ export function modelForms({ shape, physical }: {
       }
       case "assembly":
       case "drape":
-      case "foliage":
       case "skin":
       case "strap":
         return {

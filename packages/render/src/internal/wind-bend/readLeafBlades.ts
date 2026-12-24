@@ -4,7 +4,7 @@ import type { ILeafBlades } from "./ILeafBlades";
 
 /**
  * Find every leaf of a mesh: each connected piece of its triangles, whose
- * texture's `v` runs from 0 at the stem to 1 at the tip, as a foliage blade
+ * texture's `v` runs from 0 at the stem to 1 at the tip, as a `blade` shape
  * writes it and ez-tree `dcf309bd86` (`src/lib/tree.js`) weighs its leaf's sway
  * by `uv.y`. A leaf's base is the middle of its vertices of least `v`, its tip
  * the middle of those of greatest.

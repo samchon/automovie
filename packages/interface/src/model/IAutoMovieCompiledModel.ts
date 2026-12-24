@@ -115,9 +115,9 @@ export interface IAutoMovieCompiledModel<
   spans: readonly IAutoMovieCompiledModel.ILine[];
 
   /**
-   * The beam every blade of a `foliage` part turns on in the wind, by part id:
-   * its declared `stem` carrying, as `leaves`, the area of one blade before it
-   * varies. A foliage without a stem has none.
+   * The beam every copy of a scattered `pattern` turns on in the wind, by part id:
+   * its declared `stem` carrying, as `leaves`, the area of one copy before it
+   * varies. A pattern without a stem has none.
    */
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
 

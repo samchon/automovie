@@ -26,6 +26,11 @@ export interface IModelForm {
   readonly solid?: IAutoMoviePhysicalShape;
   readonly loose?: boolean;
   readonly volume: number;
+  /**
+   * One-sided area, square metres, of a surface whose drawing does not have it: a
+   * bent strip in flat rows, or one that is drawn twice.
+   */
+  readonly oneSided?: number;
   readonly centroid: IAutoMovieVector3;
   readonly unit: IAutoMovieVector3;
   readonly inertiaRotation: IAutoMovieQuaternion;

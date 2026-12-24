@@ -22,6 +22,10 @@ export function oneSidedArea(forms: readonly IModelForm[]): number {
     return area;
   }
   for (const form of forms) {
+    if (form.oneSided !== undefined) {
+      area += form.oneSided;
+      continue;
+    }
     const mesh: IAutoMovieMesh = formsMesh([form]);
     const at = (i: number): IAutoMovieVector3 => {
       const k: number = 3 * mesh.indices![i]!;

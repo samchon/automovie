@@ -1,10 +1,15 @@
 /**
- * One leaf, petal, needle or blade of grass before it varies.
+ * A thin strip that narrows, bends and twists along a midrib: a leaf, a petal, a
+ * feather or a blade of grass.
  *
  * It grows from its base along `+Y` with its upper face to `+Z` and its width
- * along X. Its texture `v` runs from 0 at the base to 1 at the tip.
+ * along X. Its texture `v` runs from 0 at the base to 1 at the tip. It is a drawn
+ * surface without mass or collider.
  */
-export interface IAutoMovieModelBlade {
+export interface IAutoMovieModelShapeBlade {
+  /** Discriminator. */
+  type: "blade";
+
   /**
    * Length along its midrib, metres. Bending keeps it.
    *
@@ -18,7 +23,7 @@ export interface IAutoMovieModelBlade {
    *
    * @minItems 2
    */
-  widths: readonly IAutoMovieModelBlade.IWidth[];
+  widths: readonly IAutoMovieModelShapeBlade.IWidth[];
 
   /**
    * Angle from the midrib's direction at the base to the one at the tip, degrees,
@@ -51,7 +56,7 @@ export interface IAutoMovieModelBlade {
    */
   rows: number;
 }
-export namespace IAutoMovieModelBlade {
+export namespace IAutoMovieModelShapeBlade {
   /** The width at a place along the blade. */
   export interface IWidth {
     /**

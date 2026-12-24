@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelAnchor,
-  IAutoMovieModelShapeFoliage,
+  IAutoMovieModelShapePattern,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -23,7 +23,7 @@ import { foliagePlacement } from "./foliagePlacement";
  * depend on the others.
  */
 export function scatterCopies(
-  id: string, { seed, place, vary }: Pick<IAutoMovieModelShapeFoliage, "seed" | "place" | "vary">, area: number,
+  id: string, { seed, place, vary }: Pick<IAutoMovieModelShapePattern.IScatter, "seed" | "place" | "vary">, area: number,
   part: (name: string) => IModelPlacement, anchor: (
     a: IAutoMovieModelAnchor,
   ) => IAutoMovieTransform,

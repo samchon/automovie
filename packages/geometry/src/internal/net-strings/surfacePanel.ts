@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelShapeNet,
+  IAutoMovieModelShapePattern,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,7 +18,7 @@ import { netGaps } from "./netGaps";
  * share from the first section to the last.
  */
 export function surfacePanel(
-  { sections, closed = false }: IAutoMovieModelShapeNet.ISurface,
+  { sections, closed = false }: IAutoMovieModelShapePattern.ISurface,
 ): INetPanel {
   const rows: readonly IAutoMovieVector3[][] = sections.map((row) => loftSection(row, sections));
   const count: number = rows[0]?.length ?? 0;

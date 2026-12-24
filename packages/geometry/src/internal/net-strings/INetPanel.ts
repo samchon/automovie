@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelShapeNet,
+  IAutoMovieModelShapePattern,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +15,7 @@ export interface INetPanel {
   /** Coordinates that are whole where the surface bends; none where it is flat. */
   readonly bends: readonly Coordinate[];
 
-  readonly lay: (family: IAutoMovieModelShapeNet.IFamily) => INetPanel.IFamily;
+  readonly lay: (family: IAutoMovieModelShapePattern.IFamily) => INetPanel.IFamily;
 }
 export namespace INetPanel {
   export interface IFamily {

@@ -26,6 +26,7 @@ export const MODEL_SCATTER_PLACE_FIELD: ModelField.IUnion<IAutoMovieModelShapePa
       count: MODEL_PLACE.ratio,
       start: MODEL_PLACE.ratio,
       pitch: MODEL_PLACE.degrees,
+      scaled: MODEL_PLACE.fixed,
     },
     cover: {
       type: MODEL_PLACE.fixed,

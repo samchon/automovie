@@ -21,7 +21,7 @@ export namespace IAutoMovieRenderPrepareLeavesProps {
     /**
      * The mounted mesh of its blades, a mesh or an instanced mesh of rigid
      * placements. Each connected piece of it is one leaf whose texture `v` runs
-     * from 0 at the stem to 1 at the tip, as a foliage shape writes it.
+     * from 0 at the stem to 1 at the tip, as a `blade` shape writes it.
      */
     mesh: THREE.Mesh;
 

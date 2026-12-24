@@ -8,7 +8,7 @@ import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { facing } from "../rigid-transforms/transform/facing";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 
-/** Traverse exposed faces in cumulative area order. Shared interfaces cancel and cuts carry no leaves. */
+/** Traverse exposed faces in cumulative area order. Shared interfaces cancel and cuts carry no copies. */
 export function foliageCover(part: IModelPlacement, index: number, blade: number): {
   count: number; at: (i: number, u: number, v: number) => IAutoMovieTransform;
 } {
@@ -30,7 +30,7 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
   }
   const count = Math.ceil(area * index / blade);
   if (count <= 0 || !Number.isSafeInteger(count))
-    throw new RangeError("No measurable bearing area for foliage");
+    throw new RangeError("No measurable area bears the copies");
   let cursor: number = 0;
   return {
     count,

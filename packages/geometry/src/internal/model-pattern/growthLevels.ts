@@ -2,8 +2,8 @@ import type { IAutoMovieModelShapePattern } from "@automovie/interface";
 
 /** The levels of a growth, written out where each is a smaller one of the first. */
 export function growthLevels(
-  levels: IAutoMovieModelShapePattern.IGrowth["levels"],
-): readonly IAutoMovieModelShapePattern.ILimb[] {
+  levels: IAutoMovieModelShapePattern.IRound["levels"],
+): readonly IAutoMovieModelShapePattern.ILevel[] {
   if (!("limb" in levels)) return levels;
   const { limb: { bears, goesOn, ...limb }, length, radius, end } = levels;
   if (

@@ -3,13 +3,15 @@ import type { IGrowthRule } from "./IGrowthRule";
 
 /** Count the limbs of every level of an admitted growth before the first one is queued or sampled. */
 export function growthLimbs(
-  { seed, levels, pull }: IGrowthRule,
+  { seed, levels, pull, fit }: IGrowthRule,
 ): number[] {
   const pullLen: number = pull ? length(pull.direction) : 1;
   // Own pull direction norm can overflow binary64 on huge components.
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !levels.length ||
     pullLen <= 0 || pullLen === Infinity)
     throw new RangeError("Invalid growth seed, levels or pull");
+  if (fit && (fit.height <= 0 || fit.radius <= 0))
+    throw new RangeError("Invalid growth dimensions");
   const counts: number[] = [];
   let count: number = 1;
   for (

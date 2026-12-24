@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelAnchor,
-  IAutoMovieModelShapeFoliage,
   IAutoMovieModelShapePattern,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -11,9 +10,9 @@ import { prepareSlerp } from "../rotation/quaternion/prepareSlerp";
 import { add, scale, subtract } from "../vectors/vector3";
 import { foliageCover } from "./foliageCover";
 
-/** Measure placement once. Each blade then needs only its ordinal and its own random coordinates. */
+/** Measure placement once. Each copy then needs only its ordinal and its own random coordinates. */
 export function foliagePlacement(
-  place: IAutoMovieModelShapeFoliage["place"], area: number, part: (
+  place: IAutoMovieModelShapePattern.IScatter["place"], area: number, part: (
     id: string,
   ) => IModelPlacement,
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
@@ -81,7 +80,7 @@ export function foliagePlacement(
     !Number.isSafeInteger(count) ||
     count <= 0
   )
-    throw new RangeError("Leaves need a growth and valid insertion positions");
+    throw new RangeError("Copies on twigs need a growth and valid insertion positions");
   return {
     frame,
     count: twigs.branches.length * count,

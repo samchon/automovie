@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelShapeGrowth,
+  IAutoMovieModelShapePattern,
 } from "@automovie/interface";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypeTree {
    * trunk's diameter give them their metres.
    */
   export interface IWood extends Pick<
-    IAutoMovieModelShapeGrowth,
+    IAutoMovieModelShapePattern.IRound,
     "seed" | "levels" | "pull"
   > {
     /** The crown's width as a share of its depth; as it grew when absent. */

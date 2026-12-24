@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelShapeNet,
+  IAutoMovieModelShapePattern,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -12,7 +12,7 @@ import { netRing } from "./netRing";
 
 /** Strings in a flat opening, each from edge to edge. */
 export function openingPanel(
-  { outline, holes = [] }: IAutoMovieModelShapeNet.IOpening,
+  { outline, holes = [] }: IAutoMovieModelShapePattern.IOpening,
 ): INetPanel {
   const outer: INetRing = netRing(outline);
   const inner: readonly INetRing[] = holes.map(netRing);

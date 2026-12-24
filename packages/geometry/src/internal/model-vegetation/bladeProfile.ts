@@ -1,8 +1,8 @@
-import type { IAutoMovieModelBlade } from "@automovie/interface";
+import type { IAutoMovieModelShapeBlade } from "@automovie/interface";
 
 /** Integrate the authored piecewise-linear widths exactly, retaining corners between drawn rows. */
-export function foliageBlade(blade: IAutoMovieModelBlade): {
-  area: number; stations: number; profile: () => IAutoMovieModelBlade.IWidth[];
+export function bladeProfile(blade: IAutoMovieModelShapeBlade): {
+  area: number; stations: number; profile: () => IAutoMovieModelShapeBlade.IWidth[];
 } {
   const { widths, length, rows } = blade;
   if (length <= 0 || !Number.isInteger(rows) || rows < 1 || (rows +
@@ -28,8 +28,8 @@ export function foliageBlade(blade: IAutoMovieModelBlade): {
   return { area, stations, profile };
 
   // Wait for the complete mesh capacity check before allocating the merged rows.
-  function profile(): IAutoMovieModelBlade.IWidth[] {
-    const result: IAutoMovieModelBlade.IWidth[] = [];
+  function profile(): IAutoMovieModelShapeBlade.IWidth[] {
+    const result: IAutoMovieModelShapeBlade.IWidth[] = [];
     let k: number = 0;
     for (let i: number = 0; i <= rows; ++i) {
       const at = i / rows;

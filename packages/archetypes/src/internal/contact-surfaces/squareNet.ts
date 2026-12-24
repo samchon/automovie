@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelShapeNet,
+  IAutoMovieModelShapePattern,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -20,20 +20,23 @@ export function squareNet<Dimension extends string>(net: {
    * metres, on the side from which the corners run counter-clockwise; level when absent.
    */
   readonly lap?: IAutoMovieModelDeclaration.IBind<number, Dimension>;
-}): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeNet, Dimension> {
+}): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapePattern.IRuns, Dimension> {
   const { corners, pitch, twine, lap } = net;
   const edge = (from: number, to: number) => [from, to].map((i) => ({ ...corners[i]!, z: 0 }));
   const stand = (share: number) => lap === undefined
     ? {}
     : { offset: { operator: "*", left: share, right: lap } as const };
   return {
-    type: "net",
-    width: twine,
-    depth: twine,
-    panel: { sections: [edge(0, 1), edge(3, 2)] },
-    strings: [
-      { along: { x: 0, y: 1 }, pitch, ...stand(0.5) },
-      { along: { x: 1, y: 0 }, pitch, ...stand(-0.5) },
-    ],
+    type: "pattern",
+    rule: {
+      type: "strings",
+      width: twine,
+      depth: twine,
+      panel: { sections: [edge(0, 1), edge(3, 2)] },
+      families: [
+        { along: { x: 0, y: 1 }, pitch, ...stand(0.5) },
+        { along: { x: 1, y: 0 }, pitch, ...stand(-0.5) },
+      ],
+    },
   };
 }

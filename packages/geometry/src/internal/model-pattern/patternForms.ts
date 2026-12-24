@@ -6,7 +6,7 @@ import { latticeForms } from "./latticeForms";
 
 /** Copy the forms of one element by a rule that needs no other part. */
 export function patternForms(
-  { element, rule }: IAutoMovieModelShapePattern, physical: boolean, forms: readonly IModelForm[],
+  { element, rule }: IAutoMovieModelShapePattern.ICopies, physical: boolean, forms: readonly IModelForm[],
   tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   switch (rule.type) {

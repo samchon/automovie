@@ -1,5 +1,7 @@
 import { ulps } from "@automovie/config";
-import type { IAutoMovieMesh, IAutoMovieModelShape, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh, IAutoMovieModelShape, IAutoMovieModelShapePattern, IAutoMovieVector2, IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -238,6 +240,10 @@ test("coil preflight accounts for the flat triangles of every polygonal turn", (
   assert.match(failed.errors[0]!.reason, /capacity/);
 });
 
+/** Strings over a panel, as a shape. */
+const net = (rule: Omit<IAutoMovieModelShapePattern.IStrings, "type">): IAutoMovieModelShape =>
+  ({ type: "pattern", rule: { type: "strings", ...rule } });
+
 /** The corners a drawn net's triangles stand on. */
 function drawn([form]: readonly IModelForm[]): { mesh: IAutoMovieMesh; points: IAutoMovieVector3[] } {
   assert.ok(form?.geometry.type === "mesh");
@@ -249,10 +255,10 @@ function drawn([form]: readonly IModelForm[]): { mesh: IAutoMovieMesh; points: I
 }
 
 test("a string bed reaches the analytic ellipse and descends into both seats", (): void => {
-  const { mesh, points } = drawn(build({ type: "net", width: 0.02, depth: 0.01,
+  const { mesh, points } = drawn(build(net({ width: 0.02, depth: 0.01,
     panel: { outline: [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 1 }, from: 0, to: 360, segments: 4 }] },
-    strings: [{ along: { x: 0, y: 1 }, gaps: 3, offset: -0.01 },
-      { along: { x: 1, y: 0 }, gaps: 2, offset: 0.01, seat: { length: 0.1, depth: 0.03 } }] }));
+    families: [{ along: { x: 0, y: 1 }, gaps: 3, offset: -0.01 },
+      { along: { x: 1, y: 0 }, gaps: 2, offset: 0.01, seat: { length: 0.1, depth: 0.03 } }] })));
   assert.ok(Math.abs(Math.max(...points.map((p) => p.y)) - Math.sqrt(8 / 9)) < 1e-12);
   // The row's end lies 0.03 under its middle at 0.01, and its lower face half its depth below.
   for (const x of [-2, 2]) assert.ok(points.some((p) => Math.abs(p.x - x) < 1e-12 && Math.abs(p.z + 0.025) < 1e-12));
@@ -261,8 +267,8 @@ test("a string bed reaches the analytic ellipse and descends into both seats", (
 });
 
 test("collinear boundary samples do not select winding or conceal a crossed string bed", (): void => {
-  const bed = (outline: readonly IAutoMovieVector2[]): IAutoMovieModelShape => ({ type: "net", width: 0.02, depth: 0.01,
-    panel: { outline }, strings: [{ along: { x: 0, y: 1 }, gaps: 2 }, { along: { x: 1, y: 0 }, gaps: 2 }] });
+  const bed = (outline: readonly IAutoMovieVector2[]): IAutoMovieModelShape => net({ width: 0.02, depth: 0.01,
+    panel: { outline }, families: [{ along: { x: 0, y: 1 }, gaps: 2 }, { along: { x: 1, y: 0 }, gaps: 2 }] });
   const outline = [{ x: -1, y: -1 }, { x: 0, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
   const expected = build(bed(outline));
   for (let i = 0; i < outline.length; ++i) {
@@ -276,22 +282,22 @@ test("collinear boundary samples do not select winding or conceal a crossed stri
 
 test("a square net fills a hexagon, and strings leave its hole open", (): void => {
   const hexagon = [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 2 }, from: 0, to: 360, segments: 6 }];
-  const net = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build({ type: "net", width: 0.02, depth: 0.01,
-    panel: { outline: hexagon, holes }, strings: [{ along: { x: 0, y: 3 }, gaps: 4 }] })).mesh;
+  const strung = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build(net({ width: 0.02, depth: 0.01,
+    panel: { outline: hexagon, holes }, families: [{ along: { x: 0, y: 3 }, gaps: 4 }] }))).mesh;
   // Strings at -1, 0 and 1 of a hexagon with corners at both ends of X stand on its two level sides.
   const length: number = 3 * 2 * Math.sqrt(3);
-  assertThreads(net([]), 0.02 * 0.01, length);
+  assertThreads(strung([]), 0.02 * 0.01, length);
   // The square takes one unit out of the middle string and only touches none of the others.
-  assertThreads(net([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
+  assertThreads(strung([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
     0.02 * 0.01, length - 1);
 });
 
 test("a basket of diamonds closes round a truncated cone", (): void => {
   const sides: number = 12;
-  const { mesh, points } = drawn(build({ type: "net", width: 0.004, depth: 0.004,
+  const { mesh, points } = drawn(build(net({ width: 0.004, depth: 0.004,
     panel: { closed: true, sections: [{ y: 0, radius: 0.225, segments: sides }, { y: -0.4, radius: 0.15, segments: sides }] },
-    strings: [{ along: { x: 0.25, y: 1 }, gaps: sides }, { along: { x: -0.25, y: 1 }, gaps: sides },
-      { along: { x: 1, y: 0 }, gaps: 1 }] }));
+    families: [{ along: { x: 0.25, y: 1 }, gaps: sides }, { along: { x: -0.25, y: 1 }, gaps: sides },
+      { along: { x: 1, y: 0 }, gaps: 1 }] })));
   const topology = inspectMeshTopology(mesh, weldMeshCorners(mesh, "basket"));
   assert.ok(topology.watertight && topology.volume > 0);
   // Every string stays in the wall of the cone, within half its depth and the sagitta of a side.
@@ -301,9 +307,9 @@ test("a basket of diamonds closes round a truncated cone", (): void => {
 });
 
 test("woven strings pass each other by turns at every crossing", (): void => {
-  const { points } = drawn(build({ type: "net", width: 0.02, depth: 0.02, weave: true,
+  const { points } = drawn(build(net({ width: 0.02, depth: 0.02, weave: true,
     panel: { sections: [[{ x: 0, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }], [{ x: 0, y: 3, z: 0 }, { x: 3, y: 3, z: 0 }]] },
-    strings: [{ along: { x: 0, y: 1 }, gaps: 3 }, { along: { x: 1, y: 0 }, gaps: 3 }] }));
+    families: [{ along: { x: 0, y: 1 }, gaps: 3 }, { along: { x: 1, y: 0 }, gaps: 3 }] })));
   /** Whether some string has its face at a height where it crosses the inner strings of the other family. */
   const at = (x: number, y: number, z: number): boolean => points.some((p) =>
     Math.abs(p.x - x) < 1e-12 && Math.abs(p.y - y) < 1e-12 && Math.abs(p.z - z) < 1e-12);
@@ -317,18 +323,18 @@ test("woven strings pass each other by turns at every crossing", (): void => {
 
 test("net pitch must allow a positive representable number of intervals before interpolation", (): void => {
   for (const pitch of [Infinity, Number.MAX_VALUE, Number.MIN_VALUE]) {
-    const shape = { type: "net", width: 0.01, depth: 0.02,
+    const rule = { width: 0.01, depth: 0.02,
       panel: { sections: [[{ x: 0, y: 0, z: 0 }, { x: 1e-20, y: 0, z: 0 }], [{ x: 0, y: 1, z: 0 }, { x: 1e-20, y: 1, z: 0 }]] },
-      strings: [{ along: { x: 0, y: 1 }, pitch }] } as const;
-    assert.ok(!modelForms({ shape, physical: false }).success);
-    assert.ok(!modelForms({ shape: { ...shape, strings: [{ along: { x: 0, y: 1 }, pitch: 1, gaps: 1 }] }, physical: false }).success);
+      families: [{ along: { x: 0, y: 1 }, pitch }] };
+    assert.ok(!modelForms({ shape: net(rule), physical: false }).success);
+    assert.ok(!modelForms({ shape: net({ ...rule, families: [{ along: { x: 0, y: 1 }, pitch: 1, gaps: 1 }] }), physical: false }).success);
   }
 });
 
 test("net pitch bounds both opposite edges and includes the four edge strings", (): void => {
-  const { mesh } = drawn(build({ type: "net", width: 0.01, depth: 0.02,
+  const { mesh } = drawn(build(net({ width: 0.01, depth: 0.02,
     panel: { sections: [[{ x: 0, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }], [{ x: 0, y: 1, z: 0 }, { x: -1, y: 2, z: 0 }]] },
-    strings: [{ along: { x: 0, y: 1 }, pitch: 0.5, offset: 0.015 }, { along: { x: 1, y: 0 }, pitch: 0.5, offset: -0.015 }] }));
+    families: [{ along: { x: 0, y: 1 }, pitch: 0.5, offset: 0.015 }, { along: { x: 1, y: 0 }, pitch: 0.5, offset: -0.015 }] })));
   // The longest edges are sqrt(2) and 2, so half a metre between strings takes three gaps one way and four the other.
   const upright: number = [0, 1, 2, 3].reduce((sum, i) => sum + 1 + i / 3, 0);
   const level: number = [0, 1, 2, 3, 4].reduce((sum, i) => sum + Math.hypot(1, i / 4), 0);

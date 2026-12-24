@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelShapeNet,
+  IAutoMovieModelShapePattern,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,7 +20,7 @@ import type { INetPanel } from "./INetPanel";
  */
 export function netLine(
   panel: INetPanel,
-  families: readonly (INetPanel.IFamily & Pick<IAutoMovieModelShapeNet.IFamily, "offset" | "seat">)[],
+  families: readonly (INetPanel.IFamily & Pick<IAutoMovieModelShapePattern.IFamily, "offset" | "seat">)[],
   order: number,
   { from, to, closed }: INetPanel.IString,
   lift: number,
@@ -93,7 +93,7 @@ function distinct<T extends { readonly at: number }>(items: readonly T[]): T[] {
 /** Lower both ends, with a station where each descent begins. Its normal is added beside it. */
 function seated(
   stations: readonly INetLine.IStation[], normals: IAutoMovieVector3[],
-  { length, depth }: IAutoMovieModelShapeNet.ISeat,
+  { length, depth }: IAutoMovieModelShapePattern.ISeat,
 ): INetLine.IStation[] {
   const ways: number[] = [0];
   for (let i: number = 1; i < stations.length; ++i)
