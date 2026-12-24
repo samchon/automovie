@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -12,7 +9,10 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
+import { awayAt } from "./awayAt";
+import { fadeCurve } from "./fadeCurve";
 import { stagingFinding } from "./stagingFinding";
+import { standCurve } from "./standCurve";
 
 /**
  * Let a base go on from where the way between two targets has led a freedom.
@@ -56,63 +56,28 @@ export function takeOver(props: {
           ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []),
         );
   for (const [curve, most] of curves) {
-    const { width } = curve;
-    const [left, right, leftRate, rightRate] = [0, 1, 2, 3].map(
-      () => new Float64Array(width),
-    ) as [
-      Float64Array, Float64Array, Float64Array, Float64Array,
-    ];
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      curve,
-      second,
-      "left",
-      left,
-      leftRate,
-      0,
-    );
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      curve,
-      second,
-      "right",
-      right,
-      rightRate,
-      0,
-    );
-    // Both signs of all four numbers are one attitude.
-    const sign: number = curve.kind === "attitude" && left.reduce((
-      sum,
-      one,
-      c,
-    ) => sum + one * right[c]!, 0) < 0
-      ? -1
-      : 1;
-    const apart: number = Math.max(
-      ...left.map((one, c) => Math.abs(sign * one - right[c]!)),
-    );
+    const away: ReturnType<typeof awayAt> = awayAt(curve, curve, second);
+    const apart: number = Math.max(...away.values.map(Math.abs));
     if (!isTold && apart > most) {
       isTold = true;
       props.passes.tell(
         stagingFinding({
           kind: "conflict",
           segments: ["bodies", pieces.body],
-          value: Array.from(right),
-          expected: `A base that begins at ${Array.from(left, (one) => sign * one).join(", ")}, or one with a ramp`,
-          reason: `${nameOf(id, rig, freedom)} has come to ${Array.from(left, (one) => sign * one).join(", ")} at ${second} s, and what is stated from there on begins at ${Array.from(right).join(", ")}. The difference runs out until ${until} s.`,
+          value: Array.from(away.right),
+          expected: `A base that begins at ${Array.from(away.left).join(", ")}, or one with a ramp`,
+          reason: `${nameOf(id, rig, freedom)} has come to ${Array.from(away.left).join(", ")} at ${second} s, and what is stated from there on begins at ${Array.from(away.right).join(", ")}. The difference runs out until ${until} s.`,
           fix: "Begin the base at the value that is there, or state the seconds of its ramp.",
         }),
       );
     }
-    const coefficients: Float64Array = new Float64Array(4 * width);
-    for (let c: number = 0; c < width; ++c)
-      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        coefficients, 4 * c, until - second, sign * left[c]! - right[c]!, sign * leftRate[c]! - rightRate[c]!, 0, 0,
-      );
-    faded.push({
-      kind: curve.kind,
-      width,
-      times: Float64Array.of(second, until),
-      coefficients,
-    });
+    faded.push(
+      fadeCurve(curve.kind, away, second, until) ??
+        standCurve(curve.kind, new Float64Array(curve.width), {
+          start: second,
+          end: until,
+        }),
+    );
   }
   if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
     return { success: true, value: pieces };

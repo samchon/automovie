@@ -1,4 +1,3 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -8,6 +7,7 @@ import type {
 import type { ILooseRequest } from "./ILooseRequest";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { awayAt } from "./awayAt";
 import { fadeCurve } from "./fadeCurve";
 import { foldAll } from "./foldAll";
 import { nextReadOf } from "./nextReadOf";
@@ -199,28 +199,4 @@ export function endReleases(
       },
     ];
   }
-}
-
-/** How far one curve is at a second from another one that goes on from there, in value and in rate. */
-function awayAt(
-  before: IAutoMovieStagedCurve,
-  behind: IAutoMovieStagedCurve,
-  second: number,
-): Parameters<typeof fadeCurve>[1] {
-  const [value, rate, other, goes] = [0, 1, 2, 3].map(
-    () => new Float64Array(before.width),
-  ) as [Float64Array, Float64Array, Float64Array, Float64Array];
-  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
-  readStagedCurve(before, second, "left", value, rate);
-  readStagedCurve(behind, second, "right", other, goes);
-  // An attitude and its opposite are one, so the nearer one counts.
-  const sign: number =
-    before.kind === "attitude" &&
-    value.reduce((sum, one, at) => sum + one * other[at]!, 0) < 0
-      ? -1
-      : 1;
-  return {
-    values: value.map((one, at) => sign * one - other[at]!),
-    rates: rate.map((one, at) => sign * one - goes[at]!),
-  };
 }

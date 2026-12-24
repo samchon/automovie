@@ -15,6 +15,7 @@ import type { IMovement } from "./IMovement";
 import type { IPieceChange } from "./IPieceChange";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
+import { fadeCurve } from "./fadeCurve";
 import { findPieceChanges } from "./findPieceChanges";
 import { holderLink } from "./holderLink";
 import { isMovedOtherwise } from "./isMovedOtherwise";
@@ -25,6 +26,7 @@ import { placeLink } from "./placeLink";
 import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
 import { rootSections } from "./rootSections";
+import { standCurve } from "./standCurve";
 
 /**
  * Give a body one place at each second at which its holder changes.
@@ -278,6 +280,7 @@ function nextMoment(
   return next;
 }
 
+/** Let a difference run out from rest to rest, or let it stay. */
 function runOut(
   kind: "place" | "attitude",
   offset: Float64Array,
@@ -285,22 +288,14 @@ function runOut(
   end: number,
   stays: boolean,
 ): IAutoMovieStagedCurve {
-  const coefficients: Float64Array = new Float64Array(4 * offset.length);
-  offset.forEach((value, component): void => {
-    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-      coefficients,
-      4 * component,
-      end - start,
-      value,
-      0,
-      stays ? value : 0,
-      0,
-    );
-  });
-  return {
-    kind,
-    width: kind === "place" ? 3 : 4,
-    times: Float64Array.of(start, end),
-    coefficients,
-  };
+  const fade: IAutoMovieStagedCurve | null = stays
+    ? null
+    : fadeCurve(
+        kind,
+        { values: offset, rates: new Float64Array(offset.length) },
+        start,
+        end,
+      );
+  // What runs out to nothing from nothing stands as well.
+  return fade ?? standCurve(kind, offset, { start, end });
 }

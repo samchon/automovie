@@ -8,6 +8,7 @@ import type {
 
 import type { ILocked } from "./ILocked";
 import type { ITimed } from "./ITimed";
+import { fadeCurve } from "./fadeCurve";
 import { foldAll } from "./foldAll";
 import { nextReadingOf } from "./nextReadingOf";
 import { overwriteCurve } from "./overwriteCurve";
@@ -73,23 +74,16 @@ export function releaseLocks(
         goes,
         rate,
       );
-      if (goes[0] === value && rate[0] === 0) continue;
-      const coefficients: Float64Array = new Float64Array(4);
-      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        coefficients,
-        0,
-        until - time.end,
-        value - goes[0]!,
-        -rate[0]!,
-        0,
-        0,
+      const run: IAutoMovieStagedCurve | null = fadeCurve(
+        "scalar",
+        {
+          values: Float64Array.of(value - goes[0]!),
+          rates: Float64Array.of(-rate[0]!),
+        },
+        time.end,
+        until,
       );
-      const run: IAutoMovieStagedCurve = {
-        kind: "scalar",
-        width: 1,
-        times: Float64Array.of(time.end, until),
-        coefficients,
-      };
+      if (run === null) continue;
       runs.push({
         body: entry.body,
         interval: { start: time.end, end: until },
