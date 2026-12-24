@@ -2,14 +2,18 @@ import type { IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automov
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { playBlow } from "../test/trial/playBlow";
+import { spanOf } from "../test/trial/spanOf";
 import type { IPushed } from "./IPushed";
 import type { ITimed } from "./ITimed";
+import { findingsOf } from "./findingsOf";
 import { pushOfStrike } from "./pushOfStrike";
 import { readPose } from "./readPose";
 import { speedOfStrike } from "./speedOfStrike";
@@ -59,6 +63,21 @@ describe("What a strike has to give", (): void => {
     near(speed!.velocity.x, 2 * 4, NEAR, "along X");
     near(speed!.velocity.y, (2 * G) / 2, NEAR, "along Y");
     assert.equal(speed!.along, null);
+  });
+
+  test("a push that the flying block shares with another body is told, and one that it has alone is not", (): void => {
+    const kindsOf = (other: string): readonly string[] => {
+      const pushes: IAutoMovieStagingStatement = {
+        type: "influence", id: "pushes", location: TRIAL_LOCATION, when: spanOf(atMoment("hit"), atMoment("lands")),
+        law: {
+          type: "force", in: TRIAL_WORLD, force: { x: 0, y: 0, z: 1 },
+          at: { type: "between", members: [{ frame: onBody("block", "middle"), weight: 1 }, { frame: onBody(other, "side"), weight: 1 }] },
+        },
+      };
+      return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) =>
+        findingsOf(pushOfStrike(timed, { pieces }, strikesAt(timed).get(1)![0]!.statement)).map(({ kind }) => kind));
+    };
+    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [["uncalculated"], []]);
   });
 
   test("a stated arrival counts, and both statements are told", (): void => {

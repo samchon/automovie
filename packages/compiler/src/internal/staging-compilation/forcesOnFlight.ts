@@ -13,11 +13,15 @@ import type { IFlightAsked } from "./IFlightAsked";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
+import { bodiesOfFrame } from "./bodiesOfFrame";
 import { findingsOf } from "./findingsOf";
 import { influencedBody } from "./influencedBody";
 import { joinLaws } from "./joinLaws";
 import { linkFrame } from "./linkFrame";
+import { placeFinding } from "./placeFinding";
 import { readLaws } from "./readLaws";
+import { rigidFrame } from "./rigidFrame";
+import { stagingFinding } from "./stagingFinding";
 import { trackFrames } from "./trackFrames";
 
 type IReader = AutoMoviePhysicsInfluencePreparing.IReader;
@@ -31,9 +35,14 @@ type IReader = AutoMoviePhysicsInfluencePreparing.IReader;
  * if its links were links of the body. They are read up to the end of the body, because the flight may last
  * longer than it does now. What it carries stays where it is there when it ends before.
  *
+ * A push that several links share is divided by the movement as it is known now. All of it reaches the
+ * centre however these links lie, as long as they all fly and its axes do not fly with them. Any other one
+ * is right once the flight is the known movement.
+ *
  * @param root The state from which it leaves.
  * @param centre The centre of mass of all that flies, metres in the world.
  * @param carried Bodies that it carries.
+ * @param repeats Whether it is asked again with the movement to which the answer leads.
  * @param tell Takes the findings.
  */
 export function forcesOnFlight(props: {
@@ -43,14 +52,30 @@ export function forcesOnFlight(props: {
   readonly root: IAutoMovieResolvedPose.IBody["root"];
   readonly centre: IAutoMovieVector3;
   readonly carried: readonly number[];
+  readonly repeats: boolean;
   readonly tell: IPasses["tell"];
 }): IReader | null {
-  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, tell } = props;
+  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, repeats, tell } = props;
   const { staging, schedule: { seconds } } = timed;
   const interval: IAutoMovieMotionInterval = { start, end: seconds[staging.bodies[body]!.to]! };
   const group: readonly number[] = [body, ...carried];
   const laws: ReturnType<typeof readLaws> = readLaws({ timed, pieces, bodies: group, owns: () => true, interval, tell });
   if (laws.length === 0) return null;
+  if (!repeats)
+    // @todo It waits for a frame in the laws of physics that is made of places on links. Then physics reads
+    // it in the flight that it finds, and nothing here follows the known movement.
+    for (const statement of new Set(laws.flatMap((law) => (law.type === "force" || law.type === "impulse" ? [law.statement] : [])))) {
+      const [at, axes] = staging.statements[statement]!.frames;
+      if (rigidFrame(at!) !== null || (bodiesOfFrame(at!).every((one) => group.includes(one)) && !bodiesOfFrame(axes!).some((one) => group.includes(one)))) continue;
+      tell(placeFinding(staging, statement, stagingFinding({
+        kind: "uncalculated",
+        segments: ["law", "at"],
+        value: staging.bodies[body]!.id,
+        expected: "A push that follows the flight that it changes",
+        reason: `Several links share this push. How ${staging.bodies[body]!.id} leaves at ${start} s is found with the shares that they have in its first way, and not with those in the flight that follows from it.`,
+        fix: "Let it act at one link, or state the speed with which the body leaves.",
+      })));
+    }
 
   const base: IAutoMovieResolvedFrameFixed = {
     ...linkFrame(body, 0),

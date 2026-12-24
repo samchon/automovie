@@ -136,7 +136,7 @@ export function departureOf(
     interval: { start: second, end: last },
     start: { place: before.centre, attitude: root.rotation, velocity: null, turning: stated.value.angular },
     wishes,
-    outside: forcesOnFlight({ timed: heard, pieces, flight, root, centre: before.centre, carried: [], tell }),
+    outside: forcesOnFlight({ timed: heard, pieces, flight, root, centre: before.centre, carried: [], repeats: false, tell }),
     solids: [],
   });
   findingsOf(flown).forEach((finding) => tell({ ...finding, segments: [] }));

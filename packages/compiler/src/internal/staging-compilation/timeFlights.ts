@@ -161,7 +161,8 @@ export function timeFlights(
       tolerance,
       start: { place: first, attitude: begun.root.rotation, velocity: leaving.linear, turning: leaving.angular },
       wishes,
-      outside: forcesOnFlight({ timed: heard, pieces, flight, root: begun.root, centre: first, carried: own.slice(1), tell }),
+      // New seconds play the step again, so the times are asked with the movement that they gave.
+      outside: forcesOnFlight({ timed: heard, pieces, flight, root: begun.root, centre: first, carried: own.slice(1), repeats: true, tell }),
       begins: start,
     });
     for (const finding of findingsOf(timing)) tell({ ...finding, segments: [] });
