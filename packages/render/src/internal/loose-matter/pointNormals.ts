@@ -7,38 +7,33 @@ export function pointNormals(
   triangles: readonly number[],
 ): Float32Array {
   const sums: Float64Array = new Float64Array(points.length);
-  for (let first: number = 0; first < triangles.length; first += 3) {
-    const [a, b, c]: readonly number[] = [
-      3 * triangles[first]!,
-      3 * triangles[first + 1]!,
-      3 * triangles[first + 2]!,
-    ];
-    const [ux, uy, uz]: readonly number[] = [0, 1, 2].map(
-      (axis): number => points[b! + axis]! - points[a! + axis]!,
-    );
-    const [vx, vy, vz]: readonly number[] = [0, 1, 2].map(
-      (axis): number => points[c! + axis]! - points[a! + axis]!,
-    );
-    const area: readonly number[] = [
-      uy! * vz! - uz! * vy!,
-      uz! * vx! - ux! * vz!,
-      ux! * vy! - uy! * vx!,
-    ];
-    for (const corner of [a!, b!, c!])
-      for (const axis of [0, 1, 2])
-      sums[corner +
-      axis]! +=
-      area[axis]!;
+  for (let first: number = 0; first + 2 < triangles.length; first += 3) {
+    const a: number = 3 * triangles[first]!;
+    const b: number = 3 * triangles[first + 1]!;
+    const c: number = 3 * triangles[first + 2]!;
+    const ux: number = points[b]! - points[a]!;
+    const uy: number = points[b + 1]! - points[a + 1]!;
+    const uz: number = points[b + 2]! - points[a + 2]!;
+    const vx: number = points[c]! - points[a]!;
+    const vy: number = points[c + 1]! - points[a + 1]!;
+    const vz: number = points[c + 2]! - points[a + 2]!;
+    const x: number = uy * vz - uz * vy;
+    const y: number = uz * vx - ux * vz;
+    const z: number = ux * vy - uy * vx;
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const at: number = 3 * triangles[first + corner]!;
+      sums[at]! += x;
+      sums[at + 1]! += y;
+      sums[at + 2]! += z;
+    }
   }
   const normals: Float32Array = new Float32Array(points.length);
   for (let at: number = 0; at < sums.length; at += 3) {
     const length: number = Math.hypot(sums[at]!, sums[at + 1]!, sums[at + 2]!);
-    if (length > 0)
-      for (const axis of [0, 1, 2])
-      normals[at +
-      axis] =
-      sums[at +
-      axis]! / length;
+    if (length === 0) continue;
+    normals[at] = sums[at]! / length;
+    normals[at + 1] = sums[at + 1]! / length;
+    normals[at + 2] = sums[at + 2]! / length;
   }
   return normals;
 }
