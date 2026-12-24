@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { integrateRate } from "../internal/path-timing/integrateRate";
 import { timePath } from "../internal/path-timing/timePath";
 
 /** Let time run along a way that is known in space. */
@@ -175,5 +176,50 @@ export namespace AutoMovieKinematicsPathTiming {
    */
   export function time(props: IProps): IAutoMovieStagingResult<ITiming, ITiming | null> {
     return timePath(props);
+  }
+
+  /** A number that changes at a stated speed, without a value at the end. */
+  export interface IRated {
+    /** Its speed over the seconds, in its own unit per second. */
+    readonly rate: IAutoMovieStagedCurve;
+
+    /** When it changes. The end is later than the begin. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * Seconds in which it goes over from the speed that is there to the stated one, and
+     * from that to rest before the end. More than half of the interval counts as half. With 0
+     * it has the stated speed from the begin to the end.
+     *
+     * @minimum 0
+     */
+    readonly ramp: number;
+
+    /** The number at the begin. */
+    readonly value: number;
+
+    /** The speed that is there at the begin. */
+    readonly speed: number;
+
+    /**
+     * Greatest error of the number.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+  }
+
+  /**
+   * Write a number that changes at a stated speed over the seconds.
+   *
+   * It has no place to arrive at, so the time is the stated one and nothing is searched.
+   * At every knot the value and the speed are exact, and between two knots the value is
+   * within the tolerance. Speed and its change go on evenly over the ends of both ramps.
+   *
+   * No limit is read here. How fast the stated speed itself changes between two of its keys
+   * follows from its curve before any number does. The cost grows with the pieces.
+   */
+  export function integrate(props: IRated): IAutoMovieStagedCurve {
+    return integrateRate(props);
   }
 }

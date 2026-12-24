@@ -758,3 +758,62 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(rail.duration - 30) < 1e-9);
   });
 });
+
+describe("A number that changes at a stated speed", (): void => {
+  const even = (speed: number): IAutoMovieStagedCurve => ({
+    kind: "scalar", width: 1, times: Float64Array.of(1, 5), coefficients: Float64Array.of(speed, 0, 0, 0),
+  });
+  const integrate = (props: Partial<AutoMovieKinematicsPathTiming.IRated>): IAutoMovieStagedCurve =>
+    AutoMovieKinematicsPathTiming.integrate({ rate: even(90), interval: { start: 1, end: 5 }, ramp: 0, value: 0, speed: 0, tolerance: 1e-6, ...props });
+  const at = (curve: IAutoMovieStagedCurve, second: number, order: 0 | 1 = 0): number => evaluateStagedCurve(curve, second, order)[0];
+  const close = (actual: number, expected: number, within: number = 1e-9): void =>
+    assert.ok(Math.abs(actual - expected) <= within, `${actual} instead of ${expected}`);
+
+  test("without a ramp it goes evenly from the value that is there", (): void => {
+    const curve = integrate({ value: 10 });
+    assert.deepEqual(curve.times, Float64Array.of(1, 5));
+    close(at(curve, 1), 10);
+    close(at(curve, 3), 190);
+    close(at(curve, 5, 1), 90);
+  });
+
+  test("a ramp goes over from the speed that is there, and to rest at the end", (): void => {
+    const curve = integrate({ ramp: 1, speed: 30 });
+    // Half way of a ramp the speed is the middle one, so a ramp covers the mean of both speeds.
+    close(at(curve, 5), 60 + 180 + 45, 1e-9);
+    for (const [second, speed] of [[1, 30], [2, 90], [3, 90], [4, 90], [5, 0]] as const) close(at(curve, second, 1), speed);
+  });
+
+  test("a ramp of more than half of the time counts as half of it", (): void => {
+    const curve = integrate({ ramp: 9 });
+    close(at(curve, 3, 1), 90);
+    close(at(curve, 5), 180);
+    close(at(curve, 5, 1), 0);
+  });
+
+  test("it turns back with its speed, and a value at the begin only moves it", (): void => {
+    const [forth, back] = [integrate({ ramp: 1 }), integrate({ rate: even(-90), ramp: 1, value: 7 })];
+    for (const second of [1, 1.3, 2.7, 4.9, 5]) close(at(forth, second) + at(back, second), 7);
+  });
+
+  test("a speed that changes as a cubic is met within any tolerance, and exactly at the knots", (): void => {
+    // From 0 to 80 over 4 s, from rest to rest: 80(3x² - 2x³), whose integral is 320(x³ - x⁴/2).
+    const rate: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(1, 5), coefficients: Float64Array.of(0, 0, 15, -2.5) };
+    const exact = (second: number): number => {
+      const x = (second - 1) / 4;
+      return 320 * (x ** 3 - x ** 4 / 2);
+    };
+    let before: number = 0;
+    for (const tolerance of [100, 1, 1e-2, 1e-4]) {
+      const curve = integrate({ rate, tolerance });
+      for (const second of curve.times) close(at(curve, second), exact(second), 1e-9);
+      for (let step: number = 0; step <= 1000; ++step) close(at(curve, 1 + step / 250), exact(1 + step / 250), tolerance);
+      assert.ok(curve.times.length >= before);
+      before = curve.times.length;
+    }
+    // 2.5 · 4⁴ / 64 = 10 without a cut, so 1 needs two parts and 0.0001 eighteen.
+    assert.equal(integrate({ rate, tolerance: 100 }).times.length, 2);
+    assert.equal(integrate({ rate, tolerance: 1 }).times.length, 3);
+    assert.equal(before, 19);
+  });
+});
