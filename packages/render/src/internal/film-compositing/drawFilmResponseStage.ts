@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
-import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmResponseStagePrior } from "./IFilmResponseStagePrior";
 import type { IFilmTargets } from "./IFilmTargets";
@@ -35,7 +35,7 @@ export function drawFilmResponseStage(
 ): void {
   const { renderer, scene, camera }: typeof props = props;
   const plain: boolean = props.optics === undefined;
-  if (plain && readSceneMedium(scene) === null) {
+  if (plain && readSceneMedia(scene).length === 0) {
     drawBeautyScene(renderer, scene, camera);
     return;
   }

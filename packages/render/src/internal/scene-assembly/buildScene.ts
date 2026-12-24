@@ -18,7 +18,7 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
-import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
+import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
@@ -99,7 +99,7 @@ export function buildScene(
 
   // The atmosphere is a scene property, not an object.
   applySceneFog(root, scene.fog);
-  applySceneMedium(root, scene.medium);
+  applySceneMedia(root, scene.media);
   applySceneEnvironment(root, scene.environment, environmentTexture);
 
   applyShadowParticipation(root);

@@ -12,7 +12,7 @@ import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetire
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
-import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
 import { drawSceneMedium } from "./drawSceneMedium";
@@ -79,7 +79,7 @@ export function renderScenePass(
     );
     // Structural passes ignore a medium, as they ignore fog.
     if (!lit) drawStructuralScene(renderer, scene, camera, pass, passes);
-    else if (readSceneMedium(scene) !== null)
+    else if (readSceneMedia(scene).length !== 0)
       drawSceneMedium(renderer, scene, camera);
     else drawBeautyScene(renderer, scene, camera);
   } catch (error) {

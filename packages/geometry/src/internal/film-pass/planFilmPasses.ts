@@ -19,7 +19,7 @@ import { planFilmSampleTargets } from "./planFilmSampleTargets";
  * The response draws the final quad, one quad into each glare level and blur
  * target, and one per kernel into their sum; the samples one quad each and the average; occlusion one prepass and two quads
  * per sample; the probes twelve scenes per grid point in a frame that bakes;
- * and the medium a march and a copy per sample.
+ * and the media a march and a copy per sample.
  */
 export function planFilmPasses(
   props: IAutoMovieFilmPassPlan.IProps,
@@ -75,7 +75,7 @@ export function planFilmPasses(
   if (props.medium)
     passes.push({
       owner: "render-pass:film-medium",
-      source: "scene.medium",
+      source: "scene.media",
       targets: [planFilmMediumTarget(width, height)],
       scenes: 0,
       quads: 2 * samples,

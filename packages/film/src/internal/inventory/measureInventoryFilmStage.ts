@@ -54,7 +54,7 @@ export function measureInventoryFilmStage(
   // An unknown raster is planned at one pixel, whose sizes are never written.
   const plan: IAutoMovieFilmPassPlan = planFilmPasses({
     ...film,
-    medium: (props.subject.scene.medium ?? null) !== null,
+    medium: (props.subject.scene.media ?? []).length !== 0,
     width:
       settings === undefined
         ? 1

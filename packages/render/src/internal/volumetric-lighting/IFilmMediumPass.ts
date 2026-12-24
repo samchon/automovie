@@ -15,7 +15,7 @@ export interface IFilmMediumPass {
   target: THREE.WebGLRenderTarget | null;
 
   /**
-   * March programs by light signature.
+   * March programs by count of media and light signature.
    */
   readonly programs: Map<string, THREE.RawShaderMaterial>;
 

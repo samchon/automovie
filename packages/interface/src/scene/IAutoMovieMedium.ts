@@ -1,18 +1,23 @@
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+
 /**
- * A participating medium filling the scene's air: haze, smoke or dust that dims
- * what lies behind it and glows where the scene's lights cross it.
+ * Matter spread through the air: haze, smoke, steam or dust that dims what lies
+ * behind it and glows where the scene's lights cross it. It fills the whole
+ * scene, or one place of it.
  *
  * Physical single scattering (Max 1995, "Optical models for direct volume
  * rendering", IEEE Transactions on Visualization and Computer Graphics): along
- * a view ray, light from a surface at distance `s` keeps `exp(−σt × s)` with
- * `σt = scattering + absorption`, and each metre of air adds the scene's light
- * scattered toward the camera, weighted by the Henyey-Greenstein phase function
- * of `anisotropy`. A film draws it in its linear beauty target; a scene
- * pass or a draw without `optics` does the same with the renderer's own curve.
+ * a view ray, light from a surface keeps `exp(−τ)` with `τ` the sum of
+ * `scattering + absorption` over the metres it passed, and each metre of air
+ * adds the scene's light scattered toward the camera, weighted by the
+ * Henyey-Greenstein phase function of `anisotropy`. A film draws it in its
+ * linear beauty target; a scene pass or a draw without `optics` does the same
+ * with the renderer's own curve.
  *
- * A scene declares either a medium or the depth `fog`, never both: the fog is a
- * renderer convention that fades toward one colour and reads no light. Staging
- * admits the ranges below; structural passes ignore the medium.
+ * Several media of a scene add where they meet. The depth `fog` of a scene is
+ * a renderer convention that fades toward one colour and reads no light.
+ * Structural passes ignore the media.
  */
 export interface IAutoMovieMedium {
   /**
@@ -42,4 +47,25 @@ export interface IAutoMovieMedium {
    * @exclusiveMaximum 1
    */
   anisotropy: number;
+
+  /** The place that the medium fills. Absent fills the air of the whole scene. */
+  within?: IAutoMovieMedium.IPlace;
+}
+
+export namespace IAutoMovieMedium {
+  /**
+   * An ellipsoid of matter. Both coefficients hold at its centre and fall to
+   * nothing at its surface by `1 − r²`, with `r` the share of the way out, so
+   * that it has no edge. Several of them together make a cloud of any outline.
+   */
+  export interface IPlace {
+    /** Centre in the scene, metres. */
+    center: IAutoMovieVector3;
+
+    /** Turn of the three axes. */
+    rotation: IAutoMovieQuaternion;
+
+    /** Half extents along the three axes in metres, each above zero. */
+    radii: IAutoMovieVector3;
+  }
 }

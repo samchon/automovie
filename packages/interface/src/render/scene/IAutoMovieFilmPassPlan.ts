@@ -25,7 +25,7 @@ export namespace IAutoMovieFilmPassPlan {
     /** The indirect light; absent asks for none. */
     shading?: IAutoMovieFilmShading;
 
-    /** Whether the scene carries a participating medium. */
+    /** Whether the scene carries any participating medium. */
     medium: boolean;
 
     /**

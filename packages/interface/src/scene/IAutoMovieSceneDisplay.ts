@@ -21,6 +21,7 @@ export interface IAutoMovieSceneDisplay {
   lights: IAutoMovieLight[];
   space?: IAutoMovieSpace | null;
   fog?: IAutoMovieFog | null;
-  medium?: IAutoMovieMedium | null;
+  /** Matter in the air. Absent or empty is clear air. */
+  media?: IAutoMovieMedium[] | null;
   environment?: IAutoMovieSceneEnvironment | null;
 }

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 export interface IFilmStageProps {
-  /** The measured subject; only `film` and `scene.medium` are read. */
+  /** The measured subject; only `film` and `scene.media` are read. */
   subject: IAutoMovieRenderSubject;
 
   /** The target settings whose drawing buffer the beauty pass draws into. */

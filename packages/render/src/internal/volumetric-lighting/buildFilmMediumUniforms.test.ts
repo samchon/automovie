@@ -39,7 +39,7 @@ describe("buildFilmMediumUniforms", (): void => {
     camera.position.set(1, 2, 3);
     camera.updateMatrixWorld();
     const target: THREE.WebGLRenderTarget = linear();
-    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms({ camera, linear: target, index: 0 }, medium, []);
+    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms({ camera, linear: target, index: 0 }, [medium], []);
     assert.equal(bound(uniforms, "tColor"), target.texture);
     assert.equal(bound(uniforms, "tDepth"), target.depthTexture);
     for (const [name, source] of [
@@ -53,15 +53,32 @@ describe("buildFilmMediumUniforms", (): void => {
     assert.ok(eye instanceof THREE.Vector3);
     assert.deepEqual(eye.toArray(), [1, 2, 3]);
     assert.deepEqual(
-      ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
-      [0, 0.25, 0.75, 0.3, 0, 0],
+      ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uPlaced", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
+      [0, [0.25], [0.75], [0.3], [0], 0, 0],
     );
+  });
+
+  test("takes the surface of each placed medium to the unit sphere", (): void => {
+    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(
+      { camera: new THREE.PerspectiveCamera(), linear: linear(), index: 0 },
+      [medium, {
+        ...medium,
+        // A quarter turn about Y takes the first axis to -Z.
+        within: { center: { x: 5, y: 1, z: 0 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, radii: { x: 4, y: 2, z: 1 } },
+      }],
+      [],
+    );
+    assert.deepEqual(bound(uniforms, "uPlaced"), [0, 1]);
+    const matrices: unknown = bound(uniforms, "uToPlace");
+    assert.ok(Array.isArray(matrices) && matrices[1] instanceof THREE.Matrix4);
+    for (const [point, unit] of [[[5, 1, -4], [1, 0, 0]], [[5, 3, 0], [0, 1, 0]], [[6, 1, 0], [0, 0, 1]]] as const)
+      assert.ok(new THREE.Vector3(...point).applyMatrix4(matrices[1]).distanceTo(new THREE.Vector3(...unit)) < 1e-12);
   });
 
   test("flags an orthographic camera, shifts the dither by the golden step per sample and mattes only coverage, not a transparent or opaque picture", (): void => {
     const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera();
     const at = (name: string, index: number, alpha?: AutoMovieRenderFilmAlpha): unknown =>
-      bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, medium, []), name);
+      bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, [medium], []), name);
     assert.equal(at("uOrthographic", 0), 1);
     const shift: unknown = at("uShift", 3);
     // The third golden-ratio rotation has crossed one full turn.
@@ -74,7 +91,7 @@ describe("buildFilmMediumUniforms", (): void => {
     const lights: IMediumLight[] = [light(null), light("pcf"), light("point")];
     const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(
       { camera: new THREE.PerspectiveCamera(), linear: linear(), index: 0 },
-      medium,
+      [medium],
       lights,
     );
     for (const [i, source] of lights.entries())

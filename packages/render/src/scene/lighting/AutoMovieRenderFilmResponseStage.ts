@@ -45,7 +45,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  *
  * A sampled film's second replaces step 1 with `accumulate`, once per sub-frame
  * sample, and then `draw` with `accumulated: true`. A scene carrying a medium
- * (`applySceneMedium`) is marched by `applyFilmMediumPass` right after each
+ * (`applySceneMedia`) is marched by `applyFilmMediumPass` right after each
  * linear render, without optics too.
  *
  * With `alpha`, for a picture over a transparent clear, the linear target's

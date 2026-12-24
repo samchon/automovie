@@ -9,15 +9,15 @@ import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { collectMediumLights } from "./collectMediumLights";
 import { prepareFilmMediumProgram } from "./prepareFilmMediumProgram";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
-import { readSceneMedium } from "./readSceneMedium";
+import { readSceneMedia } from "./readSceneMedia";
 
 /**
- * March the scene's physical haze over the linear beauty target, in place,
+ * March the media in the scene's air over the linear beauty target, in place,
  * right after the scene's linear light is drawn.
  *
- * It does nothing for a scene without a medium. Otherwise it collects the
+ * It does nothing in clear air. Otherwise it collects the
  * scene's lights and their drawn shadow maps, compiles or reuses the march
- * program for that light signature, marches into the pass's half-float target
+ * program for that light signature and count of media, marches into the pass's half-float target
  * reading the linear colour and depth, and copies the result back over the
  * linear colour and alpha, leaving the depth. A single draw uses sample index
  * 0. Nothing is reused from an earlier frame but compiled programs and the
@@ -31,8 +31,8 @@ export function applyFilmMediumPass(
   pass: IFilmMediumPass,
   props: IFilmMediumPassProps,
 ): void {
-  const medium: IAutoMovieMedium | null = readSceneMedium(props.scene);
-  if (medium === null) return;
+  const media: readonly IAutoMovieMedium[] = readSceneMedia(props.scene);
+  if (media.length === 0) return;
   const { renderer, linear } = props;
   const lights: IMediumLight[] = collectMediumLights(
     props.scene,
@@ -42,7 +42,8 @@ export function applyFilmMediumPass(
   const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
     pass,
     lights,
-    buildFilmMediumUniforms(props, medium, lights),
+    media.length,
+    buildFilmMediumUniforms(props, media, lights),
   );
   const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
     pass,

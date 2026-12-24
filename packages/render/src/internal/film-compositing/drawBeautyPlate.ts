@@ -1,6 +1,6 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
-import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
@@ -21,7 +21,7 @@ export function drawBeautyPlate(
   const optics: IAutoMovieFilmOptics | undefined = props.scene.optics?.(
     props.seconds,
   );
-  if (optics === undefined && readSceneMedium(props.scene.scene) === null) {
+  if (optics === undefined && readSceneMedia(props.scene.scene).length === 0) {
     beauty.renderer.render(props.scene.scene, props.camera);
     return;
   }
