@@ -132,7 +132,7 @@ export function locatePhotoCamera(
     const starts: { pose: IAutoMovieRecoveryMapPose; designRatio: number }[] = [];
     if (rotation === null)
       starts.push(
-        ...solveRecoveryPointPose(rays, points, floor, budget).map(
+        ...solveRecoveryPointPose(rays, points, floor, { ...budget, maxRefinementIterations: maxIterations }).map(
           ({ pose, designRatio }: IAutoMovieRecoveryResectionDesign.IMinimum) => ({ pose, designRatio }),
         ),
       );

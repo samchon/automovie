@@ -38,14 +38,19 @@ import { turnRecoveryMatrix } from "./turnRecoveryMatrix";
  * @param points World points paired with the rays.
  * @param minimumRatio Least ratio of the singular values of the three turns.
  * @returns The minima with every point in front along its ray, best first.
- * @throws When the points leave the pose open or none has all points in front.
+ * @throws When the points leave the pose open, none has all points in front, or
+ *   no search ended within its budget.
+ * @todo Missing in `IAutoMovieRecoveryResectionDesign`: a field
+ *   `unfinishedSearches`, the number of starts whose search ended without a
+ *   minimum. Until then a caller that gets some minima is not told that another
+ *   may be missing.
  * @see https://doi.org/10.1007/978-3-030-58452-8_28
  */
 export function solveRecoveryPointPose(
   rays: readonly Readonly<AutoMovieVector3Tuple>[],
   points: readonly Readonly<AutoMovieVector3Tuple>[],
   minimumRatio: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxRefinementIterations">,
 ): IAutoMovieRecoveryResectionDesign.IMinimum[] {
   const count: number = points.length;
   if (count < 3)
@@ -162,7 +167,7 @@ export function solveRecoveryPointPose(
           },
           move: rotateRecoveryCameraFrame,
         },
-        budget.maxSingularSweeps,
+        budget.maxRefinementIterations,
         // The last step is taken as far as binary64 lowers the distances.
         { ...RECOVERY_LEAST_SQUARES_RULES, cost: Number.EPSILON },
       );
@@ -172,7 +177,13 @@ export function solveRecoveryPointPose(
       refusal = stopped;
       continue;
     }
-    if (fit.termination === "nonfinite" || fit.termination === "iteration-budget") continue;
+    if (fit.termination === "nonfinite" || fit.termination === "iteration-budget") {
+      refusal =
+        fit.termination === "nonfinite"
+          ? new RecoverySolverRefusal("nonfinite", "camera-resection: a search left the range of the numbers")
+          : new RecoverySolverRefusal("exhausted", "camera-resection: a search did not end within its budget");
+      continue;
+    }
     const rotation: number[] = fit.state;
     const moved: number[] = shift.map(
       (row: number[]): number => radius * row.reduce((sum: number, value: number, i: number): number => sum + value * rotation[i]!, 0),
