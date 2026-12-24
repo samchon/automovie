@@ -800,6 +800,28 @@ test("a posed fragment keeps its handle, mass and spin after an impossible inter
   assert.deepEqual(impact(80, 2), at);
 });
 
+test("a break names the parts whose mass no piece counts", (): void => {
+  const sheet: IAutoMovieModelShape = { type: "sheet", outline: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }] };
+  const block = (id: string): IModelInput["parts"][number] =>
+    ({ id, shape: { type: "box", width: 1, depth: 1, height: 1 } });
+  const broken = (parts: IModelInput["parts"]) => {
+    const record = compile({ ...panel, joints: [], sites: [], connections: [], parts,
+      physics: { density: 2, material: "wood", rests: "wood", ground: "wood", outcome: { fracture: 80 } },
+      fragments: [{ id: "loose", parts: parts.filter(({ id }) => id !== "post").map(({ id }) => id) }] });
+    const sample = modelReader(record, { tables: ["broken"], sites: [] }).read({ type: "broken", state: {},
+      hit: { energy: 80, momentum: { x: 0, y: 0, z: 1 } } });
+    assert.ok(sample.success && sample.value.split);
+    return sample.value.split;
+  };
+  // A cubic metre of 2 kg on each side. The sheet has matter without volume, the print is only drawn.
+  const split = broken([block("post"), block("leaf"), { id: "sheet", shape: sheet }, { id: "print", drawn: true, shape: sheet }]);
+  assert.deepEqual(split.unweighed, ["sheet"]);
+  const loose = split.fragments[0]!.model;
+  assert.deepEqual(loose.parts.map(({ id }) => id), ["leaf", "sheet", "print"]);
+  assert.equal(loose.properties!.mass, 2);
+  assert.deepEqual(broken([block("post"), block("leaf")]).unweighed, []);
+});
+
 test("a declared breaking energy needs a fragment layout at assembly", (): void => {
   const result = modelAttempt("model.assembly", () => compile({ ...panel,
     physics: { mass: 14, material: "wood", outcome: { fracture: 80 } },
