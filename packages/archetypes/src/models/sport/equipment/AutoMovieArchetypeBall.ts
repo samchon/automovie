@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -7,20 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import { BALL_BUILD_BANDS } from "../../../internal/ball-equipment/BALL_BUILD_BANDS";
-import { BALL_BUILD_COLORS } from "../../../internal/ball-equipment/BALL_BUILD_COLORS";
-import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
+import { BALL_BUILD_FORMS } from "../../../internal/ball-equipment/BALL_BUILD_FORMS";
 import { BALL_BUILD_REFERENCE } from "../../../internal/ball-equipment/BALL_BUILD_REFERENCE";
 import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RULES";
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
-import { createBallArchetype } from "../../../internal/seeded-parameters/createBallArchetype";
+import { createBall } from "../../../internal/ball-equipment/createBall";
 
 /** Balls of the ball sports, from a football to a golf ball, and the ice hockey puck. */
 export namespace AutoMovieArchetypeBall {
   /**
-   * A ball or puck of any kind, resting on the floor at the origin.
+   * A ball or puck, resting on the floor at the origin. An oval ball lies with
+   * its long axis along X, and a puck lies flat.
    *
-   * @param params The kind, optional identifier and any dimensions the author
-   *   fixes.
+   * @param params The kind or the form, and any dimensions the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -31,17 +31,15 @@ export namespace AutoMovieArchetypeBall {
     AutoMovieArchetypeBall.Affordance,
     AutoMovieArchetypeBall.Dimension
   > {
-    return createBallArchetype(params, seed);
+    return createBall(params, seed);
   }
 
   /**
    * The kinds of ball, by sport, each with its rule's size and mass:
    * `football`, `futsal`, `basketball`, `volleyball`, `handball`, `tennis`,
    * `tableTennis`, `padel`, `squash`, `baseball`, `softball`, `golf`,
-   * `cricket`, `bowling`, `pool`, `fieldHockey` and `lacrosse` are spheres
-   * (`AutoMovieArchetypeSphericalBall`); `rugby` and `americanFootball` are
-   * oval (`AutoMovieArchetypeOvalBall`); `puck` is an ice hockey puck
-   * (`AutoMovieArchetypePuck`).
+   * `cricket`, `bowling`, `pool`, `fieldHockey` and `lacrosse` are round;
+   * `rugby` and `americanFootball` are oval; `puck` is an ice hockey puck.
    */
   export type Kind =
     | "football"
@@ -65,11 +63,38 @@ export namespace AutoMovieArchetypeBall {
     | "lacrosse"
     | "puck";
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = BALL_BUILD_KINDS;
+  /** What a ball is made of, by which its sizes and its contacts follow. */
+  export interface IForm {
+    /** Its outline: round every way, drawn out along one axis, or a flat disc. */
+    readonly shape: "sphere" | "oval" | "disc";
 
-  /** Each kind's flat colour, sRGB. */
-  export const COLORS: Readonly<Record<Kind, string>> = BALL_BUILD_COLORS;
+    /** Whether air fills it; solid all through when absent. */
+    readonly hollow?: boolean;
+
+    /** How thick its wall is, metres; a thin shell when absent. */
+    readonly wall?: number;
+
+    /** Whether it rings when struck; a soft one is damped within a period. */
+    readonly hard?: boolean;
+
+    /** What it is made of, `composite` when absent. */
+    readonly material?: AutoMovieModelMaterial;
+
+    /** The cover it lies on the ground with, where it is another matter. */
+    readonly rests?: AutoMovieModelMaterial;
+
+    /** Its measured normal restitution, where no rule states a rebound. */
+    readonly restitution?: number;
+
+    /** Its flat colour, `#rrggbb`. */
+    readonly color?: string;
+  }
+
+  /** What each kind is made of. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = BALL_BUILD_FORMS;
+
+  /** Every kind, for a caller that reads one at run time. */
+  export const KINDS: readonly Kind[] = Object.keys(BALL_BUILD_FORMS) as Kind[];
 
   /**
    * The affordance ids:
@@ -77,7 +102,8 @@ export namespace AutoMovieArchetypeBall {
    * - `grip`: the ball as a hand or two take it, at its centre, its height off
    *   the floor the aperture: the diameter, a puck's thickness.
    * - `top`: its highest point, facing up.
-   * - `edge`: a puck's radial side surface, with the disc diameter and thickness.
+   * - `edge`: a disc's side at half its thickness on `+Z`, which a stick strikes,
+   *   as wide as its diameter and as deep as its thickness.
    */
   export type Affordance = "grip" | "top" | "edge";
 
@@ -114,10 +140,34 @@ export namespace AutoMovieArchetypeBall {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
-    /** How the performer holds the ball at its centre. */
-    grip: "power" | "two-hand";
-    /** Which ball. */
-    kind: Kind;
+    /** Whether one hand holds the ball at its centre or two do. */
+    grip?: "power" | "two-hand";
+
+    /** Which sport's ball; without one the author states its sizes. */
+    kind?: Kind;
+
+    /**
+     * What it is made of, such as a hollow oval; its kind's of `FORMS` when
+     * absent, and a solid sphere where there is no kind either.
+     */
+    form?: IForm;
+
+    /**
+     * The normal restitution on the staged ground, 0 to 1, in place of a
+     * `rebound`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    restitution?: number;
+
+    /**
+     * The rolling resistance coefficient on the staged ground, 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    rolling?: number;
 
     /**
      * Whose sizes: the rule's, or those of the author's own `specimen`, which
@@ -125,7 +175,7 @@ export namespace AutoMovieArchetypeBall {
      */
     sizes?: "published" | "specimen";
 
-    /** Its colour, `#rrggbb`; its kind's of `COLORS` when absent. */
+    /** Its colour, `#rrggbb`; its form's when absent. */
     color?: string;
 
     /** The model's id, unique in a scene; `ball` when absent. */
