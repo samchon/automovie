@@ -14,4 +14,4 @@ Cover what only packing and installation can break:
 - Exercise each published subpath, and read packaged assets and guides from the installed folder. A file missing from the package's `files` still resolves in the workspace.
 - Remove one required entry from an in-memory copy of the packed file list and require the check to name it.
 
-Release every process, server, browser and temporary path the scenario created in `finally`.
+Release every process, server, browser and temporary path the scenario created in `finally`. Stop only processes the scenario itself started.
