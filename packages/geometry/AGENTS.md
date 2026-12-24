@@ -5,6 +5,7 @@
 - [Write each operation](.agents/skills/contracts/clauses.md#no-subject-knowledge) for every hierarchy or shape its input can describe.
 - Answer with the best value beside its findings. Leave out only the part that cannot be built, and give no value only when nothing remains. The part that finds a fault tells it once, at the place the author can change.
 - [Cite](../../.agents/skills/development/foreign-source.md#evidence) the source of each domain algorithm, solver and numerical coefficient.
+- In shipped source, import no workspace package other than `@automovie/interface`, and no `node:` module or `three`. The compiler reaches this package through the registration and read contracts of `interface` that it injects. Never import `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
