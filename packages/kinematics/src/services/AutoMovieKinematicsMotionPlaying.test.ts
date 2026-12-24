@@ -4,20 +4,25 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieStagedCurve,
+  IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagedSamplePresent,
   IAutoMovieStaging,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { CLOTHED_RIG } from "../internal/test/CLOTHED_RIG";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { carryMotion } from "../internal/test/carryMotion";
+import { drapeBody } from "../internal/test/drapeBody";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -121,6 +126,77 @@ describe("Playing a motion", (): void => {
         });
       });
     }
+  });
+
+  test("a curve that comes again is read like the one that is written out, at every joint and behind its end", (): void => {
+    const passes = (count: number, knots: readonly number[], rows: readonly (readonly number[])[], rise: readonly number[], kind: IAutoMovieStagedCurve["kind"]): readonly [again: IAutoMovieStagedCurve, whole: IAutoMovieStagedCurve] => {
+      const period: number = knots.at(-1)! - knots[0]!;
+      const numbers: readonly number[] = Array.from({ length: count }, (_, pass) => pass);
+      const times: readonly number[] = numbers.flatMap((pass) => knots.slice(0, -1).map((knot) => knot + pass * period));
+      return [
+        { ...curve(kind, knots, rows), repeats: { count, rise: Float64Array.from(rise) } },
+        curve(kind, [...times, knots[0]! + count * period], numbers.flatMap((pass) => rows.map(([value, ...rest], row) => [value! + pass * rise[row % rise.length]!, ...rest]))),
+      ];
+    };
+    // Thirty turns of 360 degrees in uneven steps over 22.5 s, and a wheel hub that goes on by 2.5 m with each.
+    const turn = passes(30, [0, 0.25, 0.75], [[0, 400, 0, 0], [100, 520, 0, 0]], [360], "scalar");
+    const place = passes(30, [0, 0.75], [[0, 0, 0, 0], [0.4, 0, 0, 0], [1, 2, 4, -1]], [0, 0, 2.5], "place");
+    const early = passes(4, [1, 1.5, 2], [[5, 30, 0, 0], [-5, 0, 80, 0]], [-20], "scalar");
+    for (const coordinate of [turn, early]) {
+      const whole: IAutoMovieStagedMotion = alone(WHEEL_RIG, [place[1], upright(22.5), coordinate[1]]);
+      const [written, again] = [play(whole), play({ ...whole, curves: [place[0], whole.curves[1]!, coordinate[0]] })];
+      for (const second of [0, 0.1, 0.25, 0.7, 0.75, 1, 1.5, 2, 4.9, 5, 7.3, 21.75, 22, 22.4, 22.5])
+        for (const side of ["left", "right"] as const) {
+          const [wanted, found] = [written, again].map((one) => present(one.read({ second, side, rates: true }), 0));
+          for (const name of ["values", "rates", "frames", "velocities"] as const)
+            found![name]!.forEach((value, index) => assert.ok(Math.abs(value - wanted![name]![index]!) < 1e-9 * (1 + Math.abs(value))));
+        }
+    }
+  });
+
+  test("points of loose parts follow their cubics, in the world and in a link, and loose joints have none", (): void => {
+    const rig: IAutoMovieRig = { ...CLOTHED_RIG, loose: [{ type: "joints", id: "swing", joints: ["sway"] }, ...CLOTHED_RIG.loose!] };
+    const move = ({ x, y, z }: IAutoMovieVector3, second: number) => ({
+      place: { x: x + 0.3 * second * second, y: y + 0.5 * second * (1 + x), z: z - 0.1 * second * second * second },
+      speed: { x: 0.6 * second, y: 0.5 * (1 + x), z: -0.3 * second * second },
+    });
+    for (const link of [-1, 0, 1]) {
+      const player = play(drapeBody(carryMotion(7, [EXCAVATOR_RIG, rig, WHEEL_RIG, WHEEL_RIG]), 1, move, link));
+      for (const second of [0, 0.1, 0.5, 1.37, 2.25, 2.99, 3])
+        for (const side of ["left", "right"] as const) {
+          const { frames, loose, cells } = present(player.read({ second, side }), 1);
+          assert.deepEqual([loose.map((one) => one.length), cells], [[0, 15, 12], [null, null, null]]);
+          const [px, py, pz, a, b, c, w] = link < 0 ? [0, 0, 0, 0, 0, 0, 1] : frames.subarray(7 * link, 7 * link + 7);
+          const [turn, origin] = [{ x: a!, y: b!, z: c!, w: w! }, { x: px!, y: py!, z: pz! }];
+          for (const part of [1, 2]) {
+            const matter = rig.loose![part]!;
+            assert.ok(matter.type !== "joints");
+            for (let first: number = 0; first < matter.rest.length; first += 3) {
+              const { place } = move({ x: matter.rest[first]!, y: matter.rest[first + 1]!, z: matter.rest[first + 2]! }, second);
+              const wanted: IAutoMovieVector3 = AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(turn, place));
+              [wanted.x, wanted.y, wanted.z].forEach((one, axis) => assert.ok(Math.abs(loose[part]![first + axis]! - one) < 2e-6));
+            }
+          }
+        }
+    }
+  });
+
+  test("a jump into the middle of a cloth that was cut knows its points and its cells", (): void => {
+    const base: IAutoMovieStagedMotion = drapeBody(carryMotion(2, [CLOTHED_RIG, WHEEL_RIG, WHEEL_RIG, WHEEL_RIG]), 0, (place) => ({ place, speed: { x: 0, y: 0, z: 0 } }));
+    const [cloth, rope] = base.bodies[0]!.loose as readonly [IAutoMovieStagedLoose, IAutoMovieStagedLoose];
+    const own = (points: number, start: number, end: number, value: number): IAutoMovieStagedLoose => ({
+      ...cloth, interval: { start, end }, step: end - start, points, places: new Float32Array(3 * points).fill(value), speeds: new Float32Array(3 * points),
+    });
+    const [halves, whole] = [Uint32Array.of(0, 1, 4, 5, 2, 3), Uint32Array.from({ length: 6 }, (_, point) => point)];
+    const cut: IAutoMovieStagedLoose = { ...own(6, 1, 2, 7), cells: halves, from: { points: Uint32Array.from({ length: 18 }, (_, at) => Math.min(4, Math.floor(at / 3))), weights: Float64Array.from({ length: 18 }, (_, at) => (at % 3 ? 0 : 1)) } };
+    const player = play({ ...base, bodies: base.bodies.map((body, number) => (number ? body : { ...body, loose: [own(5, 0, 1, 3), cut, own(6, 2, 2.5, 8), { ...own(6, 2.5, 3, 9), cells: whole }, rope] })) });
+    const read = (second: number, side: AutoMovieCompilerSide = "right"): readonly unknown[] => {
+      const { loose, cells } = present(player.read({ second, side }), 0);
+      return [loose[0]!.length, loose[0]![0], cells[0], cells[1]];
+    };
+    assert.deepEqual(read(2.2), [18, 8, halves, null]);
+    assert.deepEqual([read(1, "left"), read(1), read(2, "left"), read(2)], [[15, 3, null, null], [18, 7, halves, null], [18, 7, halves, null], [18, 8, halves, null]]);
+    assert.deepEqual([read(2.5, "left"), read(2.5), read(0.5)], [[18, 8, halves, null], [18, 9, whole, null], [15, 3, null, null]]);
   });
 
   test("the lowest point of a rolling wheel stands still and its highest one is twice as fast", (): void => {

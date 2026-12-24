@@ -2,7 +2,6 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerReader,
   IAutoMovieCompilerRegistry,
-  IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagingResult,
@@ -10,12 +9,12 @@ import type {
 
 import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IPlayback } from "./IPlayback";
 import { pointsAt } from "./pointsAt";
 import { prepareStagedMotion } from "./prepareStagedMotion";
 import { readStagedMotion } from "./readStagedMotion";
 import { stagedFinding } from "./stagedFinding";
+import { tryBodies } from "./tryBodies";
 
 /**
  * Test a motion, prepare it and give a reader of it.
@@ -45,13 +44,8 @@ export function prepareMotionReader(
   if (errors.length) return { success: false, value: null, errors };
 
   const playback: IPlayback = prepareStagedMotion(checked.value, asked);
-  const rigs: Set<IAutoMovieResolvedRig> = new Set(bodies.flatMap((body, number) => (playback.coordinates[number] ? [body.rig] : [])));
-  for (const rig of rigs) {
-    const values: Float64Array = Float64Array.from(rig.coordinates, (one) => one.rest);
-    const root = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-    const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, want: {}, pose: { body: 0, root, values, velocity: null, rates: null } });
-    if (!swept.success) return swept;
-  }
+  const refused = tryBodies(playback);
+  if (refused) return refused;
   const read = (request: AutoMovieKinematicsMotionPlaying.IRead): IAutoMovieStagedSample =>
     readStagedMotion(playback, request.second, request.side ?? "right", request.rates ?? false);
   return { success: true, value: { read, batch: (requests) => requests.map(read) } };

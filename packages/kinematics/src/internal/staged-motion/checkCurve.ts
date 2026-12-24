@@ -2,6 +2,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ReportDamage } from "./ReportDamage";
+import { pointsAt } from "./pointsAt";
 
 /** Tolerance of the length of a quaternion, that of `IAutoMovieRigidTransform`. */
 const UNIT: number = 1e-6;
@@ -14,13 +15,13 @@ const MIDDLE: number = 0.5;
 
 const WIDTHS: Readonly<Record<IAutoMovieStagedCurve["kind"], number>> = { scalar: 1, place: 3, attitude: 4 };
 
-/** Test the lengths and the times of one curve, and the lengths of its quaternions. */
+/** Test the lengths and the times of one curve, its passes, and the lengths of its quaternions. */
 export function checkCurve(
   curve: IAutoMovieStagedCurve,
   segments: readonly (string | number)[],
   report: ReportDamage,
 ): void {
-  const { width, times, coefficients } = curve;
+  const { width, times, coefficients, repeats } = curve;
   const pieces: number = times.length - 1;
   if (width !== WIDTHS[curve.kind]) return report([...segments, "width"], width, `${WIDTHS[curve.kind]} for a curve of the kind ${curve.kind}`);
   if (pieces < 1) return report([...segments, "times"], times.length, "At least two times");
@@ -28,6 +29,14 @@ export function checkCurve(
     return report([...segments, "coefficients"], coefficients.length, `${4 * width * pieces} numbers for ${pieces} pieces of width ${width}`);
   const rising: number = times.findIndex((second, index) => index > 0 && (times[index - 1]! < second) === false);
   if (rising > 0) return report([...segments, "times", rising], times[rising]!, `A second behind ${times[rising - 1]!}`);
+  if (repeats) {
+    const { count, rise } = repeats;
+    if (!pointsAt(count - 2, Infinity)) return report([...segments, "repeats", "count"], count, "A whole number from 2 on");
+    if (rise.length !== width) return report([...segments, "repeats", "rise"], rise.length, `${width} numbers, one for each component`);
+    // A rise of the four numbers of an attitude is no turn.
+    const turned: number = curve.kind === "attitude" ? rise.findIndex((one) => one !== 0) : -1;
+    if (turned >= 0) return report([...segments, "repeats", "rise", turned], rise[turned]!, "0 for an attitude");
+  }
   if (curve.kind !== "attitude") return;
   for (let i: number = 0; i < pieces; ++i) {
     const span: number = times[i + 1]! - times[i]!;

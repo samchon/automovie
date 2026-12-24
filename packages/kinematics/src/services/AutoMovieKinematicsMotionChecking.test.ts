@@ -1,16 +1,20 @@
 import type {
   IAutoMovieStagedBody,
+  IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { CLOTHED_RIG } from "../internal/test/CLOTHED_RIG";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { carryMotion } from "../internal/test/carryMotion";
+import { drapeBody } from "../internal/test/drapeBody";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { writeRest } from "../internal/test/writeRest";
 import { AutoMovieKinematicsMotionChecking } from "./AutoMovieKinematicsMotionChecking";
@@ -127,10 +131,65 @@ describe("The form of a motion", (): void => {
     assert.deepEqual(faults(broken), ["damaged bodies.1.coordinates", "damaged bodies.3.still", "damaged instants.0.second"]);
   });
 
-  test("a curve that repeats is refused as not read yet", (): void => {
+  test("a curve that repeats is whole, and each fault of its passes is found", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion();
-    const curves = motion.curves.map((one, index) => (index ? one : { ...one, repeats: { count: 2, rise: new Float64Array(one.width) } }));
-    assert.deepEqual(faults({ ...motion, curves }), ["unsupported curves.0.repeats"]);
+    const repeat = (number: number, count: number, rise: Float64Array): IAutoMovieStagedMotion => ({
+      ...motion, curves: motion.curves.map((one, index) => (index === number ? { ...one, repeats: { count, rise } } : one)),
+    });
+    const attitude: number = motion.curves.findIndex((one) => one.kind === "attitude");
+    for (const [number, rise] of [[0, Float64Array.of(1, 0, -2)], [attitude, new Float64Array(4)]] as const) {
+      const again: IAutoMovieStagedMotion = repeat(number, 30, rise);
+      assert.equal(acceptStaged(check(again)), again);
+    }
+    for (const count of [1, 0, -2, 2.5, NaN]) assert.deepEqual(faults(repeat(0, count, new Float64Array(3))), ["damaged curves.0.repeats.count"]);
+    for (const length of [0, 2, 4]) assert.deepEqual(faults(repeat(0, 2, new Float64Array(length))), ["damaged curves.0.repeats.rise"]);
+    assert.deepEqual(faults(repeat(attitude, 2, Float64Array.of(0, 0, 0.1, 0))), [`damaged curves.${attitude}.repeats.rise.2`]);
+  });
+
+  test("stored states of loose parts are whole, also behind a cut, and each fault of them is found", (): void => {
+    const base: IAutoMovieStagedMotion = carryMotion(1, [CLOTHED_RIG, GROUND_RIG, GROUND_RIG, GROUND_RIG]);
+    const still = drapeBody(base, 0, (place) => ({ place, speed: { x: 0, y: 0, z: 0 } }), 1);
+    assert.equal(acceptStaged(check(still)), still);
+    const [cloth, rope] = still.bodies[0]!.loose as readonly [IAutoMovieStagedLoose, IAutoMovieStagedLoose];
+    const put = (...loose: readonly IAutoMovieStagedLoose[]): IAutoMovieStagedMotion => change(base, 0, { loose });
+    // The cloth is cut twice: point 5 is new between two others, and point 6 between three.
+    const cut = (points: number, start: number, end: number, origins: readonly number[], weights: readonly number[], cells: readonly number[] | null): IAutoMovieStagedLoose => ({
+      ...cloth, interval: { start, end }, step: 1, points, places: new Float32Array(6 * points), speeds: new Float32Array(6 * points),
+      from: { points: Uint32Array.from(origins), weights: Float64Array.from(weights) }, ...(cells ? { cells: Uint32Array.from(cells) } : {}),
+    });
+    const same = (count: number): readonly number[] => Array.from({ length: count }, (_, point) => [point, point, point]).flat();
+    const own = (count: number): readonly number[] => Array.from({ length: count }, () => [1, 0, 0]).flat();
+    const first: IAutoMovieStagedLoose = { ...cloth, interval: { start: 0, end: 1 } };
+    const second: IAutoMovieStagedLoose = cut(6, 1, 2, [...same(5), 0, 1, 1], [...own(5), 0.5, 0.5, 0], [0, 5, 4, 5, 1, 4]);
+    const third: IAutoMovieStagedLoose = cut(7, 2, 3, [...same(6), 0, 5, 4], [...own(6), 0.2, 0.3, 0.5], [6, 5, 4]);
+    assert.ok(check(put(first, second, third, rope)).success);
+    assert.ok(check(put(rope, first, second, third)).success);
+
+    const wrong = (one: Partial<IAutoMovieStagedLoose>): readonly string[] => faults(put({ ...cloth, ...one }, rope));
+    const at = (...path: readonly (string | number)[]): readonly string[] => [`damaged bodies.0.loose.${path.join(".")}`];
+    for (const part of [2, -1, 0.5]) assert.deepEqual(wrong({ part }), at(0, "part"));
+    for (const link of [2, -2, 0.5]) assert.deepEqual(wrong({ link }), at(0, "link"));
+    for (const points of [0, 1.5, -5, 4]) assert.deepEqual(wrong({ points }), at(0, "points"));
+    assert.deepEqual(wrong({ places: cloth.places.slice(1) }), at(0, "places"));
+    assert.deepEqual(wrong({ places: new Float32Array(0) }), at(0, "places"));
+    assert.deepEqual(wrong({ speeds: cloth.speeds.slice(15) }), at(0, "speeds"));
+    for (const step of [0, -0.25, NaN, 0.249]) assert.deepEqual(wrong({ step }), at(0, "step"));
+    assert.deepEqual(wrong({ cells: Uint32Array.of(0, 1, 5) }), at(0, "cells", 2));
+    assert.deepEqual(wrong({ cells: Uint32Array.of(0, 1, 4, 0) }), at(0, "cells"));
+    assert.deepEqual(faults(put(cloth)), ["damaged bodies.0.loose"]);
+    assert.deepEqual(faults(put({ ...cloth, interval: { start: 0, end: 2.5 } }, rope)), ["damaged bodies.0.loose"]);
+    assert.deepEqual(faults(put({ ...cloth, interval: { start: 0.5, end: 3 } }, rope)), at(0, "interval"));
+    assert.deepEqual(faults(put(first, { ...second, interval: { start: 1.1, end: 2 } }, third, rope)), at(1, "interval"));
+
+    const origins = (points: ArrayLike<number>, weights: ArrayLike<number>): readonly string[] =>
+      faults(put(first, { ...second, from: { points: Uint32Array.from(points), weights: Float64Array.from(weights) } }, third, rope));
+    const { points, weights } = second.from!;
+    assert.deepEqual(origins(points.slice(3), weights), at(1, "from", "points"));
+    assert.deepEqual(origins(points, weights.slice(1)), at(1, "from", "weights"));
+    assert.deepEqual(origins([...same(5), 5, 1, 1], weights), at(1, "from", "points", 15));
+    for (const weight of [0.6, NaN, -0.5]) assert.deepEqual(origins(points, [...own(5), weight, 0.5, 0]), at(1, "from", "weights", 15));
+    // A block that takes the cells of a cut before it can name only points that it has.
+    assert.deepEqual(faults(put(first, second, cut(5, 2, 3, same(5), own(5), null), rope)), at(2, "points"));
   });
 
   test("a part that is cut or points at nothing is damaged", (): void => {

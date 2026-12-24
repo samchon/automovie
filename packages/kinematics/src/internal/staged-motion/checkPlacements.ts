@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
+import { checkLoose } from "./checkLoose";
 import { findBreak } from "./findBreak";
 import { pointsAt } from "./pointsAt";
 
-/** Test when a body exists, that its curves exist, and that something places it all that time. */
+/** Test when a body exists, that its curves exist, and that something places it and its loose parts all that time. */
 export function checkPlacements(motion: IAutoMovieStagedMotion, number: number, report: ReportDamage): void {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const path: readonly (string | number)[] = ["bodies", number];
@@ -50,4 +51,5 @@ export function checkPlacements(motion: IAutoMovieStagedMotion, number: number, 
     if (!holder.exists.some(within))
       report([...path, ...at, "body"], placement.body, `A body that exists from ${placement.interval.start} to ${placement.interval.end} s`);
   });
+  checkLoose(motion, number, broken < 0, report);
 }

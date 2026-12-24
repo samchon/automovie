@@ -11,7 +11,6 @@ import { checkFrame } from "./checkFrame";
 import { checkOrders } from "./checkOrders";
 import { checkPlacements } from "./checkPlacements";
 import { checkRigNumbers } from "./checkRigNumbers";
-import { findUnsupported } from "./findUnsupported";
 import { pointsAt } from "./pointsAt";
 import { stagedFinding } from "./stagedFinding";
 
@@ -27,8 +26,6 @@ const PRODUCER: string = "AutoMovieKinematicsMotionChecking.check";
  *   whole before anything plays it. Only the method is taken.
  */
 export function checkStagedMotion(motion: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
-  const unsupported = findUnsupported(motion, PRODUCER);
-  if (unsupported.length) return { success: false, value: null, errors: unsupported };
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const report: ReportDamage = (segments, found, expected) => {
     errors.push(stagedFinding(PRODUCER, {
