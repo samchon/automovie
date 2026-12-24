@@ -34,6 +34,9 @@ const MISSING: Record<IAutoMovieRecoveryPhotoEstimate.IUnresolved["reason"], str
   contradicting: "Check the marks and angles. They contradict each other",
 };
 
+/** How each unit of a Human parameter is written behind its value. */
+const UNITS = { millimetre: " mm", degree: "°", percent: "%", ratio: "" } as const;
+
 function Reading({ item }: { item: IAutoMovieRecoveryPhotoEstimate }): ReactElement {
   const name: string = item.field === "stature" ? "Height" : LABELS[item.field];
   if (item.type === "relative") return <tr>
@@ -104,6 +107,16 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }, () => undefined);
     return () => { current = false; };
   }, [portrayed]);
+  const [units, setUnits] = useState<Readonly<Record<string, keyof typeof UNITS>>>({});
+  const resolved: boolean = accepted !== undefined;
+  useEffect(() => {
+    if (!resolved) return;
+    let current = true;
+    void import("@automovie/human").then(({ AutoMovieHumanParameters }) => {
+      if (current) setUnits(AutoMovieHumanParameters.units("body.anatomy"));
+    }, () => undefined);
+    return () => { current = false; };
+  }, [resolved]);
   const fit = useMemo(() => photo?.face && useFace
     ? fitPhotoFace(head.head, photo.face, scale, model, { limits })
     : undefined, [head.head, photo?.face, useFace, scale, model, limits]);
@@ -332,7 +345,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           <tbody>{Object.entries(preview.measures).map(([key, value]) => <tr key={key}>
             <th scope="row">{key}</th>
             <td>{typeof value === "number"
-              ? Number(value.toFixed(3)) + (key.endsWith("Angle") ? "°" : key === "bodyFatPercentage" ? "%" : " mm")
+              ? Number(value.toFixed(3)) + (units[key] ? UNITS[units[key]] : "")
               : value}</td>
             <td>{preview.assumed?.fields.some((field) => field === key) ? "Photo proportion at the estimated height" :
               preview.assumed && key === "stature" ? "Estimated height" :
