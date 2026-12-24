@@ -6,7 +6,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieModelYieldSheet,
   IAutoMoviePhysicalShape,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigLooseSheet,
@@ -16,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ILaidSheet } from "./ILaidSheet";
+import type { ILimpPart } from "./ILimpPart";
 import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -24,6 +24,7 @@ import type { ISheetForm } from "./ISheetForm";
 import { carryingPoints } from "./carryingPoints";
 import { heldPoints } from "./heldPoints";
 import { joinSheets } from "./joinSheets";
+import { limpParts } from "./limpParts";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { partPlace } from "./partPlace";
@@ -42,7 +43,7 @@ const STILL: IAutoMovieRigidTransform = {
  * Make a loose sheet of each limp part of a model.
  *
  * The part has one thin convex solid, or several that stand edge on edge as the pieces of a wall
- * do (`joinSheets`). Their middle planes are laid out in cells of half the length
+ * or a dome do (`joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
  * `(B / (ρ g))^(1/3)`, at which a sheet of the stiffness `B` and the mass `ρ` for each area
  * bends under its own weight. A fold has two cells then, and the shape of the part is free of
  * strain. A part that is thicker than one cell is no sheet. It stays rigid and is named in a
@@ -76,10 +77,11 @@ export function modelSheets(
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(
     tree.frames.get(tree.root)!,
   );
-  const sheets: readonly ILaidSheet[] = Object.entries(source.yields).flatMap(
-    ([part, give]): readonly ILaidSheet[] => {
-      if (give.type !== "sheet" || stated.has(part)) return [];
-      const laid: ILaidSheet | string = lay(part, give);
+  const sheets: readonly ILaidSheet[] = limpParts(source, "sheet").flatMap(
+    (limp): readonly ILaidSheet[] => {
+      const { id: part, give } = limp;
+      if (stated.has(part)) return [];
+      const laid: ILaidSheet | string = lay(limp);
       if (typeof laid === "string") {
         losses.push([part, laid]);
         return [];
@@ -91,7 +93,7 @@ export function modelSheets(
   );
   report.push(...rigLosses(losses));
   const parts: ReadonlySet<string> = new Set([
-    ...sheets.flatMap(({ give, part }) => [part, ...(give.carries ?? [])]),
+    ...sheets.flatMap((sheet) => [...sheet.parts, ...carriedBy(sheet)]),
     ...stated,
   ]);
   const firm: boolean = tree.joints.length > 0 || sheets.length !== 1 || [...linkParts(source, tree).values()].flat().some(
@@ -108,7 +110,7 @@ export function modelSheets(
           (id) => siteId(tree, id) === site.id,
         );
         return !firm || (!holds && [...carriers].some(([id, part]) =>
-          (part === sheet.part || sheet.give.carries?.includes(part)) && siteId(tree, id) === site.id));
+          (sheet.parts.includes(part) || carriedBy(sheet).includes(part)) && siteId(tree, id) === site.id));
       };
       const sheet: ILaidSheet | undefined = sheets.find(lies);
       if (sheet === undefined || site.on.type !== "link") return site;
@@ -124,13 +126,15 @@ export function modelSheets(
       };
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
-      const { fabric, open, carries = [] } = sheet.give;
+      const { fabric, open } = sheet.give;
+      const carries: readonly string[] = carriedBy(sheet);
       return {
         type: "sheet",
         id: sheet.id,
         rest: Float64Array.from(sheet.points.flatMap((point) => AutoMovieGeometryVector3.toTuple(point))),
         fixed: firm ? fixedBy(sheet) : [],
         material: sheet.material,
+        parts: sheet.parts,
         ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
         ...(open === undefined ? {} : { open }),
         ...(carries.length === 0 ? {} : { carries: carries.flatMap((part): readonly IAutoMovieRigLooseMatter.ICarried[] => {
@@ -157,19 +161,13 @@ export function modelSheets(
   };
 
   /** Lay a part out, or say why it stays rigid. */
-  function lay(
-    part: string,
-    give: IAutoMovieModelYieldSheet,
-  ): ILaidSheet | string {
-    const solids: readonly IAutoMoviePhysicalShape[] = source.solids[part] ?? [];
-    const own: number = source.masses[part] ?? 0;
+  function lay({ id: part, parts: own, give }: ILimpPart<"sheet">): ILaidSheet | string {
+    const solids: readonly IAutoMoviePhysicalShape[] = own.flatMap((one) => source.solids[one] ?? []);
+    const bare: number = weigh(own);
     const [solid] = solids;
     if (solid === undefined) return "A limp part without a solid stays rigid.";
-    if (own <= 0) return "A limp part without a mass stays rigid.";
-    const mass: number = (give.carries ?? []).reduce(
-      (sum, one) => sum + (source.masses[one] ?? 0),
-      own,
-    );
+    if (bare <= 0) return "A limp part without a mass stays rigid.";
+    const mass: number = bare + weigh(carriedBy({ parts: own, give }));
     // A wall that goes round has pieces through which its first thread runs. There the next axis is taken.
     const threads: readonly ("x" | "y" | "z")[] = solids.length === 1
       ? [give.along]
@@ -201,6 +199,7 @@ export function modelSheets(
       return "A limp part whose solids do not stand edge on edge as one sheet stays rigid.";
     return {
       part,
+      parts: own,
       id: looseId(part, taken),
       give,
       ...laid,
@@ -208,6 +207,11 @@ export function modelSheets(
       mass,
       material: solid.material,
     };
+  }
+
+  /** The mass of some parts together, kilograms. */
+  function weigh(some: readonly string[]): number {
+    return some.reduce((sum, one) => sum + (source.masses[one] ?? 0), 0);
   }
 
   /** The points of a sheet that its sites hold, by the link of the site. The first one keeps a point. */
@@ -249,6 +253,11 @@ export function modelSheets(
       frame,
     );
   }
+}
+
+/** The other parts that lie on a sheet. */
+function carriedBy({ parts, give }: Pick<ILaidSheet, "give" | "parts">): readonly string[] {
+  return (give.carries ?? []).filter((part) => !parts.includes(part));
 }
 
 /** The corners of the surface of a site in its frame. */

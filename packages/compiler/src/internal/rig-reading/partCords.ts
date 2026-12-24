@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieModelYieldCord,
   IAutoMoviePhysicalShape,
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseMatter,
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICordCourse } from "./ICordCourse";
+import type { ILimpPart } from "./ILimpPart";
 import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -24,6 +24,7 @@ import { cordError } from "./cordError";
 import { cordLength } from "./cordLength";
 import { cordPiece } from "./cordPiece";
 import { cordWay } from "./cordWay";
+import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
 import { partPlace } from "./partPlace";
 import { rigLosses } from "./rigLosses";
@@ -58,7 +59,7 @@ export function partCords(
   const root: IAutoMovieRigidTransform = tree.frames.get(tree.root)!;
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(root);
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(root);
-  const cords: readonly ILaidCord[] = listLong(source).flatMap((long): readonly ILaidCord[] => {
+  const cords: readonly ILaidCord[] = limpParts(source, "cord").flatMap((long): readonly ILaidCord[] => {
     if (stated.has(long.id)) return [];
     const laid: ILaidCord | string = lay(long);
     if (typeof laid !== "string") return [laid];
@@ -87,7 +88,7 @@ export function partCords(
   };
 
   /** Lay a part out, or say why it stays rigid. */
-  function lay({ id, parts, give }: ILongPart): ILaidCord | string {
+  function lay({ id, parts, give }: ILimpPart<"cord">): ILaidCord | string {
     const course: ICordCourse | null = cordCourse(parts.flatMap((part) =>
       (source.solids[part] ?? []).map((solid): IAutoMoviePhysicalShape => ({
         ...solid,
@@ -248,13 +249,6 @@ export function partCords(
   }
 }
 
-/** A long limp part of the declaration, and the parts that it is in the model, one for each bar. */
-interface ILongPart {
-  readonly id: string;
-  readonly parts: readonly string[];
-  readonly give: IAutoMovieModelYieldCord;
-}
-
 /** A long part that was laid out. */
 interface ILaidCord {
   readonly parts: ReadonlySet<string>;
@@ -281,37 +275,6 @@ interface IHold {
 interface ISpan {
   readonly from: number;
   readonly length: number;
-}
-
-/**
- * Join the parts of the model that one declared part became.
- *
- * Each bar of a bent part is a part of its own, and its innermost source names the declared part
- * and the number of the bar.
- */
-function listLong(source: IModelSource): readonly ILongPart[] {
-  const sources: Map<string, IModelSource["features"][number]["source"]> = new Map();
-  for (const { partId, source: own } of source.features) {
-    if (typeof own.feature === "string") continue;
-    const before = sources.get(partId);
-    if (before === undefined || own.path.length > before.path.length) sources.set(partId, own);
-  }
-  const groups: Map<string, { readonly give: IAutoMovieModelYieldCord; readonly bars: { readonly part: string; readonly order: number }[] }> = new Map();
-  for (const [part, give] of Object.entries(source.yields)) {
-    if (give.type !== "cord") continue;
-    const own = sources.get(part);
-    const name: string = own === undefined
-      ? part
-      : own.path.length === 1 ? own.path[0]! : JSON.stringify(own.path);
-    const group = groups.get(name) ?? { give, bars: [] };
-    group.bars.push({ part, order: typeof own?.feature === "number" ? own.feature : 0 });
-    groups.set(name, group);
-  }
-  return [...groups].map(([name, { give, bars }]) => ({
-    id: bars.length === 1 ? bars[0]!.part : name,
-    parts: bars.sort((a, b) => a.order - b.order).map(({ part }) => part),
-    give,
-  }));
 }
 
 /** The share of a length that counts as rounding. */

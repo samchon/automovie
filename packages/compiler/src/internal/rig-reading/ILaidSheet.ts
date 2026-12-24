@@ -7,8 +7,11 @@ import type { ISheetForm } from "./ISheetForm";
 
 /** A part of a model that was laid out as a sheet, in the frame of the root. */
 export interface ILaidSheet {
-  /** Id of the part. */
+  /** Id of the limp part. */
   readonly part: string;
+
+  /** Ids of the parts that it is in the model. */
+  readonly parts: readonly string[];
 
   /** Id of the loose part that it becomes. */
   readonly id: string;
