@@ -118,6 +118,8 @@ export function declareBird(
       },
     },
   ];
+  // The trunk's cylinder lies along Z, and each of its parts that must not lie
+  // with it turns back to the model's axes.
   const breast: IAutoMovieModelAnchor = { part: "trunk", align: { y: "max" } };
   const rump: IAutoMovieModelAnchor = { part: "trunk", align: { y: "min" } };
   const connections: Bind<IAutoMovieModelConnection>[] = [
@@ -126,13 +128,13 @@ export function declareBird(
     { parent: rump, child: { part: "rump" } },
     {
       parent: {
-        part: "breast",
-        align: { y: "max" },
+        ...breast,
         axes: "model",
         offset: {
-          y: lengthOf(build.neckRise),
+          y: lengthOf(build.trunkRadius + build.neckRise),
           z: lengthOf(build.neckReach),
         },
+        turn: {},
       },
       child: { part: "head" },
     },
@@ -141,6 +143,7 @@ export function declareBird(
         ...rump,
         axes: "model",
         offset: { z: lengthOf(-build.tailRoot * build.trunkRadius) },
+        turn: {},
       },
       child: { part: "tail", align: { z: "max" } },
     },
@@ -208,7 +211,7 @@ export function declareBird(
       },
     );
     connections.push({
-      parent: { part: shank, align: { y: "min" }, axes: "model" },
+      parent: { part: shank, align: { y: "min" }, axes: "model", turn: {} },
       child: { part: toes, align: { y: "max", z: "min" } },
     });
     const lateral = { x: 1, y: 0, z: 0 } as const;

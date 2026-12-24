@@ -103,6 +103,38 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
       within: 2e-4,
     },
   ]),
+  "bird-pigeon-stands-level": {
+    create: () =>
+      AutoMovieArchetypeBird.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 108, column: 7 },
+        length: 0.33,
+        span: 0.585,
+        mass: 0.3225,
+      }),
+    promises: [
+      {
+        name: "the pigeon is as long as stated from its bill to its tail",
+        read: { type: "extent", parts: ["bill", "head", "trunk", "tail"], along: "z" },
+        equals: 0.33,
+        // The round head's facets.
+        within: 2e-4,
+      },
+      {
+        name: "the tail lies flat, as thick as a wing",
+        read: { type: "extent", parts: ["tail"], along: "y" },
+        equals: 0.012 * 0.33,
+        within: 1e-9,
+      },
+      ...(["left", "right"] as const).map(
+        (side): IArchetypePromise => ({
+          name: `the ${side} toes lie flat on the ground`,
+          read: { type: "extent", parts: [`${side}-toes`], along: "y", end: "max" },
+          equals: 0.012 * 0.33,
+          within: 1e-9,
+        }),
+      ),
+    ],
+  },
   "bird-specimen": {
     create: () =>
       AutoMovieArchetypeBird.create({
