@@ -14,7 +14,6 @@ export function test_sdk_underwear_wear(): void {
     const dressing: IAutoMovieDressing = {
       type: "dressing",
       id: "underwear",
-      location: { file: "test_sdk_underwear_wear.ts", line: 16, column: 5 },
       // On an average man the default underarm drop puts the armhole below the
       // fullest chest. The Human suite checks that cut's range refusal.
       wearer: {
@@ -29,7 +28,7 @@ export function test_sdk_underwear_wear(): void {
     });
     if (!taken.success) assert.fail(JSON.stringify(taken.errors));
     const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
-      dressing.location,
+      undefined,
       {
         fit: "close",
         measures: { ...taken.value.measures, waistToUnderbust: "block" },
@@ -67,7 +66,6 @@ export function test_sdk_underwear_wear(): void {
         { name, garment, color, support },
       ): IAutoMovieDressing.ILayer => ({
         id: name,
-        location: dressing.location,
         garment,
         color,
         ...support,

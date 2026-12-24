@@ -2,7 +2,6 @@ import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -34,7 +33,6 @@ export function prepareExportHandover(
   const human = sdkBody("person");
   const bottle = AutoMovieArchetypeDrinkware.create({
     id: "bottle",
-    location,
     kind: "waterBottle",
     height: 0.197,
     diameter: 0.065,
@@ -161,11 +159,6 @@ export function prepareExportHandover(
 }
 
 const { on, beside, facing, moment, near, stood, UNSTATED } = sdkFrames;
-const location: IAutoMovieCompilerLocation = {
-  file: "prepareExportHandover.ts",
-  line: 25,
-  column: 3,
-};
 
 /** Where the bottle stands at first, metres. */
 const SPOT: IAutoMovieVector3 = { x: -0.12, y: 0.9, z: 0.3 };

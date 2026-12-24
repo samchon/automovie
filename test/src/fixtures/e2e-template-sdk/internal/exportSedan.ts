@@ -1,10 +1,9 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 
-/** Authored installation from archetypes' CAR_INPUTS.sedan in SI units and degrees. */
+/** A sedan of chosen sizes, metres, kilograms and degrees. */
 export function exportSedan(): ReturnType<typeof AutoMovieArchetypeCar.create> {
   return AutoMovieArchetypeCar.create(
     {
-      location: { file: "internal/exportSedan.ts", line: 5, column: 3 },
       kind: "sedan",
       model: "corolla",
       drive: "left",

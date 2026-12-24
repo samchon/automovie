@@ -139,11 +139,6 @@ function createProxy(
   const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create(
     {
       id: "crowd-proxy",
-      location: {
-        file: "test/src/benchmarks/motion/workloads/formations.ts",
-        line: 1,
-        column: 1,
-      },
       width: 0.4,
       height: 0.3,
       depth: 0.3,

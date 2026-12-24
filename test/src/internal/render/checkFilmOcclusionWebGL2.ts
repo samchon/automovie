@@ -9,16 +9,14 @@ const SIZE: number = 256;
 /** The occlusion radius that the drawn film asks for, metres. */
 const RADIUS: number = 0.4;
 
-/**
- * The falloff, thin-surface, slice and step settings of a film that states
- * only its radius.
- *
- * @todo Read them from `render` when it publishes the defaults of its film.
- */
-const FALLOFF: number = 0.615;
-const THIN: number = 0;
-const DIRECTIONS: number = 4;
-const STEPS: number = 8;
+/** The settings of a film that states only its radius. */
+const {
+  falloff: FALLOFF,
+  thin: THIN,
+  directions: DIRECTIONS,
+  steps: STEPS,
+}: typeof AutoMovieRenderFilmOcclusionShaders.DEFAULTS =
+  AutoMovieRenderFilmOcclusionShaders.DEFAULTS;
 
 /**
  * Radii of the cylinders lying on the floor, metres: from a wire and a

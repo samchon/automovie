@@ -3,7 +3,6 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieExportFile,
   IAutoMovieModel,
   IAutoMovieStaging,
@@ -25,12 +24,6 @@ import { playStaged } from "../../internal/export/playStaged";
 import type { IExportPlay } from "./IExportPlay";
 import { prepareExportPlay } from "./prepareExportPlay";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "createExportCoat.ts",
-  line: 28,
-  column: 3,
-};
-
 /**
  * Trot a dog through one stride, with its opening pose at rest as the control of
  * the bind. Before any file is written, the dog stands on the ground as a dog
@@ -41,7 +34,7 @@ export function createExportCoat(
   recipient: string,
 ): IExportCoat {
   const dog = AutoMovieArchetypeDog.create(
-    { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location },
+    { ...AutoMovieArchetypeDog.REFERENCE, id: "dog" },
     1,
   );
   const { SPEED: speed, STRIDE: stride } = sdkTrot;

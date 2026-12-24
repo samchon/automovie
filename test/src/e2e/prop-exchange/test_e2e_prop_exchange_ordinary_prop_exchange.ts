@@ -6,7 +6,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieProductionCheckMeasurement,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -49,15 +48,9 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 
 async function exchange(compiler: AutoMovieCompiler): Promise<void> {
   const { counterMark, exchangeChecks, heading, holdsOf, initialHold, lift, prepareExchange, resultHold, transferWitness } = ordinaryPropExchange;
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_e2e_prop_exchange_ordinary_prop_exchange.ts",
-    line: 51,
-    column: 3,
-  };
   const body = sdkBody("prop-exchange-body");
   const carton = AutoMovieArchetypeBox.create({
     id: "carton",
-    location,
     width: 0.43,
     height: 0.33,
     depth: 0.36,

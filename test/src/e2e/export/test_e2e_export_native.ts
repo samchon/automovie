@@ -4,7 +4,6 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieExportFile,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -84,11 +83,6 @@ function listSubjects(
   compiler: AutoMovieCompiler,
   recipient: string,
 ): ISubject[] {
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_e2e_export_native.ts",
-    line: 72,
-    column: 3,
-  };
   return [
     {
       name: "timeline",
@@ -113,9 +107,9 @@ function listSubjects(
     },
     ...[
       exportSedan(),
-      AutoMovieArchetypeTransitBus.create({ location, aisleWidth: 0.59 }),
+      AutoMovieArchetypeTransitBus.create({ aisleWidth: 0.59 }),
       AutoMovieArchetypeMotorcycle.create({
-        location, kind: "motorcycle", model: "mt07",
+        kind: "motorcycle", model: "mt07",
         seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2, forkBack: 0.3,
         pegRadius: 0.012, footrestHeight: 0.34,
       }),

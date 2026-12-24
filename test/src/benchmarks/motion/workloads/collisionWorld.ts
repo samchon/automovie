@@ -3,7 +3,6 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Human from "@automovie/human";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
@@ -33,12 +32,6 @@ interface IFigure {
 /** A subject that a crowd of moving bodies is made of. */
 type Stamp = () => IFigure;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/workloads/collisionWorld.ts",
-  line: 1,
-  column: 1,
-};
-
 const FRAMES = 40;
 const FPS = 30;
 const DURATION: number = (FRAMES - 1) / FPS;
@@ -52,7 +45,7 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
   box: ({ archetypes, compiler: source, render }: ISource): Stamp => {
     const model = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(
       archetypes.AutoMovieArchetypeBox.create({
-        id: "carton", location: LOCATION, width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
+        id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
       }, 1),
       { type: "scene" },
     ));

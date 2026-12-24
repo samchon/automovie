@@ -1,7 +1,6 @@
 import type * as Archetypes from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
   IAutoMovieStagingStatement,
@@ -41,12 +40,6 @@ interface IActs {
   readonly at: sdkStage.ISpot;
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/internal/createCast.ts",
-  line: 1,
-  column: 1,
-};
-
 /** Subjects in a row before the next row begins. */
 const COLUMNS = 20;
 
@@ -65,7 +58,7 @@ const KINDS = {
   dog: {
     spacing: { x: 1.5, z: 9 }, speed: ({ sdkTrot }: createCast.IModules) => sdkTrot.SPEED,
     model: ({ archetypes }: createCast.IModules) =>
-      archetypes.AutoMovieArchetypeDog.create({ id: "dog", location: LOCATION, mass: 22 }, 1),
+      archetypes.AutoMovieArchetypeDog.create({ id: "dog", mass: 22 }, 1),
     acts: ({ modules: { sdkTrot }, id }: IActs) => [sdkTrot.steps({ id: `${id}Trots`, dog: id, strides: STRIDES })],
   },
   /** A car that rolls straight on at walking pace. */

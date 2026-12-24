@@ -5,7 +5,6 @@ import {
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
@@ -36,7 +35,6 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
     {
       kind: "workbench",
       id: "bench",
-      location: LOCATION,
       height: TOP,
       mass: 52,
     },
@@ -44,7 +42,6 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
   );
   const cube = AutoMovieArchetypeDie.create({
     id: "die",
-    location: LOCATION,
     mass: 0.005,
   });
   const lies = (id: string, { x, z }: ISpot): sdkStage.IThing => ({
@@ -147,11 +144,6 @@ interface ISpot {
 }
 
 const { on, beside, facing, moment, near, stood, UNSTATED } = sdkFrames;
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/stages/selectiveSetDown.ts",
-  line: 1,
-  column: 1,
-};
 
 /** Metres from the floor to the top of the bench, and from the person to its middle. */
 const TOP: number = 0.92;
