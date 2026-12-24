@@ -2,7 +2,6 @@ import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieG
 import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 import { orderedMinimum } from "../numeric-search/orderedMinimum";
-import { SWIVEL_REFINE_LIMIT } from "./SWIVEL_REFINE_LIMIT";
 import { swivelProposal } from "./swivelProposal";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -48,6 +47,5 @@ export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
       low: angle - half,
       high: angle + half,
       tolerance: width / 4,
-      limit: SWIVEL_REFINE_LIMIT,
     });
 }

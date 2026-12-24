@@ -31,23 +31,24 @@ describe("orderedMinimum", () => {
       low: 0,
       high: 1,
       tolerance: 1e-6,
-      limit: 200,
     });
     assert.ok(Math.abs(best.x - 0.8) <= 1e-5, `${best.x}`);
   });
 
-  test("probes inside the interval within its limit and refuses a nonpositive tolerance", () => {
+  test("probes inside the interval until its width is reached and refuses a nonpositive tolerance", () => {
     const xs: number[] = [];
-    orderedMinimum<ICandidate>({
-      probe: (x: number): ICandidate => (xs.push(x), probe(x)),
+    // A flat value gives no parabola, so each probe takes a golden share of the
+    // interval. A width of 1e-20 then needs about 96 of them.
+    const best: ICandidate = orderedMinimum<ICandidate>({
+      probe: (x: number): ICandidate => (xs.push(x), { x, cost: x }),
       better: (a: ICandidate, b: ICandidate): boolean => a.cost < b.cost,
-      value: (c: ICandidate): number => c.cost,
+      value: (): number => 0,
       low: 1,
       high: 0,
-      tolerance: 1e-12,
-      limit: 4,
+      tolerance: 1e-20,
     });
-    assert.ok(xs.length <= 4 && xs.every((x: number): boolean => x > 0 && x < 1));
+    assert.ok(best.x < 1e-19, `${best.x}`);
+    assert.ok(xs.length > 64 && xs.every((x: number): boolean => x > 0 && x < 1), `${xs.length}`);
     assert.throws(() =>
       orderedMinimum<ICandidate>({ probe, better: () => false, value: () => 0, low: 0, high: 1, tolerance: 0 }),
     );

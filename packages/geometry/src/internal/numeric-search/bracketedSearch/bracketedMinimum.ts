@@ -9,9 +9,10 @@ import { MINIMUM_ARGUMENT_TOLERANCE } from "../MINIMUM_ARGUMENT_TOLERANCE";
  * Each step takes the vertex of the parabola through the three best points when
  * the safeguards admit it, and a golden-section step otherwise. On a unimodal
  * function the search converges superlinearly where smooth and no slower than
- * golden section elsewhere. `f` is read only strictly inside the interval, at
- * most `limit` times. `tolerance` is the absolute width of the location. Throws
- * for a nonpositive tolerance.
+ * golden section elsewhere. `f` is read only strictly inside the interval.
+ * `tolerance` is the absolute width of the location, to which the bracket
+ * shrinks. A stated `limit` ends the search after so many reads even where that
+ * width is not reached. Throws for a nonpositive tolerance.
  *
  * Brent 1973, Algorithms for Minimization without Derivatives, chapter 5,
  * `localmin`.
@@ -21,7 +22,7 @@ export function bracketedMinimum(
   low: number,
   high: number,
   tolerance: number,
-  limit: number = 64,
+  limit: number = Infinity,
 ): AutoMovieGeometryMath.IBracketedMinimumResult {
   if (tolerance <= 0)
     throw new Error("A bracketed minimum needs a positive tolerance");
@@ -41,7 +42,8 @@ export function bracketedMinimum(
     const near: number = MINIMUM_ARGUMENT_TOLERANCE * absX + tolerance;
     const twoNear: number = 2 * near;
     const xm: number = x - middle;
-    if ((xm < 0 ? -xm : xm) <= twoNear - (b - a) * 0.5) break;
+    // Written so that a bracket without a number ends the search too.
+    if (!((xm < 0 ? -xm : xm) > twoNear - (b - a) * 0.5)) break;
     const absE: number = e < 0 ? -e : e;
     if (absE > near) {
       // The parabola through (v, fv), (w, fw) and (x, fx).

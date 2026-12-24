@@ -438,7 +438,8 @@ export namespace AutoMovieGeometryMath {
    * @param high The other end.
    * @param tolerance The absolute width, in the argument's unit, the low is
    *   located to; positive.
-   * @param limit The most evaluations.
+   * @param limit The most evaluations. Left out, the search goes on to its
+   *   tolerance.
    * @returns The argument of the least value found and that value.
    * @throws If the tolerance is not positive.
    */
@@ -447,7 +448,7 @@ export namespace AutoMovieGeometryMath {
     low: number,
     high: number,
     tolerance: number,
-    limit: number = 64,
+    limit: number = Infinity,
   ): IBracketedMinimumResult {
     return bracketedMinimumImplementation(f, low, high, tolerance, limit);
   }

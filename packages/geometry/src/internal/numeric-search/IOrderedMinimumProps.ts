@@ -21,7 +21,4 @@ export interface IOrderedMinimumProps<T> {
    * @exclusiveMinimum 0
    */
   tolerance: number;
-
-  /** The most probes, 64 by default. */
-  limit?: number;
 }
