@@ -1,8 +1,10 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,17 +14,23 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
+import { bendsOf } from "./bendsOf";
+import { fitCurve } from "./fitCurve";
 import { frameMotion } from "./frameMotion";
 import { massAt } from "./massAt";
 import { readPose } from "./readPose";
+import { secondsWithin } from "./secondsWithin";
 
 /**
  * Bound the height of a common mass by what the joints between the root and each contact can
  * span, or answer `null` when nothing bounds it.
  *
  * No pose brings the root further from a contact than its chain is long. The mass lies above
- * the root as in the movement so far. Only contacts at rest bound a height that is one number
- * for the whole phase.
+ * the root as in the movement so far. Where that or a contact moves, the bounds are the widest
+ * of the phase, so they forbid no height that is right at one of its seconds.
+ *
+ * The bounds always leave a height, since the pose from which they are read has one. Contacts
+ * that no pose serves together are refused where that pose is solved.
  *
  * @param up Unit direction against the weight.
  */
@@ -35,41 +43,66 @@ export function reachHeights(
 ): IAutoMovieStagingResult<readonly [number, number] | null> {
   const { passes, staging } = timed;
   const { rig } = staging.bodies[body]!;
-  const frames: readonly IAutoMovieResolvedFrameFixed[] = contacts.flatMap(({ at: { relation }, moves }) =>
-    moves !== null
-      ? []
-      : staging.statements[relation]!.frames
-          .slice(0, 2)
-          .flatMap((frame) => (frame.type === "fixed" && frame.body === body && frame.link !== -1 ? [frame] : [])),
+  const frames: readonly IAutoMovieResolvedFrameFixed[] = contacts.flatMap(({ at: { relation } }) =>
+    staging.statements[relation]!.frames
+      .slice(0, 2)
+      .flatMap((frame) => (frame.type === "fixed" && frame.body === body && frame.link !== -1 ? [frame] : [])),
   );
   if (!isLed || frames.length === 0) return { success: true, value: null };
-  const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-    passes, staging, pieces, bodies, second: interval.start, side: "right",
-  });
-  if (!pose.success) return pose;
-  const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, bodies);
-  if (!mass.success) return mass;
-  const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, interval.start, "right");
-  if (!placed.success) return placed;
-  const { root, values }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find((one) => one.body === body)!;
-  const above: number = AutoMovieGeometryVector3.dot(
-    AutoMovieGeometryVector3.subtract(mass.value.centre, root.position),
-    up,
-  );
+  const seconds: readonly number[] = secondsWithin(interval, bendsOf(staging, pieces, bodies));
+
   let [least, most]: [number, number] = [-Infinity, Infinity];
-  for (const [index, { link, transform }] of frames.entries()) {
+  for (const frame of frames) {
     const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach({
       rig,
-      from: { link, transform },
+      from: { link: frame.link, transform: frame.transform },
       to: { link: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       free: null,
-      values,
+      values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
     });
     if (!reach.success) return reach;
-    const height: number = above + AutoMovieGeometryVector3.dot(placed.value[index]!.at.position, up);
-    least = Math.max(least, height - reach.value.most);
-    most = Math.min(most, height + reach.value.most);
+    const height: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
+      kind: "scalar",
+      seconds,
+      read: (second, side) => readHeight(frame, second, side),
+      tolerance: staging.staging.tolerance.distance,
+      name: "The height of a mass over its contact",
+    });
+    if (!height.success) return height;
+    const { times, coefficients } = height.value;
+    let [low, high]: [number, number] = [Infinity, -Infinity];
+    for (let piece: number = 0; piece < times.length - 1; ++piece) {
+      const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, times[piece + 1]! - times[piece]!);
+      low = Math.min(low, range.least);
+      high = Math.max(high, range.greatest);
+    }
+    least = Math.max(least, low - reach.value.most);
+    most = Math.min(most, high + reach.value.most);
   }
-  // Contacts that no height serves together are told by the poses, with the joint that lacks.
-  return { success: true, value: least <= most && most < Infinity ? [least, most] : null };
+  return { success: true, value: most < Infinity ? [least, most] : null };
+
+  /** The height that the mass has when the root lies as high as a frame. */
+  function readHeight(
+    frame: IAutoMovieResolvedFrameFixed,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies, second, side });
+    if (!pose.success) return pose;
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, bodies);
+    if (!mass.success) return mass;
+    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frame], second, side);
+    if (!placed.success) return placed;
+    const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find((one) => one.body === body)!;
+    const { at, velocity: moving }: IMoving = placed.value[0]!;
+    const sum = (centre: IAutoMovieVector3, own: IAutoMovieVector3, contact: IAutoMovieVector3): number =>
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.subtract(centre, own), contact), up);
+    return {
+      success: true,
+      value: {
+        values: Float64Array.of(sum(mass.value.centre, root.position, at.position)),
+        rates: Float64Array.of(sum(mass.value.velocity, velocity!.linear, moving.linear)),
+      },
+    };
+  }
 }
