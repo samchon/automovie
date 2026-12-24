@@ -2,27 +2,22 @@
 
 ## Define the observation
 
-Define each measure under [dimensions](../../../../archetypes/.agents/skills/construction/dimensions.md), and record side, posture, breathing or contraction state and anatomical frame. Use millimetres for body and head measures. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas.
+Define each measure under [dimensions](../../../../archetypes/.agents/skills/construction/dimensions.md), with its side, posture and breathing or contraction state. Use millimetres. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas.
 
-| Measure | Required definition |
-| --- | --- |
-| Straight span | Two endpoints in one frame |
-| Projection | Axis or plane and the landmarks projected onto it |
-| Surface distance | Route on the skin between landmarks |
-| Girth | Tape path, tension convention and section plane for a planar cut |
-
-Keep stature and measured segment lengths independent. Check their compatibility in the recorded stance with the offsets at the head, joints and soles.
+Keep stature, segment lengths, and left and right observations independent.
 
 ## Resolve the person
 
-Preserve left and right observations separately. A single scalar cannot determine two independent dimensions. Resolve each girth at its own site on the original surface. Resolve [missing observations](../research/SKILL.md#missing-observations) after applying direct measurements.
+Resolve each girth at its own site. The compiler infers a missing value from a declared prior and a supported relation, and labels it as inferred. Never let a preset mirror a measurement or fill a missing site silently.
 
-## Test feasibility
+Before meshing, test whether all observations can hold within their uncertainties. Report conflicting ones with their residuals beside the nearest person. A population correlation alone never rejects a measured combination.
 
-Compare coincident sites under matching protocols. Before meshing, test whether all observations can hold within their uncertainties.
+## Fit a section
 
-Report conflicting input paths and residuals beside the nearest person. Distinguish impossible dimensions from profiles that cannot fit them.
+A taut tape follows the convex hull, so girth cannot show the valleys it bridges. Recover them from surface profiles or landmark depths, and check the skin profile and the tape separately. Measure front, back and lateral reaches independently, because a reflected outline has the same widths and girth.
+
+Vary muscle and fat by site and direction, independently of bone length. A uniform scale moves the bony landmarks with the tissue. Keep bony prominences, muscle insertions and creases in place through smoothing.
 
 ## Verify an edit
 
-Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol, never the builder's own inverse. Check that unrelated regions stay fixed in their local frames. Test a conditional control in both its active and inactive states.
+Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol, never the builder's own inverse. Reserve directions and stations before the fit for this. Check that unrelated regions stay fixed in their local frames.

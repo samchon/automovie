@@ -2,41 +2,21 @@
 
 ## Joint frames
 
-Derive centres and rotation axes from landmarks in the parent's anatomical frame. Name a degenerate landmark plane in a finding. After reflection, check handedness and positive flexion on both sides. Finish the anatomical neutral and bind before posing.
+Derive centres and axes from landmarks in the parent's anatomical frame. After reflection, check handedness and positive flexion on both sides.
 
-Give motion the same joint identities, axes, neutral transforms and limits used to bind the body. The engine receives them as data and knows no human. Never add a value or branch to the rig for one motion. When a motion needs something the rig lacks, add it as a value of the general rig types, such as a joint, limit, mass, strength, frame, coupling, loose part or contact site, for every person. If no type can hold it, apply the [type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type) to the missing type.
-
-Test angular limits separately from interference between body surfaces. A pose within the joint range can still compress tissue beyond the available space.
+The engine receives joints, axes, neutral transforms and limits as data and knows no human. Never add a value or branch to the rig for one motion. When a motion needs something the rig lacks, add it as a value of the general rig types, such as a joint, limit, mass, strength, frame, coupling, loose part or contact site, for every person. If no type can hold it, apply the [type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type) to the missing type.
 
 ## Binding
 
-Define each region's binding during construction. Distinguish the source surface from the driving joints. Keep [surface correspondence](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims.
+Define each region's binding during construction and keep [surface correspondence](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims. Weights belong to a row's original station and phase, also when only its copy survives.
 
-Relate the measured posture to the posture used for binding. A matching joint name alone cannot establish that the pivot, axis and material region correspond.
+Drive corrections from the joint angles or relative surface displacement that cause the deformation. Check folds, stretch, self-intersection and local volume across bends under [rigging](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md). A pose within the joint range can still compress tissue beyond the available space.
 
-Evaluate weights only for surviving rows at their original station and phase. Follow the final remap even when a copy survives without its source.
-
-Require nonnegative weights summing to one at storage precision. Check joint indices and pose combinations under [rigging](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md).
-
-## Joint deformation
-
-Drive corrections from the joint angles or relative surface displacement that cause the deformation. Inspect folds on the compressed side and stretch on the extending side.
-
-Compare local volumes across bends using the same anatomical cuts and closure convention. Check for self-intersection.
-
-## Contact projection
-
-Check triangle area and winding against the local surface orientation at rest and after deformation. If a solver step collapses or reverses an incident face, shorten it or leave it out. Recheck clearance after shortening.
-
-Remeasure gap, slip and penetration on the final posed skin in the contact frame. Compare those readings with the contact profile through engagement and release.
+Measure gap, slip and penetration on the final posed skin, after the last solver step.
 
 ## Garment wearer
 
-Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction.
-
-Check the services that settle a garment cut on the wearer:
-
 - **Clearance:** a trial during the solve may come closer to the skin than the required clearance, but it must never cross the skin.
-- **Support:** reactions computed on the solver's frozen contact planes cannot prove support at new contacts. Find the contacts again at the delivered pose. Solve for their compressive forces from the current normals and recompute any sliding friction from the current slip. Require the recovered forces to balance every free particle within the residual limit.
+- **Support:** find the contacts again at the delivered pose and solve for their forces from the current normals. Reactions on the solver's frozen contact planes prove no support at new contacts. The forces must balance every free particle within the residual limit.
 - **Pressure:** without calibrated material response and contact forces, leave pressure unverified.
-- **Coverage:** clip a partially required skin face at the material boundary and choose interior witnesses from the clipped corners. A witness computed in the original triangle can lie outside the required patch.
+- **Coverage:** clip a partially required skin face at the material boundary, and take interior witnesses from the clipped part.
