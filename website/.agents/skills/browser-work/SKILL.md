@@ -7,23 +7,14 @@ description: Runs package computation in the visitor's browser and measures it i
 
 Photo guides and body regeneration run on the visitor's data. The site owns worker lifetime, message transport and page latency. Use the [compiler SDK](../../../../.agents/skills/project/SKILL.md#compiler-ownership) for model evaluation, change detection and reuse.
 
-## Keep the data local
-
 - Keep a visitor's files in the browser. Allow only the same-origin GET requests the page needs for its scripts and model data.
-- Return from a worker only the rows the page displays. Return a refusal as its fix text, not as a thrown error.
+- Return from a worker only the rows the page displays. Return a failure as its fix text, not as a thrown error.
+- Keep the worker and its SDK session for repeated reads, so a repeat fetches no model data. Prepare no body data or detector graph in site code. Close the worker when the page clears its inputs.
 
-## Keep the worker alive
-
-- Keep the SDK session in the worker. Prepare no body data or detector graph in site code.
-- Keep the worker for repeated reads. A repeat fetches no model data and replaces no worker.
-- Close the worker when the page clears its inputs.
-
-## Fix results in their package
-
-Fix a refused, slow or wrong result in the package that computes it, verified there on the visitor's unchanged input. The site then rechecks only what it adds: bundling, export, worker wiring and the page.
+Fix a missing, slow or wrong result in the package that computes it, verified there on the visitor's unchanged input. The site then rechecks only what it adds: bundling, export, worker wiring and the page.
 
 ## Measure the exported page
 
 - Measure in the exported site with its real worker and backend, not a development server.
 - Record first and repeated latency, the backend, the fetch count and decoded bytes. Report a number only for the backend that produced it.
-- Submit a negative control, such as a blank image, to check refusal, request hygiene and worker reuse without depending on detector accuracy.
+- Submit a negative control, such as a blank image, to check the reported failure, request hygiene and worker reuse without depending on detector accuracy.
