@@ -20,8 +20,8 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  * construction of Ghosh, Petitjean and Vegter, Approximation by Conic Splines
  * (2007), sections 3.2-3.4 and 6. Source breaks are hard boundaries, since
  * piecewise Hermite input does not gain the paper's smoothness by supplying
- * derivatives. On each smooth chart it samples nonzero curvature and monotone
- * affine curvature, constructs the endpoint triple-contact limits of the
+ * derivatives. On each smooth chart it samples nonzero curvature, constructs
+ * the endpoint triple-contact limits of the
  * positive-weight bitangent family, and bisects the weight until the refined
  * positive and negative normal extrema balance. Located extrema join the
  * fitting nodes; independent held-out nodes validate the chosen coefficient
@@ -30,7 +30,9 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  *
  * Unlike the paper's symbolic implementation, admission and extrema use finite
  * samples, so neither Hausdorff certification nor the global minimum arc
- * count is claimed. A chart collinear to working precision can take a
+ * count is claimed. The paper asks for monotone affine curvature so that one
+ * weight balances the extrema. That is not asked here: a chart without such a
+ * weight, or whose measured arc misses the tolerance, is halved. A chart collinear to working precision can take a
  * measured line, an extension of the paper.
  * A zero-curvature chart endpoint uses the compactified infinite-weight limit
  * only to bracket finite positive weights, a numerical boundary extension
@@ -104,7 +106,7 @@ export function approximateRecoveryConicsGhosh(
    */
   function point(
     t: number,
-    order: 0 | 1 | 2 | 3 | 4 = 0,
+    order: 0 | 1 | 2 | 3 = 0,
     side?: "left" | "right",
   ): Readonly<AutoMovieVector2Tuple> {
     ++queries;
@@ -129,13 +131,10 @@ export function approximateRecoveryConicsGhosh(
   }
 
   /**
-   * Sample proposition 2.3; this is evidence of admission, not a proof of it.
+   * Sample the sign of the curvature; evidence of admission, not a proof of it.
    */
   function admit(a: number, b: number): "regular" | "line" | string {
     let sign: number = 0;
-    let trend: number = 0;
-    let previous: number | undefined;
-    let previousUncertainty: number = 0;
     let zero: number = 0;
     let boundary: number = 0;
     for (let i: number = 0; i <= 8; ++i) {
@@ -144,14 +143,12 @@ export function approximateRecoveryConicsGhosh(
         i === 0 ? "right" : i === 8 ? "left" : undefined;
       const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
       const acceleration: Readonly<AutoMovieVector2Tuple> = point(t, 2, side);
-      const jerk: Readonly<AutoMovieVector2Tuple> = point(t, 3, side);
-      const fourth: Readonly<AutoMovieVector2Tuple> = point(t, 4, side);
       const vNorm: number = Math.hypot(v[0], v[1]);
       if (vNorm === 0) return "Nonregular source jet.";
       const determinant: number = crossRecoveryConicDirections(v, acceleration);
       const determinantScale: number =
         vNorm * Math.hypot(acceleration[0], acceleration[1]);
-      if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, jerk)) {
+      if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, point(t, 3, side))) {
         ++boundary;
         ++zero;
         continue;
@@ -163,54 +160,6 @@ export function approximateRecoveryConicsGhosh(
       if (sign !== 0 && Math.sign(determinant) !== sign)
         return "Inflection prevents a nonvanishing-curvature chart.";
       sign = Math.sign(determinant);
-
-      // phi=det(alpha',alpha'')^(1/3); differentiate phi analytically.
-      // Combining proposition 2.3 avoids subtraction of two phi derivatives.
-      const first: number = crossRecoveryConicDirections(v, jerk);
-      const second: number = crossRecoveryConicDirections(acceleration, jerk) +
-        crossRecoveryConicDirections(v, fourth);
-      const phi: number = Math.cbrt(determinant);
-      const phi2: number = phi * phi;
-      const phi4: number = phi2 * phi2;
-      const phi5: number = phi4 * phi;
-      const phi8: number = phi4 * phi4;
-      const positiveTerm: number =
-        (crossRecoveryConicDirections(acceleration, jerk) +
-          second / 3) /
-          phi5;
-      const negativeTerm: number = (5 * first * first) / (9 * phi8);
-      const curvature: number = positiveTerm - negativeTerm;
-      const uncertainty: number =
-        roundoff * (Math.abs(positiveTerm) + Math.abs(negativeTerm));
-      // phi's powers divide both terms; an overflowing term or difference has
-      // no curvature to compare.
-      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-      if (
-        Math.abs(positiveTerm) === Infinity ||
-        negativeTerm === Infinity ||
-        Math.abs(curvature) === Infinity
-      )
-        return "Affine curvature overflow.";
-      if (previous !== undefined) {
-        const difference: number = curvature - previous;
-        const threshold: number =
-          128 *
-            Math.sqrt(Number.EPSILON) *
-            Math.max(
-              Number.MIN_VALUE,
-              Math.abs(curvature),
-              Math.abs(previous),
-            ) +
-          uncertainty +
-          previousUncertainty;
-        if (Math.abs(difference) > threshold) {
-          if (trend !== 0 && Math.sign(difference) !== trend)
-            return "Affine curvature is not sample-monotone.";
-          trend = Math.sign(difference);
-        }
-      }
-      previous = curvature;
-      previousUncertainty = uncertainty;
     }
     if (zero === 9) return "line";
     if (zero !== boundary)
@@ -420,7 +369,7 @@ export function approximateRecoveryConicsGhosh(
   }
   if (errors.length !== 0) return result();
   diagnostics.add(
-    "Numerical adaptation: sampled regularity, affine-curvature monotonicity and normal extrema do not certify the paper's smoothness/Hausdorff hypotheses or optimal arc count.",
+    "Numerical adaptation: sampled regularity and normal extrema do not certify the paper's smoothness/Hausdorff hypotheses or optimal arc count.",
   );
   const breaks: number[] = [
     curve.domain.start,
@@ -459,7 +408,7 @@ export function approximateRecoveryConicsGhosh(
         continue;
       }
 
-      // Proposition 3.4 permits endpoint bisection on an admitted affine spiral.
+      // Proposition 3.4 permits endpoint bisection on an affine spiral.
       // A failed numerical candidate is only an upper search bound, never a fit.
       if (admission === "regular" && candidate !== undefined) {
         let left: number = a;

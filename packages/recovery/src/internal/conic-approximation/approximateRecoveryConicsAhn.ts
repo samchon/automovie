@@ -27,12 +27,14 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  * Samples at odd 1/32 intervals validate weights fitted on even intervals.
  * Their distance is an observed discrepancy, never a continuous Hausdorff
  * bound, and a complete result covers the chart only under this sampled
- * criterion. Inflections and inadmissible triangles cause bisection. A
- * straight chart takes a collinear quadratic, the conic's degenerate case,
- * when it is collinear to roundoff or, where the control triangle refuses a
- * chart whose curvature keeps its sign, when its samples advance along its
- * chord within `toleranceMm` of it: a bend below its coordinates' roundoff
- * between close inflections, which every depth would otherwise refuse. That
+ * criterion. The implicit conic along a cubic is a polynomial of degree six,
+ * so their distance has at most seven lobes, and 32 intervals see each of them
+ * about four times. Inadmissible triangles cause bisection. A straight chart
+ * takes a collinear quadratic, the conic's degenerate case, when it is
+ * collinear to roundoff or, where its curvature changes sign or the control
+ * triangle refuses it, when its samples advance along its chord within
+ * `toleranceMm` of it. Such a bend lies below the roundoff of the coordinates
+ * or the tolerance, and every depth would otherwise refuse it. That
  * primitive's end tangents are its chord's, so G1 holds there only to the
  * tolerance's bend. Incident endpoint jets request exact right and left
  * limits, so supplied breaks keep genuine source corners without
@@ -140,6 +142,7 @@ export function approximateRecoveryConicsAhn(
     const lastNorm: number = Math.hypot(last[0], last[1]);
     if (firstNorm === 0 || lastNorm === 0) return undefined;
     let curvatureSign: number = 0;
+    let inflected: boolean = false;
     for (let i: number = 0; i <= 32; ++i) {
       const t: number = interval.a + (interval.b - interval.a) * (i / 32);
       points.push(observe(t));
@@ -172,7 +175,7 @@ export function approximateRecoveryConicsAhn(
             (Math.abs(d1[0] * d2[1]) + Math.abs(d1[1] * d2[0]));
         if (Math.abs(turn) > allowance) {
           const sign: number = Math.sign(turn);
-          if (curvatureSign !== 0 && sign !== curvatureSign) return undefined;
+          if (curvatureSign !== 0 && sign !== curvatureSign) inflected = true;
           curvatureSign = sign;
         }
       }
@@ -229,6 +232,10 @@ export function approximateRecoveryConicsAhn(
         maximumSampleErrorMm: maximum,
       };
     }
+
+    // No conic turns both ways, but a line may: rounding of a straight cut
+    // makes such turns, and the tolerance tells them from a bend.
+    if (inflected) return straight();
 
     // Parallel tangents admit a line only when the entire sampled chart and
     // both forward endpoint tangents are collinear to binary64 roundoff, or
@@ -334,8 +341,11 @@ export function approximateRecoveryConicsAhn(
       if (lw < low) low = lw;
       if (lw > high) high = lw;
     }
-    for (let iteration: number = 0; iteration < 48 && low < high; ++iteration) {
-      const middle: number = (low + high) / 2;
+    for (
+      let middle: number = (low + high) / 2;
+      middle > low && middle < high;
+      middle = (low + high) / 2
+    ) {
       const weight: number = Math.exp(middle);
       let minimum: number = 0;
       let maximum: number = 0;

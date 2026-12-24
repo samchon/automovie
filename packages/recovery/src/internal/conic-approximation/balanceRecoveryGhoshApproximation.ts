@@ -161,16 +161,12 @@ export function balanceRecoveryGhoshApproximation(
       roundoffMm;
     if (!numericalConic && el.signedSum * er.signedSum > 0) return undefined;
     let rho: number = (left + right) / 2;
-    for (
-      let iteration: number = 0;
-      !numericalConic && iteration < 32;
-      ++iteration
-    ) {
-      rho = (left + right) / 2;
+    while (!numericalConic && rho > left && rho < right) {
       const error: ILobeBalance | undefined = imbalance(rho);
       if (error === undefined) return undefined;
       if (error.signedSum * el.signedSum > 0) left = rho;
       else right = rho;
+      rho = (left + right) / 2;
     }
     const measured: ILobeBalance | undefined = imbalance(rho);
     if (measured === undefined) return undefined;
