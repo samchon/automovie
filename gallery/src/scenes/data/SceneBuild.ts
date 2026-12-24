@@ -884,6 +884,9 @@ export namespace SceneBuild {
 
     /** What several of them do together; nothing when absent. */
     mutuals?: SceneBuildTypes.AuthoredMutual[];
+
+    /** The named cue tracks the actions sync to or read; none when absent. */
+    cues?: IPlaygroundComposition["cues"];
   }
 
   /**
@@ -921,8 +924,8 @@ export namespace SceneBuild {
         ) as Record<Subject, IMember>;
       }
       function record(chosen: Readonly<Record<string, string>>): IScene {
-        const { performers, objects, mutuals }: IStage = stage(cast(chosen), compiler);
-        return scene(about, seed, performers, objects, mutuals);
+        const { performers, objects, mutuals, cues }: IStage = stage(cast(chosen), compiler);
+        return scene(about, seed, performers, objects, mutuals, undefined, cues);
       }
       const own: IScene = record({});
       return {

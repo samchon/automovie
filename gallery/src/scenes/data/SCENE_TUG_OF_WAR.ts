@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 import type { AutoMovieMotionHumanTextile } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -6,7 +6,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { STANDARD_GRAVITY } from "./sceneFrame";
 
-const { act, object, person, scene } = SceneBuild;
+const { act, object, person, staged } = SceneBuild;
 
 const LENGTH: number = 3;
 const ROWS: number = 31;
@@ -17,7 +17,6 @@ const BENCH_LENGTH: number = (LENGTH + DIAMETER) / 2;
 const BENCH: number = 1.067;
 const BENCH_DEPTH: number = 0.813;
 const DEPTH: number = 0.06;
-const MARK: number = 1.44;
 const DRAW_X: number = -0.08;
 const LIFT: number = 0.1;
 const READY: number = 0.4;
@@ -76,12 +75,21 @@ function pull(left: number, right: number): AutoMovieMotionHumanTextile.IPull {
 }
 
 /**
+ * From the middle of a person back to front to the nearer hand on the rope,
+ * metres: half the trunk, half the hand that holds the rope across it, and as
+ * much again free between the two.
+ */
+function ahead({ chestDepth, handBreadth }: IAutoMovieBodyMeasure): number {
+  return chestDepth / 2 + handBreadth;
+}
+
+/**
  * One rehearsal draw on opposing ends of an inanimate stage rope. Both marks
  * receive the same ready cue and each actor owns their own motion throughout.
  * The grip preceding the draw follows the TWIF Rules Manual (2025), rule 27.3.
  * https://tugofwar-twif.org/wp-content/uploads/2025/08/TWIF-Rules-Manual-2025-final-edition-II-1.pdf#page=34
  */
-export const SCENE_TUG_OF_WAR: IScene = scene(
+export const SCENE_TUG_OF_WAR: IScene = staged(
   {
     id: "tug-of-war",
     title: "Tug-of-war rehearsal",
@@ -92,24 +100,25 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
     needs: [],
   },
   "tug-of-war",
-  [
-    // Stand back by the 0.08 m draw stroke so the left hand pulls from ahead
-    // to beside the hip rather than behind the torso across all body takes.
-    person("ari", "m1", -(MARK - DRAW_X), 0.12, 90, [
-      act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
-    ]),
-    person("bez", "m2", MARK, 0, -90, [
-      act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(0, 2), { sync: { of: "rehearsal", event: "ready" } }),
-    ]),
-  ],
-  [
-    CORD,
-    object("tug-bench-west", "createTable", "bar", -BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
-    object("tug-bench-east", "createTable", "bar", BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
-  ],
-  [],
-  [],
-  { rehearsal: [{ name: "ready", seconds: READY }] },
+  { ari: "m1", bez: "m2" },
+  ({ ari, bez }) => ({
+    performers: [
+      // Each stands in line with the rope, behind its end. The hand at the end
+      // comes nearest to ari when the draw is over and to bez before it begins.
+      person("ari", ari.body, -(LENGTH / 2 - DRAW_X) - ahead(ari.measure), DEPTH, 90, [
+        act("stand", { hold: READY, sway: 0 }),
+        act("pullRope", pull(ROWS - 1, ROWS - 3), { sync: { of: "rehearsal", event: "ready" } }),
+      ]),
+      person("bez", bez.body, LENGTH / 2 + ahead(bez.measure), DEPTH, -90, [
+        act("stand", { hold: READY, sway: 0 }),
+        act("pullRope", pull(0, 2), { sync: { of: "rehearsal", event: "ready" } }),
+      ]),
+    ],
+    objects: [
+      CORD,
+      object("tug-bench-west", "createTable", "bar", -BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
+      object("tug-bench-east", "createTable", "bar", BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
+    ],
+    cues: { rehearsal: [{ name: "ready", seconds: READY }] },
+  }),
 );
