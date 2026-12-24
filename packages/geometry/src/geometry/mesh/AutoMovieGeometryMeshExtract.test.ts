@@ -48,6 +48,52 @@ test("upright cuts use referenced height, all three owners and independent retur
   assert.deepEqual(reader.cut(2000, true), part);
 });
 
+/** A wall one metre high over a plan of corners in metres, one quad for each step. */
+function wallOver(plan: readonly (readonly [number, number])[]): { positions: number[]; indices: number[] } {
+  return {
+    positions: plan.flatMap(([x, z]) => [x, 0, z, x, 1, z]),
+    indices: plan.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3]),
+  };
+}
+
+/** Area inside a closed run of points. */
+function areaOf(points: readonly (readonly [number, number])[]): number {
+  return Math.abs(points.reduce((sum, [a, b], i) => {
+    const [c, d] = points[(i + 1) % points.length]!;
+    return sum + (a * d - b * c) / 2;
+  }, 0));
+}
+
+test("a cut closes a gap in a shell only up to the length it is asked to", (): void => {
+  // A square tube of 100 mm whose front wall leaves a slit of 20 mm.
+  const reader = AutoMovieGeometryMeshExtract.prepareUpright(
+    wallOver([[0.06, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], [0, 0], [0.04, 0]]));
+  const open: IAutoMovieMeshSectionCut = reader.cut(300, false);
+  assert.deepEqual(open.outer, []);
+  assert.ok(open.flags.includes("unclosed: 1 chains left open"));
+  const closed: IAutoMovieMeshSectionCut = reader.cut(300, false, [], 25);
+  assert.equal(closed.outer.length, 1);
+  assert.ok(nclose(areaOf(closed.outer[0]!.points), 10_000, 1e-6));
+  assert.ok(closed.flags.includes("bridged: 20.000 mm"));
+  assert.deepEqual(closed.loops, open.loops, "the chains themselves stay as they were cut");
+  const short: IAutoMovieMeshSectionCut = reader.cut(300, false, [], 15);
+  assert.deepEqual(short.outer, []);
+  assert.ok(short.flags.includes("unclosed: 1 chains left open past the 15 mm bridge"));
+  assert.deepEqual(reader.cut(300, false), open);
+});
+
+test("a cut joins ends that lie on one point of a mesh whose corners are not shared", (): void => {
+  // The first and the last corner are the same place, once rounded the other way.
+  const seam: number = 0.1 + 0.2;
+  assert.notEqual(seam, 0.3);
+  const cut: IAutoMovieMeshSectionCut = AutoMovieGeometryMeshExtract.prepareUpright(
+    wallOver([[0.3, 0], [0.5, 0], [0.5, 0.5], [0, 0.5], [0, 0], [seam, 0]])).cut(300, false);
+  assert.equal(cut.outer.length, 1);
+  assert.equal(cut.outer[0]!.points.length, cut.count - 1, "the shared corner is told once");
+  assert.ok(nclose(areaOf(cut.outer[0]!.points), 250_000, 1e-6));
+  assert.ok(!cut.flags.some((flag) => flag.startsWith("bridged") || flag.startsWith("unclosed")));
+});
+
 test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
   const positions: number[] = [];
   for (let c: number = 0; c < 8; c++)

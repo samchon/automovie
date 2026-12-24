@@ -73,12 +73,14 @@ export namespace AutoMovieGeometryMeshExtract {
     /**
      * Cut at millimetres above the floor, optionally restricting all three triangle
      * owners. The farthest crossings are read along the unit `directions`, each along
-     * the third and the first axis; none when omitted.
+     * the third and the first axis; none when omitted. The outer boundaries close
+     * gaps up to `bridge` millimetres, only meeting ends when omitted.
      */
     cut(
       height: number,
       selected: boolean,
       directions?: IOutlineOptions["directions"],
+      bridge?: IOutlineOptions["bridge"],
     ): IAutoMovieMeshSectionCut;
   }
 
@@ -674,10 +676,11 @@ export namespace AutoMovieGeometryMeshExtract {
       height: number,
       selected: boolean,
       directions: IOutlineOptions["directions"] = [],
+      bridge: number = 0,
     ): IAutoMovieMeshSectionCut {
       const slot: number = selected && mask !== undefined ? 1 : 0;
       const prior: (typeof last)[number] | undefined = last[slot];
-      const asked: string = JSON.stringify(directions);
+      const asked: string = JSON.stringify([directions, bridge]);
       if (
         prior !== undefined &&
         Object.is(height, prior.cut.station) &&
@@ -707,7 +710,7 @@ export namespace AutoMovieGeometryMeshExtract {
         [height],
         1,
         heights,
-        { directions },
+        { directions, bridge },
       )[0]!;
       last[slot] = { cut: result, asked };
       return structuredClone(result);
@@ -956,9 +959,9 @@ export namespace AutoMovieGeometryMeshExtract {
    * Read a cut's outer boundaries, largest area first.
    *
    * Open chains join end to end, nearest ends first while the gap stays within
-   * `bridge`: tail to head first, then with a chain reversed. A chain whose
-   * tail meets its head closes. Pieces enclosed by another (even-odd at their
-   * first point) are dropped.
+   * `bridge`, or within `near`, where both ends are one point: tail to head
+   * first, then with a chain reversed. A chain whose tail meets its head closes.
+   * Pieces enclosed by another (even-odd at their first point) are dropped.
    */
   function enclose(
     pieces: readonly IAutoMovieMeshSectionChain[],
@@ -977,6 +980,7 @@ export namespace AutoMovieGeometryMeshExtract {
         l.points.slice(),
       );
     const gaps: string[] = [];
+    const reach: number = Math.max(bridge, near);
     /** Measure the distance between two section points. */
     function distance(
       p: readonly [number, number],
@@ -1008,7 +1012,7 @@ export namespace AutoMovieGeometryMeshExtract {
               const tail: [number, number] = flipI ? a[0]! : a.at(-1)!;
               const head: [number, number] = flipJ ? b.at(-1)! : b[0]!;
               const gap: number = distance(tail, head);
-              if (gap <= bridge && (best === null || gap < best.gap))
+              if (gap <= reach && (best === null || gap < best.gap))
                 best = { i, j, flipI, flipJ, gap };
             }
           }
@@ -1021,7 +1025,7 @@ export namespace AutoMovieGeometryMeshExtract {
             `bridged: ${best.gap.toFixed(3)} mm${best.flipI || best.flipJ ? " (a chain reversed)" : ""}`,
           );
         if (best.i === best.j) {
-          closed.push(a);
+          closed.push(best.gap > near ? a : a.slice(0, -1));
           open.splice(best.i, 1);
           continue;
         }
