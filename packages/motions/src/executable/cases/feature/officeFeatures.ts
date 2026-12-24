@@ -566,7 +566,7 @@ function lids(): readonly IMotionFeatureCase[] {
       name: "office-laptop-open",
       location: here(),
       performers: [PERFORMER],
-      props: [BENCH, { ...LAPTOP, travels: { hinge: OPENING } }],
+      props: [BENCH, SHUT_LAPTOP],
       composition: STANDING.play({
         id: "laptop",
         location: here(),
@@ -616,11 +616,11 @@ function event(name: string): IMotionFeatureCase.IEvent {
 
 const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };
 
-/** How far the laptop's hinge turns, in degrees. It stands open at 0. */
+/** How far the laptop's hinge turns, in degrees. It is shut at 0. */
 const OPENING = Office.LIDS.open.angle;
 
-/** The laptop lies on the bench with its keys toward the person. */
-const LAPTOP: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
+/** The laptop lies shut on the bench with its keys toward the person. */
+const SHUT_LAPTOP: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
   id: "laptop",
   location: here(),
   subject: AutoMovieArchetypeLaptop.create({
@@ -640,6 +640,9 @@ const LAPTOP: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.pro
     offset: { position: { x: 0, y: 0, z: -0.13 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
   },
 });
+
+/** The same one, which stands open. */
+const LAPTOP: IAutoMovieMotionPerformance.IProp = { ...SHUT_LAPTOP, travels: { hinge: OPENING } };
 
 /** The lid's edge moves up or down while it is held. */
 const LID_TRAVEL = {

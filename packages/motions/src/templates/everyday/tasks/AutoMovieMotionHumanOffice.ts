@@ -105,8 +105,8 @@ export namespace AutoMovieMotionHumanOffice {
             AutoMovieMotionHumanGrip.drive({
               target: lid,
               effector: pinch,
-              // The hinge turns forward as the lid comes down.
-              mechanism: { type: "swing", angle: move.type === "open" ? -move.angle : "forwardStop" },
+              // The hinge counts how far the lid stands open, and rests shut.
+              mechanism: { type: "swing", angle: move.type === "open" ? move.angle : "rest" },
               time: "lidHeld",
               driveStart: "turnStart",
               holdEnd: "lidTurned",
