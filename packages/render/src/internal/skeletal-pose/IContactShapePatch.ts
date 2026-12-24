@@ -1,4 +1,4 @@
-import type { IAutoMovieSkeleton } from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 
@@ -20,6 +20,6 @@ export interface IContactShapePatch {
   /** Transported morph target deltas for this part. */
   readonly morphDeltas?: readonly IAutoMovieRenderShapeMorphDelta[];
 
-  /** Patched skeleton carrying updated bone rest transforms. */
-  readonly skeleton?: IAutoMovieSkeleton;
+  /** Where every link rests now, in the frame of the model. */
+  readonly rest?: readonly IAutoMovieResolvedBone[];
 }

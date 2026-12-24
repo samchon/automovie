@@ -1,6 +1,3 @@
-import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
-
 /**
  * Move one point or direction by the influences from `from` up to `to`, any
  * number of them, and write it into `out` at `at`.
@@ -9,10 +6,6 @@ import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
  * with the sign the table gives it, divides by the length of the rotation and
  * applies the result. A direction takes the linear part of the matrix, or the
  * rotation alone.
- *
- * With a stretch table, a point of a dual quaternion skin first moves to the
- * weighted mean of its influences' stretched images. A joint's stretch sits at
- * its joint offset over `SKIN_JOINT_STRIDE` times `SKIN_STRETCH_STRIDE`.
  *
  * @param table The joint table.
  * @param offsets Each influence's offset in the table.
@@ -32,7 +25,6 @@ export function blendSkinVertex(
   point: boolean,
   out: Float32Array | Float64Array,
   at: number,
-  stretch: Float64Array | null,
 ): void {
   let x: number = 0;
   let y: number = 0;
@@ -75,47 +67,6 @@ export function blendSkinVertex(
     return;
   }
 
-  let px: number = vx;
-  let py: number = vy;
-  let pz: number = vz;
-  if (stretch !== null && point) {
-    let total: number = 0;
-    for (let i: number = from; i < to; ++i) {
-      const w: number = weights[i]!;
-      const s: number = (offsets[i]! / SKIN_JOINT_STRIDE) * SKIN_STRETCH_STRIDE;
-      total += w;
-      x +=
-        w * (stretch[s]! * vx +
-        stretch[s +
-        1]! * vy +
-        stretch[s +
-        2]! * vz +
-        stretch[s +
-        3]!);
-      y +=
-        w * (stretch[s +
-        4]! * vx +
-        stretch[s +
-        5]! * vy +
-        stretch[s +
-        6]! * vz +
-        stretch[s +
-        7]!);
-      z +=
-        w * (stretch[s +
-        8]! * vx +
-        stretch[s +
-        9]! * vy +
-        stretch[s +
-        10]! * vz +
-        stretch[s +
-        11]!);
-    }
-    px = x / total;
-    py = y / total;
-    pz = z / total;
-  }
-
   let rx: number = 0;
   let ry: number = 0;
   let rz: number = 0;
@@ -143,12 +94,12 @@ export function blendSkinVertex(
   rw *= scale;
 
   // v + 2 r x (r x v + w v), then the translation 2 (w d - dw r + r x d)
-  const cx: number = ry * pz - rz * py + rw * px;
-  const cy: number = rz * px - rx * pz + rw * py;
-  const cz: number = rx * py - ry * px + rw * pz;
-  x = px + 2 * (ry * cz - rz * cy);
-  y = py + 2 * (rz * cx - rx * cz);
-  z = pz + 2 * (rx * cy - ry * cx);
+  const cx: number = ry * vz - rz * vy + rw * vx;
+  const cy: number = rz * vx - rx * vz + rw * vy;
+  const cz: number = rx * vy - ry * vx + rw * vz;
+  x = vx + 2 * (ry * cz - rz * cy);
+  y = vy + 2 * (rz * cx - rx * cz);
+  z = vz + 2 * (rx * cy - ry * cx);
   if (point) {
     dx *= scale;
     dy *= scale;

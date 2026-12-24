@@ -100,7 +100,7 @@ export function bindPartSkins(
       );
       skeleton = own(
         mesh.method === "dual-quaternion"
-          ? new DualQuaternionSkeleton(bones, [], inverses)
+          ? new DualQuaternionSkeleton(bones, inverses)
           : new THREE.Skeleton(bones, inverses),
       );
       skeletons.push({

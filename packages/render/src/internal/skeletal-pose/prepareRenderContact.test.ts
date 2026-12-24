@@ -2,20 +2,16 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { prepareRenderRig } from "./prepareRenderRig";
-import { readRenderRig } from "./readRenderRig";
-import assert from "node:assert/strict";
-
 import type {
   IAutoMovieGeometry,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
@@ -24,10 +20,14 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { createTubeRig } from "../test/render/createTubeRig";
+import { resolveRigBones } from "../test/render/resolveRigBones";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applyTargetWeights } from "./applyTargetWeights";
-import { prepareApplyPose } from "./prepareApplyPose";
+import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 
 test("a template reconstructs a driven skin even without contact regions", (): void => {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
@@ -36,17 +36,14 @@ test("a template reconstructs a driven skin even without contact regions", (): v
   geometry.mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
   const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
   const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-  const neutral: IAutoMoviePose = { skeleton: model.skeleton!.id, root: null, joints: [] };
+  const neutral: IAutoMovieRigPose = bendTube();
   const moved: number[] = [];
   function observe(_ms: number, regions: number, vertices: number): void {
     assert.equal(regions, 0);
     moved.push(vertices);
   }
   try {
-    instance.applyPose({
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    }, observe);
+    instance.applyPose(bendTube(150), observe);
     instance.applyPose(neutral, observe);
     assert.equal(moved.length, 2);
     assert.ok(moved[0]! > 0 && moved[0]! <= 3 * 16);
@@ -62,7 +59,6 @@ test("a folded polygon skin projects its driven rings independently and clears o
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
   assert.equal(geometry.type, "mesh");
   const mesh: IAutoMovieMesh = geometry.mesh;
-  const skeleton: IAutoMovieSkeleton = model.skeleton!;
   // Expression and speech move rings on opposite sides of the hinge.
   // Both weights must be present in one field query.
   function shift(name: string, ring: number, distance: number): IAutoMovieMeshMorphTarget {
@@ -104,22 +100,12 @@ test("a folded polygon skin projects its driven rings independently and clears o
     pairs: [[0, 1]],
     clearance: 0.00025,
   };
-  const neutral: IAutoMoviePose = {
-    skeleton: skeleton.id,
-    root: null,
-    joints: [],
-  };
-  const bent: IAutoMoviePose = {
-    ...neutral,
-    joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-  };
-  const rig = prepareRenderRig({ skeleton: skeleton });
-  const rest: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: neutral }).bones;
-  const posed: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: bent }).bones;
-  const weights: (number | undefined)[] =
-    AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
-  weights[2] = 0.5;
-  weights[3] = 1;
+  const neutral: IAutoMovieRigPose = bendTube();
+  const bent: IAutoMovieRigPose = bendTube(150);
+  const rest: readonly IAutoMovieResolvedBone[] = resolveRigBones(model.rig!);
+  const posed: readonly IAutoMovieResolvedBone[] = resolveRigBones(model.rig!, bent);
+  // The fold is past the end of both driven targets, and the face sets the others.
+  const weights: number[] = [1, 1, 0.5, 1];
   const expected: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh,
     rest,
@@ -165,10 +151,7 @@ test("a folded polygon skin projects its driven rings independently and clears o
   const first: IAutoMovieRenderModelInstance = prepared.instantiate();
   const other: IAutoMovieRenderModelInstance = prepared.instantiate();
   const direct: IAutoMovieRenderModelObject = buildSceneModel(model);
-  const apply: ReturnType<typeof prepareApplyPose> = prepareApplyPose(
-    direct,
-    skeleton,
-  );
+  const { apply }: IRebindableApplyPose = prepareRebindableApplyPose(direct, model.rig!);
   const face: ReadonlyMap<string, number> = new Map([["mouthSmileLeft", 0.5], ["viseme_aa", 1]]);
   try {
     applyTargetWeights(first.model.object, face);
@@ -236,11 +219,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
       positions[v + 2] = positions[v + 2]! * scaleXZ;
     }
     mesh.positions = positions;
-    model.skeleton!.bones[1]!.rest = {
-      translation: { x: 0, y: spineY, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
+    model.rig = createTubeRig({ x: 0, y: spineY, z: 0 });
     function shift(
       name: string,
       ring: number,
@@ -363,16 +342,8 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
   const rigidRef: IAutoMovieRenderModelInstance =
     rigidRefTemplate.instantiate();
 
-  const skeleton: IAutoMovieSkeleton = baseModel.skeleton!;
-  const neutral: IAutoMoviePose = {
-    skeleton: skeleton.id,
-    root: null,
-    joints: [],
-  };
-  const bent: IAutoMoviePose = {
-    ...neutral,
-    joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-  };
+  const neutral: IAutoMovieRigPose = bendTube();
+  const bent: IAutoMovieRigPose = bendTube(150);
   const face: ReadonlyMap<string, number> = new Map([["mouthSmileLeft", 0.5], ["viseme_aa", 1]]);
 
   try {
@@ -427,13 +398,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     liveRigid.applyShape({
       positions: new Map([["tube", rigidGeo.mesh.positions]]),
       normals: new Map([["tube", rigidGeo.mesh.normals!]]),
-      restTransforms: {
-        spine: {
-          translation: { x: 0, y: 1.15, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      },
+      rig: rigidRefModel.rig!,
     });
     let neutralMoved: number = -1;
     liveRigid.applyPose(
@@ -536,12 +501,12 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
   }
 });
 
-test("gates rest contact separation on exact transforms, clearance, morphs, strain, helpers and field-only obstacles", (): void => {
+test("gates rest contact separation on exact transforms, clearance, morphs, strain, other links and field-only obstacles", (): void => {
   function buildTubeWithContact(options?: {
     expressionShiftY?: number;
     restDrivenShiftY?: number;
     strain?: boolean;
-    helper?: boolean;
+    tip?: boolean;
     fieldOnlySecondRegion?: boolean;
     clearance?: number;
   }): IAutoMovieModel {
@@ -551,27 +516,19 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     const mesh: IAutoMovieMesh = geometry.mesh;
     if (options?.strain)
       mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
-    if (options?.helper) {
-      model.skeleton!.helpers = [
-        {
-          bone: "tongueTip",
-          parent: "spine",
-          rest: {
-            translation: { x: 0, y: 0.125, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          constraint: {
-            flexion: { min: -45, max: 45 },
-            abduction: null,
-            twist: null,
-          },
-          slide: {
-            min: { x: -0.2, y: -0.2, z: -0.2 },
-            max: { x: 0.2, y: 0.2, z: 0.2 },
-          },
+    if (options?.tip) {
+      const { links, joints = [], ...rig } = model.rig!.rig;
+      model.rig = {
+        ...model.rig!,
+        rig: {
+          ...rig,
+          links: [...links, { id: "tip", mass: null, solids: [] }],
+          joints: [
+            ...joints,
+            { ...joints[0]!, id: "tip", parent: "spine", child: "tip" },
+          ],
         },
-      ];
+      };
     }
     const ring7: number[] = Array.from(
       { length: 16 },
@@ -599,12 +556,10 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
           0,
         ]),
         normals: null,
-        driver: {
+        weight: {
           factors: [
             {
-              type: "joint",
-              bone: "spine",
-              axis: "flexion",
+              coordinate: { of: "spine", axis: "flexion" },
               curve: {
                 points: [
                   { source: 0, output: 1 },
@@ -653,7 +608,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
 
   function observePose(
     instance: IAutoMovieRenderModelInstance,
-    pose: IAutoMoviePose,
+    pose: IAutoMovieRigPose,
   ): { regions: number; vertices: number } {
     let regions: number = -1;
     let vertices: number = -1;
@@ -667,8 +622,8 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     return { regions, vertices };
   }
 
-  // 1. Expression deformation with empty pose.joints must not be skipped, and
-  //    clearing the expression restores prior corrections and reports 0/0.
+  // 1. Expression deformation at rest must not be skipped, and clearing the
+  //    expression restores prior corrections and reports 0/0.
   {
     const model: IAutoMovieModel = buildTubeWithContact({
       expressionShiftY: 0.3,
@@ -677,11 +632,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     assert.equal(geo.type, "mesh");
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const neutral: IAutoMoviePose = {
-      skeleton: model.skeleton!.id,
-      root: null,
-      joints: [],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
     try {
       assert.deepEqual(observePose(instance, neutral), {
         regions: 0,
@@ -730,11 +681,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
       assert.equal(
-        observePose(instance, {
-          skeleton: model.skeleton!.id,
-          root: null,
-          joints: [],
-        }).regions,
+        observePose(instance, bendTube()).regions,
         2,
       );
     } finally {
@@ -750,11 +697,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
       assert.deepEqual(
-        observePose(instance, {
-          skeleton: model.skeleton!.id,
-          root: null,
-          joints: [],
-        }),
+        observePose(instance, bendTube()),
         { regions: 2, vertices: 0 },
       );
     } finally {
@@ -763,33 +706,21 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     }
   }
 
-  // 4. Active helper pose with empty pose.joints must not skip.
+  // 4. A pose that moves a link of no carrier must not skip.
   {
-    const model: IAutoMovieModel = buildTubeWithContact({ helper: true });
+    const model: IAutoMovieModel = buildTubeWithContact({ tip: true });
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
-      const neutral: IAutoMoviePose = {
-        skeleton: model.skeleton!.id,
-        root: null,
-        joints: [],
-      };
+      const neutral: IAutoMovieRigPose = bendTube();
       assert.deepEqual(observePose(instance, neutral), {
         regions: 0,
         vertices: 0,
       });
       assert.equal(
         observePose(instance, {
-          ...neutral,
-          helpers: [
-            {
-              bone: "tongueTip",
-              flexion: null,
-              abduction: null,
-              twist: null,
-              translation: { x: 0, y: -0.05, z: 0 },
-            },
-          ],
+          root: null,
+          values: [{ coordinate: { of: "tip", axis: "flexion" }, value: 20 }],
         }).regions,
         2,
       );
@@ -808,11 +739,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
       assert.equal(
-        observePose(instance, {
-          skeleton: model.skeleton!.id,
-          root: null,
-          joints: [],
-        }).regions,
+        observePose(instance, bendTube()).regions,
         2,
       );
     } finally {
@@ -833,15 +760,8 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const boundary: IAutoMovieRenderModelInstance = prepared.instantiate();
     const sibling: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const neutral: IAutoMoviePose = {
-      skeleton: model.skeleton!.id,
-      root: null,
-      joints: [],
-    };
-    const bent: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const bent: IAutoMovieRigPose = bendTube(150);
     try {
       const exactGapPositions: number[] = Array.from(geo.mesh.positions);
       for (let i: number = 0; i < 16; ++i) {

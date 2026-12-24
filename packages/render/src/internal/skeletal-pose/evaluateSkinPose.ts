@@ -108,7 +108,6 @@ export function evaluateSkinPose(
   const posed: Float32Array = pose.posed;
   const { firsts, joints, weights, widest }: ISkinPoseSkin = skin;
   const dual: boolean = mesh.method === "dual-quaternion";
-  const stretch: Float64Array | null = pose.stretch;
   const packed: THREE.TypedArray | null = readPackedSkinAttribute(position, 3);
   const deltaFirsts: Uint32Array | null = sparseMorphing
     ? sparseLayout!.posOffsets
@@ -178,7 +177,6 @@ export function evaluateSkinPose(
       true,
       posed,
       at,
-      stretch,
     );
     const x: number = posed[at]!;
     const y: number = posed[at + 1]!;

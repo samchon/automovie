@@ -2,15 +2,13 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { prepareRenderRig } from "./prepareRenderRig";
-import { readRenderRig } from "./readRenderRig";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieRigPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -21,7 +19,9 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { createTubeRig } from "../test/render/createTubeRig";
 import { foldStagedTube } from "../test/render/foldStagedTube";
+import { resolveRigBones } from "../test/render/resolveRigBones";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
@@ -80,29 +80,23 @@ function createModel(
   return model;
 }
 
-function poseOf(
-  model: IAutoMovieModel,
-  flexion: number,
-  twist: number = 0,
-): IAutoMoviePose {
+function poseOf(flexion: number, twist: number = 0): IAutoMovieRigPose {
   return {
-    skeleton: model.skeleton!.id,
     root: null,
-    joints:
-      flexion === 0 && twist === 0
-        ? []
-        : [{ bone: "spine", flexion, abduction: null, twist }],
+    values: [
+      { coordinate: { of: "spine", axis: "flexion" }, value: flexion },
+      { coordinate: { of: "spine", axis: "twist" }, value: twist },
+    ],
   };
 }
 
 /** The CPU evaluator's surface, which motion and contact queries read. */
-function evaluate(model: IAutoMovieModel, pose: IAutoMoviePose): Float64Array {
+function evaluate(model: IAutoMovieModel, pose: IAutoMovieRigPose): Float64Array {
   const mesh: IAutoMovieMesh = meshOf(model);
-  const rig = prepareRenderRig({ skeleton: model.skeleton! });
   return AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh,
-    readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
-  )(readRenderRig(rig, { pose: pose }).bones, new Float64Array(mesh.positions.length));
+    resolveRigBones(model.rig!),
+  )(resolveRigBones(model.rig!, pose), new Float64Array(mesh.positions.length));
 }
 
 /** Compare every drawn vertex with a surface, and return the drawn normals. */
@@ -139,16 +133,15 @@ function compare(
 /** The joints must turn the drawn rest normals into Three's shading of the posed surface. */
 function judgeShading(
   model: IAutoMovieModel,
-  pose: IAutoMoviePose,
+  pose: IAutoMovieRigPose,
   posed: ArrayLike<number>,
   normals: ArrayLike<number>,
 ): void {
   const mesh: IAutoMovieMesh = meshOf(model);
-  const rig = prepareRenderRig({ skeleton: model.skeleton! });
   const turns: Float64Array = AutoMovieGeometrySkinning.prepareSkinJacobians(
     mesh,
-    readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
-  )(readRenderRig(rig, { pose }).bones, MOVED, new Float64Array(9 * MOVED.length));
+    resolveRigBones(model.rig!),
+  )(resolveRigBones(model.rig!, pose), MOVED, new Float64Array(9 * MOVED.length));
   const whole: ArrayLike<number> = shade(mesh, posed);
   MOVED.forEach((v: number, i: number): void => {
     const drawn: THREE.Vector3 = new THREE.Vector3()
@@ -273,7 +266,7 @@ describe("a drawn skin with a fold", (): void => {
           [0, 0],
           [60, -60],
         ] as const) {
-          const pose: IAutoMoviePose = poseOf(model, flexion, twist);
+          const pose: IAutoMovieRigPose = poseOf(flexion, twist);
           instance.applyPose(pose);
           const expected: Float64Array = evaluate(model, pose);
           const normals: Float64Array = compare(instance, expected);
@@ -328,7 +321,7 @@ describe("a drawn skin with a fold", (): void => {
       const { write } = instance.bindBody(staged).prepare({ ...motion, interval: { start: 0, end: 0.5 } });
       for (const second of [0.5, 0]) {
         write(motion.read(second, "right"), second, "left");
-        solved.applyPose(poseOf(model, 140 * second));
+        solved.applyPose(poseOf(140 * second));
         const expected: number[] = drawn(solved);
         assert.equal(
           expected.some((x: number, i: number): boolean => Math.abs(x - rest[i]!) > 0.01),
@@ -356,7 +349,7 @@ describe("a drawn skin with a fold", (): void => {
         [70, 0, true],
         [0, 60, false],
       ] as const) {
-        const pose: IAutoMoviePose = poseOf(model, flexion, twist);
+        const pose: IAutoMovieRigPose = poseOf(flexion, twist);
         const expected: Float64Array = evaluate(model, pose);
         const bare: Float64Array = evaluate(plain, pose);
         const reach: number = Math.max(
@@ -373,7 +366,7 @@ describe("a drawn skin with a fold", (): void => {
     }
   });
 
-  test("keeps the displacements through a live change of shape and skeleton", (): void => {
+  test("keeps the displacements through a live change of shape and rig", (): void => {
     const widen = (mesh: IAutoMovieMesh): void => {
       mesh.positions = Array.from(
         mesh.positions,
@@ -383,13 +376,10 @@ describe("a drawn skin with a fold", (): void => {
     const model: IAutoMovieModel = createModel();
     const wide: IAutoMovieModel = createModel(undefined, widen);
     const high: IAutoMovieModel = createModel(undefined, widen);
-    high.skeleton!.bones[1]!.rest = {
-      ...high.skeleton!.bones[1]!.rest,
-      translation: { x: 0, y: 1.1, z: 0 },
-    };
+    high.rig = createTubeRig({ x: 0, y: 1.1, z: 0 });
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const bent: IAutoMoviePose = poseOf(model, 60, 20);
+    const bent: IAutoMovieRigPose = poseOf(60, 20);
     try {
       instance.applyPose(bent);
       compare(instance, evaluate(model, bent));
@@ -397,16 +387,16 @@ describe("a drawn skin with a fold", (): void => {
         positions: new Map([["tube", meshOf(wide).positions]]),
         normals: new Map([["tube", meshOf(wide).normals!]]),
       });
-      for (const pose of [bent, poseOf(model, 0), poseOf(model, -40)]) {
+      for (const pose of [bent, poseOf(0), poseOf(-40)]) {
         instance.applyPose(pose);
         compare(instance, evaluate(wide, pose));
       }
       instance.applyShape({
         positions: new Map([["tube", meshOf(high).positions]]),
         normals: new Map([["tube", meshOf(high).normals!]]),
-        restTransforms: { spine: high.skeleton!.bones[1]!.rest },
+        rig: high.rig,
       });
-      for (const pose of [bent, poseOf(model, 0)]) {
+      for (const pose of [bent, poseOf(0)]) {
         instance.applyPose(pose);
         compare(instance, evaluate(high, pose));
       }
@@ -444,9 +434,8 @@ describe("a drawn skin with a fold", (): void => {
       pairs: [[0, 1]],
       clearance: 0.00025,
     };
-    const rig = prepareRenderRig({ skeleton: model.skeleton! });
-    const rest: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: poseOf(model, 0) }).bones;
-    const folded: IAutoMoviePose = poseOf(model, 150);
+    const rest: readonly IAutoMovieResolvedBone[] = resolveRigBones(model.rig!);
+    const folded: IAutoMovieRigPose = poseOf(150);
     const expected: Float64Array = evaluate(model, folded);
     const projection: AutoMovieGeometryImplicitSkinning.IProjection =
       AutoMovieGeometryImplicitSkinning.prepareContact({
@@ -456,7 +445,7 @@ describe("a drawn skin with a fold", (): void => {
         restPositions: mesh.positions,
         indices: mesh.indices,
         restNormals: mesh.normals,
-      })(readRenderRig(rig, { pose: folded }).bones, expected);
+      })(resolveRigBones(model.rig!, folded), expected);
     assert.ok(projection.vertices.length > 0);
     projection.vertices.forEach((v: number, i: number): void => {
       for (let k: number = 0; k < 3; ++k)
@@ -474,11 +463,11 @@ describe("a drawn skin with a fold", (): void => {
         assert.equal(touched, projection.vertices.length);
         compare(instance, expected);
         // A pose without contact keeps the correctives and drops the shifts.
-        const open: IAutoMoviePose = poseOf(model, 25);
+        const open: IAutoMovieRigPose = poseOf(25);
         instance.applyPose(open, observe);
         assert.equal(touched, 0);
         compare(instance, evaluate(model, open));
-        instance.applyPose(poseOf(model, 0), observe);
+        instance.applyPose(poseOf(0), observe);
         assert.equal(touched, 0);
         compare(instance, mesh.positions);
       }
@@ -500,12 +489,12 @@ describe("a drawn skin with a fold", (): void => {
         return from;
       },
     };
-    const [drawn, measured, later]: IAutoMoviePose[] = [70, -50, 30].map(
-      (flexion: number): IAutoMoviePose => poseOf(model, flexion),
+    const [drawn, measured, later]: IAutoMovieRigPose[] = [70, -50, 30].map(
+      (flexion: number): IAutoMovieRigPose => poseOf(flexion),
     );
-    const surfaces: Map<IAutoMoviePose, Float64Array> = new Map(
+    const surfaces: Map<IAutoMovieRigPose, Float64Array> = new Map(
       [drawn!, measured!, later!].map(
-        (pose: IAutoMoviePose): [IAutoMoviePose, Float64Array] => [
+        (pose: IAutoMovieRigPose): [IAutoMovieRigPose, Float64Array] => [
           pose,
           evaluate(model, pose),
         ],
@@ -513,7 +502,7 @@ describe("a drawn skin with a fold", (): void => {
     );
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    function solves(pose: IAutoMoviePose): boolean {
+    function solves(pose: IAutoMovieRigPose): boolean {
       const before: number = reads;
       instance.applyPose(pose);
       compare(instance, surfaces.get(pose)!);
@@ -522,7 +511,7 @@ describe("a drawn skin with a fold", (): void => {
     try {
       assert.deepEqual(
         [drawn, measured, drawn, measured, later, measured, drawn].map(
-          (pose: IAutoMoviePose | undefined): boolean => solves(pose!),
+          (pose: IAutoMovieRigPose | undefined): boolean => solves(pose!),
         ),
         [true, true, false, false, true, false, true],
       );
@@ -537,47 +526,33 @@ describe("a drawn skin with a fold", (): void => {
     }
   });
 
-  test("a pose is known by its bones, helpers and morph weights", (): void => {
+  test("a pose is known by its bones and morph weights", (): void => {
     const model: IAutoMovieModel = createModel();
-    const rig = prepareRenderRig({ skeleton: model.skeleton! });
-    const keyOf = (
-      flexion: number,
-      lid: number,
-      weight: number | undefined,
-    ): string =>
+    const keyOf = (flexion: number, weight: number | undefined): string =>
       JSON.stringify(
-        readContactPoseKey(
-          readRenderRig(rig, { pose: poseOf(model, flexion) }).bones,
-          [{ bone: "tongueBody", flexion: lid, abduction: null, twist: null }],
-          [weight],
-        ),
+        readContactPoseKey(resolveRigBones(model.rig!, poseOf(flexion)), [weight]),
       );
-    assert.equal(keyOf(20, 5, undefined), keyOf(20, 5, 0));
-    assert.equal(
-      new Set([keyOf(20, 5, 0), keyOf(21, 5, 0), keyOf(20, 6, 0), keyOf(20, 5, 0.1)])
-        .size,
-      4,
-    );
+    assert.equal(keyOf(20, undefined), keyOf(20, 0));
+    assert.equal(new Set([keyOf(20, 0), keyOf(21, 0), keyOf(20, 0.1)]).size, 3);
   });
 
   test("limits the strain of the surface that the correctives moved", (): void => {
     const model: IAutoMovieModel = createModel();
     const mesh: IAutoMovieMesh = meshOf(model);
     mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
-    const rig = prepareRenderRig({ skeleton: model.skeleton! });
     const place: AutoMovieGeometryImplicitSkinning.IMeshPlacement =
       AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         mesh,
-        readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
+        resolveRigBones(model.rig!),
       ).instantiatePositions();
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
       // The film returns to a pose, and to rest, without a trace of the last one.
       for (const flexion of [70, -50, 70, 0]) {
-        const pose: IAutoMoviePose = poseOf(model, flexion);
+        const pose: IAutoMovieRigPose = poseOf(flexion);
         const expected: Float64Array = new Float64Array(mesh.positions.length);
-        place.project(readRenderRig(rig, { pose }).bones, expected);
+        place.project(resolveRigBones(model.rig!, pose), expected);
         instance.applyPose(pose);
         compare(instance, expected);
       }

@@ -1,16 +1,17 @@
 import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
-import type {
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 
-/** Solve or replay one skin's displacement at a pose. */
+/**
+ * Solve or replay one skin's displacement at a pose.
+ *
+ * It reads the weights of the morph targets from the influences of the drawn
+ * meshes, which the pose is written to first.
+ */
 export interface IContactPoser {
   /** Solve the pose's displacement and draw it. */
   (
-    pose: IAutoMoviePose,
     resolved: readonly IAutoMovieResolvedBone[],
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
   ): void;
@@ -21,19 +22,13 @@ export interface IContactPoser {
    */
   readonly source: () => AutoMovieGeometrySkinKeys.ISource;
 
-  /** Resolve a pose, with the weights the face has set, to a key's request. */
+  /** The request of a key at a pose, with the weights that are set. */
   readonly request: (
-    pose: IAutoMoviePose,
     resolved: readonly IAutoMovieResolvedBone[],
   ) => AutoMovieGeometrySkinKeys.IRequest;
 
-  /**
-   * Draw the surface between two solved ones, `share` of the way to the second.
-   *
-   * @param pose The drawn pose, which still drives the morph targets.
-   */
+  /** Draw the surface between two solved ones, `share` of the way to the second. */
   readonly replay: (
-    pose: IAutoMoviePose,
     from: AutoMovieGeometrySkinKeys.ISurface,
     to: AutoMovieGeometrySkinKeys.ISurface,
     share: number,

@@ -54,7 +54,6 @@ function blend(
     point,
     out,
     2,
-    null,
   );
   assert.deepEqual([...out.slice(0, 2)], [-1, -1]);
   return [...out.slice(2)].map((value: number): number => Math.round(value * 1e9) / 1e9 + 0);
@@ -114,14 +113,5 @@ describe("blendSkinVertex", (): void => {
     const half: number = -Math.round(Math.SQRT1_2 * 1e9) / 1e9;
     assert.deepEqual(blend(far, [[0, 0.5], [1, 0.5]], [1, 0, 0], "dual"), [half, half, 0]);
     assert.deepEqual(blend(far, [[1, 0.5], [0, 0.5]], [1, 0, 0], "dual"), [half, half, 0]);
-  });
-
-  test("averages stretched images before the rigid blend of a point", (): void => {
-    const table: Float64Array = Float64Array.from([entry(IDENTITY, [0, 0, 0]), entry(IDENTITY, [4, 0, 0])].flat());
-    const stretch: Float64Array = Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 2);
-    const out: Float64Array = new Float64Array(3);
-    blendSkinVertex(table, Int32Array.of(0, SKIN_JOINT_STRIDE), Float64Array.of(0.5, 0.5), 0, 2, true, 1, 0, 0, true, out, 0, stretch);
-    // The mean of (1, 0, 0) and (3, 0, 2), then half of the 4 m shift.
-    assert.deepEqual([...out], [4, 0, 1]);
   });
 });

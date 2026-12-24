@@ -300,7 +300,7 @@ function createContactTargetTable(
 
     targets[t] = {
       name: src.name,
-      ...(src.driver === undefined ? {} : { driver: src.driver }),
+      ...(src.weight === undefined ? {} : { weight: src.weight }),
       indices: support,
       positions,
       normals,

@@ -4,17 +4,13 @@ import {
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkinCorrectives,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -44,10 +40,17 @@ const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
 /**
  * Bind one field projector to the original mesh and index each occurrence
  * of its vertices across the pieces, including duplicates at shared seams.
+ *
+ * The weights of the morph targets are read from the influences of the drawn
+ * meshes, whoever has set them.
+ *
+ * @param source The mesh with its contact, strain or correctives.
+ * @param rest Where every link rests, in the frame of the model.
+ * @param geometries The drawn pieces of the mesh.
  */
 export function prepareRenderContact(
   source: IAutoMovieMesh,
-  skeleton: IAutoMovieSkeleton,
+  rest: readonly IAutoMovieResolvedBone[],
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
   const sourcePositions: Float32Array | readonly number[] =
@@ -89,11 +92,6 @@ export function prepareRenderContact(
     templateContactTargets === undefined || templateContactTargets === source.targets
       ? source
       : { ...source, targets: [...templateContactTargets] };
-  const rest: readonly IAutoMovieResolvedBone[] =
-    AutoMovieGeometrySkinning.prepareSkinContact({
-      mesh: contactSource,
-      skeleton,
-    }).restBones;
 
   // Validate structural contact/strain contracts eagerly so invalid meshes fail
   // at prepare time, while deferring heavy HRBF grid sampling (`prepareRegionIndex`)
@@ -268,7 +266,7 @@ export function prepareRenderContact(
       factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         contactSource,
         rest,
-        skeleton.helpers,
+        undefined,
         index === undefined ? undefined : { index },
       );
     }
@@ -330,45 +328,29 @@ export function prepareRenderContact(
     meshes: readonly PosedSkinnedMesh[],
     owned?: THREE.BufferGeometry[],
   ): IContactRestUpdate {
-    const read: ReturnType<
-      typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
-    > = AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
-    const slots: [number[], number[], number[]][] = [];
-    // Each split piece owns a local list of influences. Expressions write
-    // the same weight to every copy. Read one occurrence per source target.
+    // Each split piece owns a local list of influences, and every copy of a
+    // target has the same weight. Read one occurrence per source target: apart
+    // for the ones that the pose drives and the ones that the face sets.
+    const driven: [number[], number, number][] = [];
     const expressions: [number[], number, number][] = [];
     const found: Set<number> = new Set();
     for (const mesh of meshes) {
       (mesh as IContactMesh)[CONTACT_BINDING] = null;
       const weights: number[] | undefined = mesh.morphTargetInfluences;
       if (weights === undefined) continue;
-      const local: number[] = [];
-      const full: number[] = [];
       const sources: readonly number[] | undefined =
         mesh.geometry.userData.automovieSourceTargets;
       for (let index: number = 0; index < weights.length; ++index) {
         const i: number = sources?.[index] ?? index;
-        const target: IAutoMovieMeshMorphTarget = targets[i]!;
-        if (target.driver === null || target.driver === undefined) {
-          if (!found.has(i)) {
-            expressions.push([weights, index, i]);
-            found.add(i);
-          }
-          continue;
-        }
-        local.push(index);
-        full.push(i);
+        if (found.has(i)) continue;
+        found.add(i);
+        (targets[i]!.weight === undefined ? expressions : driven).push([
+          weights,
+          index,
+          i,
+        ]);
       }
-      if (local.length !== 0) slots.push([weights, local, full]);
     }
-    const expressed: Map<string, readonly [number[], number]> = new Map(
-      expressions.map(
-        ([weights, local, i]): [string, readonly [number[], number]] => [
-          targets[i]!.name,
-          [weights, local],
-        ],
-      ),
-    );
     // A model without an owner list draws the mesh's own buffers, which the
     // rest shape is read back from.
     if (owned === undefined)
@@ -410,7 +392,6 @@ export function prepareRenderContact(
     let ownedRestPositions: Float64Array | null = null;
     let ownedRestNormals: Float64Array | null = null;
     let ownedTargets: IContactTargetTable | null = null;
-    let currentSkeleton: IAutoMovieSkeleton = skeleton;
     let currentRest: readonly IAutoMovieResolvedBone[] = rest;
     let currentRegions: readonly IAutoMovieImplicitRegion[] | undefined =
       contact?.regions;
@@ -419,7 +400,6 @@ export function prepareRenderContact(
       | undefined = undefined;
     let edited: boolean = false;
     let positionsEdited: boolean = false;
-    let dirtyRest: boolean = false;
     let dirtyRegionBounds: boolean = false;
     let dirtyProjector: boolean = false;
     let dirtyRestSeparation: boolean = false;
@@ -497,7 +477,6 @@ export function prepareRenderContact(
      */
     function applyCorrectives(
       resolved: readonly IAutoMovieResolvedBone[],
-      helpers: readonly IAutoMovieHelperPose[] | undefined,
       known: Float64Array | undefined,
     ): Float64Array | undefined {
       if (correctives === undefined || bindCorrected === undefined)
@@ -514,11 +493,10 @@ export function prepareRenderContact(
       correct ??= AutoMovieGeometrySkinning.prepareSkinOffsets(
         { ...contactSource, positions: restPositions as number[] },
         currentRest,
-        currentSkeleton.helpers,
       );
       const offsets: Float64Array | null = resting
         ? null
-        : (known ?? correct(resolved, helpers));
+        : (known ?? correct(resolved));
       corrected.move(offsets, (out: Float64Array): void => {
         light ??= AutoMovieGeometrySkinning.prepareSkinNormals(
           {
@@ -528,9 +506,8 @@ export function prepareRenderContact(
           },
           corrected!.vertices,
           currentRest,
-          currentSkeleton.helpers,
         );
-        light(resolved, offsets!, out, helpers);
+        light(resolved, offsets!, out);
       });
       displaced = !resting;
       if (previous.length !== 0) {
@@ -546,17 +523,6 @@ export function prepareRenderContact(
       return offsets ?? undefined;
     }
 
-    /** The rest bones of the current shape. */
-    function readRest(): readonly IAutoMovieResolvedBone[] {
-      if (dirtyRest) {
-        currentRest = AutoMovieGeometrySkinning.prepareSkinContact({
-          mesh: contactSource,
-          skeleton: currentSkeleton,
-        }).restBones;
-        dirtyRest = false;
-      }
-      return currentRest;
-    }
 
     /** The contact's regions on the current shape. */
     function readRegions(
@@ -571,7 +537,7 @@ export function prepareRenderContact(
               (): AutoMovieGeometryImplicitSkinning.IRegionIndex =>
                 ensureBaseRegionIndex()!,
               rest,
-              readRest(),
+              currentRest,
               carrierIndices!,
               members,
               localBounds,
@@ -622,8 +588,7 @@ export function prepareRenderContact(
         currentRegionIndex ?? ensureBaseRegionIndex();
       keySource = {
         mesh,
-        rest: readRest(),
-        helpers: currentSkeleton.helpers,
+        rest: currentRest,
         reach: corrected?.vertices ?? EMPTY_INT32,
         shading,
         ...(index === undefined ? {} : { index }),
@@ -633,33 +598,33 @@ export function prepareRenderContact(
     }
 
     function readKeyRequest(
-      pose: IAutoMoviePose,
       bones: readonly IAutoMovieResolvedBone[],
     ): AutoMovieGeometrySkinKeys.IRequest {
-      const driven: (number | undefined)[] = read(pose, weightOf);
+      const weights: (number | undefined)[] = readDriven();
       return {
         bones,
-        helpers: pose.helpers,
-        driven,
+        driven: weights,
         ...(expressions.length === 0
           ? {}
-          : { resolved: resolveWeights(driven) }),
+          : { resolved: resolveWeights(weights) }),
       };
     }
 
-    /** The weight that the face has set on an undriven target. */
-    function weightOf(target: string): number | undefined {
-      const entry: readonly [number[], number] | undefined = expressed.get(
-        target,
+    /** The weights that the pose has set, and none for the other targets. */
+    function readDriven(): (number | undefined)[] {
+      const posed: (number | undefined)[] = targets.map(
+        (): undefined => undefined,
       );
-      return entry?.[0][entry[1]];
+      for (const [weights, local, sourceIndex] of driven)
+        posed[sourceIndex] = weights[local];
+      return posed;
     }
 
     /** A pose's target weights with the ones that the face has set. */
     function resolveWeights(
-      driven: readonly (number | undefined)[],
+      posed: readonly (number | undefined)[],
     ): (number | undefined)[] {
-      const complete: (number | undefined)[] = driven.slice();
+      const complete: (number | undefined)[] = posed.slice();
       for (const [weights, local, sourceIndex] of expressions)
         complete[sourceIndex] = weights[local];
       return complete;
@@ -858,39 +823,27 @@ export function prepareRenderContact(
       return mesh.geometry;
     }
 
-    /** Set the driven morph targets and return their weights. */
-    function drive(pose: IAutoMoviePose): (number | undefined)[] {
-      const driven: (number | undefined)[] = read(pose, weightOf);
-      for (const [influences, local, full] of slots)
-        for (let i: number = 0; i < local.length; ++i)
-          influences[local[i]!] = driven[full[i]!] ?? 0;
-      return driven;
-    }
 
     function instantiate(): IContactPoser {
       let activeProject:
         | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
         | undefined = undefined;
       function solve(
-        pose: IAutoMoviePose,
         resolved: readonly IAutoMovieResolvedBone[],
-        onContact?: Parameters<IContactPoser>[2],
+        onContact?: Parameters<IContactPoser>[1],
       ): void {
-        const driven: (number | undefined)[] = drive(pose);
+        const weights: (number | undefined)[] = readDriven();
 
         const start: number = onContact === undefined ? 0 : performance.now();
-
-        readRest();
 
         // Strain writes the normals of each pose into one shared buffer.
         const key: (string | number)[] | undefined = hasStrain
           ? undefined
-          : readContactPoseKey(resolved, pose.helpers, resolveWeights(driven));
+          : readContactPoseKey(resolved, resolveWeights(weights));
         const known: IContactPoseResult | undefined =
           key === undefined ? undefined : recall(key);
         const offsets: Float64Array | undefined = applyCorrectives(
           resolved,
-          pose.helpers,
           known?.offsets,
         );
         nameSkinMiss(meshes[0]!, known?.missed);
@@ -914,8 +867,8 @@ export function prepareRenderContact(
         }
 
         // At effective rest (all resolved bone transforms identical to
-        // `currentRest`, no strain, no driven or expression morph weight, and
-        // no helper deformation), every skinned vertex sits at `restPositions`.
+        // `currentRest`, no strain, no driven or expression morph weight),
+        // every skinned vertex sits at `restPositions`.
         // Apply `prepareImplicitRegions.separates` directly to the rest-vertex
         // AABBs (FCL `ae86ecde7880` `AABB::overlap` / JoltPhysics `7f019b736a52`
         // `AABox::Overlaps` with `2 * clearance` margin) so overlapping compact
@@ -926,8 +879,7 @@ export function prepareRenderContact(
           !hasStrain &&
           contact !== undefined &&
           AutoMovieGeometrySkinKeys.sameBones(currentRest, resolved) &&
-          !hasActiveHelperPose(pose.helpers) &&
-          !hasActiveMorphWeights(driven, expressions) &&
+          !hasActiveMorphWeights(weights, expressions) &&
           isRestSeparated()
         ) {
           clearPreviousCorrections();
@@ -975,7 +927,7 @@ export function prepareRenderContact(
             AutoMovieGeometryImplicitSkinning.prepareMeshContact(
               shape,
               currentRest,
-              currentSkeleton.helpers,
+              undefined,
               indexForProjector === undefined
                 ? undefined
                 : { index: indexForProjector },
@@ -994,12 +946,12 @@ export function prepareRenderContact(
           missed,
         }: AutoMovieGeometryImplicitSkinning.IDisplacement = activeProject(
           resolved,
-          driven,
-          pose.helpers,
+          weights,
+          undefined,
           normals,
           expressions.length === 0
             ? undefined
-            : (): (number | undefined)[] => resolveWeights(driven),
+            : (): (number | undefined)[] => resolveWeights(weights),
           offsets,
         );
         draw(vertices, positions, normalVertices);
@@ -1031,15 +983,7 @@ export function prepareRenderContact(
       return Object.assign(solve, {
         source: readKeySource,
         request: readKeyRequest,
-        replay: (
-          pose: IAutoMoviePose,
-          from: AutoMovieGeometrySkinKeys.ISurface,
-          to: AutoMovieGeometrySkinKeys.ISurface,
-          share: number,
-        ): void => {
-          drive(pose);
-          mix(from, to, share);
-        },
+        replay: mix,
       });
     }
 
@@ -1098,11 +1042,10 @@ export function prepareRenderContact(
         );
         dirtyProjector = true;
       }
-      if (patch.skeleton !== undefined) {
-        currentSkeleton = patch.skeleton;
+      if (patch.rest !== undefined) {
+        currentRest = patch.rest;
         correct = undefined;
         light = undefined;
-        dirtyRest = true;
         dirtyRegionBounds = true;
         dirtyProjector = true;
       }
@@ -1188,27 +1131,6 @@ function join(a: Int32Array, b: Int32Array): Int32Array {
   return out;
 }
 
-function hasActiveHelperPose(
-  helpers: readonly IAutoMovieHelperPose[] | undefined,
-): boolean {
-  if (helpers === undefined || helpers.length === 0) return false;
-  for (let i: number = 0; i < helpers.length; ++i) {
-    const h: IAutoMovieHelperPose = helpers[i]!;
-    if (
-      (h.flexion ?? 0) !== 0 ||
-      (h.abduction ?? 0) !== 0 ||
-      (h.twist ?? 0) !== 0
-    )
-      return true;
-    const t: IAutoMovieVector3 | null | undefined = h.translation;
-    if (t !== undefined && t !== null && (t.x !== 0 || t.y !== 0 || t.z !== 0))
-      return true;
-    const s: IAutoMovieVector3 | null | undefined = h.scale;
-    if (s !== undefined && s !== null && (s.x !== 1 || s.y !== 1 || s.z !== 1))
-      return true;
-  }
-  return false;
-}
 
 function hasActiveMorphWeights(
   driven: readonly (number | undefined)[],

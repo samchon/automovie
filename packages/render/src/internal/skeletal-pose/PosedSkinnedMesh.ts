@@ -13,7 +13,6 @@ import type { ISkinQueryWorkspace } from "./ISkinQueryWorkspace";
 import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
-import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import { blendSkinVertex } from "./blendSkinVertex";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
@@ -23,7 +22,6 @@ import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPartSkin } from "./readPartSkin";
 import { resetSkinPose } from "./resetSkinPose";
 import { writeSkinJoint } from "./writeSkinJoint";
-import { writeSkinStretch } from "./writeSkinStretch";
 
 /**
  * A skinned mesh whose CPU queries read the deformation its shaders draw.
@@ -98,9 +96,7 @@ export class PosedSkinnedMesh<
 
   private readQueryWorkspace(): ISkinQueryWorkspace {
     return (this.queryWorkspace ??= {
-      inverseBind: new THREE.Matrix4(),
       joints: new Float64Array(0),
-      stretch: new Float64Array(0),
       offsets: new Int32Array(0),
       result: new Float64Array(3),
       sphere: new THREE.Sphere(),
@@ -262,21 +258,16 @@ export class PosedSkinnedMesh<
     const query: ISkinQueryWorkspace = this.readQueryWorkspace();
     if (query.offsets.length < width) {
       query.joints = new Float64Array(width * SKIN_JOINT_STRIDE);
-      query.stretch = new Float64Array(width * SKIN_STRETCH_STRIDE);
       query.offsets = Int32Array.from(
         { length: width },
         (_: unknown, k: number): number => k * SKIN_JOINT_STRIDE,
       );
     }
-    const skeleton: DualQuaternionSkeleton | null = isDualQuaternionSkeleton(
-      this.skeleton,
-    )
-      ? this.skeleton
-      : null;
-    if (skeleton !== null) {
-      query.inverseBind.copy(this.bindMatrix).invert();
-      skeleton.prepareJoints(this.bindMatrix, this.bindMatrixInverse);
-    }
+    const skeleton: DualQuaternionSkeleton | null =
+      this.method === "dual-quaternion" && isDualQuaternionSkeleton(this.skeleton)
+        ? this.skeleton
+        : null;
+    skeleton?.prepareJoints(this.bindMatrix, this.bindMatrixInverse);
     for (let k: number = 0; k < width; ++k) {
       const joint: number = joints[first + k]! / SKIN_JOINT_STRIDE;
       writeSkinJoint(
@@ -287,17 +278,7 @@ export class PosedSkinnedMesh<
         this.cpu.jointMatrix,
         this.cpu.jointRotation,
       );
-      if (skeleton === null) continue;
-      if (this.method === "dual-quaternion")
-        skeleton.turnJoint(joint, query.joints, k * SKIN_JOINT_STRIDE + 16);
-      writeSkinStretch(
-        this,
-        query.inverseBind,
-        joint,
-        query.stretch,
-        k * SKIN_STRETCH_STRIDE,
-        this.cpu.jointMatrix,
-      );
+      skeleton?.turnJoint(joint, query.joints, k * SKIN_JOINT_STRIDE + 16);
     }
     blendSkinVertex(
       query.joints,
@@ -312,7 +293,6 @@ export class PosedSkinnedMesh<
       !isVector4(target) || target.w !== 0,
       query.result,
       0,
-      skeleton === null ? null : query.stretch,
     );
     target.x = query.result[0]!;
     target.y = query.result[1]!;

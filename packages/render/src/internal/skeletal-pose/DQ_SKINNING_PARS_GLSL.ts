@@ -48,14 +48,8 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 
 	mat4 automovieRigidBone( const in mat4 bone ) {
 		mat4 rigid = bone;
-		rigid[ 0 ][ 3 ] = 0.0;
 		rigid[ 1 ][ 3 ] = 0.0;
 		return rigid;
-	}
-
-	mat4 automovieStretch( const in float slot, const in mat4 bone ) {
-		if ( bone[ 0 ][ 3 ] == 0.0 ) return mat4( 1.0 );
-		return getBoneMatrix( slot + bone[ 0 ][ 3 ] );
 	}
 
 	void automovieJointDualQuaternion( const in mat4 bone, const in vec4 left, const in vec4 right, out vec4 rotation, out vec4 dual ) {
@@ -94,29 +88,6 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		float norm = length( blendRotation );
 		blendRotation /= norm;
 		blendDual /= norm;
-	}
-
-	vec4 automovieStretched( const in mat4 bones[ 4 ], const in vec4 rest ) {
-		vec4 sum = vec4( 0.0 );
-		for ( int k = 0; k < 4; ++ k )
-			sum += skinWeight[ k ] * ( automovieStretch( skinIndex[ k ], bones[ k ] ) * rest );
-		#ifdef AUTOMOVIE_SKIN_REST
-			for ( int k = 0; k < automovieSkinRestCount(); ++ k ) {
-				vec2 influence = automovieSkinRest( k );
-				sum += influence.y * ( automovieStretch( influence.x, getBoneMatrix( influence.x ) ) * rest );
-			}
-		#endif
-		return sum;
-	}
-
-	bool automovieStretches( const in mat4 bones[ 4 ] ) {
-		for ( int k = 0; k < 4; ++ k )
-			if ( skinWeight[ k ] * bones[ k ][ 0 ][ 3 ] > 0.0 ) return true;
-		#ifdef AUTOMOVIE_SKIN_REST
-			for ( int k = 0; k < automovieSkinRestCount(); ++ k )
-				if ( getBoneMatrix( automovieSkinRest( k ).x )[ 0 ][ 3 ] > 0.0 ) return true;
-		#endif
-		return false;
 	}
 
 	vec3 automovieRotate( const in vec4 q, const in vec3 v ) {

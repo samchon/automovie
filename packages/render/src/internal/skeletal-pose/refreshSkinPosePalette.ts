@@ -1,14 +1,12 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import { SKIN_IDENTITY_MATRIX } from "./SKIN_IDENTITY_MATRIX";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import { isDualQuaternionSkeleton } from "./isDualQuaternionSkeleton";
 import { rememberSkinPoseMatrix } from "./rememberSkinPoseMatrix";
 import { writeSkinJoint } from "./writeSkinJoint";
-import { writeSkinStretch } from "./writeSkinStretch";
 
 /**
  * Bring the joint table of the weighted slots up to the mesh's current bind
@@ -64,41 +62,15 @@ export function refreshSkinPosePalette(
         ) || changed;
   }
   // A joint's side follows the bones it hangs on, which need no weight.
-  // A helper's stretch follows its stretch bone's scale, which no matrix
-  // above records, so the weighted slots' stretches are compared whole.
-  if (isDualQuaternionSkeleton(skeleton)) {
-    if (mesh.method === "dual-quaternion") {
-      skeleton.prepareJoints(mesh.bindMatrix, mesh.bindMatrixInverse);
-      for (let i: number = 0; i < used.length; ++i)
-        changed =
-          skeleton.turnJoint(
-            used[i]!,
-            pose.palette,
-            used[i]! * SKIN_JOINT_STRIDE + 16,
-          ) || changed;
-    }
-    if (bind || reset || pose.stretchInverse === null)
-      (pose.stretchInverse ??= new THREE.Matrix4()).copy(mesh.bindMatrix).invert();
-    const stretchSize: number = skeleton.bones.length * SKIN_STRETCH_STRIDE;
-    if (pose.stretch?.length !== stretchSize) {
-      pose.stretch = new Float64Array(stretchSize);
-      changed = true;
-    }
-    for (let i: number = 0; i < used.length; ++i) {
-      const slot: number = used[i]!;
+  if (isDualQuaternionSkeleton(skeleton) && mesh.method === "dual-quaternion") {
+    skeleton.prepareJoints(mesh.bindMatrix, mesh.bindMatrixInverse);
+    for (let i: number = 0; i < used.length; ++i)
       changed =
-        writeSkinStretch(
-          mesh,
-          pose.stretchInverse,
-          slot,
-          pose.stretch,
-          slot * SKIN_STRETCH_STRIDE,
-          pose.jointMatrix,
+        skeleton.turnJoint(
+          used[i]!,
+          pose.palette,
+          used[i]! * SKIN_JOINT_STRIDE + 16,
         ) || changed;
-    }
-  } else if (pose.stretch !== null) {
-    pose.stretch = null;
-    changed = true;
   }
   if (changed) {
     pose.posePosition = null;

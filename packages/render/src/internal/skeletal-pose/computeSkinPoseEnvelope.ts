@@ -4,7 +4,6 @@ import type * as THREE from "three";
 import type { ISkinPose } from "./ISkinPose";
 import { SKIN_ENVELOPE_MINIMUM_ALIGNMENT } from "./SKIN_ENVELOPE_MINIMUM_ALIGNMENT";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { skinGpuRelativeError } from "./skinGpuRelativeError";
@@ -80,13 +79,12 @@ export function computeSkinPoseEnvelope(
         usedJoints: used,
         palette: pose.palette,
         paletteMethod: pose.paletteMethod ?? "linear",
-        stretch: pose.stretch,
+        stretch: null,
         get restSphere(): AutoMovieGeometrySkinning.ISkinRestSphere {
           return ensureRestSphere();
         },
         morphMargin,
         jointStride: SKIN_JOINT_STRIDE,
-        stretchStride: SKIN_STRETCH_STRIDE,
         minimumAlignment: SKIN_ENVELOPE_MINIMUM_ALIGNMENT,
         relativeError: skinGpuRelativeError(pose.skin?.widest ?? 0),
       },

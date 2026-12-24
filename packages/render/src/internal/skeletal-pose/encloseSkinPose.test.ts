@@ -400,15 +400,12 @@ describe("encloseSkinPose", (): void => {
     geometry.dispose();
   });
 
-  test("contains dual-quaternion helper-stretched vertices with active sparse morphs", (): void => {
+  test("contains the vertices of a dual quaternion skeleton with active sparse morphs", (): void => {
     const root: THREE.Bone = new THREE.Bone();
-    const helper: THREE.Bone = new THREE.Bone();
-    helper.position.set(0, 1, 0);
-    helper.rotation.z = 0.35;
-    const stretchNode: THREE.Object3D = new THREE.Object3D();
-    stretchNode.scale.set(1.45, 0.85, 1.25);
-    helper.add(stretchNode);
-    const bones: THREE.Bone[] = [root, helper];
+    const tip: THREE.Bone = new THREE.Bone();
+    tip.position.set(0, 1, 0);
+    tip.rotation.z = 0.35;
+    const bones: THREE.Bone[] = [root, tip];
     for (const bone of bones) bone.updateMatrixWorld(true);
 
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -439,7 +436,6 @@ describe("encloseSkinPose", (): void => {
 
     const skeleton: DualQuaternionSkeleton = new DualQuaternionSkeleton(
       bones,
-      [null, stretchNode],
       [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, -1, 0)],
     );
     const pose: ISkinPose = createSkinPose({

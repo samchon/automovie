@@ -1,12 +1,12 @@
 import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
-  IAutoMovieBone,
   IAutoMovieGeometry,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieSkeleton,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -16,7 +16,9 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { resolveRigBones } from "../test/render/resolveRigBones";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applyTargetWeights } from "./applyTargetWeights";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
@@ -27,7 +29,6 @@ import { prepareRenderContact } from "./prepareRenderContact";
 function createSeparatedContactTubeModel(): {
   readonly model: IAutoMovieModel;
   readonly mesh: IAutoMovieMesh;
-  readonly skeleton: IAutoMovieSkeleton;
   /** Reads of the first coefficient when a region is first needed. */
   readonly getRegionSnapshots: () => number;
   /** Exact count of `contact.carriers` reads (1 at eager prepare + 1 per `prepareMeshContact`). */
@@ -37,7 +38,6 @@ function createSeparatedContactTubeModel(): {
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
   assert.equal(geometry.type, "mesh");
   const mesh: IAutoMovieMesh = geometry.mesh;
-  const skeleton: IAutoMovieSkeleton = model.skeleton!;
 
   // Place two regions on opposite ends of the 17-ring tube (rings 0..2 and
   // 14..16, 1.5 m apart at rest) so rest and small bends keep their carried
@@ -99,7 +99,6 @@ function createSeparatedContactTubeModel(): {
   return {
     model,
     mesh,
-    skeleton,
     getRegionSnapshots: (): number => regionSnapshots,
     getCarriersReads: (): number => carriersReads,
   };
@@ -107,7 +106,8 @@ function createSeparatedContactTubeModel(): {
 
 describe("skeletal-pose playback optimizations", (): void => {
   test("prepareRenderContact validates invalid inputs eagerly before lazy HRBF setup", (): void => {
-    const { mesh, skeleton } = createSeparatedContactTubeModel();
+    const { model, mesh } = createSeparatedContactTubeModel();
+    const rest: readonly IAutoMovieResolvedBone[] = resolveRigBones(model.rig!);
     const geom: THREE.BufferGeometry = new THREE.BufferGeometry();
     geom.setAttribute(
       "position",
@@ -118,7 +118,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         (): void => {
           prepareRenderContact(
             { ...mesh, contact: { ...mesh.contact!, clearance: -0.01 } },
-            skeleton,
+            rest,
             [geom],
           );
         },
@@ -128,7 +128,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         (): void => {
           prepareRenderContact(
             { ...mesh, contact: { ...mesh.contact!, pairs: [[0, 0]] } },
-            skeleton,
+            rest,
             [geom],
           );
         },
@@ -141,7 +141,7 @@ describe("skeletal-pose playback optimizations", (): void => {
               ...mesh,
               contact: { ...mesh.contact!, carriers: ["hips", "head"] },
             },
-            skeleton,
+            rest,
             [geom],
           );
         },
@@ -155,23 +155,12 @@ describe("skeletal-pose playback optimizations", (): void => {
   test("defers prepareRegionIndex and prepareMeshContact until first overlapping pose and skips separated playback frames", (): void => {
     const {
       model,
-      skeleton,
       getRegionSnapshots,
       getCarriersReads,
     } = createSeparatedContactTubeModel();
-    const neutral: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    };
-    const slightBend: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 15, abduction: null, twist: null }],
-    };
-    const deepFold: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const slightBend: IAutoMovieRigPose = bendTube(15);
+    const deepFold: IAutoMovieRigPose = bendTube(165);
 
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
@@ -271,10 +260,9 @@ describe("skeletal-pose playback optimizations", (): void => {
       foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
       instance.model.object.add(foreign);
 
-      // Input-owned counting getters on sentinel.children and skeleton.bones
-      // prove prepareRebindableApplyPose's returned apply(pose) performs zero
-      // scene traversal and zero skeleton topology re-preparation on repeated,
-      // reversed, and varied pose calls.
+      // Counting getters on sentinel.children and the joints of the rig prove
+      // that apply(pose) of prepareRebindableApplyPose neither traverses the
+      // scene nor prepares the rig again on repeated, reversed and varied calls.
       let sentinelVisits: number = 0;
       const sentinel: THREE.Object3D = new THREE.Object3D();
       const emptyChildren: THREE.Object3D[] = [];
@@ -287,56 +275,36 @@ describe("skeletal-pose playback optimizations", (): void => {
       });
       instance.model.object.add(sentinel);
 
-      let skeletonBonesReads: number = 0;
-      let boneParentReads: number = 0;
-      const rawSkeleton: IAutoMovieSkeleton = model.skeleton!;
-      const countedBones: IAutoMovieBone[] = rawSkeleton.bones.map(
-        (rawBone: IAutoMovieBone): IAutoMovieBone => ({
-          bone: rawBone.bone,
-          rest: rawBone.rest,
-          constraint: rawBone.constraint,
-          ...(rawBone.axes === undefined ? {} : { axes: rawBone.axes }),
-          get parent(): IAutoMovieBone["parent"] {
-            boneParentReads += 1;
-            return rawBone.parent;
+      let jointsReads: number = 0;
+      const { rig, ...placed }: IAutoMovieSkinRig = model.rig!;
+      const counted: IAutoMovieSkinRig = {
+        ...placed,
+        rig: {
+          ...rig,
+          get joints(): IAutoMovieSkinRig["rig"]["joints"] {
+            jointsReads += 1;
+            return rig.joints;
           },
-        }),
-      );
-      const countedSkeleton: IAutoMovieSkeleton = {
-        id: rawSkeleton.id,
-        ...(rawSkeleton.helpers === undefined
-          ? {}
-          : { helpers: rawSkeleton.helpers }),
-        get bones(): IAutoMovieSkeleton["bones"] {
-          skeletonBonesReads += 1;
-          return countedBones;
         },
       };
 
       const bound: IRebindableApplyPose = prepareRebindableApplyPose(
         instance.model,
-        countedSkeleton,
+        counted,
       );
       assert.equal(sentinelVisits, 1);
-      assert.ok(skeletonBonesReads > 0);
-      assert.ok(boneParentReads > 0);
-      const bonesReadsAfterPrepare: number = skeletonBonesReads;
-      const parentReadsAfterPrepare: number = boneParentReads;
+      assert.ok(jointsReads > 0);
+      const readsAfterPrepare: number = jointsReads;
 
       const spineBone: THREE.Object3D | undefined =
         instance.model.bones.get("spine");
       assert.ok(spineBone !== undefined);
-      bound.apply({
-        skeleton: rawSkeleton.id,
-        root: null,
-        joints: [],
-      });
+      bound.apply(bendTube());
       const neutralQuat: THREE.Quaternion = spineBone.quaternion.clone();
 
       // Populate bounds before apply and verify 25 varied/reversed playback
-      // frames + neutral restore perform 0 scene traversals, 0 skeleton.bones
-      // re-reads, and 0 bone.parent re-reads (catching reindexing of captured
-      // bone rows) while articulating the spine to the exact requested flexion.
+      // frames + neutral restore traverse no scene and read no joint again while
+      // turning the spine by the exact requested flexion.
       for (let frame: number = 0; frame < 25; ++frame) {
         for (const mesh of posed) mesh.computeBoundingSphere();
         foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
@@ -344,11 +312,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         assert.ok(foreign.boundingSphere !== null);
 
         const flexion: number = frame % 2 === 0 ? 15 + frame : 45 - frame;
-        bound.apply({
-          skeleton: rawSkeleton.id,
-          root: null,
-          joints: [{ bone: "spine", flexion, abduction: null, twist: null }],
-        });
+        bound.apply(bendTube(flexion));
 
         const expectedRad: number = (flexion * Math.PI) / 180;
         const actualRad: number = spineBone.quaternion.angleTo(neutralQuat);
@@ -360,18 +324,13 @@ describe("skeletal-pose playback optimizations", (): void => {
         assert.equal(foreign.boundingSphere, null);
       }
 
-      bound.apply({
-        skeleton: rawSkeleton.id,
-        root: null,
-        joints: [],
-      });
+      bound.apply(bendTube());
       assert.ok(
         spineBone.quaternion.angleTo(neutralQuat) <= 1e-6,
         `expected spine restore to neutral quaternion, residual=${spineBone.quaternion.angleTo(neutralQuat)} rad`,
       );
       assert.equal(sentinelVisits, 1);
-      assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
-      assert.equal(boneParentReads, parentReadsAfterPrepare);
+      assert.equal(jointsReads, readsAfterPrepare);
 
       foreignGeom.dispose();
     } finally {
@@ -381,18 +340,11 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("uploads one span over every moved vertex and keeps a pending upload of the whole buffer", (): void => {
-    const { model, skeleton } = createSeparatedContactTubeModel();
+    const { model } = createSeparatedContactTubeModel();
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const neutral: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    };
-    const deepFold: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const deepFold: IAutoMovieRigPose = bendTube(165);
     try {
       const posed: PosedSkinnedMesh[] = [];
       instance.model.object.traverse((obj: THREE.Object3D): void => {
@@ -426,7 +378,8 @@ describe("skeletal-pose playback optimizations", (): void => {
       const before: ArrayLike<number> = activeAttr.array.slice();
       instance.applyPose(neutral);
       if (Array.from(activeAttr.array).some((value, i): boolean => value !== before[i]))
-        assert.deepEqual(activeAttr.updateRanges, [{ start: 0, count: totalFloats }]);    } finally {
+        assert.deepEqual(activeAttr.updateRanges, [{ start: 0, count: totalFloats }]);
+    } finally {
       instance.dispose();
       prepared.dispose(true);
     }
@@ -436,7 +389,6 @@ describe("skeletal-pose playback optimizations", (): void => {
     const {
       model,
       mesh,
-      skeleton,
       getRegionSnapshots,
       getCarriersReads,
     } = createSeparatedContactTubeModel();
@@ -479,19 +431,8 @@ describe("skeletal-pose playback optimizations", (): void => {
     Object.assign(mesh, { positions: rawPositions, normals: rawNormals, indices: rawIndices });
     const before: readonly ArrayLike<number>[] = [rawPositions.slice(), rawNormals.slice(), rawIndices.slice()];
 
-    const neutral: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    };
-    const slightBend: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 15, abduction: null, twist: null }],
-    };
-    const deepFold: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
-    };
+    const slightBend: IAutoMovieRigPose = bendTube(15);
+    const deepFold: IAutoMovieRigPose = bendTube(165);
 
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
