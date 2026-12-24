@@ -14,13 +14,17 @@ import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import { test } from "vitest";
 
+import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
+import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { sampleHumanSclera } from "./sampleHumanSclera";
+import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
 
 type ISkin = Parameters<typeof prepareHumanTexturedSkin>[0];
 type IAuthor = Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">;
@@ -187,6 +191,35 @@ function read(skin: IHumanTexturedSkin, binding: IAutoMovieMaterial["normalTextu
   return pixels;
 }
 
+/**
+ * Roughness that the region of every texel gives the skin before its hollows and
+ * nails, between the corners of the texel's triangle.
+ */
+function regional(skin: ISkin, drawn: IHumanTexturedSkin, size: number): Float64Array {
+  const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(skin);
+  assert.ok(face !== null);
+  const { positions, normals }: IAutoMovieMesh = skin.bodyMesh;
+  const { indices, uvs }: IAutoMovieMesh = mesh(drawn);
+  const widths: number[] = Array.from(drawn.sources, (v: number): number => Math.sqrt(weighHumanFaceGloss(
+    face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals![3 * v]!,
+  ).width));
+  const owners: Int32Array = rasterizeHumanSkinTexels({
+    size, indices: Uint32Array.from(indices!), uvs: Float32Array.from(uvs!),
+  });
+  return Float64Array.from(owners, (t: number, i: number): number => {
+    if (t < 0) return NaN;
+    const [a, b, c]: number[] = Array.from(indices!.slice(3 * t, 3 * t + 3));
+    const [ux, uy]: number[] = [0, 1].map((k: number): number => uvs![2 * b! + k]! - uvs![2 * a! + k]!);
+    const [vx, vy]: number[] = [0, 1].map((k: number): number => uvs![2 * c! + k]! - uvs![2 * a! + k]!);
+    const x: number = (i % size + 0.5) / size - uvs![2 * a!]!;
+    const y: number = (Math.floor(i / size) + 0.5) / size - uvs![2 * a! + 1]!;
+    const area: number = ux! * vy! - uy! * vx!;
+    const s: number = (x * vy! - y * vx!) / area;
+    const r: number = (ux! * y - uy! * x) / area;
+    return (1 - s - r) * widths[a!]! + s * widths[b!]! + r * widths[c!]!;
+  });
+}
+
 function finish(
   edit: Partial<NonNullable<NonNullable<IAuthor["appearance"]>["skin"]>> = {},
 ): IAuthor {
@@ -253,6 +286,7 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
   const gloss: Uint8Array = read(drawn, material(drawn).metallicRoughnessTexture);
   const strength: Uint8Array = read(drawn, material(drawn).specularIntensityTexture);
   const uvs: ArrayLike<number> = mesh(drawn).uvs!;
+  const own: Float64Array = regional(skin, drawn, SIZE);
   drawn.sources.forEach((from: number, v: number): void => {
     const x: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v]! * SIZE));
     const y: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v + 1]! * SIZE));
@@ -263,7 +297,7 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
       assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
       assert.equal(shine, 1);
     } else {
-      assert.ok(Math.abs(material(drawn).roughness * factor - Math.sqrt(0.274)) < 0.119 + 0.04, "skin keeps its own");
+      assert.ok(Math.abs(material(drawn).roughness * factor - own[SIZE * y + x]!) < 0.119 + 0.003, "skin keeps its own");
       assert.equal(shine, 0, "skin without oil reflects nothing");
     }
   });
@@ -273,20 +307,21 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
   );
   const rough: Uint8Array = read(oily, material(oily).metallicRoughnessTexture);
   const shade: Uint8Array = read(oily, material(oily).baseColorTexture);
-  // The regions of the face are between as smooth as the nose and as rough as the upper lip.
-  const [smooth, coarse]: number[] = [0.234, 0.304].map((width: number): number => 255 * Math.sqrt(width));
-  let deep: number = 0;
+  const smooth: Float64Array = regional(skin, oily, Math.sqrt(shade.length / 3));
+  const met: number[] = [];
   for (let i: number = 0; i < shade.length / 3; ++i) {
     // The bed of a nail is darker than its edge too, and as smooth as the edge.
     if (shade[3 * i + 2]! === 255 || Math.abs(rough[3 * i + 1]! - 255 * 0.32) < 1) continue;
-    ++deep;
+    met.push(255 * smooth[i]!);
     // The shade of blue light gives the depth that the gloss must follow, within its
     // rounding: half a byte of the shade is 1.06 of the gloss, whose two are rounded too.
     const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
-    const bare: number = rough[3 * i + 1]! - 255 * 0.119 * depth;
-    assert.ok(bare > smooth! - 2.1 && bare < coarse! + 2.1, String(bare));
+    assert.ok(Math.abs(rough[3 * i + 1]! - 255 * smooth[i]! - 255 * 0.119 * depth) < 2.1);
   }
-  assert.ok(deep > 20, `${deep} hollows`);
+  assert.ok(met.length > 20, `${met.length} hollows`);
+  // The nose is 17 bytes smoother than the upper lip, so the hollows tell the regions apart.
+  const spread: number = met.reduce((a: number, b: number): number => Math.max(a, b)) - met.reduce((a: number, b: number): number => Math.min(a, b));
+  assert.ok(spread > 10, `${spread} bytes between the regions`);
   // Skin without nails draws no such image.
   assert.equal(
     material(prepareHumanTexturedSkin(skin, finish(), SIZE)).metallicRoughnessTexture, undefined,

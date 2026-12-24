@@ -23,14 +23,16 @@ function weigh(across: number, up: number, facing: number = 1): IHumanFaceGloss 
 }
 
 test("every region of the face has its measured gloss in its middle", (): void => {
-  const places: readonly (readonly [keyof typeof HUMAN_FACE_GLOSS, number, number])[] = [
-    ["nose", 0, 45], ["forehead", 0, 105], ["cheek", 48, 35], ["lid", 32, 66], ["upperLip", 0, 12], ["chin", 0, -25],
-    ["jaw", 55, -15],
+  // Strength before the factor of four, and width, of figure 15.
+  const places: readonly (readonly [string, number, number, number, number])[] = [
+    ["nose", 0, 45, 0.304, 0.234], ["forehead", 0, 105, 0.271, 0.270], ["cheek", 48, 35, 0.234, 0.274],
+    ["lid", 32, 66, 0.291, 0.263], ["upperLip", 0, 12, 0.247, 0.304], ["chin", 0, -25, 0.228, 0.286],
+    ["jaw", 55, -15, 0.203, 0.281],
   ];
-  for (const [region, across, up] of places) {
+  for (const [region, across, up, measured, breadth] of places) {
     const { strength, width }: IHumanFaceGloss = weigh(across, up);
-    assert.ok(Math.abs(strength - HUMAN_FACE_GLOSS[region].strength) < 0.01, `${region}: ${strength}`);
-    assert.ok(Math.abs(width - HUMAN_FACE_GLOSS[region].width) < 0.002, `${region}: ${width}`);
+    assert.ok(Math.abs(strength - 4 * measured) < 0.01, `${region}: ${strength}`);
+    assert.ok(Math.abs(width - breadth) < 0.002, `${region}: ${width}`);
   }
 });
 
