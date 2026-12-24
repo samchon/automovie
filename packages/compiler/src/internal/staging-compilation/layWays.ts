@@ -38,6 +38,9 @@ type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
  * Where the limits of the rig cannot be followed along a way, or leave it no time, that is told
  * and the way takes the time that it is given. A speed that is stated at an end bounds the time
  * from above without any limit too.
+ *
+ * A course that cannot be followed as it is stated has the nearest way beside its finding, and that
+ * one is laid.
  */
 export function layWays(props: {
   readonly passes: IPasses;
@@ -98,24 +101,29 @@ function layWay(
   };
   if (all) return { success: true, value: open };
 
-  const laid: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> = passes.layWay(unitOf(staging, statement), {
+  const answer: IAutoMovieStagingResult<
+    AutoMovieKinematicsPathLaying.ILaid,
+    AutoMovieKinematicsPathLaying.ILaid | null
+  > = passes.layWay(unitOf(staging, statement), {
     way: open.course,
     tolerance: staging.staging.tolerance,
   });
-  if (!laid.success) return laid;
+  const laid: AutoMovieKinematicsPathLaying.ILaid | null = answer.value;
+  if (laid === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
+  findingsOf(answer).forEach(passes.tell);
   const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay({
     passes,
     staging,
     reads,
     way: open,
-    laid: laid.value,
+    laid,
   });
   findingsOf(along).forEach(passes.tell);
-  const way: IWay = { ...open, laid: laid.value, along: along.value ?? [limitTrack(laid.value.place, {}, null)] };
+  const way: IWay = { ...open, laid, along: along.value ?? [limitTrack(laid.place, {}, null)] };
   const time = (duration: number | null): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
-    timeWay({ passes, staging, way, laid: laid.value, duration, marks: [] });
+    timeWay({ passes, staging, way, laid, duration, marks: [] });
   if (path.pace.type !== "fastest" && !way.along.some(isLimited)) {
-    const { place } = laid.value;
+    const { place } = laid;
     const last: IAutoMovieVector3 | null = whole.type === "points" ? (whole.points.at(-1)!.velocity ?? null) : null;
     const speed: number = slopeOnWay(place, 0, way.course.start.rate) + slopeOnWay(place, 1, last);
     // Without a limit and a speed at an end the way takes the time it is given. A keyed one is

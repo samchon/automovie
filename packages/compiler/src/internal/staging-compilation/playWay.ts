@@ -17,6 +17,7 @@ import {
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
+import { findingsOf } from "./findingsOf";
 import { lineCurve } from "./lineCurve";
 import { slopeOnWay } from "./slopeOnWay";
 import { stagingFinding } from "./stagingFinding";
@@ -30,7 +31,8 @@ type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank">;
  * Give a way its seconds and write it as curves of time.
  *
  * A bank that turns faster than the rig allows is played and told, and so is a way without the
- * heading or the bank that nothing states.
+ * heading or the bank that nothing states. The same holds for the nearest way that an answer gives
+ * beside its finding.
  */
 export function playWay(props: {
   readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay" | "tell">;
@@ -48,14 +50,18 @@ export function playWay(props: {
   let slower: number = 0;
   if (way.laid === null) {
     // The parameter of a way that was laid over time is already the share of it.
-    const shape: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> = passes.layWay(unitOf(staging, way.statement), {
+    const shape: IAutoMovieStagingResult<
+      AutoMovieKinematicsPathLaying.ILaid,
+      AutoMovieKinematicsPathLaying.ILaid | null
+    > = passes.layWay(unitOf(staging, way.statement), {
       way: {
         ...way.course,
         seconds: Float64Array.from(way.moments ?? [], (moment) => seconds[moment]! - interval.start),
       },
       tolerance: staging.staging.tolerance,
     });
-    if (!shape.success) return shape;
+    if (shape.value === null) return { success: false, value: null, errors: [...findingsOf(shape)] };
+    findingsOf(shape).forEach(passes.tell);
     laid = shape.value;
     progress = lineCurve("scalar", 0, duration, [0], [1]);
   } else {
@@ -66,7 +72,10 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const played: IAutoMovieStagingResult<AutoMovieKinematicsPathPlaying.IPlayed> = passes.playWay(unitOf(staging, way.statement), {
+  const answer: IAutoMovieStagingResult<
+    AutoMovieKinematicsPathPlaying.IPlayed,
+    AutoMovieKinematicsPathPlaying.IPlayed | null
+  > = passes.playWay(unitOf(staging, way.statement), {
     place: laid.place,
     attitude: laid.attitude,
     ...turnsOf(props, resolved, interval),
@@ -74,17 +83,19 @@ export function playWay(props: {
     begin: interval.start,
     tolerance: staging.staging.tolerance,
   });
-  if (!played.success) return played;
+  const played: AutoMovieKinematicsPathPlaying.IPlayed | null = answer.value;
+  if (played === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
+  findingsOf(answer).forEach(passes.tell);
   const roll: number | null = rollLimit(staging, way);
-  if (roll !== null && played.value.roll !== null && played.value.roll > roll) {
-    const needed: number = (duration * played.value.roll) / roll;
+  if (roll !== null && played.roll !== null && played.roll > roll) {
+    const needed: number = (duration * played.roll) / roll;
     passes.tell(
       stagingFinding({
         kind: "missed",
         segments: ["during"],
         value: duration,
         expected: `About ${Number(needed.toPrecision(6))} s`,
-        reason: `The bank of this way changes by ${Number(played.value.roll.toPrecision(6))} degrees per second, and its rig allows ${roll}. It is played as fast as that.`,
+        reason: `The bank of this way changes by ${Number(played.roll.toPrecision(6))} degrees per second, and its rig allows ${roll}. It is played as fast as that.`,
         fix: "Give the way more time, or a wider turn.",
       }),
     );
@@ -94,8 +105,8 @@ export function playWay(props: {
     value: {
       way,
       interval,
-      place: played.value.place,
-      attitude: played.value.attitude,
+      place: played.place,
+      attitude: played.attitude,
       bends: bendsOf(interval, progress),
       slower,
     },
