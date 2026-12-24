@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingRank,
   IAutoMovieMotionInterval,
@@ -10,6 +9,8 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { moveCommonMasses } from "../internal/mass-movement/moveCommonMasses";
 
 /** Move the common mass of bodies as weight and contacts allow. */
 export namespace AutoMovieKinematicsMassMovement {
@@ -303,15 +304,24 @@ export namespace AutoMovieKinematicsMassMovement {
    * that can stand alone do not lean on each other, and one that is carried by the
    * other is no other case. A lean is a wish for a place of the mass.
    *
+   * Between two seconds a place is exact or a cubic that errs by less than `tolerance`.
+   * The loads are written beside it from the balance itself, so a reader takes a force
+   * from `loads` and never from the second derivative of `centre`. The rate of `inner`
+   * enters the balance here. Who hands it over shifts no press point for it.
+   *
+   * Contacts of one phase that lie on one level plane and push up from it are solved, and
+   * one point alone that bears every way, from which the mass may swing. Refused as
+   * `unsupported` are contacts on several levels, contacts that turn, a `pull`, `carried`,
+   * `holds`, a centre that comes to the height of its contacts, and a path whose force
+   * leaves the friction, with the field that asks for it. A support of a thing that joins
+   * may lie on another level when it moves the load by less than `tolerance`.
+   * `undecided` means that a search ended without a proof either way.
+   *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the
    * phases and with the corners of the contacts.
    */
   export function move(props: IProps): IAutoMovieStagingResult<IAnswer> {
-    // @todo State each phase as one formula with few unknown numbers, bind them
-    // by the contacts' regions and by continuity, and solve all phases at once.
-    // Every body that no path and no holder places needs it for its root, and
-    // the balance over several contacts is decided here.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMassMovement.move", props);
+    return moveCommonMasses(props);
   }
 }
