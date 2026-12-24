@@ -16,6 +16,12 @@ export interface IAutoMovieRigLooseCord extends IAutoMovieRigLooseMatter {
   readonly radius: number;
 
   /**
+   * How it is drawn where it ends, also where it was cut: cut off square, or half a ball.
+   * Absent, `flat`.
+   */
+  readonly ends?: "flat" | "round";
+
+  /**
    * Mass, kilograms per metre.
    *
    * @exclusiveMinimum 0

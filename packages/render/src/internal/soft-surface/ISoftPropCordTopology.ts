@@ -2,6 +2,9 @@
 export interface ISoftPropCordTopology {
   readonly ringCount: number;
   readonly sides: number;
-  readonly closed: boolean;
+
+  /** Whether a flat fan closes each end. A closed cord and round ends have none. */
+  readonly capped: boolean;
+
   readonly indices: number[];
 }

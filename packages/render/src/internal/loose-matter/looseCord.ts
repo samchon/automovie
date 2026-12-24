@@ -4,7 +4,8 @@ import type { ILooseSurface } from "./ILooseSurface";
 import { cordChains } from "./cordChains";
 
 /**
- * Draw a cord as a round tube with an end on both sides, from point to point.
+ * Draw a cord as a round tube with an end on both sides, cut off square or half a
+ * ball, from point to point.
  *
  * The first side of the tube is carried along the cord without a turn of its own. A
  * closed cord spreads over its length what is left between the last ring and the first.
@@ -19,18 +20,30 @@ export function looseCord(
   cells: ArrayLike<number>,
   radiusOf: (point: number) => number,
   places: ArrayLike<number>,
+  ends: "flat" | "round" = "flat",
 ): ILooseSurface {
   const chains: ReturnType<typeof cordChains> = cordChains(cells);
   const points: number[] = [];
   const triangles: number[] = [];
   const coordinates: number[] = [];
   const starts: number[] = [];
-  for (const { points: chain, closed } of chains) {
+  const rows: readonly (readonly IRow[])[] = chains.map(({ points: chain, closed }): readonly IRow[] => {
+    const dome: readonly number[] = closed || ends === "flat"
+      ? []
+      : Array.from({ length: AROUND / 4 }, (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND));
+    return [
+      ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
+      ...chain.map((_, i): IRow => ({ i, angle: 0 })),
+      ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
+    ];
+  });
+  for (const [number, { points: chain, closed }] of chains.entries()) {
     const start: number = points.length;
     starts.push(start);
     let way: number = 0;
-    for (const [i, point] of chain.entries()) {
-      if (i) {
+    for (const [row, { i, angle }] of rows[number]!.entries()) {
+      const point: number = chain[i]!;
+      if (i && angle === 0) {
         const before: number = chain[i - 1]!;
         way +=
           Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * before + axis]!)) /
@@ -39,9 +52,9 @@ export function looseCord(
       // The ring closes with a second vertex at its first place, where the texture ends.
       for (let side: number = 0; side <= AROUND; ++side) {
         points.push(point);
-        coordinates.push(side / AROUND, way);
-        if (i === chain.length - 1 || side === AROUND) continue;
-        const at: number = start + i * (AROUND + 1) + side;
+        coordinates.push(side / AROUND, way + angle / (2 * Math.PI));
+        if (row === rows[number]!.length - 1 || side === AROUND) continue;
+        const at: number = start + row * (AROUND + 1) + side;
         triangles.push(
           at,
           at + 1,
@@ -52,7 +65,7 @@ export function looseCord(
         );
       }
     }
-    if (closed) continue;
+    if (closed || ends === "round") continue;
     for (const end of [0, 1]) {
       const cap: number = points.length;
       for (let side: number = 0; side < AROUND; ++side) {
@@ -111,20 +124,24 @@ export function looseCord(
           out: THREE.Vector3,
           normal: THREE.Vector3,
         ): void {
+          // Out is a unit vector, also on the half ball of an end.
           at[i]!.clone().addScaledVector(out, radii[i]!).toArray(positions, 3 * vertex);
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
         const ring = (i: number, side: number): THREE.Vector3 =>
           sides[i]!.clone().applyAxisAngle(tangents[i]!, (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1));
-        for (const i of at.keys())
+        for (const { i, angle } of rows[number]!)
           for (let side: number = 0; side <= AROUND; ++side) {
             // The last ring of a closed cord is the first one, without the rounding of the turn.
             const from: number = closed && i === at.length - 1 ? 0 : i;
             const out: THREE.Vector3 = ring(from, side);
-            put(from, out, out.clone().addScaledVector(tangents[from]!, -slopes[from]!).normalize());
+            if (angle !== 0) {
+              out.multiplyScalar(Math.cos(angle)).addScaledVector(tangents[from]!, Math.sin(angle));
+              put(from, out, out);
+            } else put(from, out, out.clone().addScaledVector(tangents[from]!, -slopes[from]!).normalize());
           }
-        if (closed) continue;
+        if (closed || ends === "round") continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
           for (let side: number = 0; side < AROUND; ++side)
@@ -133,6 +150,18 @@ export function looseCord(
       }
     },
   };
+}
+
+/** A ring of vertices of the tube. */
+interface IRow {
+  /** Number of its point in the chain. */
+  readonly i: number;
+
+  /**
+   * Angle over the half ball of an end, from its rim, radians: up to a quarter turn at the
+   * last point and down to minus one at the first. 0 on the tube itself.
+   */
+  readonly angle: number;
 }
 
 /** Sides of the tube. Its silhouette misses the circle by a thirtieth of the radius. */

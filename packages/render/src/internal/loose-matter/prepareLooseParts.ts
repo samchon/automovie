@@ -279,6 +279,7 @@ function surfaceOf(
     cells ?? cordSegments(loose, places.length / 3),
     (): number => radius,
     places,
+    loose.ends,
   );
 }
 

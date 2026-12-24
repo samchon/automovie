@@ -62,6 +62,10 @@ describe("surfaces of loose matter", (): void => {
   test("draws an open cord with two ends and a closed one with none", (): void => {
     const area: number = 6 * Math.sin(Math.PI / 6) * 0.01;
     assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
+    // Half a ball on each end adds almost a whole one, which its flat sides fall short of.
+    const line: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
+    const ball: number = volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, line, "round"), line) - 2 * area;
+    assert.ok(ball > 0.8 * (4 / 3) * Math.PI * 0.001 && ball < (4 / 3) * Math.PI * 0.001);
     // A ring that leaves its plane, so the last side of the tube does not meet the first by itself.
     const ring: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] =>
       [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8), 0.3 * Math.sin((Math.PI * i) / 4)]).flat();

@@ -5,7 +5,7 @@ import { softPropCordTopology } from "./softPropCordTopology";
 describe("softPropCordTopology", (): void => {
   test("joins the rings and closes the ends of an open cord with every edge used twice", (): void => {
     const [rings, sides]: [number, number] = [4, 5];
-    const { indices } = softPropCordTopology(rings, sides, false);
+    const { indices } = softPropCordTopology(rings, sides, true);
     assert.equal(indices.length, 3 * (2 * (rings - 1) * sides + 2 * (sides - 2)));
     // The seam and the ends repeat vertices of the rings; weld them and count edges.
     const weld = (vertex: number): number => {
@@ -27,6 +27,6 @@ describe("softPropCordTopology", (): void => {
   });
 
   test("leaves a ring without ends", (): void => {
-    assert.equal(softPropCordTopology(4, 5, true).indices.length, 3 * 2 * 3 * 5);
+    assert.equal(softPropCordTopology(4, 5, false).indices.length, 3 * 2 * 3 * 5);
   });
 });

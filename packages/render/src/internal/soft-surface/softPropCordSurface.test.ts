@@ -12,7 +12,7 @@ function cord(positions: number[]): IAutoMovieSoftBodySurface {
 }
 
 function built(surface: IAutoMovieSoftBodySurface, radius: number | number[]): ISoftPropCordSurface {
-  const result: ISoftPropCordSurface | null = softPropCordSurface(surface, radius, undefined);
+  const result: ISoftPropCordSurface | null = softPropCordSurface(surface, { radius }, undefined);
   assert.ok(result !== null);
   return result;
 }
@@ -22,9 +22,9 @@ describe("softPropCordSurface", (): void => {
     // The repeated middle particle collapses to one ring.
     const result: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0]), 0.25);
     const { positions, normals, uvs } = result.surface.mesh;
-    const { ringCount, sides, closed } = result.topology;
+    const { ringCount, sides, capped } = result.topology;
     // pi / acos(1 - 1/200) = 31.4.
-    assert.deepEqual([ringCount, sides, closed], [3, 32, false]);
+    assert.deepEqual([ringCount, sides, capped], [3, 32, true]);
     assert.equal(positions.length, 3 * (3 * 33 + 2 * 32));
     for (let vertex: number = 0; vertex < 99; ++vertex) {
       const [x, y, z] = positions.slice(vertex * 3, vertex * 3 + 3);
@@ -89,11 +89,41 @@ describe("softPropCordSurface", (): void => {
     }).flat();
     const result: ISoftPropCordSurface = built(cord(particles), 0.05);
     const { positions } = result.surface.mesh;
-    const { ringCount, sides, closed } = result.topology;
-    assert.equal(closed, true);
+    const { ringCount, sides, capped } = result.topology;
+    assert.equal(capped, false);
     assert.equal(positions.length, 3 * ringCount * (sides + 1));
     const end: number = (ringCount - 1) * (sides + 1) * 3;
     for (let i: number = 0; i < 3 * (sides + 1); ++i) assert.ok(Math.abs(positions[i]! - positions[end + i]!) < 1e-6);
+  });
+
+  test("ends in half a ball where it is told to, with the texture running on", (): void => {
+    const line: IAutoMovieSoftBodySurface = cord([0, 0, 0, 1, 0, 0]);
+    const result: ISoftPropCordSurface = softPropCordSurface(line, { radius: 0.25, ends: "round" }, undefined)!;
+    const { positions, normals, uvs } = result.surface.mesh;
+    const { ringCount, sides, capped } = result.topology;
+    assert.deepEqual([ringCount, sides, capped], [2 + 2 * 8, 32, false]);
+    assert.deepEqual([result.surface.bounds!.min.x, result.surface.bounds!.max.x], [-0.25, 1.25]);
+    for (let vertex: number = 0; vertex < positions.length / 3; ++vertex) {
+      const [x, y, z] = positions.slice(vertex * 3, vertex * 3 + 3);
+      const center: number = Math.min(1, Math.max(0, x!));
+      assert.ok(Math.abs(Math.hypot(x! - center, y!, z!) - 0.25) < 1e-6);
+      assert.ok(Math.abs(normals![vertex * 3]! - (x! - center) / 0.25) < 1e-6);
+    }
+    assert.ok(Math.abs(uvs![1]! + 0.125 * Math.PI) < 1e-6);
+  });
+
+  test("turns its section by the twist at each particle", (): void => {
+    const line: IAutoMovieSoftBodySurface = cord([0, 0, 0, 1, 0, 0]);
+    const read = (twist: number[]): number[][] => {
+      const { surface, topology } = softPropCordSurface(line, { radius: 0.25, twist }, undefined)!;
+      return [0, topology.sides + 1].map((vertex: number): number[] =>
+        Array.from(surface.mesh.positions).slice(vertex * 3 + 1, vertex * 3 + 3));
+    };
+    const [still, turned] = [read([0, 0]), read([0, Math.PI / 2])];
+    assert.deepEqual(turned[0], still[0]);
+    // A quarter turn about +x carries y to z.
+    assert.ok(Math.hypot(turned[1]![0]! + still[1]![1]!, turned[1]![1]! - still[1]![0]!) < 1e-6);
+    assert.match(findSoftPropCordFault(line, 0.1, [0])!, /one finite angle for each particle/u);
   });
 
   test("takes as many sides as the view needs", (): void => {
@@ -101,7 +131,7 @@ describe("softPropCordSurface", (): void => {
     const sidesAt = (distance: number): number => {
       camera.position.set(0, 0, distance);
       camera.updateMatrixWorld(true);
-      return softPropCordSurface(cord([-1, 0, 0, 0, 0, 0, 1, 0, 0]), 0.01, undefined, { camera, height: 1000 })!.topology.sides;
+      return softPropCordSurface(cord([-1, 0, 0, 0, 0, 0, 1, 0, 0]), { radius: 0.01 }, undefined, { camera, height: 1000 })!.topology.sides;
     };
     // At 1 m a pixel is 2 mm and the cord 10 pixels wide: pi / acos(1 - 0.99 / 10).
     assert.deepEqual([sidesAt(0.11), sidesAt(1), sidesAt(50)], [23, 8, 3]);
@@ -109,15 +139,15 @@ describe("softPropCordSurface", (): void => {
 
   test("reuses the previous topology only for the same rings and sides", (): void => {
     const first: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 2, 0, 0]), 0.1);
-    const same: ISoftPropCordSurface | null = softPropCordSurface(cord([0, 1, 0, 1, 1, 0, 2, 1, 0]), 0.1, first.topology);
+    const same: ISoftPropCordSurface | null = softPropCordSurface(cord([0, 1, 0, 1, 1, 0, 2, 1, 0]), { radius: 0.1 }, first.topology);
     assert.equal(same?.topology, first.topology);
-    const longer: ISoftPropCordSurface | null = softPropCordSurface(cord([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]), 0.1, first.topology);
+    const longer: ISoftPropCordSurface | null = softPropCordSurface(cord([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]), { radius: 0.1 }, first.topology);
     assert.notEqual(longer?.topology, first.topology);
     assert.equal(longer?.topology.ringCount, 4);
   });
 
   test("returns null for a cord collapsed onto one particle", (): void => {
-    assert.equal(softPropCordSurface(cord([1, 2, 3, 1, 2, 3]), 0.1, undefined), null);
+    assert.equal(softPropCordSurface(cord([1, 2, 3, 1, 2, 3]), { radius: 0.1 }, undefined), null);
   });
 
   test("draws nothing of a surface that is no cord, and says why", (): void => {
@@ -131,7 +161,7 @@ describe("softPropCordSurface", (): void => {
       [cord([0, 0, 0, 1e39, 0, 0]), 0.1, /beyond the range/u],
     ];
     for (const [surface, radius, why] of cases) {
-      assert.equal(softPropCordSurface(surface, radius, undefined), null);
+      assert.equal(softPropCordSurface(surface, { radius }, undefined), null);
       assert.match(findSoftPropCordFault(surface, radius)!, why);
     }
     assert.equal(findSoftPropCordFault(line, 0.1), null);

@@ -58,7 +58,7 @@ export function buildSceneSoftProps(
           frame.shape?.type === "line"
             ? softPropCordSurface(
                 frame.surface,
-                frame.shape.radius,
+                frame.shape,
                 mounted.get(frame.subject)?.topology,
                 view,
               )
@@ -89,7 +89,7 @@ export function buildSceneSoftProps(
 
         clearDrawFaults(entry.projection.object, "cord-undrawn");
         const fault: string | null = frame.shape?.type === "line"
-          ? findSoftPropCordFault(frame.surface, frame.shape.radius)
+          ? findSoftPropCordFault(frame.surface, frame.shape.radius, frame.shape.twist)
           : null;
         if (fault !== null)
           setDrawFault(entry.projection.object, { code: "cord-undrawn", message: fault });
