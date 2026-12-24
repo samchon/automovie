@@ -26,7 +26,7 @@ export function InspectorPictureFrame(props: IInspectorPictureFrameProps): JSX.E
             }
       }
     >
-      {picture?.error == null ? null : (
+      {picture === null || picture.error === null ? null : (
         <p role="alert" className="am-refused">
           {picture.error}
         </p>

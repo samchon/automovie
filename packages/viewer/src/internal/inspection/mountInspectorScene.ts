@@ -682,12 +682,13 @@ export function mountInspectorScene(
       const { filler, shown: layer }: IInspectorCell["transition"] =
         now.cells[0]!.transition;
       if (filler) {
+        const first: IAutoMovieRenderPass = AutoMovieRenderPass.list()[0]!;
         for (const cell of cells) {
           // A gap installs no request, so one the scene lacks a pass for waits.
           const pass: IAutoMovieRenderPass =
             findInspectorPass(instance, cell.pass) ??
             findInspectorPass(instance, now.inspected ?? "") ??
-            AutoMovieRenderPass.list()[0]!;
+            first;
           if (!finishInspectorTransition(cell.transition, pass, (): void => {}))
             drawInspectorFiller(
               now.renderer,
