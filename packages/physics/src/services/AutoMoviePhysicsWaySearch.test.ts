@@ -60,7 +60,7 @@ describe("A way past an obstacle", (): void => {
     assert.ok(left !== null && Math.abs(left.missing - 0.2) < 1e-6 && left.second === 1);
   });
 
-    type Point = readonly [x: number, y: number, z: number];
+  type Point = readonly [x: number, y: number, z: number];
   const read = (curves: readonly IAutoMovieStagedCurve[], second: number): readonly number[] => curves.map(({ times, coefficients }) => {
     let piece = 0;
     while (piece + 2 < times.length && (times[piece + 1] ?? Infinity) <= second) piece += 1;
