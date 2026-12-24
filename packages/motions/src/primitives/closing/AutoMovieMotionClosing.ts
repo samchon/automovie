@@ -61,8 +61,9 @@ export namespace AutoMovieMotionClosing {
     readonly lasts: AutoMovieMotionWhen | null;
 
     /**
-     * How they open before that is over, which needs an end of `lasts`. `null`, they stay
-     * closed to the end, and further statements or nobody open them.
+     * How they open before that is over. A hold that lasts to the end of the staging is never
+     * over, so there they stay closed whatever is stated here. `null`, they stay closed to the
+     * end, and further statements or nobody open them.
      */
     readonly parts: IClose.IParting | null;
   }
@@ -129,8 +130,9 @@ export namespace AutoMovieMotionClosing {
    *   the hold.
    */
   export function close(props: IClose): IAutoMovieStagingGroup {
-    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays, parts }) => {
+    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays, parts: parting }) => {
       const { moments, end } = lasts("closed", stays);
+      const parts: IClose.IParting | null = end === null ? null : parting;
       const opening = parts === null ? null : at("end", -parts.begins);
       const solids: IAutoMovieBodySet = {
         bodies: Array.from(new Set(members.map(({ solid }: IClose.IMember): string => solid.body))),

@@ -33,7 +33,9 @@ const VICE: IAutoMovieRig = {
 describe("Members that close and members that stand between others", (): void => {
   const member = (id: string, later: number) => ({ solid: { body: "vice", part: `${id}Jaw` }, by: [{ body: "vice", of: id }] as const, later, spread: 0.001 });
 
-  test.each([0.02, 0.045])("each jaw stops at a block of %d m, the second one later", (half): void => {
+  // The hold is never over, so a way to open says nothing about it.
+  const never: AutoMovieMotionClosing.IClose.IParting = { begins: 0.4, solid: 0.2, bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }] };
+  test.each<[number, AutoMovieMotionClosing.IClose.IParting | null]>([[0.02, null], [0.045, never]])("each jaw stops at a block of %d m, the second one later", (half, parts): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
@@ -43,7 +45,7 @@ describe("Members that close and members that stand between others", (): void =>
       statements: [AutoMovieMotionClosing.close({
         id: "grips", location, from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: null,
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
-        members: [member("left", 0), member("right", 0.2)], parts: null,
+        members: [member("left", 0), member("right", 0.2)], parts,
       })],
     });
     assertNear(played.second("grips/closed"), 1, "closed");
