@@ -1,7 +1,14 @@
 import type {
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintViolation,
+  IAutoMovieResult,
   IAutoMovieTimedOccupancy,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { violation } from "../validation-diagnostics/violation";
+import { foldConstraintFindings } from "../validation-shared/foldConstraintFindings";
 
 /**
  * The pairs of items whose closed intervals and closed boxes both meet.
@@ -17,19 +24,22 @@ import type {
  * on each axis of space. Equal starts are ordered by id so the order is
  * fixed; the pairs found and both counts do not depend on it.
  *
- * @throws {Error} When an id repeats, an interval is not finite and ordered,
- *   or a box is not finite with `min` ≤ `max`.
+ * An item that repeats an earlier id, ends before it starts or has an inverted
+ * box is told and left out, and the others are joined.
  */
 export function joinTimedOccupancy(
   items: readonly IAutoMovieTimedOccupancy.IItem[],
-): IAutoMovieTimedOccupancy.IResult {
-  admit(items);
-  const sorted: IAutoMovieTimedOccupancy.IItem[] = [...items].sort(
+): IAutoMovieResult<
+  IAutoMovieTimedOccupancy.IResult,
+  IAutoMovieConstraintError
+> {
+  const { sound, violations } = readItems(items);
+  const sorted: IAutoMovieTimedOccupancy.IItem[] = sound.sort(
     (
       a: IAutoMovieTimedOccupancy.IItem,
       b: IAutoMovieTimedOccupancy.IItem,
     ): number =>
-      a.start - b.start || compare(a.id, b.id),
+      a.start - b.start || compareCodeUnits(a.id, b.id),
   );
   const pairs: IAutoMovieTimedOccupancy.IPair[] = [];
   let tested: number = 0;
@@ -40,7 +50,7 @@ export function joinTimedOccupancy(
       if (a.end < b.start) break;
       ++tested;
       if (!intersects(a, b)) continue;
-      const [low, high] = compare(a.id, b.id) < 0 ? [a, b] : [b, a];
+      const [low, high] = compareCodeUnits(a.id, b.id) < 0 ? [a, b] : [b, a];
       pairs.push({
         a: low.id,
         b: high.id,
@@ -54,12 +64,17 @@ export function joinTimedOccupancy(
       x: IAutoMovieTimedOccupancy.IPair,
       y: IAutoMovieTimedOccupancy.IPair,
     ): number =>
-      compare(x.a, y.a) || compare(x.b, y.b),
+      compareCodeUnits(x.a, y.a) || compareCodeUnits(x.b, y.b),
   );
-  const all: number = items.length < 2
-    ? 0
-    : (items.length * (items.length - 1)) / 2;
-  return { pairs, counts: { tested, skipped: all - tested } };
+  const all: number = (sorted.length * (sorted.length - 1)) / 2;
+  const value: IAutoMovieTimedOccupancy.IResult = {
+    pairs,
+    counts: { tested, skipped: all - tested },
+  };
+  const { errors } = foldConstraintFindings(violations);
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }
 
 /** `AABB::intersects`: closed overlap on time and on every axis of space. */
@@ -79,23 +94,40 @@ function intersects(
   );
 }
 
-/** Throw on a repeated id, an unordered interval or an inverted box. */
-function admit(items: readonly IAutoMovieTimedOccupancy.IItem[]): void {
+/** The items that can be joined, and what is wrong with the others. */
+function readItems(items: readonly IAutoMovieTimedOccupancy.IItem[]): {
+  sound: IAutoMovieTimedOccupancy.IItem[];
+  violations: readonly IAutoMovieConstraintViolation[];
+} {
   const ids: Set<string> = new Set();
+  const sound: IAutoMovieTimedOccupancy.IItem[] = [];
+  const violations: IAutoMovieConstraintViolation[] = [];
   for (const [index, item] of items.entries()) {
-    if (ids.has(item.id))
-      throw new Error(`items[${index}].id "${item.id}" repeats an earlier item's id.`);
-    ids.add(item.id);
-    if (item.start > item.end)
-      throw new Error(`items[${index}] must occupy an interval with start <= end.`);
-    const { min, max }: { min: IAutoMovieVector3; max: IAutoMovieVector3 } = item.bounds;
+    const { id, start, end, bounds }: IAutoMovieTimedOccupancy.IItem = item;
+    const before: number = violations.length;
+    const path: string = `$input[${index}]`;
+    if (ids.has(id))
+      violations.push(
+        violation("type", `${path}.id`, `Item id "${id}" must be unique; the later item is left out`, id),
+      );
+    ids.add(id);
+    if (start > end)
+      violations.push(
+        violation("range", `${path}.end`, `Item "${id}" must end at ${start} s or later, not at ${end} s; it is left out`, end),
+      );
+    const { min, max }: { min: IAutoMovieVector3; max: IAutoMovieVector3 } =
+      bounds;
     for (const axis of ["x", "y", "z"] as const)
       if (min[axis] > max[axis])
-        throw new Error(`items[${index}].bounds must have min.${axis} <= max.${axis}.`);
+        violations.push(
+          violation(
+            "range",
+            `${path}.bounds.max.${axis}`,
+            `The box of item "${id}" must reach min.${axis} = ${min[axis]} or beyond, not ${max[axis]}; the item is left out`,
+            max[axis],
+          ),
+        );
+    if (violations.length === before) sound.push(item);
   }
-}
-
-/** Code-unit order of two ids. */
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  return { sound, violations };
 }

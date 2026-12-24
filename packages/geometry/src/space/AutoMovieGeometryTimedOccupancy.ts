@@ -1,4 +1,8 @@
-import type { IAutoMovieTimedOccupancy } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+  IAutoMovieTimedOccupancy,
+} from "@automovie/interface";
 
 import { joinTimedOccupancy } from "../internal/timed-occupancy/joinTimedOccupancy";
 
@@ -16,13 +20,15 @@ export namespace AutoMovieGeometryTimedOccupancy {
    *
    * @param items The occupied volumes; ids are unique.
    * @returns The pairs by `a`, then `b`, and how many pairs were tested and
-   *   skipped.
-   * @throws {Error} When an id repeats, an interval is not finite and ordered,
-   *   or a box is not finite with `min` ≤ `max`.
+   *   skipped. An item that repeats an id, ends before it starts or has an
+   *   inverted box is told and left out, and the others are joined.
    */
   export function join(
     items: readonly IAutoMovieTimedOccupancy.IItem[],
-  ): IAutoMovieTimedOccupancy.IResult {
+  ): IAutoMovieResult<
+    IAutoMovieTimedOccupancy.IResult,
+    IAutoMovieConstraintError
+  > {
     return joinTimedOccupancy(items);
   }
 }

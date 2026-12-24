@@ -1,8 +1,13 @@
 import type {
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintViolation,
   IAutoMovieLayoutCheck,
-  IAutoMovieTimedOccupancy,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { violation } from "../validation-diagnostics/violation";
+import { appendNested } from "../validation-shared/appendNested";
+import { foldConstraintFindings } from "../validation-shared/foldConstraintFindings";
 import { joinTimedOccupancy } from "./joinTimedOccupancy";
 
 /**
@@ -14,38 +19,48 @@ import { joinTimedOccupancy } from "./joinTimedOccupancy";
  * away; what remains is a block. An interval left only at an allowance's
  * bound is not a block.
  *
- * @throws {Error} As `joinTimedOccupancy` does, or when an allowance names an
- *   unknown item, names one item twice, or has an interval that is not finite
- *   and ordered.
+ * An item that cannot be joined is left out with its findings, and so is an
+ * allowance that names an unknown item, names one item twice or ends before it
+ * starts. The others are checked.
  */
 export function checkLayout(
   request: IAutoMovieLayoutCheck.IRequest,
-): IAutoMovieLayoutCheck.IResult {
-  const joined: IAutoMovieTimedOccupancy.IResult = joinTimedOccupancy(
+): IAutoMovieResult<
+  IAutoMovieLayoutCheck.IResult,
+  IAutoMovieConstraintError
+> {
+  const joined: ReturnType<typeof joinTimedOccupancy> = joinTimedOccupancy(
     request.items,
   );
-  const items: Map<string, IAutoMovieLayoutCheck.IItem> = new Map(
-    request.items.map(
-      (
-        item: IAutoMovieLayoutCheck.IItem,
-      ): [string, IAutoMovieLayoutCheck.IItem] => [
-        item.id,
-        item,
-      ],
-    ),
+  const violations: IAutoMovieConstraintViolation[] = [];
+  appendNested({ items: violations }, joined, (path: string): string =>
+    path.replace("$input", (): string => "$input.items"),
   );
+  // Of two items with one id the first is the one that was joined.
+  const items: Map<string, IAutoMovieLayoutCheck.IItem> = new Map();
+  for (const item of request.items)
+    if (!items.has(item.id)) items.set(item.id, item);
   const allowed: Map<string, [number, number][]> = new Map();
   request.allowances.forEach((
     allowance: IAutoMovieLayoutCheck.IAllowance,
     i: number,
   ): void => {
-    for (const id of [allowance.a, allowance.b])
-      if (!items.has(id))
-        throw new Error(`Allowance ${i} names the unknown item "${id}".`);
+    const before: number = violations.length;
+    const path: string = `$input.allowances[${i}]`;
+    for (const side of ["a", "b"] as const)
+      if (!items.has(allowance[side]))
+        violations.push(
+          violation("type", `${path}.${side}`, `An allowance must name an item of the layout, not the unknown "${allowance[side]}"; it is left out`, allowance[side]),
+        );
     if (allowance.a === allowance.b)
-      throw new Error(`Allowance ${i} names "${allowance.a}" twice.`);
+      violations.push(
+        violation("type", `${path}.b`, `An allowance must name two items, not "${allowance.a}" twice; it is left out`, allowance.b),
+      );
     if (allowance.start > allowance.end)
-      throw new Error(`Allowance ${i} has the interval [${allowance.start}, ${allowance.end}], not ordered.`);
+      violations.push(
+        violation("range", `${path}.end`, `An allowance must end at ${allowance.start} s or later, not at ${allowance.end} s; it is left out`, allowance.end),
+      );
+    if (violations.length !== before) return;
     const key: string = pairKey(allowance.a, allowance.b);
     const list: [number, number][] = allowed.get(key) ?? [];
     list.push([allowance.start, allowance.end]);
@@ -55,7 +70,7 @@ export function checkLayout(
   const blocks: IAutoMovieLayoutCheck.IBlock[] = [];
   let frozen: number = 0;
   let covered: number = 0;
-  for (const pair of joined.pairs) {
+  for (const pair of joined.value.pairs) {
     const a: IAutoMovieLayoutCheck.IItem = items.get(pair.a)!;
     const b: IAutoMovieLayoutCheck.IItem = items.get(pair.b)!;
     if (a.frozen && b.frozen) {
@@ -79,11 +94,15 @@ export function checkLayout(
         reason: `${a.role} ${a.id} and ${b.role} ${b.id} occupy the same place from ${start} s to ${end} s`,
       });
   }
-  return {
+  const value: IAutoMovieLayoutCheck.IResult = {
     pass: blocks.length === 0,
     blocks,
-    counts: { ...joined.counts, frozen, allowed: covered },
+    counts: { ...joined.value.counts, frozen, allowed: covered },
   };
+  const { errors } = foldConstraintFindings(violations);
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }
 
 /** The unordered key of two ids. */

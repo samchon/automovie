@@ -1,4 +1,8 @@
-import type { IAutoMovieLayoutCheck } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieLayoutCheck,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { checkLayout } from "../internal/timed-occupancy/checkLayout";
 
@@ -15,14 +19,16 @@ export namespace AutoMovieGeometryLayoutCheck {
    * order of the items and allowances. Pixel visibility is Render's to judge.
    *
    * @param request The volumes and the allowed overlaps.
-   * @returns Whether the layout passes, its blocks, and the work counted.
-   * @throws {Error} When an id repeats, an interval is not finite and ordered,
-   *   a box is not finite with `min` ≤ `max`, or an allowance names an unknown
-   *   item or one item twice.
+   * @returns Whether the layout passes, its blocks, and the work counted. An
+   *   item or allowance that cannot be read is told and left out, and the rest
+   *   is checked.
    */
   export function check(
     request: IAutoMovieLayoutCheck.IRequest,
-  ): IAutoMovieLayoutCheck.IResult {
+  ): IAutoMovieResult<
+    IAutoMovieLayoutCheck.IResult,
+    IAutoMovieConstraintError
+  > {
     return checkLayout(request);
   }
 }
