@@ -1,10 +1,20 @@
-import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanParameters,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
+import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
+import { F_AVERAGE } from "../test/people/F_AVERAGE";
+import { M_LARGE } from "../test/people/M_LARGE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
@@ -59,6 +69,36 @@ test("the measures of a person close one skin round the bind", (): void => {
   for (let i = 0; i < coordinates.length; i += 3) shown.add(coordinates[i]!);
   assert.deepEqual(owners.filter((_, i) => !shown.has(i)).sort(), ["auricle.left.hollow", "auricle.right.hollow"]);
   assert.deepEqual(options.eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
+});
+
+test.each([
+  // No survey of children gives a head, so the child carries the average one.
+  ["a child", { ...F_AVERAGE.params, body: { ...F_AVERAGE.params.body, anatomy: { sex: "female", stature: 1000 } } }],
+  ["an average woman", F_AVERAGE.params],
+  ["a large man", M_LARGE.params],
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for", (_, person): void => {
+  // Every other measure is asked for a little beside the one that the others predict,
+  // so a measure that the skin does not follow cannot hide behind the prediction.
+  const usual: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
+  const stated: IAutoMovieHumanBodyMeasures = { ...usual };
+  (Object.keys(usual) as (keyof IAutoMovieHumanBodyMeasures)[]).forEach((name, i) => {
+    if (name !== "sex" && /Circumference|Breadth|Depth/u.test(name)) stated[name] = usual[name] * (i % 2 ? 1.03 : 0.97);
+  });
+  const parameters: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy: stated } };
+  const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params: parameters }));
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { positions, indices } = result.value.mesh;
+  const read: ReturnType<typeof readHumanSkinMeasures> =
+    readHumanSkinMeasures({ positions, indices, joints: humanCanonicalJointsOf(parameters), stated });
+  const wrong: string[] = [];
+  for (const [name, value] of Object.entries(read)) {
+    if (typeof value === "string") continue;
+    const asked: number = stated[name as keyof typeof read];
+    // A chord of 5 mm leaves a round of 40 mm by 0.08 mm, and a cut misses its landmark by half an edge.
+    if (Math.abs(value - asked) > Math.max(2, 0.005 * asked))
+      wrong.push(`${name}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read, ${(value - asked).toFixed(1)} mm`);
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {

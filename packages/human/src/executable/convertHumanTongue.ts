@@ -59,7 +59,7 @@ function measure({ positions, tongue }: IHumanHm08Body): IHumanMouthTongueLaw {
   const length: number = tip.x - back;
   const height: number = Math.max(...used.map(({ y }) => y)) - floor;
   const level = (y: number): number => (y - floor) / height;
-  const cut = prepareHumanSkinContours({ positions, indices: tongue, joints: {} });
+  const cut = prepareHumanSkinContours({ positions, indices: tongue });
   const rows = SHARES.map((share) => {
     const points: IAutoMovieVector3[] =
       cut({ x: back + share * length, y: 0, z: 0 }, { x: 1, y: 0, z: 0 })

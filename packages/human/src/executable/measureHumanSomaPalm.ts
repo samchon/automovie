@@ -47,7 +47,7 @@ export function measureHumanSomaPalm(rig: IHumanSomaRig): IHumanHm08Measure {
       const corners: number[] = [rig.triangles[i]!, rig.triangles[i + 1]!, rig.triangles[i + 2]!];
       if (corners.every((vertex) => keep(heaviest[vertex]!))) kept.push(...corners);
     }
-    return prepareHumanSkinContours({ positions, indices: kept, joints: {} });
+    return prepareHumanSkinContours({ positions, indices: kept });
   };
   const arm = cutter((name) => /^Left(?:ForeArm|Hand)/u.test(name));
   const palmar = cutter((name) => PALM.has(name));

@@ -46,7 +46,7 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
     return kept;
   };
   const cutter = (kept: readonly number[], skin: Float64Array = positions) =>
-    prepareHumanSkinContours({ positions: skin, indices: kept, joints: {} });
+    prepareHumanSkinContours({ positions: skin, indices: kept });
   const unarmed: readonly number[] = faces((corners) => !corners.some(armed));
   const torso = cutter(unarmed);
   const whole = cutter(indices);

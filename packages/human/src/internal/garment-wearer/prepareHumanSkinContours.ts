@@ -19,7 +19,7 @@ import { garmentWearerRows } from "./garmentWearerRows";
  *   normal, in the order of the skin's triangles.
  */
 export function prepareHumanSkinContours(
-  wearer: IAutoMovieGarmentWearer,
+  wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
 ): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;

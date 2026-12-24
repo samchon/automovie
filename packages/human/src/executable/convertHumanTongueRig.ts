@@ -161,7 +161,7 @@ function measure(
   const length: number = tip[0] - back;
 
   // A section reads as in the resting tongue's law: its extremes at one place.
-  const cut = prepareHumanSkinContours({ positions, indices: tongue, joints: {} });
+  const cut = prepareHumanSkinContours({ positions, indices: tongue });
   const section = (x: number): { bottom: number; top: number; half: number } => {
     const inside: number = Math.max(back + 0.002 * length, Math.min(tip[0] - 0.002 * length, x));
     const points: IAutoMovieVector3[] = cut({ x: inside / 1000, y: 0, z: 0 }, { x: 1, y: 0, z: 0 })
