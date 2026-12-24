@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { readClothWearer } from "../internal/cloth-detail/readClothWearer";
-import { garmentCapture } from "../internal/soft-surface/garmentCapture";
+import { prepareGarmentReader } from "../internal/soft-surface/prepareGarmentReader";
 import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
 
 /** Supply the same world-space layers to a film and to a preview. */
@@ -30,20 +30,26 @@ export namespace AutoMovieRenderGarment {
     extends Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut">,
       Pick<IAutoMovieGarmentLayer, "finish"> {}
 
-  /** Require a complete history for each visible layer at every requested second. */
+  /** Reads the garments of a second, and says what it lacked. */
+  export interface IReader {
+    /** Every garment that has cloth at this second. */
+    (t: number): readonly IAutoMovieRenderSoftPropFrame[];
+
+    /** What the last reading left out or drew otherwise than it was asked for. */
+    readonly faults: readonly string[];
+  }
+
+  /** Read each visible layer from its history. One without cloth is left out and named. */
   export function prepare(
     layers: readonly IAutoMovieGarmentLayer[],
-  ): (
-    t: number,
-  ) => readonly IAutoMovieRenderSoftPropFrame[] {
-    return garmentCapture(layers);
+  ): AutoMovieRenderGarment.IReader {
+    return prepareGarmentReader(layers);
   }
 
   /**
-   * Read one wearer of a film's `garments` from compiled performances.
-   *
-   * @throws When there is no level. Reading a level throws when its performance
-   * records no such garment.
+   * Read one wearer of a film's `garments` from compiled performances. A garment
+   * that a performance does not record is left out and named with the picture, and
+   * so is a wearer without a level.
    */
   export function wearer(
     props: IWearerProps,

@@ -1,13 +1,13 @@
 import type {
   IAutoMovieGarmentLayer,
   IAutoMovieProductionReader,
-  IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import type { IClothFrames } from "../soft-surface/IClothFrames";
 import { prepareFilmCloth } from "./prepareFilmCloth";
 
 /** What a mount has read of its film and its garments. */
@@ -90,8 +90,9 @@ function mount(source: IAutoMovieProductionReader): {
     opened,
     reads,
     read: (seconds, placed) => {
-      const frames: readonly IAutoMovieRenderSoftPropFrame[] = read(seconds, placed);
+      const { frames, faults }: IClothFrames = read(seconds, placed);
       assert.equal(frames.length, 1);
+      assert.deepEqual(faults, []);
       const { step, bounds } = frames[0]!.surface;
       return { level: step, z: bounds!.min.z };
     },
@@ -160,20 +161,27 @@ describe("prepareFilmCloth", (): void => {
     assert.throws(() => read(2.25, { shot: "a", time: 7 }), /No play of shot "a"/u);
   });
 
-  test("refuses a wearer without a level and an interval that stands still or outruns the lookahead", (): void => {
-    const refuse = (interval: number): (() => unknown) => {
-      const read = prepareFilmCloth({
+  test("draws the wearers that have a level and names the others and an interval it cannot keep", (): void => {
+    const reads: IReads = { shots: 0, cameras: 0, positions: 0, surfaces: 0 };
+    const wearer = (actor: string, levels: number): IAutoMovieRenderFilmProduction.IWearer => ({
+      actor,
+      positions: () => [panel(0)],
+      levels: Array.from({ length: levels }, () => ({ id: "full", drift: 0, layers: () => [layer(0, reads)] })),
+    });
+    const drawn = (interval: number, wearers: IAutoMovieRenderFilmProduction.IWearer[]): [number, (string | undefined)[][]] => {
+      const { frames, faults } = prepareFilmCloth({
         production: createTestProduction([{ shot: "a", duration: 1 }]), crop: undefined, height: 720,
         garments: {
           detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 1 } },
-          interval,
-          wearers: () => [{ actor: "hero", positions: () => [], levels: [] }],
+          interval, wearers: () => wearers,
         },
-      });
-      return () => read(0);
+      })(0.75);
+      return [frames.length, faults.map(({ code, about }) => [code, about])];
     };
-    assert.throws(refuse(0.5), /at least one garment level/u);
-    assert.throws(refuse(0), /positive interval/u);
-    assert.throws(refuse(0.625), /does not reach the next choice/u);
+    assert.deepEqual(drawn(0.5, [wearer("bare", 0), wearer("hero", 1), wearer("hero", 1)]),
+      [1, [["garment-undrawn", "bare"], ["garment-undrawn", "hero"]]]);
+    assert.deepEqual(drawn(0.5, [wearer("bare", 0)]), [0, [["garment-undrawn", "bare"]]]);
+    for (const interval of [0, 0.625])
+      assert.deepEqual(drawn(interval, [wearer("hero", 1)]), [1, [["garment-interval", undefined]]]);
   });
 });

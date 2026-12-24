@@ -28,6 +28,7 @@ import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -222,8 +223,9 @@ describe("selectFilmSubject", (): void => {
     mounted.dispose();
 
     const bare: ReturnType<typeof film> = film({ garments });
-    await assert.rejects(selectFilmSubject("f", bare.film).create(), /retained playback/u);
-    assert.equal(bare.record.disposed, 1);
+    const undressed: IAutoMovieRenderDrawScene = await selectFilmSubject("f", bare.film).create();
+    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["garment-undrawn"]);
+    undressed.dispose();
   });
 
   test("writes the bodies of a staged play after each placement and names one without a model", async (): Promise<void> => {
@@ -531,10 +533,11 @@ describe("selectFilmSubject", (): void => {
     assert.equal(mounted.scene.getObjectByName("shot-effects"), undefined);
   });
 
-  test("disposes a film requesting event sound without playback", async (): Promise<void> => {
-    const source = film({ eventSound: true });
-    await assert.rejects(selectFilmSubject("film", source.film).create(), /retained playback/);
-    assert.equal(source.record.disposed, 1);
+  test("draws a film whose event sound lacks its playback and names that", async (): Promise<void> => {
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("film", film({ eventSound: true }).film).create();
+    assert.equal(mounted.prepareSoundEvents, undefined);
+    assert.deepEqual(readDrawFaults(mounted.scene).map(({ code }) => code), ["event-sound-missing"]);
+    mounted.dispose();
   });
 
   test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {

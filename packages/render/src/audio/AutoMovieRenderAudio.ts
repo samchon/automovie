@@ -71,8 +71,8 @@ export class AutoMovieRenderAudio {
    * of the sound list's layout or a stereo pair.
    *
    * Sound events already lowered onto the film clock join the plan as given.
-   * Refuse duplicate ids within the cue or dialogue list, missing files and
-   * invalid sound plans.
+   * A repeated id or a missing file leaves its line, cue or event out, and an
+   * error beside the mix names it.
    *
    * @param props The sound list, film clock, reader, optional loudness and
    *   optional sound events.

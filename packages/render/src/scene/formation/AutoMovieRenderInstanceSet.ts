@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildInstancedInstanceSet as buildInstancedInstanceSetInternal } from "../../internal/formation-instancing/buildInstancedInstanceSet";
-import { reportSceneRetirement } from "../../internal/scene-assembly/reportSceneRetirement";
+
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "./IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "./IAutoMovieRenderInstanceSetViewerObject";
 
@@ -31,6 +31,11 @@ export namespace AutoMovieRenderInstanceSet {
    * scene assembly and supplies a camera-update route. Its website also bakes
    * supported meshes before mounting; this source connection establishes
    * neither an observed instanced frame nor compiled-shot capture integration.
+   *
+   * What cannot be drawn is left out, and the object of the set carries a fault for
+   * each. `prepareInstancedInstanceSet` returns them too.
+   *
+   * @throws When no prototype has a model to draw.
    */
   export function buildInstancedInstanceSet(
     input: IAutoMovieRenderBuildInstancedInstanceSetProps,
@@ -40,13 +45,8 @@ export namespace AutoMovieRenderInstanceSet {
       IAutoMovieConstraintError,
       IAutoMovieRenderInstanceSetViewerObject | null
     > = buildInstancedInstanceSetInternal(input);
-    if (built.success) return built.value;
-    const error: Error = new Error(built.errors[0]!.reason);
-    reportSceneRetirement(
-      built.value === null ? [] : [(): void => built.value!.dispose()],
-      { error },
-    );
-    throw error;
+    if (built.value !== null) return built.value;
+    throw new Error(built.success ? "" : built.errors[0]!.reason);
   }
 
   /**

@@ -124,7 +124,7 @@ describe("mixFilmSound", (): void => {
     const admitted: IAutoMovieMixFilmSound.IResult = await knockMix();
     assert.equal(actual.success, false);
     assert.equal(actual.errors[0], finding);
-    assert.ok(actual.value !== null && "wav" in actual.value);
+
     assert.equal(actual.value.sha256, admitted.sha256);
     assert.deepEqual(actual.value.plan.events, admitted.plan.events);
   });
@@ -309,12 +309,13 @@ describe("mixFilmSound", (): void => {
     assert.notEqual(mixed.sha256, (await quietMix()).sha256);
   });
 
-  test("refuses a repeated cue id before reading any file", async (): Promise<void> => {
-    const reads: string[] = [];
-    const refused = await attempt({ cues: [effect, effect] }, reads);
-    assert.equal(refused.success, false);
-    assert.equal(refused.errors[0]?.reason, 'Film sound declares cue id "door" more than once.');
-    assert.equal(refused.value, null);
-    assert.deepEqual(reads, []);
+  test("mixes what sounds and names a repeated cue and one without its recording", async (): Promise<void> => {
+    const partial = await attempt({ cues: [effect, effect, { ...effect, id: "lost", asset: "lost.wav" }] });
+    assert.ok(!partial.success);
+    assert.deepEqual(partial.errors.map(({ path }) => path), ["$input.sound.cues[1].id", "$input.sound.cues[2].asset"]);
+    assert.equal(partial.errors[0]!.reason, 'Film sound declares cue id "door" more than once.');
+    assert.deepEqual(partial.value.plan.cues.map(({ id }) => id), ["door"]);
+    assert.deepEqual(partial.value.lines.map(({ line: spoken }) => spoken.id), ["l1"]);
+    assert.ok(energy(partial.value.wav, 24, 48) > 0);
   });
 });

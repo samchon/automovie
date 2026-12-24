@@ -15,6 +15,9 @@ import type { IFace } from "./IFace";
 import type { IProbeSurface } from "./IProbeSurface";
 import { collectProbeSurfaces } from "./collectProbeSurfaces";
 import { createFilmPassTarget } from "./createFilmPassTarget";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
+import { fitProbeGrid } from "./fitProbeGrid";
 import { measureProbeRange } from "./measureProbeRange";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
@@ -42,8 +45,10 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * before it returns or throws. Nothing earlier than this call is read, so a
  * bake depends only on the scene as it stands: one bounce.
  *
- * @throws When the renderer cannot clear or read back a target, or cannot store
- *   one texture row per probe.
+ * A renderer that stores fewer texture rows than there are probes gets a wider
+ * spacing, and the scene carries the fault `probes-coarser`.
+ *
+ * @throws When the renderer cannot clear or read back a target.
  */
 export function bakeFilmLightProbes(
   props: IBakeFilmProbesImplementationProps,
@@ -61,12 +66,13 @@ export function bakeFilmLightProbes(
     );
   const grid: ReturnType<
     typeof AutoMovieGeometryFilmShading.autoMovieIrradianceGrid
-  > = AutoMovieGeometryFilmShading.autoMovieIrradianceGrid(probes);
-  const rows: number | undefined = renderer.capabilities?.maxTextureSize;
-  if (rows !== undefined && grid.positions.length > rows)
-    throw new Error(
-      `Film shading asks for ${grid.positions.length} probes, and this renderer stores at most ${rows}; widen the spacing or shrink the box`,
-    );
+  > = fitProbeGrid(probes, renderer.capabilities?.maxTextureSize);
+  clearDrawFaults(scene, "probes-coarser");
+  if (grid.spacing !== probes.spacing) setDrawFault(scene, {
+    code: "probes-coarser",
+    message: `The bounced light is measured every ${grid.spacing.toFixed(3)} m instead of ${probes.spacing} m, because this renderer stores at most ${renderer.capabilities?.maxTextureSize} probes.`,
+    category: "warning",
+  });
   const [strip] = AutoMovieFilmPass.probeTargets(grid.positions.length);
   const side: number = strip.height;
   const target: THREE.WebGLRenderTarget = createFilmPassTarget(

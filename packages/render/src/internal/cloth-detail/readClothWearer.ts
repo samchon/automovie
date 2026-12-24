@@ -8,36 +8,30 @@ export function readClothWearer(
   { actor, priority, garments, levels }: AutoMovieRenderGarment.IWearerProps,
 ): IAutoMovieRenderFilmProduction.IWearer {
   const [full] = levels;
-  if (full === undefined) throw new Error(`Wearer "${actor}" needs the level of the full cloth`);
   return {
     actor,
     ...(priority === undefined ? {} : { priority }),
-    positions: (filmSecond: number): (readonly number[])[] => {
+    positions: (filmSecond, tell): (readonly number[])[] => {
+      if (full === undefined) return [];
       const reader: IAutoMoviePerformanceReader = full.performance();
-      return garments.map(({ subject }): readonly number[] => {
+      return garments.flatMap(({ subject }): (readonly number[])[] => {
         const cloth: ReturnType<IAutoMoviePerformanceReader["soft"]> = reader.soft(subject, { filmSecond });
-        if (!cloth.success)
-          throw new Error(
-            `Garment "${subject}" of "${actor}" has no cloth at ${filmSecond} s: ${cloth.errors[0]!.reason}`,
-            { cause: cloth.errors },
-          );
-        return cloth.value;
+        if (cloth.success) return [cloth.value];
+        tell?.(subject, `it has no cloth at ${filmSecond} s: ${cloth.errors[0]!.reason}`);
+        return [];
       });
     },
     levels: levels.map(({ id, drift, performance }) => ({
       id,
       drift,
-      layers: (): IAutoMovieGarmentLayer[] => {
+      layers: (tell): IAutoMovieGarmentLayer[] => {
         const reader: IAutoMoviePerformanceReader = performance();
-        return garments.map(({ subject, item, cut, finish }): IAutoMovieGarmentLayer => {
+        return garments.flatMap(({ subject, item, cut, finish }): IAutoMovieGarmentLayer[] => {
           const history: ReturnType<IAutoMoviePerformanceReader["garment"]> =
             reader.garment({ subject, item, cut, material: finish.id });
-          if (!history.success)
-            throw new Error(
-              `Garment "${subject}" of "${actor}" has no cloth at level "${id}": ${history.errors[0]!.reason}`,
-              { cause: history.errors },
-            );
-          return { history: history.value, finish };
+          if (history.success) return [{ history: history.value, finish }];
+          tell?.(subject, `it has no cloth at the level "${id}": ${history.errors[0]!.reason}`);
+          return [];
         });
       },
     })),

@@ -33,6 +33,9 @@ describe("listDrawFaults", (): void => {
     ]);
     assert.deepEqual(coverage.map(({ key }) => key), findings.map(({ key }) => key));
     assert.equal(new Set(findings.map(({ key }) => key)).size, 3);
+
+    setDrawFault(door!.geometry, { code: "morph-normals", message: "too many" });
+    assert.deepEqual(listDrawFaults(scene).findings.filter(({ code }) => code === "morph-normals").map(({ paths }) => paths), [["door"]]);
   });
 
   test("keeps one fault for each subject, lets a clone have its own and takes a code back", (): void => {

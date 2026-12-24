@@ -16,6 +16,7 @@ import type { IFramePicks } from "../draw-session/IFramePicks";
 import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
@@ -299,10 +300,10 @@ describe("buildInstancedInstanceSet", (): void => {
     } finally {
       result.value?.dispose();
     }
-    assert.throws(
-      (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models }),
-      /slot 2 is flat/u,
-    );
+    const partial: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+    assert.deepEqual(readDrawFaults(partial.object).map(({ code, message }) => [code, /slot 2 is flat/u.test(message)]),
+      [["population-fault", true]]);
+    partial.dispose();
   });
 
   test("draws a mirroring scale from uniform and axis ranges", (): void => {

@@ -19,6 +19,7 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
@@ -614,6 +615,21 @@ describe("occludeFilmIndirectStage", (): void => {
       plainGeo.dispose();
       plainMatA.dispose();
       plainMatB.dispose();
+    }
+  });
+
+  test("applyFilmIndirectPatch leaves a hook that is not its own and names the material", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const hook = (): void => {};
+    material.onBeforeCompile = hook;
+    try {
+      assert.equal(applyFilmIndirectPatch(material, stage.uniforms), false);
+      assert.equal(material.onBeforeCompile, hook);
+      assert.deepEqual(readDrawFaults(material).map(({ code }) => code), ["indirect-unpatched"]);
+    } finally {
+      material.dispose();
+      disposeFilmIndirectStage(stage);
     }
   });
 

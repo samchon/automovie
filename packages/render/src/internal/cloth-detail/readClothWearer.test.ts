@@ -55,8 +55,13 @@ test("reads each certified level's garments on demand and bounds them by the ful
   assert.deepEqual(worn.levels[0]!.layers(), [{ history, finish }]);
   assert.deepEqual(opened, ["full", "full"]);
   // The retained test performance wears nothing.
-  assert.throws(() => worn.levels[1]!.layers(), /Garment "coat" of "hero" has no cloth at level "0.04"/u);
-  assert.throws(() => AutoMovieRenderGarment.wearer({ actor: "hero", garments, levels: levels.slice(1) }).positions(0.25),
-    /Garment "coat" of "hero" has no cloth at 0.25 s/u);
-  assert.throws(() => AutoMovieRenderGarment.wearer({ actor: "hero", garments, levels: [] }), /level of the full cloth/u);
+  const told: string[] = [];
+  const tell = (garment: string, reason: string): void => void told.push(`${garment}: ${reason}`);
+  assert.deepEqual(worn.levels[1]!.layers(tell), []);
+  assert.deepEqual(AutoMovieRenderGarment.wearer({ actor: "hero", garments, levels: levels.slice(1) }).positions(0.25, tell), []);
+  assert.equal(told.length, 2);
+  assert.match(told[0]!, /^coat: it has no cloth at the level "0.04"/u);
+  assert.match(told[1]!, /^coat: it has no cloth at 0.25 s/u);
+  const bare = AutoMovieRenderGarment.wearer({ actor: "hero", garments, levels: [] });
+  assert.deepEqual([bare.levels, bare.positions(0)], [[], []]);
 });

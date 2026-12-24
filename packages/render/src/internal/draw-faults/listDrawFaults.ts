@@ -11,20 +11,20 @@ const CHECK: string = "drawing";
 /**
  * List everything beneath a root that is drawn otherwise than it was asked for.
  *
- * A fault of a material names every object that draws it, once. What is hidden is
+ * A fault of a material or a geometry names every object that draws it, once. What is hidden is
  * listed too, because its fault may be the reason that it is hidden. No fault
  * stops a delivery: the picture is there, and this says what is wrong with it.
  */
 export function listDrawFaults(root: THREE.Object3D): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   const holders: Map<{ readonly userData: Readonly<Record<string, unknown>> }, Set<THREE.Object3D>> = new Map();
-  function hold(holder: THREE.Object3D | THREE.Material, object: THREE.Object3D): void {
+  function hold(holder: THREE.Object3D | THREE.Material | THREE.BufferGeometry, object: THREE.Object3D): void {
     if (holder.userData.automovieDrawFaults === undefined) return;
     const objects: Set<THREE.Object3D> = holders.get(holder) ?? new Set();
     holders.set(holder, objects.add(object));
   }
   root.traverse((object: THREE.Object3D): void => {
     hold(object, object);
-    if (isMesh(object)) for (const material of [object.material].flat()) hold(material, object);
+    if (isMesh(object)) for (const part of [object.geometry, object.material].flat()) hold(part, object);
   });
 
   const frontiers: Map<THREE.Object3D, ReadonlyMap<string, readonly THREE.Object3D[]>> = new Map();

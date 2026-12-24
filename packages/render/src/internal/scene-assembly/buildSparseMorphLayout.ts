@@ -15,12 +15,17 @@ import { createTableTexture } from "./createTableTexture";
  * additive Float32 accumulation order bit-for-bit without expanding zero entries
  * across untouched vertices. Nonzero normal deltas are packed independently into
  * `RGBA16F` `(dnx, dny, dnz, targetIndex)` only when present, so targets with
- * `normals === null` allocate zero normal texels.
+ * `normals === null` allocate zero normal texels. Targets past
+ * `SPARSE_MORPH_NORMAL_INDEX.limit` move the surface without turning its normals.
  */
 export function buildSparseMorphLayout(
-  targets: readonly IAutoMovieMeshMorphTarget[],
+  supplied: readonly IAutoMovieMeshMorphTarget[],
   vertexCount: number,
 ): ISparseMorphLayout {
+  const targets: readonly IAutoMovieMeshMorphTarget[] = supplied.length <= SPARSE_MORPH_NORMAL_INDEX.limit
+    ? supplied
+    : supplied.map((target, index): IAutoMovieMeshMorphTarget =>
+        index < SPARSE_MORPH_NORMAL_INDEX.limit ? target : { ...target, normals: null });
   const targetCount: number = targets.length;
   const names: string[] = new Array<string>(targetCount);
   const posCounts: Uint32Array = new Uint32Array(vertexCount);
@@ -132,10 +137,7 @@ export function buildSparseMorphLayout(
   const posEntryCount: number = posRunning;
   const normEntryCount: number = normRunning;
   const hasNormals: boolean = normEntryCount > 0;
-  if (hasNormals && targetCount > SPARSE_MORPH_NORMAL_INDEX.limit)
-    throw new Error(
-      `Morph normals can name at most ${SPARSE_MORPH_NORMAL_INDEX.limit} targets in one region, received ${targetCount}.`,
-    );
+
 
   const [posEntryWidth, posEntryHeight, posEntryLayers]: readonly [number, number, number] =
     AutoMovieFilmMorphLayoutOperations.size(posEntryCount);

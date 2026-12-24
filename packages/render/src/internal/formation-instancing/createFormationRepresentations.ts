@@ -13,16 +13,20 @@ import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentat
 import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
+import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
 /**
- * Construct the tier resources and bind their declared repertoire once. A
- * rejected model or cue releases tiers already constructed before refusing;
- * chunk instances are created only after this boundary succeeds.
+ * Construct the tier resources and bind their declared repertoire once.
+ *
+ * A tier whose model is missing or cannot be drawn takes the nearest tier that can
+ * be, the finer of two, and a cue whose gait a tier lacks plays that tier's first
+ * gait. Each is named by an error beside the value, which is null only where no
+ * tier has a model to draw.
  */
 export function createFormationRepresentations(
   input: IAutoMovieRenderBuildInstancedFormationProps,
-): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> | null> {
   const representations: Map<
     IAutoMovieCompiledFormationLod["tier"],
     IFormationTierRepresentation
@@ -86,26 +90,26 @@ export function createFormationRepresentations(
         for (const material of new Set(tier.materials))
           readFormationCycleDeformation(cycle).install(material);
     }
-    if (errors.length === 0)
-      for (const [index, cue] of (input.motions ?? []).entries()) {
-        const gait: string | undefined = cue.gait;
-        if (cue.formation !== input.formation.id || gait === undefined) continue;
-        // Every tier that cycles is drawn at some distance, so each must carry the gait.
-        const lacking: string[] = [...representations]
-          .filter(
-            ([, { cycle }]: [string, IFormationTierRepresentation]): boolean =>
-              cycle !== null && cycle.takes.has(gait) === false,
-          )
-          .map(([tier]: [string, IFormationTierRepresentation]): string => tier);
-        if (lacking.length !== 0)
-          errors.push({
-            domain: "constraint", kind: "coverage", severity: "error",
-            path: `$input.motions[${index}].gait`, value: gait,
-            expected: "A gait every tier of the formation that cycles declares",
-            reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for gait "${gait}", which the runtime model of tier ${lacking.join(", ")} does not declare.`,
-            fix: "Use a gait every tier's model declares, or declare this gait in the named tiers.",
-          });
-      }
+    for (const [index, cue] of (input.motions ?? []).entries()) {
+      const gait: string | undefined = cue.gait;
+      if (cue.formation !== input.formation.id || gait === undefined) continue;
+      // Every tier that cycles is drawn at some distance, so each must carry the gait.
+      const lacking: string[] = [...representations]
+        .filter(
+          ([, { cycle }]: [string, IFormationTierRepresentation]): boolean =>
+            cycle !== null && cycle.takes.has(gait) === false,
+        )
+        .map(([tier]: [string, IFormationTierRepresentation]): string => tier);
+      if (lacking.length !== 0)
+        errors.push({
+          domain: "constraint", kind: "coverage", severity: "error",
+          path: `$input.motions[${index}].gait`, value: gait,
+          expected: "A gait every tier of the formation that cycles declares",
+          reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for gait "${gait}", which the runtime model of tier ${lacking.join(", ")} does not declare.`,
+          fix: "Use a gait every tier's model declares, or declare this gait in the named tiers.",
+        });
+    }
+    fillMissingTiers(input.formation.lod, representations);
   } catch (error) {
     reportSceneRetirement(
       [(): void => disposeFormationRepresentations(representations.values())],
@@ -114,6 +118,5 @@ export function createFormationRepresentations(
     throw error;
   }
   if (errors.length === 0) return { success: true, value: representations };
-  disposeFormationRepresentations(representations.values());
-  return { success: false, value: null, errors };
+  return { success: false, value: representations.size === 0 ? null : representations, errors };
 }

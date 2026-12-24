@@ -32,6 +32,7 @@ import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { MIRROR_X } from "./MIRROR_X";
 import { boundsRadius } from "./boundsRadius";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { tellPopulationFaults } from "./tellPopulationFaults";
 import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -90,10 +91,8 @@ export function buildInstancedInstanceSet(
       for (const [index, prototype] of input.instanceSet.prototypes.entries()) {
         const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
           prepareInstanceSetPrototypeRepresentation(input, prototype, index, prepared, adjacent);
-        if (!built.success) {
-          errors.push(...built.errors);
-          continue;
-        }
+        if (!built.success) errors.push(...built.errors);
+        if (built.value === null) continue;
         for (const representation of built.value.values()) {
           own(representation.geometry);
           for (const material of representation.materials) own(material);
@@ -473,7 +472,9 @@ export function buildInstancedInstanceSet(
           }
         },
       };
-      return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+      if (errors.length === 0) return { success: true, value };
+      tellPopulationFaults(root, errors);
+      return { success: false, value, errors };
     },
   );
 }

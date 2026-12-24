@@ -183,19 +183,15 @@ export function collectCollisionParts(
     }
     const ownership: Omit<IAutoMovieSceneCollision.IPart, "geometry"> | undefined =
       layer.ownership?.get(mesh);
-    const identity: string = ownership?.id ?? path;
+    // A drawn mesh keeps its own name beside a source's part of the same path.
+    let identity: string = ownership?.id ?? path;
+    while (declared.has(identity)) identity += "#drawn";
     const filterActive: boolean =
       activeIds !== undefined &&
       cord === undefined &&
       instances === undefined;
     if (filterActive && !activeIds!.has(identity)) continue;
-    if (!exhausted) {
-      if (declared.has(identity))
-        throw new Error(
-          `Drawn mesh "${identity}" repeats a path its source already supplied`,
-        );
-      identities.set(mesh, identity);
-    }
+    if (!exhausted) identities.set(mesh, identity);
     if (cord !== undefined)
       truncated = readCollisionCord(mesh, identity, cord, budget, add);
     else if (instances !== undefined)

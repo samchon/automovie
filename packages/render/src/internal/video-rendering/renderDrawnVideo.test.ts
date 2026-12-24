@@ -554,34 +554,33 @@ describe("renderDrawnVideo", (): void => {
     assert.ok((evented.sound?.analysis.samplePeak ?? 0) > 0, "the knock alone is audible");
   });
 
-  test("refuses sound events beside a soundtrack before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(
+  test("plays the sound events of a subject that also gets a soundtrack, and names both", async (): Promise<void> => {
+    const { files, props }: IHost = host(
       { ...SUBJECT, soundEvents: { events: [] } },
       { audio: "song.wav" },
     );
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
     assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" declares both sound events and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    );
-    assert.deepEqual(events, []);
+    assert.equal(result.value?.frames.length, 2);
+    assert.deepEqual(result.errors.map(({ kind, reason }) => [kind, reason]), [["audio",
+      'Subject "clip" declares both sound events and the soundtrack "song.wav"; the film sounds as the subject declares.']]);
+    assert.ok(files.has("frames/soundtrack.wav"));
   });
 
-  test("refuses a sound list beside a soundtrack before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(
-      { ...SUBJECT, sound: { lines: [], cues: [], speakers: [] } },
-      { audio: "song.wav" },
-    );
+  test("encodes the whole film and names a line that has no recording", async (): Promise<void> => {
+    const { events, props }: IHost = host({
+      ...SUBJECT,
+      sound: {
+        lines: [{ id: "l1", text: "hello", language: "en", startFrame: 0, pcm: "lost.pcm", receipt: "lost.json" }],
+        cues: [], speakers: [],
+      },
+    }, { read: async (path: string): Promise<never> => { throw new Error(`no ${path}`); } });
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" declares both a sound list and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    );
-    assert.deepEqual(events, []);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [["audio", "$input.sound.lines[0].pcm"]]);
+    assert.equal(result.value?.frames.length, 2);
+    assert.deepEqual(result.value.sound?.receipts, []);
+    assert.ok(events.some((event) => event.startsWith("encode")));
   });
 
   test("keeps the coverage of control passes drawn over a transparent background", async (): Promise<void> => {

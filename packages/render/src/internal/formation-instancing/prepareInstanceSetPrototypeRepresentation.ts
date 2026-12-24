@@ -16,18 +16,22 @@ import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSc
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
 import type { IRigidPrototype } from "./IRigidPrototype";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
+import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
 import { readRigidPrototype } from "./readRigidPrototype";
 
 /**
- * Prepare one prototype's complete LOD table and release it if a tier refuses.
+ * Prepare one prototype's complete LOD table.
  *
  * A tier whose supplied model or loaded object is already in `prepared` reuses
  * that representation. Adjacent generated records can also share geometry
  * when the complete rigid input agrees and materials can be cloned safely.
- * Representations made here enter `prepared` only when the whole table
- * succeeds, so a refusal releases nothing another prototype draws.
+ *
+ * A tier whose model is missing or cannot be drawn takes the nearest tier that can
+ * be, the finer of two, and textures that nobody resolves are left out. Each is
+ * named by an error beside the table, which is null only where no tier has a model
+ * to draw.
  */
 export function prepareInstanceSetPrototypeRepresentation(
   input: IAutoMovieRenderBuildInstancedInstanceSetProps,
@@ -35,10 +39,10 @@ export function prepareInstanceSetPrototypeRepresentation(
   index: number,
   prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation>,
   adjacent?: { current?: IRigidPrototype },
-): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> | null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
-      IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> => {
+      IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> | null> => {
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
       const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
@@ -64,15 +68,13 @@ export function prepareInstanceSetPrototypeRepresentation(
             (material: IAutoMovieMaterial): boolean =>
               materialTextureBindings(material).length !== 0,
           )
-        ) {
+        )
           errors.push({
             domain: "constraint", kind: "type", severity: "error", path: `${path}.materials`, value: lod.runtimeModel,
             expected: "A texture resolver for a model whose materials bind textures",
             reason: `${owner} binds textures, and without their pixels a cut-out draws its whole card.`,
             fix: "Prime an AutoMovieRenderTextureCache with the model's bindings and images and pass its resolve as resolveTexture.",
           });
-          continue;
-        }
         const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
         const reused: IInstanceRepresentation | undefined = prepared.get(source) ?? created.get(source);
         if (reused !== undefined) {
@@ -84,8 +86,8 @@ export function prepareInstanceSetPrototypeRepresentation(
         if (values !== undefined && previous !== undefined &&
           values.length === previous.values.length &&
           values.every((value, i) => Object.is(value, previous!.values[i]))) {
-          // Only the surrounding set owns the earlier geometry. A later
-          // refused tier must retire just the new material variants.
+          // Only the surrounding set owns the earlier geometry. A failure must
+          // retire just the new material variants.
           const copies: Map<THREE.Material, THREE.Material> = new Map();
           const tier: IInstanceRepresentation = {
             ...previous.representation,
@@ -126,12 +128,15 @@ export function prepareInstanceSetPrototypeRepresentation(
           !Object.hasOwn(material, "onBeforeCompile") && !Object.hasOwn(material, "customProgramCacheKey")))
           previous = { values, representation: tier };
       }
-      if (errors.length !== 0) return { success: false, value: null, errors };
+      if (tiers.size === 0) return { success: false, value: null, errors };
+      fillMissingTiers(prototype.lod, tiers);
       for (const [source, tier] of created) prepared.set(source, tier);
       if (adjacent !== undefined && previous !== undefined)
         adjacent.current = previous;
-      return { success: true, value: tiers };
+      return errors.length === 0
+        ? { success: true, value: tiers }
+        : { success: false, value: tiers, errors };
     },
-    (result): boolean => result.success,
+    (result): boolean => result.value !== null,
   );
 }

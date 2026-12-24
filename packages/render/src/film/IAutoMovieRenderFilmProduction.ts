@@ -363,8 +363,8 @@ export namespace IAutoMovieRenderFilmProduction {
 
     /**
      * Production seconds from one choice of the levels to the next, counted from
-     * the start of each play. A level holds between two choices, so an interval
-     * longer than `lookahead` is refused.
+     * the start of each play. A level holds between two choices, so for an interval
+     * longer than `lookahead`, or none, the lookahead is taken and named.
      */
     readonly interval: number;
 
@@ -385,7 +385,10 @@ export namespace IAutoMovieRenderFilmProduction {
      * second of the play's performance clock. They bound the cloth for a choice
      * without a surface being drawn.
      */
-    readonly positions: (filmSecond: number) => readonly (readonly number[])[];
+    readonly positions: (
+      filmSecond: number,
+      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
+    ) => readonly (readonly number[])[];
   }
 
   /**
@@ -397,7 +400,14 @@ export namespace IAutoMovieRenderFilmProduction {
      * Supply the garments solved at this level on the play's performance clock.
      * Called once, when the level is first shown.
      */
-    readonly layers: () => readonly IAutoMovieGarmentLayer[];
+    readonly layers: (
+      tell?: IAutoMovieRenderFilmProduction.ITellGarment,
+    ) => readonly IAutoMovieGarmentLayer[];
+  }
+
+  /** Name a garment that is left out, and why. The film shows it with the picture. */
+  export interface ITellGarment {
+    (garment: string, reason: string): void;
   }
 
   /**
