@@ -2,36 +2,27 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
+import { rodPart } from "../device-parts/rodPart";
+import { NEMATODE_BUILD } from "./NEMATODE_BUILD";
 import { NEMATODE_UNITS } from "./NEMATODE_UNITS";
 
 type Dimension = AutoMovieArchetypeNematode.Dimension;
 
-/** Each link's thickness from head to tail, as an authored share of the most. */
-const TAPER: readonly number[] = [
-  0.55, 0.8, 0.95, 1, 1, 1, 1, 1, 0.95, 0.85, 0.65, 0.35,
-];
-
-/** Authored bend of each hinge to either side, degrees. */
-const BEND: number = 60;
-
-const PALE: string = "#d9b8a4";
-
-/** A straight chain of round links, thin at both ends. */
+/** A straight chain of round links, each lying on the floor. */
 export function createNematodeArchetype(
   params: AutoMovieArchetypeNematode.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeNematode.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
-  const length = { dimension: "length" } as const;
+  const { location, id, build, ...fixed } = params;
+  const { taper, bend, color } = { ...NEMATODE_BUILD, ...build };
   const diameter = { dimension: "diameter" } as const;
   const step = {
     operator: "/",
-    left: length,
-    right: TAPER.length,
+    left: { dimension: "length" },
+    right: taper.length,
   } as const;
-  const axis = scaled<Dimension>(0.5, diameter);
+  const radiusOf = (share: number) => scaled<Dimension>(0.5 * share, diameter);
   return {
     type: "model",
     location,
@@ -49,37 +40,40 @@ export function createNematodeArchetype(
       }),
       constraints: [
         {
-          terms: { length: 1, diameter: -12 },
+          terms: { length: 1, diameter: -taper.length },
           minimum: 0,
           reason: "A link is longer than it is thick.",
         },
       ],
     },
-    parts: TAPER.map((share, index) =>
+    parts: taper.map((share, index) =>
       rodPart<Dimension>(
         `link${index + 1}`,
-        scaled(0.5 * share, diameter),
-        { y: axis, z: scaled(-index, step) },
-        { y: axis, z: scaled(-(index + 1), step) },
-        PALE,
+        radiusOf(share),
+        { y: radiusOf(share), z: scaled(-index, step) },
+        { y: radiusOf(share), z: scaled(-(index + 1), step) },
+        color,
         false,
       ),
     ),
-    joints: TAPER.slice(1).map(
-      (_, index) =>
+    joints: taper.slice(1).map(
+      (share, index) =>
         ({
           id: `segment${index + 1}`,
           kind: "hinge",
           at: {
             part: null,
-            offset: { y: axis, z: scaled<Dimension>(-(index + 1), step) },
+            offset: {
+              y: radiusOf(share),
+              z: scaled<Dimension>(-(index + 1), step),
+            },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: 0, y: 0, z: -1 },
             },
           },
-          travel: BEND,
-          reverse: BEND,
+          travel: bend,
+          reverse: bend,
           carries: [`link${index + 2}`],
           rides: index === 0 ? null : (`segment${index}` as const),
         }) as const,

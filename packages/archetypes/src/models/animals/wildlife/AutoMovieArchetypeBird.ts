@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeBird {
     /** The span squared over the wing area. */
     aspectRatio: number;
 
-    /** The trunk's radius, a share of the length as every measure below but the last nine. */
+    /** The trunk's radius, a share of the length as every measure down to `legRadius`. */
     trunkRadius: number;
 
     /** From the trunk's middle to each of its round ends. */
@@ -167,6 +167,21 @@ export namespace AutoMovieArchetypeBird {
     /** The leg from the trunk's middle, a share of the trunk's radius. */
     legInset: number;
 
+    /** The shoulder above the trunk's axis, a share of the trunk's radius. */
+    shoulderRise: number;
+
+    /** The neck's root above the breast's middle, a share of the trunk's radius. */
+    neckRoot: number;
+
+    /** The tail's root behind the rump's middle, a share of the trunk's radius. */
+    tailRoot: number;
+
+    /** The bill's root ahead of the head's middle, a share of the head's radius. */
+    billRoot: number;
+
+    /** The part of the tibiotarsus inside the belly, a share of that bone. */
+    tibiaHidden: number;
+
     /** The chord at the wrist over the wing's mean chord. */
     armChord: number;
 
@@ -181,6 +196,27 @@ export namespace AutoMovieArchetypeBird {
 
     /** The wrist's turn back from the spread wing, degrees. */
     tuck: number;
+
+    /** Its colours, stated together. */
+    colors: Readonly<IColors>;
+  }
+
+  /** The colours of a bird. */
+  export interface IColors {
+    /** The trunk, the tail and the arm wings. */
+    plumage: string;
+
+    /** The head and the neck. */
+    hood: string;
+
+    /** The hand wings. */
+    primaries: string;
+
+    /** The bill. */
+    bill: string;
+
+    /** The legs and the toes. */
+    legs: string;
   }
 
   /** The rock pigeon's build, with the measured values' sources. */

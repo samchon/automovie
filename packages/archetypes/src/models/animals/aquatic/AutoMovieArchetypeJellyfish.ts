@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { JELLYFISH_BUILD } from "../../../internal/jellyfish-geometry/JELLYFISH_BUILD";
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
@@ -11,14 +12,16 @@ import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/c
 /** Declares a jellyfish swimming bell first. */
 export namespace AutoMovieArchetypeJellyfish {
   /**
-   * Declare a jellyfish: a domed bell with eight tentacles from its margin
-   * and four short mouth arms under its middle.
+   * Declare a jellyfish: a domed bell with tentacles from its margin and short
+   * mouth arms under its middle, each a chain of links that bends.
    *
    * The origin is the centre of the margin and the bell points to `+Z`, the
-   * way a pulse drives it. The bell keeps its resting shape: the motion moves
-   * the body by its pulses, while the drawn margin does not close.
+   * way a pulse drives it. `build` states how many tentacles, arms and links
+   * there are and their shares. The bell keeps its resting shape: the motion
+   * moves the body by its pulses, while the drawn margin does not close.
    *
-   * @param params Source location, optional scene ID and the measurements.
+   * @param params Source location, optional scene ID, the measurements and what
+   *   the animal is made to.
    * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -35,11 +38,15 @@ export namespace AutoMovieArchetypeJellyfish {
   /**
    * Places and controls:
    *
-   * - `tentacle1` to `tentacle8`: a tentacle's ball joint at the margin, from
-   *   `+X` toward `+Y`. It swings and twists without a limit: a tentacle is
-   *   soft and has no joint that would stop it.
+   * - `tentacle1`, `tentacle2` and so on: a tentacle's ball joint at the margin,
+   *   from `+X` toward `+Y`; `tentacle1Link2` is the joint between its first
+   *   two links.
+   * - `arm1`, `arm2` and so on: a mouth arm's, named alike.
+   *
+   * Each swings and twists without a limit: a tentacle is soft and has no joint
+   * that would stop it. Positive flexion spreads it outward.
    */
-  export type Affordance = `tentacle${number}`;
+  export type Affordance = `${"tentacle" | "arm"}${number}${"" | `Link${number}`}`;
 
   /**
    * The measurements, metres except where stated:
@@ -64,7 +71,73 @@ export namespace AutoMovieArchetypeJellyfish {
 
     /** Scene object ID, defaulting to `jellyfish`. */
     id?: string;
+
+    /** What the animal is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a jellyfish is made to, beside its measurements. */
+  export interface IBuild {
+    /**
+     * Its tentacles.
+     *
+     * @type uint32
+     */
+    tentacles: number;
+
+    /**
+     * The straight links of a tentacle.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    tentacleLinks: number;
+
+    /** A tentacle's radius, a share of the bell's wall. */
+    tentacleRadius: number;
+
+    /** The tentacles' tips from the middle, a share of the bell's radius. */
+    tentacleSpread: number;
+
+    /**
+     * Its mouth arms.
+     *
+     * @type uint32
+     */
+    arms: number;
+
+    /**
+     * The straight links of a mouth arm.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    armLinks: number;
+
+    /** A mouth arm's reach behind the margin, a share of a tentacle's length. */
+    armLength: number;
+
+    /** A mouth arm's radius, a share of the bell's wall. */
+    armRadius: number;
+
+    /** The mouth arms' roots above the margin, a share of the bell's height. */
+    armHeight: number;
+
+    /** Their roots from the middle, a share of the bell's radius. */
+    armRoot: number;
+
+    /** Their tips from the middle, a share of the bell's radius. */
+    armSpread: number;
+
+    /** The bell's opacity, from 0 to 1. */
+    opacity: number;
+
+    /** The animal's colour. */
+    color: string;
+  }
+
+  /** One authored build. */
+  export const BUILD: Readonly<IBuild> = JELLYFISH_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

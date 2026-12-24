@@ -28,6 +28,7 @@ export function declareBird(
   const span = { dimension: "span" } as const;
   const mass = { dimension: "mass" } as const;
   const build: AutoMovieArchetypeBird.IBuild = { ...BIRD_BUILD, ...params.build };
+  const { colors } = build;
   const lengthOf = (factor: number): Bind<number> => ({
     operator: "*",
     left: factor,
@@ -62,40 +63,40 @@ export function declareBird(
   const parts: Bind<IAutoMovieModelElement>[] = [
     {
       id: "trunk",
-      color: PLUMAGE,
+      color: colors.plumage,
       shape: {
         type: "cylinder",
         radius,
         height: lengthOf(2 * build.trunkReach),
       },
     },
-    { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
-    { id: "rump", color: PLUMAGE, shape: { type: "sphere", radius } },
+    { id: "breast", color: colors.plumage, shape: { type: "sphere", radius } },
+    { id: "rump", color: colors.plumage, shape: { type: "sphere", radius } },
     {
       id: "neck",
-      color: HOOD,
+      color: colors.hood,
       shape: {
         type: "strut",
         radius: lengthOf(build.neckRadius),
         from: {
           part: "breast",
           axes: "model",
-          offset: { y: lengthOf(0.5 * build.trunkRadius) },
+          offset: { y: lengthOf(build.neckRoot * build.trunkRadius) },
         },
         to: { part: "head" },
       },
     },
-    { id: "head", color: HOOD, shape: { type: "sphere", radius: head } },
+    { id: "head", color: colors.hood, shape: { type: "sphere", radius: head } },
     {
       id: "bill",
-      color: HORN,
+      color: colors.bill,
       shape: {
         type: "strut",
         radius: lengthOf(build.billRadius),
         from: {
           part: "head",
           axes: "model",
-          offset: { z: lengthOf(0.8 * build.headRadius) },
+          offset: { z: lengthOf(build.billRoot * build.headRadius) },
         },
         to: {
           part: "head",
@@ -107,13 +108,13 @@ export function declareBird(
     },
     {
       id: "tail",
-      color: PLUMAGE,
+      color: colors.plumage,
       shape: {
         type: "box",
         width: lengthOf(build.tailWidth),
         height: thickness,
         // The tail ends where the bill's tip lies one length ahead.
-        depth: lengthOf(1 - AHEAD - 2 * build.trunkReach - 0.5 * build.trunkRadius),
+        depth: lengthOf(1 - AHEAD - 2 * build.trunkReach - build.tailRoot * build.trunkRadius),
       },
     },
   ];
@@ -139,7 +140,7 @@ export function declareBird(
       parent: {
         ...rump,
         axes: "model",
-        offset: { z: lengthOf(-0.5 * build.trunkRadius) },
+        offset: { z: lengthOf(-build.tailRoot * build.trunkRadius) },
       },
       child: { part: "tail", align: { z: "max" } },
     },
@@ -162,26 +163,26 @@ export function declareBird(
     parts.push(
       {
         id: tibia,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "strut",
           radius: leg,
-          // Half the tibiotarsus shows below the belly, above the bare tarsus.
+          // The rest of the tibiotarsus shows below the belly, above the bare tarsus.
           from: {
             ...belly,
             turn: { x: build.tibiaSlope },
-            reach: { y: lengthOf(0.5 * build.tibiotarsus * BONE) },
+            reach: { y: lengthOf(build.tibiaHidden * build.tibiotarsus * BONE) },
           },
           to: {
             ...belly,
             turn: { x: build.tibiaSlope },
-            reach: { y: lengthOf(-0.5 * build.tibiotarsus * BONE) },
+            reach: { y: lengthOf((build.tibiaHidden - 1) * build.tibiotarsus * BONE) },
           },
         },
       },
       {
         id: shank,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "strut",
           radius: leg,
@@ -197,7 +198,7 @@ export function declareBird(
       },
       {
         id: toes,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "box",
           width: lengthOf(2 * build.legRadius),
@@ -270,7 +271,7 @@ export function declareBird(
       axes: "model" as const,
       offset: {
         x: lengthOf(x * build.shoulderInset * build.trunkRadius),
-        y: lengthOf(0.5 * build.trunkRadius),
+        y: lengthOf(build.shoulderRise * build.trunkRadius),
         z: lengthOf(build.shoulderAhead),
       },
     };
@@ -278,12 +279,12 @@ export function declareBird(
     parts.push(
       {
         id: armWing,
-        color: PLUMAGE,
+        color: colors.plumage,
         shape: { type: "box", width: arm, height: thickness, depth: armChord },
       },
       {
         id: handWing,
-        color: PRIMARIES,
+        color: colors.primaries,
         shape: {
           type: "extrusion",
           outer: [
@@ -367,9 +368,3 @@ const SIDES = [
   ["left", 1, "min", "max"],
   ["right", -1, "max", "min"],
 ] as const;
-
-const PLUMAGE: string = "#8f949e";
-const HOOD: string = "#5f6774";
-const PRIMARIES: string = "#4a4f58";
-const HORN: string = "#3b3936";
-const SKIN: string = "#b5605a";

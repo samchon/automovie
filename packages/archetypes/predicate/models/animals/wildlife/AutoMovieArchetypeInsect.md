@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A honey bee's body and its two hinged wings are declared over a length and a mass that the compiler draws from their bands or takes as fixed.
+Bodies, six legs of two bones on their joints with a foot each, and a pair of wings on two hinges are declared over a length and a mass. The compiler draws those from the honey bee's bands or takes them as fixed; `sizes: "specimen"` takes the author's instead.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every shape is an authored share of the length. The wings state only their hinge axes and travels; how fast or how far they beat belongs to motion.
+Every shape, place, hinge range and colour is a parameter of `build`, as a share of the length that the compiler multiplies. The stock silhouette is an author's choice, and only the stroke of 90 degrees has a source. The right side mirrors the left. How fast or how far the wings beat belongs to motion.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and refuses one degree more. The wildlife cases root both wings level and side by side and fold each straight back over the abdomen, and the shared sweep reads both ends of the bands.
+The wildlife cases stand all six feet on the floor, root both wings level and side by side, fold each straight back clear of the body, give an author's insect two pairs of wings and refuse a twisted knee. `animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and refuses one degree more. The new cases have not run. Both wings folded together overlap in one plane. Repair: run the cases in CI.
 
-- satisfied: true
+- satisfied: false

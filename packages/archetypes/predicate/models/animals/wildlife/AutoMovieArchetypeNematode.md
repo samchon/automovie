@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Twelve round links in a line and eleven hinges between them are declared. The head's link belongs to the root, the bending wave and any crawling come from the motion.
+Round links in a line and the hinges between them are declared, as many links as the author gives thicknesses. The first link belongs to the root. The bending wave and any crawling come from the motion.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A link is a twelfth of the length and takes an authored share of the stated diameter, thinner toward both ends. All links lie on one level axis half a diameter up, so the thin ends hang clear of the floor.
+A link is an equal share of the length and takes the author's share of the stated diameter. Each lies on the floor, half its own thickness up, as an expression the compiler evaluates. The shares, the hinge range and the colour are parameters of `build`; the stock values are an author's choice, for no measured ones were found.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The nematode cases measure it from its head at the origin to its stated length, bend the hinge at its middle 30 degrees and find the front unmoved, and refuse a worm thicker than a link is long.
+The nematode cases measure it from its head at the origin to its stated length, bend the hinge at its middle, find both ends on the floor, build one of 20 links, refuse a bend past the range and refuse a worm thicker than a link is long. They have not run. Repair: run them in CI.
 
 - satisfied: false

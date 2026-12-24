@@ -108,7 +108,24 @@ export function declareJointedBuild<D extends string, Id extends string>(
             true,
           ),
         );
-      else {
+      else if (shape.type === "turned") {
+        parts.push({
+          id,
+          color: body.color,
+          shape: {
+            type: "ring",
+            profile: shape.profile.map(([radius, along]) => ({
+              x: share(radius),
+              y: share(along),
+            })),
+            segments: ROUND.longitudes,
+          },
+        });
+        // A ring's own `+Y` is its axis.
+        connections.push(
+          placeAt<D>(id, offset(shape.at, sign), undefined, { x: 90 }),
+        );
+      } else {
         const [x, y, z] = shape.radii;
         parts.push({
           id,

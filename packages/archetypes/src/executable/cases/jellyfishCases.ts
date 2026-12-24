@@ -5,7 +5,9 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeJellyfish.REFERENCE;
 const jellyfish = (
-  changes: Partial<Record<AutoMovieArchetypeJellyfish.Dimension, number>> = {},
+  changes: Partial<
+    Omit<AutoMovieArchetypeJellyfish.IParams, "location" | "id">
+  > = {},
 ) =>
   AutoMovieArchetypeJellyfish.create({
     location: { file: "src/executable/cases/jellyfishCases.ts", line: 10, column: 3 },
@@ -35,7 +37,7 @@ export const jellyfishCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["thread1"], align: { z: "min" } },
+          to: { parts: ["thread1Link4"], align: { z: "min" } },
           along: "z",
         },
         most: { read: { type: "dimension", id: "tentacleLength" }, times: -0.99 },
@@ -47,6 +49,39 @@ export const jellyfishCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { at: {} },
           to: { parts: ["thread1"] },
           along: "x",
+        },
+        least: 0.05,
+      },
+    ],
+  },
+  "jellyfish-tentacle-spread": {
+    create: () => jellyfish(),
+    state: { tentacle1Link3: [60, 0, 0] },
+    promises: [
+      {
+        name: "the half of a tentacle behind its third joint swings outward",
+        read: {
+          type: "distance",
+          from: { parts: ["thread1Link2"] },
+          to: { parts: ["thread1Link4"] },
+          along: "x",
+        },
+        least: { read: { type: "dimension", id: "tentacleLength" }, times: 0.25 },
+      },
+    ],
+  },
+  "jellyfish-of-24-tentacles": {
+    create: () =>
+      jellyfish({ build: { tentacles: 24, tentacleLinks: 2, arms: 0 } }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the seventh tentacle hangs from the top of the margin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["thread7"] },
+          along: "y",
         },
         least: 0.05,
       },

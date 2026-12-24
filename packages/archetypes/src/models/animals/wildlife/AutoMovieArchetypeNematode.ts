@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
 import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE_REFERENCE";
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
@@ -17,9 +18,11 @@ export namespace AutoMovieArchetypeNematode {
    * The head's tip is at the origin and the body runs along `-Z`, as a body
    * wave reads a chain. The authored size is that of a large parasitic
    * roundworm, visible without a lens; state smaller sizes for a soil
-   * nematode.
+   * nematode. Each link lies on the floor, so a thin end does not hang in the
+   * air. `build` states the taper and with it the number of links.
    *
-   * @param params Source location, optional scene ID and the measurements.
+   * @param params Source location, optional scene ID, the measurements and what
+   *   the worm is made to.
    * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
@@ -36,8 +39,9 @@ export namespace AutoMovieArchetypeNematode {
   /**
    * Places and controls:
    *
-   * - `segment1` to `segment11`: the hinge ahead of each link but the first,
-   *   about `+Y`, 60 degrees either way. The first link rides the root.
+   * - `segment1` to the last `segment<n>`: the hinge ahead of each link but the
+   *   first, about `+Y`, the build's `bend` either way. The first link rides the
+   *   root.
    */
   export type Affordance = `segment${number}`;
 
@@ -60,7 +64,30 @@ export namespace AutoMovieArchetypeNematode {
 
     /** Scene object ID, defaulting to `nematode`. */
     id?: string;
+
+    /** What the worm is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a roundworm is made to, beside its measurements. */
+  export interface IBuild {
+    /**
+     * Each link's thickness from head to tail, a share of the most. Their number
+     * is the number of links.
+     *
+     * @minItems 1
+     */
+    taper: readonly number[];
+
+    /** The turn of each hinge to either side, degrees. */
+    bend: number;
+
+    /** The worm's colour. */
+    color: string;
+  }
+
+  /** One authored build. */
+  export const BUILD: Readonly<IBuild> = NEMATODE_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

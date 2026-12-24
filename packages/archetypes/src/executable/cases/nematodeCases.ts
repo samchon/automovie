@@ -6,7 +6,9 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeNematode.REFERENCE;
 const nematode = (
-  changes: Partial<Record<AutoMovieArchetypeNematode.Dimension, number>> = {},
+  changes: Partial<
+    Omit<AutoMovieArchetypeNematode.IParams, "location" | "id">
+  > = {},
 ) =>
   AutoMovieArchetypeNematode.create({
     location: { file: "src/executable/cases/nematodeCases.ts", line: 10, column: 3 },
@@ -50,16 +52,41 @@ export const nematodeCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
       },
       {
-        name: "the body behind the bend leaves the line by the hinge's angle",
+        name: "the next link of the same thickness leaves the line by the hinge's angle",
         read: {
           type: "angle",
-          from: { from: { site: "segment6" }, to: { site: "segment11" } },
+          from: { from: { site: "segment6" }, to: { site: "segment7" } },
           to: "z",
         },
         equals: 150,
         within: 1e-6,
       },
     ],
+  },
+  "nematode-tail-on-the-floor": {
+    create: () => nematode(),
+    promises: ["link1", "link12"].map((part) => ({
+      name: `${part} lies on the floor`,
+      read: {
+        type: "distance" as const,
+        from: { at: {} },
+        to: { parts: [part], align: { y: "min" as const } },
+        along: "y" as const,
+      },
+      equals: 0,
+    })),
+  },
+  "nematode-of-20-links": {
+    create: () =>
+      nematode({
+        build: { taper: Array.from({ length: 20 }, () => 1), bend: 40 },
+      }),
+    promises: [MASS_PROMISE, RESTING_PROMISE, spanPromise("z", "length")],
+  },
+  "nematode-bent-too-far": {
+    create: () => nematode(),
+    state: { segment6: 61 },
+    refused: true,
   },
   "nematode-thicker-than-a-link": {
     create: () => nematode({ diameter: 0.03 }),

@@ -43,8 +43,8 @@ export namespace IJointedBuild {
 
   /** A rounded body. */
   export interface IBody extends IPart {
-    /** An ellipsoid or a bar with round ends. */
-    shape: IEllipsoid | IRod;
+    /** An ellipsoid, a bar with round ends or a body turned about its length. */
+    shape: IEllipsoid | IRod | ITurned;
 
     /** The joint it turns on; it is fixed to what carries it when absent. */
     joint?: IHinge | IBall;
@@ -67,6 +67,22 @@ export namespace IJointedBuild {
     radius: number;
     from: Point;
     to: Point;
+  }
+
+  /** A round body of changing thickness along the model's `Z`. */
+  export interface ITurned {
+    type: "turned";
+
+    /** The point of its axis that the profile counts from. */
+    at: Point;
+
+    /**
+     * Its outline from back to front: the radius and the way ahead of `at`. The
+     * first and the last radius are 0, which closes its ends.
+     *
+     * @minItems 3
+     */
+    profile: readonly (readonly [radius: number, along: number])[];
   }
 
   /** A joint that turns about one axis. */

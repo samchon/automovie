@@ -8,7 +8,7 @@ A standing pigeon is declared with two hinged wings of two panels each and two l
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The bones are measured lengths of a bird of the build's `boneLength` and scale with the length drawn, and the wing's chord is the span over a measured aspect ratio. Trunk, neck, head and tail are authored shares of the length, and where rest lies within the leg's travel is authored too. Each of them is an input of `build`. The mass is drawn from its own band and distributed by the compiler.
+The bones are measured lengths of a bird of the build's `boneLength` and scale with the length drawn, and the wing's chord is the span over a measured aspect ratio. Trunk, neck, head and tail are authored shares of the length, and where rest lies within the leg's travel is authored too. Each of them, and every colour, is an input of `build`. The mass is drawn from its own band and distributed by the compiler.
 
 - satisfied: true
 

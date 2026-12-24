@@ -1,0 +1,77 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+} from "@automovie/interface";
+
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { IRadialLimbs } from "./IRadialLimbs";
+
+type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;
+
+/**
+ * Soft limbs as chains of round links, each on a ball joint at its root.
+ *
+ * @param limbs Where they grow and what they are made to.
+ * @returns The parts and joints to put into the model.
+ */
+export function declareRadialLimbs<D extends string, Id extends string>(
+  limbs: IRadialLimbs<D, Id>,
+): {
+  parts: Node<IAutoMovieModelElement, D>[];
+  joints: Node<IAutoMovieModelJoint<Id>, D>[];
+} {
+  const { count, links, root, tip } = limbs;
+  const parts: Node<IAutoMovieModelElement, D>[] = [];
+  const joints: Node<IAutoMovieModelJoint, D>[] = [];
+  /** The end of the link before `index`, on the straight way to the tip. */
+  const place = (turn: number, index: number) => {
+    const share = index / links;
+    return {
+      part: null,
+      offset: {
+        z: sum<D>(scaled(1 - share, root.along), scaled(share, tip.along)),
+      },
+      turn: { z: turn },
+      reach: {
+        x: sum<D>(scaled(1 - share, root.out), scaled(share, tip.out)),
+      },
+    };
+  };
+  for (let index = 0; index < count; index++) {
+    const turn = (360 / count) * index;
+    const angle = (turn * Math.PI) / 180;
+    for (let link = 1; link <= links; link++) {
+      const nameOf = (base: string, number: number) =>
+        number === 1 ? base : `${base}Link${number}`;
+      const part = nameOf(limbs.part(index), link);
+      parts.push({
+        id: part,
+        color: limbs.color,
+        shape: {
+          type: "strut",
+          radius: limbs.radius,
+          round: true,
+          from: place(turn, link - 1),
+          to: place(turn, link),
+        },
+      });
+      joints.push({
+        ...limbs.limits,
+        id: nameOf(limbs.joint(index), link),
+        kind: "ball",
+        at: { part, align: { y: "min" } },
+        // The limb runs to `-Z`, so a turn about this axis brings it outward.
+        lateral: { x: Math.sin(angle), y: -Math.cos(angle), z: 0 },
+        carries: [part],
+        rides: link === 1 ? null : nameOf(limbs.joint(index), link - 1),
+      });
+    }
+  }
+  return {
+    parts,
+    // The caller's own type says which joints its limbs have.
+    joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
+  };
+}
