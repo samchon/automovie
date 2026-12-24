@@ -16,7 +16,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
-import type { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
+import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = turnedBy("y", 0);
@@ -94,7 +94,7 @@ describe("Fine work on small places and light things", (): void => {
     });
     for (const [name, second] of [["counted0", 0.8], ["counted1", 2], ["end", 2.4]] as const) assertNear(counted.second(`counts/${name}`), second, name);
     const dealt = playActs({
-      seconds: 2, bodies: [arm, table, piece("one", HELD.z)], statements: [AutoMovieMotionFingerActs.dealCard({ ...deals("arm", "one", 0.1), id: "deals", location, from: STAGE_START })],
+      seconds: 2, bodies: [arm, table, piece("one", HELD.z)], statements: [AutoMovieMotionHandling.putDown({ ...deals("arm", "one", 0.1), id: "deals", location, from: STAGE_START })],
     });
     assertNear(dealt.second("deals/end"), 1.2, "the card is dealt");
     for (const [played, card, x, second] of [[counted, "one", 0.1, 0.8], [counted, "one", 0.1, 3], [counted, "two", -0.1, 2], [counted, "two", -0.1, 3], [dealt, "one", 0.1, 2]] as const) {

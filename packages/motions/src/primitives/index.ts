@@ -10,3 +10,4 @@ export * from "./passage";
 export * from "./pose";
 export * from "./target";
 export * from "./topics";
+export * from "./variation";

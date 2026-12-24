@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
-import type { AutoMovieMotionFace } from "../../templates/everyday/tasks/AutoMovieMotionFace";
+import type { IPresented } from "./IPresented";
 import { UNSTATED } from "./UNSTATED";
 import { brought } from "./brought";
 
@@ -15,7 +15,7 @@ export function presented(
   id: string,
   location: IAutoMovieCompilerLocation,
   from: IAutoMovieInstantReference,
-  shows: AutoMovieMotionFace.IPlaced | AutoMovieMotionFace.ILaid,
+  shows: IPresented,
   arrives: IAutoMovieInstantNamed,
   leaves: IAutoMovieInstantNamed,
 ): IAutoMovieStagingGroup {

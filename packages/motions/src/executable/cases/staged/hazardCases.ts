@@ -1,3 +1,4 @@
+import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
@@ -17,7 +18,6 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { SHOCKED } from "./SHOCKED";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -77,14 +77,10 @@ interface IRetreat {
 }
 
 /** Both hands fly up before the chest, and the face is shocked. */
-function flinches(from: IAutoMovieInstantReference, seconds: number): readonly IAutoMovieStagingStatement[] {
-  const wards = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { ...limbs.reach(0.3, 0.2, 0.7), fingers: AXES.up, palm: AXES.ahead }), 0.35, propAct.within(35));
+function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
-    propAct.brings("throws up", from, [wards("left"), wards("right")], 0.7), ...SIDES.map((side) => propAct.passes(`${side} hand calms`, at("throws up/end"), [
-      propAct.comes(onPart("a", `${side}Palm`), handAt(side, { ...limbs.reach(0.41, -0.62, 0.09), fingers: AXES.down, palm: AXES.right }), 0.7, propAct.within(50)),
-    ])),
-    playRows("fright", seconds, [[0, still(SHOCKED)], [0.15, SHOCKED], [1.1, SHOCKED], [0.6, still(SHOCKED)]]),
-    ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", seen.UP, "throws up/brought", { least: limbs.arm(0.09) })),
+    AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", sign: "wardOff", stood: STAGE_START }),
+    ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", seen.UP, "wards/shown", { least: limbs.arm(0.09) })),
   ];
 }
 
@@ -106,7 +102,7 @@ function hopped(name: string, { x, z, turn }: IRetreat, sees: boolean = false): 
         contacts: [...SIDES.map((side) => stanceWay.placed(side, {}, { from: "begin", to: "leap", sets: null })), ...SIDES.map(landed)],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "calming", to: null }],
       }),
-      ...flinches(at("goes/still"), 0.3), ...(sees ? [...looks("fright", at("goes/still"), place, 0.45, null), ...watches("the fright", place, "goes/calming")] : []),
+      ...flinches(at("goes/still")), ...(sees ? [...looks("fright", at("goes/still"), place, 0.45, null), ...watches("the fright", place, "goes/calming")] : []),
       ...SIDES.map((side) => promised(`the ${side} sole is in the air`, here(), at("goes/leap", 0.09), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: seen.UP }, { least: 0.01 })),
       seen.moved(onPart("a"), "goes/still", "goes/calm", { least: limbs.leg(0.32), most: limbs.leg(0.43) }),
     ],
@@ -120,7 +116,7 @@ function steppedBack(lead: AutoMovieHumanSide): IStagedCase {
   return wayCase(`hazard-startled-step-${lead}`, {
     rest: 1.8, goes: wayCase.walks({ steps: [{ ...place, side: lead }, { ...place, side: lead === "left" ? "right" : "left" }], by: "leg", seconds: 0.32, loads: 0.12, leans: -0.045, arms: null }),
     also: () => [
-      ...flinches(at("goes/still"), 0.3), ...looks("fright", at("goes/still"), toward, 0.45, null), ...watches("the fright", toward, "goes/land2"),
+      ...flinches(at("goes/still")), ...looks("fright", at("goes/still"), toward, 0.45, null), ...watches("the fright", toward, "goes/land2"),
       seen.moved(`${lead}Sole`, "goes/still", "goes/land1", { least: limbs.leg(0.32) }), seen.moved(`${lead === "left" ? "right" : "left"}Sole`, "goes/still", "goes/land1", { most: 0.04 }),
     ],
   });

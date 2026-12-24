@@ -135,19 +135,6 @@ export namespace AutoMovieMotionFingerActs {
     );
   }
 
-  /**
-   * Lay a held card on its mark, let it go and come back.
-   *
-   * It is {@link AutoMovieMotionHandling.putDown} for one flat piece.
-   *
-   * @returns The act with the moments `begin`, `contact`, `leaves` and `end`.
-   */
-  export function dealCard(
-    props: AutoMovieMotionHandling.IPutDown,
-  ): IAutoMovieStagingGroup {
-    return AutoMovieMotionHandling.putDown(props);
-  }
-
   /** Pieces that are laid down one after another. */
   export interface ICountMoney extends IAutoMovieMotionStart {
     /**

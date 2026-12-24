@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import type { IPresented } from "../../../internal/statement/IPresented";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -32,19 +33,10 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
  */
 export namespace AutoMovieMotionFace {
   /** A thing that stands at a place and touches nothing there, such as a screen before the eyes. */
-  export interface IPlaced extends AutoMovieMotionReach.ITarget {
-    /** The variant. */
-    readonly type: "placed";
-  }
+  export interface IPlaced extends IPresented.IPlaced {}
 
   /** A thing that is laid on a site, such as a camera at the bridge of the nose. */
-  export interface ILaid {
-    /** The variant. */
-    readonly type: "laid";
-
-    /** What it touches, `a`, and the site of the thing, `b`. Both face each other. */
-    readonly touch: IAutoMovieMotionJoin;
-  }
+  export interface ILaid extends IPresented.ILaid {}
 
   /** What every work on the thing states. */
   export interface IWaits {

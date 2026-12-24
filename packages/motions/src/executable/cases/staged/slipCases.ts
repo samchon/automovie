@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { FACES } from "../../../internal/expression/FACES";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -8,7 +9,6 @@ import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
-import { SHOCKED } from "./SHOCKED";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -85,7 +85,7 @@ function slip(name: string, { side, walks, slides, sinks, back, behind, beats, c
         contacts: [...before.contacts(side === "left" ? { left: "slips", right: leaves } : { left: leaves, right: "slips" }), ...contacts(stood)],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, ...balanced],
       }),
-      playRows("fright", begins, [[0, still(SHOCKED)], [0.2, SHOCKED], [after, SHOCKED]]),
+      playRows("fright", begins, [[0, still(FACES.startled)], [0.2, FACES.startled], [after, FACES.startled]]),
       seen.moved(`${side}Sole`, `set/${last}`, "set/slid", { least: limbs.leg(slides - 0.05), most: limbs.leg(slides + 0.05) }, seen.AHEAD),
       ...also(stood),
     ],

@@ -158,6 +158,15 @@ export const SIGNS = {
   handOverFace: {
     near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: "forehead", hold: tilted(45) }], bends: { "head.flexion": 14, "neck.flexion": 6 } }, times: { arrives: 0.45, lasts: 1.2, back: 0.6 }, face: FACES.exasperated,
   },
+  handsOnThighs: { near: { lead: { fingers: FINGERS.eased }, meets: [{ end: "leadPalm", on: "leadThighFront", hold: tilted(50) }, { end: "otherPalm", on: "otherThighFront", hold: tilted(50) }] }, both: true, times: { arrives: 0.4, lasts: 1 } },
+
+  // Against what comes: both palms before the chest, both fists before the cheeks, and a head that goes aside with a slap.
+  wardOff: shown("five", { out: 0.3, up: 0.2, ahead: 0.7, fingers: UP, palm: AHEAD }, { both: true, times: { arrives: 0.35, lasts: 0.7, back: 0.7 }, face: FACES.startled }),
+  guardFace: {
+    near: { lead: { fingers: FINGERS.fist }, meets: [{ end: "leadPalm", on: "leadCheek", clear: 0.08, hold: tilted(60) }, { end: "otherPalm", on: "otherCheek", clear: 0.08, hold: tilted(60) }] },
+    both: true, times: { arrives: 0.2, lasts: 0.3, back: 0.4 }, face: FACES.startled,
+  },
+  struckAside: { near: { bends: { "neck.twist": 10, "head.twist": 14, "head.abduction": -10 } }, times: { arrives: 0.12, lasts: 0.2, back: 0.5 } },
   // The back of the wrist comes up before the chest, and the eyes and the head go to it.
   readWatch: {
     near: { lead: { fingers: FINGERS.eased, at: { out: 0.07, up: 0.02, ahead: 0.47, fingers: { x: -0.9, y: 0.1, z: 0.35 }, palm: { x: 0, y: -0.8, z: 0.6 } } }, bends: { "head.flexion": 18 } },

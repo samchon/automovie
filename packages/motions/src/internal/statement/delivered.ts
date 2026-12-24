@@ -3,8 +3,8 @@ import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
-import type { AutoMovieMotionStriking } from "../../templates/activity/striking/AutoMovieMotionStriking";
 import type { IActParts } from "./IActParts";
+import type { IDelivered } from "./IDelivered";
 import type { StatementDraft } from "./StatementDraft";
 import { after } from "./after";
 import { at } from "./at";
@@ -20,7 +20,7 @@ import { returned } from "./returned";
  */
 export function delivered(
   location: IAutoMovieCompilerLocation,
-  { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<AutoMovieMotionStriking.IBlow, "id" | "location">,
+  { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<IDelivered, "id" | "location">,
 ): Required<IActParts> {
   const back = returned(location, at("finish"), returns);
   const strikes: AutoMovieMotionStrike.IStrike = {

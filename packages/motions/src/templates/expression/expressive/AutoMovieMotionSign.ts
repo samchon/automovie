@@ -15,6 +15,7 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import type { IFingers } from "../../../internal/whole-body/IFingers";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
@@ -102,7 +103,7 @@ export namespace AutoMovieMotionSign {
               target: AutoMovieMotionGrip.placeFor({ body, side: sideOf(role, side), from, out: arm(out), up: arm(up), ahead: arm(ahead), ...directions }),
             }];
           }),
-          ...(touches ? [] : (pose.meets ?? []).map(({ end, on, hold = TURNED }) => ({ end: onPart(body, Sign.named(end, side)), target: facing(onPart(body, Sign.named(on, side))), hold, stance: UNSTATED }))),
+          ...(touches ? [] : (pose.meets ?? []).map(({ end, hold = TURNED, ...meet }) => ({ end: onPart(body, Sign.named(end, side)), target: facing(skin(body, side, meet)), hold, stance: UNSTATED }))),
         ],
         shape: used.flatMap((role) => AutoMovieMotionGrip.bends({ body, side: sideOf(role, side) }, fingers(role, index))),
       }));
@@ -116,8 +117,8 @@ export namespace AutoMovieMotionSign {
             id: "strokes", location, from: at("begin"), strokes: [first!, ...others], aims: [], stance: UNSTATED,
             returns: back === null ? [] : used.map((role) => AutoMovieMotionGrip.home({ body, side: sideOf(role, side), stood, arrives: back })),
           })]),
-          ...(touches ? (near.meets ?? []) : []).map(({ end, on, hold = TURNED }, index): StatementDraft => AutoMovieMotionContact.rest({
-            id: `meets${index}`, location, from: at("begin"), a: onPart(body, Sign.named(on, side)), b: onPart(body, Sign.named(end, side)), hold, arrives: at("shown"), lasts: at("leaves"), stance: UNSTATED,
+          ...(touches ? (near.meets ?? []) : []).map(({ end, hold = TURNED, ...meet }, index): StatementDraft => AutoMovieMotionContact.rest({
+            id: `meets${index}`, location, from: at("begin"), a: skin(body, side, meet), b: onPart(body, Sign.named(end, side)), hold, arrives: at("shown"), lasts: at("leaves"), stance: UNSTATED,
           })),
           ...bent({ location, body, side, near, far, face: face === undefined ? given.face ?? {} : face ?? {}, times: { swings, cycle, keep, stays: lasts !== 0, back } }),
           ...looked({ location, body, toward: toward ?? (given.looks === undefined ? null : onPart(body, Sign.named(given.looks, side))), passes: swings === 0 && lasts === 0 }),
@@ -141,6 +142,12 @@ const ROLES = ["lead", "other"] as const;
 /** The other hand does what the leading one does, where a sign is one of both hands. */
 function mirrored(pose: Sign.IPose, both: boolean): Sign.IPose {
   return both && pose.lead !== undefined && pose.other === undefined ? { ...pose, other: pose.lead } : pose;
+}
+
+/** Where an end meets the skin, or so far off it along its normal. */
+function skin(body: IAutoMovieMotionBody, side: AutoMovieHumanSide, { on, clear }: Pick<Sign.IMeet, "on" | "clear">): IAutoMovieFrameReference {
+  const site: IAutoMovieFrameReference = onPart(body, Sign.named(on, side));
+  return clear === undefined ? site : shifted(site, { y: limbsOf(body).arm(clear) });
 }
 
 function sideOf(role: Role, side: AutoMovieHumanSide): AutoMovieHumanSide {

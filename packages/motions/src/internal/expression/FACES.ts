@@ -47,6 +47,10 @@ export const FACES = {
   /** Hoping against hope: the lids squeezed, the lip bitten. */
   hopeful: { ...pair({ eyeBlink: 0.95, eyeSquint: 0.5 }), browInnerUp: 0.5, lipBiteLower: 0.5 },
 
+  /** A sudden fright, and a sudden pain. */
+  startled: { ...pair({ eyeWide: 0.7, browOuterUp: 0.6 }), browInnerUp: 0.6, jawOpen: 0.4 },
+  pained: { ...pair({ browDown: 0.7, eyeSquint: 0.8, cheekSquint: 0.6, mouthStretch: 0.5 }), jawOpen: 0.2 },
+
   /** A breath blown on cold hands. */
   blowing: { mouthFunnel: 0.5, mouthPucker: 0.3, cheekPuff: 0.3 },
 } as const satisfies Record<string, IShown>;

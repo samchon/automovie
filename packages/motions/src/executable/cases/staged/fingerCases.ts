@@ -81,7 +81,7 @@ function lays(name: string, count: 1 | 2): IStagedCase {
     seconds: 0.6 + 1.8 * count, boxes: [tableAt({ x: -0.05, y: 0.95, z: 0.4 })], things: () => pieces.map(model),
     does: () => pieces.flatMap((id, index) => [
       takes(id, index),
-      card ? AutoMovieMotionFingerActs.dealCard({ id: `deals ${id}`, location: here(), from: at(`takes ${id}/lifts`), ...puts(id, index) })
+      card ? AutoMovieMotionHandling.putDown({ id: `deals ${id}`, location: here(), from: at(`takes ${id}/lifts`), ...puts(id, index) })
         : AutoMovieMotionFingerActs.countMoney({ id: `counts ${id}`, location: here(), from: at(`takes ${id}/lifts`), pieces: [puts(id, index)] }),
     ]),
   });

@@ -97,6 +97,9 @@ export namespace ISign {
     readonly end: string;
     readonly on: string;
 
+    /** Lengths of the arm by which it stays off the skin, such as a palm behind a closed fist. It lies on it when absent. */
+    readonly clear?: number;
+
     /** Which turns it holds. All are open when absent. */
     readonly hold?: IAutoMovieDirections;
   }

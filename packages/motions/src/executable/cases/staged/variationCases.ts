@@ -10,10 +10,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { between } from "../../../internal/variation/between";
-import { offMoment } from "../../../internal/variation/offMoment";
-import { offTarget } from "../../../internal/variation/offTarget";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -49,9 +47,12 @@ interface ISkill {
 const [NOVICE, ELITE] = [{ place: 0.02, time: 0.05 }, { place: 0.008, time: 0.02 }];
 
 /** The sets by their names. */
-const SKILLS = { novice: NOVICE, practised: between(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
+const SKILLS = { novice: NOVICE, practised: AutoMovieMotionVariation.between(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
 const LEVELS = ["novice", "practised", "elite", "steady"] as const;
 type ILevel = (typeof LEVELS)[number];
+
+/** Half of what somebody misses by is a habit. */
+const HABIT: number = 0.5;
 
 /** No draw lies farther off than two deviations of the habit and two of the occasion. */
 const FARTHEST: number = 2 * Math.SQRT2;
@@ -69,7 +70,7 @@ function shownAgain(level: ILevel): IStagedCase {
   return standingCase(`variation-palm-${level}`, FIRST + COUNT * EACH + 0.4, () => {
     const moments = Array.from({ length: COUNT }, (_, index) => planned("shown", index, time));
     const [first, ...others] = moments.flatMap((_, index) => [
-      propAct.comes(palm, offTarget(mark, { x: place, y: place, z: place }, "mark"), at(`shown${index}`)), propAct.comes(palm, worldAt({ x: -0.22, y: 1.05, z: 0.3 }), 0.35),
+      propAct.comes(palm, AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark" }), at(`shown${index}`)), propAct.comes(palm, worldAt({ x: -0.22, y: 1.05, z: 0.3 }), 0.35),
     ]);
     return [
       ...moments.flat(), propAct.passes("shows", at(STAGE_START.id, 0.3), [first!, ...others]), propAct.shapes("opens", STAGE_START, "right", FINGERS.flat, 0.3, null),
@@ -91,7 +92,7 @@ function rapped(level: ILevel): IStagedCase {
     seconds: FIRST + count * EACH + 0.3, boxes: [board],
     does: () => {
       const moments = Array.from({ length: count }, (_, index) => planned("rap", index, time));
-      const [first, ...others] = moments.map((_, index) => ({ on: offTarget(top, { x: place, z: place }, "board"), when: at(`rap${index}`) }));
+      const [first, ...others] = moments.map((_, index) => ({ on: AutoMovieMotionVariation.offPlace({ target: top, by: { x: place, z: place }, habit: HABIT, key: "board" }), when: at(`rap${index}`) }));
       return [
         ...moments.flat(), propAct.shapes("fist", STAGE_START, "right", FINGERS.fist, 0.4, null),
         propAct.pressesAt("raps", at(STAGE_START.id, 0.3), knuckles, [first!, ...others], 0.08, { clear: 0.06, hold: propAct.nearly(35) }), manner("a", ["raps", ...moments.flat().map(({ id }) => id)], 11),
@@ -107,7 +108,7 @@ function waved(): IStagedCase {
   return companyCase("variation-crowd", {
     seconds: 3, persons: variationCases.CROWD.map((id, index) => ({ id, at: { x: 1.4 * index, y: 0, z: 0 } })),
     does: () => variationCases.CROWD.flatMap((person): readonly IAutoMovieStagingStatement[] => {
-      const moments = offMoment(`raised ${person}`, at(STAGE_START.id, 0.9), ELITE.time, "raised").map((moment) => ({ ...moment, location: here() }));
+      const moments = AutoMovieMotionVariation.offMoment({ id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised" });
       const swings = Array.from({ length: 3 }, () => [hand(person, -0.42, 1.55, 0.2), hand(person, -0.3, 1.58, 0.2)]).flat();
       return [
         ...moments, propAct.passes(`${person} waves`, at(STAGE_START.id, 0.3), [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
@@ -151,13 +152,13 @@ function stood(level: keyof typeof SWAYS): IStagedCase {
 
 /** The planned moment of a repeat, and the one that it has by habit and by chance. */
 function planned(name: string, index: number, deviation: number) {
-  const plan = after(`${name} plan${index}`, STAGE_START, FIRST + index * EACH);
-  return [plan, ...offMoment(`${name}${index}`, at(plan.id), deviation, name)].map((moment) => ({ ...moment, location: here() }));
+  const plan = { ...after(`${name} plan${index}`, STAGE_START, FIRST + index * EACH), location: here() };
+  return [plan, ...AutoMovieMotionVariation.offMoment({ id: `${name}${index}`, location: here(), planned: at(plan.id), by: deviation, habit: HABIT, key: name })];
 }
 
 /** The seed of what a person does, for the statements that are named. */
 function manner(body: string, of: readonly string[], seed: number): IAutoMovieStagingManner {
-  return { type: "manner", id: `manner of ${body}`, location: here(), body, during: during(STAGE_START, null), of, seed };
+  return AutoMovieMotionVariation.manner({ id: `manner of ${body}`, location: here(), body, during: during(STAGE_START, null), of, seed });
 }
 
 export namespace variationCases {

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
@@ -24,7 +24,7 @@ type ISpan = Pick<IContact, "from" | "to" | "sets">;
  * back, the feet are ahead of the hips and the head is behind them. Places are shares of a leg,
  * all of them chosen.
  */
-export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
+export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
   const { leg, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
 
@@ -36,7 +36,7 @@ export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
 
   /** A region of the skin that lies down on the ground where it then is, and stays there. */
   const lain = (part: string, span: ISpan): IContact => {
-    const kept = { type: "kept", at: span.from === "begin" ? stood : at(`${act}/${span.from}`) } as const;
+    const kept = { type: "kept", at: lay ?? (span.from === "begin" ? stood : at(`${act}/${span.from}`)) } as const;
     return { a: ground, b: onPart(body, part), hold: { ...tilted(50), x: kept, y: ZERO, z: kept }, ...span };
   };
 
@@ -170,6 +170,9 @@ export namespace floorWays {
 
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;
+
+    /** A moment at which the skin lay where it stays. It stays where it came down when absent. */
+    readonly lay?: IAutoMovieInstantReference;
   }
 
   /** How the body is at a moment. Places are counted from where the same part was when it stood. */

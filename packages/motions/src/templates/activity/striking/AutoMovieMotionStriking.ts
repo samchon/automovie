@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import type { IDelivered } from "../../../internal/statement/IDelivered";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
@@ -17,13 +18,11 @@ import { meets } from "../../../internal/statement/meets";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionSocial } from "../../interaction/social/AutoMovieMotionSocial";
 import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
 
@@ -37,27 +36,7 @@ import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
  */
 export namespace AutoMovieMotionStriking {
   /** A blow of a whole body. */
-  export interface IBlow extends AutoMovieMotionStrike.IStrike {
-    /** What holds the thing that strikes, from the begin on. Empty where an end of the body strikes. */
-    readonly grips: readonly IAutoMovieMotionJoin[];
-
-    /** Until when it is held. `null`, to the end of the staging. */
-    readonly holds: IAutoMovieInstantReference | null;
-
-    /**
-     * How the body goes from the begin on: a step, a lunge and the way back, a pivot, a whole turn,
-     * a run-up, a stride or a jump. An end that touches there is no bearing of the act. Its beat
-     * `high` is the moment `goes/high` of the act, so a blow in the air has that moment as
-     * `delivery`. `null`, the bearings alone bear the body.
-     */
-    readonly goes: AutoMovieMotionThrowing.IGoes | null;
-
-    /** What else is held up from its own arrival to the end of the act, such as the other fist or a shield, counted from the begin. */
-    readonly raises: readonly AutoMovieMotionReach.IThrough.IPlace[];
-
-    /** Where ends go when the blow has run out, counted from `finish`. Empty, further statements or nobody say it. */
-    readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
-  }
+  export interface IBlow extends IDelivered {}
 
   /**
    * Wind up, meet a target with speed, run on and come back.
