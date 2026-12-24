@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { stageTestProduction } from "../test/engine/stageTestProduction";
+import { stageOne } from "../test/render/stageOne";
 import { preparePerformanceInspection } from "./preparePerformanceInspection";
 import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import { projectInspectionWindows } from "./projectInspectionWindows";
@@ -24,6 +26,31 @@ describe("preparePerformanceInspection", (): void => {
     assert.ok(refused.findings.length > 0);
     assert.ok(refused.findings.every((finding) => finding.source?.reason === finding.message));
     assert.ok(refused.findings.some(isBlockingInspectionFinding));
+  });
+
+  test("judges any body of a staged play on its compiled motion", (): void => {
+    // A mast whose arm keeps still for 8 s. The play shows its seconds 1 to 3.
+    const motion = stageOne({ links: ["mast", "arm"], joints: [{
+      id: "hinge", parent: "mast", child: "arm",
+      frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      motion: { type: "axes", axes: [{ id: "x", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] },
+    }] }, [{ times: [0, 8], coefficients: [0, 0, 0, 0] }]);
+    const production = stageTestProduction(
+      createTestProduction([{ shot: "yard", start: 1, duration: 2 }]), { "play-0": { bodies: ["body"], motion } });
+    const { custody, diagnostics } = preparePerformanceInspection({
+      source: { entryId: "play-0" },
+      attention: { subjects: ["body"], interval: { start: 0, end: 8 }, period: 0.5 },
+      paths: { body: "crane" },
+    }, production, prepareDiagnosticFrame(24, 2));
+    assert.deepEqual(custody.windows, []);
+    const { findings } = diagnostics(1);
+    assert.deepEqual(findings.map(({ code, paths, witness }) => [code, paths, witness.interval, witness.rank]),
+      [["attention-pose", ["crane"], { start: 0, end: 2 }, 8]]);
+    const missing = preparePerformanceInspection({
+      source: { entryId: "play-0" }, attention: { subjects: ["horse"], interval: { start: 0, end: 8 } }, paths: {},
+    }, production, prepareDiagnosticFrame(24, 2)).diagnostics(1);
+    assert.ok(missing.findings.length > 0);
+    assert.ok(missing.findings.every(({ check }) => check === "performance-admission"));
   });
 
   test("projects the same observations independently through trimmed and retimed occurrences", (): void => {

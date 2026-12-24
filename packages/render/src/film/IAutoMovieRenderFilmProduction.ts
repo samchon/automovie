@@ -157,9 +157,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   humanPerformance?: () => VerdictSource;
 
   /**
-   * Bind hand custody and optional editorial observations to one retained play.
-   * An entry id selects the original performance from playback. A standalone
-   * reader must already use the displayed film clock. Paths name scene objects.
+   * Bind holds and optional editorial observations to one retained play.
+   *
+   * An entry id selects the original motion of a play from playback: its staging, or
+   * its performance. The subjects of a staged play are the ids of its bodies, and
+   * `period` is not needed there, because nothing between two seconds is missed. A
+   * standalone reader must already use the displayed film clock. Paths name scene
+   * objects.
+   *
+   * What a staging did not reach is shown for every staged play without this request.
    */
   inspectionPerformance?: {
     readonly source: { readonly entryId: string } | { readonly performance: IAutoMoviePerformanceReader };

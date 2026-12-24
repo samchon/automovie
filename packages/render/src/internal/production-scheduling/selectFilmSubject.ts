@@ -31,7 +31,8 @@ import { listPerformanceMarks } from "../production-admission/listPerformanceMar
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
-import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
+import { prepareStagingReports } from "../production-admission/prepareStagingReports";
+import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import type { IClothFrames } from "../soft-surface/IClothFrames";
@@ -110,7 +111,7 @@ export function selectFilmSubject<VerdictSource>(
           timeline = productionTimeline(reader.layout);
           bodies = prepareFilmBodies(reader, playback?.bodies);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
-          if (cues.success) {
+          if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
@@ -118,8 +119,7 @@ export function selectFilmSubject<VerdictSource>(
               if (cue !== null) playedCues.push(cue);
             }
           }
-          if (!cues.success)
-            playbackDiagnostics = projectInspectionRefusal("playback-cue-admission", cues.errors);
+          playbackDiagnostics = projectInspectionResult("playback-cue-admission", cues);
         } catch (error) {
           refuseFilmMount(
             production,
@@ -190,6 +190,12 @@ export function selectFilmSubject<VerdictSource>(
         prepared ??= preparePerformanceInspection(inspection, reader, diagnosticFrame);
         return prepared;
       }
+      let missed: ReturnType<typeof prepareStagingReports> | undefined;
+      const stagingDiagnostics: ReturnType<typeof prepareStagingReports> | undefined =
+        reader === undefined
+          ? undefined
+          : (filmTime, window, exact): ReturnType<ReturnType<typeof prepareStagingReports>> =>
+              (missed ??= prepareStagingReports(reader, diagnosticFrame))(filmTime, window, exact);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -228,6 +234,7 @@ export function selectFilmSubject<VerdictSource>(
             custody: observed.custody,
           }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
+          ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
           ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
           sample,
         });

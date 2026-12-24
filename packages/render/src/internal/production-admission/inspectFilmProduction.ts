@@ -337,6 +337,12 @@ export function inspectFilmProduction(
           sample.witnessWindow,
           sample.mode === "capture" && sample.time.outputFrame === undefined,
         );
+  const missed: ReturnType<NonNullable<IInspectFilmProductionProps["stagingDiagnostics"]>> | undefined =
+    props.stagingDiagnostics?.(
+      sample.time.filmTime,
+      sample.witnessWindow,
+      sample.mode === "capture" && sample.time.outputFrame === undefined,
+    );
   // The motion checks placed the drawn second again, so these are of the picture.
   const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
     props.bodyDiagnostics?.();
@@ -363,6 +369,7 @@ export function inspectFilmProduction(
       ...human.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
       ...(bodies?.findings ?? []),
+      ...(missed?.findings ?? []),
       ...(preparedMotion?.findings ?? []),
       ...(attention?.findings ?? []),
       ...(authored?.findings ?? []),
@@ -375,6 +382,7 @@ export function inspectFilmProduction(
       ...human.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
       ...(bodies?.coverage ?? []),
+      ...(missed?.coverage ?? []),
       ...(preparedMotion?.coverage ?? []),
       ...(attention?.coverage ?? []),
       ...(authored?.coverage ?? []),

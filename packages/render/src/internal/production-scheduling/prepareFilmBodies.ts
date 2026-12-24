@@ -3,7 +3,6 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
   IAutoMovieSceneCollision,
-  IAutoMovieSequenceDisplay,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import type { Object3D } from "three";
@@ -13,8 +12,9 @@ import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import type { IStagedContact } from "../production-admission/IStagedContact";
 import { collectStagedAllowances } from "../production-admission/collectStagedAllowances";
 import { listStagedContacts } from "../production-admission/listStagedContacts";
-import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
+import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IFilmBodies } from "./IFilmBodies";
+import { listStagedPlays } from "./listStagedPlays";
 
 /**
  * Write the bodies of each staged play onto their drawn models at every placement.
@@ -28,12 +28,7 @@ export function prepareFilmBodies(
     entryId: string,
   ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = (): Readonly<Record<string, never>> => ({}),
 ): IFilmBodies | undefined {
-  const { entries, layers = [] }: IAutoMovieSequenceDisplay = production.layout;
-  const staged: ReadonlySet<string> = new Set([...entries, ...layers.flatMap((
-    { clips },
-  ) => clips)]
-    .filter(({ type, entryId }): boolean => type === "play" && production.staging(entryId).success)
-    .map(({ entryId }): string => entryId));
+  const staged: ReadonlySet<string> = new Set(listStagedPlays(production));
   if (!staged.size) return undefined;
   const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
     production,
@@ -136,9 +131,12 @@ export function prepareFilmBodies(
       shown = entryId !== null && staged.has(entryId) ? entryId : null;
       if (shown === null) return;
       const layer: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(shown, seconds);
-      if (!layer.success)
-        diagnostics = projectInspectionRefusal(CHECK, layer.errors);
-      else if (layer.value.view.staged) write(shown, layer.value.view.staged);
+      if (layer.value?.view.staged) write(shown, layer.value.view.staged);
+      const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, layer);
+      diagnostics = {
+        findings: [...told.findings, ...diagnostics.findings],
+        coverage: [...told.coverage, ...diagnostics.coverage],
+      };
     },
     diagnostics: (): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => diagnostics,
     allowances: (root): readonly IAutoMovieSceneCollision.IAllowance[] => {

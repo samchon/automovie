@@ -53,6 +53,9 @@ export interface IInspectFilmProductionProps {
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
+  /** What the stagings of the film did not reach, at the pictures that it concerns. */
+  stagingDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
+
   /** What the last placement could not show of the bodies of a staged play. */
   bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
