@@ -29,8 +29,9 @@ export function shiftPasses(reading: IReading, { scope }: IReadingEntry, frames:
     if (checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false || held === null) continue;
     if (held.type !== "fixed") {
       addFinding(reading.report, {
-        kind: "unsupported", segments: [...segments, "in"], expected: "A frame of the world or of a link",
-        reason: "The frame of the step is not rigid in one link, so the step has no fixed place.", fix: "Name a link, a site on a link or the world.",
+        kind: "uncalculated", segments: [...segments, "in"], expected: "A frame of the world or of a link",
+        reason: "The frame of the step is not rigid in one link, and no step along such a frame is calculated yet.", fix: "Name a link, a site on a link or the world.",
+        remedy: { at: segments },
       });
       continue;
     }

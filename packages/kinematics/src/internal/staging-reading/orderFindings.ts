@@ -6,27 +6,24 @@ import type { IReadingFinding } from "./IReadingFinding";
  */
 export function orderFindings(findings: readonly IReadingFinding[]): IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
+  const fields: Map<string, number> = new Map([["bodies", 0], ["statements", 1]]);
+  for (const { segments } of findings)
+    for (const segment of segments) if (typeof segment === "string" && fields.has(segment) === false) fields.set(segment, fields.size);
   return findings.filter(({ kind, segments, reason }): boolean => {
     const key: string = JSON.stringify([kind, segments, reason]);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).sort(compareFindings);
-}
+  }).sort(({ segments: a }: IReadingFinding, { segments: b }: IReadingFinding): number => {
+    for (let index: number = 0; index < Math.min(a.length, b.length); ++index) {
+      const order: number = rankOf(a[index]!) - rankOf(b[index]!);
+      if (order !== 0) return order;
+    }
+    return a.length - b.length;
+  });
 
-/** Compare by part of the staging, then by the numbers on the way. Fields of one record keep their order. */
-function compareFindings({ segments: a }: IReadingFinding, { segments: b }: IReadingFinding): number {
-  const part: number = partOf(a?.[0]) - partOf(b?.[0]);
-  if (part !== 0) return part;
-  for (let index: number = 0; index < Math.min(a?.length ?? 0, b?.length ?? 0); ++index) {
-    const [left, right] = [a![index]!, b![index]!];
-    if (typeof left === "number" && typeof right === "number" && left !== right) return left - right;
-    if (left !== right) return 0;
+  /** Bodies first, then statements, then the fields as they were met. An entry of a list goes by its number. */
+  function rankOf(segment: string | number): number {
+    return typeof segment === "number" ? segment : fields.get(segment)!;
   }
-  return 0;
-}
-
-/** Bodies first, then statements, then the rest. */
-function partOf(name: string | number | undefined): number {
-  return name === "bodies" ? 0 : name === "statements" ? 1 : 2;
 }

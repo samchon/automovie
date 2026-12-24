@@ -6,10 +6,20 @@ import type { IAutoMovieResolvedDuration } from "./IAutoMovieResolvedDuration";
 import type { IAutoMovieResolvedMoment } from "./IAutoMovieResolvedMoment";
 import type { IAutoMovieResolvedStatement } from "./IAutoMovieResolvedStatement";
 
-/** A staging that was read without an error, as all later work reads it. */
+/** A staging that was read, as all later work reads it. */
 export interface IAutoMovieResolvedStaging {
-  /** The staging as it was declared. */
+  /**
+   * The staging that was read. It is the declared one unless a part of that cannot be
+   * read; then the part is changed or left out here, and a finding names it.
+   */
   readonly staging: IAutoMovieStaging;
+
+  /**
+   * Places of the declared staging that `staging` does not have, as fields and numbers of
+   * lists. Entries of a list behind such a place have another number there. Absent when
+   * nothing was left out.
+   */
+  readonly leftOut?: readonly (readonly (string | number)[])[];
 
   /** The bodies in the order of the staging. */
   readonly bodies: readonly IAutoMovieResolvedBody[];

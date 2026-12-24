@@ -112,7 +112,7 @@ describe("Reading of a staging", (): void => {
     assert.match(reasons[2] ?? "", /nobody/);
   });
 
-  test("a body that nothing places is refused", (): void => {
+  test("a body that nothing places is told", (): void => {
     const bodies = PERSON_LIFTS_STAGING.bodies.map(({ start, ...body }) => (body.id === "person" || !start ? body : { ...body, start }));
     const statements = PERSON_LIFTS_STAGING.statements.filter((statement) => statement.type === "instant");
     const errors = refuseStaged(readStaged({ ...PERSON_LIFTS_STAGING, bodies, statements }));
@@ -306,7 +306,7 @@ describe("Reading of a staging", (): void => {
     }
   });
 
-  test("a moment that follows from itself is refused with its ring", (): void => {
+  test("a moment that follows from itself is told with its ring", (): void => {
     const ring = (id: string, other: string): IAutoMovieStagingStatement => ({
       type: "condition", id, location, that: stands, when: { type: "interval", from: { type: "edge", statement: other, side: "begin", offset: 1 }, to: null },
     });
@@ -497,7 +497,7 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(warnings.map(({ segments }) => segments), [["statements", 1, "that", "of", 1, "of", "of"]]);
   });
 
-  test("two rigs that state unlike numbers for one pair of materials are refused", (): void => {
+  test("two rigs that state unlike numbers for one pair of materials are told", (): void => {
     const pair = (staging: IAutoMovieStaging, values: readonly number[]): IAutoMovieStaging => ({
       ...staging,
       bodies: staging.bodies.map((body, index) => (body.rig.type !== "rig" || values[index] === undefined ? body : {
@@ -566,7 +566,7 @@ describe("Reading of a staging", (): void => {
     }
   });
 
-  test("a field that nothing reads is refused", (): void => {
+  test("a field that nothing reads is told", (): void => {
     const unread: IAutoMovieStagingStatement = Object.assign({ colour: "red" }, asks("asks", at("start")));
     const [error, ...others] = refuseStaged(readStaged(stageSixLegged([START, unread])));
     assert.equal(error?.kind, "unsupported");

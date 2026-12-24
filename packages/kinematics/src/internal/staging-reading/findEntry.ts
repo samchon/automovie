@@ -11,6 +11,7 @@ import { refuseName } from "./refuseName";
  * leads into a group, and each leading `../` leaves one group, one pass of a cycle or one
  * group of a choice before the search begins.
  *
+ * @param segments The place of the name. The pass is stated beside it.
  * @returns The occurrence, `begin` or `end` for a pass before the first or after the last one
  *   of its cycle together with that cycle, or `null` with the fault in the report.
  */
@@ -51,7 +52,7 @@ export function findEntry(
     const found: IReadingScope | undefined = passes[number];
     if (found === undefined) {
       addFinding(report, {
-        kind: "range", segments: [...segments, "pass"], value: pass, expected: `A pass from ${-passes.length} to ${passes.length - 1}`,
+        kind: "range", segments: [...segments.slice(0, -1), "pass"], value: pass, expected: `A pass from ${-passes.length} to ${passes.length - 1}`,
         reason: `The cycle runs for ${passes.length} passes.`, fix: "Name a pass that runs.",
         feasible: { kind: "range", minimum: -passes.length, maximum: passes.length - 1, unit: "", whole: true },
       });
@@ -106,6 +107,7 @@ export function findEntry(
   }
 
   function refusePass(field: string, value: number, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind: "unsupported", segments: [...segments, field], value, expected, reason, fix });
+    const place: ReadingPath = [...segments.slice(0, -1), field];
+    addFinding(report, { kind: "unsupported", segments: place, value, expected, reason, fix, remedy: { at: place } });
   }
 }

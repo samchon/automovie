@@ -25,7 +25,14 @@
 | 64 | terms of that fraction | 1 | places from 3 deviations on |
 | 2^-54 | half the step between two draws, so a draw of 0 has a finite place | 1 | draws of 53 bits |
 
-A cycle whose passes nothing bounds is refused as `missing`. No other number ends the work.
+- Reading without what cannot be read: read, mend all faults of that reading, read again (`readMended.ts`). A number goes to the nearest one of its range (`clampNumber.ts`). Else the least part that holds the fault and that the rest can do without is left out (`listRemedies.ts`). No place is mended twice in one way, so the work ends.
+
+| Assumption | Origin | Unit | Holds for |
+| --- | --- | --- | --- |
+| 0.01 of a stated value as its error | assumed, no measurement, told as a warning | share | speeds, forces and other measures whose error nobody states |
+| 0.001 m, 0.1 degrees, 0.001 s | assumed, told as an error | as named | a staging whose own tolerance cannot be read |
+| one pass | the least that a cycle has | 1 | a cycle whose passes nothing bounds |
+| the origin of the world | the frame that needs no other | m | a body that nothing places |
 
 - satisfied: true
 
@@ -35,13 +42,37 @@ A cycle whose passes nothing bounds is refused as `missing`. No other number end
 
 The rest was written afterwards and was not run. It covers cycles until a moment, statements that are called off, events, choices with conditions, the own moment of a choice that waits, the moments of a wish that follows a curve, the moments of drawn numbers and scattered places over 4,000 passes, a shift in time, places on round solids, names of an outer scope, a cord that is cut and formed, unlike approaches of equal wishes, and three warnings. Every expected value follows from the declaration, from the law or from geometry.
 
-These refusals are of possible requests:
+`readStaging.test.ts` asks what is given beside a fault: the rest of the staging, the causes of what follows, the places in the declaration, one pass, the origin of the world, both of two wishes that disagree, and an assumed error. It also puts a wrong value in each place of two stagings of unlike rigs, one at a time, and asks for an answer that tells it. It was not run.
+
+The public function still returns no value beside an error. The compiler has to take one first. Repair: take the value there, then return it here.
+
+These possible requests are told and left out:
 
 - A place on a ball or a round side beside a site whose normal leans against the surface. Declare the site along the normal.
 - A shift in time of a moment that an event decides. Shift what follows it.
 - A measure with more than two rates, or one with a rate in another unit than metres or degrees.
 - The mirror of a site on a surface whose image has another normal.
 
-Two choices at a later moment that hang on each other inside a group are found only when the outer one is decided. Repair: run the file, and correct what fails.
+Two choices at a later moment that hang on each other inside a group are found only when the outer one is decided. Repair: run both files, and correct what fails.
+
+- satisfied: false
+
+# src/services/AutoMovieKinematicsStagingReading.ts#AutoMovieKinematicsStagingReading.locate
+
+## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
+
+The list of places that were left out decides the result, in `locateDeclared`. A place is a list of fields and numbers. No field has a meaning there.
+
+- satisfied: true
+
+## @evidence .agents/skills/engine-contracts/clauses.md#named-method
+
+It is the inverse of a deletion from lists: the number of an entry grows by one for each lost entry at or before it, in rising order. There is no constant and no limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
+
+It reads no rig. `readStaging.test.ts` asks for places before, behind and beside three lost statements. It was not run. Repair: run it, and correct what fails.
 
 - satisfied: false

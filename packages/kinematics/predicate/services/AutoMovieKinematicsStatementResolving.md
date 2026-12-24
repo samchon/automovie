@@ -16,6 +16,6 @@ It is a lookup of names in the scope of the top level, by the functions of the r
 
 `AutoMovieKinematicsStatementResolving.test.ts` reads each condition of a staging with a loose body and of one with a driven chain once more and compares it with the first reading, and asks for an unknown name. Both tests passed in a plain Node process on 2026-12-24, before the full form of the reading was written. A third test reads a point of a cord at the end of a statement that was called off. It is written and was not run.
 
-A statement that makes moments of its own is refused, because the staging that was read has no place for them. An unknown name is refused, because nothing says what it means. What `AutoMovieKinematicsStagingReading` leaves open is open here too. Repair: run the file, and correct what fails.
+A statement that makes moments of its own gives no value, because the staging that was read has no place for them. A part that names nothing known is told and left out, and there is no value when the statement cannot do without it. What `AutoMovieKinematicsStagingReading` leaves open is open here too. Repair: run the file, and correct what fails.
 
 - satisfied: false

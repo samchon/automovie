@@ -4,24 +4,32 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementResolving } from "../../services/AutoMovieKinematicsStatementResolving";
 import type { IReading } from "./IReading";
+import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
 import { addressKey } from "./addressKey";
-import { closeReport } from "./closeReport";
+import { answerReading } from "./answerReading";
 import { createReading } from "./createReading";
 import { isLateChoice } from "./isLateChoice";
 import { listStatements } from "./listStatements";
-import { orderFindings } from "./orderFindings";
 import { ownMomentKey } from "./ownMomentKey";
+import { readMended } from "./readMended";
 import { readStatement } from "./readStatement";
 import { recallDecisions } from "./recallDecisions";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
-export function resolveStatement({ staging, statement }: AutoMovieKinematicsStatementResolving.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement> {
+export function resolveStatement({ staging, statement }: AutoMovieKinematicsStatementResolving.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
+  const { value, errors, warnings } = readMended({ statement }, (text) => readAgainst(staging, text.statement), (): boolean => true);
+  return answerReading(value, errors, warnings);
+}
+
+/** Read it as it stands. */
+function readAgainst(staging: IAutoMovieResolvedStaging, statement: IAutoMovieStagingStatement): { readonly report: IReadingReport; readonly value: IAutoMovieResolvedStatement } {
   const rigs: Readonly<Record<string, IAutoMovieResolvedRig>> = Object.fromEntries(staging.bodies.map(({ id, rig }) => [id, rig]));
   const reading: IReading = createReading("AutoMovieKinematicsStatementResolving.resolve", staging.staging, rigs, recallDecisions(staging), true);
   const { report, moments, top } = reading;
@@ -35,13 +43,13 @@ export function resolveStatement({ staging, statement }: AutoMovieKinematicsStat
       kind: "unsupported", segments: [...segments, "type"], value: statement.type, expected: "A single statement that lasts or happens at a known moment",
       reason: `A ${statement.type} makes moments that the staging does not have.`, fix: "State what it holds one by one.",
     });
-    return closeReport<never>(report, undefined as never);
+    return { report, value: undefined as never };
   }
   const read: IAutoMovieResolvedStatement | null = readStatement(reading, {
     node: statement, segments, address: { path: [statement.id], passes: [] }, scope: top, phase: 0, symmetries: [],
     number: -1, moment: -1, inside: [], open: false, cycle: null,
   });
-  return closeReport({ ...report, errors: orderFindings(report.errors), warnings: orderFindings(report.warnings) }, read!);
+  return { report, value: read! };
 
   /** Find again which moments an offset, a share, a called off group or a late choice has made. */
   function recall({ durations, moments: all, statements }: IAutoMovieResolvedStaging, listed: number): void {

@@ -21,6 +21,7 @@ export function checkRotation(
     expected: `A rotation of norm 1 within ${UNIT_TOLERANCE}`,
     reason: `${segments[segments.length - 1]} has the norm ${norm}.`,
     fix: "Divide the rotation by its norm.",
+    ...(norm > 0 ? { remedy: { at: segments, to: { x: x / norm, y: y / norm, z: z / norm, w: w / norm } } } : {}),
   });
   return false;
 }

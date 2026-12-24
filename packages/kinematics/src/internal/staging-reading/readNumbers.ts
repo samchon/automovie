@@ -58,5 +58,6 @@ export function readNumbers(reading: IReading, entry: IReadingEntry): PlainState
   }, (segments: ReadingPath): void => addFinding(report, {
     kind: "unsupported", segments, value: `${segments[segments.length - 1]}`, expected: `A field of a ${entry.node.type}`,
     reason: `Nothing reads the field "${segments[segments.length - 1]}" here.`, fix: "Remove it, or correct its name.",
+    remedy: { at: segments },
   })) as PlainStatement;
 }

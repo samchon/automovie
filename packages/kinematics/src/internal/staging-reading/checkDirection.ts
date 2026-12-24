@@ -22,6 +22,7 @@ export function checkDirection(
     expected: `A direction of length 1 within ${UNIT_TOLERANCE}`,
     reason: `${segments[segments.length - 1]} has the length ${length}.`,
     fix: "Divide the direction by its length.",
+    ...(length > 0 ? { remedy: { at: segments, to: V.scale(direction, 1 / length) } } : {}),
   });
   return false;
 }

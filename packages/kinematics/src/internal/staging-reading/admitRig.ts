@@ -20,6 +20,7 @@ import { closeReport } from "./closeReport";
 import { digestRig } from "./digestRig";
 import { layRigOut } from "./layRigOut";
 import { numberRigNames } from "./numberRigNames";
+import { openReport } from "./openReport";
 import { orderRigLinks } from "./orderRigLinks";
 import { readRigCarriers } from "./readRigCarriers";
 import { readRigCouplings } from "./readRigCouplings";
@@ -30,7 +31,7 @@ import { readRigSymmetries } from "./readRigSymmetries";
 
 /** Test a whole rig and write it with numbers in place of names. */
 export function admitRig(rig: IAutoMovieRig): IAutoMovieStagingResult<IAutoMovieResolvedRig> {
-  const report: IReadingReport = { producer: "AutoMovieKinematicsRigAdmission.admit", errors: [], warnings: [] };
+  const report: IReadingReport = openReport("AutoMovieKinematicsRigAdmission.admit");
   const names: IRigNames = numberRigNames(rig, report);
   const layout: IRigLayout = layRigOut(rig, names, orderRigLinks(rig, names, report));
   checkRigLinks(layout, report);

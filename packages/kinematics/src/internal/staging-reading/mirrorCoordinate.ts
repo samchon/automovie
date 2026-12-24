@@ -3,11 +3,12 @@ import type { IAutoMovieRigCoordinate, IAutoMovieRigSymmetry } from "@automovie/
 import type { IMirroredCoordinate } from "./IMirroredCoordinate";
 import type { IMirror } from "./IMirror";
 import { findRigCoordinates } from "./findRigCoordinates";
+import { openReport } from "./openReport";
 
 /** Find the image of a coordinate of the mirrored body. An unknown one stays, and is reported where it is resolved. */
 export function mirrorCoordinate({ layout, images, declared }: IMirror, { of, axis }: IAutoMovieRigCoordinate): IMirroredCoordinate {
   const own: IAutoMovieRigCoordinate = axis === undefined ? { of } : { of, axis };
-  const parts: readonly number[] | null = findRigCoordinates(layout, { producer: "", errors: [], warnings: [] }, [], own);
+  const parts: readonly number[] | null = findRigCoordinates(layout, openReport(), [], own);
   if (parts === null) return { ...own, factor: 1, offset: 0 };
   const factors: readonly number[] = parts.map((one: number): number => images.factors[one]!);
   const factor: number | null = factors.every((one: number): boolean => one === factors[0]) ? factors[0]! : null;

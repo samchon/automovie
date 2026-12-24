@@ -14,6 +14,7 @@ import type { IRigLayout } from "../staging-reading/IRigLayout";
 import { addFinding } from "../staging-reading/addFinding";
 import { closeReport } from "../staging-reading/closeReport";
 import { layoutRig } from "../staging-reading/layoutRig";
+import { openReport } from "../staging-reading/openReport";
 import { resolveFrame } from "../staging-reading/resolveFrame";
 import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
@@ -32,7 +33,7 @@ export function prepareFrames(
   const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check({ motion: props.motion });
   if (!checked.success) return checked;
   const motion: IAutoMovieStagedMotion = checked.value;
-  const report: IReadingReport = { producer: PRODUCER, errors: [], warnings: [] };
+  const report: IReadingReport = openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
   const layouts: Map<number, IRigLayout> = new Map();
   const names: IFrameNames = {

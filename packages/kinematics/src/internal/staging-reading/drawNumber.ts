@@ -34,7 +34,6 @@ export function drawNumber(reading: IReading, entry: IReadingEntry, segments: Re
   const seeded: readonly IReadingEntry[] = holder.node.type === "manner" ? [holder]
     : value.seed === undefined ? findManners(reading, entry, ({ seed: own }): boolean => own !== undefined) : [];
   const manner: IReadingEntry | null = holder.node.type === "manner" ? holder : admitManner(reading, entry, segments, "a seed", seeded);
-  if (manner === null && seeded.length > 0) return null;
   const { seed: general, body } = (manner?.node ?? {}) as Partial<IAutoMovieStagingManner>;
   const seed: number | undefined = value.seed ?? general;
   if (seed === undefined) return mean;

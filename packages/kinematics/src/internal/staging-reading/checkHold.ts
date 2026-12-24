@@ -27,6 +27,7 @@ export function checkHold(report: IReadingReport, segments: ReadingPath, hold: A
       addFinding(report, {
         kind: "missing", segments: [...segments, name], expected: "A least or a greatest value",
         reason: `${name} is bounded without a bound.`, fix: "State a bound, or leave the direction open.",
+        remedy: { at: [...segments, name], to: { type: "open" } },
       });
     if (typeof least === "number" && typeof most === "number") checkRange(report, [...segments, name], { least, most });
   }

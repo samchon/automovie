@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedRig, IAutoMovieStaging } from "@automovie/interf
 import type { IReading } from "./IReading";
 import type { IReadingDecisions } from "./IReadingDecisions";
 import { addFinding } from "./addFinding";
+import { openReport } from "./openReport";
 import { rankOrdinals } from "./rankOrdinals";
 
 /** Begin to read a staging: number its bodies and make its first two moments. */
@@ -16,7 +17,7 @@ export function createReading(
   const bodies: Map<string, number> = new Map<string, number>();
   const reading: IReading = {
     staging, bodies, closed, decisions,
-    report: { producer, errors: [], warnings: [] },
+    report: openReport(producer),
     rigs: staging.bodies.map(({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null),
     top: { parent: null, holder: null, entries: new Map(), cycle: null, pass: 0 },
     entries: [], manners: [], durations: [], derived: new Map(), bases: new Map(), named: new Map(), open: [], order: null,

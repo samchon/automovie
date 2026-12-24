@@ -65,8 +65,8 @@ export function checkWishes({ report, entries }: IReading, staging: IAutoMovieRe
           const { id, rig }: IAutoMovieResolvedStaging["bodies"][number] = staging.bodies[body]!;
           const link: number = rig.coordinates[coordinate]!.link;
           addFinding(report, {
-            kind: "conflict", segments: [...segments[wish]!, ...field], value: resolved.rank, expected: "The same approach, or another rank",
-            reason: `"${nameOf(stronger.wish)}" and "${nameOf(wish)}" have the rank ${resolved.rank} and state unlike approaches for one moment, and both move "${rig.links[link]!.id}" of "${id}".`,
+            told: true, kind: "conflict", segments: [...segments[wish]!, ...field], value: resolved.rank, expected: "The same approach, or another rank",
+            reason: `"${nameOf(stronger.wish)}" and "${nameOf(wish)}" have the rank ${resolved.rank} and state unlike approaches for one moment, and both move "${rig.links[link]!.id}" of "${id}". That of the first counts.`,
             fix: "State one approach for both, or let one of them be stronger.",
           });
         }

@@ -31,11 +31,14 @@ export function readBody(reading: IReading, body: IAutoMovieStagingBody, index: 
     if (statement.type !== "replace") continue;
     if (statement.ends.includes(id)) {
       if (ended) twice("ends");
-      [to, ended] = [moment, true];
+      else [to, ended] = [moment, true];
     }
     const place: number = statement.begins.findIndex((one): boolean => one.body === id);
     if (place < 0) continue;
-    if (begun) twice("begins");
+    if (begun) {
+      twice("begins");
+      continue;
+    }
     [from, begun] = [moment, true];
     if (rig !== null) begin = { in: frames[place]!, place: IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
   }
@@ -56,8 +59,8 @@ export function readBody(reading: IReading, body: IAutoMovieStagingBody, index: 
 
   function twice(what: string): void {
     addFinding(report, {
-      kind: "duplicate", segments, value: id, expected: "One change that begins a body, and one that ends it",
-      reason: `Two changes state "${id}" in ${what}.`, fix: "Give what comes later a body of its own.",
+      told: true, kind: "duplicate", segments, value: id, expected: "One change that begins a body, and one that ends it",
+      reason: `Two changes state "${id}" in ${what}. The first one counts.`, fix: "Give what comes later a body of its own.",
     });
   }
 }

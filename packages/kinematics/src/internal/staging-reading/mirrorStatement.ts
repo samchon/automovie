@@ -26,6 +26,7 @@ import { mirrorDirections } from "./mirrorDirections";
 import { mirrorFrame } from "./mirrorFrame";
 import { mirrorTransform } from "./mirrorTransform";
 import { mirrorVector } from "./mirrorVector";
+import { openReport } from "./openReport";
 import { scaleScalar } from "./scaleScalar";
 
 /** A record around a field, whose own fields are only known by name here. */
@@ -133,7 +134,7 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
     const owner: Owner | undefined = [...owners].reverse().find((one: Owner): boolean => one[axes] !== undefined);
     // Without a frame of its own the root of a base is stated in that of its way.
     if (owner === undefined) return owners[0]!["body"] === mirror.id;
-    return mirrorFrame({ ...reading, report: { producer: "", errors: [], warnings: [] } }, mirror, [], owner[axes] as PlainFrame).turned;
+    return mirrorFrame({ ...reading, report: openReport() }, mirror, [], owner[axes] as PlainFrame).turned;
   }
 
   function measured(measure: IAutoMovieStagingMeasure): Factors {

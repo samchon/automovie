@@ -6,6 +6,7 @@ import type { ReadingPath } from "./ReadingPath";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
 import { isUnsurePass } from "./isUnsurePass";
+import { openReport } from "./openReport";
 
 /**
  * Tell the order of the moments as far as the text alone tells it.
@@ -26,7 +27,7 @@ export function readOrder(reading: IReading): IReadingOrder {
 }
 
 function silent(): IReading["report"] {
-  return { producer: "", errors: [], warnings: [] };
+  return openReport();
 }
 
 /** Write the bounds that need no computed number. */

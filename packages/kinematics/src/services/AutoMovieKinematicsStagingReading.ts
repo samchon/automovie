@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { locateDeclared } from "../internal/staging-reading/locateDeclared";
 import { readStaging } from "../internal/staging-reading/readStaging";
 
 /** Read a staging once, so that no later work looks up a name. */
@@ -16,9 +17,9 @@ export namespace AutoMovieKinematicsStagingReading {
     readonly staging: IAutoMovieStaging;
 
     /**
-     * The admitted rig of each body, by the body's id. `null` stands for a rig
-     * that was refused. What names a part of it is then left out of the findings,
-     * and the rest of the staging is still examined.
+     * The admitted rig of each body, by the body's id. `null` stands for a body
+     * that has none. It is told and left out with what names it, and the rest of
+     * the staging is read.
      */
     readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
 
@@ -47,19 +48,47 @@ export namespace AutoMovieKinematicsStagingReading {
    * takes the default of its kind. A staging whose end is its begin is one still
    * pose and no error.
    *
-   * It refuses unknown and ambiguous names, a reference into a cycle without its
-   * pass, a body that nothing places, a body that exists twice, an edge of a group,
-   * and a statement that needs a value its rig does not state. It also refuses a
-   * moment that depends on itself, through what an event reads, a frame that is held
-   * at a later moment or a choice. A moment at which something is only called off is
-   * no such dependence, because an event reads what lies before it. A relation whose
-   * leader nothing decides is no fault: then neither side leads. All are returned
-   * together in the author's order. A field that no variant reads
-   * is an error too, so nothing is dropped in silence.
+   * Told as wrong are unknown and ambiguous names, a reference into a cycle without
+   * its pass, a body that nothing places, a body that exists twice, an edge of a
+   * group, a field that nothing reads, and a statement that needs a value its rig does
+   * not state. So is a moment that depends on itself, through what an event reads, a
+   * frame that is held at a later moment or a choice. A moment at which something is
+   * only called off is no such dependence, because an event reads what lies before it.
+   * A relation whose leader nothing decides is no fault: then neither side leads.
    *
-   * The cost grows with the occurrences of the statements.
+   * What is wrong is mended by the least change: a number goes to the nearest one of
+   * its range, a field that cannot be read is left out, then the statement that holds
+   * it, and a body that nothing places stands at the origin of the world. Of two
+   * statements that exclude each other the first one counts. The rest is read as if it
+   * had been declared so, and its text is the `staging` of the value. All faults are
+   * returned together, in the author's order and at their places in the declaration. A
+   * fault that follows from what was left out names it as its cause.
+   *
+   * The cost grows with the occurrences of the statements. A staging with faults is
+   * read again after each round of them.
    */
   export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging> {
-    return readStaging(props);
+    // The compiler still drops what a failure brings, so it gets none yet.
+    const answer = readStaging(props);
+    return answer.success ? answer : { ...answer, value: null };
+  }
+
+  /** What is asked about a place. */
+  export interface ILocateProps {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** Fields and numbers of lists that lead to a place in the text that was read. */
+    readonly segments: readonly (string | number)[];
+  }
+
+  /**
+   * Find the place in the declaration that a place in the text that was read has.
+   *
+   * Entries that were left out still count in the declaration, so a later finding is
+   * told where the author looks for it. Without anything left out both places are one.
+   */
+  export function locate({ staging, segments }: ILocateProps): readonly (string | number)[] {
+    return locateDeclared(staging.leftOut ?? [], segments);
   }
 }

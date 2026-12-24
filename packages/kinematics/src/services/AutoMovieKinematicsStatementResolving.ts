@@ -14,7 +14,7 @@ export namespace AutoMovieKinematicsStatementResolving {
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
 
-    /** The statement. A group, a cycle or a choice is refused. */
+    /** The statement. A group, a cycle, a choice or an instant gives no value. */
     readonly statement: IAutoMovieStagingStatement;
   }
 
@@ -27,11 +27,13 @@ export namespace AutoMovieKinematicsStatementResolving {
    * something new, such as a condition of a test or a frame that a camera follows,
    * without compiling it again.
    *
-   * It refuses what the reading of a staging refuses. A moment that the staging
-   * does not have is refused too, because nothing gives it a second. The cost is
-   * that of one statement.
+   * A part that cannot be read is told and left out, as in the reading of a
+   * staging, and the rest is given with the finding. There is no value when the
+   * statement as a whole cannot be read, or when it names a moment that the
+   * staging does not have, because nothing gives that moment a second. The cost
+   * is that of one statement.
    */
-  export function resolve(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement> {
+  export function resolve(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
     return resolveStatement(props);
   }
 }
