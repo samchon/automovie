@@ -135,7 +135,7 @@ export function shapeHumanEar(
     edge: (turn) => [...outer(turn), wide * round(form.edge.height, turn)],
     behind: (turn) => [...between(turn, round(form.behind.reach, turn)), wide * round(form.furrow.height, turn) - thickness * round(form.behind.depth, turn)],
     rooted: (turn) => smoothHumanShare((turn - free) / form.root.ease + 0.5) * smoothHumanShare((form.root.lobule - turn) / form.root.ease + 0.5),
-    helix: tube,
+    wide, helix: tube,
     narrow: form.narrow,
     head, place,
   };

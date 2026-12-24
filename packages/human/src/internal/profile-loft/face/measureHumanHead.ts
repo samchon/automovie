@@ -20,7 +20,9 @@ type ISites = IHumanHead["landmarks"];
  *
  * All places count from the nasion, which stands as high over the eyes and as far
  * ahead of them as the person's own does. A place whose height or depth no
- * measure names keeps its share of the way between the ones beside it.
+ * measure names keeps its share of the way between the ones beside it. So does the
+ * wing of the nose, whose place counts by the height of the nose and by how far its
+ * tip stands out.
  *
  * @param own Landmarks of the form in the person's girths.
  * @param eye Middle of the left eyeball, in millimetres: left, up and forward.
@@ -51,6 +53,9 @@ export function measureHumanHead(
   };
   const beside = (half: number, [, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
     [half, level(y), back + head.length * (z - own.opisthocranion[2]) / (own.glabella[2] - own.opisthocranion[2])];
+  const pronasale: AutoMovieVector3Tuple = put(landmarks.pronasale);
+  /** How far the nose of the person stands out against that of the form. */
+  const out: number = (pronasale[2] - subnasale[2]) / (own.pronasale[2] - own.subnasale[2]);
   const [, stomion] = put(landmarks.stomion);
   const [, up, forward] = put(landmarks.tragion);
   const bitragion: number = head.bitragionBreadth ??
@@ -58,8 +63,8 @@ export function measureHumanHead(
   return { stomion, tragion: [bitragion / 2, up, forward], goals: {
     vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
     eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
-    glabella, nasion: [0, height, ahead], pronasale: put(landmarks.pronasale), subnasale,
-    alare: [head.face.nose.width / 2, subnasale[1] + own.alare[1] - own.subnasale[1], subnasale[2] + own.alare[2] - own.subnasale[2]],
+    glabella, nasion: [0, height, ahead], pronasale, subnasale,
+    alare: [head.face.nose.width / 2, level(own.alare[1]), subnasale[2] + out * (own.alare[2] - own.subnasale[2])],
     labraleSuperius: put(landmarks.labraleSuperius), labraleInferius: put(landmarks.labraleInferius),
     pogonion: put(landmarks.pogonion), menton,
     zygion: beside(head.faceWidth / 2, own.zygion),

@@ -53,6 +53,12 @@ describe("closeHumanLips", () => {
     assert.ok(Math.max(...bow(close())) > 0);
   });
 
+  test("lays the skin round the red as broad as the mouth is wide", () => {
+    const [own, large]: [IHumanMouth, IHumanMouth] = [close(), close({ width: 1.2 * WIDTH })];
+    for (const [now, then] of [[large.breadth, own.breadth], [large.lap, own.lap], [large.slit.behind(0), own.slit.behind(0)]] as const)
+      assert.ok(Math.abs(now - 1.2 * then) < 1e-9);
+  });
+
   test("leaves the lower border and the middle of the upper one to their own measures", () => {
     for (const mouth of [close(), close({ cupidsBowHeight: 3 }), close({ tubercleHeight: 2 })]) {
       assert.equal(mouth.border(0, "upper")[0], 1508);

@@ -22,17 +22,17 @@ const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
 const UPPER = { over: [0.478, 0.98], stand: [0.043, 0.637] } as const;
 const LOWER = { over: [0.2, 0.932], stand: [0.299, 0.36] } as const;
 
-/** Places of the skin outside the red as shares of its breadth, and the lift of the border in millimetres. ESTIMATE: read on one woman. */
+/** Places of the skin outside the red as shares of its breadth, and the lift of the border as a share of the mouth's width. ESTIMATE: read on one woman. */
 const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];
-const ROLL: number = 0.145;
+const ROLL: number = 0.00276;
 /** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: read on one woman. */
 const FLAT: number = 4.958;
 const PRESS: number = 2;
-/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this height there and near them, in millimetres. Own: a lower one is thinner than the cells of the lips and breaks into a star at the corner. */
+/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this height there and near them. Own: a lower one is thinner than the cells of the lips and breaks into a star at the corner. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
-const LOW: number = 0.8;
-/** The body of the lips lies this far behind their border. Past the corners it closes round with the skin. */
-const BEHIND: number = 13;
+const LOW: number = 1.6 * DETAIL;
+/** The body of the lips lies this far behind their border, as a share of the mouth's width. Past the corners it closes round with the skin. */
+const BEHIND: number = 0.2471;
 
 /** Draw both lips from one corner of the mouth to the other. */
 export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGeometryLoftAssembly.ISketch {
@@ -55,7 +55,7 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
 
 /** Depth of the body behind the border. */
 function behind({ half, breadth }: IHumanMouth, x: number): number {
-  return BEHIND * Math.sqrt(Math.max(0, 1 - (Math.max(0, x - half) / breadth) ** 2));
+  return BEHIND * 2 * half * Math.sqrt(Math.max(0, 1 - (Math.max(0, x - half) / breadth) ** 2));
 }
 
 /** Line where the lips meet, and the skin past its end. */
@@ -81,7 +81,7 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
   const [height] = mouth.border(Math.min(1, x / mouth.half), name);
   const top: number = away * Math.max(away * height, away * contact[0] + LOW);
   const flat: number = 1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), FLAT);
-  const roll: number = flat * ROLL * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / LOW - 1) / 3);
+  const roll: number = flat * ROLL * 2 * mouth.half * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / LOW - 1) / 3);
   const border: readonly [number, number] = [top, skinAt(head, mouth, x, top)];
   const high: number = Math.abs(top - contact[0]);
   const past: number = Math.max(0, x - mouth.half);

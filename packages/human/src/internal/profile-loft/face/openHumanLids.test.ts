@@ -41,7 +41,7 @@ describe("openHumanLids", () => {
   });
 
   test("takes a stated default for the lid of a person who states nothing", () => {
-    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 3.2, creaseDepth: 0.11 }));
+    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.1009 * LENGTH, creaseDepth: 0.00347 * LENGTH }));
   });
 
   test("creases the skin as deep and as high as the person states", () => {
@@ -52,8 +52,15 @@ describe("openHumanLids", () => {
     }
   });
 
+  test("grows and shrinks whole with the length of the opening", () => {
+    const [own, large]: [IHumanLidOpening, IHumanLidOpening] = [open(), open({ palpebralFissureLength: 1.2 * LENGTH })];
+    for (const [left, up] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+      assert.ok(Math.abs(large.breadth(left, up) - 1.2 * own.breadth(left, up)) < 1e-9, `${left} ${up}`);
+    assert.ok(Math.abs(large.crease.height - 1.2 * own.crease.height) < 1e-9);
+  });
+
   test("widens the lid for a crease that would lie under the skin of the head", () => {
-    assert.equal(open({ creaseHeight: 8 }).breadth(0, 1), open().breadth(0, 1));
+    assert.equal(open({ creaseHeight: 7 }).breadth(0, 1), open().breadth(0, 1));
     const high: IHumanLidOpening = open({ creaseHeight: 15 });
     assert.ok(high.lap * high.breadth(0, 1) > 15);
     assert.equal(high.breadth(0, -1), open().breadth(0, -1));
