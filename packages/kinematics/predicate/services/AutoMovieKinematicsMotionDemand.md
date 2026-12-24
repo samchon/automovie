@@ -7,7 +7,7 @@ The outputs of the request, what each statement reads and may move, the ties bet
 - `statementDemand` tells what a statement changes and reads, with `asksForForces`, `frameUnknowns`, `movingBodies`, `pushedBodies` and `wholeBody`.
 - `restedCoordinates` names the joints whose turning cannot be told in the centre of a mass.
 - `momentBounds` and `addMomentSpan` join times that surely overlap.
-- `wayToLink`, `couplingCoordinates`, `numberRoots`, `unknownNumbers` and `listUnknowns` write links and coordinates as numbers and back.
+- `wayToLink` and `couplingCoordinates` find coordinates, and `numberRoots`, `unknownNumbers` and `listUnknowns` of the reading and the order write them as numbers and back.
 
 Statements are told apart by their type in the declaration, never by a name. A link is only a place in a tree.
 

@@ -96,7 +96,8 @@ describe("A recording on another body", (): void => {
     clip, rig: admit(EXCAVATOR_RIG), body: "excavator", from: { type: "instant", id: "start" },
     links: [
       { id: "chest", parent: null, rest: rest(0) }, { id: "upper", parent: "chest", rest: rest(0.2) },
-      { id: "lower", parent: "upper", rest: rest(0.8) }, { id: "cap", parent: "chest", rest: rest(-0.2) },
+      // The rig rests with its stick at 90 degrees, so the recorded arm is compared with its lower part bent as far.
+      { id: "lower", parent: "upper", rest: rest(0.8), compare: about({ x: 1, y: 0, z: 0 }, 90) }, { id: "cap", parent: "chest", rest: rest(-0.2) },
     ],
     map: {
       place: { in: { type: "world" }, turn: STILL, root: ORIGIN },
@@ -212,7 +213,8 @@ describe("A walk by formulas on rigs with legs", (): void => {
       legs: sides.map(([id, x, phase]) => ({ id, hip: { x, y: -0.5, z: 0 }, upper: 0.42, lower: 0.42, sole: { x: 0, y: -0.08, z: 0.05 }, ahead: 1, phase })),
     };
     const four: IWalk = {
-      speed: 1.4, period: 1.1, duty: 0.6, lift: 0.06, seconds: 2.2,
+      // The foot goes 0.45 m behind its hip before it swings forward, which is within the 1.1 m of a leg.
+      speed: 1.2, period: 1.1, duty: 0.6, lift: 0.06, seconds: 2.2,
       legs: corners.map(([id, x, phase]) => {
         const fore: boolean = id.startsWith("fore");
         return { id, hip: { x, y: -0.5, z: fore ? 1.3 : -0.3 }, upper: 0.5, lower: 0.6, sole: null, ahead: fore ? 1 : -1, phase };
@@ -368,9 +370,10 @@ describe("A recorded chain on a chain", (): void => {
   const attitude = (turn: IRecordedChain["turn"], link: number, second: number): IAutoMovieQuaternion =>
     Array.from({ length: link + 1 }, (_, index) => turn(index, second)).reduce(Q.multiply);
 
-  test("chains with other numbers of links share the turn, and equal ones go link for link", (): void => {
+  test("chains with other numbers of links share the turn, and those of equal shares go link for link", (): void => {
     const cases: readonly (readonly [source: readonly number[], target: readonly number[]])[] = [
       [[0.2, 0.35, 0.15, 0.3], [0.7, 0.4]], [[0.6, 0.3], [0.1, 0.4, 0.2, 0.25]], [[0.3, 0.1, 0.5], [0.8]], [[0.3, 0.1, 0.5], [0.2, 0.6, 0.1]],
+      [[0.3, 0.1, 0.5], [0.6, 0.2, 1]],
     ];
     for (const [lengths, own] of cases) {
       const turn = drawTurns(31 * lengths.length + own.length, lengths.length, 120 / lengths.length);
@@ -383,7 +386,8 @@ describe("A recorded chain on a chain", (): void => {
       for (let frame: number = 0; frame <= 120; frame += 3) {
         const at = playClipFit(fit, rig, frame / 60);
         assert.ok(apart(at(`part-${own.length - 1}`).rotation, attitude(turn, lengths.length - 1, frame / 60)) < TOLERANCE.angle);
-        if (own.length === lengths.length)
+        // A link of another share of its chain ends where a part of the next turn is done already.
+        if (own.length === lengths.length && own.every((length, link) => Math.abs(length * hanging(lengths) - lengths[link]! * hanging(own)) < 1e-9))
           own.forEach((_, link) => assert.ok(apart(at(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle));
       }
     }
@@ -669,6 +673,13 @@ describe("A recorded chain on a chain", (): void => {
     assert.deepEqual(refused({ scale: null, contacts: [contact] }), [["missing", ["map", "scale"]]]);
     assert.deepEqual(refused({ contacts: [{ ...contact, chain: "tail" }] }), [["reference", ["map", "contacts", 0, "chain"]]]);
     assert.deepEqual(refused({ pairs: [{ from: "root", to: "head", align: "attitude" }] }), [["reference", ["map", "pairs", 0, "to"]]]);
+    const { clip, links } = recordChain(recorded);
+    const broken: IAutoMovieClip = { ...clip, tracks: clip.tracks.map((track, index) => (index ? track : { ...track, values: track.values.map((value, key) => (key === 4 ? Number.NaN : value)) })) };
+    assert.deepEqual(
+      refuseStaged(AutoMovieKinematicsClipFitting.fit({ clip: broken, links, rig, body: "chain", from: { type: "instant", id: "start" }, map: mapOf([1], {}), tolerance: TOLERANCE }))
+        .map(({ kind, segments, value }) => [kind, segments, value]),
+      [["range", ["clip", "tracks", 0, "values"], 4]],
+    );
   });
 });
 

@@ -168,8 +168,9 @@ describe("One coordinate through its bases", (): void => {
     assert.equal(curves.length, 1);
     return curves[0] as IAutoMovieStagedCurve;
   };
+  /** Before its first knot a curve has no rate, so only the knots between the ends can jump. */
   const smooth = (curve: IAutoMovieStagedCurve): void => {
-    for (const second of curve.times) {
+    for (const second of curve.times.subarray(1, -1)) {
       const [before, after] = [at(curve, second, "left"), at(curve, second)];
       assert.ok(Math.abs(before[0] - after[0]) < 1e-9 && Math.abs(before[1] - after[1]) < 1e-9, `a jump at ${second} s`);
     }
@@ -369,12 +370,16 @@ describe("A root that a frame or a way carries", (): void => {
 
   test("it stays where it is stated in a link that turns, and is let go behind its base", (): void => {
     const place = { position: { x: 3, y: -0.8, z: 0 }, rotation: LEVEL };
+    const declared = stageBases([EXCAVATOR_RIG, FOUR_LEGGED_RIG], [slew(0), []], [
+      // The body that is carried is stated first and laid behind the other one.
+      { body: 1, from: 0, to: 2, keys: [], in: house(0, 1), root: [[0, place], [2, place]] },
+      { body: 0, from: 0, to: 4, keys: [[0, slew(0)], [4, slew(80)]] },
+    ], 6);
+    // The place of a body that may still be moved is not known yet, so nothing can be laid in it.
+    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ ...declared, carried: [] }));
+    const { staging } = declared;
     const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
-      ...stageBases([EXCAVATOR_RIG, FOUR_LEGGED_RIG], [slew(0), []], [
-        // The body that is carried is stated first and laid behind the other one.
-        { body: 1, from: 0, to: 2, keys: [], in: house(0, 1), root: [[0, place], [2, place]] },
-        { body: 0, from: 0, to: 4, keys: [[0, slew(0)], [4, slew(80)]] },
-      ], 6), carried: [],
+      ...declared, staging: { ...staging, bodies: staging.bodies.map((one, body) => ({ ...one, fixed: body === 0 })) }, carried: [],
     }));
     assert.deepEqual(pieces.map(({ body }) => body), [0, 1]);
     const turns = pieces[0]?.coordinates[0];

@@ -11,13 +11,13 @@ import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
-import { listUnknowns } from "./listUnknowns";
+import { listUnknowns } from "../staging-reading/listUnknowns";
 import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
-import { numberRoots } from "./numberRoots";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
-import { unknownNumbers } from "./unknownNumbers";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { wayToLink } from "./wayToLink";
 import { wholeBody } from "./wholeBody";
 
@@ -49,7 +49,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
       unread: new Int32Array(0),
     };
 
-  const roots: Int32Array = numberRoots(staging);
+  const roots: Int32Array = numberUnknowns(staging);
   const count: number = roots[bodies.length]!;
   const bound: (from: number, to: number) => number = momentBounds(staging);
   const demands: readonly IStatementDemand[] = statements.map((one: IAutoMovieResolvedStatement, number: number) =>
@@ -62,7 +62,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
   const carries: readonly { readonly relation: number; readonly others: readonly number[] }[][] = bodies.map(() => []);
   const manners: Map<number, number[]> = new Map();
   for (const [number, one] of statements.entries()) {
-    for (const unknown of new Set(unknownNumbers(demands[number]!.writes, roots))) writers[unknown]!.push(number);
+    for (const unknown of new Set(demands[number]!.writes.flatMap((unknown) => unknownNumbers(roots, unknown)))) writers[unknown]!.push(number);
     if (one.statement.type === "manner") for (const named of one.statements) manners.set(named, [...(manners.get(named) ?? []), number]);
     if (one.statement.type !== "relation") continue;
     const own: ReadonlySet<number> = new Set(one.frames.slice(0, 2).flatMap(movingBodies));
@@ -140,7 +140,7 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
   };
 
   function need(unknowns: readonly IUnknown[], span: IMomentSpan): void {
-    addNumbers(unknownNumbers(unknowns, roots), span);
+    addNumbers(unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)), span);
   }
 
   function addNumbers(numbers: readonly number[], span: IMomentSpan): void {
@@ -236,6 +236,6 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
       }
     return [...groups.values()]
       .sort((a, b): number => a.span.from - b.span.from || a.span.to - b.span.to)
-      .flatMap(({ span, numbers }) => listUnknowns(numbers, roots).map((unknown: IUnknown) => ({ unknown, ...span })));
+      .flatMap(({ span, numbers }) => listUnknowns(roots, numbers).map((unknown: IUnknown) => ({ unknown, ...span })));
   }
 }

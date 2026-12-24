@@ -11,7 +11,7 @@ import { addOpponents } from "./addOpponents";
 import { clipTimes } from "./clipTimes";
 import { compareCoordinate } from "./compareCoordinate";
 import { compareRoot } from "./compareRoot";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { rigCoordinate } from "./rigCoordinate";
 
 /**

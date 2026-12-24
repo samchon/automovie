@@ -78,9 +78,9 @@ export function readSupports(props: AutoMovieKinematicsBaseChecking.IProps): IAu
       }
       // A part is named as soon as one second of it fails, so where the fault begins and ends is found in a second look.
       const parts: readonly IReserve[] = reserves.value.flatMap((one: IReserve): readonly IReserve[] => {
-        if (one.reserve >= -near || one.reserve === -Infinity) return [one];
+        if (one.reserve >= -near) return [one];
         const phases: readonly IAutoMovieResolvedPhase[] = schedule.phases.map((own, index: number): IAutoMovieResolvedPhase => (index === phase ? { ...own, interval: one.interval } : own));
-        const again = AutoMovieKinematicsMassProof.prove({ staging, schedule: { ...schedule, phases }, pieces, bodies, phase, applied: [], tolerance: near });
+        const again = AutoMovieKinematicsMassProof.prove({ staging, schedule: { ...schedule, phases }, pieces, bodies, phase, applied: [], tolerance: near, border: -near });
         return again.success ? again.value : [one];
       });
       for (const window of windows)
@@ -90,11 +90,11 @@ export function readSupports(props: AutoMovieKinematicsBaseChecking.IProps): IAu
             continue;
           }
           const faults: IFault[] = [];
-          for (const { interval: part, reserve, by } of parts) {
+          for (const { interval: part, reserve, worst, by } of parts) {
             const seconds: IAutoMovieMotionInterval = { start: Math.max(part.start, asked.start), end: Math.min(part.end, asked.end) };
             if (seconds.start > seconds.end || (seconds.start === seconds.end && asked.start < asked.end)) continue;
             if (reserve >= -near) hold({ of, interval: seconds, by });
-            else faults.push({ interval: seconds, worst: (seconds.start + seconds.end) / 2, remains: { value: reserve, unit: "m" }, weight: -reserve / near });
+            else faults.push({ interval: seconds, worst: Math.min(Math.max(worst, seconds.start), seconds.end), remains: { value: reserve, unit: "m" }, weight: -reserve / near });
           }
           for (const fault of joinFaults(faults)) violations.push({ of, statement: -1, bodies, ...fault, reads: own });
         }

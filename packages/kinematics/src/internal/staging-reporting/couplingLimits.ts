@@ -6,7 +6,7 @@ import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { loopLimits } from "./loopLimits";
 import { sourceRows } from "./sourceRows";
 import { sourceSum } from "./sourceSum";

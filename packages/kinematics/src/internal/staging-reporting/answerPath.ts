@@ -16,7 +16,7 @@ import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { untestedAnswer } from "./untestedAnswer";
 
 const AXES: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];

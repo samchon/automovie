@@ -15,8 +15,8 @@ import { chooseProblemFrame } from "./chooseProblemFrame";
 import { findSpanProblem } from "./findSpanProblem";
 import { imageProblem } from "./imageProblem";
 import { mapDirection } from "./mapDirection";
-import { numberRoots } from "./numberRoots";
-import { unknownNumbers } from "./unknownNumbers";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { writeProblemContent } from "./writeProblemContent";
 
 type ISource = AutoMovieKinematicsWorkSharing.ISource;
@@ -41,8 +41,8 @@ interface IKnown {
  */
 export function shareSpans(props: AutoMovieKinematicsWorkSharing.IProps): readonly ISource[] {
   const { staging, spans } = props;
-  const roots: Int32Array = numberRoots(staging);
-  const opened: readonly (readonly number[])[] = spans.map(({ unknowns }): readonly number[] => unknownNumbers(unknowns, roots));
+  const roots: Int32Array = numberUnknowns(staging);
+  const opened: readonly (readonly number[])[] = spans.map(({ unknowns }): readonly number[] => unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)));
   const known: Map<string, IKnown> = new Map();
   return spans.map((span: IAutoMovieResolvedSpan, number: number): ISource => {
     const problem: ISpanProblem | null = findSpanProblem(props, roots, span);

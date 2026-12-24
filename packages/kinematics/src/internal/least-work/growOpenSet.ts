@@ -5,7 +5,7 @@ import type { IOpenSet } from "./IOpenSet";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { meetsTime } from "./meetsTime";
 import { statementInterval } from "./statementInterval";
-import { unknownNumbers } from "./unknownNumbers";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 
 /**
  * Add to an open set every statement and coupling that reads something in it, with all
@@ -33,7 +33,7 @@ export function growOpenSet(
   );
   const waiting: { readonly number: number; readonly may: readonly number[] }[] = staging.statements.flatMap((one, number: number) => {
     const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
-    const may: readonly number[] = unknownNumbers(reads.statements[number]!.may, roots);
+    const may: readonly number[] = reads.statements[number]!.may.flatMap((unknown) => unknownNumbers(roots, unknown));
     return interval === null || may.length === 0 || !meetsTime(interval, time) ? [] : [{ number, may }];
   });
   const open = (numbers: readonly number[]): boolean => {

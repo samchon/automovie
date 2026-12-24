@@ -300,6 +300,28 @@ describe("Support over an interval", (): void => {
     assert.ok(worst <= fault!.reserve + 1e-3);
   });
 
+  test.each([0.01, 1, 100])("a border cuts the phase where the reserve passes it, at size %s", (size): void => {
+    const links = [{ mass: point(20, { x: 0, y: 0.5 * size, z: 0 }) }];
+    const end: number = 2 * Math.sqrt(size);
+    const weight: number = 20 * 9.81;
+    // A push at a height of 1 goes from 0 up to 0.6 of the weight and back along a parabola.
+    const applied = [{
+      statement: 0, moment: null, at: curve("place", [[0], [size], [0]], end),
+      force: curve("place", [[0, (2.4 * weight) / end, (-2.4 * weight) / end ** 2], [0], [0]], end),
+    }];
+    const reserves = acceptStaged(AutoMovieKinematicsMassProof.prove({ ...stand(chain(links, 0.3 * size, 0.8), [], end), applied, tolerance: 1e-3 * size, border: 0 }));
+    const missed = reserves.filter(({ reserve }) => reserve < 0);
+    // The reserve is 0.3 less the share of the push, so it is 0 where the share is a half of its greatest.
+    const passes: number = (end / 2) * (1 - Math.SQRT1_2);
+    const shortest: number = end / 4096;
+    assert.ok(missed[0]!.interval.start <= passes + 1e-9 * end && missed[0]!.interval.start >= passes - shortest);
+    assert.ok(missed.at(-1)!.interval.end >= end - passes - 1e-9 * end && missed.at(-1)!.interval.end <= end - passes + shortest);
+    for (const [index, { interval }] of missed.slice(1).entries()) assert.equal(interval.start, missed[index]!.interval.end);
+    const least = missed.reduce((a, b) => (b.reserve < a.reserve ? b : a));
+    assert.ok(least.reserve <= -0.3 * size + 1e-9 * size && least.reserve >= -0.301 * size - 1e-9 * size);
+    assert.ok(Math.abs(least.worst - end / 2) <= 0.1 * end);
+  });
+
   test("a force from outside moves the place that is pressed by its moment over the weight", (): void => {
     const links = [{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }];
     const place = (row: readonly number[]): IAutoMovieStagedCurve => curve("place", [row, [0.8], [0]], 2);

@@ -40,6 +40,9 @@ import { refuseMass } from "./refuseMass";
 /** Part of a phase below which a stretch that no bound has settled is read at its ends. */
 const SHORTEST: number = AutoMovieGeometryMath.pow(2, -12);
 
+/** The reserve at both ends of a stretch, metres. */
+type IEnds = readonly [first: number, last: number];
+
 /** A stretch of the phase that is still open, with the movement at both of its ends. */
 interface IStretch {
   readonly interval: IAutoMovieMotionInterval;
@@ -56,13 +59,17 @@ interface IStretch {
  * its bound is `enough`, when an end alone shows that it is not, or when the bound lies
  * within `tolerance` of the reserve at an end.
  *
+ * With a `border` a stretch also has to lie on one side of it. One whose ends lie on both
+ * sides is halved, one above ends as soon as its bound is, and one below ends when what the
+ * reserve can gain from an end does not reach the border.
+ *
  * Contacts that all go one way without a turn are taken at rest, and the load is told
  * against them. Contacts that turn or part from each other are read at the ends alone, of
  * stretches in which the load runs straight up to `tolerance`. What such contacts can bear
  * between the ends is not bounded.
  */
 export function proveMassSupport(
-  { staging, schedule, pieces, bodies, phase, applied, tolerance, enough = Infinity }: AutoMovieKinematicsMassProof.IProps,
+  { staging, schedule, pieces, bodies, phase, applied, tolerance, enough = Infinity, border }: AutoMovieKinematicsMassProof.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]> {
   const { interval } = schedule.phases[phase]!;
   const { gravity } = staging.staging;
@@ -87,12 +94,13 @@ export function proveMassSupport(
     readMassParts(parts, prepareBodyPlacing(MASS_PROOF, staging, pieces, stretch, second, true));
 
   const reserves: AutoMovieKinematicsMassProof.IReserve[] = [];
-  const answer = (at: IAutoMovieMotionInterval, reserve: number, by: "proof" | "samples"): void => {
+  const answer = (at: IAutoMovieMotionInterval, reserve: number, [begin, finish]: IEnds, by: "proof" | "samples"): void => {
     const last: AutoMovieKinematicsMassProof.IReserve | undefined = reserves.at(-1);
     if (last?.reserve === reserve && last.by === by)
       reserves[reserves.length - 1] = { ...last, interval: { start: last.interval.start, end: at.end } };
-    else reserves.push({ interval: at, reserve, by });
+    else reserves.push({ interval: at, reserve, worst: begin <= finish ? at.start : at.end, by });
   };
+  const divided = (ends: IEnds): boolean => border !== undefined && Math.min(...ends) < border && Math.max(...ends) >= border;
 
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
@@ -127,28 +135,40 @@ export function proveMassSupport(
           return { force: V.addScaled(V.scale(first.force, 1 - part), last.force, part), moment: V.addScaled(V.scale(first.moment, 1 - part), last.moment, part) };
         };
         if (shortest || loss + leave(straight) <= tolerance) {
-          const sampled: IAutoMovieStagingResult<number> = sampleMovingContacts(contacts, gravity, tolerance, at, model);
+          const sampled: IAutoMovieStagingResult<IEnds> = sampleMovingContacts(contacts, gravity, tolerance, at, model);
           if (!sampled.success) return sampled;
-          answer(at, sampled.value, "samples");
-          continue;
+          if (shortest || divided(sampled.value) === false) {
+            answer(at, Math.min(...sampled.value), sampled.value, "samples");
+            continue;
+          }
         }
       } else {
-        const ends: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [first, last], about, 0, 0);
-        if (!ends.success) return ends;
-        if (enough < Infinity && (ends.value === -Infinity ? loss <= tolerance : ends.value + loss < enough)) {
-          answer(at, ends.value + loss, "proof");
+        const opens: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [first], about, 0, 0);
+        if (!opens.success) return opens;
+        const closes: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [last], about, 0, 0);
+        if (!closes.success) return closes;
+        const ends: IEnds = [opens.value, closes.value];
+        const least: number = Math.min(...ends);
+        if (enough < Infinity && (least === -Infinity ? loss <= tolerance : least + loss < enough)) {
+          answer(at, least + loss, ends, "proof");
           continue;
         }
-        if (loss < Infinity) {
+        if (loss < Infinity && divided(ends) === false) {
           const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, controls, about, force, moment);
           if (!proved.success) return proved;
-          if (proved.value >= enough || ends.value - proved.value <= tolerance || loss + leave(() => first) <= tolerance) {
-            answer(at, proved.value, "proof");
+          const known: boolean = proved.value === least || least - proved.value <= tolerance || loss + leave(() => first) <= tolerance;
+          // No second between the ends has more than an end and all that the load can change from there.
+          const below = (line: number): boolean => [first, last].some((load, order): boolean => {
+            const gain: number = loss + leave(() => load);
+            return ends[order] === -Infinity ? gain <= tolerance : ends[order]! + gain < line;
+          });
+          if (border === undefined ? proved.value >= enough || known : least < border ? known && below(border) : proved.value >= border) {
+            answer(at, proved.value, ends, "proof");
             continue;
           }
         }
         if (shortest) {
-          answer(at, ends.value, "samples");
+          answer(at, least, ends, "samples");
           continue;
         }
       }
@@ -164,16 +184,15 @@ export function proveMassSupport(
   return { success: true, value: reserves };
 }
 
-/** Read the least reserve over contacts that turn or part from each other, at both ends of a stretch. */
+/** Read the reserve over contacts that turn or part from each other, at both ends of a stretch. */
 function sampleMovingContacts(
   contacts: readonly AutoMovieKinematicsMassMovement.IContact[],
   gravity: Vector,
   tolerance: number,
   { start, end }: IAutoMovieMotionInterval,
   { controls, about }: IMassLoadModel,
-): IAutoMovieStagingResult<number> {
-  let least: number = Infinity;
-  for (const last of [false, true]) {
+): IAutoMovieStagingResult<IEnds> {
+  const readEnd = (last: boolean): IAutoMovieStagingResult<number> => {
     const placed: readonly IAutoMovieResolvedContact[] = contacts.map(({ at, moves }) => {
       const read: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
       if (moves?.place) Cubic.readStagedCurve(moves.place, last ? end : start, last ? "left" : "right", read, undefined, 0);
@@ -185,9 +204,11 @@ function sampleMovingContacts(
         habit: at.habit && at.habit.map(Rigid.preparePoint({ position, rotation })), normal: at.normal && Q.rotateVector(rotation, at.normal),
       };
     });
-    const reserve: IAutoMovieStagingResult<number> = prepareBearingReader(placed, gravity, tolerance).read(controls.at(last ? -1 : 0)!, about);
-    if (!reserve.success) return reserve;
-    least = Math.min(least, reserve.value);
-  }
-  return { success: true, value: least };
+    return prepareBearingReader(placed, gravity, tolerance).read(controls.at(last ? -1 : 0)!, about);
+  };
+  const first: IAutoMovieStagingResult<number> = readEnd(false);
+  if (!first.success) return first;
+  const last: IAutoMovieStagingResult<number> = readEnd(true);
+  if (!last.success) return last;
+  return { success: true, value: [first.value, last.value] };
 }

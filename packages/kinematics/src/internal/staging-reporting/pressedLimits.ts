@@ -7,7 +7,7 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
-import { coordinateTolerance } from "./coordinateTolerance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 
 /** The ends of ranges at which some coordinates stand at a second, within their tolerance. */
 export function pressedLimits(

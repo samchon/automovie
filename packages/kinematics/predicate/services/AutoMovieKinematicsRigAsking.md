@@ -12,7 +12,7 @@ The method is the proof over a box of parameters that `AutoMoviePhysicsClearance
 
 - `varyLinks.ts` gives the proof the metres and radians of each joint. `spreadCoordinates.ts` bounds coordinates that follow others through a sum or a table, and `emptyBox.ts` drops parts in which a condition of the rig cannot hold.
 - `measureLoop.ts` gives the opening of a loop as a distance that is 0 in every pose of the rig: the way of its second frame to the places that the first one allows, and the way of a point as far out as the loop reaches through the angle by which a held turn is missed.
-- A pose that misses a gap has to close the loops. `closeLoops.ts` brings them together from the middle of an open box by Newton steps that change the parameters least, and `findWitness.ts` reads the pair again there. Only a pose that the proof itself admits is named.
+- A pose that misses a gap has to close the loops. `closeLoops.ts` brings them together from the middle of an open box by Newton steps that change the parameters least, and the proof reads the pair again there. Only a pose that the proof itself admits is named, and a pair is called clear only once such a pose is known.
 - `covered` is the distance of the farthest point of one surface from one side of the other. `farthestMiss.ts` finds it by halving segments and triangles, because the distance of a point from a convex body has its greatest value over a segment at an end. A flat side with a notch is a union of triangles, and a round side is a bar with balls at its bends. The number is never too small and at most 1/64 of the tolerance too great.
 
 | Number | Origin | Unit | Holds for |
@@ -36,6 +36,6 @@ At a limit nothing is called met. These questions are possible and end `untested
 
 `AutoMovieKinematicsRigAsking.test.ts` asks a digging machine and an animal, which share nothing, and small mechanisms whose answers are laws of plane geometry: a door whose corner passes a post between two clear ends, a hand that comes back after two turns of its wheel, a beam whose range ends where its corner meets the ground, an arm of two hinges before a wall, two halves that follow one leader, a tray in a sleeve, a slider on a crank, a platform that a loop keeps level, and two loops that cannot close. A pad lies on a patch, on the face of a box and of a hull, and over a notch. A line lies on a disc, and a grip on a straight and around a bent bar. It scales one of them by 64 both ways and asks relations in another order. `readTurnHold.test.ts` and `farthestMiss.test.ts` compare two parts with closed forms.
 
-The tests are written and were not run, neither with Vitest nor in another way, so none of these promises is confirmed. Repair: run the files, and correct what fails.
+Four cases with loops failed in a run on commit `39082af6f5`. Their cause is repaired in the proof, and nothing has run since. Repair: run the file again.
 
 - satisfied: false

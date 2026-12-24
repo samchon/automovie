@@ -50,8 +50,9 @@ const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
 const location = { file: "plain.ts", line: 1, column: 1 };
 
 /**
- * State bodies that stand 3 metres beside each other and bases on them as they are after
- * the reading of a staging, with seconds in place of moments.
+ * State bodies and bases on them as they are after the reading of a staging, with seconds
+ * in place of moments. A body starts where a base states its root in the world from the
+ * begin on, and otherwise 3 metres beside the one before it.
  *
  * @param starts Values that each body states at its begin.
  */
@@ -77,7 +78,9 @@ export function stageBases(
     if (coordinate < 0) throw new Error(`body-${body} has no coordinate ${of} ${axis}.`);
     return { body, shares: Float64Array.of(1), coordinates: Int32Array.of(coordinate) };
   };
-  const place = (body: number): IAutoMovieRigidTransform => ({ ...still, position: { x: 3 * body, y: 0, z: 0 } });
+  const place = (body: number): IAutoMovieRigidTransform =>
+    bases.find((one) => (one.body ?? 0) === body && one.from === 0 && one.in === undefined && one.root !== undefined)?.root?.[0]?.[1]
+    ?? { ...still, position: { x: 3 * body, y: 0, z: 0 } };
   const based: readonly IAutoMovieResolvedStatement[] = bases.map(({ body = 0, from, to, keys, root, in: frame = { type: "fixed", body: -1, link: -1, site: -1, transform: still }, pace = { type: "keyed" }, ramp, correction }, index) => {
     const at = { type: "instant" as const, id: "plain" };
     const ends: readonly [number, number] = [moment(from), moment(to)];

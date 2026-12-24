@@ -78,7 +78,7 @@ describe("What a movement does not meet", (): void => {
     assert.ok(Math.abs(found.worst - 3) < 1e-3);
     assert.ok(Math.abs(Math.abs(found.remains.value) - 15) < 1e-6);
     const half: number = 3 * Math.sqrt(1 - 65 / 80);
-    assert.ok(found.interval.start <= 3 - half && found.interval.start > 3 - half - 0.05);
+    assert.ok(Math.abs(found.interval.start - (3 - half)) < 1e-9);
   });
 
   test("one coordinate beyond its range opens that coordinate alone", (): void => {
@@ -755,8 +755,11 @@ describe("What a ball bounds together", (): void => {
     const { violations, holds } = swing([[across!, 165], [along!, 0]]);
     assert.deepEqual(violations.map(field), ["range"]);
     const [{ interval }] = violations as [IAutoMovieResolvedViolation];
-    // The ellipse is not said to hold there.
-    assert.ok(holds.filter((one) => field(one) === "swing").every((one) => one.interval.end <= interval.start + 1e-9 || one.interval.start >= interval.end - 1e-9));
+    // The ellipse is not said to hold there, and holds before and behind it. The balls of the legs rest.
+    const { id } = TWO_LEGGED_RIG.joints!.find(({ child }) => child === "upper-arm")!;
+    const kept = holds.filter((one) => field(one) === "swing" && one.of.type === "limit" && one.of.part === id);
+    assert.equal(kept.length, 2);
+    assert.ok(Math.abs(kept[0]!.interval.end - interval.start) < 1e-9 && Math.abs(kept[1]!.interval.start - interval.end) < 1e-9);
   });
 
   test("a twist is bounded by the swing", (): void => {

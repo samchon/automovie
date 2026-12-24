@@ -170,7 +170,7 @@ describe("Bounds between two seconds", (): void => {
     }
   });
 
-  test("a thrown ball rises to its top, exactly with a knot there and to its control values without", (): void => {
+  test("a thrown ball rises to its top, with a knot there and without", (): void => {
     const [g, time, radius] = [9.81, 1.2, 0.11];
     const rise: number = (g * time) / 2;
     const thrown = (times: readonly number[]): IAutoMovieStagedBound => {
@@ -179,9 +179,9 @@ describe("Bounds between two seconds", (): void => {
         curve("place", times, rows.flatMap((row) => [[0, 0, 0, 0], row, [0, 0, 0, 0]])), null), 0, time)[0]!;
     };
     const [cut, whole] = [thrown([0, time / 2, time]), thrown([0, time])];
-    near(cut.most.y, (g * time * time) / 8 + radius, 1e-9);
-    near(whole.most.y, (g * time * time) / 6 + radius, 1e-9);
     for (const one of [cut, whole]) {
+      // Over a parabola the way at most h²/8 times its acceleration beyond both ends is met.
+      near(one.most.y, (g * time * time) / 8 + radius, 1e-9);
       near(one.speed, rise, 1e-9);
       near(one.least.y, -radius, 1e-9);
       assert.equal(one.turn, 0);
@@ -189,7 +189,7 @@ describe("Bounds between two seconds", (): void => {
   });
 
   test("the excess over the top of an arc falls with the square of the length of the part", (): void => {
-    const motion = alone(hinge([ball(0, { x: 0, y: 1, z: 0 })]), standing(1), curve("scalar", [0, 1], [[(-0.47 * 180) / Math.PI, 180 / Math.PI, 0, 0]]));
+    const motion = alone(hinge([ball(0.01, { x: 0, y: 0.99, z: 0 })]), standing(1), curve("scalar", [0, 1], [[(-0.47 * 180) / Math.PI, 180 / Math.PI, 0, 0]]));
     for (const [parts, excess] of [[1, 0.017], [4, 0.0021], [16, 0.00004]] as const) {
       const top: number = Math.max(...Array.from({ length: parts }, (_, part) => bound(motion, part / parts, (part + 1) / parts)[0]!.most.y));
       assert.ok(top >= 1 && top <= 1 + excess);

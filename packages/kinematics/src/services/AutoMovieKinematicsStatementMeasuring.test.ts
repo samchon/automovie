@@ -476,7 +476,7 @@ describe("A statement on a pose", (): void => {
         const now: IAutoMovieResolvedPose = { bodies: pose.bodies.map((one) => ({ ...one, values: one.values.map((value, coordinate) => value + second * rates[one.body]![coordinate]!) })) };
         for (const { part, value, unit } of acceptStaged(ask({ staging, pose, seconds, numbers, unknowns: [] }, { pose: now, second: 0 })).rows) {
           const { spans: [span] } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
-            staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: "right", question: null, resolution: 1,
+            staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: index < 100 ? "right" : "left", question: null, resolution: 1,
           }));
           assert.ok(span?.type === "known");
           near(value, span.first, unit === "m" ? 1e-9 : 1e-7, `${name} ${part} at ${second}`);

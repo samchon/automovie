@@ -9,10 +9,10 @@ import type { IRelationGroup } from "./IRelationGroup";
 import type { IRelationPair } from "./IRelationPair";
 import type { IRelationTask } from "./IRelationTask";
 import type { IRigBox } from "./IRigBox";
+import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import { boundLinkReach } from "./boundLinkReach";
 import { closeLoops } from "./closeLoops";
 import { emptyBox } from "./emptyBox";
-import { findWitness } from "./findWitness";
 import { measureLoop } from "./measureLoop";
 import { readBoxValues } from "./readBoxValues";
 import { resolveRigBox } from "./resolveRigBox";
@@ -20,14 +20,13 @@ import { spreadCoordinates } from "./spreadCoordinates";
 import { varyLinks } from "./varyLinks";
 
 type Asked = AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured;
-type Conditions = Pick<AutoMoviePhysicsClearanceProof.IProps, "empty" | "closed">;
 
 /**
  * Prove the pairs of one group over all values of their coordinates.
  *
  * The root stands at the origin, because no relation within a rig depends on its place.
- * Where loops have to close and the proof names parts without a pose that misses the gap,
- * such a pose is looked for beside them.
+ * Where loops have to close, the proof moves a point until they do, so that a pose which
+ * misses the gap is one that the rig can take.
  *
  * @param most Greatest number of poses, at least 1.
  * @returns A finding for each pair, and how many poses were placed.
@@ -43,51 +42,27 @@ export function proveGroup(
   const loops: readonly ILoopMeasure[] = coordinates.loops.flatMap(({ loop }) => measureLoop(rig, loop, spread));
   const skip: Uint8Array = skipLinks();
   const resolution: Float64Array = resolveRigBox(box, Math.max(...pairs.map(reachOf)), slack);
-  const conditions: Conditions = {
+  let placed: number = 0;
+  /** Poses that one point needs until all loops are closed. */
+  const closing: number = CLOSING_ROUNDS * (2 * box.domain.length + 1) + 1;
+  const proof: IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> = AutoMoviePhysicsClearanceProof.prove({
+    bodies,
+    pairs: pairs.map(askedOf),
+    domain: box.domain,
+    place,
+    vary: (from, to, out) => varyLinks(box, from, to, out),
     empty: (from, to) => emptyBox(box, from, to),
     closed: loops.map(({ a, b, ballA, ballB, read }): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
-  };
-  let placed: number = 0;
-  const proof: IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> = prove(pairs, conditions, box.domain, most);
+    // Once the poses are used up a point stays where it is.
+    close: (at) => placed + closing > most ? at : closeLoops(loops, box, place, bodies.links.length, resolution, at),
+    slack,
+    resolution,
+    until: "whole",
+    most,
+  });
   if (!proof.success) return proof;
-  const spent: boolean = placed >= most;
-  const findings: IRelationFinding[] = [];
-  for (const [index, pair] of pairs.entries()) {
-    const found: AutoMoviePhysicsClearanceProof.IAnswer = proof.value[index]!;
-    // What is not tested at all would not become true by a pose.
-    const answer: AutoMoviePhysicsClearanceProof.IAnswer = found.type !== "undecided" || loops.length === 0 || coordinates.untold !== null ? found : findWitness(
-      found,
-      (at) => readAt(pair, {}, at),
-      (at) => closeLoops(loops, box, place, bodies.links.length, resolution, at),
-      (at) => readAt(pair, conditions, at),
-      () => most - placed,
-    );
-    findings.push({ pair, coordinates, box, resolution, answer, spent: spent || placed >= most, doubt: null });
-  }
+  const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({ pair, coordinates, box, resolution, answer: proof.value[index]!, spent: placed >= most, doubt: null }));
   return { success: true, value: { findings, placed } };
-
-  function prove(asked: readonly IRelationPair[], under: Conditions, domain: readonly AutoMoviePhysicsClearanceProof.IRange[], poses: number): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
-    return AutoMoviePhysicsClearanceProof.prove({
-      ...under,
-      bodies,
-      pairs: asked.map(askedOf),
-      domain,
-      place,
-      vary: (from, to, out) => varyLinks(box, from, to, out),
-      slack,
-      resolution,
-      until: "whole",
-      most: poses,
-    });
-  }
-
-  /** Read one pair at one point: a box without a width. */
-  function readAt(pair: IRelationPair, under: Conditions, at: Float64Array): AutoMoviePhysicsClearanceProof.IWorst | null {
-    const read: IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> = prove([pair], under, Array.from(at, (value) => ({ from: value, to: value })), 1);
-    if (!read.success) return null;
-    const span: AutoMoviePhysicsClearanceProof.ISpan | undefined = read.value[0]!.spans[0];
-    return span === undefined ? null : span.worst;
-  }
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {
     if (type === "measured") return { ...measure!, type, gap };

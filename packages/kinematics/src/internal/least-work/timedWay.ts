@@ -27,6 +27,16 @@ type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStag
 
 const SERVICE: string = "AutoMovieKinematicsBaseLaying.lay";
 
+/**
+ * Radians of the damped law that one cubic takes behind its approach. A cubic keeps the
+ * order of its two ends where neither slope is above three times the mean one, and over
+ * two radians the greater slope stays below 2.8 of it.
+ */
+const TURN: number = 2;
+
+/** Radians behind which nothing is left of a damped rate but its rounding. */
+const OVER: number = 32;
+
 /** Share of a rate that is the rounding of its parts. */
 const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
@@ -132,7 +142,13 @@ export function timedWay(
         rate: slope.map((one: number, c: number): number => one * speed! + beside[c]! * (slows - whole * speed!)),
       };
     };
-    const inner: number[] = [...progress.times.subarray(1, -1), ...(moving && pace.type === "even" ? [fades / 2, fades] : moving ? [seconds / 2] : [])]
+    const breaks: number[] = moving && pace.type === "even" ? [fades / 2, fades] : [];
+    if (moving && pace.type === "damped") {
+      // The way waits at its end while the rate beside it still runs out, and may not pass that end.
+      const pull: number = 2 * Math.PI * pace.frequency;
+      for (let after: number = progress.times.at(-2)! + TURN / pull; after + time < Math.min(seconds, OVER / pull); after += TURN / pull) breaks.push(after);
+    }
+    const inner: number[] = [...progress.times.subarray(1, -1), ...breaks]
       .map((after: number): number => begin.second + after)
       .filter((second: number): boolean => second > begin.second && second < key.second)
       .sort((a: number, b: number): number => a - b);

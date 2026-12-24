@@ -169,7 +169,7 @@ function refuseFrame(track: IBaseTrack, use: IBaseUse, second: number, reason: s
     value: `${second} s`,
     expected: "A frame that the bases and the ways of other bodies place while the base lasts",
     reason: `${use.name} states ${track.name} from ${second} s on in a frame that cannot be followed. ${reason}`,
-    fix: "State the root in a frame that a base, a way or the world places.",
+    fix: "State the root in a frame that a base, a way or the world places, or keep the body of that frame fixed.",
   });
 }
 

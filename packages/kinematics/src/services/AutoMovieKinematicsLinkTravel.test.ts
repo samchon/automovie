@@ -122,8 +122,12 @@ describe("How far links move against each other", (): void => {
       const one = written(carryMotion(seed, RIGS), { start: 1, end: 2 });
       for (const [from, to] of [[1, 2], [1.2, 1.5]] as const) {
         const [ways, rates] = [vary(one, from, to), bend(one, from, to)];
+        let judged: number = 0;
         for (let step: number = 1; step < 20; ++step) {
           const second: number = from + ((to - from) * step) / 20;
+          // A coordinate begins and ends to move with a rate, and no acceleration bounds such a jump.
+          if (one.jumps.some((jump) => Math.abs(jump - second) < h)) continue;
+          judged += 1;
           const [before, at, after] = [second - h, second, second + h].map((other) => relative(one, other)) as [readonly IRelative[], readonly IRelative[], readonly IRelative[]];
           one.links.forEach((_, link) => {
             const [speed, haste, turn, twist] = Array.from(rates.subarray(4 * link, 4 * link + 4)) as [number, number, number, number];
@@ -137,6 +141,7 @@ describe("How far links move against each other", (): void => {
             judge((state) => state.place, speed + turn * offset, haste + 2 * turn * speed + (twist + turn * turn) * offset);
           });
         }
+        assert.ok(judged > 0);
       }
     }
   });

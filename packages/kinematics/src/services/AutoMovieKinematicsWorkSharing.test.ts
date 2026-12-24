@@ -77,7 +77,9 @@ function placeLink({ staging, pieces }: IProps, corrections: readonly IAutoMovie
   const sum = (read: (one: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve | null, other: readonly number[]): readonly number[] =>
     both.map(read).reduce((whole: readonly number[], curve) => (curve === null ? whole : evaluateStagedCurve(curve, second).map((one, part) => one + (whole[part] ?? 0))), other);
   const [x, y, z] = sum(({ place }) => place, [0, 0, 0]);
-  const turn: readonly number[] = sum(({ attitude }) => attitude, [0, 0, 0, 0]);
+  // A root that no base states stands level.
+  const level: number = both.every(({ attitude }) => attitude === null) ? 1 : 0;
+  const turn: readonly number[] = sum(({ attitude }) => attitude, [0, 0, 0, level]);
   const [a, b, c, w] = turn.map((part) => part / Math.hypot(...turn));
   const { frames } = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
     rig, want: {},
