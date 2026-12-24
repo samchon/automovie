@@ -196,10 +196,12 @@ export function createPlankCofferArchetype(
     ],
     sites: [
       declareScenicSupport("top", "lid"),
-      declareScenicSupport("inside", "bottom", [
-        ...walls,
-        ...CORNERS.map(({ id }) => `post-${id}`),
-      ]),
+      // The bottom lies between the planks, so only the posts stand on it.
+      declareScenicSupport(
+        "inside",
+        "bottom",
+        CORNERS.map(({ id }) => `post-${id}`),
+      ),
       {
         id: "lid",
         kind: "handle",

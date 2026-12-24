@@ -101,10 +101,12 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
         { site: "rest-0", offset: { x: 0.02, y: 0.003 } },
         true,
       ),
+      // Beside the notch's middle, where two of the wall's flats meet in a plane
+      // that holds the whole line.
       crosses(
         "the wall stands under the notch",
-        { site: "rest-0", offset: { x: -0.02, y: -0.003 } },
-        { site: "rest-0", offset: { x: 0.02, y: -0.003 } },
+        { site: "rest-0", offset: { x: -0.02, y: -0.003, z: 0.002 } },
+        { site: "rest-0", offset: { x: 0.02, y: -0.003, z: 0.002 } },
         false,
       ),
       {

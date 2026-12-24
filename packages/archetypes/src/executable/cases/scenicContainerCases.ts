@@ -71,7 +71,8 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
       ...SIZED,
       crosses("the basket is hollow up into its lid", over(0.005), { site: "lid" }, true),
       crosses("the basket is hollow toward its side", over(0.05), over(0.05, 0.15), true),
-      crosses("a wall closes the basket's side", over(0.05), over(0.05, 0.3), false),
+      // Through the middle of a flat: two flats meet in a plane that holds the axis.
+      crosses("a wall closes the basket's side", over(0.05, 0, 0.01), over(0.05, 0.3, 0.01), false),
     ],
   },
   "scenic-coil-basket-lid-up": {
@@ -172,7 +173,8 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...SIZED,
       crosses("the hold is empty up to its roof", over(0.005), over(0.4), true),
-      crosses("the shut hatch closes the hold", over(0.2), over(0.2, 0, 1), false),
+      // Beside the ridge, whose two facets meet in a plane that holds the axis.
+      crosses("the shut hatch closes the hold", over(0.2, 0.02), over(0.2, 0.02, 1), false),
     ],
   },
   "scenic-cargo-pod-open": {
@@ -181,7 +183,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("hinge"),
       crosses("the open hatch leaves the hold's front free", over(0.15), over(0.15, 0, 1), true),
-      crosses("the shell still closes the hold's rear", over(0.15), over(0.15, 0, -1), false),
+      crosses("the shell still closes the hold's rear", over(0.15, 0.02), over(0.15, 0.02, -1), false),
       {
         name: "the grip swings ahead of the pod",
         read: {

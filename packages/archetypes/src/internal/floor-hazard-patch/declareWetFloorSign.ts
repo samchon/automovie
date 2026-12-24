@@ -58,10 +58,18 @@ export function declareWetFloorSign(
         panel: "A panel is a solid sheet.",
         mass: "Weigh the sign.",
       }),
+      // `stands` puts the lowest part on the floor, so that a relation could
+      // not tell a cap below the panels' feet.
+      constraints: [
+        {
+          terms: { height: 1 },
+          minimum: rise + rod + cap,
+          reason: "The cap stays over the floor.",
+        },
+      ],
     },
     relations: [
-      // The bar's posts stand on the cap, the cap over the floor and the panels'
-      // feet apart.
+      // The bar's posts stand on the cap and the panels' feet apart.
       {
         type: "inside",
         things: [
@@ -70,7 +78,6 @@ export function declareWetFloorSign(
         ],
         of: "cap",
       },
-      { type: "above", things: ["cap"] },
       {
         type: "apart",
         things: [{ part: "panel-front", end: "y-min" }],

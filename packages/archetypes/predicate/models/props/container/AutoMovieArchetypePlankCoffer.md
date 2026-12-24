@@ -14,6 +14,6 @@ Lid, courses, boards, barrels and opening are the inputs of `IBuild` over a publ
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`scenicContainerCases.ts` finds the hollow under the shut lid, the open lid behind the chest's back, a second layout and two courses under a lower lid. None of these has run yet.
+`scenicContainerCases.ts` finds the hollow under the shut lid, the open lid behind the chest's back, a second layout and two courses under a lower lid. All of them failed when they ran, because the bottom's support asked the walls to stand on it, and they have not run since that was repaired.
 
 - satisfied: false

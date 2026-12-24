@@ -129,7 +129,8 @@ export function declareVesselWell(
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
-        cover: { clear: ["wall", ...rims.map(({ id }) => id)] },
+        // The rim's arcs stand on the wall, not on the floor.
+        cover: { clear: ["wall"] },
       },
     ],
     rests: rims.map(

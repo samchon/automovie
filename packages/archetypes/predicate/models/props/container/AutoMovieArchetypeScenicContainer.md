@@ -14,9 +14,9 @@ This is a switch on the kind. It reads no size.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A unit test compiles each saved shape and its named producer to the same model, and another finds the mount on the named pod alone. A missing or outsized measurement is refused.
+A unit test compiles each saved shape and its named producer to the same model, and another finds the mount on the named pod alone. A missing or outsized measurement is refused. The first stopped at the coffer when it last ran and has not run since that was repaired.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.coilBasket
 

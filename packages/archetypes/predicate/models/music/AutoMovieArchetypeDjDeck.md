@@ -8,7 +8,7 @@ The console declares two platters on cranks, six equalizer knobs, three faders i
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The panel's layout, deck, rims, caps and the room between knobs are inputs of the build with authored defaults. Relations keep platters, faders, knobs and buttons clear of one another at both ends of the faders. Four constraints in `createDjDeckArchetype.ts` keep the platters over the console, a pressed button in the deck and a knob short of a full turn. They are particular to this model and leave when a general check refuses the same sizes.
+The panel's layout, deck, rims, caps and the room between knobs are inputs of the build with authored defaults. Relations keep platters, faders, knobs and buttons clear of one another at both ends of each fader. Five constraints in `createDjDeckArchetype.ts` keep the platters over the console, a pressed button in the deck, a knob short of a full turn and a channel fader's end out of the crossfader's way. The last stands in for a relation that moves two joints at once. They are particular to this model and leave when a general check refuses the same sizes.
 
 - satisfied: false
 

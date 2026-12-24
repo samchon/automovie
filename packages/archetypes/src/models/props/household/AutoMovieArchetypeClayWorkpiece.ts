@@ -125,7 +125,8 @@ export namespace AutoMovieArchetypeClayWorkpiece {
 
     /**
      * The wall above its belly: `up` a share of the wall's height, `into` how far
-     * the diameters have gone from the belly's to the rim's.
+     * the diameters have gone from the belly's to the rim's. The first row stands
+     * above `belly`, so a raised belly needs its own shoulder.
      */
     shoulder: readonly [IRow, IRow, IRow, IRow];
 

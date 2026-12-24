@@ -156,6 +156,17 @@ export function createDjDeckArchetype(
         minimum: -170,
         reason: "A knob stops before it meets its other end.",
       },
+      // @todo The relations move one joint at a time. A relation over several
+      // joints at once replaces this row.
+      {
+        terms: {
+          depth: Math.abs(layout.crossfader - layout.channel),
+          faderTravel: -0.5,
+          buttonSize: -(grip.length + 1) / 2,
+        },
+        minimum: 0,
+        reason: "A channel fader's end leaves the crossfader its way.",
+      },
     ]),
     stands: true,
     // Every control keeps clear of the others, the faders at either end too, and

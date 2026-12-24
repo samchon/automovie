@@ -156,8 +156,8 @@ export function createMouseArchetype(
     id: params.id ?? "mouse",
     name: "computer mouse",
     draw,
-    stands: true,
-    // The wheel turns clear of the desk.
+    // The wheel turns clear of the desk. The shell starts on it, at height zero:
+    // `stands` would lift the mouse onto a wheel that reaches lower.
     relations: [{ type: "above", things: ["wheelRim"] }],
     parts: [
       {

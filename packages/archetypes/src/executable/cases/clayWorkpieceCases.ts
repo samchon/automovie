@@ -101,7 +101,16 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
         height: 0.1,
         floorThickness: 0.01,
         mass: 1.4,
-        profile: { belly: 0.6 },
+        // The pot's own shoulder begins at this belly, so the bowl states its own.
+        profile: {
+          belly: 0.6,
+          shoulder: [
+            { up: 0.7, into: 0.18 },
+            { up: 0.8, into: 0.58 },
+            { up: 0.9, into: 0.92 },
+            { up: 0.96, into: 1 },
+          ],
+        },
       }),
     promises: [
       ...WORKED,
