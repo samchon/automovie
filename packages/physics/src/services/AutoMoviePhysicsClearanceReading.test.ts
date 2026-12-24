@@ -24,11 +24,11 @@ describe("The distance of solids at one pose", (): void => {
     indices: Uint32Array.from([[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]].flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])),
   });
   /** Ground 4 metres wide with a slope along x and a square hole of 1 metre around the origin. */
-  const ground = (slopeX: number, rule: IAutoMovieHeightRule = { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }): IAutoMovieRigSolid => {
+  const ground = (slopeX: number, rule: IAutoMovieHeightRule = { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }, depth?: number): IAutoMovieRigSolid => {
     const square = (half: number): readonly { x: number; z: number }[] => [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }];
     return {
       kind: "terrain", id: "ground", material: "earth",
-      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule, boundary: square(2), holes: [square(0.5)] },
+      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule, boundary: square(2), holes: [square(0.5)], ...(depth === undefined ? {} : { depth }) },
     };
   };
   /** Heights at every metre from -2 to 2 along both sides. */
@@ -204,6 +204,25 @@ describe("The distance of solids at one pose", (): void => {
     close(read("apart", [ball(0.1)], [heights], at(0.1, -30, 0)).distance, 0.3);
     close(read("apart", [ball(0.1)], [heights], at(2.5, -3000, 0)).distance, 0.4);
     close(read("apart", [ball(0.1)], [heights], at(1, -30, 0)).distance, -0.6);
+  });
+
+  test("a ground of a stated depth ends there, so that a solid stands free below it", (): void => {
+    const slope: number = 0.75;
+    const steep: number = Math.hypot(slope, 1);
+    for (const rule of [undefined, grid((x) => slope * x)])
+      for (const depth of [0, 0.2]) {
+        const deck = ground(slope, rule, depth);
+        // Its face at x = 1 is at 0.75, and its underside lies lower by the depth.
+        close(read("apart", [ball(0.1)], [deck], at(1, 1.75, 0)).distance, 1 / steep - 0.1);
+        const below = read("apart", [ball(0.1)], [deck], at(1, 0.25 - depth, 0));
+        close(below.distance, 0.5 / steep - 0.1);
+        assert.ok(below.normal.y > 0);
+        // Far below it, wherever the link that carries it is said to be.
+        assert.ok(read("apart", [ball(0.1)], [deck], at(1, -30, 0), at(7, 8, 9, QUARTER)).distance > 25);
+      }
+    // In a flat deck of 0.2 a crumb is in it, and a box that rests on it by a millimetre is told so.
+    close(read("apart", [ball(0.01)], [ground(0, undefined, 0.2)], at(1.2, -0.05, 0)).distance, -0.06);
+    close(read("apart", [box(0.3, 0.1, 0.3)], [ground(0, undefined, 0.2)], at(1.2, 0.099, 0.4)).distance, -0.001);
   });
 
   test("a flat solid that rests in the ground by a millimetre is told so, wherever the link of the ground is", (): void => {

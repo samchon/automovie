@@ -9,12 +9,13 @@ import type {
 import { buildSurfaceTree } from "./buildSurfaceTree";
 
 /**
- * Build the search tree of a ground that is no plane, in world metres.
+ * Build the search tree of a ground that is no plane or ends below, in world metres.
  *
  * Its face is drawn in triangles, and below each edge of the rim a wall falls straight
  * down. A side of a triangle may go on beyond the end of an edge, and then only the part
  * along the edge has a wall. The walls end below the lowest place of the face by the width of the ground.
- * {@link sinkGroundFloor} lengthens them for a solid that lies deeper.
+ * {@link sinkGroundFloor} lengthens them for a solid that lies deeper. A ground of a stated depth ends there in an
+ * underside like its face, and one of depth 0 is its face alone.
  *
  * Between the triangles and the rule there is a height that the tree states. In a cell
  * of a height grid the rule less the triangles has no greatest value inside, because it
@@ -27,7 +28,7 @@ import { buildSurfaceTree } from "./buildSurfaceTree";
  * @throws {Error} If the tolerance of a graded rule takes too many triangles.
  */
 export function buildGroundTree(
-  { rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry,
+  { rule, boundary, holes, depth }: IAutoMovieEnvironmentGroundGeometry,
 ): { readonly tree: Float64Array; readonly isWhole: boolean } | null {
   const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface(
     {
@@ -83,7 +84,11 @@ export function buildGroundTree(
   const isWhole: boolean = areaOf(boundary) - holes.reduce((sum, hole) => sum + areaOf(hole), 0) - area <=
     RIM * size * size;
 
+  if (depth !== undefined && depth <= 0) return { tree: finish(), isWhole };
   const floor: number = low - Math.max(most[0] - least[0], most[1] - least[1]);
+  function foot(height: number): number {
+    return depth === undefined ? floor : height - depth;
+  }
   const rims: readonly (readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint])[] =
     [boundary, ...holes].flatMap((ring) =>
       ring.map(
@@ -116,7 +121,7 @@ export function buildGroundTree(
           py,
           pz,
           px,
-          floor,
+          foot(py),
           pz,
           qx,
           qy,
@@ -125,17 +130,25 @@ export function buildGroundTree(
           qy,
           qz,
           px,
-          floor,
+          foot(py),
           pz,
           qx,
-          floor,
+          foot(qy),
           qz,
         );
       }
     }
-  const tree: Float64Array = buildSurfaceTree(Float64Array.from(corners));
-  tree[5] = riseOf(rule);
-  return { tree, isWhole };
+  if (depth !== undefined)
+    for (let at: number = 0; at < face; at += 9)
+      for (const corner of [at, at + 6, at + 3])
+        corners.push(corners[corner]!, foot(corners[corner + 1]!), corners[corner + 2]!);
+  return { tree: finish(), isWhole };
+
+  function finish(): Float64Array {
+    const tree: Float64Array = buildSurfaceTree(Float64Array.from(corners));
+    tree[5] = riseOf(rule);
+    return tree;
+  }
 
   function lay(
     ring: readonly IAutoMovieEnvironmentPlanPoint[],

@@ -68,8 +68,9 @@ export function prepareClearance({
       }
       if (
         solid.kind !== "terrain" ||
-        solid.ground.rule.kind === "constant" ||
-        solid.ground.rule.kind === "plane"
+        (solid.ground.depth === undefined &&
+          (solid.ground.rule.kind === "constant" ||
+          solid.ground.rule.kind === "plane"))
       ) {
         add(link, solids, solid, null);
         continue;
@@ -96,7 +97,7 @@ export function prepareClearance({
   for (const [link, { solids }] of links.entries())
     encloseLink(
       cores[link]!,
-      // The triangles of a ground end below, and the ground does not.
+      // The triangles of a ground may end where it does not, and it stands in the world wherever its link is.
       trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
       balls.subarray(4 * link, 4 * link + 4),
     );

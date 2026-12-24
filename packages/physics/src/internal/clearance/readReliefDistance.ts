@@ -7,7 +7,7 @@ import { readSurfaceDistance } from "./readSurfaceDistance";
 import { sinkGroundFloor } from "./sinkGroundFloor";
 
 /**
- * Read the distance of a solid A from a ground that is no plane.
+ * Read the distance of a solid A from a ground of triangles.
  *
  * The ground stands in the world wherever its link is said to be. Its triangles may be
  * off by their spread, which moves the wall of the volume by no more, so the distance is

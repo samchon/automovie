@@ -8,6 +8,8 @@ export function packSurface(
   solid: IClearanceSurface["solid"],
   tree: Float64Array,
 ): IClearanceSurface {
+  /** Whether it is a ground that is solid without end below its face. */
+  const endless: boolean = solid.kind === "terrain" && solid.ground.depth === undefined;
   const vertices: Float64Array = tree.subarray(
     SURFACE_TREE_HEADER + 8 * tree[0]!,
   );
@@ -22,9 +24,11 @@ export function packSurface(
       centre: tree.subarray(1, 4),
       reach: tree[4]!,
     },
-    closed: solid.kind === "terrain" ? true : solid.closed,
-    holds: solid.kind === "terrain" ? belowSurface : insideSurface,
+    closed: solid.kind === "terrain"
+      ? solid.ground.depth === undefined || solid.ground.depth > 0
+      : solid.closed,
+    holds: endless ? belowSurface : insideSurface,
     spread: tree[5]!,
-    floor: solid.kind === "terrain" ? tree[SURFACE_TREE_HEADER + 1]! : null,
+    floor: endless ? tree[SURFACE_TREE_HEADER + 1]! : null,
   };
 }

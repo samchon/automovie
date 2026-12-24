@@ -7,7 +7,8 @@ import type { IClearanceSolid } from "./IClearanceSolid";
  * or `null` when it can.
  *
  * An open surface has no inside. A solid that goes through it is noticed only by the
- * radius of the solid, which has to be more than what the proof lets go.
+ * radius of the solid, which has to be more than what the proof lets go. The body below the
+ * face of a ground of depth 0 is a solid of its own, which tells what goes through.
  */
 export function proofFault(
   { gap }: AutoMoviePhysicsClearanceProof.IPair,
@@ -17,7 +18,11 @@ export function proofFault(
 ): string | null {
   for (const [one, other] of [[a, b], [b, a]] as const)
     for (const surface of one.solids)
-      if (surface.type === "surface" && !surface.closed)
+      if (
+        surface.type === "surface" &&
+        !surface.closed &&
+        surface.solid.kind !== "terrain"
+      )
         for (const solid of other.solids)
           if (gap + radiusOf(solid) <= slack)
             return `Solid ${surface.solid.id} is an open surface, and ${solid.solid.id} could pass through it and come no nearer than a touch.`;

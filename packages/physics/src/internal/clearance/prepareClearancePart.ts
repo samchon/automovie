@@ -9,8 +9,8 @@ import { gatherClearanceSolids } from "./gatherClearanceSolids";
  * Take the solids of one link for a proof.
  *
  * A surface of triangles gives the corners of the box around it, because its own ones
- * would be too many to go through at every step. A ground has no such points, since it
- * ends nowhere below.
+ * would be too many to go through at every step. A ground gives no such points, since it
+ * may end nowhere below and stands in the world wherever its link is.
  *
  * @param slack Metres of the proof. A prism stands out of its cylinder by an eighth of
  *   it at most, so two of them take a quarter.
@@ -31,7 +31,7 @@ export function prepareClearancePart(
     if (
       solid.type === "ground" ||
       (solid.type === "surface" &&
-      solid.floor !== null)
+      solid.solid.kind === "terrain")
     )
       return { link, solids, ball, hull: null, span: 0, axes: null };
     if (solid.type === "surface")

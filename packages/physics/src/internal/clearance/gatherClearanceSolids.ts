@@ -19,7 +19,7 @@ export function gatherClearanceSolids(
   spread?: number,
 ): IClearanceSolid[] {
   return links[link]!.solids.map((solid, number): IClearanceSolid => {
-    if (solid.kind === "terrain") {
+    if (solid.kind === "terrain" && solid.ground.depth === undefined) {
       const { rule } = solid.ground;
       if (rule.kind === "constant")
         return { type: "ground", solid, height: rule.value, slopeX: 0, slopeZ: 0 };

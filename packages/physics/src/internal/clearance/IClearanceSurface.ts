@@ -5,7 +5,7 @@ import type {
 
 import type { IClearanceCorners } from "./IClearanceCorners";
 
-/** A surface of triangles of a link, or the triangles of a ground that is no plane. */
+/** A surface of triangles of a link, or the triangles of a ground that is no plane or ends below. */
 export interface IClearanceSurface {
   readonly type: "surface";
   readonly solid: IAutoMovieRigSolidMesh | IAutoMovieRigSolidGround;
@@ -25,7 +25,7 @@ export interface IClearanceSurface {
   readonly spread: number;
   /**
    * World height at which the triangles of a ground end. The ground itself goes on below.
-   * `null` for a mesh.
+   * `null` for a mesh and for a ground that ends with its triangles.
    */
   readonly floor: number | null;
 }
