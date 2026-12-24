@@ -4,7 +4,7 @@
 
 Apply these rules to every change in the package.
 
-- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [writing each operation](.agents/skills/contracts/SKILL.md) for every hierarchy or shape its input can describe. Read lengths, axes, limits and masses from that input.
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [writing each operation](.agents/skills/contracts/clauses.md#no-subject-knowledge) for every hierarchy or shape its input can describe. Read lengths, axes, limits and masses from that input.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).

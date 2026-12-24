@@ -65,7 +65,6 @@ const config = {
       evidenceFiles: ["predicate/**/*.md"],
       reference: {
         type: "markdown",
-        root: "../..",
         files: [".agents/skills/contracts/clauses.md"],
         symbol: "h2",
         checklist: true,

@@ -4,8 +4,8 @@
 
 Apply these rules to every change in the package.
 
-- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [stating each law](.agents/skills/contracts/SKILL.md) over shapes, masses, joints, materials, contacts and loads that the caller supplies.
-- [Name](.agents/skills/contracts/SKILL.md) no parameter, branch or table after an action, a body part, a species or a garment piece.
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [stating each law](.agents/skills/contracts/clauses.md#no-subject-knowledge) over shapes, masses, joints, materials, contacts and loads that the caller supplies.
+- [Name](.agents/skills/contracts/clauses.md#no-subject-knowledge) no parameter, branch or table after an action, a body part, a species or a garment piece.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - Import implementation code only through the public root of `@automovie/geometry`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
