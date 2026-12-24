@@ -41,6 +41,15 @@ describe("The volume of a solid below a plane", (): void => {
     assert.ok(least <= 2 * Math.PI && most >= 2 * Math.PI && most - least < 0.02 * Math.PI);
   });
 
+  test("a capsule lies between two solids of flat faces", (): void => {
+    const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
+    const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
+    for (const [height, x, y, wanted] of [[0, 1, 0, whole / 2], [0, 0, 1, whole / 2], [-9, 0, 1, whole], [2, 0, 1, (2 * Math.PI) / 3]] as const) {
+      const [least, most] = pill.below(height, x, y, 0);
+      assert.ok(least <= wanted && most >= wanted && most - least < 0.02 * whole);
+    }
+  });
+
   test("a closed mesh that is not convex counts what is missing in its corner", (): void => {
     const outline: readonly AutoMovieVector2Tuple[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 4], [0, 4]];
     const positions: number[] = [0, 1].flatMap((z) => outline.flatMap(([x, y]) => [x, y, z]));

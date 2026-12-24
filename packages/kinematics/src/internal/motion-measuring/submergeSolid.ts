@@ -12,12 +12,12 @@ import { shareBelow } from "./shareBelow";
 
 /**
  * Prepare a solid for the volume that lies below a plane, or give `null` for one that has
- * no inside or no closed form here.
+ * no inside.
  *
  * A ball has a closed form. Every other solid is cut into tetrahedra from its lowest
  * corner, and the part of each below the plane is added with its sign, so a surface that is
- * not convex counts right. A cylinder lies between two prisms, and the answer between
- * theirs.
+ * not convex counts right. A cylinder and a capsule each lie between two such solids of flat
+ * faces, and the answer between theirs.
  */
 export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
   switch (solid.kind) {
@@ -65,25 +65,41 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
         : null;
     case "cylinder": {
       const { radius, halfLength } = solid;
-      const [inner, outer] = [radius, radius / AutoMovieGeometryMath.cos(Math.PI / SIDES)].map(
-        (one) => prism(one, halfLength),
+      return between(radius, radius / AutoMovieGeometryMath.cos(Math.PI / SIDES), (one) =>
+        lathe([[one, -halfLength], [one, halfLength]], halfLength),
       );
-      return {
-        arm: outer!.arm,
-        below: (height, x, y, z) => [
-          inner!.below(height, x, y, z)[0],
-          outer!.below(height, x, y, z)[1],
-        ],
-      };
     }
-    case "capsule":
+    case "capsule": {
+      const { radius, halfLength } = solid;
+      const step: number = Math.PI / (2 * RINGS);
+      // A chord of a circle comes nearer to its centre by the cosine of half its angle, along the
+      // rings and across them.
+      const near: number = AutoMovieGeometryMath.cos(Math.PI / SIDES) * AutoMovieGeometryMath.cos(step / 2);
+      return between(radius, radius / near, (one) =>
+        lathe(
+          [-1, 1].flatMap((end) =>
+            Array.from({ length: RINGS }, (_, ring): readonly [number, number] => {
+              const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
+              return [
+                one * AutoMovieGeometryMath.cos(angle),
+                end * halfLength + one * AutoMovieGeometryMath.sin(angle),
+              ];
+            }),
+          ),
+          halfLength + one,
+        ),
+      );
+    }
     case "terrain":
       return null;
   }
 }
 
-/** Sides of the prisms inside and around a cylinder. */
+/** Sides of the solids inside and around a round one. */
 const SIDES: number = 64;
+
+/** Rings from the side of a capsule to each of its poles. */
+const RINGS: number = 8;
 
 /** Triangles of a box, counterclockwise from outside, over the corners in the order above. */
 const BOX: readonly number[] = [
@@ -101,7 +117,32 @@ function tuples(positions: ArrayLike<number>): readonly Point[] {
   ]);
 }
 
-function prism(radius: number, half: number): ISubmergible {
+/** What lies between a solid of flat faces inside of a round one and one around it. */
+function between(
+  inside: number,
+  around: number,
+  shape: (radius: number) => ISubmergible,
+): ISubmergible {
+  const [inner, outer]: readonly [ISubmergible, ISubmergible] = [shape(inside), shape(around)];
+  return {
+    arm: outer.arm,
+    below: (height, x, y, z) => [
+      inner.below(height, x, y, z)[0],
+      outer.below(height, x, y, z)[1],
+    ],
+  };
+}
+
+/**
+ * A solid of flat faces about `Y`, whose rings have the same number of sides.
+ *
+ * @param rings The radius and the height of each ring, from the lowest on.
+ * @param half The height of its upper middle, and the depth of its lower one.
+ */
+function lathe(
+  rings: readonly (readonly [radius: number, height: number])[],
+  half: number,
+): ISubmergible {
   const points: Point[] = [
     [0, -half, 0],
     [0, half, 0],
@@ -109,30 +150,16 @@ function prism(radius: number, half: number): ISubmergible {
   const indices: number[] = [];
   for (let side: number = 0; side < SIDES; ++side) {
     const angle: number = (2 * Math.PI * side) / SIDES;
-    const [x, z] = [
-      radius * AutoMovieGeometryMath.cos(angle),
-      radius * AutoMovieGeometryMath.sin(angle),
-    ];
-    points.push([x, -half, z], [x, half, z]);
-    const [low, high] = [2 + 2 * side, 3 + 2 * side];
-    const [nextLow, nextHigh] = [
-      2 + 2 * ((side + 1) % SIDES),
-      3 + 2 * ((side + 1) % SIDES),
-    ];
-    indices.push(
-      0,
-      low,
-      nextLow,
-      1,
-      nextHigh,
-      high,
-      low,
-      high,
-      nextHigh,
-      low,
-      nextHigh,
-      nextLow,
-    );
+    const [x, z] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+    points.push(...rings.map(([radius, height]): Point => [radius * x, height, radius * z]));
+    const [own, next] = [side, (side + 1) % SIDES].map((one) => 2 + rings.length * one);
+    const top: number = rings.length - 1;
+    indices.push(0, own!, next!, 1, next! + top, own! + top);
+    for (let ring: number = 0; ring < top; ++ring) {
+      const [low, high] = [own! + ring, own! + ring + 1];
+      const [nextLow, nextHigh] = [next! + ring, next! + ring + 1];
+      indices.push(low, high, nextHigh, low, nextHigh, nextLow);
+    }
   }
   return submergeFaces(points, indices);
 }
