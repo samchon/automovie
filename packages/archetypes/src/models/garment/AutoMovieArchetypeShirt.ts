@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
 } from "@automovie/interface";
 
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
@@ -131,6 +132,10 @@ export namespace AutoMovieArchetypeShirt {
      * @exclusiveMinimum 0
      */
     readonly density: number;
+    /** What was measured of the fabric besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /** What the cuffs are cut from, such as a rib knit. Absent: the same fabric. */
+    readonly cuffFabric?: IAutoMovieGarmentFabric;
     /** Hem to shoulder tip. */
     readonly torso: number;
     /**

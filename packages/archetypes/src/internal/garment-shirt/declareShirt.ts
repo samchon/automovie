@@ -60,6 +60,7 @@ export function declareShirt(
     id: name,
     name,
     density: params.density,
+    fabric: params.fabric,
     spacing: params.spacing,
     figures: [...figures(params, lapped), ...parts.flatMap((part) => part.figures ?? [])],
     pieces: [
@@ -580,6 +581,7 @@ function pieces(
           id: `${id}.cuff`,
           grain: UP,
           plies: style.plies.cuff,
+          fabric: params.cuffFabric,
           mirror: !mirror,
           placement: arm(face, { x: 0, y: s.length - slack }),
           runs: [

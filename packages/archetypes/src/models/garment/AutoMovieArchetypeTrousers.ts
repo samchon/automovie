@@ -96,6 +96,8 @@ export namespace AutoMovieArchetypeTrousers {
      * @exclusiveMinimum 0
      */
     readonly density: number;
+    /** What was measured of the cloth besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     /** Skin arcs at the supported waist. */
     readonly waist: string | IQuarters;
     /** Signed addition to each sewn waist arc. */

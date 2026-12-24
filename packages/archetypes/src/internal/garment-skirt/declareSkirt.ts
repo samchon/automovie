@@ -22,11 +22,6 @@ type Side = "left" | "right";
 
 const FACES: readonly Face[] = ["front", "back"];
 
-/**
- * Straight pieces each curve is drawn with.
- */
-const SEGMENTS: number = 8;
-
 const SIDES: readonly Side[] = ["left", "right"];
 
 /** The face and side of each quarter, as its figures are named. */
@@ -63,7 +58,7 @@ export function declareSkirt(
     figure: string,
   ): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
-  const { length, hipDrop, density, spacing } = draft;
+  const { length, hipDrop, density, fabric, segments = 8, spacing } = draft;
   const { seam, hem, waist } = draft.allowances;
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
@@ -84,6 +79,7 @@ export function declareSkirt(
     id: "skirt",
     name: "skirt",
     density,
+    fabric,
     spacing,
     figures: [
       { id: "hipDrop", value: hipDrop },
@@ -131,7 +127,7 @@ export function declareSkirt(
     pieces: FACES.map((face): IAutoMovieGarmentDeclaration.IPiece => {
       const [plus, minus]: readonly [Side, Side] =
         face === "front" ? ["left", "right"] : ["right", "left"];
-      const curve = { segments: SEGMENTS, allowance: seam };
+      const curve = { segments, allowance: seam };
       const band = { allowance: waist, opening: "waist" };
       // The outline runs up its first side and down its second.
       const zip = (side: Side) =>
@@ -167,7 +163,7 @@ export function declareSkirt(
             when: darted(face, plus, true),
             from: `${plus}.waist`,
             bend: [`${plus}.waistOutHandle`, `${plus}.dartMouthOutCp`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           {
@@ -181,7 +177,7 @@ export function declareSkirt(
             when: darted(face, plus, true),
             from: `${plus}.dartMouthIn`,
             bend: [`${plus}.dartMouthInCp`, `${plus}.waistInHandle`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           {
@@ -189,7 +185,7 @@ export function declareSkirt(
             when: darted(face, plus, false),
             from: `${plus}.waist`,
             bend: [`${plus}.waistOutHandle`, `${plus}.waistInHandle`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           {
@@ -197,7 +193,7 @@ export function declareSkirt(
             when: darted(face, minus, true),
             from: "centre",
             bend: [`${minus}.waistInHandle`, `${minus}.dartMouthInCp`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           {
@@ -211,7 +207,7 @@ export function declareSkirt(
             when: darted(face, minus, true),
             from: `${minus}.dartMouthOut`,
             bend: [`${minus}.dartMouthOutCp`, `${minus}.waistOutHandle`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           {
@@ -219,7 +215,7 @@ export function declareSkirt(
             when: darted(face, minus, false),
             from: "centre",
             bend: [`${minus}.waistInHandle`, `${minus}.waistOutHandle`] as const,
-            segments: SEGMENTS,
+            segments,
             ...band,
           },
           // The sides, 146-159 and 165-184.
@@ -356,6 +352,13 @@ export function declareSkirt(
         above: 0,
         reason: "a measure is positive",
       }),
+      {
+        path: "segments",
+        value: segments,
+        minimum: 2,
+        maximum: 4096,
+        reason: "straight pieces are a whole number from 2 to 4096",
+      },
       ...garmentLimits("", draft, ["inclination", "lowAngle"], {
         above: -90,
         below: 90,

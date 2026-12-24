@@ -62,6 +62,7 @@ export function declareTrousers(
     id: "trousers",
     name: "trousers",
     density: params.density,
+    fabric: params.fabric,
     spacing: params.spacing,
     figures: trouserFigures(params),
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),

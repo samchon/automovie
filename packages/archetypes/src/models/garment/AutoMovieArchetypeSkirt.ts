@@ -47,6 +47,10 @@ export namespace AutoMovieArchetypeSkirt {
     readonly flare: number;
     readonly lowAngle: number;
     readonly density: number;
+    /** What was measured of the cloth, as {@link IDraft.fabric}. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /** Straight pieces of each curve, as {@link IDraft.segments}. */
+    readonly segments?: number;
     readonly spacing: number;
     readonly allowances: IAllowances;
     /** Absent: no pockets. */
@@ -111,6 +115,16 @@ export namespace AutoMovieArchetypeSkirt {
     readonly lowAngle: number;
     /** Kilograms per square metre of uncut cloth. */
     readonly density: number;
+    /** What was measured of the cloth besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /**
+     * Straight pieces each curve is drawn with. Absent: 8.
+     *
+     * @type uint32
+     * @minimum 2
+     * @maximum 4096
+     */
+    readonly segments?: number;
     /** Widest step of the cloth's mesh along the grain and across it. */
     readonly spacing: number;
     readonly allowances: IAllowances;

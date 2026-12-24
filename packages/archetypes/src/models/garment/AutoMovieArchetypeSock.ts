@@ -54,6 +54,8 @@ export namespace AutoMovieArchetypeSock {
      * @exclusiveMinimum 0
      */
     readonly density: number;
+    /** What was measured of the fabric besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     /**
      * Straight pieces each curve is drawn with.
      *

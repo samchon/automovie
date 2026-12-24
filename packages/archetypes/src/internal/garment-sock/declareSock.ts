@@ -22,6 +22,7 @@ export function declareSock(
     id: "sock",
     name: "sock",
     density: params.density,
+    fabric: params.fabric,
     spacing: params.spacing,
     figures: [
       // A section is never wider than half its circumference, so each half
