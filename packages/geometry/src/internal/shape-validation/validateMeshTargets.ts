@@ -1,12 +1,12 @@
 import {
   AutoMovieMorphTargetDriverFactor,
-  IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMorphTargetDriver,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { validateBufferLength } from "./validateBufferLength";
+import { validateDrivenCurve } from "./validateDrivenCurve";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
@@ -139,23 +139,7 @@ export function validateMeshTargets(
             `driver target "${factor.target}" is no undriven target whose weight an expression writes`,
             factor.target,
           );
-        const points: IAutoMovieDrivenCurvePoint[] = factor.curve.points;
-        if (points.length === 0)
-          collector.push(
-            "type",
-            `${fp}.curve.points`,
-            "driver curve needs at least one point",
-            points,
-          );
-        points.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
-          if (k > 0 && point.source <= points[k - 1]!.source)
-            collector.push(
-              "range",
-              `${fp}.curve.points[${k}].source`,
-              `curve sources must strictly increase, but ${point.source} follows ${points[k - 1]!.source}`,
-              point.source,
-            );
-        });
+        validateDrivenCurve(factor.curve, `${fp}.curve`, collector);
       },
     );
   });

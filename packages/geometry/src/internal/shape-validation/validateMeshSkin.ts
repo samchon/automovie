@@ -112,7 +112,7 @@ export function validateMeshSkin(
       collector.push(
         "type",
         `${path}.joints[${i}]`,
-        `skin joint "${joint}" is not a bone of this model's skeleton`,
+        `skin joint "${joint}" is not a link of this model's rig`,
         joint,
       );
     if (seen.has(joint))

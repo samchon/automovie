@@ -19,7 +19,7 @@ export function validateSkinCorrectives(
       collector.push(
         "type",
         at,
-        `the correctives read "${name}", which is not a bone of this model's skeleton`,
+        `the correctives read "${name}", which is not a link of this model's rig`,
         name,
       );
   }

@@ -34,6 +34,7 @@ import { validateModelImages } from "./validateModelImages";
 import { validatePartSkin } from "./validatePartSkin";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
 import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
+import { validateSkinRig } from "./validateSkinRig";
 import { validateTextureReference } from "./validateTextureReference";
 import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
@@ -41,7 +42,7 @@ import { validateUniqueValues } from "./validateUniqueValues";
 const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
 
 /**
- * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
+ * Assemble id/reference, primitive/mesh, rig, skeleton (with declared joint axes),
  * transform, body/profile/affordance and material checks in stable order.
  */
 export function validateModel(
@@ -56,9 +57,9 @@ export function validateModel(
     model.materials.map((m: IAutoMovieMaterial): string => m.id),
   );
   const boneNames: Set<string> = new Set(
-    (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone): string => b.bone,
-    ),
+    model.rig
+      ? model.rig.rig.links.map(({ id }): string => id)
+      : (model.skeleton?.bones ?? []).map((b: IAutoMovieBone): string => b.bone),
   );
   const helperNames: Set<string> = new Set(
     (model.skeleton?.helpers ?? []).map(
@@ -127,7 +128,7 @@ export function validateModel(
       collector.push(
         "type",
         `${pp}.attachedBone`,
-        `attachedBone "${part.attachedBone}" is not a bone of this model's skeleton`,
+        `attachedBone "${part.attachedBone}" is not a link of this model's rig`,
         part.attachedBone,
       );
     switch (part.geometry.type) {
@@ -198,6 +199,8 @@ export function validateModel(
         );
     }
   });
+
+  validateSkinRig(model, path, collector);
 
   model.skeleton?.bones.forEach((bone: IAutoMovieBone, i: number): void => {
     const bp: string = `${path}.skeleton.bones[${i}]`;
