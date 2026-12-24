@@ -6,6 +6,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
@@ -21,12 +22,19 @@ import { at } from "../../internal/statement/at";
 import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
+import { edge } from "../../internal/statement/edge";
+import { facing } from "../../internal/statement/facing";
+import { joined } from "../../internal/statement/joined";
 import { lasts } from "../../internal/statement/lasts";
+import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
+import { outward } from "../../internal/statement/outward";
 import { posed } from "../../internal/statement/posed";
+import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
@@ -140,6 +148,100 @@ export namespace AutoMovieMotionReach {
             ...poses.map((pose: StatementDraft): StatementDraft => ({ ...pose, id: `${pose.id}at${index}` })),
           ];
         }),
+      };
+    });
+  }
+
+  /** Ends that go to the same places again and again. */
+  export interface IRepeat extends IAutoMovieMotionStart {
+    /**
+     * Where each end shall be in every pass. The first pass begins where the end then is, so
+     * the last place is the one that it left when each pass shall be like the one before.
+     *
+     * @minItems 1
+     */
+    readonly places: readonly [IRepeat.IPlace, ...IRepeat.IPlace[]];
+
+    /** What touches in every pass, such as the face of a hammer and a nail. */
+    readonly touches: readonly IRepeat.ITouch[];
+
+    /** Seconds of one pass. */
+    readonly period: IAutoMovieStagingCycle["period"];
+
+    /**
+     * Number of passes.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+  }
+  export namespace IRepeat {
+    /** One place in the pass. */
+    export interface IPlace extends ITarget {
+      /**
+       * Share of the pass at which the end is there.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly share: number;
+
+      /**
+       * Share until which it stays there. Absent, it only comes there.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly until?: number;
+    }
+
+    /** One contact in the pass. Both sites face each other. */
+    export interface ITouch extends IAutoMovieMotionJoin {
+      /**
+       * Share of the pass at which it begins.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly from: number;
+
+      /**
+       * Share at which it ends.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly to: number;
+    }
+  }
+
+  /**
+   * Lead ends through places in every pass of a rhythm: hammering, sawing, stirring,
+   * wiping, pecking.
+   *
+   * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
+   */
+  export function repeat(props: IRepeat): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ places, touches, period, count }) => {
+      // Every share lies in the present pass, so no moment behind it is asked for.
+      const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
+      return {
+        moments: [after("end", edge("way/pass", "end"), 0)],
+        way: [{
+          type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
+          members: [{
+            phase: 0,
+            // A pass is a scope of its own, so what the author named lies one further out.
+            statements: located(location, [
+              ...outward(places).map(({ share: from, until, ...target }: IRepeat.IPlace, index: number): StatementDraft =>
+                wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target)),
+              ...outward(touches).map(({ from, to, a, b, ...join }: IRepeat.ITouch, index: number): StatementDraft =>
+                joined(`touch${index}`, during(share(from), share(to)), a, facing(b), join)),
+            ]),
+          }],
+        }],
       };
     });
   }

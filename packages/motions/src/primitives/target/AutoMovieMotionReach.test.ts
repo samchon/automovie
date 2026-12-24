@@ -83,6 +83,22 @@ describe("An end that comes to targets", (): void => {
     assert.ok(step / 0.01 > 0.05, `it stands still at the middle target: ${step / 0.01} m/s`);
   });
 
+  test("every pass goes through the same places and touches for the same share", (): void => {
+    const [side, down]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [{ x: 0.2, y: 0.85, z: 0.55 }, { x: 0, y: 0.6, z: 0.65 }];
+    const played = playActs({
+      seconds: 4, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...down, y: 0.3 } })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, places: [{ end: tip, target: worldAt(side), share: 0.9, until: 1 }],
+        touches: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, from: 0.4, to: 0.6, begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 } }],
+      })],
+    });
+    assertNear(played.second("taps/end"), 3, "end");
+    for (const pass of [0, 1, 2]) {
+      for (const share of [0.4, 0.5, 0.6]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, down), 0, `touch at ${pass + share}`);
+      for (const share of [0.9, 0.95, 1]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, side), 0, `place at ${pass + share}`);
+    }
+  });
+
   test("an axis points at what moves", (): void => {
     const played = playActs({
       seconds: 2, gravity: 0,

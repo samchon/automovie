@@ -114,6 +114,9 @@ export namespace AutoMovieMotionClosing {
     });
   }
 
+  /** Which members close on what, for an act that gives the times itself. */
+  export interface IGrasp extends Pick<IClose, "on" | "opens" | "members" | "depth"> {}
+
   /** Members that stand between others. */
   export interface IThread extends IAutoMovieMotionStart {
     /**

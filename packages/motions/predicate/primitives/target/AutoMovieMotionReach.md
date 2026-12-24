@@ -77,3 +77,23 @@ Both groups, the distance and which side yields are parameters.
 An arm goes to the other side of a wall and keeps its distance on the whole way. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
+
+# src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.repeat
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+One cycle whose passes hold a goal for each place and a relation for each touch, at shares of the pass. The compiler finds the poses and the ways between them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Places, touches, shares, period and count are parameters. The half turn between two sites that touch follows from what a normal is.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+In three passes a tip touches a table for the stated share and stays at a place for another one. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false

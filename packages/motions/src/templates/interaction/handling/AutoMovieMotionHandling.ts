@@ -1,0 +1,422 @@
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { borne } from "../../../internal/statement/borne";
+import { brought } from "../../../internal/statement/brought";
+import { comes } from "../../../internal/statement/comes";
+import { comesLast } from "../../../internal/statement/comesLast";
+import { facing } from "../../../internal/statement/facing";
+import type { IActParts } from "../../../internal/statement/IActParts";
+import { posed } from "../../../internal/statement/posed";
+import { shifted } from "../../../internal/statement/shifted";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+
+/**
+ * Things that are taken, moved, used and put down.
+ *
+ * Whatever holds a thing is a pair of frames, so a hand, a jaw, a hook and a gripper take
+ * the same declaration. A thing always has a holder: the next one takes it before the last
+ * one lets go.
+ */
+export namespace AutoMovieMotionHandling {
+  /** A place that bears a thing. Site `a` of the place and site `b` of the thing face each other. */
+  export interface IRest extends Omit<IAutoMovieMotionJoin, "begin" | "end"> {
+    /**
+     * Metres by which the thing moves straight off the place, or straight onto it, along the
+     * normal of the place.
+     *
+     * @minimum 0
+     */
+    readonly clear: number;
+  }
+
+  /** How a holder lets go. */
+  export interface IOpens extends Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives"> {}
+
+  /** What every act takes that takes hold of a thing. */
+  export interface ITake extends IAutoMovieMotionStart {
+    /** The holder `a` and the place `b` on the thing where it takes hold. */
+    readonly grip: IAutoMovieMotionJoin;
+
+    /** When the holder is there, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /**
+     * Seconds from there until the grip bears the thing. The members close in it.
+     *
+     * @minimum 0
+     */
+    readonly loads: number;
+
+    /** The members that close on the thing. `null`, further statements or nobody say it. */
+    readonly closes: AutoMovieMotionClosing.IGrasp | null;
+
+    /** How long the grip holds after that. `null`, to the end of the staging. */
+    readonly holds: AutoMovieMotionWhen | null;
+
+    /** How the body stands when it takes hold. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+
+  /** A thing that is lifted off its place. */
+  export interface IPickUp extends ITake {
+    /** What bears the thing until then. `null`, a statement of the author does, at least until `lifts`. */
+    readonly support: IRest | null;
+
+    /** Where a frame of the thing is brought, counted from `lifts`. It stays there while it is held. `null`, nobody states it. */
+    readonly carry: AutoMovieMotionReach.IThrough.IPlace | null;
+  }
+
+  /**
+   * Take hold of a thing, lift it off its place and bring it where it is carried.
+   *
+   * @returns The act with the moments `begin`, `contact`, `lifts` and `end`, which comes
+   *   when the thing is where it is carried. The grip outlasts it as `holds` says.
+   */
+  export function pickUp(props: IPickUp): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ support, grip, arrives, loads, closes, holds, carry, stance }) => ({
+      moments: [
+        after("contact", at("way/takes/contact"), 0), after("lifts", at("way/takes/parts"), 0),
+        after("end", carry === null ? at("lifts") : at("way/carries/arrival"), 0),
+      ],
+      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      way: [
+        AutoMovieMotionContact.handOver({
+          id: "takes", location, from: at("begin"), giver: support === null ? null : leaving(support), receiver: grip,
+          arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
+        }),
+        ...(closes === null ? [] : [AutoMovieMotionClosing.close({
+          ...closes, id: "closes", location, from: at("begin"), arrives: at("takes/contact"), closes: at("takes/parts"), lasts: holds === null ? null : at("takes/end"),
+        })]),
+        ...(carry === null ? [] : [brought("carries", location, at("takes/parts"), carry, holds === null ? null : at("takes/end"))]),
+      ],
+    }));
+  }
+
+  /**
+   * Take hold of a thing that stays with what carries it, before it is drawn out.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`, at which the grip bears.
+   */
+  export function takeFromCarrier(props: ITake): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ grip, arrives, loads, closes, holds, stance }) => ({
+      moments: [after("contact", at("way/takes/contact"), 0), after("end", at("contact"), loads)],
+      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      way: [
+        AutoMovieMotionContact.handOver({
+          id: "takes", location, from: at("begin"), giver: null, receiver: grip, arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
+        }),
+        ...(closes === null ? [] : [AutoMovieMotionClosing.close({
+          ...closes, id: "closes", location, from: at("begin"), arrives: at("takes/contact"), closes: at("takes/parts"), lasts: holds === null ? null : at("takes/end"),
+        })]),
+      ],
+    }));
+  }
+
+  /** A held thing that finds a place. */
+  export interface IPutDown extends IAutoMovieMotionStart {
+    /**
+     * The holder `a` and the place `b` on the thing. How far it moves straight back is `clear`
+     * of its `end`. `null`, a statement of the author holds it, at least until `leaves`.
+     */
+    readonly grip: IAutoMovieMotionJoin | null;
+
+    /** What bears it afterwards: a table, a hook, a mount or a part of a body that wears it. */
+    readonly place: IRest;
+
+    /** When it lies there, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /**
+     * Seconds for which the holder still holds it there.
+     *
+     * @minimum 0
+     */
+    readonly releases: number;
+
+    /** Where the members open, counted from `contact`. `null`, further statements or nobody say it. */
+    readonly opens: IOpens | null;
+
+    /** Where the holder goes then, counted from `leaves`. `null`, further statements or nobody say it. */
+    readonly returns: AutoMovieMotionReach.IThrough.IPlace | null;
+
+    /** How long the thing stays there after the holder has let go. `null`, to the end of the staging. */
+    readonly stays: AutoMovieMotionWhen | null;
+
+    /** How the body stands when the thing lies there. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+
+  /**
+   * Put a held thing on a place, let go and come back.
+   *
+   * The place may be a table, a socket or a link of a body, so it lays down, mounts and
+   * dresses alike.
+   *
+   * @returns The act with the moments `begin`, `contact`, `leaves` and `end`.
+   */
+  export function putDown(props: IPutDown): IAutoMovieStagingGroup {
+    return act(props, (given) => placing(props, given, []));
+  }
+
+  /** A thing that goes through an opening to its place. */
+  export interface IPutDownAperture extends IPutDown {
+    /**
+     * Where a frame of the thing passes on its way, in order: before the opening, in it and
+     * behind it. `arrives` counts from the last one.
+     *
+     * @minItems 1
+     */
+    readonly through: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
+  }
+
+  /**
+   * Lead a held thing through an opening to its place, as a key, a plug or a blade.
+   *
+   * @returns The act with the moments `begin`, `contact`, `leaves` and `end`. The places on
+   *   the way are `way/passes/arrival0` and so on.
+   */
+  export function putDownAperture(props: IPutDownAperture): IAutoMovieStagingGroup {
+    return act(props, ({ through, ...given }) => placing(props, given, through));
+  }
+
+  /** A thing that is drawn out of what carries it. */
+  export interface IDrawFromCarrier extends IAutoMovieMotionStart {
+    /** What guides the thing in the carrier. Its open directions are those along which it comes out. */
+    readonly guide: IAutoMovieMotionJoin;
+
+    /** Where a frame of the thing is when it is free, such as the opening of the carrier. */
+    readonly free: AutoMovieMotionReach.IThrough.IPlace;
+
+    /** Where it is brought then, counted from `drawn`. `null`, nobody states it. */
+    readonly carry: AutoMovieMotionReach.IThrough.IPlace | null;
+  }
+
+  /**
+   * Draw a held thing out of its carrier, along the way that the carrier leaves open.
+   *
+   * A statement of the author holds it from the begin on.
+   *
+   * @returns The act with the moments `begin`, `drawn` and `end`.
+   */
+  export function drawFromCarrier(props: IDrawFromCarrier): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ guide, free, carry }) => ({
+      moments: [after("drawn", at("way/draws/arrival"), 0), after("end", carry === null ? at("drawn") : at("way/carries/arrival"), 0)],
+      way: [
+        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), lasts: at("draws/arrival"), stance: null }),
+        brought("draws", location, at("begin"), free),
+        ...(carry === null ? [] : [brought("carries", location, at("draws/arrival"), carry)]),
+      ],
+    }));
+  }
+
+  /** Frames that are brought to their marks together. */
+  export interface IBring extends IAutoMovieMotionStart {
+    /**
+     * Each frame with its mark, such as the tip of a pen in one hand and the edge of a sheet
+     * in the other one.
+     *
+     * @minItems 1
+     */
+    readonly brings: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
+
+    /**
+     * Seconds for which all of them stay there.
+     *
+     * @minimum 0
+     */
+    readonly stays: number;
+  }
+
+  /**
+   * Bring frames of held things to their marks and hold them there.
+   *
+   * @returns The act with the moments `begin`, `brought`, at which the last one is there,
+   *   and `end`.
+   */
+  export function bring(props: IBring): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ brings, stays }) => ({
+      moments: [comesLast("brought", brings.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/brings${index}/arrival`))), after("end", at("brought"), stays)],
+      way: brings.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`brings${index}`, location, at("begin"), place, at("end"))),
+    }));
+  }
+
+  /** A vessel that is tipped over another one. */
+  export interface IPour extends IAutoMovieMotionStart {
+    /** The lip of the vessel that is tipped. */
+    readonly lip: IAutoMovieFrameReference;
+
+    /** The mouth of the one that receives, with `+Y` out of it. */
+    readonly mouth: IAutoMovieFrameReference;
+
+    /**
+     * Metres from the mouth to the lip along that `+Y`.
+     *
+     * @minimum 0
+     */
+    readonly gap: number;
+
+    /** Attitude of the lip to the mouth before and after. An absent turn is open. */
+    readonly upright: IPour.ITurns;
+
+    /** Its attitude while it pours. How far it is tipped is the author's choice. */
+    readonly tipped: IPour.ITurns;
+
+    /** Seconds of the parts. */
+    readonly times: IPour.ITimes;
+  }
+  export namespace IPour {
+    /** An attitude. */
+    export interface ITurns extends Pick<IAutoMovieDirections, "turnX" | "turnY" | "turnZ"> {}
+
+    /** When each part is over, counted from the one before. */
+    export interface ITimes {
+      /** The lip is over the mouth, still upright. */
+      readonly approach: AutoMovieMotionWhen;
+
+      /** It is tipped. */
+      readonly tip: AutoMovieMotionWhen;
+
+      /**
+       * Seconds for which it stays tipped.
+       *
+       * @minimum 0
+       */
+      readonly flow: number;
+
+      /** It is upright again. */
+      readonly right: AutoMovieMotionWhen;
+    }
+  }
+
+  /**
+   * Hold the lip of a vessel over a mouth, tip it there and set it upright again.
+   *
+   * What is in the vessel is loose matter of its rig and runs by its weight. A statement of
+   * the author holds the vessel.
+   *
+   * @returns The act with the moments `begin`, `over`, `tipped`, `rights` and `end`.
+   */
+  export function pour(props: IPour): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right } }) => {
+      const over = (hold: IPour.ITurns, arrives: AutoMovieMotionWhen): AutoMovieMotionReach.IThrough.IPlace =>
+        ({ end: lip, target: shifted(mouth, { y: gap }), hold, arrives, stance: null });
+      return {
+        moments: [
+          after("over", at("way/comes/arrival"), 0), after("tipped", at("way/tips/arrival"), 0),
+          after("rights", at("way/tips/end"), 0), after("end", at("way/rights/arrival"), 0),
+        ],
+        way: [
+          brought("comes", location, at("begin"), over(upright, approach)),
+          brought("tips", location, at("comes/arrival"), over(tipped, tip), flow),
+          brought("rights", location, at("tips/end"), over(upright, right)),
+        ],
+      };
+    });
+  }
+
+  /** Ends that touch places of an instrument or a board. */
+  export interface IPlay extends IAutoMovieMotionStart {
+    /**
+     * The ends, each with the places that it touches in turn: keys, strings, holes, a pedal.
+     *
+     * @minItems 1
+     */
+    readonly voices: readonly [IPlay.IVoice, ...IPlay.IVoice[]];
+
+    /** What bears the instrument while it is played, such as a lap, a strap or a stand. Both sites face each other. */
+    readonly supports: readonly IAutoMovieMotionJoin[];
+
+    /** How the body sits or stands while it plays. `null`, further statements or nobody say it. */
+    readonly stance: IAutoMovieMotionStance | null;
+  }
+  export namespace IPlay {
+    /** One end. */
+    export interface IVoice extends Omit<AutoMovieMotionContact.IPress, keyof IAutoMovieMotionStart> {
+      /** Its id among the voices, without a slash. */
+      readonly id: string;
+    }
+  }
+
+  /**
+   * Touch the places of an instrument with several ends, each in its own time.
+   *
+   * It serves keys, strings and holes alike. Which end takes which place is the score of the
+   * author.
+   *
+   * @returns The act with the moments `begin` and `end`, at which the last end has left its
+   *   last place. The touches of an end are `way/<id>/contact0` and so on.
+   */
+  export function play(props: IPlay): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ voices, supports, stance }) => {
+      const [support, ...further] = supports;
+      const [first] = voices;
+      return {
+        moments: [comesLast("end", voices.map(({ id }: IPlay.IVoice) => at(`way/${id}/end`)))],
+        lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+        way: [
+          ...(support === undefined ? [] : [AutoMovieMotionContact.bear({
+            id: "supports", location, from: at("begin"), ends: [support, ...further], lasts: at("end"), balanced: [], pose: { root: null, named: [], free: [] },
+          })]),
+          ...voices.map((voice: IPlay.IVoice): StatementDraft => AutoMovieMotionContact.press({ ...voice, location, from: at("begin") })),
+          ...(stance === null ? [] : posed(at(`${first.id}/contact0`), stance)),
+        ],
+      };
+    });
+  }
+
+  function placing(
+    { location }: IAutoMovieMotionStart,
+    { grip, place, arrives, releases, opens, returns, stays, stance }: Omit<IPutDown, "id" | "location">,
+    through: readonly AutoMovieMotionReach.IThrough.IPlace[],
+  ): IActParts {
+    const [first, ...others] = through;
+    const { clear, b, ...bears } = place;
+    const seated: AutoMovieMotionWhen = first === undefined ? arrives : at("seated");
+    return {
+      moments: [
+        after("contact", at("way/places/contact"), 0), after("leaves", at("way/places/parts"), 0),
+        after("end", returns === null ? at("leaves") : at("way/returns/arrival"), 0),
+      ],
+      lasting: stance === null ? [] : borne(stance.bearings, at("end")),
+      way: [
+        ...(first === undefined ? [] : [
+          AutoMovieMotionReach.through({ id: "passes", location, from: at("begin"), targets: [first, ...others] }),
+          comes("seated", at("passes/end"), arrives),
+        ]),
+        AutoMovieMotionContact.handOver({
+          id: "places", location, from: at("begin"), giver: grip, receiver: { ...bears, b: facing(b), begin: { over: 0, clear } },
+          arrives: seated, overlap: releases, lasts: stays, place: null, stance: standing(stance),
+        }),
+        ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("places/contact"), lasts: 0 })]),
+        ...(returns === null ? [] : [brought("returns", location, at("places/parts"), returns)]),
+      ],
+    };
+  }
+
+  /** The place that a thing leaves. */
+  function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {
+    return { ...bears, b: facing(b), end: { over: 0, clear } };
+  }
+
+  /** The stance of a part of an act, whose bearings the whole act states. */
+  function standing(stance: IAutoMovieMotionStance | null): IAutoMovieMotionStance | null {
+    return stance === null ? null : { ...stance, bearings: [] };
+  }
+}
