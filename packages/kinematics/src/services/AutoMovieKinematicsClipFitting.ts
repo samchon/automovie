@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieClipFit,
@@ -10,6 +9,8 @@ import type {
   IAutoMovieTolerance,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import { fitClip } from "../internal/clip-fitting/fitClip";
 
 /** Turn a recorded movement into statements for a rig. */
 export namespace AutoMovieKinematicsClipFitting {
@@ -71,9 +72,6 @@ export namespace AutoMovieKinematicsClipFitting {
    * The cost grows with the seconds of the recording that carry news times the links.
    */
   export function fit(props: IProps): IAutoMovieStagingResult<IAutoMovieClipFit> {
-    // @todo Read the recording, find its touches, lay its attitudes over those of
-    // the rig and keep the fewest keys. Recorded movements for any body need it, and
-    // a base that was made for another build.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsClipFitting.fit", props);
+    return fitClip(props);
   }
 }

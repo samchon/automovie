@@ -1,0 +1,17 @@
+/** The recording at one second, in its own world. */
+export interface IClipFrame {
+  /** Second of the recording. */
+  readonly time: number;
+
+  /** Whether a track without interpolation changes between this second and the next one. */
+  readonly jumps: boolean;
+
+  /** Three numbers for each link: the place of its joint, metres. */
+  readonly places: Float64Array;
+
+  /** Four numbers for each link: its attitude. */
+  readonly turns: Float64Array;
+
+  /** The recorded number of each channel of the map. */
+  readonly numbers: Float64Array;
+}

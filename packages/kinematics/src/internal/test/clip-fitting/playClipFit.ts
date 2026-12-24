@@ -1,0 +1,95 @@
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieClipFit,
+  IAutoMovieInstantReference,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsTreeSweep } from "../../../services/AutoMovieKinematicsTreeSweep";
+import { acceptStaged } from "../acceptStaged";
+
+/**
+ * Read a fit at a second behind its first instant, by nothing but the numbers of its
+ * statements, and tell the place of a link or site by its id.
+ *
+ * This is the base alone. No relation of the fit corrects it.
+ */
+export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig, second: number): (id: string) => IAutoMovieRigidTransform {
+  const names = ({ of, axis }: IAutoMovieStagingValue, one: IAutoMovieResolvedRig["coordinates"][number]): boolean =>
+    of === one.of && (axis === undefined || axis === one.axis);
+  const values: Float64Array = Float64Array.from(rig.coordinates, (one) => {
+    const keys: readonly IRow[] = fit.statements.flatMap((statement) => (statement.type === "base" ? statement.keys : [])).flatMap(({ at, values: stated }) => {
+      const value: IAutoMovieStagingValue | undefined = stated.find((key) => names(key, one));
+      return value ? [{ time: offset(at), row: [Number(value.value)], rate: [Number(value.rate)] }] : [];
+    });
+    return keys.length ? join(keys, second)[0]! : Number(fit.start.values?.find((value) => names(value, one))?.value ?? one.rest);
+  });
+
+  const courses = fit.statements.flatMap((statement) => (statement.type === "path" && statement.course.type === "points" ? [statement.course] : []));
+  const way = courses.find(({ attitude }) => attitude.type === "keyed");
+  if (way?.attitude.type !== "keyed") throw new Error("The fit has no way for its root.");
+  const [x, y, z] = join(way.points.map(({ at, place, velocity }) => ({ time: offset(at!), row: numbers(place), rate: numbers(velocity!) })), second);
+  let last: IAutoMovieQuaternion = way.attitude.keys[0]!.rotation;
+  const turns: IRow[] = [];
+  for (const { at, rotation, rate } of way.attitude.keys) {
+    last = Q.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
+    const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(rate!, M.radians(0.5)), w: 0 }, last);
+    turns.push({ time: offset(at), row: [...numbers(last), last.w], rate: [...numbers(speed), speed.w] });
+  }
+  const [qx, qy, qz, qw] = join(turns, second);
+
+  const { frames } = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+    rig, want: {},
+    pose: {
+      body: 0, values, velocity: null, rates: null,
+      root: { position: { x: x!, y: y!, z: z! }, rotation: Q.normalize({ x: qx!, y: qy!, z: qz!, w: qw! }) },
+    },
+  }));
+  const frame = (link: number): IAutoMovieRigidTransform => {
+    const at = (index: number): number => frames[7 * link + index]!;
+    return { position: { x: at(0), y: at(1), z: at(2) }, rotation: { x: at(3), y: at(4), z: at(5), w: at(6) } };
+  };
+  return (id) => {
+    const site = rig.rig.sites?.find((one) => one.id === id);
+    if (site?.on.type !== "link") return frame(rig.links.findIndex((one) => one.id === id));
+    const { id: carrier, frame: inside } = site.on;
+    const { position, rotation } = frame(rig.links.findIndex((one) => one.id === carrier));
+    return { position: V.add(position, Q.rotateVector(rotation, inside.position)), rotation: Q.multiply(rotation, inside.rotation) };
+  };
+}
+
+/** The numbers of a key and their rates. */
+interface IRow {
+  readonly time: number;
+  readonly row: readonly number[];
+  readonly rate: readonly number[];
+}
+
+const numbers = ({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): readonly number[] => [x, y, z];
+
+/** Seconds behind the instant that all statements of a fit name. */
+function offset(at: IAutoMovieInstantReference): number {
+  if (at.type !== "instant") throw new Error("A fit names one instant alone.");
+  return at.offset ?? 0;
+}
+
+/** The cubics between keys at a second. Outside the keys the nearest one counts. */
+function join(keys: readonly IRow[], second: number): readonly number[] {
+  const after: number = keys.findIndex(({ time }) => time > second);
+  const to: IRow = keys[after] ?? keys.at(-1)!;
+  if (after <= 0) return to.row;
+  const from: IRow = keys[after - 1]!;
+  const piece: Float64Array = new Float64Array(4);
+  return from.row.map((value, index) => {
+    Cubic.writeCubicPiece(piece, 0, to.time - from.time, value, from.rate[index]!, to.row[index]!, to.rate[index]!);
+    return Cubic.cubicValue(piece, 0, second - from.time);
+  });
+}
