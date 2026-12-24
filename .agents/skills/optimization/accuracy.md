@@ -6,7 +6,7 @@ Use samples to find a violation. Accept a limit over an interval only from a bou
 
 - Add the motion of both sides and the rounding error. Count each cause once, with its own lever arm.
 - Split only the spans whose bound fails, and where a value jumps or its rule changes.
-- Report a span that no bound decides at the finest split as undecided, with its interval and bound. Refuse only a proven violation. Never widen the limit to pass it.
+- Report a span that no bound decides at the finest split as undecided, with its interval and bound, and as a violation only once proven. Never widen the limit to pass it.
 - Check after the last step that changes the motion, such as composition, retiming or resampling.
 
 ## Approximate

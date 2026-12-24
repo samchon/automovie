@@ -14,4 +14,4 @@ State what happens and leave the rest to the compiler:
 - Take the words, sounds and times of a line from its accepted recording.
 - Give each person their own measures. Keep a value of the beat only when the scene or a source supports it.
 
-When the compiler refuses a beat, follow `findingReport.ts` and choose a value inside the reported range for the scene. If the compiler refuses that value too, [report the failure](custom-actions.md#missing-capability).
+When a finding says that a beat misses its target or limit, follow `findingReport.ts` and choose a value inside the reported range for the scene. If that value misses too, [report the failure](custom-actions.md#missing-capability).

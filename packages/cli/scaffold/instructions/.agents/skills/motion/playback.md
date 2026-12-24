@@ -12,7 +12,7 @@ Resolve a cue through the SDK from the action's anchor and an event the action p
 
 <!-- @reference CLI doctor command and production src/subjects.ts. -->
 
-Run `pnpm exec automovie doctor --subject <name>` on the registered film. The checks it lists as not run, and the frames it left out, prove nothing. For a refused reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck the affected joins.
+Run `pnpm exec automovie doctor --subject <name>` on the registered film. The checks it lists as not run, and the frames it left out, prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck the affected joins.
 
 <!-- @reference The notes of `automovie render --help` on the directive "use prepared", and the forms of `automovie motion-take`. -->
 

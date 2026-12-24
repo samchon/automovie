@@ -26,7 +26,9 @@ Prefix interfaces, other public object contracts and unions of object types with
 
 ## Results and errors
 
-Return [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) for recoverable findings unless the contract requires a structure it cannot express. Specify its third type argument only when a failure's value has another type than the success value. Preserve usable partial values and return `null` when none exists. Reserve exceptions for unrecoverable structural failures.
+A computation gives its result together with its findings, and an imperfect result is drawn with them. A missed target or limit is a finding with its measured error, never a reason to withhold the result. End without a result only where there is nothing to give, such as for a missing input or physical law, or where the author asked for strictness. Where a design choice is missing, expose it as an authored parameter.
+
+Return [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) unless the contract requires a structure it cannot express. Specify its third type argument only when a failure's value has another type than the success value. Return `null` only when no value exists. Reserve exceptions for unrecoverable structural failures.
 
 Put shared result and error declarations in `packages/interface/src/errors/`, and an operation's own payload types in its namespace.
 

@@ -12,6 +12,6 @@ Trace one real request to its consumer. Count the calls, distinct inputs, used r
 - Build both versions from one committed revision plus only the files each version changes, never from a working tree that others change.
 - Compare the versions on the same inputs and machine. On a machine that other work loads, run both versions of each case concurrently so they see the same load.
 - Include preparation, copying, memory and any work moved elsewhere.
-- Report successes, refusals and timeouts separately. A faster refusal is not a faster solution.
+- Report successes, missed targets, failures and timeouts separately. A faster failure is not a faster solution.
 - Claim a gain only if it exceeds the variation between runs, and only for the measured workload.
 - Remove a store, index, table, lower precision or parallel step that shows no gain.
