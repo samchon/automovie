@@ -4,7 +4,7 @@ import { AutoMovieGeometryCurveGrid64 } from "./AutoMovieGeometryCurveGrid64";
 import { AutoMovieGeometryCurveParentContext } from "./AutoMovieGeometryCurveParentContext";
 import { AutoMovieGeometryPchip64 } from "./AutoMovieGeometryPchip64";
 import { AutoMovieGeometryPchipField64 } from "./AutoMovieGeometryPchipField64";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, throwsError, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -105,10 +105,10 @@ describe("AutoMovieGeometryCurve", (): void => {
       },
     );
     rows[1]![0] = 900;
-    assert.ok(nclose(endpoints.at(0, 1)[0]!, 0, 1e-12) &&
-        nclose(endpoints.at(1, 1)[0]!, 1, 1e-12) &&
-        nclose(endpoints.at(2, 1)[0]!, 2, 1e-12) &&
-        nclose(stations.at(1, 1)[0]!, 3, 1e-12), "tagged endpoint and station modes preserve their distinct slope choices");
+    assert.ok(nclose(endpoints.at(0, 1)[0]!, 0, ulps(4, 16)) &&
+        nclose(endpoints.at(1, 1)[0]!, 1, ulps(4, 16)) &&
+        nclose(endpoints.at(2, 1)[0]!, 2, ulps(4, 16)) &&
+        nclose(stations.at(1, 1)[0]!, 3, ulps(4, 16)), "tagged endpoint and station modes preserve their distinct slope choices");
     assert.ok(throwsError(
         (): AutoMovieGeometryPchipField64 =>
           new AutoMovieGeometryPchipField64([0, 1], [[0], [1]], {
@@ -130,12 +130,12 @@ describe("AutoMovieGeometryCurve", (): void => {
     assert.ok(field
         .at(1)
         .every((value: number, i: number): boolean =>
-          nclose(value, [1, 2, 3][i]!, 1e-12),
+          nclose(value, [1, 2, 3][i]!, ulps(4, 16)),
         ), "field owns supports");
     assert.ok(field
         .at(2)
         .every((value: number, i: number): boolean =>
-          nclose(value, [2, 3, 4][i]!, 1e-12),
+          nclose(value, [2, 3, 4][i]!, ulps(4, 16)),
         ), "field extrapolates");
     assert.ok(Object.isFrozen(field.x) &&
         Object.isFrozen(field.y) &&
@@ -155,7 +155,7 @@ describe("AutoMovieGeometryCurve", (): void => {
       [[0], [1]],
       { type: "endpoints", start: [0], end: [0] },
     );
-    assert.ok(nclose(curved.at(0.25)[0]!, 0.15625, 1e-12) &&
+    assert.ok(nclose(curved.at(0.25)[0]!, 0.15625, ulps(4, 16)) &&
         throwsError(
           () => curved.at(Number.MAX_VALUE),
           "Spline evaluation must be finite",
@@ -318,12 +318,12 @@ describe("AutoMovieGeometryCurve", (): void => {
       "child",
       [3, -1, 7],
     );
-    assert.ok(nclose(translated[0], 3, 1e-6) &&
-        nclose(translated[1], -1, 1e-6) &&
-        nclose(translated[2], 7, 1e-6) &&
-        nclose(back[0], 1, 1e-6) &&
-        nclose(back[1], 2, 1e-6) &&
-        nclose(back[2], 3, 1e-6), "the point acquires the chart translation and the inverse removes it");
+    assert.ok(nclose(translated[0], 3, ulps(7, 8)) &&
+        nclose(translated[1], -1, ulps(7, 8)) &&
+        nclose(translated[2], 7, ulps(7, 8)) &&
+        nclose(back[0], 1, ulps(7, 8)) &&
+        nclose(back[1], 2, ulps(7, 8)) &&
+        nclose(back[2], 3, ulps(7, 8)), "the point acquires the chart translation and the inverse removes it");
     assert.ok(throwsError(
         () =>
           new AutoMovieGeometryCurveParentContext(
@@ -350,9 +350,9 @@ describe("AutoMovieGeometryCurve", (): void => {
       "root",
       [0, 0, 0],
     );
-    assert.ok(nclose(extremeOrigin[0], Number.MAX_VALUE, 1e-6) &&
-        nclose(extremeOrigin[1], 0, 1e-6) &&
-        nclose(extremeOrigin[2], 0, 1e-6), "largest finite translation remains usable");
+    assert.ok(nclose(extremeOrigin[0], Number.MAX_VALUE, 0) &&
+        nclose(extremeOrigin[1], 0, 0) &&
+        nclose(extremeOrigin[2], 0, 0), "largest finite translation remains usable");
     assert.ok(throwsError(
         () => extreme.point("root", [Number.MAX_VALUE, 0, 0]),
         "Transformed curve point must remain finite",
@@ -377,7 +377,7 @@ describe("AutoMovieGeometryCurve", (): void => {
       "child",
       publication,
     ).section.spans[0]![0];
-    assert.ok(nclose(retained[0], 0, 1e-6) && nclose(retained[1], 0, 1e-6) && nclose(retained[2], 0, 1e-6), "later caller edits do not alter a bound publication");
+    assert.ok(nclose(retained[0], 0, 0) && nclose(retained[1], 0, 0) && nclose(retained[2], 0, 0), "later caller edits do not alter a bound publication");
     assert.ok(throwsError((): IAutoMovieCurveBoundary64 =>
         context.bind("consumer", "child", { ...publication }),
       ), "copied publication rejected");
@@ -431,7 +431,7 @@ describe("AutoMovieGeometryCurve", (): void => {
         consumed.input !== null &&
         consumed.input !== boundary &&
         Object.isFrozen(consumed.input.section.spans[0]![0]) &&
-        nclose(consumed.input.section.spans[0]![0][2], 9, 1e-6) &&
+        nclose(consumed.input.section.spans[0]![0][2], 9, 0) &&
         assembled.context.bind("consumer", "child", token) === consumed.input, "assembly passes an immutable boundary authenticated by its original token");
   });
 });

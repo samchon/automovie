@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMeshRayQueryOperations } from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
@@ -24,17 +24,17 @@ test("keeps both coincident windings and each one's original corners", (): void 
   const hits: IAutoMovieDetailedMeshRayHit[] = caster.allHits(origin, direction, 1, 1);
   assert.deepEqual(hits.map((hit) => [hit.triangle, hit.frontFacing]), [[0, false], [1, true]]);
   for (const [i, hit] of hits.entries()) {
-    assert.ok(nclose(hit.distance, 1, 1e-15));
+    assert.ok(nclose(hit.distance, 1, ulps(1, 4)));
     const expected: number[] = i === 0 ? [0.5, 0.25, 0.25] : [0.25, 0.5, 0.25];
     hit.barycentric.forEach((weight: number, j: number): void => {
-      assert.ok(nclose(weight, expected[j]!, 1e-15));
+      assert.ok(nclose(weight, expected[j]!, ulps(1, 4)));
     });
   }
   hits[0]!.barycentric[0] = 17;
   hits[0]!.triangle = 99;
   const nearest = caster.nearestDetailed(origin, direction, Infinity);
   assert.equal(nearest?.triangle, 0);
-  assert.ok(nearest && nclose(nearest.barycentric[0], 0.5, 1e-15));
+  assert.ok(nearest && nclose(nearest.barycentric[0], 0.5, ulps(1, 4)));
   assert.equal(caster.nearestDetailed(origin, direction, Infinity, 0, {
     acceptTriangle: (_: number, front: boolean): boolean => front,
   })?.triangle, 1);
@@ -78,7 +78,7 @@ test("orders layered and edge hits like repeated exclusion on original and refit
         edge, direction, 4, 1, { excludedTriangles },
       );
       assert.equal(first?.triangle, hit.triangle);
-      assert.ok(first && nclose(first.distance, hit.distance, 1e-15));
+      assert.ok(first && nclose(first.distance, hit.distance, ulps(1, 4)));
       excludedTriangles.add(hit.triangle);
     }
     assert.equal(caster.blocked(edge, direction, 4, 1, { excludedTriangles }), false);

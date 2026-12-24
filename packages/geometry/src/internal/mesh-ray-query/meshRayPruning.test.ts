@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -104,7 +104,7 @@ describe("mesh ray pruning", (): void => {
         const visits: VisitCounter = new VisitCounter();
         const hit = caster[query](origin, direction, Infinity, 0, { excludedTriangles: visits });
         assert.equal(hit?.triangle, triangle);
-        assert.ok(hit && nclose(hit.distance, 1, 1e-15));
+        assert.ok(hit && nclose(hit.distance, 1, ulps(1, 4)));
         // Visiting the near child first finds the first layer in the first
         // leaf, and every other box then starts beyond the hit.
         assert.ok(visits.visits <= LEAF, `${query} along ${direction[2]}: ${visits.visits}`);
@@ -193,7 +193,7 @@ describe("mesh ray pruning", (): void => {
     assert.ok(read >= GRID.length && read <= 2 * 9 * triangles, `refit reads ${read}`);
     const hit = caster.nearestHit([7.1, 2.1, 20], [0, 0, -1], Infinity);
     assert.equal(hit?.triangle, 72);
-    assert.ok(hit && nclose(hit.distance, 12.9, 1e-12));
+    assert.ok(hit && nclose(hit.distance, 12.9, ulps(20, 64)));
     caster.allHits([7.1, 2.1, 20], [0, 0, -1], Infinity);
     caster.blocked([7.1, 2.1, 20], [0, 0, -1], Infinity);
     assert.equal(lifted.reads(), read);

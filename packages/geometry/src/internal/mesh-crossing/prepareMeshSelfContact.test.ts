@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, throwsError, ulps } from "@automovie/config";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
@@ -225,7 +225,7 @@ describe("prepareMeshSelfContact", () => {
       0,
     );
     // Half of the unit square plus half of a 0.1 by 2 blade.
-    assert.ok(nclose(crossed, 0.5 + 0.1, 1e-12));
+    assert.ok(nclose(crossed, 0.5 + 0.1, ulps(1, 32)));
   });
 
   it("skips pairs sharing a vertex, a physical vertex or a welded position, and keeps distinct sources", () => {
@@ -296,7 +296,7 @@ describe("prepareMeshSelfContact", () => {
       refitted.facing.map((f) => [f.triangle, f.other]),
       rebuilt.facing.map((f) => [f.triangle, f.other]),
     );
-    refitted.facing.forEach((f, k) => assert.ok(nclose(f.distance, rebuilt.facing[k]!.distance, 1e-15)));
+    refitted.facing.forEach((f, k) => assert.ok(nclose(f.distance, rebuilt.facing[k]!.distance, ulps(0.1, 64))));
     // Every crossing pair joins a cell before the hinge with one past it.
     const hingeCells: number = 6 * 4 * 2;
     for (const c of refitted.crossings) assert.ok(c.triangle < hingeCells && c.other >= hingeCells);
@@ -321,7 +321,7 @@ describe("prepareMeshSelfContact", () => {
     };
     const facing = prepareMeshSelfContact(facingDown)(facingDown.positions, { margin: 0.001 }).facing;
     assert.ok(facing.length > 0);
-    for (const f of facing) assert.ok(nclose(f.distance, 0.0005, 1e-12));
+    for (const f of facing) assert.ok(nclose(f.distance, 0.0005, ulps(0.03, 64)));
     assert.deepStrictEqual(
       prepareMeshSelfContact(facingDown)(facingDown.positions, { margin: 0.0004 }).facing,
       [],

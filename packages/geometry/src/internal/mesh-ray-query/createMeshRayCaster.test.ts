@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieMeshRayCaster, IAutoMovieMeshRayHit } from "@automovie/interface";
@@ -35,9 +35,9 @@ describe("createMeshRayCaster", (): void => {
     );
     assert.equal(
       travel !== null &&
-        nclose(travel, 1, 1e-15) &&
+        nclose(travel, 1, ulps(1, 4)) &&
         open?.triangle === 0 &&
-        nclose(open.distance, 1, 1e-15) &&
+        nclose(open.distance, 1, ulps(1, 4)) &&
         ray.blocked(origin, down, 1),
       true,
       "admitted finite and open travel bounds",
@@ -54,7 +54,7 @@ describe("createMeshRayCaster", (): void => {
         Infinity,
       );
       assert.equal(
-        hit?.triangle === 0 && nclose(hit.distance, Math.SQRT2 / 4, 1e-15),
+        hit?.triangle === 0 && nclose(hit.distance, Math.SQRT2 / 4, ulps(1, 4)),
         true,
         "unit travel under extreme finite direction scales",
       );
@@ -62,7 +62,7 @@ describe("createMeshRayCaster", (): void => {
     mesh.positions.fill(45);
     const copied: number | null = ray.nearest(origin, down, 2);
     assert.equal(
-      copied !== null && nclose(copied, 1, 1e-15),
+      copied !== null && nclose(copied, 1, ulps(1, 4)),
       true,
       "copied geometry",
     );
@@ -153,7 +153,7 @@ describe("createMeshRayCaster", (): void => {
         1,
       );
       assert.equal(
-        inclusive?.triangle === 0 && nclose(inclusive.distance, 1, 1e-15),
+        inclusive?.triangle === 0 && nclose(inclusive.distance, 1, ulps(1, 4)),
         true,
         "the tied edge is one metre down at both travel endpoints",
       );
@@ -175,7 +175,7 @@ describe("createMeshRayCaster", (): void => {
           1,
         );
         assert.equal(
-          nested?.triangle === 9 && nclose(nested.distance, 1, 1e-15),
+          nested?.triangle === 9 && nclose(nested.distance, 1, ulps(1, 4)),
           true,
           "nested read reaches the left subtree",
         );

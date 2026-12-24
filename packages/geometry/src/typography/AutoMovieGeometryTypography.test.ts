@@ -229,11 +229,11 @@ describe("AutoMovieGeometryTypography", (): void => {
           p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!)) /
         6;
     }
-    assert.ok(nclose(volume, 0.001, 1e-12), "volume is area times depth");
+    assert.ok(nclose(volume, 0.001, ulps(0.005, 256)), "volume is area times depth");
 
     // 2. Rises from the face.
     const zs: number[] = p.filter((_: number, i: number): boolean => i % 3 === 2);
-    assert.ok(nclose(Math.min(...zs), 0, 1e-15) && nclose(Math.max(...zs), 0.01, 1e-15), "z spans 0 to the depth");
+    assert.ok(nclose(Math.min(...zs), 0, ulps(0.01, 2)) && nclose(Math.max(...zs), 0.01, ulps(0.01, 2)), "z spans 0 to the depth");
 
     // 3. Depth refusal.
     assert.ok(throwsError((): unknown => raise(0), "depth"), "zero depth refuses");
@@ -294,17 +294,17 @@ describe("AutoMovieGeometryTypography", (): void => {
 
     // 1. Width, kerning and the first baseline.
     const lo: IAutoMovieLayoutText.IResult = lay("LO", 0.13, 0.2);
-    assert.ok(nclose(lo.lines[0]!.width, 0.125, 1e-12), "LO is 0.125 m wide");
-    assert.ok(nclose(lo.glyphs[0]!.x, 0, 1e-12) && nclose(lo.glyphs[1]!.x, 0.055, 1e-12), "O starts after L's kerned advance");
-    assert.ok(nclose(lo.lines[0]!.baseline, 0.12, 1e-12) &&
-        nclose(lo.glyphs[1]!.y, 0.12, 1e-12), "first baseline one ascender below the top");
+    assert.ok(nclose(lo.lines[0]!.width, 0.125, ulps(1, 8)), "LO is 0.125 m wide");
+    assert.ok(nclose(lo.glyphs[0]!.x, 0, ulps(1, 8)) && nclose(lo.glyphs[1]!.x, 0.055, ulps(1, 8)), "O starts after L's kerned advance");
+    assert.ok(nclose(lo.lines[0]!.baseline, 0.12, ulps(1, 8)) &&
+        nclose(lo.glyphs[1]!.y, 0.12, ulps(1, 8)), "first baseline one ascender below the top");
 
     // 2. Alignment.
-    assert.ok(nclose(lay("LO", 0.13, 0.2, { align: "end" }).glyphs[0]!.x, 0.005, 1e-12), "end alignment");
+    assert.ok(nclose(lay("LO", 0.13, 0.2, { align: "end" }).glyphs[0]!.x, 0.005, ulps(1, 8)), "end alignment");
     assert.ok(nclose(
         lay("LO", 0.13, 0.2, { align: "center" }).glyphs[0]!.x,
         0.0025,
-        1e-12,
+        ulps(1, 8),
       ), "centre alignment");
 
     // 3. A word wider than the box.
@@ -322,7 +322,7 @@ describe("AutoMovieGeometryTypography", (): void => {
         [0x4c, 0],
         [0x4c, 1],
       ], "wraps at the space");
-    assert.ok(nclose(wrapped.lines[0]!.baseline - wrapped.lines[1]!.baseline, 0.1, 1e-12), "baselines one line apart");
+    assert.ok(nclose(wrapped.lines[0]!.baseline - wrapped.lines[1]!.baseline, 0.1, ulps(1, 8)), "baselines one line apart");
     assert.ok(throwsError((): unknown => lay("L L", 0.1, 0.19), "overflow"), "a 0.19 m box overflows");
 
     // 6. Line breaks and line height.
@@ -330,7 +330,7 @@ describe("AutoMovieGeometryTypography", (): void => {
       lineHeight: 1.5,
     });
     assert.deepEqual(spaced.lines.length, 2, "newline breaks");
-    assert.ok(nclose(spaced.lines[0]!.baseline - spaced.lines[1]!.baseline, 0.15, 1e-12), "line height 1.5");
+    assert.ok(nclose(spaced.lines[0]!.baseline - spaced.lines[1]!.baseline, 0.15, ulps(1, 8)), "line height 1.5");
 
     // 7. Fallback fonts.
     const glyph = (codePoint: number): IAutoMovieFontGlyph => ({ codePoint, advance: 2000, contours: [] });
