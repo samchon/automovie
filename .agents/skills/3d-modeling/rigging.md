@@ -41,7 +41,7 @@ Join loose deforming pieces or make them rigid attachments. Use the first source
 1. **A rig carried by the source**, when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it. Check joint names, rest pose, extra joints and units.
 2. **Transfer from a rigged body** of the same kind and pose, where the nearest surface matches in position and normal. Fill the remaining weights by smoothing from the transferred vertices. For bodies of different shapes, try [weight inpainting](https://github.com/rin-23/RobustSkinWeightsTransferCode) if nearest-surface transfer fails to preserve the required deformation.
 3. **Automatic weights** from the skeleton and the surface, when the surface is one closed piece. Watch for weights crossing between touching surfaces.
-4. **A learned rigging model**, when no existing skeleton fits. Choose one that supports the anatomy under [3D models](diffusion/models.md#rigging-models) and check the licenses of its code, weights and data. When it predicts joints before binding, correct the joints before adopting the skin, and give the joint map to the motion owner.
+4. **A learned rigging model**, when no existing skeleton fits. Choose one that supports the anatomy and check the licenses of its code, weights and data. When it predicts joints before binding, correct the joints before adopting the skin, and give the joint map to the motion owner.
 
 ## Deformation proof
 

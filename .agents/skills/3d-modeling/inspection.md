@@ -63,4 +63,4 @@ Include a loss report with each export: what was baked, what was omitted and why
 
 ## Fields judged only for their use
 
-Draw weights, UVs, curvature or raking light only for a required use, under [passes](../visual-debugging/passes.md).
+Draw weights, UVs, curvature or raking light only for a required use, under [passes](../visual-debugging/capture.md#passes).

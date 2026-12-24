@@ -93,7 +93,7 @@ Sample the video itself. Detect cuts at the `threshold` key's FFmpeg score. Extr
 | In-page comparison | The capture writes sheets for still inspection |
 | Sound | The instrument draws pictures; a film's sound is judged by listening |
 
-Supply skin weights, UVs and curvature as marks when needed under [form inspection](../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/inspection.md#fields-judged-only-for-their-use).
+Supply skin weights, UVs and curvature as marks when needed under [form inspection](../../../.agents/skills/3d-modeling/inspection.md#fields-judged-only-for-their-use).
 
 ## Hosts
 

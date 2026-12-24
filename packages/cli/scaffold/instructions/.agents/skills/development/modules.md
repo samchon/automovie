@@ -10,7 +10,9 @@ Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion,
 
 ## Places
 
-Build a place as [environments](../3d-modeling/environments.md) sets out. Cite its items' named frames for entrances, seats and other motion targets.
+Build a place as [environments](../3d-modeling/environments.md) sets out. A piece defined by its looks may also be [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md). Cite the named frames of the place's items for entrances, seats and other motion targets.
+
+Merge the views its spaces publish before the production's own, so a production view of the same name replaces the published one.
 
 Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in their staged support windows.
 

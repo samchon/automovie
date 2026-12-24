@@ -1,8 +1,8 @@
 # Environments
 
-Declare every place a production stages through the environment SDK, with its dimensions, openings, contents and their relations.
+Declare every place through the environment SDK, with its dimensions, openings, contents and their relations.
 
-Take a piece defined by its numbers or by a rule from an installed declaration, such as an archetype, room kit, terrain or scatter. For a piece defined by its looks, use [Sources](sources.md), [Diffusion](diffusion/SKILL.md) or [Crafting](crafting/SKILL.md).
+Take a piece defined by its numbers or by a rule from an installed declaration, such as an archetype, room kit, terrain or scatter. Build a piece defined by its looks under [crafting](crafting/SKILL.md).
 
 Place each piece by the relation that states the intent, such as resting on another piece, standing against a wall or meeting a named anchor. Type a coordinate only when no relation states the intent.
 
@@ -10,7 +10,7 @@ Place each piece by the relation that states the intent, such as resting on anot
 
 1. Build one occurrence of the room, stand or group.
 2. Settle its [support](#support) and [clearance](#clearance) findings. When no reported correction keeps the intent, change the choice it depends on, such as the heading, the count or the size of the space.
-3. Inspect and correct its look in [correction rounds](../visual-debugging/correction-rounds.md), first in every view its spaces publish, then from the shot camera. Merge the published views before the production's own, so a production view of the same name replaces the published one. Where a space publishes no pose for a view, inspect it from a view of your own.
+3. Inspect and correct its look in [correction rounds](../visual-debugging/correction-rounds.md), first in every view its spaces publish, then from the shot camera. Where a space publishes no pose for a view, inspect it from a view of your own.
 4. Repeat it through an installed declaration that repeats pieces over an area, a row or listed places.
 
 Split a declaration beyond its budget only where the budget applies to each part.

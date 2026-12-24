@@ -1,6 +1,6 @@
 # Materials
 
-Keep [solid colors](../development/entities.md#coarse-first) on coarse forms, and finish surfaces on the commissioned detail option. Match color, roughness and metalness to the look, and obtain missing textures from [Sources](sources.md).
+Match color, roughness and metalness to the look.
 
 - In a texture reference, set `colorSpace` to `srgb` for color textures and to `linear` for normal and roughness maps.
 - For visible grain, weave or brushing, seed a `procedural` surface. Build its `pattern` with `AutoMovieGeometryProceduralPattern` from `@automovie/geometry`, with the `axis` along the grain, warp or brush direction, or from the same nodes.

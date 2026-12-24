@@ -11,15 +11,15 @@ Measure what AutoMovie delivers by running commissions in [automovie-examples](h
 
 Clone a missing `examples/` at the AutoMovie root. On a fresh checkout or after a scaffold change, run `pnpm --filter automovie prepare` and refresh the workspace with this checkout's launcher, `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to a member with this checkout's CLI, run in `examples/`, never with the examples wrapper.
 
-Bring each selected member in line with the [starter manifest](../../../packages/cli/scaffold/production/package.json) and the current public SDK. Keep `resolve: { dedupe: ["three"] }` in its `vite.config.ts`. Report migrations outside the commission's authority before running affected cases.
+Bring each selected member in line with the current public SDK and the starter manifest that `packages/cli` installs. Keep `resolve: { dedupe: ["three"] }` in its `vite.config.ts`. Report migrations outside the commission's authority before running affected cases.
 
 Then run `pnpm install` in `examples/` and check in each member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
 ## Runs
 
-Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory, with the commission's run configuration. Films under one brief share a director. The run must allow workspace writes and subagent dispatch and must emit structured console events. Monitor it through handoff from those events.
+Start one director, the production's main agent, per production, from its directory, with the commission's run configuration. Films under one brief share a director. The run must allow workspace writes and subagent dispatch and must emit structured console events. Monitor it through handoff from those events.
 
-Record run facts, the session ID included, only in the production's [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md#actual-state). Relay the director's questions to the user, and return each answer by resuming the same session.
+Record run facts, the session ID included, only in the run record that the production's `production` skill describes. Relay the director's questions to the user, and return each answer by resuming the same session.
 
 ## Findings
 

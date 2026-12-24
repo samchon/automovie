@@ -5,7 +5,7 @@ description: Writes scene records against the installed packages and keeps their
 
 # Scenes
 
-A scene is a consumer's specification of what the packages do. Limit a record to its cast, placements, composition, takes, camera and status, composed from public SDK operations, and leave every measure, placement and check to the compiler. Import only the roots of packages that the [production scaffold's manifest](../../../../packages/cli/scaffold/production/package.json) declares, so that a production can stage the same scene.
+A scene is a consumer's specification of what the packages do. Limit a record to its cast, placements, composition, takes, camera and status, composed from public SDK operations, and leave every measure, placement and check to the compiler. Import only the roots of packages that `packages/cli` installs in a new production, so that a production can stage the same scene.
 
 ## The specification survives a failure
 

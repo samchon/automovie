@@ -1,6 +1,6 @@
 # Config
 
-`@automovie/config` is the private workspace package that owns this repository's shared configuration, pure test helpers and repository checks. It holds functions and configuration, never a program. Production-shipped configs belong to `packages/cli/scaffold`.
+`@automovie/config` is the private workspace package that owns this repository's shared configuration, pure test helpers and repository checks. It holds functions and configuration, never a program. Production-shipped configs belong to `packages/cli`.
 
 | Task | Skill |
 | --- | --- |

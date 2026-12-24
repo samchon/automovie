@@ -14,10 +14,10 @@ Trace each defect through generation, display, shared boundaries and derived out
 
 1. Change one factor alone, such as the mesh spacing, a neighbouring part, a term of a formula, a key of the motion or a light.
 2. Draw the result beside an unchanged control in the [same cell](comparison.md#matched-cells).
-3. If the defect stays the same, rule the factor out. If it shrinks or goes, the factor takes part in the cause.
+3. If the defect stays the same, rule the factor out. If it changes, the factor takes part in the cause.
 4. Undo the change.
 
-Narrow the factors that take part until they name the value or logic to correct.
+Narrow the factors that take part down to the value or logic to correct.
 
 ## Correcting
 

@@ -8,9 +8,9 @@ The engine receives joints, axes, neutral transforms and limits as data and know
 
 ## Binding
 
-Define each region's binding during construction and keep [surface correspondence](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims. Weights belong to a row's original station and phase, also when only its copy survives.
+Define each region's binding during construction and keep [surface correspondence](../../../../../.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims. Weights belong to a row's original station and phase, also when only its copy survives.
 
-Drive corrections from the joint angles or relative surface displacement that cause the deformation. Check folds, stretch, collapsed or reversed faces, self-intersection and local volume, measured between the same cuts, across bends under [rigging](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md). A pose within the joint range can still compress tissue beyond the available space.
+Drive corrections from the joint angles or relative surface displacement that cause the deformation. Check folds, stretch, collapsed or reversed faces, self-intersection and local volume, measured between the same cuts, across bends under [rigging](../../../../../.agents/skills/3d-modeling/rigging.md). A pose within the joint range can still compress tissue beyond the available space.
 
 Measure gap, slip and penetration on the final posed skin, after the last solver step.
 

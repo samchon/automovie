@@ -4,7 +4,7 @@ Control pigment absorption, blood, surface roughness and microstructure independ
 
 ## Hair roots
 
-Stand the lash rows on the edges that the chart of the lid ring gives, never on a contour found afterwards, and none beside the caruncle. Carry scalp hair as a [rigid attachment](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md#attachments) of the head. Brows and lashes follow the deformed skin.
+Stand the lash rows on the edges that the chart of the lid ring gives, never on a contour found afterwards, and none beside the caruncle. Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Brows and lashes follow the deformed skin.
 
 Check the roots through head turns, one-sided brow raises, blinks and return to neutral.
 

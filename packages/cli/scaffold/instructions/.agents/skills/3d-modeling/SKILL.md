@@ -11,6 +11,7 @@ description: Selects, builds and verifies models for a production.
 | [Archetypes and models](archetypes.md) | Configure an installed model, write one where none fits or report a missing capability |
 | [Coarse forms](coarse-forms.md) | Choose the parts, sizes and segments a simple form keeps |
 | [Environments](environments.md) | Build any place, indoors or outdoors |
+| [Places in a production](../development/modules.md#places) | Merge a place's views with the production's, or cite its frames |
 | [Crafting](crafting/SKILL.md) | Choose how a form is represented, lofted or recovered from a mesh |
 | [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
 | [Metaballs](metaballs.md) | Blend rounded volumes, or fit them to a mesh |
