@@ -12,9 +12,9 @@ import { MICROPHONE_COLORS } from "./MICROPHONE_COLORS";
 
 /**
  * A tabletop desk microphone: a weighted base on a rubber underside, a
- * gooseneck rising and bending toward the front in one arc, a capsule with a
- * grille that goes on where the neck ends, and a round mute button on the flat
- * top of the base in front of the neck.
+ * flexible gooseneck rising and bending toward the front in one arc, a capsule
+ * with a grille that goes on where the neck ends, and a round mute button on
+ * the flat top of the base in front of the neck.
  */
 export function declareDeskStandMicrophone(
   params: Extract<AutoMovieArchetypeMicrophone.IParams, { kind: "deskStand" }>,
@@ -227,6 +227,18 @@ export function declareDeskStandMicrophone(
         rides: null,
       },
     ],
+    bends: [
+      {
+        id: "neck",
+        part: "gooseneck",
+        about: { x: 0, y: 0, z: 1 },
+        turn: GOOSENECK_TURN,
+        longest: neckDiameter,
+        halvings: GOOSENECK_HALVINGS,
+        held: "first",
+        carries: ["capsule", "grille", "grilleBand"],
+      },
+    ],
     sites: touching([
       {
         id: "rest",
@@ -250,3 +262,9 @@ export function declareDeskStandMicrophone(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+/** Total angle a gooseneck bends either way in its plane, degrees (estimated). */
+const GOOSENECK_TURN: number = 90;
+
+/** Authored fineness: up to eight links follow the bend of the gooseneck. */
+const GOOSENECK_HALVINGS: number = 3;

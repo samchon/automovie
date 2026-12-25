@@ -118,10 +118,22 @@ export function declareFlower(
           align: { y: "min" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        carries: ["stem", "rays", "disc"],
+        carries: ["stem"],
         rides: null,
         travel: 90,
         reverse: 90,
+      },
+    ],
+    bends: [
+      {
+        id: "stemBend",
+        part: "stem",
+        about: { x: 1, y: 0, z: 0 },
+        turn: STEM_TURN,
+        longest: { operator: "/", left: stem, right: 2 ** STEM_HALVINGS },
+        halvings: STEM_HALVINGS,
+        held: "first",
+        carries: ["rays", "disc"],
       },
     ],
     physics: {
@@ -131,6 +143,12 @@ export function declareFlower(
     },
   };
 }
+
+/** Total angle the stem bows along its height in either direction, degrees (estimated). */
+const STEM_TURN: number = 90;
+
+/** Authored fineness: four links follow the bow of a flower stem. */
+const STEM_HALVINGS: number = 2;
 type Dimension = AutoMovieArchetypeFlower.Dimension;
 
 type Expr =
