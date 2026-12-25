@@ -6,7 +6,6 @@ import type { IAutoMovieCompilerFinding } from "./IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieExportError } from "./IAutoMovieExportError";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
-import type { IAutoMovieHumanError } from "./IAutoMovieHumanError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
@@ -26,7 +25,6 @@ export type IAutoMovieError =
   | IAutoMovieConstraintError
   | IAutoMovieExportError
   | IAutoMovieGeometryError
-  | IAutoMovieHumanError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError

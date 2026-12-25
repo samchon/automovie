@@ -5,12 +5,6 @@ export interface IAutoMovieErrorLocation {
   /** Name of the affected subject. */
   readonly subject?: string;
 
-  /** Name of the affected action. */
-  readonly act?: string;
-
-  /** One-based occurrence of the action. */
-  readonly instance?: number;
-
   /** Second on the film clock. */
   readonly filmTime?: number;
 
