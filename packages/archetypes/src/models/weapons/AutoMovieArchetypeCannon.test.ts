@@ -109,7 +109,6 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
   for (const [params, joint, raised, lowered] of [
     [inputs.swivelGun, "elevation", 30, -30],
     [{ ...inputs.swivelGun, length: 0.7, mass: 30 }, "elevation", 30, -30],
-    [inputs.swivelGun, "traverse", 180, -180],
     [inputs.navalGun, "elevation", 10, -5],
   ] as const) {
     const publication = requireArchetypeFixture(
@@ -136,6 +135,25 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
         assert.ok(height(raised, "tiller") < height(0, "tiller"), "tiller sinks");
     }
   }
+});
+
+test("turns a swivel gun round and round in its socket", (): void => {
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(
+      requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeCannon.create({ ...FIREARM_SIEGE_INPUTS.cannon.swivelGun }, 1),
+        ),
+      ),
+      { tables: ["pose"], sites: [] },
+    ),
+  );
+  for (const turn of [540, -540])
+    assert.equal(
+      reader.read({ type: "pose", state: { traverse: [turn] } }).success,
+      true,
+      `${turn} degrees`,
+    );
 });
 
 describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {

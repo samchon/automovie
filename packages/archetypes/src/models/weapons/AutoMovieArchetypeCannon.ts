@@ -138,8 +138,8 @@ export namespace AutoMovieArchetypeCannon {
    * - `axle`: the axle's middle, from which the carriage is drawn.
    * - `leftWheel`, `rightWheel`: each wheel's top, where a cannoneer takes the
    *   spokes to run the gun up; each rides its wheel's spin.
-   * - `traverse`: a swivel gun's pin turning about the vertical in its socket;
-   *   its `elevation` rides it.
+   * - `traverse`: a swivel gun's pin turning about the vertical in its socket
+   *   without a stop; its `elevation` rides it.
    * - `tiller`: a swivel gun's tiller behind the breech, where the hand pans and
    *   tilts it; it rides `elevation`.
    * - `recoil`: a field or naval gun's whole carriage running back by its
@@ -422,8 +422,11 @@ export namespace AutoMovieArchetypeCannon {
 
   /** A cast tube round its bore. */
   export interface ITubeBuild {
-    /** The tube's outside radius over the bore's. */
+    /** The tube's outside radius at the breech over the bore's. */
     tube: number;
+
+    /** The outside radius at the muzzle, a share of the breech's. The tube tapers between. */
+    muzzle: number;
 
     /** The solid breech behind the bore, in bore diameters. */
     bottom: number;
@@ -478,12 +481,13 @@ export namespace AutoMovieArchetypeCannon {
   /** A swivel gun's tube, yoke and tiller. */
   export interface ISwivelGunBuild extends ITubeBuild {
     /**
-     * The pin above its socket, the yoke's arms' height and spread, metres, the
+     * The pin above its socket, the height and the spread of the yoke's arms, which
+     * carry the tube by its trunnions, metres, the
      * tilt either way, degrees, and the tiller's length, metres.
      */
     swivel: { pin: number; arm: number; spread: number; tilt: number; tiller: number };
 
-    /** The radii of the pin, an arm and the tiller over the tube's outside radius. */
+    /** The radii of the pin, of an arm with its trunnion and of the tiller over the breech's. */
     radii: { pin: number; arm: number; tiller: number };
   }
 

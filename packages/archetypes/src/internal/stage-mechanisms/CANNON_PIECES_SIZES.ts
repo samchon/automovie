@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
 
 /*
  * The naval gun, the mortar and the swivel gun, built on their read figures: a
@@ -18,6 +19,8 @@ export const CANNON_PIECES_SIZES: Readonly<
     AutoMovieArchetypeCannon.ISwivelGunBuild
 > = {
   tube: 2,
+  // An estimate, the taper of the 6-pdr: no outside diameter of these three pieces was read.
+  muzzle: FIELD_GUN_TUBE.swell / FIELD_GUN_TUBE.breech,
   bottom: 1,
   trunnion: 0.1,
   trunnionWidth: 1,

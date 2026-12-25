@@ -28,7 +28,7 @@ export function declareMortar(
   colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: AutoMovieArchetypeCannon.IOwnBuild<"mortar">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { tube, bottom, vent, mortar, bed, laid } = {
+  const { tube, muzzle, bottom, vent, mortar, bed, laid } = {
     ...CANNON_PIECES_SIZES,
     ...own,
   };
@@ -65,6 +65,7 @@ export function declareMortar(
         dim("bore"),
         scaled(bottom, dim("bore")),
         length,
+        scaled(muzzle, outer),
       ),
     ],
     connections: [

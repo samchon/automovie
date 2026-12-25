@@ -28,7 +28,7 @@ export function declareFieldGunTube(
   const across: number =
     0.5 * tube.rimbases + tube.trunnionLength;
   const breech: number = 0.5 * tube.breech;
-  // Where a trunnion's round end meets the round wall above and below its axis.
+  // Inside the wall, which nowhere is thinner than the muzzle, above and below a trunnion's axis.
   const wall: number =
     0.5 * Math.sqrt(tube.swell ** 2 - tube.trunnion ** 2);
   const forward = {
@@ -61,17 +61,17 @@ export function declareFieldGunTube(
         },
       },
       {
+        // The conical part ahead of the straight reinforce, from the trunnions to the face.
         id: "chase",
         color,
         shape: {
           type: "tube",
           segments: 30,
           radii: "face",
-          stations: [0, front].map((y) => ({
-            y,
-            outer: 0.5 * tube.swell,
-            inner: 0.5 * sizes.bore,
-          })),
+          stations: [
+            { y: 0, outer: breech, inner: 0.5 * sizes.bore },
+            { y: front, outer: 0.5 * tube.swell, inner: 0.5 * sizes.bore },
+          ],
         },
       },
       // One on each side, from the tube's wall out.

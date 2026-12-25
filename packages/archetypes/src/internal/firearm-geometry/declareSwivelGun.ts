@@ -23,8 +23,9 @@ const dim = quantity<Dimension>;
 
 /**
  * A swivel gun: its pin standing in a socket at the origin, a Y-shaped yoke on
- * the pin, the tube between the yoke's arms and a tiller behind the breech. The
- * pin pans about the vertical and the tube tilts on the arms.
+ * the pin, the tube on its trunnions between the yoke's arms and a tiller behind
+ * the breech. The pin pans about the vertical without a stop and the tube tilts on
+ * the arms.
  */
 export function declareSwivelGun(
   location: IAutoMovieCompilerLocation | undefined,
@@ -34,13 +35,21 @@ export function declareSwivelGun(
   own?: AutoMovieArchetypeCannon.IOwnBuild<"swivelGun">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const build = { ...CANNON_PIECES_SIZES, ...own };
-  const { tube, bottom, vent } = build;
+  const { tube, muzzle, bottom, vent } = build;
   const swivel = { ...CANNON_PIECES_SIZES.swivel, ...own?.swivel };
   const radii = { ...CANNON_PIECES_SIZES.radii, ...own?.radii };
   const { iron } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const top = { part: "pin", align: { y: "max" } } as const;
+  const trunnions = [
+    { id: "trunnion-left", side: 1 },
+    { id: "trunnion-right", side: -1 },
+  ] as const;
+  // On the axis on which the tube tilts, so far from its middle.
+  const across = (x: Quantity) => ({
+    part: "tube", align: { y: "center" }, axes: "model", offset: { x },
+  }) as const;
   return {
     type: "model",
     location,
@@ -85,6 +94,22 @@ export function declareSwivelGun(
           },
         }),
       ),
+      ...trunnions.map(
+        ({ id: trunnion, side }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          // From inside the tube's wall, at its thinnest, to the arm's end.
+          id: trunnion,
+          color: colors.tube,
+          shape: {
+            type: "strut",
+            radius: scaled(radii.arm, outer),
+            from: across(scaled(0.25 * side * (1 + tube * muzzle), dim("bore"))),
+            to: across(0.5 * side * swivel.spread),
+          },
+        }),
+      ),
       declareBoredTube(
         "tube",
         colors.tube,
@@ -92,6 +117,7 @@ export function declareSwivelGun(
         dim("bore"),
         scaled(bottom, dim("bore")),
         length,
+        scaled(muzzle, outer),
       ),
       {
         id: "tiller",
@@ -123,12 +149,11 @@ export function declareSwivelGun(
       {
         id: "traverse",
         kind: "hinge",
+        endless: true,
         at: {
           ...top,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: 180,
-        reverse: 180,
         carries: ["pin", "yoke-left", "yoke-right"],
         rides: null,
       },
@@ -143,7 +168,7 @@ export function declareSwivelGun(
         },
         travel: swivel.tilt,
         reverse: swivel.tilt,
-        carries: ["tube", "tiller"],
+        carries: ["tube", "tiller", "trunnion-left", "trunnion-right"],
         rides: "traverse",
       },
     ],
