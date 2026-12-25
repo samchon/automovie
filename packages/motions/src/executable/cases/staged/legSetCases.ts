@@ -74,7 +74,7 @@ function jumpingJack(): IStagedCase {
 
 /** The back comes to a wall as the thighs come level, and stays on it. */
 function wallSit(): IStagedCase {
-  return exerciseCase("exercise-wall-sit", { kind: "wallSit", on: { site: onPart("wall", "face"), height: 0 } }, {
+  return exerciseCase("exercise-wall-sit", { kind: "wallSit", on: { site: onPart("wall", "face") } }, {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }), at: { x: 0, y: 0, z: -0.62 }, fixed: true })],
     also: [
       seen.moved("hips", "set/still", "set/seated", { most: limbs.leg(-0.269) }, AXES.up), seen.moved("hips", "set/release", "set/stood", { least: limbs.leg(0.269) }, AXES.up),

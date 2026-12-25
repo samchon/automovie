@@ -91,12 +91,6 @@ export namespace exerciseBody {
   export interface IOn {
     /** The place that bears the body, with `+Y` out of the thing and `+Z` ahead of the body. */
     readonly site: IAutoMovieFrameReference;
-
-    /** Metres of that place over the ground. */
-    readonly height: number;
-
-    /** Metres from where the body stands ahead to where it stands on the thing. */
-    readonly ahead: number;
   }
 
   /** The body as the exercises take it. */

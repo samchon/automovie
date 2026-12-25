@@ -98,12 +98,6 @@ export namespace AutoMovieMotionExercise {
   export interface IOn {
     /** The place, with `+Y` out of the thing. `+Z` is ahead of the body as it stands on a level thing, also where that is behind it, and up on a wall. */
     readonly site: IAutoMovieFrameReference;
-
-    /** Metres of that place over the ground. */
-    readonly height: number;
-
-    /** Metres ahead from where the body stands to where it stands on the thing. 0.43 when absent. Only `stepUp` reads it. */
-    readonly ahead?: number;
   }
 
   /**
@@ -117,7 +111,7 @@ export namespace AutoMovieMotionExercise {
     return act(props, ({ body, kind, side = "right", count, alternates = false, loads = {}, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { contacts, balanced, ...course } = does(exerciseBody({
-        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground, height: on?.height ?? 0, ahead: on?.ahead ?? AHEAD },
+        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
       }));
       const positions = timed(course.positions, seconds);
       const [first, ...others] = strokesOf(body, positions, loads);
@@ -169,9 +163,6 @@ const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExerc
 
 /** Seconds of standing before the first position sets out. */
 const STILL: number = 0.3;
-
-/** Metres ahead to a box for a step up. */
-const AHEAD: number = 0.43;
 
 /** A hand in the air says the same within ten degrees. */
 const TEN = bounded(10);
