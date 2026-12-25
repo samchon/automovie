@@ -8,6 +8,7 @@ import type {
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFinding } from "../findings/IFinding";
 import { createFinding } from "../findings/createFinding";
+import { DRAG } from "./DRAG";
 import { FRAME } from "./FRAME";
 import type { IFlowSolid } from "./IFlowSolid";
 import type { IFluidRival } from "./IFluidRival";
@@ -297,6 +298,15 @@ export function prepareInfluences(
         own.some(({ volume }) => volume === 0)
       )
         told.push(createFinding(producer, "missing", [statement, given.body, 0], "solids that bound a volume", `The fluid of statement ${statement} bears body ${given.body} by its volume, and one of its meshes is open. That mesh is assumed to displace 0 cubic metres.`, "Close the mesh, or give the link another solid for its volume."));
+      const plain: readonly number[] = [...new Set(own.map(({ link }) => link))].filter(
+        (link) => given.links[link].flow?.drag === undefined,
+      );
+      if (law.density > 0 && plain.length > 0)
+        told.push(createFinding(
+          producer, "missing", [statement, given.body, DRAG, ...plain], "how strongly a stream pushes each link",
+          `Nobody states how strongly the fluid of statement ${statement} pushes ${plain.length === 1 ? "link" : "links"} ${plain.join(", ")} of body ${given.body}. ${DRAG} times half of the density times the squared speed and the area that is shown is taken.`,
+          "State the `drag` of these links, where a trial tells another number.",
+        ));
       const rivals: readonly IFluidRival[] = readRivals(body, law);
       const fields: readonly { readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField; readonly read: IFrameReader }[] = laws.flatMap((
         one,

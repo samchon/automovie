@@ -405,14 +405,19 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
   test("a cord reaches the speed at which the air bears it", (): void => {
     const points = row(4, 0.2);
     const density: number = 1.2;
-    const { end } = simulate({
-      bodies: [body(points, [], { density: 0.002 })], start: lay(points), interval: { start: 0, end: 3 },
-      laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity: 1.8e-5, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
-    });
-    // Half of the density times the squared speed and the width bears what is left of its weight.
-    const weight: number = (0.002 - density * Math.PI * 0.004 * 0.004) * G;
-    const speed: number = Math.sqrt(weight / (0.5 * density * 0.008));
-    near(-end[0].speeds[1], speed, 0.01 * speed, "speed");
+    for (const face of [undefined, 2]) {
+      const read = ask({
+        bodies: [body(points, [], { density: 0.002, ...(face !== undefined && { face }) })], start: lay(points), interval: { start: 0, end: 3 },
+        laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity: 1.8e-5, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
+      });
+      assert.ok(read.success);
+      // Half of the density times the squared speed and the width bears what is left of its weight.
+      const weight: number = (0.002 - density * Math.PI * 0.004 * 0.004) * G;
+      const speed: number = Math.sqrt(weight / (0.5 * density * 0.008 * (face ?? 1)));
+      near(-read.value.end[0].speeds[1], speed, 0.01 * speed, "speed");
+      // The number that nobody states is told.
+      assert.equal((read.warnings ?? []).filter(({ reason }) => reason.includes("how strongly a stream pushes cord")).length, face === undefined ? 1 : 0);
+    }
   });
 
   test("a cord that is bent at rest keeps its shape and hangs from it as a bent beam", (): void => {

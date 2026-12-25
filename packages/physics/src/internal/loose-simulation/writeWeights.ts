@@ -1,4 +1,3 @@
-import { DRAG } from "../influence/DRAG";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSystem } from "./ILooseSystem";
@@ -7,6 +6,7 @@ import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
 import { pushPoints } from "./pushPoints";
+import { readFace } from "./readFace";
 import { readLawFrame } from "./readLawFrame";
 
 /**
@@ -81,7 +81,8 @@ export function writeWeights(
     const { law } = laws[number];
     if (law.type !== "fluid") continue;
     const ends: readonly number[] = [pieces[2 * piece], pieces[2 * piece + 1]];
-    const { radius } = cords[owners[ends[0]]].cord;
+    const cord: number = owners[ends[0]];
+    const { radius } = cords[cord].cord;
     const wet: number = share * lengths[piece];
     const carried: number = law.density * Math.PI * radius * radius * wet;
     const way: readonly number[] = [0, 1, 2].map(
@@ -106,7 +107,7 @@ export function writeWeights(
     );
     const drag: number = 0.5 *
       law.density *
-      DRAG *
+      readFace(one, cord) *
       2 *
       radius *
       wet *

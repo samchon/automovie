@@ -91,15 +91,6 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly over?: readonly string[];
 
   /**
-   * Push of a stream that meets it squarely, as a multiple of
-   * `½ density speed² area`. Absent, a published number counts, and the report
-   * names it.
-   *
-   * @minimum 0
-   */
-  readonly face?: number;
-
-  /**
    * Share of its area that is open, as in a net. What is smaller than a mesh is not
    * told apart from the rest. Absent, 0.
    *

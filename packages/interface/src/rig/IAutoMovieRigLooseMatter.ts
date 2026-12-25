@@ -64,6 +64,17 @@ export interface IAutoMovieRigLooseMatter {
   readonly retardation?: number;
 
   /**
+   * Push of a stream that meets it squarely, as a multiple of `½ density speed² area`. The
+   * area of a sheet is its own, that of a cord its length times its thickness, twice its
+   * `radius`, and that of a volume each outer face, which bears half of the push on the side
+   * that meets the stream and half on the other. A cord has about 1, and a flat strip across the
+   * stream up to 2. Absent, a published number counts, and the report names it.
+   *
+   * @minimum 0
+   */
+  readonly face?: number;
+
+  /**
    * Strain beyond which it keeps part of a new shape. Absent, it always returns
    * to its rest shape.
    *

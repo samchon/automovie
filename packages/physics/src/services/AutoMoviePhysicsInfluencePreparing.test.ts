@@ -133,6 +133,21 @@ describe("Forces as a function of the state", (): void => {
     near(read(prepare([sphere(0.5)], [fluid()]), state(undefined, [2, 0, 0]))[0], (-500 * 4 * Math.PI) / 8, 1e-8);
   });
 
+  test("a push that no rig states is told once for a body and its fluid, with the links and the number", (): void => {
+    const told = (laws: readonly Law[], ...flows: readonly (IAutoMovieRigFlow | null)[]) => {
+      const { warnings = [] } = AutoMoviePhysicsInfluencePreparing.prepare({
+        gravity: vector(0, -9.81, 0), interval, tolerance: 0.001, laws,
+        body: { body: 0, links: flows.map((flow, link) => ({ mass: 1, centre: vector(), flow, solids: [sphere(0.5), sphere(0.2)], moves: link === 0 ? null : moves([0, 2, 0]).move })) },
+      });
+      return warnings.map(({ kind, value }) => [kind, value]);
+    };
+    const air = fluid({ bounded: false, density: 1.2 });
+    assert.deepEqual(told([air], null, { drag: 0.4 }, { lift: 1 }), [["missing", [air.statement, 0, 1, 0, 2]]]);
+    assert.deepEqual(told([air], { drag: 0.4 }, { drag: 0 }), []);
+    // What weighs nothing pushes nothing but by its thickness.
+    assert.deepEqual(told([{ ...air, density: 0, viscosity: 1 }], null), []);
+  });
+
   test("a thick fluid holds a ball as slow flow does", (): void => {
     const radius = 0.01;
     const syrup = prepare([sphere(radius)], [fluid({ bounded: false, viscosity: 1 })], calm);
@@ -167,7 +182,7 @@ describe("Forces as a function of the state", (): void => {
       near(read(two.value, state(), second)[1], (9.81 * density * Math.PI) / 6, 1e-8);
     assert.ok(two.value.jumps.includes(300));
     // Oil lies over water: half of the ball is in the one, and the rest of it in the other.
-    const layers = ask([sphere(0.5)], [water, fluid({ statement: 5, density: 800, surface: moves([0, 1, 0]) })]);
+    const layers = ask([sphere(0.5)], [water, fluid({ statement: 5, density: 800, surface: moves([0, 1, 0]) })], { drag: 1 });
     assert.ok(layers.success);
     assert.deepEqual(layers.warnings?.map(({ kind, value }) => [kind, value]), [["missing", [4, 5, 0, 600]]]);
     near(read(layers.value, state())[1], (9.81 * 1800 * Math.PI) / 12, 1e-8);

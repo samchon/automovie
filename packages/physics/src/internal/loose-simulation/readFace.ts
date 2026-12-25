@@ -13,10 +13,8 @@ export function readFace(
   matter: number,
 ): number {
   const { part, declared } = matters[matter];
-  const stated: number | undefined = declared.type === "sheet"
-    ? declared.face
-    : undefined;
+  const stated: number | undefined = declared.face;
   if (stated === undefined && report.once(`face/${matter}`))
-    report.tell("missing", [part.body, part.loose!, DRAG], "the push of a stream that meets it squarely", `Nobody states how strongly a stream pushes ${declared.type} "${declared.id}" of body ${part.body}. ${DRAG} times half of the density times the squared speed and the area is taken.`, "State `face` of the sheet, where a trial tells another number.");
+    report.tell("missing", [part.body, part.loose!, DRAG], "the push of a stream that meets it squarely", `Nobody states how strongly a stream pushes ${declared.type} "${declared.id}" of body ${part.body}. ${DRAG} times half of the density times the squared speed and the area is taken.`, "State `face` of the part, where a trial tells another number.");
   return stated ?? DRAG;
 }

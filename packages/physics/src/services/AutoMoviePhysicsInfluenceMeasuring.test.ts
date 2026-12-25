@@ -108,7 +108,7 @@ describe("Forces along a known movement", (): void => {
     const ask = (places: readonly (readonly number[])[], change: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid> = {}): ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> =>
       AutoMoviePhysicsInfluenceMeasuring.measure({
         // Two overlapping balls count twice.
-        bodies: places.map((_, body) => ({ body, links: [{ mass: 4, centre: zero, solids: [ball(0.1), ball(0.1, 0.05)], flow: null, moves: null }] })),
+        bodies: places.map((_, body) => ({ body, links: [{ mass: 4, centre: zero, solids: [ball(0.1), ball(0.1, 0.05)], flow: { drag: 1 }, moves: null }] })),
         roots: places.map((place) => ({ place: curve("place", place), attitude })), laws: [{ ...wind, ...change }], gravity: zero, interval, tolerance: 0.001,
       });
     const told = (measured: ReturnType<typeof ask>): readonly (readonly number[])[] => {

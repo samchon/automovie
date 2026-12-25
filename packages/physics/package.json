@@ -3,6 +3,7 @@
   "version": "0.5.1",
   "description": "Run-time collision, continuous clearance, contact and simulation services for compiled shapes",
   "main": "src/index.ts",
+  "sideEffects": false,
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
