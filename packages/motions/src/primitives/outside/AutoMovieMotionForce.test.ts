@@ -1,13 +1,15 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
+import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "./AutoMovieMotionForce";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -67,5 +69,170 @@ describe("What acts on a body from outside", (): void => {
       statements: [AutoMovieMotionForce.draw({ id: "draws", from: STAGE_START, lasts: null, field: { on: { bodies: ["box", "heavy"] }, in: world, even: { x: 0, y: 0, z: 1.2 } } })],
     });
     for (const id of ["box", "heavy"]) assertNear(played.frame(id, null, 1).position.z, 0.6, id);
+  });
+
+  test("push observes moment, time-varying size, body-frame axes, and lasts: null", (): void => {
+    const rotated = {
+      ...box(1),
+      start: { in: world, place: { position: at, rotation: turnedBy("y", 90) } },
+    };
+    const played = playActs({
+      seconds: 1.5, gravity: 0, bodies: [rotated],
+      statements: [AutoMovieMotionForce.push({
+        id: "pushes", from: STAGE_START, at: onPart("box", "middle"), in: onPart("box"),
+        force: { x: 0, y: 0, z: 2 }, moment: { x: 0, y: 0.05, z: 0 },
+        size: { keys: [{ at: STAGE_START, value: 0.5 }, { at: { ...STAGE_START, offset: 1.5 }, value: 0.5 }] },
+        lasts: null,
+      })],
+    });
+    // Rotated +90 deg about Y maps body +Z to world +X; torque about Y rotates the box continuously.
+    const { position, rotation } = played.frame("box", null, 1.5);
+    assert.ok(position.x > 0.5, `body-frame +Z pushed along world +X: ${position.x}`);
+    assert.ok(Math.abs(rotation.y - turnedBy("y", 90).y) > 0.05, "moment rotated the body");
+  });
+
+  test("jolt observes angular moment, body-frame axes, and an articulated pendulum", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const pendulum: IAutoMovieRig = {
+      type: "rig", id: "pendulum",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "anchor", mass: null, solids: [] },
+        {
+          id: "bob",
+          mass: { mass: 1, centre: { x: 0, y: -0.5, z: 0 }, moments: { x: 0.25, y: 0.01, z: 0.25 }, products: ORIGIN },
+          solids: [{ kind: "box", id: "hull", material: "steel", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } }],
+        },
+      ],
+      joints: [{
+        id: "swing", parent: "anchor", child: "bob", frame: { position: ORIGIN, rotation: still },
+        motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] },
+      }],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "bob", frame: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } } }],
+    };
+    const played = playActs({
+      seconds: 1, gravity: 0,
+      bodies: [
+        { ...box(1), start: { in: world, place: { position: at, rotation: turnedBy("y", 90) } } },
+        { id: "pendulum", rig: pendulum, fixed: true, start: { in: world, place: { position: { x: 2, y: 1, z: 0 }, rotation: still } } },
+      ],
+      statements: [
+        AutoMovieMotionForce.jolt({ id: "spins", from: { ...STAGE_START, offset: 0.2 }, at: onPart("box", "middle"), in: onPart("box"), impulse: { x: 0, y: 0, z: 1 }, moment: { x: 0, y: 0.05, z: 0 } }),
+        AutoMovieMotionForce.jolt({ id: "kicks", from: { ...STAGE_START, offset: 0.2 }, at: onPart("pendulum", "tip"), in: world, impulse: { x: 0, y: 0, z: 2 } }),
+      ],
+    });
+    assert.ok(played.frame("box", null, 0.8).position.x > 0.3, "body-frame impulse moved along world +X");
+    assert.ok(Math.abs(played.frame("box", null, 0.8).rotation.y - turnedBy("y", 90).y) > 0.05, "angular impulse spun box");
+    assert.ok(Math.abs(played.value("pendulum", "swing", 0.6)) > 5, "articulated pendulum swung after impulse");
+  });
+
+  test("pull observes finite stretch, damping, over pulley, breaks, and finite lasts", (): void => {
+    const elastic = playActs({
+      seconds: 1.2,
+      bodies: [box(1)],
+      statements: [AutoMovieMotionForce.pull({
+        id: "bungee", from: STAGE_START, a: worldAt({ x: 0, y: 5.5, z: 0 }), b: onPart("box", "middle"),
+        length: 0.5, stretch: 40, damping: 5, lasts: 0.9,
+      })],
+    });
+    assertNear(elastic.second("bungee/end"), 0.9, "finite lasts");
+    // Elastic rope stretches beyond 0.5 m under gravity yet holds the box far above free-fall depth.
+    const yAtEnd = elastic.frame("box", null, 0.9).position.y;
+    assert.ok(yAtEnd < 5 && yAtEnd > 5 - (9.81 * 0.9 ** 2) / 2 + 1, `elastic tie stretched and arrested fall: ${yAtEnd}`);
+
+    const pulley = playActs({
+      seconds: 1.2, gravity: 0,
+      bodies: [placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x: 1, y: 5, z: 0 }, velocity: { x: 1, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionForce.pull({
+        id: "overPulley", from: STAGE_START, a: worldAt({ x: 0, y: 4, z: 0 }), b: onPart("box", "middle"),
+        over: [worldAt({ x: 0, y: 5, z: 0 })], length: 2, stretch: 80, damping: 2, lasts: null,
+      })],
+    });
+    assert.ok(pulley.frame("box", null, 1.1).position.x < 1.9, "pulley tie pulled back along redirected path");
+
+    const snapping = playActs({
+      seconds: 1,
+      bodies: [box(2)],
+      statements: [AutoMovieMotionForce.pull({
+        id: "snaps", from: STAGE_START, a: worldAt({ x: 0, y: 5.5, z: 0 }), b: onPart("box", "middle"),
+        length: 0.5, stretch: 200, breaks: 5, lasts: null,
+      })],
+    });
+    // Weight (19.62 N) exceeds breaking load (5 N), so the box continues falling past 4 m.
+    assert.ok(snapping.frame("box", null, 1).position.y < 3, "broken tie released the falling mass");
+  });
+
+  test("immerse observes waves, shear, gusts, size, viscosity, finite lasts, and articulated drag", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const pendulum: IAutoMovieRig = {
+      type: "rig", id: "vane",
+      materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "post", mass: null, solids: [] },
+        {
+          id: "paddle",
+          mass: { mass: 0.5, centre: { x: 0, y: -0.4, z: 0 }, moments: { x: 0.08, y: 0.01, z: 0.08 }, products: ORIGIN },
+          solids: [{ kind: "box", id: "blade", material: "wood", halfExtents: { x: 0.15, y: 0.15, z: 0.02 }, transform: { position: { x: 0, y: -0.4, z: 0 }, rotation: still } }],
+        },
+      ],
+      joints: [{
+        id: "hinge", parent: "post", child: "paddle", frame: { position: ORIGIN, rotation: still },
+        motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -80, most: 80 }, rest: 0 }] },
+      }],
+    };
+    const windPlayed = playActs({
+      seconds: 1.2, gravity: 0,
+      bodies: [
+        placeBox({ id: "leaf", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 0.5, at: { x: 0, y: 2, z: 0 } }),
+        { id: "vane", rig: pendulum, fixed: true, start: { in: world, place: { position: { x: 1.5, y: 2, z: 0 }, rotation: still } } },
+      ],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "wind", from: STAGE_START, lasts: 0.8,
+        fluid: {
+          on: { bodies: ["leaf", "vane"] }, surface: worldAt(ORIGIN), bounded: false,
+          density: 1.2, viscosity: 0.05, flow: { x: 0, y: 0, z: 8 },
+          shear: { reference: 1, exponent: 0.2 },
+          gusts: { intensity: 0.25, length: 2, seed: "gust-1" },
+          size: { keys: [{ at: STAGE_START, value: 1 }, { at: { ...STAGE_START, offset: 0.8 }, value: 1 }] },
+        },
+      })],
+    });
+    assertNear(windPlayed.second("wind/end"), 0.8, "finite fluid lasts");
+    assert.ok(windPlayed.frame("leaf", null, 0.8).position.z > 0.01, "wind with shear/gusts/size pushed body");
+    assert.ok(Math.abs(windPlayed.value("vane", "hinge", 0.8)) > 0.5, "fluid drag deflected articulated vane");
+
+    const wavesPlayed = playActs({
+      seconds: 1,
+      bodies: [placeBox({ id: "buoy", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 4, at: { x: 0, y: 1, z: 0 } })],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "sea", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, surface: worldAt({ x: 0, y: 1, z: 0 }), bounded: true,
+          waves: { type: "gerstner", level: 1, waves: [{ amplitude: 0.15, length: 4, direction: { x: 0, y: 0, z: 1 }, steepness: 0.3 }] },
+          density: 1000, viscosity: 0.001, flow: ORIGIN,
+        },
+      })],
+    });
+    assert.ok(Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.y - 1) > 0.005 || Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.z) > 0.005, "Gerstner wave moved floating buoy");
+  });
+
+  test("draw observes central pull, time-varying size, non-world axes, and finite lasts", (): void => {
+    const centre = { x: 0, y: 5, z: 2 };
+    const played = playActs({
+      seconds: 1.5, gravity: 0, bodies: [box(1)],
+      statements: [AutoMovieMotionForce.draw({
+        id: "attracts", from: STAGE_START, lasts: 1,
+        field: {
+          on: { bodies: ["box"] },
+          in: { type: "offset", from: world, by: { position: centre, rotation: turnedBy("y", 90) } },
+          central: 4,
+          size: { keys: [{ at: STAGE_START, value: 0.5 }, { at: { ...STAGE_START, offset: 1 }, value: 0.5 }] },
+        },
+      })],
+    });
+    assertNear(played.second("attracts/end"), 1, "finite field lasts");
+    // At distance 2 m with central = 4 and size = 0.5, pull = 0.5 * 4 / 2^2 = 0.5 m/s^2 toward +Z.
+    assert.ok(played.frame("box", null, 1).position.z > 0.2, "central field pulled box toward centre");
+    assert.ok(played.frame("box", null, 1.5).position.z > played.frame("box", null, 1).position.z + 0.15, "body coasts after finite field ends");
   });
 });

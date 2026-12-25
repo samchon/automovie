@@ -7,6 +7,7 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -197,5 +198,137 @@ describe("An end that comes to targets", (): void => {
       const gap: number = Math.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
       assert.ok(gap >= 0.029, `${gap} m at ${step / 100}`);
     }
+  });
+
+  test("bring observes by, rank, and approach", (): void => {
+    const inPlane = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const byPlayed = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "planar", from: STAGE_START, end: tip, target: worldAt(inPlane), arrives: 0.8, stance: UNSTATED,
+        by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], approach: { pace: { type: "eased" } },
+      })],
+    });
+    assertNear(byPlayed.value("arm", "turn", 0.8), 0, "excluded turn stays at rest", 0.05);
+    assertNear(distanceOf(byPlayed.frame("arm", "tip", 0.8).position, inPlane), 0, "reaches with listed joints");
+
+    const leftTarget = reacherTip(0.5, { turn: 25, lift: 50, bend: -90 });
+    const rightTarget = reacherTip(0.5, { turn: -25, lift: 50, bend: -90 });
+    const ranked = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "weak", from: STAGE_START, end: tip, target: worldAt(leftTarget), arrives: 0.8, stays: 0.3, rank: 1200, stance: UNSTATED }),
+        AutoMovieMotionReach.bring({ id: "strong", from: STAGE_START, end: tip, target: worldAt(rightTarget), arrives: 0.8, stays: 0.3, rank: 900, stance: UNSTATED }),
+      ],
+    });
+    assertNear(distanceOf(ranked.played.frame("arm", "tip", 0.95).position, rightTarget), 0, "stronger rank wins");
+  });
+
+  test("through observes approach, hold, by, rank, place pose, and unreachable finding", (): void => {
+    const p1 = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const p2 = reacherTip(0.5, { turn: 0, lift: 35, bend: -60 });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.through({
+        id: "via", from: STAGE_START,
+        targets: [
+          {
+            end: tip, target: worldAt(p1), arrives: 0.6, hold: { x: { type: "open" } },
+            by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], approach: { pace: { type: "eased" } }, rank: 950,
+            stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.5, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "lift", value: 55 }] }] }] },
+          },
+          { end: tip, target: worldAt(p2), arrives: 0.6, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], stance: UNSTATED },
+        ],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 1.2), 0, "by keeps turn at rest", 0.05);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, p2), 0, "arrives at second target");
+
+    const unreachable = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.through({
+        id: "tooFar", from: STAGE_START,
+        targets: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), arrives: 0.8, stance: UNSTATED }],
+      })],
+    });
+    assert.ok(unreachable.errors.length > 0, "unreachable through target must report a finding");
+  });
+
+  test("repeat observes approach, hold, by, rank, and unreachable finding", (): void => {
+    const p = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const played = playActs({
+      seconds: 2.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "cycles", from: STAGE_START, period: { least: 1, most: 1 }, count: 2, touches: [],
+        places: [{
+          end: tip, target: worldAt(p), share: 0.5, until: 0.7, sets: null,
+          hold: { x: { type: "open" } }, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+          approach: { pace: { type: "eased" } }, rank: 950,
+        }],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 0.6), 0, "repeat by keeps turn fixed", 0.05);
+    assertNear(played.frame("arm", "tip", 0.6).position.z, p.z, "repeat meets place");
+
+    const bad = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "farCycle", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, touches: [],
+        places: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), share: 0.5, sets: null }],
+      })],
+    });
+    assert.ok(bad.errors.length > 0, "unreachable repeat place must report a finding");
+  });
+
+  test("look observes rank, approach, and by", (): void => {
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), placeBox({ id: "high", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 0, y: 1.8, z: 2 } })],
+      statements: [AutoMovieMotionReach.look({
+        id: "planarLook", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("high", "middle"),
+        within: 2, arrives: 0.6, lasts: 0.4, approach: { pace: { type: "eased" } }, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 0.8), 0, "look by excludes turn", 0.05);
+
+    const ranked = drawActs({
+      seconds: 1.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.4, at: ORIGIN }),
+        placeBox({ id: "leftBox", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 1.5, y: 1, z: 2 } }),
+        placeBox({ id: "rightBox", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: -1.5, y: 1, z: 2 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.look({ id: "weak", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("leftBox", "middle"), within: 2, arrives: 0.6, lasts: 0.4, rank: 1200 }),
+        AutoMovieMotionReach.look({ id: "strong", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("rightBox", "middle"), within: 2, arrives: 0.6, lasts: 0.4, rank: 900 }),
+      ],
+    });
+    assert.ok(ranked.played.value("arm", "turn", 0.8) < -10, "stronger look rank turned toward rightBox");
+  });
+
+  test("apart observes yields: b and reports a margin that cannot be kept", (): void => {
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        placeBox({ id: "wall", half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: { x: 0, y: 0.2, z: 0.8 } }),
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: { turn: -40, lift: 20, bend: -40 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.apart({
+          id: "clearB", from: STAGE_START, a: { bodies: ["wall"] }, b: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, margin: 0.03, yields: "b", lasts: null,
+        }),
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: UNSTATED }),
+      ],
+    });
+    assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "yields: b reaches target");
+
+    const impossible = drawActs({
+      seconds: 1,
+      bodies: [
+        placeBox({ id: "one", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: 0.5, z: 0 } }),
+        placeBox({ id: "two", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0.15, y: 0.5, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionReach.apart({ id: "stuck", from: STAGE_START, a: { bodies: ["one"] }, b: { bodies: ["two"] }, margin: 0.05, yields: "a", lasts: null })],
+    });
+    assert.ok(impossible.errors.length > 0, "unkeepable margin between fixed bodies must report a finding");
   });
 });

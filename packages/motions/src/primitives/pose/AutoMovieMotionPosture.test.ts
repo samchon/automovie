@@ -1,10 +1,20 @@
+import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
+import { excavatorPose } from "../../internal/test/staging/excavatorPose";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
+import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "./AutoMovieMotionPosture";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -110,5 +120,211 @@ describe("Values of joints that are the act", (): void => {
       assertNear(played.value("arm", "lift", second), lift, `lift at ${second}`, 0.51);
       assertNear(played.value("arm", "turn", second), turn, `turn at ${second}`, 1.02);
     }
+  });
+
+  test("show covers approach, lasts: null, a second body kind, and out-of-range finding", (): void => {
+    const start = [6, 1, -60] as const;
+    const { stick } = excavatorPose(...start);
+    const secondBody = playActs({
+      seconds: 1.5,
+      bodies: [placeExcavator({ id: "machine", at: ORIGIN, start })],
+      statements: [AutoMovieMotionPosture.show({
+        id: "holds", from: STAGE_START,
+        bends: [{ coordinate: { body: "machine", of: "stick" }, value: stick - 8 }],
+        arrives: 0.6, lasts: null, approach: { pace: { type: "eased" } },
+      })],
+    });
+    for (const second of [0.6, 1.1, 1.5]) assertNear(secondBody.value("machine", "stick", second), stick - 8, `stick at ${second}`, 0.51);
+
+    const bad = drawActs({
+      seconds: 1.2, bodies,
+      statements: [AutoMovieMotionPosture.show({ id: "tooFar", from: STAGE_START, bends: [{ coordinate: bend, value: 40 }], arrives: 0.5, lasts: 0.3 })],
+    });
+    assert.ok(bad.errors.length > 0, "out-of-range show bend must report a finding");
+    assertNear(bad.played.value("arm", "bend", 0.65), -5, "bend clamps at limit", 0.51);
+  });
+
+  test("play covers symmetry, tolerance, rank, and out-of-range finding", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const twinRig: IAutoMovieRig = {
+      type: "rig", id: "twin",
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "leftBar", mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] },
+        { id: "rightBar", mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] },
+      ],
+      joints: [
+        { id: "left", parent: "base", child: "leftBar", frame: { position: ORIGIN, rotation: still }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+        { id: "right", parent: "base", child: "rightBar", frame: { position: ORIGIN, rotation: still }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+      ],
+      symmetries: [{
+        id: "mirror",
+        map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [{ from: "left", to: "right" }, { from: "right", to: "left" }],
+        values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
+      }],
+    };
+    const mirrored = playActs({
+      seconds: 1.5,
+      bodies: [{ id: "twin", rig: twinRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: still } } }],
+      statements: [
+        AutoMovieMotionPosture.play({
+          id: "low", from: STAGE_START, body: "twin", pace: { type: "keyed" }, symmetry: "mirror", rank: 1200, tolerance: { angle: 1 },
+          keys: [{ when: 0.6, values: [{ of: "left", value: 30 }] }],
+        }),
+        AutoMovieMotionPosture.play({
+          id: "high", from: STAGE_START, body: "twin", pace: { type: "keyed" }, rank: 900,
+          keys: [{ when: 0.6, values: [{ of: "left", value: 15 }] }],
+        }),
+      ],
+    });
+    assertNear(mirrored.value("twin", "right", 0.6), -30, "symmetry maps left key to -right", 1.1);
+    assertNear(mirrored.value("twin", "left", 0.6), 15, "stronger rank wins on left", 0.6);
+
+    const outOfRange = drawActs({
+      seconds: 1, bodies,
+      statements: [AutoMovieMotionPosture.play({ id: "bad", from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [{ when: 0.5, values: [{ of: "bend", value: 40 }] }] })],
+    });
+    assert.ok(outOfRange.errors.length > 0, "out-of-range play value must report a finding");
+  });
+
+  test("groove covers symmetries, phased multi-voice, mismatched seam finding, and contact precedence", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const twinRig: IAutoMovieRig = {
+      type: "rig", id: "twin",
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "leftBar", mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] },
+        { id: "rightBar", mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN }, solids: [] },
+      ],
+      joints: [
+        { id: "left", parent: "base", child: "leftBar", frame: { position: ORIGIN, rotation: still }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+        { id: "right", parent: "base", child: "rightBar", frame: { position: ORIGIN, rotation: still }, motion: { type: "axes", axes: [{ id: "a", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] } },
+      ],
+      symmetries: [{
+        id: "mirror",
+        map: { type: "mirror", point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [{ from: "left", to: "right" }, { from: "right", to: "left" }],
+        values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }, { coordinate: { of: "right" }, factor: -1, offset: 0 }],
+      }],
+    };
+    const multi = playActs({
+      seconds: 2,
+      bodies: [{ id: "twin", rig: twinRig, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: still } } }],
+      statements: [AutoMovieMotionPosture.groove({
+        id: "duo", from: STAGE_START, period: { least: 0.8, most: 0.8 }, count: 2,
+        voices: [
+          { phase: 0, body: "twin", pace: { type: "keyed" }, keys: [{ share: 0, values: [{ of: "left", value: 0 }] }, { share: 0.5, values: [{ of: "left", value: 20 }] }, { share: 1, values: [{ of: "left", value: 0 }] }] },
+          { phase: 0.5, symmetries: [{ body: "twin", symmetry: "mirror" }], body: "twin", pace: { type: "keyed" }, keys: [{ share: 0, values: [{ of: "left", value: 0 }] }, { share: 0.5, values: [{ of: "left", value: 20 }] }, { share: 1, values: [{ of: "left", value: 0 }] }] },
+        ],
+      })],
+    });
+    assertNear(multi.value("twin", "left", 0.4), 20, "phase-0 voice peaks at 0.4", 0.6);
+    assertNear(multi.value("twin", "right", 0.8), -20, "phase-0.5 mirrored voice peaks at 0.8", 0.6);
+
+    // Contact wins over a groove rhythm on the same arm.
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
+    const held = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
+      statements: [
+        AutoMovieMotionContact.rest({
+          id: "holds", from: STAGE_START, a: onPart("table", "top"), b: onPart("arm", "tip"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, arrives: 0.4, lasts: null, stance: UNSTATED,
+        }),
+        AutoMovieMotionPosture.groove({
+          id: "bobs", from: { ...STAGE_START, offset: 0.4 }, period: { least: 0.8, most: 0.8 }, count: 2,
+          voices: [{ phase: 0, body: "arm", pace: { type: "keyed" }, keys: [{ share: 0, values: [{ of: "turn", value: 0 }] }, { share: 0.5, values: [{ of: "turn", value: 25 }] }, { share: 1, values: [{ of: "turn", value: 0 }] }] }],
+        }),
+      ],
+    });
+    for (const second of [0.8, 1.2, 1.6]) assertNear(distanceOf(held.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.65 }), 0, `contact wins at ${second}`);
+
+    // Last key differing from first without ramp emits a seam finding.
+    const seam = drawActs({
+      seconds: 2, bodies,
+      statements: [AutoMovieMotionPosture.groove({
+        id: "openSeam", from: STAGE_START, period: { least: 0.8, most: 0.8 }, count: 2,
+        voices: [{ phase: 0, body: "arm", pace: { type: "keyed" }, keys: [{ share: 0, values: [{ of: "lift", value: 30 }] }, { share: 1, values: [{ of: "lift", value: 60 }] }] }],
+      })],
+    });
+    assert.ok(seam.errors.length > 0 || seam.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "mismatched seam must report a finding");
+  });
+
+  test("layOver covers follows, frame targets, and preserves contacts", (): void => {
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
+      statements: [
+        AutoMovieMotionPosture.play({ id: "drives", from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [{ when: 0, values: [{ of: "turn", value: 0 }] }, { when: 1, values: [{ of: "turn", value: 20 }] }] }),
+        AutoMovieMotionPosture.layOver({
+          id: "followsTurn", from: STAGE_START, lasts: 1.5, ramp: 0,
+          on: [{ type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 0, y: 0.03, z: 0 } }],
+          law: { type: "keys", curve: { keys: [{ at: STAGE_START, value: 1 }] } },
+          follows: { measure: { type: "coordinate", coordinate: { body: "arm", of: "turn" } }, factors: [{ at: 0, factor: 0 }, { at: 20, factor: 1 }] },
+        }),
+      ],
+    });
+    assert.ok(played.frame("arm", "tip", 1).position.y > played.frame("arm", "tip", 0).position.y + 0.015, "frame overlay scaled by follows");
+
+    const held = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
+      statements: [
+        AutoMovieMotionContact.rest({
+          id: "holds", from: STAGE_START, a: onPart("table", "top"), b: onPart("arm", "tip"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, arrives: 0.4, lasts: null, stance: UNSTATED,
+        }),
+        AutoMovieMotionPosture.layOver({
+          id: "shakes", from: { ...STAGE_START, offset: 0.4 }, lasts: 1.2, ramp: 0.1,
+          on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 15 }],
+          law: { type: "wave", period: 0.6, sines: [{ amplitude: 1, phase: 0 }] },
+        }),
+      ],
+    });
+    for (const second of [0.6, 0.9, 1.2]) assertNear(distanceOf(held.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.65 }), 0, `overlay keeps contact at ${second}`);
+  });
+
+  test("follow covers finite lasts, rejects omitted members, and reports an impossible follower", (): void => {
+    const driver = (joint: string) => ({ thing: ["driver"], joint });
+    const finite = playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "driver", length: 0.4, at: ORIGIN }), placeReacher({ id: "arm", length: 0.4, at: { x: 2, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionPosture.play({ id: "plays", from: STAGE_START, body: "driver", pace: { type: "keyed" }, keys: [{ when: 0.5, values: [{ of: "lift", value: 60 }] }, { when: 0.5, values: [{ of: "lift", value: 60 }] }] }),
+        AutoMovieMotionPosture.follow({
+          id: "follows", from: STAGE_START, lasts: 1,
+          members: [
+            { joint: driver("lift"), as: { type: "coordinate", coordinate: { body: "driver", of: "lift" } } },
+            { joint: { thing: ["arm"], joint: "lift" }, as: { type: "coordinate", coordinate: { body: "arm", of: "lift" } } },
+          ],
+          couplings: [{ type: "table", leader: driver("lift"), follower: { thing: ["arm"], joint: "lift" }, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] }],
+        }),
+      ],
+    });
+    assertNear(finite.second("follows/end"), 1, "finite lasts end");
+    assertNear(finite.value("arm", "lift", 0.5), 60, "follows during finite lasts", 0.51);
+
+    assert.throws(() => AutoMovieMotionPosture.follow({
+      id: "missing", from: STAGE_START, lasts: null,
+      members: [{ joint: driver("lift"), as: { type: "coordinate", coordinate: { body: "driver", of: "lift" } } }],
+      couplings: [{ type: "table", leader: driver("lift"), follower: { thing: ["arm"], joint: "lift" }, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] }],
+    }), /missing from members/);
+
+    // Table maps driver lift (60 deg) to arm bend (+30 deg), exceeding arm.bend upper limit (-5 deg).
+    const impossible = drawActs({
+      seconds: 1.5,
+      bodies: [placeReacher({ id: "driver", length: 0.4, at: ORIGIN }), placeReacher({ id: "arm", length: 0.4, at: { x: 2, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionPosture.play({ id: "plays", from: STAGE_START, body: "driver", pace: { type: "keyed" }, keys: [{ when: 0.5, values: [{ of: "lift", value: 60 }] }] }),
+        AutoMovieMotionPosture.follow({
+          id: "impossible", from: STAGE_START, lasts: 1,
+          members: [
+            { joint: driver("lift"), as: { type: "coordinate", coordinate: { body: "driver", of: "lift" } } },
+            { joint: { thing: ["arm"], joint: "bend" }, as: { type: "coordinate", coordinate: { body: "arm", of: "bend" } } },
+          ],
+          couplings: [{ type: "table", leader: driver("lift"), follower: { thing: ["arm"], joint: "bend" }, rows: [{ leader: 40, follower: -80 }, { leader: 60, follower: 30 }] }],
+        }),
+      ],
+    });
+    assert.ok(impossible.errors.length > 0, "impossible follower must report a finding");
   });
 });

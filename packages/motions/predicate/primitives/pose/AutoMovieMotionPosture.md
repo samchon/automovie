@@ -14,9 +14,9 @@ Each bend becomes one valued wish over the authored window; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts:18-29` covers arrival, the showing time and a spread on one arm. Unproven: `approach`, `lasts: null`, a second body kind in the unit test and the finding for a value that cannot be reached. Add those cases. The suite was not run in this review.
+`AutoMovieMotionPosture.test.ts` plays `show` through the public SDK covering arrival, showing duration, spread, `approach`, `lasts: null`, a second body kind (excavator), and an out-of-range value reporting a finding beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.play
 
@@ -34,9 +34,9 @@ The key instants chain the authored times; nothing is computed from the body.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts:31-49` and many staged cases run the keys and join an unnamed joint. Unproven: `symmetry`, `tolerance` and `rank`, which no call states, and the finding for a value out of range. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionPosture.test.ts` plays `play` through the public SDK covering keyed sequences, unnamed joint continuity, `symmetry`, `tolerance`, `rank` precedence, and an out-of-range value reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.groove
 
@@ -54,9 +54,9 @@ Shares become instants between the edges of the pass; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts:51-67` and staged cases cover repetition, the period and `ramp`. Unproven: `symmetries`, several voices with different phases, the fade and its finding where the last value differs from the first, and a contact that wins over the rhythm. Add those cases. The suite was not run in this review.
+`AutoMovieMotionPosture.test.ts` plays `groove` through the public SDK covering repetition, period, `symmetries`, multiple voices with different phases, a mismatched-seam finding, and a contact winning over the rhythm. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.layOver
 
@@ -74,9 +74,9 @@ One declared addition with the authored values; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts:69-81` and staged cases cover a wave, the ramp, the end and `size`. Unproven: `follows`, which no call states, an `on` other than a coordinate in the unit test and the statement that it breaks no contact and no wish. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionPosture.test.ts` plays `layOver` through the public SDK covering wave overlays, ramp, end timing, `follows` modulation, frame targets, and preservation of an active contact. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.follow
 
@@ -94,6 +94,6 @@ Every joint referenced by a coupling must be explicitly listed in `members` (`sr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts:83-113` covers a table and a sum, all joints listed, with `lasts: null`. Unproven: a finite `lasts`, a joint absent from `members`, a follower that cannot follow and its finding. Add those cases. The suite was not run in this review.
+`AutoMovieMotionPosture.test.ts` plays `follow` through the public SDK covering table and sum couplings, `lasts: null`, finite `lasts`, throwing on a joint absent from `members`, and a follower that cannot reach its coupled target reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true

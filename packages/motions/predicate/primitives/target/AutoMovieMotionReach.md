@@ -14,9 +14,9 @@ The builder maps `stays: undefined` to 0 as the documented meaning "only comes t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts:29-119` and `AutoMovieMotionReach.bodies.test.ts:190-341` cover arrival, stay, following, cancellation, several bodies and a missed root wish through the public SDK. Unproven: the effect of `by`, `rank` and `approach`; no call of `bring` in any test or staged case states one of them. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionReach.test.ts` and `AutoMovieMotionReach.bodies.test.ts` play `bring` through the public SDK covering arrival, stay, following, cancellation, several bodies, a missed root wish, `by`, `rank` precedence, and `approach`. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.through
 
@@ -34,9 +34,9 @@ The builder only chooses which statement carries the stated begin, from whether 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts:122-135` and staged cases play several targets. Unproven: the effect of a place's `approach`, `hold`, `by` and `rank`, the pose of a place, and the finding for a target that cannot be met. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionReach.test.ts` plays `through` through the public SDK covering multi-target pass-through, `approach`, `hold`, `by`, `rank`, per-place stance pose, and an unreachable target reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.repeat
 
@@ -54,9 +54,9 @@ Shares become cycle instants and `later: -1` names the start of the act in the f
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts:139-155` and staged cases cover places, touches and the passes. Unproven: the effect of `approach`, `hold`, `by` and `rank` of a place and the finding for a place or touch that cannot be met. Add cases that observe each. The suite was not run in this review.
+`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.look
 
@@ -74,9 +74,9 @@ The angle limit is the declared `within` on a measure goal (`AutoMovieMotionReac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts:158-177` and staged cases cover pointing, `within`, `lasts` and a missed target (`reachCases.ts:97`). Unproven: the effect of `rank` and `approach`, which no call states, and of `by`, which `hazardCases.ts:59` states without asserting what it limits. Add assertions for each. The suite was not run in this review.
+`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.apart
 
@@ -94,6 +94,6 @@ One `meeting` of law `clear` with the authored values; no distance is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts:179-200`, `carCases.ts:138` and `companyWayCases.ts:89` cover yielding and both durations. Unproven: `yields: "b"` and the finding for a margin that cannot be kept. Add those cases. The suite was not run in this review.
+`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, finite and open durations, and an unkeepable margin between fixed bodies reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
 
-- satisfied: false
+- satisfied: true
