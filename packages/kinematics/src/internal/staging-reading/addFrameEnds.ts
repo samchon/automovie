@@ -62,7 +62,8 @@ export function addFrameEnds(
         });
         break;
       case "aimed":
-        of.forEach(add);
+        add(of[0]!);
+        addFrameEnds(staging, { loose, masses }, source, of[1]!, true);
         if (rule.upright !== undefined) source.world = true;
         break;
       case "projected":

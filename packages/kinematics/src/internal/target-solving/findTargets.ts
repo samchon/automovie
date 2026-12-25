@@ -142,12 +142,18 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const collectMovable = (
         number: number,
         seen: Set<number>,
+        viaHolder: boolean = false,
       ): readonly IAutoMovieResolvedPart.IUnknown[] => {
         if (seen.has(number) || isRun(staging.statements[number]!)) return [];
         seen.add(number);
         const isRelation: boolean = staging.statements[number]!.statement.type === "relation";
         const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
-        return reads.statements[number]!.may.flatMap((
+        // When walking from a carried body to its holding relation, read `unknowns` so a `lead: 1`
+        // carrying relation still opens its bearer for goals/paths on the carried body.
+        const entries = viaHolder
+          ? reads.statements[number]!.unknowns
+          : reads.statements[number]!.may;
+        return entries.flatMap((
           { body, root, coordinates },
         ): readonly IAutoMovieResolvedPart.IUnknown[] => {
           const section: IRootSection | null = sectionOf(body);
@@ -159,8 +165,8 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
                 ? section.holder
                 : -1;
           const carried: readonly IAutoMovieResolvedPart.IUnknown[] =
-            !isRelation && root && holderRelation >= 0
-              ? collectMovable(holderRelation, seen)
+            (!isRelation || viaHolder) && root && holderRelation >= 0
+              ? collectMovable(holderRelation, seen, true)
               : [];
           if (!isNow(body, second)) return carried;
           const { rig } = staging.bodies[body]!;

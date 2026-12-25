@@ -75,11 +75,28 @@ export function readSources(
     }
     case "goal":
       sources.lets = "all";
-      if (statement.aim.type === "measure")
+      if (statement.aim.type === "measure") {
         addMeasures(staging, roots, sources, atoms.filter((
         { path },
       ): boolean => path[0] === "aim"));
-      else {
+        // When a measure references a target-only end (such as `toward` of an `aimed` frame or a
+        // delayed frame) alongside movable ends, let only the non-target ends move for it.
+        const hasTarget: boolean = sources.compared.some(({ ends }) =>
+          ends.some((end) => end.target),
+        );
+        if (
+          hasTarget &&
+          sources.compared.every(({ unknowns }) => unknowns.length === 0)
+        ) {
+          const movingEnds: IReadSource["ends"] = sources.compared.flatMap(
+            ({ ends }) => ends.filter((end) => end.target === false),
+          );
+          if (movingEnds.length > 0) {
+            sources.moved = { ends: movingEnds, unknowns: [], world: false };
+            sources.lets = "moved";
+          }
+        }
+      } else {
         const source: IReadSource = openSource(sources.compared);
         addFrameEnds(staging, sources, source, frames[0]!, true);
         addFrameEnds(staging, sources, source, frames[1]!);

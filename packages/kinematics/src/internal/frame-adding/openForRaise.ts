@@ -86,19 +86,16 @@ export function openForRaise(
     }
   }
 
-  const isCoTargetedRelation = (statement: number): boolean => {
-    const { statement: decl, frames } = staging.statements[statement]!;
-    if (decl.type !== "relation" || frames.length < 2) return false;
-    const a = rigidFrame(frames[0]!);
-    const b = rigidFrame(frames[1]!);
-    return (
-      a !== null &&
-      a.body >= 0 &&
-      targeted.has(`${a.body}/${a.link}`) &&
-      b !== null &&
-      b.body >= 0 &&
-      targeted.has(`${b.body}/${b.link}`)
-    );
+  const isTargetedRelation = (
+    statement: number,
+    body: number,
+    link: number,
+    time: IAutoMovieMotionInterval,
+  ): boolean => {
+    const { statement: decl } = staging.statements[statement]!;
+    if (decl.type !== "relation") return false;
+    if (interval.start < time.start || time.end < interval.end) return false;
+    return targeted.has(`${body}/${link}`);
   };
 
   const held: AutoMovieKinematicsMotionAddition.IHeldLink[] = [];
@@ -108,7 +105,13 @@ export function openForRaise(
     if (!root && moves.size === 0) continue;
     const { rig } = staging.bodies[body]!;
     for (const { statement, link, interval: time } of tiedLinks(timed, pieces, body, interval)) {
-      if (holds.has(statement) || isCoTargetedRelation(statement)) continue;
+      if (holds.has(statement)) continue;
+      // Enforce full-interval relations on directly targeted links via `holds` instead of a 6-DOF
+      // `held` pin so open directions (e.g. surface slides) and co-targeted clasps move legally.
+      if (isTargetedRelation(statement, body, link, time)) {
+        holds.add(statement);
+        continue;
+      }
       held.push({ body, link, interval: time });
       if (root || [...moves].some((one) => movesLink(rig, one, link)))
         for (const one of free) if (movesLink(rig, one, link)) moves.add(one);

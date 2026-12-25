@@ -121,16 +121,85 @@ describe("Open unknowns and held links for frame additions", (): void => {
         new Set([0, 1]),
         interval,
       );
-      // Both targeted palms (link 2 on giver and taker) must NOT be locked in `held`.
+      // Both targeted palms (link 2 on giver and taker) must NOT be locked in `held`,
+      // and the full-interval `clasps` relation is enforced via `part.statements`.
       assert.equal(
         opened.held.some(({ body, link }) => (body === 0 || body === 1) && link === 2),
         false,
       );
+      const claspIndex: number = timed.staging.statements.findIndex(
+        ({ address }) => address.path[0] === "clasps",
+      );
+      assert.equal(opened.part.statements.includes(claspIndex), true);
       // The non-targeted foot (link 1 on giver, tied by `stands`) MUST remain in `held`.
       assert.equal(
         opened.held.some(({ body, link }) => body === 0 && link === 1),
         true,
       );
+    });
+  });
+
+  test("a full-interval sliding relation on a targeted link is kept in part.statements instead of a 6-DOF held lock", (): void => {
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "stroke-on-surface",
+      end: atMoment("end"),
+      bodies: [placeBody("arm", ARM_RIG, {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 2),
+        {
+          type: "relation" as const,
+          id: "rests",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: TRIAL_WORLD,
+          b: onBody("arm", "palm"),
+          hold: { ...OPEN_TURNS, z: { type: "open" as const } },
+        },
+        {
+          type: "addition" as const,
+          id: "strokes",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          ramp: 0,
+          law: { type: "wave" as const, period: 0.4, sines: [{ amplitude: 0.03, phase: 0 }] },
+          on: [
+            { type: "frame" as const, frame: onBody("arm", "palm"), in: TRIAL_WORLD, move: { x: 0, y: 0, z: 1 } },
+          ],
+        },
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const interval = { start: 0, end: 2 };
+      const pieces = [
+        {
+          body: 0,
+          interval,
+          holder: -1,
+          place: standCurve("place", [0, 0, 0], interval),
+          attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+          coordinates: [null, null],
+          still: new Float64Array(2),
+        },
+      ];
+      const additionIndex: number = timed.staging.statements.findIndex(
+        ({ statement }) => statement.type === "addition",
+      );
+      const relationIndex: number = timed.staging.statements.findIndex(
+        ({ address }) => address.path[0] === "rests",
+      );
+      const opened = openForRaise(
+        timed,
+        pieces,
+        [additionIndex],
+        new Set([0]),
+        interval,
+      );
+      assert.equal(
+        opened.held.some(({ body, link }) => body === 0 && link === 2),
+        false,
+      );
+      assert.equal(opened.part.statements.includes(relationIndex), true);
     });
   });
 

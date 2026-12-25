@@ -236,8 +236,8 @@ export function planApproaches(
     const rawBegin: number = origin + (mine?.later ?? 0);
     // When an earlier lasting or kept boundary starts this plan after an earlier valid `from`,
     // keep the approach inside the plan while leaving invalid `rawBegin >= target.second` to be reported.
-    const begin: number =
-      rawBegin < start && rawBegin < target.second ? start : rawBegin;
+    const clampedToStart: boolean = rawBegin < start && rawBegin < target.second;
+    const begin: number = clampedToStart ? start : rawBegin;
     return {
       target: index,
       statement,
@@ -247,7 +247,10 @@ export function planApproaches(
         share: own.passes,
         stop: null,
       },
-      isBeginStated: from !== null || (mine !== undefined && (mine.from !== null || mine.later !== 0)),
+      isBeginStated:
+        !clampedToStart &&
+        (from !== null ||
+          (mine !== undefined && (mine.from !== null || mine.later !== 0))),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,
         end: seconds[one.to]!,
