@@ -97,7 +97,7 @@ export function measureGap(
     }
     // What cannot be read is told when the pose of the contact is solved.
     const { rows, drift } = AutoMovieKinematicsStatementMeasuring.measure({
-      staging: opened.staging,
+      staging: passes.prepareSurfaces(opened.staging),
       statement,
       pose: pose.value,
       second,

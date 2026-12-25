@@ -100,14 +100,14 @@ export function layRolling(
 type IRolling = Pick<IMadeMovement.ILayer, "corrections" | "findings">;
 
 function roll(
-  { staging }: ITimed,
+  { passes, staging }: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   layer: IRollingPlan.ILayer,
 ): IRolling {
   const rolled = locateFindings(
     staging,
     staging.statements,
-    AutoMovieKinematicsSurfaceRolling.roll({ staging, pieces, ...layer }),
+    AutoMovieKinematicsSurfaceRolling.roll({ staging: passes.prepareSurfaces(staging), pieces, ...layer }),
   );
   const findings: IPasses.IFinding[] = rolled.success ? [] : [...rolled.errors];
   findings.push(...(rolled.warnings ?? []));

@@ -15,12 +15,13 @@ import type { ITimed } from "./ITimed";
  * @param active Numbers of the statements in force there.
  */
 export function tiedAt(
-  { staging, reads, schedule, tracks }: Pick<ITimed, "staging" | "reads" | "schedule" | "tracks">,
+  { passes, staging: resolved, reads, schedule, tracks }: Pick<ITimed, "passes" | "staging" | "reads" | "schedule" | "tracks">,
   pieces: readonly IAutoMovieResolvedPieces[],
   active: Int32Array,
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.ITied[] {
+  const staging: ITimed["staging"] = passes.prepareSurfaces(resolved);
   return Array.from(active).flatMap(
     (statement): readonly AutoMovieKinematicsStatementMeasuring.ITied[] => {
       if (staging.statements[statement]!.statement.type !== "coupling")

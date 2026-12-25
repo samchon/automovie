@@ -138,6 +138,7 @@ function findNearest(
       ...starts.value.bodies.filter(({ body }) => starting.has(body)),
     ],
   };
+  const surfaced: ITimed["staging"] = passes.prepareSurfaces(staging);
   const misses: readonly IMiss[] = listPlaces(staging, resolved).map((
     turned,
   ): IMiss => {
@@ -149,7 +150,7 @@ function findNearest(
     );
     // What it cannot read is told by whoever solves the relation.
     const { rows } = AutoMovieKinematicsStatementMeasuring.measure({
-      staging: { ...staging, statements }, statement: number, pose, second, side: "right", seconds: schedule.seconds,
+      staging: { ...surfaced, statements }, statement: number, pose, second, side: "right", seconds: schedule.seconds,
       kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks, bases: null, unknowns: [],
     }).value;
     const missOf = (unit: "deg" | "m"): number =>

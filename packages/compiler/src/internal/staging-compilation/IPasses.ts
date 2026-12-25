@@ -1,6 +1,7 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
@@ -81,6 +82,15 @@ export interface IPasses {
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
   readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
   readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;
+
+  /**
+   * Gives a staging or a motion whose bodies hand on the solids that the session keeps for their
+   * rigs. The services above do so themselves. Whoever asks another one that lays a line or lets
+   * two surfaces meet gives it this. It holds functions, so it enters no record.
+   */
+  readonly prepareSurfaces: <Stage extends { readonly bodies: readonly { readonly rig: IAutoMovieResolvedRig }[] }>(
+    stage: Stage,
+  ) => Stage;
 
   /**
    * Names something that is played otherwise than it was declared, at its place in the

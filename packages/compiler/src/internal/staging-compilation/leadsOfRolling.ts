@@ -36,6 +36,7 @@ import { statementInterval } from "./statementInterval";
  */
 export function leadsOfRolling(timed: ITimed): IRollingPlan {
   const { staging, schedule: { seconds } } = timed;
+  const surfaced: ITimed["staging"] = timed.passes.prepareSurfaces(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const bodyLeads: { readonly body: number; readonly reads: number; readonly behind: boolean; readonly lead: ILead }[] = [];
   const led: IRollingPlan["led"][number][] = [];
@@ -80,7 +81,7 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
         (one) => (overlapInTime(one.interval, interval) ? one.stated : []),
       );
       const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({
-        staging,
+        staging: surfaced,
         statement: number,
         stated,
       });

@@ -40,7 +40,7 @@ export function followMeasures(
   numbers: readonly number[],
   { led, masses, before }: Pick<IMovement, "led" | "masses"> & { readonly before: readonly AutoMovieKinematicsMotionAddition.IFollowed[] },
 ): IFollows {
-  const { staging, schedule, tracks } = timed;
+  const { passes, staging, schedule, tracks } = timed;
   const findings: IPasses.IFinding[] = [];
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
   let written: IAutoMovieStagedMotion | null | undefined;
@@ -81,9 +81,9 @@ export function followMeasures(
     )!.factor;
     const traced: ReturnType<typeof AutoMovieKinematicsMotionMeasuring.trace> = AutoMovieKinematicsMotionMeasuring.trace(
       {
-        staging,
+        staging: passes.prepareSurfaces(staging),
         schedule,
-        motion: written,
+        motion: passes.prepareSurfaces(written),
         tracks,
         statement: number,
         measure: 0,

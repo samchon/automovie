@@ -23,11 +23,12 @@ import { statementInterval } from "./statementInterval";
  * @param pieces The movement since the touches began, with its rolling.
  */
 export function rolledAt(
-  { staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">,
+  { passes, staging: resolved, schedule: { seconds } }: Pick<ITimed, "passes" | "staging" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] {
+  const staging: ITimed["staging"] = passes.prepareSurfaces(resolved);
   return staging.statements.flatMap(
     (
       { statement, moments },
