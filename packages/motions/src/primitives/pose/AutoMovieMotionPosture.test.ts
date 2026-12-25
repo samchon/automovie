@@ -88,7 +88,12 @@ describe("Values of joints that are the act", (): void => {
         }),
         AutoMovieMotionPosture.follow({
           id: "follows", from: STAGE_START, lasts: null,
-          as: ({ thing: [body], joint }) => ({ type: "coordinate", coordinate: { body: body!, of: joint } }),
+          members: [
+            { joint: driver("lift"), as: { type: "coordinate", coordinate: { body: "driver", of: "lift" } } },
+            { joint: driver("turn"), as: { type: "coordinate", coordinate: { body: "driver", of: "turn" } } },
+            { joint: { thing: ["arm"], joint: "lift" }, as: { type: "coordinate", coordinate: { body: "arm", of: "lift" } } },
+            { joint: { thing: ["arm"], joint: "turn" }, as: { type: "coordinate", coordinate: { body: "arm", of: "turn" } } },
+          ],
           couplings: [
             { type: "table", leader: driver("lift"), follower: { thing: ["arm"], joint: "lift" }, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] },
             { type: "sum", range: { least: 0, most: 0 }, terms: [{ coordinate: { thing: ["arm"], joint: "turn" }, factor: 1 }, {
