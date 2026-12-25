@@ -85,6 +85,7 @@ export function declareQuadrupedLead(
         child: { part: "collar" },
       },
     ],
+    fits: [{ parts: ["collar", "lead"], depth: lead.leadRadius }],
     sites: [
       {
         id: "lead",

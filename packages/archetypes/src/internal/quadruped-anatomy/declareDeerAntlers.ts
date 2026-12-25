@@ -87,6 +87,18 @@ export function declareDeerAntlers(
   );
   return {
     parts,
+    fits: [
+      { parts: ["head", "leftAntler", "rightAntler"], depth: 2 * radius },
+      ...(tines > 0
+        ? beams.map(([id]) => ({
+            parts: [
+              id,
+              ...Array.from({ length: tines }, (_, i) => `${id}Tine${i + 1}`),
+            ],
+            depth: radius,
+          }))
+        : []),
+    ],
     carried: { head: parts.map(({ id }): string => id) },
   };
 }

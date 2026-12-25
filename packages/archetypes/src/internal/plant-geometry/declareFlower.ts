@@ -109,6 +109,7 @@ export function declareFlower(
         child: { part: "leaf", align: { z: "max" }, turn: { x: leafRise - 90 } },
       },
     ],
+    fits: [{ parts: ["stem", "rays"], depth: stemRadius }],
     joints: [
       {
         id: "stem",

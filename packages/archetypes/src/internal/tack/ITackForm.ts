@@ -15,7 +15,7 @@ export interface ITackForm<
     Partial<
       Pick<
         IAutoMovieModelDeclaration<Id>,
-        "parts" | "connections" | "joints" | "sites" | "lines"
+        "parts" | "connections" | "fits" | "joints" | "sites" | "lines"
       >
     >,
     Pick<IDeclareQuadrupedBodyProps, "carried"> {

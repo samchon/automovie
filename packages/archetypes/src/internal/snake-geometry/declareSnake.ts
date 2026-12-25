@@ -110,6 +110,16 @@ export function declareSnake(
     },
     parts,
     connections,
+    fits: [
+      { parts: ["head", "segment-0"], depth: 2 * params.headRadius },
+      ...Array.from({ length: Math.max(0, links - 1) }, (_, index) => {
+        const i: number = index + 1;
+        return {
+          parts: [`joint-${i}`, `segment-${i - 1}`, `segment-${i}`],
+          depth: radii[i]!,
+        };
+      }),
+    ],
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };

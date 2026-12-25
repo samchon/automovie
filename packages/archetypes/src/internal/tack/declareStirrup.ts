@@ -218,6 +218,25 @@ export function declareStirrup({
         `leather-${side}-turn`,
       ].map((part) => ({ parent: iron(0, 0), child: { part } })),
     ],
+    fits: [
+      { parts: [prefix, `${prefix}-base`], depth: base * thickness },
+      {
+        parts: [
+          prefix,
+          `${prefix}-base`,
+          `${prefix}-arch-1`,
+          `${prefix}-arch--1`,
+          `${prefix}-eye-1`,
+          `${prefix}-eye--1`,
+          bearing,
+        ],
+        depth: steel,
+      },
+      {
+        parts: [`${prefix}-eye-1`, `${prefix}-eye--1`, bearing, `${prefix}-crown`],
+        depth: 2 * steel,
+      },
+    ],
     lines: runs.map(({ run, z }) => ({
       id: `${run}-free`,
       ...leather,

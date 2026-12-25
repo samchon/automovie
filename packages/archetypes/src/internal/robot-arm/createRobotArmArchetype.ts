@@ -206,6 +206,11 @@ export function createRobotArmArchetype(
         { x: "max", y: "max" },
       ),
     ],
+    fits: [
+      { parts: ["column", "shoulderHousing", "upperLink"], depth: joint },
+      { parts: ["upperLink", "elbowHousing", "foreLink"], depth: joint },
+      { parts: ["foreLink", "wristHousing", "stub"], depth: slim },
+    ],
     relations: [
       { type: "on", things: ["column"], of: "plate" },
       {

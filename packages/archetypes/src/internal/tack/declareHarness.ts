@@ -348,6 +348,53 @@ export function declareHarness(
       },
       ...sides.flatMap(({ connections }) => connections),
     ],
+    fits: [
+      {
+        parts: [
+          "collar",
+          "collar-left",
+          "collar-right",
+          "neck-strap-left",
+          "neck-strap-right",
+          HARNESS_ENDS.draft.left,
+          HARNESS_ENDS.draft.right,
+          HARNESS_ENDS.ring.left,
+          HARNESS_ENDS.ring.right,
+        ],
+        depth: Math.max(radius, ring),
+      },
+      {
+        parts: ["pad", HARNESS_ENDS.terret.left, HARNESS_ENDS.terret.right],
+        depth: ring,
+      },
+      {
+        parts: [
+          "crown-left",
+          "crown-right",
+          "cheek-left",
+          "cheek-right",
+          HARNESS_ENDS.bit.left,
+          HARNESS_ENDS.bit.right,
+          "bit",
+        ],
+        depth: Math.max(radius, ring),
+      },
+      ...HARNESS_SIDES.map(([side]) => ({
+        parts: [`cheek-${side}`, `blinker-${side}`],
+        depth: Math.max(radius, 0.5 * blinkerThickness),
+      })),
+      {
+        parts: [
+          "breeching",
+          "breeching-left",
+          "breeching-right",
+          "hip-left",
+          "hip-right",
+          "crupper",
+        ],
+        depth: radius,
+      },
+    ],
     lines: [
       {
         id: "backstrap",

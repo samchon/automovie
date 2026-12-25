@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRig,
   IAutoMovieRigRange,
@@ -43,6 +44,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   joints: Node<IAutoMovieModelJoint<Id>, D>[];
   rig: Node<IAutoMovieModelRig, D>;
 } {
@@ -55,6 +57,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ?? color;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
+  const fits: Node<IAutoMovieModelFit, D>[] = [];
+  const bounds: { readonly id: string; readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] }[] = [];
+  const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
   const carrier = jointedCarrier(build);
@@ -73,7 +78,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
       const rides = carrier(body, prefix) ?? null;
-      if (shape.type === "rod")
+      if (shape.type === "rod") {
         parts.push(
           rodPart<D>(
             id,
@@ -84,7 +89,8 @@ export function declareJointedBuild<D extends string, Id extends string>(
             true,
           ),
         );
-      else if (shape.type === "turned") {
+        bounds.push(rodBounds(id, shape.from, shape.to, shape.radius, sign));
+      } else if (shape.type === "turned") {
         parts.push({
           id,
           color: colorOf(body),
@@ -101,6 +107,14 @@ export function declareJointedBuild<D extends string, Id extends string>(
         connections.push(
           placeAt<D>(id, offset(shape.at, sign), undefined, { x: 90 }),
         );
+        const radius: number = Math.max(...shape.profile.map(([r]) => r));
+        const alongs: readonly number[] = shape.profile.map(([, along]) => along);
+        const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
+        bounds.push({
+          id,
+          min: [ax - radius, ay - radius, az + Math.min(...alongs)],
+          max: [ax + radius, ay + radius, az + Math.max(...alongs)],
+        });
       } else {
         const [x, y, z] = shape.radii;
         parts.push({
@@ -113,6 +127,12 @@ export function declareJointedBuild<D extends string, Id extends string>(
           },
         });
         connections.push(placeAt<D>(id, offset(shape.at, sign)));
+        const [ax, ay, az] = [sign * shape.at[0], shape.at[1], shape.at[2]];
+        bounds.push({
+          id,
+          min: [ax - x, ay - y, az - z],
+          max: [ax + x, ay + y, az + z],
+        });
       }
       if (joint === undefined) continue;
       const name = `${prefix}${joint.id}`;
@@ -187,6 +207,13 @@ export function declareJointedBuild<D extends string, Id extends string>(
               : { round: true }),
           },
         });
+        bounds.push(rodBounds(part, from, to, limb.radius, sign));
+        if (index > 0) {
+          const previous: string = bones[index - 1]!.part;
+          fits.push({ parts: [previous, part], depth: share(2 * limb.radius) });
+          consecutive.add(`${previous}|${part}`);
+          consecutive.add(`${part}|${previous}`);
+        }
         joints.push({
           ...limitsOf(limits, sign),
           id: joint,
@@ -213,9 +240,23 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
+  for (let i = 0; i < bounds.length; i++) {
+    const a = bounds[i]!;
+    for (let j = i + 1; j < bounds.length; j++) {
+      const b = bounds[j]!;
+      if (consecutive.has(`${a.id}|${b.id}`)) continue;
+      const depth: number = Math.min(
+        Math.min(a.max[0], b.max[0]) - Math.max(a.min[0], b.min[0]),
+        Math.min(a.max[1], b.max[1]) - Math.max(a.min[1], b.min[1]),
+        Math.min(a.max[2], b.max[2]) - Math.max(a.min[2], b.min[2]),
+      );
+      if (depth > 1e-6) fits.push({ parts: [a.id, b.id], depth: share(depth) });
+    }
+  }
   return {
     parts,
     connections,
+    fits,
     // The build names its joints, and the animal's own type says which it has.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
@@ -267,4 +308,33 @@ function axisOf(
   sign: number,
 ): IAutoMovieVector3 {
   return { x, y: sign * y, z: sign * z };
+}
+
+/** Axis-aligned bounds of a rounded rod or limb bone on the side of `sign`. */
+function rodBounds(
+  id: string,
+  from: IJointedBuild.Point,
+  to: IJointedBuild.Point,
+  radius: number,
+  sign: number,
+): {
+  readonly id: string;
+  readonly min: readonly [number, number, number];
+  readonly max: readonly [number, number, number];
+} {
+  const fx: number = sign * from[0];
+  const tx: number = sign * to[0];
+  return {
+    id,
+    min: [
+      Math.min(fx, tx) - radius,
+      Math.min(from[1], to[1]) - radius,
+      Math.min(from[2], to[2]) - radius,
+    ],
+    max: [
+      Math.max(fx, tx) + radius,
+      Math.max(from[1], to[1]) + radius,
+      Math.max(from[2], to[2]) + radius,
+    ],
+  };
 }

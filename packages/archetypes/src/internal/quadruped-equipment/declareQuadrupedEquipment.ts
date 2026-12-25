@@ -19,6 +19,7 @@ export function declareQuadrupedEquipment(
   return {
     parts: forms.flatMap(({ parts }) => parts),
     connections: forms.flatMap(({ connections }) => connections ?? []),
+    fits: forms.flatMap(({ fits }) => fits ?? []),
     sites: forms.flatMap(({ sites }) => sites ?? []),
     ...(onNeck.length === 0 ? {} : { carried: { neck: onNeck } }),
   };

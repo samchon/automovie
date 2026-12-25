@@ -123,6 +123,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((f) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
+      fits: [...skeleton.fits, ...[...fragments, ...worn].flatMap((f) => f.fits ?? [])].map(
+        (fit) => ({ ...fit, when }),
+      ),
       lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ ...line, when })),
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
@@ -168,6 +171,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     },
     parts: variants.flatMap((v) => v.parts),
     connections: variants.flatMap((v) => v.connections),
+    fits: variants.flatMap((v) => v.fits),
     unknowns: variants.flatMap((v) => v.unknowns),
     equations: variants.flatMap((v) => v.equations),
     joints: variants.flatMap((v) => v.joints),

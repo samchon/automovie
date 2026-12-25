@@ -118,6 +118,17 @@ export function createJellyfishArchetype(
       ...tentacles.parts,
     ],
     connections: [placeAt<Dimension>("bell", {}, undefined, { x: 90 })],
+    fits: [
+      ...tentacles.fits,
+      ...arms.fits,
+      {
+        parts: [
+          "bell",
+          ...Array.from({ length: made.tentacles }, (_, i) => `thread${i + 1}`),
+        ],
+        depth: scaled(made.tentacleRadius, bellWall),
+      },
+    ],
     joints: [
       ...rims.map(({ id, angle }) => ({
         id,

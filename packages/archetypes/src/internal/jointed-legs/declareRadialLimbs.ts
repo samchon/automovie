@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
@@ -12,16 +13,18 @@ import type { IRadialLimbs } from "./IRadialLimbs";
  * Soft limbs as chains of round links, each on a ball joint at its root.
  *
  * @param limbs Where they grow and what they are made to.
- * @returns The parts and joints to put into the model.
+ * @returns The parts, fits and joints to put into the model.
  */
 export function declareRadialLimbs<D extends string, Id extends string>(
   limbs: IRadialLimbs<D, Id>,
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   joints: Node<IAutoMovieModelJoint<Id>, D>[];
 } {
   const { count, links, root, tip } = limbs;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
+  const fits: Node<IAutoMovieModelFit, D>[] = [];
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   /** The end of the link before `index`, on the straight way to the tip. */
   const place = (turn: number, index: number) => {
@@ -55,6 +58,11 @@ export function declareRadialLimbs<D extends string, Id extends string>(
           to: place(turn, link),
         },
       });
+      if (link > 1)
+        fits.push({
+          parts: [nameOf(limbs.part(index), link - 1), part],
+          depth: scaled(2, limbs.radius),
+        });
       joints.push({
         ...limbs.limits,
         id: nameOf(limbs.joint(index), link),
@@ -72,6 +80,7 @@ export function declareRadialLimbs<D extends string, Id extends string>(
   }
   return {
     parts,
+    fits,
     // The caller's own type says which joints its limbs have.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
   };

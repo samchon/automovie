@@ -31,7 +31,7 @@ export function declareQuadrupedYoke(
   const hitch = declareQuadrupedHook("yoke-hitch", "hitch", hook, "yoke-beam", {
     // The hook's rear upright stands a bar's radius ahead of the beam.
     z: radius + hook.opening / 2 + 2 * hook.radius,
-  }, colors.hook);
+  }, colors.hook, radius);
   const parts: IQuadrupedFragment["parts"] = [
     {
       id: "yoke-beam",
@@ -74,6 +74,10 @@ export function declareQuadrupedYoke(
           with: hitch.parts.map(({ id }) => id),
         },
       },
+    ],
+    fits: [
+      { parts: ["yoke-beam", "yoke-bearing", "yoke-bearing-link"], depth: radius },
+      ...(hitch.fits ?? []),
     ],
     sites: hitch.sites,
     carried: { neck: parts.map(({ id }) => id) },

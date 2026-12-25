@@ -188,6 +188,10 @@ export function declareFish(
     });
   }
 
+  const bulge: number = Math.max(
+    0,
+    ...widths.slice(2).map((w) => w - widths[1]!),
+  );
   const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
   return {
     type: "model",
@@ -235,6 +239,17 @@ export function declareFish(
     },
     parts,
     connections,
+    ...(bulge > 0
+      ? {
+          fits: SIDES.map(([side]) => ({
+            parts: [
+              `${side}-pectoral-fin`,
+              ...Array.from({ length: links - 1 }, (_, i) => `segment-${i + 1}`),
+            ],
+            depth: bulge + thickness,
+          })),
+        }
+      : {}),
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };

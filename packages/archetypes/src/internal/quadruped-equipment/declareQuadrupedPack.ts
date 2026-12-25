@@ -50,7 +50,7 @@ export function declareQuadrupedPack(
     const hung = declareQuadrupedHook(`pack-${side}-hook`, id, hook, rail, {
       // Against the pad's outer face.
       x: sign * (thickness / 2 + hook.radius),
-    }, colors.hook);
+    }, colors.hook, railRadius);
     return {
       parts: [
         {
@@ -107,6 +107,22 @@ export function declareQuadrupedPack(
           child: { part: `pack-${side}-pad` },
         },
       ],
+      fits: [
+        {
+          parts: [
+            rail,
+            `pack-${side}-bearing`,
+            `pack-${side}-bearing-link--1`,
+            `pack-${side}-bearing-link-1`,
+            `pack-${side}-post--1`,
+            `pack-${side}-post-1`,
+            "pack-bridge--1",
+            "pack-bridge-1",
+          ],
+          depth: railRadius,
+        },
+        ...(hung.fits ?? []),
+      ],
       sites: hung.sites ?? [],
     };
   });
@@ -140,6 +156,7 @@ export function declareQuadrupedPack(
       ),
     ],
     connections: sides.flatMap(({ connections }) => connections),
+    fits: sides.flatMap(({ fits }) => fits),
     sites: sides.flatMap(({ sites }) => sites),
   };
 }
