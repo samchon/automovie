@@ -52,7 +52,7 @@ export function layoutHumanBrowHairs(
       ): [number, number, number] => {
         const along: number = i / (stations.length - 1);
         // Keep body fullness up through the lateral-third arch before tapering to the tail.
-        const taperAlong: number = U.smoothstepBetween(0.2, 1, along);
+        const taperAlong: number = U.smoothstepBetween(0.28, 1, along);
         return [
           lateral,
           height,
@@ -97,14 +97,15 @@ export function layoutHumanBrowHairs(
   const noise: () => number = (): number => random.next() - 0.5;
   const way: Float64Array = new Float64Array(2 * rows);
   const densityScale: number = (0.24 + 0.90 * density) * U.smoothstepBetween(0, 0.25, density);
-  const caliberGain: number = 1 + 0.14 * fullness;
+  const caliberGain: number = 1 + 0.12 * fullness;
   let vertex: number = 0;
   for (let n: number = 0; n < guides; ++n) {
     const t0: number = 0.012 + 0.923 * (n + rand()) / guides;
     const inner: number = 1 - U.smoothstepBetween(0.015, 0.27, t0);
     const outer: number = U.smoothstepBetween(0.57, 0.98, t0);
     const band: number = 2 * ((0.618034 * n + 0.21 * rand()) % 1) - 1;
-    const row: number = band * (0.91 - 0.44 * inner) - 0.48 * inner;
+    // Keep soft full vertical spread across the medial head while angling upward.
+    const row: number = band * (0.94 - 0.14 * inner) - 0.16 * inner;
     const wave: number = 0.095 * sin(38 * t0 + sign) +
       0.06 * sin(66 * t0);
     const flat: number = -0.06 + 0.11 * row + wave + 0.42 * noise();
@@ -132,16 +133,18 @@ export function layoutHumanBrowHairs(
       const tilt: number = 0.36 * noise();
       const lift: number = 0.13 + 0.42 * rand();
       const edge: number = U.smoothstepBetween(0.68, 1.26, Math.abs(root));
-      const radius: number = (0.048 + 0.024 * rand()) * caliberGain *
+      // Full terminal caliber across medial head and body; gently finer toward the narrower tail
+      // so hair area density stays balanced rather than darkening into a marker line at the tail.
+      const radius: number = (0.054 + 0.024 * rand()) * caliberGain *
         (1 - 0.16 * edge) *
-        (1 - 0.15 * outer) *
-        (1 - 0.12 * inner) *
+        (1 - 0.28 * outer) *
         densityScale;
       shades[cluster * n + strand] = 0.43 + 0.53 * rand();
       const softness: number = clamp(
-        (0.76 + 0.24 * rand()) *
+        (0.80 + 0.20 * rand()) *
         (stray ? 0.62 : 1) *
-        (0.62 + 0.38 * U.smoothstepBetween(0.01, 0.16, t)) *
+        (0.80 + 0.20 * U.smoothstepBetween(0, 0.10, t)) *
+        (1 - 0.24 * outer) *
         (1 - 0.20 * edge),
         0,
         1,
@@ -181,8 +184,8 @@ export function layoutHumanBrowHairs(
 /** Arc over which the line's direction past an end is read. */
 const STEP: number = 0.02;
 
-/** Additional medial brow width for robust/male brows (8.5 mm -> 11.5 mm), metres. */
-const MALE_HEAD_WIDTH_ADD: number = 0.003;
+/** Additional medial brow width for robust/male brows (9.6 mm -> 12.4 mm), metres. */
+const MALE_HEAD_WIDTH_ADD: number = 0.0028;
 
-/** Additional lateral tail width for robust/male brows (3.0 mm -> 4.2 mm), metres. */
+/** Additional lateral tail width for robust/male brows (3.6 mm -> 4.8 mm), metres. */
 const MALE_TAIL_WIDTH_ADD: number = 0.0012;
