@@ -52,7 +52,11 @@ export function pigmentHumanLips(_eumelaninShare: number): (
       ),
       haemoglobin: Math.min(
         HUMAN_PIGMENT_RANGES.haemoglobin[1],
-        haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin"),
+        read("lip", "haemoglobin") *
+          AutoMovieGeometryMath.pow(
+            Math.max(1e-9, haemoglobin) / read("skin", "haemoglobin"),
+            LIP_BLOOD_EXPONENT,
+          ),
       ),
       epidermis: LIP_EPIDERMIS,
       residuals,
@@ -78,6 +82,12 @@ const REFERENCE_EUMELANIN: number = 0.7;
 
 /** ESTIMATE: vermilion epidermis thickness over ordinary facial skin. */
 const LIP_EPIDERMIS: number = 0.75;
+
+/**
+ * ESTIMATE: sub-linear scaling of vermilion papillary capillary blood with forearm dermal
+ * haemoglobin so lips retain healthy vascular warmth at lower dermal blood fractions.
+ */
+const LIP_BLOOD_EXPONENT: number = 0.65;
 
 const SOLVED: ISolved = solve();
 

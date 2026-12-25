@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPicture,
   AutoMovieGeometryRandom,
+  AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPair,
@@ -20,6 +21,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
+import { HUMAN_LID_RING } from "../eye-rig/HUMAN_LID_RING";
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
@@ -45,7 +48,6 @@ import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmark
 import { measureHumanFaceCompression } from "../skin-relief/measureHumanFaceCompression";
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
-import { sampleHumanPores } from "../skin-relief/sampleHumanPores";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import { HUMAN_CANAL_OWNERS } from "../skin-rig/HUMAN_CANAL_OWNERS";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
@@ -176,6 +178,9 @@ export function prepareHumanTexturedSkin(
     ? null
     : [0, 1, 2].map((c: number): number =>
         corners.reduce((sum: number, corner: readonly number[]): number => sum + corner[c]!, 0) / corners.length);
+  const ownTone: IHumanSkinTone | null = pigmentation === undefined
+    ? null
+    : prepareHumanSkinTone(pigmentation.eumelaninShare)(pigmentation);
   const conjunctiva: number[] | null = finish === undefined || wall === null
     ? null
     : rgb(material(model, EYE)).map((eye: number, c: number): number =>
@@ -184,7 +189,17 @@ export function prepareHumanTexturedSkin(
     bodyMesh,
     material(model, "human.skin"),
     paint,
-    conjunctiva && { color: conjunctiva, share: weighHumanLidMargins(prepared) },
+    conjunctiva && {
+      color: conjunctiva,
+      prepared,
+      lipRatio: ownTone === null
+        ? null
+        : [
+            ownTone.regions.lip!.rgb[0] / ownTone.skin.rgb[0],
+            ownTone.regions.lip!.rgb[1] / ownTone.skin.rgb[1],
+            ownTone.regions.lip!.rgb[2] / ownTone.skin.rgb[2],
+          ],
+    },
   );
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
 
@@ -239,6 +254,7 @@ export function prepareHumanTexturedSkin(
         prepared,
         finish,
         pigmentation,
+        ownTone,
         conjunctiva,
         tone,
         paint,
@@ -479,13 +495,19 @@ function layGlobe(
 /**
  * Put the resolved tone on a base that no vertex exceeds. A mesh colour may not
  * pass one, while a palm is lighter than the ordinary skin and the conjunctiva
- * lighter still. The lining of the lids, with the corner beside the nose, is conjunctiva too.
+ * lighter still. The posterior lining behind the lids is eyeball conjunctiva,
+ * while the visible lid margin takes a melanin-harmonised vascular mucosa tint
+ * and the ciliary lash line carries subtle natural darkening.
  */
 function layTone(
   mesh: IAutoMovieMesh,
   skin: IAutoMovieMaterial,
   paint: IHumanSkinPaint | undefined,
-  conjunctiva: { readonly color: readonly number[]; readonly share: Float32Array } | null,
+  lids: {
+    readonly color: readonly number[];
+    readonly prepared: Pick<IAutoMovieHumanPreparedSkin, "coordinates" | "owners">;
+    readonly lipRatio: readonly [number, number, number] | null;
+  } | null,
 ): ITone {
   const own: ArrayLike<number> | undefined = mesh.colors;
   const length: number = mesh.positions.length;
@@ -504,15 +526,62 @@ function layTone(
     }
   }
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
-  for (let c: number = 0; c < 3; ++c) {
-    let most: number = 0;
-    if (conjunctiva !== null) {
-      const { color, share }: typeof conjunctiva = conjunctiva;
-      most = color[c]! / base[c]!;
-      share.forEach((wet: number, v: number): void => {
-        factors[3 * v + c] = factors[3 * v + c]! + wet * (most - factors[3 * v + c]!);
-      });
+  if (lids !== null) {
+    const { color, prepared: { coordinates, owners }, lipRatio }: typeof lids = lids;
+    const isLid: readonly boolean[] = owners.map((name: string): boolean => HUMAN_LID_OWNERS.has(name));
+    const front: number = HUMAN_LID_RING.front;
+    const halfStations: number = HUMAN_LID_RING.stations / 2;
+    const conjRatio0: number = color[0]! / base[0];
+    const conjRatio1: number = color[1]! / base[1];
+    const conjRatio2: number = color[2]! / base[2];
+    // Vascular tarsal mucosa tint relative to the wearer's own skin (never chalky pale on dark skin).
+    const mucosa0: number = lipRatio === null ? 0.96 : 0.45 + 0.55 * Math.min(1, lipRatio[0]);
+    const mucosa1: number = lipRatio === null ? 0.72 : 0.45 + 0.55 * Math.min(1, lipRatio[1]);
+    const mucosa2: number = lipRatio === null ? 0.72 : 0.45 + 0.55 * Math.min(1, lipRatio[2]);
+    const vertexCount: number = coordinates.length / 3;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      if (!isLid[coordinates[3 * v]!]) continue;
+      const station: number = coordinates[3 * v + 1]!;
+      const turn: number = coordinates[3 * v + 2]! / (2 * Math.PI);
+      const dst: number = 3 * v;
+      // Inner posterior palpebral conjunctiva (touching the eyeball behind the lid).
+      const inner: number = turn > 0.5 ? 1 : 1 - U.smoothstepBetween(0, 0.25 * front, turn);
+      if (inner > 0) {
+        factors[dst] = factors[dst]! + inner * (conjRatio0 - factors[dst]!);
+        factors[dst + 1] = factors[dst + 1]! + inner * (conjRatio1 - factors[dst + 1]!);
+        factors[dst + 2] = factors[dst + 2]! + inner * (conjRatio2 - factors[dst + 2]!);
+      }
+      if (turn > 0 && turn <= 0.5) {
+        // Visible lid margin / waterline: warm vascular mucosa matched to the wearer's melanin.
+        const margin: number = (1 - inner) * (1 - U.smoothstepBetween(0.45 * front, 1.15 * front, turn));
+        if (margin > 0) {
+          factors[dst] = factors[dst]! * (1 + margin * (mucosa0 - 1));
+          factors[dst + 1] = factors[dst + 1]! * (1 + margin * (mucosa1 - 1));
+          factors[dst + 2] = factors[dst + 2]! * (1 + margin * (mucosa2 - 1));
+        }
+        // Subtle ciliary lash-line melanin/depth framing along the front edge of the lids.
+        const isUpper: boolean = station > halfStations - 0.5 && station < HUMAN_LID_RING.stations - 0.5;
+        const along: number = isUpper
+          ? (station - (halfStations - 0.5)) / halfStations
+          : (station + 0.5) / halfStations;
+        const cornerFade: number = AutoMovieGeometryMath.sin(
+          Math.PI * AutoMovieGeometryMath.clamp(along, 0, 1),
+        );
+        const u: number = (turn - front) / (turn < front ? 0.45 * front : 1.15 * front);
+        const lashBand: number =
+          U.smoothstepBetween(0.25 * front, 0.75 * front, turn) *
+          AutoMovieGeometryMath.exp(-(u * u));
+        const lashShade: number = 1 - (isUpper ? 0.30 : 0.14) * cornerFade * lashBand;
+        if (lashShade < 1) {
+          factors[dst] = factors[dst]! * lashShade;
+          factors[dst + 1] = factors[dst + 1]! * lashShade;
+          factors[dst + 2] = factors[dst + 2]! * lashShade;
+        }
+      }
     }
+  }
+  for (let c: number = 0; c < 3; ++c) {
+    let most: number = lids === null ? 0 : lids.color[c]! / base[c]!;
     for (let i: number = c; i < length; i += 3)
       most = Math.max(most, factors[i]!);
     if (most <= 1) continue;
@@ -528,6 +597,7 @@ function drawSkin(
   prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
   finish: IAutoMovieHumanSkinAppearance,
   pigmentation: IAutoMovieHumanPigmentation | undefined,
+  own: IHumanSkinTone | null,
   conjunctiva: readonly number[] | null,
   tone: ITone,
   paint: IHumanSkinPaint | undefined,
@@ -552,9 +622,6 @@ function drawSkin(
   const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const lips: IHumanLipTexels | null = regions.vermilion &&
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates, furrowHumanLips(seed));
-  const own: IHumanSkinTone | null = pigmentation === undefined
-    ? null
-    : prepareHumanSkinTone(pigmentation.eumelaninShare)(pigmentation);
   const nails: IHumanNailTexels | null = own &&
     prepareHumanNailTexels(regions, corners, prepared.coordinates, own, tone.factors);
   const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
@@ -683,9 +750,10 @@ function drawSkin(
   ) => number) | null = null;
   if (face !== null) {
     const poreScale: number = texel > PORE ? 0 : grown;
-    const height: ReturnType<typeof prepareHumanSkinRelief> | null = compression.hasExpressions
-      ? null
-      : prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
+    // Static age rhytids (forehead, glabella, crow's feet, nasolabial) and expression-driven
+    // compression creases are anatomically additive across every person.
+    const staticRelief: ReturnType<typeof prepareHumanSkinRelief> =
+      prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
     const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, seed);
     const compAxis: [number, number, number] = [0, 0, 0];
     // The charts of the body share one density. The finer ones of the face hold
@@ -763,10 +831,9 @@ function drawSkin(
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
       const faceWeight: number = weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!);
-      let reliefHeight: number;
-      if (height !== null) {
-        reliefHeight = height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion);
-      } else {
+      const baseRelief: number = staticRelief(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion);
+      let crease: number = 0;
+      if (compression.active && faceWeight > 0) {
         const base: number = 3 * triangle;
         const ia: number = corners[base]!;
         const ib: number = corners[base + 1]!;
@@ -776,8 +843,7 @@ function drawSkin(
         const w2: number = weights[2];
         const strain: number =
           w0 * compression.strain[ia]! + w1 * compression.strain[ib]! + w2 * compression.strain[ic]!;
-        let crease: number = 0;
-        if (strain > 1e-4 && faceWeight > 0) {
+        if (strain > 1e-4) {
           const a3: number = 3 * ia;
           const b3: number = 3 * ib;
           const c3: number = 3 * ic;
@@ -815,11 +881,8 @@ function drawSkin(
           crease = faceWeight * (1 - vermilion) *
             evaluateHumanCompressionWrinkles(point, normal, strain, compAxis, finish.wrinkles, seed);
         }
-        const poreDepth: number = poreScale === 0 || faceWeight <= 0
-          ? 0
-          : (poreScale * faceWeight * (1 - vermilion) * sampleHumanPores(point[0]!, point[1]!, point[2]!, seed)) / 1000;
-        reliefHeight = crease + poreDepth;
       }
+      const reliefHeight: number = baseRelief + crease;
       return furrow + lined(triangle, weights) * (reliefHeight +
         grain * (1 - vermilion) *
           faceWeight * micro.height(point, normal));
