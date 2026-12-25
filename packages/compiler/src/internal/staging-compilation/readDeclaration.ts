@@ -10,8 +10,10 @@ import type {
   IAutoMovieStagingBody,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
+import { adoptState } from "./adoptState";
 import { findingsOf } from "./findingsOf";
 import { goingOn } from "./goingOn";
 
@@ -21,6 +23,9 @@ import { goingOn } from "./goingOn";
  * The work goes on with whatever could be read. A body without a rig is left out by the
  * reading, with what names it, and every other fault is mended or left out there as well. So
  * one answer holds every fault of the declaration beside the staging that can be played.
+ *
+ * Links that only follow and that the staging does not name are left out of the rigs. Such are
+ * those of a chain, and whoever reads a frame of the motion places them from what leads them.
  *
  * All places in the findings are those of the declaration.
  */
@@ -55,7 +60,10 @@ export function readDeclaration(props: {
     if (found.value === null) return;
     const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
       `${props.staging.id}/${body.id}`,
-      { rig: found.value },
+      {
+        rig: found.value,
+        keep: AutoMovieKinematicsRigAdmission.named({ rig: found.value, staging: props.staging }),
+      },
     );
     // The answer of another declaration holds the errors of its rig already.
     const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((
@@ -67,7 +75,7 @@ export function readDeclaration(props: {
 
   const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(
     props.staging.id,
-    { staging: props.staging, rigs, ...goingOn(rigs, props.continues ?? null) },
+    { staging: props.staging, rigs, ...goingOn(rigs, adoptState(props.continues ?? null, rigs)) },
   );
   findings.push(...findingsOf(staging));
   let value: IRead | null = null;

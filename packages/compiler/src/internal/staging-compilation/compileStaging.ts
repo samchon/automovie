@@ -14,6 +14,7 @@ import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 import type { IDrawn } from "./IDrawn";
 import type { ILegRead } from "./ILegRead";
 import type { IPasses } from "./IPasses";
+import { adoptState } from "./adoptState";
 import { continueStaging } from "./continueStaging";
 import { distinctFindings } from "./distinctFindings";
 import { findingsOf } from "./findingsOf";
@@ -41,10 +42,11 @@ export function compileStaging(props: {
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 }): IAutoMovieStagingResult<ICompiled, ICompiled | null> {
-  const { passes, continues } = props;
+  const { passes } = props;
   const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (declared.value === null) return answer(findingsOf(declared), null);
   const { reads: all, rigs } = declared.value;
+  const continues: IAutoMovieStagedState | null = adoptState(props.continues, rigs);
   const whole: IAutoMovieResolvedStaging = continueStaging(
     declared.value.staging,
     continues,
