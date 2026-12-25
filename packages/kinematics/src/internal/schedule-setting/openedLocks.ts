@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ILeg } from "../leg-solving/ILeg";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 
 /**
  * Tell in which seconds each lock with a condition holds, as far as the legs have decided it.

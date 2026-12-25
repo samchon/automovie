@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
-import { WORLD } from "../pose-solve/WORLD";
+import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import type { IPlaceState } from "./IPlaceState";
 import { placeSeenFrom } from "./placeSeenFrom";
 import { readPlace } from "./readPlace";
@@ -49,7 +49,7 @@ export function askWanted(
   );
   const around: IPlaceState | string =
     stands === null
-      ? seeFrame(props, number, [WORLD, frames[1]!], second, side)
+      ? seeFrame(props, number, [WORLD_FRAME, frames[1]!], second, side)
       : { at: stands, velocity: { linear: NOTHING, angular: NOTHING } };
   if (typeof around === "string") return around;
   const seen: IPlaceState = placeSeenFrom(around, there);

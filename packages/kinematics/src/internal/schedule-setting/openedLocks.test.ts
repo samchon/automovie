@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ILeg } from "../leg-solving/ILeg";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";

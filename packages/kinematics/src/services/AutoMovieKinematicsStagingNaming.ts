@@ -10,7 +10,7 @@ import type { ITimed } from "../internal/leg-solving/ITimed";
 import type { ILooseRequest } from "../internal/loose-running/ILooseRequest";
 import { bodiesOfRequest as theBodiesOfRequest } from "../internal/loose-running/bodiesOfRequest";
 import { looseKey } from "../internal/loose-running/looseKey";
-import { addressKey } from "../internal/staging-opening/addressKey";
+import { addressKey } from "../internal/staging-reading/addressKey";
 import { bodiesOfStatement as theBodiesOfStatement } from "../internal/staging-opening/bodiesOfStatement";
 import { declaredCycle } from "../internal/staging-opening/declaredCycle";
 import { durationKeys } from "../internal/staging-opening/durationKeys";

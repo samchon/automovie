@@ -7,7 +7,7 @@ import type {
 
 import { chainCurves } from "../least-work/chainCurves";
 import { cutCurve } from "../least-work/cutCurve";
-import { standCurve } from "../least-work/standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import { findPieces } from "../pose-joining/findPieces";
 
 /**

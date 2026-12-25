@@ -13,7 +13,7 @@ import { movesFrame } from "../frame-owners/movesFrame";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import type { endsOfLoose } from "./endsOfLoose";
 
 /**

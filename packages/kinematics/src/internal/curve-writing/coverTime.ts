@@ -8,7 +8,7 @@ import type {
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
 import { standCurve } from "./standCurve";
-import { unrollCurve } from "./unrollCurve";
+import { unrollCurve } from "../staged-motion/unrollCurve";
 
 /** Write a curve over exactly these seconds. Where it has no piece it keeps the number of its nearest end. */
 export function coverTime(

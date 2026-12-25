@@ -22,7 +22,7 @@ import type { IBearing } from "../mass-leading/IBearing";
 import { bearingWeights } from "../mass-leading/bearingWeights";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 
 /**
  * Find how deep each contact goes into matter that gives way by measured rows.

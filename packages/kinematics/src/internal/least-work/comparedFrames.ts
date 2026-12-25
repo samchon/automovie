@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { WORLD } from "../pose-solve/WORLD";
+import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 
 /**
  * Give the frame in whose axes a statement compares and the frame that is compared.
@@ -22,5 +22,5 @@ export function comparedFrames(
   const before: number = statement.on.slice(0, wanted.target).filter(
     ({ type }): boolean => type === "frame",
   ).length;
-  return [WORLD, frames[2 * before]!];
+  return [WORLD_FRAME, frames[2 * before]!];
 }

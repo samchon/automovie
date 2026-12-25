@@ -28,7 +28,7 @@ import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
 import type { IStrike } from "../strike-resolving/IStrike";
 import { strikesOf } from "../strike-resolving/strikesOf";

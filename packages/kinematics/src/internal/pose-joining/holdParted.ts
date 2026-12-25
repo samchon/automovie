@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedPose,
 } from "@automovie/interface";
 
-import { standCurve } from "../least-work/standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /** Let the links of a pose that came off stay where they are from a second on. */
 export function holdParted(

@@ -5,7 +5,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IOpenedLeg } from "../leg-solving/IOpenedLeg";
 import type { IRest } from "../leg-solving/IRest";
 import type { ITimed } from "../leg-solving/ITimed";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import { holdRest } from "./holdRest";
 
 /**

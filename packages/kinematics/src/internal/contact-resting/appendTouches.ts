@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";

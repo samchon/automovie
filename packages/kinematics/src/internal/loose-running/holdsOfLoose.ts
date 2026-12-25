@@ -14,7 +14,7 @@ import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { movesFrame } from "../frame-owners/movesFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import type { IAskedDirection } from "../target-solving/IAskedDirection";
 import { askDirections } from "../target-solving/askDirections";
 import type { ILooseRun } from "./ILooseRun";

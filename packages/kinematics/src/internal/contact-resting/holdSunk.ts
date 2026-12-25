@@ -1,5 +1,5 @@
 import type { ITimed } from "../leg-solving/ITimed";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 
 /**
  * Hold contacts along their normal at the depth to which they go in. The second frame lies that far on

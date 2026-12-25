@@ -11,7 +11,7 @@ import { foldCurve } from "./foldCurve";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
-import { standCurve } from "./standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Fold the corrections into the movement of every body and write each curve with the

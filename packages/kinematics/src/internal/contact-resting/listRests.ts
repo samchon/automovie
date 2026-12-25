@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRest } from "../leg-solving/IRest";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 
 /**
  * List where the contacts of a movement have come to rest and to which of the turns at which their sites

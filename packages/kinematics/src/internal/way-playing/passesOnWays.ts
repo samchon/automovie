@@ -9,7 +9,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
 import { passesAside } from "../leg-solving/passesAside";
 import { groundMovement } from "../root-carrying/groundMovement";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import type { ICoveredWay } from "./ICoveredWay";
 import { coverWay } from "./coverWay";
 import { secondCovered } from "./secondCovered";

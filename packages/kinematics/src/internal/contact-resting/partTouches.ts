@@ -4,7 +4,7 @@ import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinemati
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import type { IFoundTouch } from "./IFoundTouch";
 
 /**

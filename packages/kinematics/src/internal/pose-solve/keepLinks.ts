@@ -6,7 +6,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
-import { WORLD } from "./WORLD";
+import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 
 /**
  * Keep links of bodies with unknowns where they are before the solve, with the velocity that
@@ -60,13 +60,13 @@ export function keepLinks(
       ask: {
         type: "hold",
         a: {
-          ...WORLD,
+          ...WORLD_FRAME,
           transform: {
             position: { x: at[0]!, y: at[1]!, z: at[2]! },
             rotation: { x: at[3]!, y: at[4]!, z: at[5]!, w: at[6]! },
           },
         },
-        b: { ...WORLD, body, link },
+        b: { ...WORLD_FRAME, body, link },
         surfaces: null,
         directions: Array.from(rates, (rate): AskedDirection => ({
           type: "range",

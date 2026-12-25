@@ -13,7 +13,7 @@ import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { readKnot } from "./readKnot";
 import { readPlace } from "./readPlace";
-import { standCurve } from "./standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Write what a root does on its way in the axes in which the way itself is given, or say why

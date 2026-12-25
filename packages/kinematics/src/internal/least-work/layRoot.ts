@@ -14,7 +14,7 @@ import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
-import { standCurve } from "./standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Lay the root of a body by its bases, along its way when it has one.

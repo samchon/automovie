@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-import { unrollCurve } from "../curve-writing/unrollCurve";
+import { unrollCurve } from "../staged-motion/unrollCurve";
 
 const { cubicRange, cubicRate, cubicValue, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
 

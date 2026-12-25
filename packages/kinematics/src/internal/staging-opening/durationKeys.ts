@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
-import { addressKey } from "./addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 
 /**
  * Name every declared duration of a staging so that another reading of it has the same name.

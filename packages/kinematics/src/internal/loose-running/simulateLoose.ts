@@ -30,7 +30,7 @@ import { joinCoordinates } from "../piece-joining/joinCoordinates";
 import { layRuns } from "../piece-joining/layRuns";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { statementInterval } from "../schedule-setting/statementInterval";
-import { addressKey } from "../staging-opening/addressKey";
+import { addressKey } from "../staging-reading/addressKey";
 import { declareRigs } from "../staging-opening/declareRigs";
 import { handedState } from "../staging-opening/handedState";
 import type { ILooseRequest } from "./ILooseRequest";
