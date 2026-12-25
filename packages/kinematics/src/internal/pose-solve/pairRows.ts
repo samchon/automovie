@@ -8,8 +8,10 @@ import type { ISolidGap } from "../statement-measuring/ISolidGap";
 import { bodyOfSolid } from "../statement-measuring/bodyOfSolid";
 import { boundSolids } from "../statement-measuring/boundSolids";
 import { readSolids } from "../statement-measuring/readSolids";
+import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
+import type { IPoseState } from "./IPoseState";
 import { poseRow } from "./poseRow";
 import { weightOf } from "./weightOf";
 
@@ -17,7 +19,10 @@ import { weightOf } from "./weightOf";
  * The rows of all pairs of solids, from the places of one pose.
  *
  * A pair keeps its gap and the slack above it. Where a statement bounds the distance of two
- * bodies, all of its pairs are read in order so every public answer and diagnostic is preserved.
+ * bodies, all of its pairs are read in order by default. When `prunedOut` is provided (during
+ * inner pose search), pairs proven by world-space bounding spheres and exact link kinematics to
+ * be strictly non-nearest and strictly slack across a full solver step skip exact narrowphase
+ * and are recorded in `prunedOut` so `answerPose` preserves every ordered public answer.
  * Any other pair that is farther from its gap than one step can bring it gives no row in this round.
  */
 export function pairRows(
@@ -25,6 +30,7 @@ export function pairRows(
   scene: IMeasuringScene,
   findings: StagedFinding[],
   read: typeof readSolids = readSolids,
+  prunedOut?: IPoseState.IPrunedPair[],
 ): readonly IRankedRow[] {
   const { solids, staging } = props;
   if (solids === null) return [];
@@ -78,8 +84,163 @@ export function pairRows(
     }
   }
 
-  // Batch all exact bounded statement buckets into one deduplicated clearance read per pose,
-  // preserving every pair in order so all public answers and diagnostics remain exact.
+  // Call-local world-space bounding spheres and exact per-link kinematic step bounds
+  // (populated lazily only when search-time pruning is requested).
+  const ballCache: Map<number, IWorldBall | null> = new Map();
+  const ballOf = (solid: number): IWorldBall | null => {
+    const cached: IWorldBall | null | undefined = ballCache.get(solid);
+    if (cached !== undefined) return cached;
+    const body: number = bodyOfSolid(first, solid);
+    const firstStart: number | undefined = body >= 0 ? first[body] : undefined;
+    const swept = body >= 0 ? scene.placing.links[body] : undefined;
+    const linkInfo = solids.bodies.links[solid];
+    const ballOff: number = 4 * solid;
+    if (
+      body < 0 ||
+      firstStart === undefined ||
+      firstStart < 0 ||
+      swept === undefined ||
+      swept === null ||
+      linkInfo === undefined ||
+      linkInfo.solids.length === 0 ||
+      ballOff + 4 > solids.bodies.balls.length
+    ) {
+      ballCache.set(solid, null);
+      return null;
+    }
+    const local: number = solid - firstStart;
+    const frameOff: number = 7 * local;
+    if (local < 0 || frameOff + 7 > swept.frames.length) {
+      ballCache.set(solid, null);
+      return null;
+    }
+    const lx: number = solids.bodies.balls[ballOff]!;
+    const ly: number = solids.bodies.balls[ballOff + 1]!;
+    const lz: number = solids.bodies.balls[ballOff + 2]!;
+    const radius: number = solids.bodies.balls[ballOff + 3]!;
+    const px: number = swept.frames[frameOff]!;
+    const py: number = swept.frames[frameOff + 1]!;
+    const pz: number = swept.frames[frameOff + 2]!;
+    const qx: number = swept.frames[frameOff + 3]!;
+    const qy: number = swept.frames[frameOff + 4]!;
+    const qz: number = swept.frames[frameOff + 5]!;
+    const qw: number = swept.frames[frameOff + 6]!;
+    const q2: number = qx * qx + qy * qy + qz * qz + qw * qw;
+    const validBall: boolean =
+      isFiniteNumber(lx) &&
+      isFiniteNumber(ly) &&
+      isFiniteNumber(lz) &&
+      radius >= 0 &&
+      radius < Infinity &&
+      isFiniteNumber(px) &&
+      isFiniteNumber(py) &&
+      isFiniteNumber(pz) &&
+      isFiniteNumber(qx) &&
+      isFiniteNumber(qy) &&
+      isFiniteNumber(qz) &&
+      isFiniteNumber(qw) &&
+      q2 >= 0.999999 &&
+      q2 <= 1.000001;
+    if (!validBall) {
+      ballCache.set(solid, null);
+      return null;
+    }
+    const tx: number = 2 * (qy * lz - qz * ly);
+    const ty: number = 2 * (qz * lx - qx * lz);
+    const tz: number = 2 * (qx * ly - qy * lx);
+    const dcx: number = lx + qw * tx + qy * tz - qz * ty;
+    const dcy: number = ly + qw * ty + qz * tx - qx * tz;
+    const dcz: number = lz + qw * tz + qx * ty - qy * tx;
+    const wx: number = px + dcx;
+    const wy: number = py + dcy;
+    const wz: number = pz + dcz;
+    if (!isFiniteNumber(wx) || !isFiniteNumber(wy) || !isFiniteNumber(wz)) {
+      ballCache.set(solid, null);
+      return null;
+    }
+    const world: IWorldBall = {
+      body,
+      local,
+      x: wx,
+      y: wy,
+      z: wz,
+      dcx,
+      dcy,
+      dcz,
+      r: radius,
+    };
+    ballCache.set(solid, world);
+    return world;
+  };
+
+  let columnsByBody: Map<number, IMeasuringScene.IColumns> | null = null;
+  const moveBoundCache: Map<number, number> = new Map();
+  const moveBoundOf = (solid: number, ball: IWorldBall): number => {
+    const cached: number | undefined = moveBoundCache.get(solid);
+    if (cached !== undefined) return cached;
+    if (columnsByBody === null) {
+      columnsByBody = new Map();
+      for (let i: number = 0; i < scene.columns.length; ++i) {
+        const col: IMeasuringScene.IColumns = scene.columns[i]!;
+        columnsByBody.set(col.body, col);
+      }
+    }
+    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(ball.body);
+    if (own === undefined) {
+      moveBoundCache.set(solid, 0);
+      return 0;
+    }
+    const moves: Float64Array | undefined = scene.moves.get(ball.body)?.get(ball.local);
+    if (moves === undefined || moves.length < 6 || moves.length % 6 !== 0) {
+      moveBoundCache.set(solid, Infinity);
+      return Infinity;
+    }
+    const stride: number = moves.length / 6;
+    let total: number = 0;
+    for (let i: number = 0; i < own.freedoms.length; ++i) {
+      const freedomIdx: number = own.freedoms[i]!;
+      const unknownIdx: number = own.first + i;
+      const freedom: IPoseProblem.IFreedom | undefined = freedoms[unknownIdx];
+      if (freedom === undefined || freedomIdx < 0 || freedomIdx >= stride) {
+        moveBoundCache.set(solid, Infinity);
+        return Infinity;
+      }
+      const vx: number = moves[freedomIdx]!;
+      const vy: number = moves[stride + freedomIdx]!;
+      const vz: number = moves[2 * stride + freedomIdx]!;
+      const ox: number = moves[3 * stride + freedomIdx]! * RADIAN;
+      const oy: number = moves[4 * stride + freedomIdx]! * RADIAN;
+      const oz: number = moves[5 * stride + freedomIdx]! * RADIAN;
+      const pvx: number = vx + (oy * ball.dcz - oz * ball.dcy);
+      const pvy: number = vy + (oz * ball.dcx - ox * ball.dcz);
+      const pvz: number = vz + (ox * ball.dcy - oy * ball.dcx);
+      const vCenter: number = Math.sqrt(pvx * pvx + pvy * pvy + pvz * pvz);
+      const omegaNorm: number = Math.sqrt(ox * ox + oy * oy + oz * oz);
+      const speed: number = vCenter + omegaNorm * ball.r;
+      const stepFactor: number =
+        freedom.kind === "shift" || freedom.kind === "slide"
+          ? DIRECT_SHIFT_FACTOR
+          : DIRECT_TURN_FACTOR;
+      const maxDelta: number = freedom.scale * freedom.step * stepFactor;
+      if (
+        speed >= 0 &&
+        speed < Infinity &&
+        maxDelta >= 0 &&
+        maxDelta < Infinity
+      ) {
+        total += speed * maxDelta;
+      } else {
+        moveBoundCache.set(solid, Infinity);
+        return Infinity;
+      }
+    }
+    const bound: number =
+      total >= 0 && total < Infinity ? total * (1 + FP_EPSILON) : Infinity;
+    moveBoundCache.set(solid, bound);
+    return bound;
+  };
+
+  // Batch all exact bounded statement buckets into one deduplicated clearance read per pose.
   const boundedEntries: {
     readonly own: readonly number[];
     readonly asked: IAskedRange;
@@ -87,7 +248,89 @@ export function pairRows(
   }[] = [];
   const allBounded: number[] = [];
   for (const [number, { asked, tolerance }] of bounded) {
-    const own: readonly number[] = byBounded.get(number) ?? [];
+    const rawOwn: readonly number[] = byBounded.get(number) ?? [];
+    if (rawOwn.length === 0) continue;
+    let own: readonly number[] = rawOwn;
+    if (
+      prunedOut !== undefined &&
+      tolerance > 0 &&
+      tolerance < Infinity &&
+      slack >= 0 &&
+      slack < Infinity &&
+      asked.least < Infinity &&
+      (rawOwn.length > 1 || asked.most === Infinity)
+    ) {
+      const lbs: Float64Array = new Float64Array(rawOwn.length);
+      const provable: Uint8Array = new Uint8Array(rawOwn.length);
+      const ballsA: (IWorldBall | null)[] = new Array(rawOwn.length);
+      const ballsB: (IWorldBall | null)[] = new Array(rawOwn.length);
+      let minUB: number = Infinity;
+      for (let i: number = 0; i < rawOwn.length; ++i) {
+        const pair = pairs[rawOwn[i]!]!.pair;
+        if (pair.type !== "apart") continue;
+        const bA: IWorldBall | null = ballOf(pair.a);
+        const bB: IWorldBall | null = ballOf(pair.b);
+        if (bA === null || bB === null) continue;
+        const dx: number = bA.x - bB.x;
+        const dy: number = bA.y - bB.y;
+        const dz: number = bA.z - bB.z;
+        const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const rSum: number = bA.r + bB.r;
+        const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
+        const lb: number = dist - rSum - fpMargin;
+        const ub: number = dist + rSum + fpMargin;
+        if (isFiniteNumber(lb) && isFiniteNumber(ub)) {
+          lbs[i] = lb;
+          provable[i] = 1;
+          ballsA[i] = bA;
+          ballsB[i] = bB;
+          if (ub < minUB) minUB = ub;
+        }
+      }
+      const needsNearest: boolean = asked.most < Infinity;
+      const canPrune: boolean = !needsNearest || isFiniteNumber(minUB);
+      if (canPrune) {
+        const hasLower: boolean = asked.least > -Infinity;
+        const baseLower: number = hasLower
+          ? asked.least + slack + AT_BOUND * tolerance
+          : -Infinity;
+        const nearestCut: number = needsNearest ? minUB : -Infinity;
+        const keptOwn: number[] = [];
+        for (let i: number = 0; i < rawOwn.length; ++i) {
+          const pairIdx: number = rawOwn[i]!;
+          if (provable[i] === 1 && lbs[i]! > nearestCut) {
+            if (!hasLower) {
+              prunedOut.push({
+                rank: pairs[pairIdx]!.rank,
+                statement: number,
+                pair: pairIdx,
+              });
+              continue;
+            }
+            if (lbs[i]! > baseLower) {
+              const pair = pairs[pairIdx]!.pair;
+              const moveBound: number =
+                moveBoundOf(pair.a, ballsA[i]!) +
+                moveBoundOf(pair.b, ballsB[i]!);
+              if (
+                moveBound >= 0 &&
+                moveBound < Infinity &&
+                lbs[i]! > baseLower + moveBound
+              ) {
+                prunedOut.push({
+                  rank: pairs[pairIdx]!.rank,
+                  statement: number,
+                  pair: pairIdx,
+                });
+                continue;
+              }
+            }
+          }
+          keptOwn.push(pairIdx);
+        }
+        own = keptOwn;
+      }
+    }
     if (own.length === 0) continue;
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
     boundedEntries.push({ own, asked, tolerance });
@@ -124,14 +367,68 @@ export function pairRows(
     { reach },
   ): number => Math.max(most, reach), 0);
   if (kept.length > 0) {
-    const close = read(scene, solids, kept, near, findings).filter(
-      ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
-    );
-    boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
-      add,
-    );
+    let keptQuery: readonly number[] = kept;
+    if (prunedOut !== undefined && near >= 0 && near < Infinity) {
+      const filtered: number[] = [];
+      for (let i: number = 0; i < kept.length; ++i) {
+        const pairIdx: number = kept[i]!;
+        const pair = pairs[pairIdx]!.pair;
+        if (pair.type === "apart" && isFiniteNumber(pair.gap)) {
+          const bA: IWorldBall | null = ballOf(pair.a);
+          const bB: IWorldBall | null = ballOf(pair.b);
+          if (bA !== null && bB !== null) {
+            const dx: number = bA.x - bB.x;
+            const dy: number = bA.y - bB.y;
+            const dz: number = bA.z - bB.z;
+            const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            const rSum: number = bA.r + bB.r;
+            const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
+            if (dist - rSum - fpMargin > pair.gap + near) continue;
+          }
+        }
+        filtered.push(pairIdx);
+      }
+      keptQuery = filtered;
+    }
+    if (keptQuery.length > 0) {
+      const close = read(scene, solids, keptQuery, near, findings).filter(
+        ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
+      );
+      boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
+        add,
+      );
+    }
   }
   return found;
+}
+
+/** Positive finite number guard (rejects NaN and ±Infinity). */
+function isFiniteNumber(value: number): boolean {
+  return value > -Infinity && value < Infinity;
+}
+
+const RADIAN: number = Math.PI / 180;
+
+/** Conservative floating-point safety margin on sphere distance bounds. */
+const FP_EPSILON: number = 1e-9;
+
+/** Upper ratio of `tryDirect` shift/slide cap (`0.7 * reach`) to `stepRanks` step (`0.5 * reach`). */
+const DIRECT_SHIFT_FACTOR: number = 0.7 / 0.5;
+
+/** Upper ratio of `tryDirect` turn/spin cap (`1 rad`) to `stepRanks` step (`0.5 rad`). */
+const DIRECT_TURN_FACTOR: number = 2;
+
+/** World-placed bounding sphere of one solid link for conservative distance proofs. */
+interface IWorldBall {
+  readonly body: number;
+  readonly local: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly dcx: number;
+  readonly dcy: number;
+  readonly dcz: number;
+  readonly r: number;
 }
 
 /** One row with the stated rank at which it counts. */

@@ -161,6 +161,7 @@ export function tryDirect(
       problem,
       movePose(problem, now.pose, step),
       spared,
+      true,
     );
     if (join(next)) anew = true;
     const small: boolean = step.every(

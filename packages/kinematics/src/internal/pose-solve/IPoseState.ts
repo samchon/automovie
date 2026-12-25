@@ -28,4 +28,23 @@ export interface IPoseState {
 
   /** What cannot be read on this pose and has no row. */
   readonly findings: readonly StagedFinding[];
+
+  /**
+   * Bounded solid pairs proven slack and strictly non-nearest during pose search, in
+   * `(statement, pair)` order within each declared rank, so `answerPose` still reports each as `met`.
+   */
+  readonly pruned?: readonly IPoseState.IPrunedPair[];
+}
+export namespace IPoseState {
+  /** One bounded solid pair proven `met` and inactive without running narrowphase. */
+  export interface IPrunedPair {
+    /** Declared rank of the pair in the staging. */
+    readonly rank: number;
+
+    /** Statement number in the staging. */
+    readonly statement: number;
+
+    /** Pair number in `solids.pairs`. */
+    readonly pair: number;
+  }
 }

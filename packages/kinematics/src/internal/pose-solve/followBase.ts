@@ -90,7 +90,7 @@ export function followBase(
           ([number, own]) => [number, own.map((lack: number): number => remain * lack)] as const,
         ),
       );
-      const here: IPoseState = readState(problem, state.pose, spared);
+      const here: IPoseState = readState(problem, state.pose, spared, true);
       const tried = tryDirect(problem, here, half - rounds, spared);
       rounds += tried.rounds;
       followed = tried.state !== null;
@@ -115,7 +115,7 @@ export function followBase(
     }
   }
 
-  const last: IPoseState = readState(problem, state.pose);
+  const last: IPoseState = readState(problem, state.pose, undefined, true);
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {

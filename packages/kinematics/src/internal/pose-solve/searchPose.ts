@@ -24,7 +24,7 @@ import { warmPose } from "./warmPose";
 export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { props, freedoms, bodies, ranks } = problem;
   const { rounds: limit, guess, solids, near } = props;
-  let begun: IPoseState = readState(problem, beginPose(problem));
+  let begun: IPoseState = readState(problem, beginPose(problem), undefined, true);
   if (freedoms.length === 0 || limit <= 0)
     return { state: begun, rounds: 0, settled: true, eased: true };
 
@@ -37,7 +37,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   ) {
     const candidate: IAutoMovieResolvedPose | null = warmPose(problem, begun.pose);
     if (candidate !== null) {
-      const warmed: IPoseState = readState(problem, candidate);
+      const warmed: IPoseState = readState(problem, candidate, undefined, true);
       if (comparePoses(warmed, begun, solids === null ? wishes : 0))
         begun = warmed;
     }
@@ -78,7 +78,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   });
   const second: ISolvedSteps = solveSteps(
     problem,
-    readState(problem, movePose(problem, near, middle)),
+    readState(problem, movePose(problem, near, middle), undefined, true),
     limit - first.rounds,
   );
   const best: ISolvedSteps = comparePoses(second.state, first.state, 0)

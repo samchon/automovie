@@ -17,6 +17,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { IPoseState } from "./IPoseState";
 import { answerPose } from "./answerPose";
 import { pairRows } from "./pairRows";
 import { readState } from "./readState";
@@ -91,7 +92,10 @@ function buildScenario(props: {
                   a: { bodies: ["a"] },
                   b: { bodies: ["b"] },
                 },
-          within: { least: props.least, most: props.most },
+          within: {
+            ...(props.least > -Infinity ? { least: props.least } : {}),
+            ...(props.most < Infinity ? { most: props.most } : {}),
+          },
           tolerance: 0.005,
         },
       },
@@ -327,5 +331,249 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     });
     assert.deepEqual(queriedMissing, [0, 1], "missing-body pairs must never be skipped");
     assert.equal(missingFindings.length, 2);
+  });
+
+  test("search-time pruning skips proven-far non-nearest bounded pairs while answerPose remains bit-identical", (): void => {
+    const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2 });
+    const queried: number[] = [];
+    const pruned: IPoseState.IPrunedPair[] = [];
+    const findings: StagedFinding[] = [];
+    const rows = pairRows(
+      problem,
+      scene,
+      findings,
+      (sc, sol, nums, near, f) => {
+        queried.push(...nums);
+        return readSolids(sc, sol, nums, near, f);
+      },
+      pruned,
+    );
+    assert.deepEqual(findings, []);
+    assert.deepEqual(queried, [0]);
+    assert.equal(rows.length, 1);
+    assert.equal(pruned.length, 1);
+    assert.deepEqual(pruned[0], { rank: 1000, statement: 2, pair: 1 });
+
+    const exactAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, false), true);
+    const prunedAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, true), true);
+    assert.deepEqual(prunedAnswers, exactAnswers);
+  });
+
+  test("search-time pruning retains 10 m lever arm at 2.9 m and prunes only beyond exact kinematic step bound", (): void => {
+    const rigA: IAutoMovieRig = {
+      ...createBlockRig({ id: "lever", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "arm",
+          mass: null,
+          solids: [
+            {
+              kind: "box",
+              id: "tip",
+              material: "surface",
+              halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+              transform: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "base",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+          },
+        },
+      ],
+    };
+    // B0 at x=10.5 (d=0.3 m), B1 at x=13.1 (d=2.9 m, within 10 m lever step bound), B2 at x=25.0 (d=14.8 m, safely beyond).
+    const rigB = makeRigWithPositions("target", [10.5, 13.1, 25.0]);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "lever-pruning-proof",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("lever", rigA, { place: TRIAL_ORIGIN }, true),
+        placeBody("target", rigB, { place: TRIAL_ORIGIN }, true),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        {
+          type: "goal",
+          id: "gap",
+          when: { type: "moment", at: atMoment("begin") },
+          aim: {
+            type: "measure",
+            measure: { type: "clearance", a: { bodies: ["lever"] }, b: { bodies: ["target"] } },
+            within: { least: 0.1, most: 0.2 },
+            tolerance: 0.005,
+          },
+        },
+      ],
+    };
+    const timed = timeStaging(staging);
+    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: timed.staging.bodies.map(({ rig }) => rig),
+    }).value;
+    const pairs: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [0, 1, 2].map((j) => ({
+      pair: { type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[1]! + j, gap: 0 },
+      statement: 2,
+      rank: 1000,
+    }));
+    const near = {
+      bodies: [
+        { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null },
+        { body: 1, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0), velocity: null, rates: null },
+      ],
+    };
+    const problem = stateProblem({
+      staging: timed.staging,
+      part: {
+        statements: Int32Array.of(2),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+        after: new Int32Array(0),
+      },
+      second: 0,
+      side: "right",
+      seconds: timed.schedule.seconds,
+      near,
+      costs: Float64Array.of(1),
+      habits: new Int32Array(0),
+      guess: null,
+      kept: [],
+      ways: [],
+      rolled: [],
+      tied: [],
+      tracks: [],
+      moved: [],
+      solids: { bodies: prepared.bodies, first: prepared.first, pairs, slack: 0.0025 },
+      bases: null,
+      masses: [],
+      reach: null,
+      rates: null,
+      rounds: 1,
+    });
+    const scene = sweepScene(problem.ground, near, problem.props.part.unknowns);
+    const queried: number[] = [];
+    const pruned: IPoseState.IPrunedPair[] = [];
+    pairRows(
+      problem,
+      scene,
+      [],
+      (sc, sol, nums, n, f) => {
+        queried.push(...nums);
+        return readSolids(sc, sol, nums, n, f);
+      },
+      pruned,
+    );
+    // Pair 1 (2.9 m) MUST stay because rotating a 10 m lever by 1 rad can close >10 m;
+    // pair 2 (14.8 m) is strictly beyond the kinematic step bound and safely pruned.
+    assert.deepEqual(queried, [0, 1]);
+    assert.deepEqual(pruned, [{ rank: 1000, statement: 2, pair: 2 }]);
+    const exactAnswers = answerPose(problem, readState(problem, near, undefined, false), true);
+    const prunedAnswers = answerPose(problem, readState(problem, near, undefined, true), true);
+    assert.deepEqual(prunedAnswers, exactAnswers);
+  });
+
+  test("search-time pruning handles one-sided bounds, retains ties/violations/inside/missing, and pre-filters distant kept pairs", (): void => {
+    // 1. One-sided upper bound (least = -Infinity, most = 0): far non-nearest pair pruned, answerPose matches.
+    const upperOnly = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: -Infinity, most: 0 });
+    const queriedUpper: number[] = [];
+    const prunedUpper: IPoseState.IPrunedPair[] = [];
+    pairRows(
+      upperOnly.problem,
+      upperOnly.scene,
+      [],
+      (sc, sol, nums, n, f) => {
+        queriedUpper.push(...nums);
+        return readSolids(sc, sol, nums, n, f);
+      },
+      prunedUpper,
+    );
+    assert.deepEqual(queriedUpper, [0]);
+    assert.deepEqual(prunedUpper, [{ rank: 1000, statement: 2, pair: 1 }]);
+    assert.deepEqual(
+      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, true), true),
+      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, false), true),
+    );
+
+    // 2. One-sided lower bound (least = 0.1, most = Infinity) with fixed bodies: ALL pairs pruned, answerPose still emits both in order.
+    const lowerOnly = buildScenario({ xsA: [0], xsB: [2.0, 5.0], least: 0.1, most: Infinity });
+    const queriedLower: number[] = [];
+    const prunedLower: IPoseState.IPrunedPair[] = [];
+    pairRows(
+      lowerOnly.problem,
+      lowerOnly.scene,
+      [],
+      (sc, sol, nums, n, f) => {
+        queriedLower.push(...nums);
+        return readSolids(sc, sol, nums, n, f);
+      },
+      prunedLower,
+    );
+    assert.deepEqual(queriedLower, []);
+    assert.equal(prunedLower.length, 2);
+    assert.deepEqual(
+      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, true), true),
+      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, false), true),
+    );
+
+    // 3. Adversarial retentions even under search-time pruning.
+    for (const [label, opts] of [
+      ["violated lower bound", { xsA: [0], xsB: [0.5, 5.0], least: 10, most: Infinity }],
+      ["near tie", { xsA: [0], xsB: [0.5, 0.55], least: 0.0, most: 0.1 }],
+      ["inside pair", { xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, pairType: "inside" as const }],
+      ["missing body", { xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, dropBodyB: true }],
+    ] as const) {
+      const scenario = buildScenario(opts);
+      const queried: number[] = [];
+      const pruned: IPoseState.IPrunedPair[] = [];
+      const findings: StagedFinding[] = [];
+      pairRows(
+        scenario.problem,
+        scenario.scene,
+        findings,
+        (sc, sol, nums, n, f) => {
+          queried.push(...nums);
+          return readSolids(sc, sol, nums, n, f);
+        },
+        pruned,
+      );
+      assert.deepEqual(queried, [0, 1], `${label} must never be pruned`);
+      assert.deepEqual(pruned, [], `${label} must record 0 pruned pairs`);
+      if (opts.dropBodyB) assert.equal(findings.length, 2);
+    }
+
+    // 4. Kept pair pre-filtering skips distant apart pairs before readSolids while preserving close pairs.
+    const base = buildScenario({ xsA: [0], xsB: [0.5, 25.0], least: 0.1, most: 0.2 });
+    const keptOnlySolids = {
+      ...base.problem.props.solids!,
+      pairs: base.problem.props.solids!.pairs.map((one) => ({ ...one, statement: null })),
+    };
+    const keptProblem = {
+      ...base.problem,
+      props: { ...base.problem.props, solids: keptOnlySolids },
+    };
+    const queriedKept: number[] = [];
+    const prunedKept: IPoseState.IPrunedPair[] = [];
+    const rowsKept = pairRows(
+      keptProblem,
+      base.scene,
+      [],
+      (sc, sol, nums, n, f) => {
+        queriedKept.push(...nums);
+        return readSolids(sc, sol, nums, n, f);
+      },
+      prunedKept,
+    );
+    assert.deepEqual(queriedKept, [0], "distant kept pair at 25 m must be pre-filtered before readSolids");
+    assert.equal(rowsKept.length, 1);
+    assert.equal(rowsKept[0]!.row.pair, 0);
   });
 });

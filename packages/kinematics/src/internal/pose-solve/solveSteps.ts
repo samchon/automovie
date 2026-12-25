@@ -90,6 +90,7 @@ export function solveSteps(
         problem,
         movePose(problem, now.pose, step),
         spared,
+        true,
       );
 
       const open: number = best.misses.findIndex(({ most }) => most > MET);
@@ -112,7 +113,7 @@ export function solveSteps(
         );
         if (back !== null)
           trial =
-            readState(problem, movePose(problem, trial.pose, back.step), spared);
+            readState(problem, movePose(problem, trial.pose, back.step), spared, true);
       }
       if (comparePoses(trial, answer, 0)) answer = trial;
 
