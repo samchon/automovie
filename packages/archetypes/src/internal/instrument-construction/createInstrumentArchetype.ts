@@ -1,7 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
-import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
+import { createBugleArchetype } from "./createBugleArchetype";
+import { createGuitarArchetype } from "./createGuitarArchetype";
+import { createSideDrumArchetype } from "./createSideDrumArchetype";
+import { createUprightPianoArchetype } from "./createUprightPianoArchetype";
+import { createViolinArchetype } from "./createViolinArchetype";
 
 /** Declare the instrument of the kind the params name. */
 export function createInstrumentArchetype(
@@ -13,14 +17,14 @@ export function createInstrumentArchetype(
 > {
   switch (params.kind) {
     case "uprightPiano":
-      return INSTRUMENT_PRODUCERS.uprightPiano(params, seed);
+      return createUprightPianoArchetype(params, seed);
     case "guitar":
-      return INSTRUMENT_PRODUCERS.guitar(params, seed);
+      return createGuitarArchetype(params, seed);
     case "violin":
-      return INSTRUMENT_PRODUCERS.violin(params, seed);
+      return createViolinArchetype(params, seed);
     case "bugle":
-      return INSTRUMENT_PRODUCERS.bugle(params, seed);
+      return createBugleArchetype(params, seed);
     case "sideDrum":
-      return INSTRUMENT_PRODUCERS.sideDrum(params, seed);
+      return createSideDrumArchetype(params, seed);
   }
 }

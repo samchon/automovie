@@ -9,7 +9,7 @@ import { INSECT_BANDS } from "../../../internal/insect-geometry/INSECT_BANDS";
 import { INSECT_BUILD } from "../../../internal/insect-geometry/INSECT_BUILD";
 import { INSECT_COLORS } from "../../../internal/insect-geometry/INSECT_COLORS";
 import { INSECT_UNITS } from "../../../internal/insect-geometry/INSECT_UNITS";
-import { createInsect } from "../../../internal/insect-geometry/createInsect";
+import { declareInsect } from "../../../internal/insect-geometry/declareInsect";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 
 /** Constructs an insect, a honey bee when nothing else is stated. */
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeInsect {
     AutoMovieArchetypeInsect.Affordance,
     AutoMovieArchetypeInsect.Dimension
   > {
-    return createInsect(params, seed);
+    return declareInsect(params, seed);
   }
 
   /**

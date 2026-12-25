@@ -10,7 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { rodPart } from "../device-parts/rodPart";
 import { declareDrum } from "../drum-kit/declareDrum";
-import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
@@ -119,13 +118,7 @@ export function createSideDrumArchetype(
       seed,
       fixed: params,
       choices: {
-        kind: {
-          value: "sideDrum",
-          options: {
-            ...INSTRUMENT_OPTIONS,
-            sideDrum: { bands: INSTRUMENT_BANDS.sideDrum },
-          },
-        },
+        kind: { value: "sideDrum", options: INSTRUMENT_OPTIONS },
       },
     },
     parts: [...drum.parts, ...tension.flatMap((rod) => rod.parts), ...strands],
