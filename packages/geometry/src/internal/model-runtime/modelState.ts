@@ -141,7 +141,8 @@ export function modelState(
           row = [computed];
         }
       } else {
-        row = rows.get(id) ?? rests.get(id)!;
+        const existing: readonly number[] | undefined = rows.get(id);
+        row = existing !== undefined ? existing : rests.get(id)!;
       }
       // What rests past a stop is a fault of the model, which its assembly tells.
       if (!tell || asked.has(id)) check(id, row);
