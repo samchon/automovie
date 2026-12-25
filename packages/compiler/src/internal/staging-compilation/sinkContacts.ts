@@ -5,10 +5,8 @@ import {
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
-  IAutoMovieRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
-  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPressing } from "@automovie/physics";
@@ -25,14 +23,12 @@ import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
 import { statedMost } from "./statedMost";
 import { statementInterval } from "./statementInterval";
-import { touchedArea } from "./touchedArea";
 
 /**
  * Find how deep each contact goes into matter that gives way by measured rows.
  *
- * It is read from the rows, under the greatest weight that the contact bears in its time, over the
- * smaller area that one of both surfaces shows. That of a round body grows as it goes in, so its depth is the one at
- * which the rows give the same. The depth stays the same as long as the contact lasts, and the surface shows
+ * It is one reading of the rows, under the greatest weight that the contact bears in its time, over the
+ * smaller one of both patches. The depth stays the same as long as the contact lasts, and the surface shows
  * it by the overlap. Whoever states a value along the normal keeps that one, and so does a contact whose
  * sites state it.
  *
@@ -85,18 +81,13 @@ export function sinkContacts(
         reason: `${reason} So neither goes into the other.`,
         fix,
       })));
-    /** The area at a depth, or `null` where no surface shows any. What is as wide as the ground tells none. */
-    const areaAt = (depth: number): number | null => {
-      const areas: readonly number[] = sides.flatMap(({ site, solid }) => {
-        const area: number | null = site === null ? null : touchedArea(site, solid, depth);
-        return area === null || area === Infinity ? [] : [area];
-      });
-      return areas.length === 0 ? null : Math.min(...areas);
-    };
-    if (areaAt(0) === null) {
+    const areas: readonly number[] = sides.flatMap(({ surface }) =>
+      surface?.type === "patch" ? [areaOf(surface.outline)] : [],
+    );
+    if (areas.length === 0) {
       miss(
-        "Neither side of this contact has a surface that shows an area, so nobody knows the one that bears.",
-        "Give one of the sites a patch, a round line or a solid, or hold the direction along the normal at a depth.",
+        "Neither side of this contact is a patch, so nobody knows the area that bears.",
+        "Give one of the sites a patch, or hold the direction along the normal at a depth.",
       );
       continue;
     }
@@ -123,14 +114,11 @@ export function sinkContacts(
       );
       continue;
     }
-    const load: number = force;
-    const pressOver = (depth: number): ReturnType<typeof AutoMoviePhysicsPressing.press> =>
-      AutoMoviePhysicsPressing.press({
-        materials: [sides[0]!.material, sides[1]!.material],
-        force: load,
-        area: areaAt(depth)!,
-      });
-    const pressed: ReturnType<typeof pressOver> = pressOver(settleDepth(pressOver));
+    const pressed: ReturnType<typeof AutoMoviePhysicsPressing.press> = AutoMoviePhysicsPressing.press({
+      materials: [sides[0]!.material, sides[1]!.material],
+      force,
+      area: Math.min(...areas),
+    });
     findingsOf(pressed).forEach((finding) =>
       passes.tell(placeFinding(staging, number, finding)),
     );
@@ -138,25 +126,6 @@ export function sinkContacts(
     if (depth > 0) sunk.set(key, depth);
   }
   return sunk;
-
-  /** The depth at which the surfaces show the area under which the load goes in just as far. */
-  function settleDepth(
-    pressOver: (depth: number) => ReturnType<typeof AutoMoviePhysicsPressing.press>,
-  ): number {
-    const reached = (depth: number): number => {
-      const { depths: [a, b] } = pressOver(depth).value;
-      return a + b;
-    };
-    // It goes in the farthest over the least area, and a greater one never lets it go farther.
-    let [least, most]: [number, number] = [0, reached(0)];
-    if (reached(most) === most) return most;
-    while (most - least > staging.staging.tolerance.distance / FINER) {
-      const middle: number = (least + most) / 2;
-      if (reached(middle) > middle) least = middle;
-      else most = middle;
-    }
-    return most;
-  }
 
   /** Which share of a weight presses along the normal of what bears it. */
   function leanOf({ frame, site }: ISide, second: number): number {
@@ -182,16 +151,12 @@ export function sinkContacts(
   }
 }
 
-/** Part of the tolerance of a place to which a depth is found, so that nothing else has to know of its error. */
-const FINER: number = 64;
-
 /** One side of a contact. */
 interface ISide {
   /** The site itself where the frame only turns or shifts it, else the frame. */
   readonly frame: IAutoMovieResolvedFrame;
   readonly site: IAutoMovieRigSite | null;
-  /** The solid whose surface the site has, or `null`. */
-  readonly solid: IAutoMovieRigSolid | null;
+  readonly surface: IAutoMovieRigSite["surface"] | null;
   readonly material: IAutoMovieRigMaterial | null;
 }
 
@@ -201,25 +166,29 @@ function sideOf(
 ): ISide {
   if (frame.type === "derived" && frame.rule.type === "offset")
     return sideOf(bodies, frame.of[0]!);
-  const none: ISide = { frame, site: null, solid: null, material: null };
+  const none: ISide = { frame, site: null, surface: null, material: null };
   if (frame.type !== "fixed" || frame.body === -1 || frame.site === -1)
     return none;
-  const { sites = [], materials = [], links } = bodies[frame.body]!.rig.rig;
+  const { sites = [], materials = [] } = bodies[frame.body]!.rig.rig;
   const site: IAutoMovieRigSite | undefined = sites[frame.site];
   return site === undefined
     ? none
     : {
         frame,
         site,
-        solid: solidOf(site, links),
+        surface: site.surface,
         material: materials.find(({ id }) => id === site.material) ?? null,
       };
 }
 
-function solidOf(
-  { surface }: IAutoMovieRigSite,
-  links: IAutoMovieRig["links"],
-): IAutoMovieRigSolid | null {
-  if (surface.type !== "solid") return null;
-  return links.flatMap(({ solids }) => solids).find(({ id }) => id === surface.solid) ?? null;
+/** Square metres in an outline that does not cross itself. */
+function areaOf(
+  outline: readonly { readonly x: number; readonly z: number }[],
+): number {
+  return Math.abs(
+    outline.reduce((sum, { x, z }, index) => {
+      const next = outline[(index + 1) % outline.length]!;
+      return sum + (x * next.z - next.x * z) / 2;
+    }, 0),
+  );
 }
