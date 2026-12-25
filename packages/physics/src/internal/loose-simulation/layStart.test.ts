@@ -137,7 +137,10 @@ describe("A sheet at the begin", (): void => {
     };
     const [first, second] = packMemory(one, state, 0.5);
     const fresh: ILooseState = createState(one, layStart(one, 0.5), 0.5, one.rest);
-    assert.ok(fresh.swept);
+    const expectedSwept = state.swept;
+    const freshSwept = fresh.swept;
+    assert.ok(expectedSwept);
+    assert.ok(freshSwept);
 
     for (const start of [[first], [first, { ...second, memory: new Float64Array(0) }]]) {
       const read = unpackMemory(one, start);
@@ -149,11 +152,11 @@ describe("A sheet at the begin", (): void => {
       assert.deepEqual([...read.state.before.subarray(18)], [...read.state.places.subarray(18)]);
       assert.deepEqual([...read.state.past.subarray(18)], [...read.state.speeds.subarray(18)]);
       assert.ok(read.state.swept);
-      assert.deepEqual([...read.state.swept.radii.subarray(0, 6)], [...state.swept.radii.subarray(0, 6)]);
-      assert.deepEqual([...read.state.swept.radii.subarray(6)], [...fresh.swept.radii.subarray(6)]);
-      assert.deepEqual(read.state.swept.glues, [state.swept.glues[0]]);
-      assert.deepEqual(read.state.swept.entries, [state.swept.entries[0]]);
-      assert.deepEqual(read.state.swept.lips, [state.swept.lips[0]]);
+      assert.deepEqual([...read.state.swept.radii.subarray(0, 6)], [...expectedSwept.radii.subarray(0, 6)]);
+      assert.deepEqual([...read.state.swept.radii.subarray(6)], [...freshSwept.radii.subarray(6)]);
+      assert.deepEqual(read.state.swept.glues, [expectedSwept.glues[0]]);
+      assert.deepEqual(read.state.swept.entries, [expectedSwept.entries[0]]);
+      assert.deepEqual(read.state.swept.lips, [expectedSwept.lips[0]]);
     }
   });
 });
