@@ -18,6 +18,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly input?: Pick<IRecord, "version" | "key"> & {
     readonly bytes?: number;
     readonly owners?: ReadonlyMap<object, number>;
+    readonly objects?: ReadonlySet<object>;
   };
   readonly fromShared?: boolean;
 }): IAnswer {
@@ -25,8 +26,16 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   const { answer, edges, input, fromShared }: typeof props = props;
   const accepted: IAnswer = acceptAnswer(store, record, answer);
   if (input) {
+    // If `acceptAnswer` newly marked `accepted.value` (or a shared object inside
+    // `input.key.input`) as kept, re-measure via `measureValue` so shared elements
+    // are charged once under their kept owners rather than double-counted.
+    const overlappedKept: boolean =
+      accepted.value !== null &&
+      typeof accepted.value === "object" &&
+      store.kept.has(accepted.value) &&
+      (input.objects === undefined || input.objects.has(accepted.value));
     const measured =
-      input.bytes !== undefined && input.owners !== undefined
+      !overlappedKept && input.bytes !== undefined && input.owners !== undefined
         ? { bytes: input.bytes, owners: input.owners }
         : measureValue(store, input.key.input);
     record.version = input.version;

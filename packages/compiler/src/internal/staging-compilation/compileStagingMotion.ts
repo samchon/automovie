@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerReference,
+  IAutoMovieCompilerRegistry,
   IAutoMovieDeclaration,
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedPieces,
@@ -55,24 +56,51 @@ export function compileStagingMotion(props: {
   const relaxedStaging: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
-  const pruned = pruneStagingForDemand(relaxedStaging, demand);
+  const pruned = pruneStagingForDemand(relaxedStaging, demand, isWornBy);
   const stagingInput: IAutoMovieStaging = pruned.staging;
   const remapFinding = (
     finding: AutoMovieKinematicsStepPlaying.IFinding,
   ): AutoMovieKinematicsStepPlaying.IFinding => {
     const { bodyIndices, statementIndices } = pruned;
     if (bodyIndices === null || statementIndices === null) return finding;
-    const [head, index, ...rest] = finding.segments;
-    if (head === "bodies" && typeof index === "number") {
-      const original: number | undefined = bodyIndices[index];
-      if (original !== undefined && original !== index)
-        return { ...finding, segments: [head, original, ...rest] };
-    } else if (head === "statements" && typeof index === "number") {
-      const original: number | undefined = statementIndices[index];
-      if (original !== undefined && original !== index)
-        return { ...finding, segments: [head, original, ...rest] };
-    }
-    return finding;
+    const remapSegments = (
+      segments: readonly (string | number)[],
+    ): readonly (string | number)[] => {
+      const [head, index, ...rest] = segments;
+      if (head === "bodies" && typeof index === "number") {
+        const original: number | undefined = bodyIndices[index];
+        if (original !== undefined && original !== index)
+          return [head, original, ...rest];
+      } else if (head === "statements" && typeof index === "number") {
+        const original: number | undefined = statementIndices[index];
+        if (original !== undefined && original !== index)
+          return [head, original, ...rest];
+      }
+      return segments;
+    };
+    const remapNode = <K extends string>(
+      node: IAutoMovieCompilerRegistry.IRelative<K>,
+    ): IAutoMovieCompilerRegistry.IRelative<K> => {
+      if (node.via && node.via.length > 0) {
+        const [first, ...rest] = node.via;
+        const mappedFirst = remapSegments(first!.segments);
+        return mappedFirst === first!.segments
+          ? node
+          : { ...node, via: [{ ...first!, segments: mappedFirst }, ...rest] };
+      }
+      const mappedSegments = remapSegments(node.segments);
+      const mappedCauses = node.causes?.map((cause) => remapNode(cause));
+      const causesChanged: boolean =
+        mappedCauses !== undefined &&
+        mappedCauses.some((one, i) => one !== node.causes![i]);
+      if (mappedSegments === node.segments && !causesChanged) return node;
+      return {
+        ...node,
+        segments: mappedSegments,
+        ...(mappedCauses !== undefined ? { causes: mappedCauses } : {}),
+      };
+    };
+    return remapNode(finding);
   };
   const drawn: boolean = stagingNeedsDrawn(stagingInput);
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =

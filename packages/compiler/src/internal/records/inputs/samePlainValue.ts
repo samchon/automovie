@@ -20,6 +20,21 @@ export function samePlainValue(a: unknown, b: unknown): boolean {
       a.byteLength !== b.byteLength
     )
       return false;
+    if (a instanceof Float32Array && b instanceof Float32Array) {
+      for (let i: number = 0; i < a.length; ++i)
+        if (!Object.is(a[i], b[i])) return false;
+      return true;
+    }
+    if (a instanceof Float64Array && b instanceof Float64Array) {
+      for (let i: number = 0; i < a.length; ++i)
+        if (!Object.is(a[i], b[i])) return false;
+      return true;
+    }
+    if (a.constructor.name === "Float16Array")
+      return sameFloat16(
+        new DataView(a.buffer, a.byteOffset, a.byteLength),
+        new DataView(b.buffer, b.byteOffset, b.byteLength),
+      );
     return sameBytes(
       new Uint8Array(a.buffer, a.byteOffset, a.byteLength),
       new Uint8Array(b.buffer, b.byteOffset, b.byteLength),
@@ -69,5 +84,17 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.byteLength !== b.byteLength) return false;
   for (let i: number = 0; i < a.byteLength; ++i)
     if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Compare Float16Array views with canonical NaN equality matching `PLAIN_BUFFERS.ts`. */
+function sameFloat16(a: DataView, b: DataView): boolean {
+  for (let at: number = 0; at < a.byteLength; at += 2) {
+    let ua: number = a.getUint16(at, true);
+    let ub: number = b.getUint16(at, true);
+    if ((ua & 0x7fff) > 0x7c00) ua = 0x7e00;
+    if ((ub & 0x7fff) > 0x7c00) ub = 0x7e00;
+    if (ua !== ub) return false;
+  }
   return true;
 }

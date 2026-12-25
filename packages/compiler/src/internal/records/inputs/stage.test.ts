@@ -243,4 +243,43 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   const repeatDirty = stage(firstDirty.value, [dirtyYard], 3);
   assert.ok(!repeatDirty.success);
   assert.equal(repeatDirty.errors[0]!.kind, "duplicate");
+
+  // Mutating caller's submitted `id` after staging must not corrupt lazy `root.content`.
+  const mutable: IAutoMovieSequence = { ...sequence, id: "mut" };
+  const snap = stage(emptyForest(DECLARATION_KINDS, 1), [mutable], 2);
+  assert.ok(snap.success);
+  const root = [...snap.value.roots.values()][0]!;
+  (mutable as { id: string }).id = "changed-later";
+  const snapClean = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, id: "mut" }], 2);
+  assert.equal(root.content, [...snapClean.value.roots.values()][0]!.content);
+
+  // Reordering located Map entries must change `positions` and not short-circuit.
+  const locatedA = { value: 1, location: { file: "m.ts", line: 10, column: 1 } };
+  const locatedB = { value: 2, location: { file: "m.ts", line: 20, column: 1 } };
+  const map1 = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, payload: new Map([[1, locatedA], [2, locatedB]]) } as IAutoMovieSequence],
+    2,
+  );
+  assert.ok(map1.success);
+  const map2 = stage(
+    map1.value,
+    [{ ...sequence, payload: new Map([[2, locatedB], [1, locatedA]]) } as IAutoMovieSequence],
+    3,
+  );
+  assert.ok(map2.success);
+  assert.notEqual(map2.value, map1.value);
+
+  // Distinct NaN bit payloads in Float64Array must share field identity (canonical NaN).
+  const nanA = new Float64Array(1);
+  const nanB = new Float64Array(1);
+  new DataView(nanA.buffer).setBigUint64(0, 0x7ff8000000000001n, true);
+  new DataView(nanB.buffer).setBigUint64(0, 0x7ff8000000000002n, true);
+  const f1 = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, data: nanA } as IAutoMovieSequence], 2);
+  const f2 = stage(f1.value, [{ ...sequence, data: nanB } as IAutoMovieSequence], 3);
+  assert.ok(f1.success && f2.success);
+  assert.equal(
+    [...f2.value.roots.values()][0]!.node.fields.get("data"),
+    [...f1.value.roots.values()][0]!.node.fields.get("data"),
+  );
 });

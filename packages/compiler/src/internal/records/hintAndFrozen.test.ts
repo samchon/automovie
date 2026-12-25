@@ -237,4 +237,47 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       db.close();
     }
   });
+
+  test("ownInput copies frozen getters/hidden keys and keepAnswer does not double-count identity outputs", (): void => {
+    const db = createDatabase();
+    let external: number = 10;
+    const readGetter = db.register<{ readonly n: number }, number, never>({
+      name: "frozen.getter",
+      execute: (context, { input }) => {
+        const tag = context.member("sequence", "s")?.field("name")?.value ?? "";
+        return { success: true, value: input.n + (tag as string).length };
+      },
+    });
+    const echo = db.register<readonly number[], readonly number[], never>({
+      name: "identity.array",
+      execute: (_context, { input }) => ({ success: true, value: input }),
+    });
+    try {
+      assert.ok(db.submit("", [sequence("s", "a")]).success);
+      const getterObj = Object.freeze({
+        get n(): number {
+          return external;
+        },
+      });
+      const first = read(db, (context) => readGetter(context, { input: getterObj }));
+      assert.ok(first.success);
+      assert.equal(first.value, 11);
+      // Mutate backing external state and trigger revalidation via declaration edit;
+      // stored key must hold the snapshotted data property 10, not re-invoke the getter.
+      external = 999;
+      assert.ok(db.submit("", [sequence("s", "ab")]).success);
+      const second = read(db, (context) => readGetter(context, { input: { n: 10 } }));
+      assert.ok(second.success);
+      assert.equal(second.value, 12);
+
+      // Query returning its own input must not double-count elements between input and kept answer.
+      const echoed = read(db, (context) => echo(context, { input: [1, 2] }));
+      assert.ok(echoed.success);
+      const record = [...db.store.records.values()].find((one) => one.query.name === "identity.array");
+      assert.ok(record !== undefined);
+      assert.equal(record.owners.input.get(record.key), 8);
+    } finally {
+      db.close();
+    }
+  });
 });

@@ -47,6 +47,9 @@ export function snapshotRoot(
 ): IRoot {
   const beforeErrors: number = errors.length;
   const beforeTold: number = told.length;
+  const rootType: IAutoMovieDeclaration["type"] = node.type;
+  const rootId: string = node.id;
+  let reorderedMap: boolean = false;
   const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
   const children: IMember[] = [];
@@ -208,6 +211,12 @@ export function snapshotRoot(
     order.sort((left, right) =>
       Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
     );
+    for (let i: number = 0; i < order.length; ++i) {
+      if (order[i] !== i) {
+        reorderedMap = true;
+        break;
+      }
+    }
     for (let i: number = 1; i < order.length; ++i) {
       const key: unknown = entries[order[i]!]![0];
       if (
@@ -380,11 +389,12 @@ export function snapshotRoot(
     bytes: bytes + metadataBytes,
     positions: written,
     clean,
+    reorderedMap,
     get content(): string {
       if (content === undefined)
         content = Plain.digestPlainContent([
-          node.type,
-          node.id,
+          rootType,
+          rootId,
           written,
           [...root!.fields].map(([name, field]) => [name, field.digest]),
         ]);

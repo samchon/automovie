@@ -50,6 +50,21 @@ export function matchesRoot(
         return false;
       try {
         if (raw.byteLength !== saved.byteLength) return false;
+        if (raw instanceof Float32Array && saved instanceof Float32Array) {
+          for (let i: number = 0; i < raw.length; ++i)
+            if (!Object.is(raw[i], saved[i])) return false;
+          return true;
+        }
+        if (raw instanceof Float64Array && saved instanceof Float64Array) {
+          for (let i: number = 0; i < raw.length; ++i)
+            if (!Object.is(raw[i], saved[i])) return false;
+          return true;
+        }
+        if (raw.constructor.name === "Float16Array")
+          return sameFloat16(
+            new DataView(raw.buffer, raw.byteOffset, raw.byteLength),
+            new DataView(saved.buffer, saved.byteOffset, saved.byteLength),
+          );
         return sameBytes(
           new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
           new Uint8Array(saved.buffer, saved.byteOffset, saved.byteLength),
@@ -62,22 +77,33 @@ export function matchesRoot(
     active.add(raw);
     try {
       if (raw instanceof Map || saved instanceof Map) {
-        if (!(raw instanceof Map && saved instanceof Map) || raw.size !== saved.size)
+        if (
+          !(raw instanceof Map && saved instanceof Map) ||
+          raw.size !== saved.size ||
+          existing.reorderedMap
+        )
           return false;
-        for (const [key, value] of raw) {
+        const itRaw = raw.entries();
+        const itSaved = saved.entries();
+        for (;;) {
+          const nextRaw = itRaw.next();
+          const nextSaved = itSaved.next();
+          if (nextRaw.done) return Boolean(nextSaved.done);
+          if (nextSaved.done) return false;
+          const [rawKey, rawValue] = nextRaw.value;
+          const [savedKey, savedValue] = nextSaved.value;
           // Non-scalar keys (including path arrays) and -0 fall back to `snapshotRoot`
           // for exact comparability, duplicate-path, and signed-zero validation.
           if (
-            (key !== null && typeof key === "object") ||
-            typeof key === "function" ||
-            typeof key === "symbol" ||
-            Object.is(key, -0)
+            (rawKey !== null && typeof rawKey === "object") ||
+            typeof rawKey === "function" ||
+            typeof rawKey === "symbol" ||
+            Object.is(rawKey, -0)
           )
             return false;
-          if (!saved.has(key)) return false;
-          if (!match(value, saved.get(key), depth + 1)) return false;
+          if (!Object.is(rawKey, savedKey)) return false;
+          if (!match(rawValue, savedValue, depth + 1)) return false;
         }
-        return true;
       }
       if (Array.isArray(raw) || Array.isArray(saved)) {
         if (!Array.isArray(raw) || !Array.isArray(saved) || raw.length !== saved.length)
@@ -139,5 +165,17 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.byteLength !== b.byteLength) return false;
   for (let i: number = 0; i < a.byteLength; ++i)
     if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Compare Float16Array views with canonical NaN equality matching `PLAIN_BUFFERS.ts`. */
+function sameFloat16(a: DataView, b: DataView): boolean {
+  for (let at: number = 0; at < a.byteLength; at += 2) {
+    let ua: number = a.getUint16(at, true);
+    let ub: number = b.getUint16(at, true);
+    if ((ua & 0x7fff) > 0x7c00) ua = 0x7e00;
+    if ((ub & 0x7fff) > 0x7c00) ub = 0x7e00;
+    if (ua !== ub) return false;
+  }
   return true;
 }
