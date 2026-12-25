@@ -165,7 +165,7 @@ function statedLimits(
         minimum: 0,
         open: "minimum",
         maximum: null,
-        source: `Positive authored ${of} ${name} in ${BED_UNITS[name]}`,
+        source: `A positive ${of} ${name} in ${BED_UNITS[name]}`,
       } satisfies IAutoMovieModelLimit<AutoMovieArchetypeBed.Dimension>,
     ]),
   );

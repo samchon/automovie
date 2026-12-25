@@ -8,7 +8,7 @@ import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawn
 const REFERENCE = AutoMovieArchetypeRetailCheckout.REFERENCE;
 
 describe("AutoMovieArchetypeRetailCheckout", (): void => {
-  test("builds a barcode scanner from its authored layout", (): void => {
+  test("builds a barcode scanner from its own layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeRetailCheckout.create({
         kind: "barcodeScanner",
@@ -18,7 +18,7 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
     assert.ok(built.success, JSON.stringify(built));
   });
 
-  test("builds a checkout counter from its authored layout", (): void => {
+  test("builds a checkout counter from its own layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeRetailCheckout.create({
         kind: "checkoutCounter",

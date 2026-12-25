@@ -143,7 +143,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored deck stretch length in metres.",
+          source: "Deck stretch length in metres.",
         },
         beam: {
           required: true,
@@ -151,7 +151,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored ship beam wider than its two stanchions.",
+          source: "Ship beam wider than its two stanchions.",
         },
         plate: {
           required: true,
@@ -159,7 +159,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored deck plate thickness in metres.",
+          source: "Deck plate thickness in metres.",
         },
       },
     }, DECK_GUARD),

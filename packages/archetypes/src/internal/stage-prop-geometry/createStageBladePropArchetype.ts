@@ -96,7 +96,7 @@ export function createStageBladePropArchetype(
       fixed,
       laws,
       limits: authoredLimits<Dimension>(STAGE_BLADE_UNITS, {
-        length: "Authored length from the handle's end to the tip.",
+        length: "Length from the handle's end to the tip.",
         mass: "Weigh the complete padded prop.",
         ...Object.fromEntries(
           keysOf(laws).map((key) => [key, `The prop has a ${key}.`]),

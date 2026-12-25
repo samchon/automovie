@@ -36,7 +36,7 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   maximum: null,
   open: "minimum",
   unit: "m",
-  source: "Authored pram bassinet or push-bar measurement in metres.",
+  source: "Pram bassinet or push-bar measurement in metres.",
 };
 
 /** Two sides, left at +X. */
@@ -184,21 +184,21 @@ export function createPramArchetype(
         choices: { size: specimenChoice<Dim>(params.size, PRAM_BANDS, PRAM_UNITS) },
         limits: {
           wheelWidth: { ...POSITIVE_LENGTH, source: "Measure a wheel's thickness with its tyre." },
-          clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
-          depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
+          clearance: { ...POSITIVE_LENGTH, source: "Bassinet clearance above rear wheels." },
+          depth: { ...POSITIVE_LENGTH, source: "Bassinet depth." },
           floor: {
             ...POSITIVE_LENGTH,
             maximum: "depth",
             open: "both",
-            source: "Authored bassinet floor height inside depth.",
+            source: "Bassinet floor height inside depth.",
           },
           reach: {
             ...POSITIVE_LENGTH,
             maximum: "length",
             open: "both",
-            source: "Authored push-bar reach behind the bassinet.",
+            source: "Push-bar reach behind the bassinet.",
           },
-          grip: { ...POSITIVE_LENGTH, source: "Authored push-bar diameter." },
+          grip: { ...POSITIVE_LENGTH, source: "Push-bar diameter." },
         },
         constraints: [
           {

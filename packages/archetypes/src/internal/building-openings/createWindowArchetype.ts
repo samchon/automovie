@@ -82,7 +82,7 @@ export function createWindowArchetype(
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Positive authored sill height above the floor",
+        source: "A positive sill height above the floor",
       },
       mass: {
         required: true,
@@ -90,7 +90,7 @@ export function createWindowArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored window mass",
+        source: "A positive window mass",
       },
       fractureEnergy: {
         minimum: 0,

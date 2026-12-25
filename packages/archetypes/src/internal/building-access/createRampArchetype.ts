@@ -42,7 +42,7 @@ export function createRampArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored ramp mass",
+        source: "A positive ramp mass",
       },
     },
     laws: {

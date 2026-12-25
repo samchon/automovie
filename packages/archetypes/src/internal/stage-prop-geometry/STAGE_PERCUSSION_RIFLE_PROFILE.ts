@@ -12,7 +12,7 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
 export const STAGE_PERCUSSION_RIFLE_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage percussion rifle",
   record:
-    "Met 1974.10: overall 110.2 cm, barrel 70.2 cm, calibre 11.4 mm and mass 3657.1 g read; stock depth and width and the rest of the build authored",
+    "Met 1974.10: overall 110.2 cm, barrel 70.2 cm, calibre 11.4 mm and mass 3657.1 g read; stock depth and width and the rest of the build estimated",
   sizes: {
     overall: 1.102,
     barrel: 0.702,

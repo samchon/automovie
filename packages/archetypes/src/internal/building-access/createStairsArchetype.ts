@@ -49,7 +49,7 @@ export function createStairsArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored mass per riser",
+        source: "A positive mass per riser",
       },
       ...(landing === undefined
         ? {}
@@ -60,7 +60,7 @@ export function createStairsArchetype(
               maximum: null,
               open: "minimum",
               unit: "m",
-              source: "Positive authored landing depth",
+              source: "A positive landing depth",
             },
           }),
     },

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
-/** The authored colours of a fare gate; none was measured. */
+/** The colours of a fare gate, all estimates. */
 export const TURNSTILE_COLORS: Readonly<
   Record<AutoMovieArchetypeTurnstile.Colored, string>
 > = {

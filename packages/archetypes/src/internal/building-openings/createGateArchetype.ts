@@ -43,7 +43,7 @@ export function createGateArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored gate mass",
+        source: "A positive gate mass",
       },
     },
     choices: {
@@ -61,7 +61,7 @@ export function createGateArchetype(
                 maximum: null,
                 open: "minimum",
                 unit: "m",
-                source: "Positive authored speed-gate wing thickness",
+                source: "A positive speed-gate wing thickness",
               },
             },
             choices: { sizes: sizes("speedGate") },

@@ -34,7 +34,7 @@ export function drawElevator(
       bands: ELEVATOR_BANDS,
       limits: {
         ...authoredLimits<Dimension>(ELEVATOR_UNITS, {
-          mass: "The empty car's authored mass.",
+          mass: "The empty car's mass.",
           ...(own
             ? {
                 height: "The author's car has a height.",

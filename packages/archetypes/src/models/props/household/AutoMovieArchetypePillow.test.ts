@@ -8,7 +8,7 @@ import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypePillow", (): void => {
-  test("builds both kinds from their authored layouts", (): void => {
+  test("builds both kinds from their own layouts", (): void => {
     for (const kind of AutoMovieArchetypePillow.KINDS) {
       const built = compiler.model.compile(
         AutoMovieArchetypePillow.create({

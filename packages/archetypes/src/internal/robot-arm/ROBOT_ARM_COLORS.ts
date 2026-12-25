@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
 
-/** The authored colours of an arm; none was measured. */
+/** The colours of an arm, all estimates. */
 export const ROBOT_ARM_COLORS: Readonly<
   Record<AutoMovieArchetypeRobotArm.Colored, string>
 > = {

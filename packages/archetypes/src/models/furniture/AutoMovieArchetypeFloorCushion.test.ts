@@ -10,7 +10,7 @@ import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawn
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
 describe("AutoMovieArchetypeFloorCushion", (): void => {
-  test("builds every kind from its authored layout", (): void => {
+  test("builds every kind from its own layout", (): void => {
     for (const params of [
       { kind: "zabuton", ...REFERENCE.zabuton },
       { kind: "pouf", ...REFERENCE.pouf },

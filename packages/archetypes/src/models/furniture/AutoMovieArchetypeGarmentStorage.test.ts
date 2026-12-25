@@ -8,7 +8,7 @@ import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawn
 const REFERENCE = AutoMovieArchetypeGarmentStorage.REFERENCE;
 
 describe("AutoMovieArchetypeGarmentStorage", (): void => {
-  test("builds a clothes hanger from its authored layout", (): void => {
+  test("builds a clothes hanger from its own layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeGarmentStorage.create({
         kind: "clothesHanger",
@@ -18,7 +18,7 @@ describe("AutoMovieArchetypeGarmentStorage", (): void => {
     assert.ok(built.success);
   });
 
-  test("builds a garment rack from its authored layout", (): void => {
+  test("builds a garment rack from its own layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeGarmentStorage.create({
         kind: "garmentRack",

@@ -49,7 +49,7 @@ export function createStageFittedCarrierArchetype(
         fixed,
         limits: {
           ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, {
-            display: "Authored length of the padded sword it holds.",
+            display: "Length of the padded sword it holds.",
             mass: "Weigh the empty carrier.",
           }),
           ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, Object.fromEntries(

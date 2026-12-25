@@ -164,7 +164,7 @@ export function createDoorArchetype(
         backset: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive plate centre inset" },
       } : {}),
       ...(mass === undefined ? {} : {
-        mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "Positive authored mass of the framed assembly" },
+        mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "A positive mass of the framed assembly" },
       }),
       ...(force === undefined ? {} : {
         force: { minimum: 0, maximum: null, unit: "N", source: "A door opens freely or under a force." },

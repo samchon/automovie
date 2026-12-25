@@ -12,7 +12,7 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
 export const STAGE_MATCHLOCK_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage matchlock",
   record:
-    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass and build authored",
+    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass and build estimated",
   sizes: {
     overall: 1.14,
     barrel: 0.811,

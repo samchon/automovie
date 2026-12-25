@@ -14,7 +14,7 @@ const lengthLimit: IAutoMovieModelLimit<never> = {
   open: "minimum",
   maximum: null,
   required: true,
-  source: "Positive linear dimensions of the authored instrument.",
+  source: "Positive linear dimensions of the instrument.",
 };
 
 const massLimit: IAutoMovieModelLimit<never> = {
@@ -23,7 +23,7 @@ const massLimit: IAutoMovieModelLimit<never> = {
   open: "minimum",
   maximum: null,
   required: true,
-  source: "Positive total mass of the authored instrument.",
+  source: "Positive total mass of the instrument.",
 };
 
 type Dimension = AutoMovieArchetypeInstrument.Dimension;

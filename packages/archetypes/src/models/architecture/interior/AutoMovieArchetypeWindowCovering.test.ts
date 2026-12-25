@@ -59,7 +59,7 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
     }
   });
 
-  test("builds venetian blinds from their authored layout", (): void => {
+  test("builds venetian blinds from their own layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
         kind: "blinds",

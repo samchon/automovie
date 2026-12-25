@@ -19,9 +19,9 @@ export function createIcePatchArchetype(
       seed,
       fixed: params,
       limits: {
-        width: authoredLimit("m", "Authored width of the patch along X"),
-        length: authoredLimit("m", "Authored length of the patch along Z"),
-        thickness: authoredLimit("m", "Authored depth of the ice"),
+        width: authoredLimit("m", "Width of the patch along X"),
+        length: authoredLimit("m", "Length of the patch along Z"),
+        thickness: authoredLimit("m", "Depth of the ice"),
       },
     },
     params,

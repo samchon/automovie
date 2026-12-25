@@ -110,7 +110,7 @@ export function createProjectileArchetype(
     fixed.featherThickness = fletching.thickness ?? VANE;
   }
   const shaft: Limits = {
-    pinch: within("Authored nocking pinch distance ahead of the nock."),
+    pinch: within("Nocking pinch distance ahead of the nock."),
     dragCoefficient: OPTIONAL_DRAG,
     ...(params.headMass === undefined
       ? {}

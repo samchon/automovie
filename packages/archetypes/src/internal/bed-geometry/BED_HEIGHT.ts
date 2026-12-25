@@ -11,5 +11,5 @@ export const BED_HEIGHT: IAutoMovieModelSource = {
   type: "web",
   title: "Dreams, bed height guide",
   address: "https://dreams.co.uk/bed-mattress-guide/bed-height-guide",
-  reads: "typically 18 to 36 inches from the floor, frame and mattress together",
+  reads: "commonly 18 to 36 inches from the floor, frame and mattress together",
 };

@@ -110,7 +110,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     }
   });
 
-  test("reports the measured pull and leaves it out where none was measured", (): void => {
+  test("reports the measured pull and leaves it out of a band that has no measurement", (): void => {
     const { pull, ...unmeasured } = loop;
     const model = (params: AutoMovieArchetypeResistanceBand.IParams) => requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeResistanceBand.create(params)),

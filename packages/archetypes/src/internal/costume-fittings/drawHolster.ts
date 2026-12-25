@@ -40,24 +40,24 @@ const BLADE_CARRIER: Readonly<
   throat: limitWithin(
     "m",
     "length",
-    "Authored metal throat length shorter than the blade carrier.",
+    "Metal throat length shorter than the blade carrier.",
   ),
   throatLip: authoredLimit(
     "m",
-    "Authored throat lip overhang past the body width and thickness.",
+    "Throat lip overhang past the body width and thickness.",
   ),
   mass: optionalLimit("kg", "Measured carrier mass in kilograms."),
 };
 
 const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = countLimit(
   1,
-  "Authored whole number of arrow slots in the quiver.",
+  "Whole number of arrow slots in the quiver.",
 );
 
 const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
   ...authoredLimit<Dimension>(
     "degrees",
-    "Authored cartridge-box flap opening angle in degrees.",
+    "Cartridge-box flap opening angle in degrees.",
   ),
   maximum: 360,
 };

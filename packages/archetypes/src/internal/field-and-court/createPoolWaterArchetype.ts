@@ -17,8 +17,8 @@ export function createPoolWaterArchetype(
       seed,
       fixed: { width: params.width, length: params.length },
       limits: {
-        width: authoredLimit("m", "Authored width of the water across X"),
-        length: authoredLimit("m", "Authored length of the water along Z"),
+        width: authoredLimit("m", "Width of the water across X"),
+        length: authoredLimit("m", "Length of the water along Z"),
       },
     },
     params,

@@ -98,7 +98,7 @@ export function createStageWeaponPropArchetype(
       fixed,
       laws,
       limits: authoredLimits<Dimension>(STAGE_SHAFT_UNITS, {
-        height: "Authored height of the standing prop.",
+        height: "Height of the standing prop.",
         mass: "Weigh the complete padded prop.",
         ...Object.fromEntries(
           keysOf(laws).map((key) => [key, `The prop has a ${key}.`]),

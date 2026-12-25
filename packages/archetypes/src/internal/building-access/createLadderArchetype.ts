@@ -44,7 +44,7 @@ export function createLadderArchetype(
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Positive authored rung and rail diameter",
+        source: "A positive rung and rail diameter",
       },
       mass: {
         required: true,
@@ -52,7 +52,7 @@ export function createLadderArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored ladder mass per rung",
+        source: "A positive ladder mass per rung",
       },
     },
     choices: {

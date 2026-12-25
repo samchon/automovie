@@ -152,6 +152,6 @@ const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
   maximum: null,
   open: "minimum",
   unit: "m",
-  source: "An authored distance on the deck from the board's middle.",
+  source: "A distance on the deck from the board's middle.",
   ...(required ? { required: true } : {}),
 });
