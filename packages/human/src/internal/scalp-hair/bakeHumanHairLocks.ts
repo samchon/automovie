@@ -149,7 +149,9 @@ export function bakeHumanHairLocks(
         const light: number = Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[inner]!));
         for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
         const t: number = (level + 0.5) / h;
-        const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
+        const opacityArg: number = (1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST;
+        const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
+        const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
         const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
         shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));

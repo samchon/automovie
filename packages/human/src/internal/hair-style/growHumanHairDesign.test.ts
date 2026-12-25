@@ -396,10 +396,10 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
     [-step, Math.sqrt(1 - 2 * step * step), step],
     [step, Math.sqrt(1 - 2 * step * step), -step],
     [-step, Math.sqrt(1 - 2 * step * step), -step],
-    // Straddling opposite cell boundaries (-0.125 - eps in cell 6 vs +0.125 in cell 9):
-    // distance is ~0.25 < diag, so cell-edge padding must detect lock 10 when placing lock 11.
-    [-step - 1e-12, Math.sqrt(1 - step * step), 0],
-    [step + 1e-12, Math.sqrt(1 - step * step), 0],
+    // Distinct straddling-cell probes on z = 0.25 crossing two cell boundaries (-eps in cell 7
+    // vs +0.125 + eps in cell 9), separated by ~0.125 < diag so cell-edge padding must detect lock 8.
+    [-1e-12, Math.sqrt(1 - 0.25 * 0.25), 0.25],
+    [step + 1e-12, Math.sqrt(1 - step * step - 0.25 * 0.25), 0.25],
     // Boundary probe at exact chord `diag` from lock 0 along x/z
     [step, Math.sqrt(1 - 2 * step * step), 0],
     // Pole follicle equidistant from all 4 cardinal locks (must pick lowest index 0 on ties)
@@ -456,22 +456,25 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
   const strands: IHumanHairStrands = growHumanHairDesign(
     design, { centre: CENTRE, height: RADIUS }, shell, body, roots, pts, length, null,
   );
-  // Reference full-scan lock placement using exact Math.hypot < apart.
-  const unitDirs: AutoMovieVector3Tuple[] = dirs.map((d: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const len: number = Math.hypot(d[0], d[1], d[2]);
-    return [d[0] / len, d[1] / len, d[2] / len];
-  });
-  const apart: number = (widthMm / 1000) / RADIUS;
+  // Reference full-scan oracle derived directly from stored root positions (matching production's
+  // recentering and per-root radius so tie comparisons cannot drift by 1 ULP).
   const placed: AutoMovieVector3Tuple[] = [];
+  const aims: AutoMovieVector3Tuple[] = [];
   for (let i: number = 0; i < count; ++i) {
-    const at: AutoMovieVector3Tuple = unitDirs[i]!;
+    const sx: number = roots.positions[3 * i]! - CENTRE[0];
+    const sy: number = roots.positions[3 * i + 1]! - CENTRE[1];
+    const sz: number = roots.positions[3 * i + 2]! - CENTRE[2];
+    const size: number = Math.hypot(sx, sy, sz);
+    const at: AutoMovieVector3Tuple = [sx / size, sy / size, sz / size];
+    aims.push(at);
+    const apart: number = (widthMm / 1000) / size;
     if (placed.some((p: AutoMovieVector3Tuple): boolean =>
       Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]) < apart)) continue;
     placed.push(at);
   }
   // Every follicle's nearest lock index `of[i]` must match exact lexicographic (hypot, index) full scan.
   for (let i: number = 0; i < count; ++i) {
-    const at: AutoMovieVector3Tuple = unitDirs[i]!;
+    const at: AutoMovieVector3Tuple = aims[i]!;
     let bestIndex: number = 0;
     let bestDist: number = Infinity;
     for (let l: number = 0; l < placed.length; ++l) {

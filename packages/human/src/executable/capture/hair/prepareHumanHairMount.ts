@@ -80,8 +80,14 @@ export function prepareHumanHairMount(
   }
 
   function release(cut: IHumanHairCut | null): void {
-    cut?.geometry.dispose();
-    for (const { geometry } of cut?.layers ?? []) geometry.dispose();
+    if (cut === null) return;
+    const failures: unknown[] = [];
+    try { cut.geometry.dispose(); } catch (error) { failures.push(error); }
+    for (const { geometry } of cut.layers) {
+      try { geometry.dispose(); } catch (error) { failures.push(error); }
+    }
+    if (failures.length !== 0)
+      throw new AggregateError(failures, "Scalp geometry disposal failed.");
   }
 
   /** Take off the locks of the shown cut and release their surfaces. */
