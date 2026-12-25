@@ -29,8 +29,9 @@ export function decodeHumanParameters(
     (!Object.hasOwn(input, "schema") && !Object.hasOwn(input, "parameters")))
     return admitHumanParameters(input, true);
   const envelope: Record<string, unknown> = input as Record<string, unknown>;
+  const migrationErrors: IAutoMovieHumanError[] = [];
   const parameters: unknown = envelope.schema === 1
-    ? migrateHumanParametersV1(envelope.parameters)
+    ? migrateHumanParametersV1(envelope.parameters, migrationErrors)
     : envelope.parameters;
   const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(
     parameters,
@@ -49,6 +50,7 @@ export function decodeHumanParameters(
         `schema ${HUMAN_PARAMETER_SCHEMA_VERSION}`,
         "The measurement schema is missing or incompatible.",
       ),
+      ...migrationErrors,
       ...(admission.success ? [] : admission.errors),
     ],
   };

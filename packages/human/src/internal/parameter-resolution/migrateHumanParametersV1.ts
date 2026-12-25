@@ -1,5 +1,8 @@
+import type { IAutoMovieHumanError } from "@automovie/interface";
+
 import { HUMAN_SKIN_MARK_KINDS } from "../skin-marks/HUMAN_SKIN_MARK_KINDS";
 import type { HumanSkinMarkName } from "../skin-marks/HumanSkinMarkName";
+import { humanParameterError } from "./humanParameterError";
 
 interface ILegacyMarkSpec {
   readonly source: "freckles" | "moles" | "acne";
@@ -19,15 +22,20 @@ const LEGACY_MARKS: readonly ILegacyMarkSpec[] = [
  * Map fields saved under schema version 1 to their present schema version 2 form.
  *
  * - `appearance.skin.freckles`, `moles` and `acne` become `marks.freckle`,
- *   `marks.mole` and `marks.blemish`.
+ *   `marks.mole` and `marks.blemish`. When a version 1 density exceeds the
+ *   version 2 full population of that kind, `amount` saturates to 1 and a
+ *   named finding is appended to `findings`.
  * - A flat `head.face.eyeGlobe` becomes `{ left, right }`.
  * - `extremities.footAssembly` has no replacement and is left untouched so the
  *   caller receives its unknown-field finding.
  */
-export function migrateHumanParametersV1(input: unknown): unknown {
+export function migrateHumanParametersV1(
+  input: unknown,
+  findings: IAutoMovieHumanError[] = [],
+): unknown {
   if (!isRecord(input)) return input;
   const head: unknown = migrateHead(input.head);
-  const appearance: unknown = migrateAppearance(input.appearance);
+  const appearance: unknown = migrateAppearance(input.appearance, findings);
   if (head === input.head && appearance === input.appearance) return input;
   return {
     ...input,
@@ -69,7 +77,10 @@ function migrateHead(head: unknown): unknown {
   };
 }
 
-function migrateAppearance(appearance: unknown): unknown {
+function migrateAppearance(
+  appearance: unknown,
+  findings: IAutoMovieHumanError[],
+): unknown {
   if (!isRecord(appearance) || !isRecord(appearance.skin)) return appearance;
   const skin: Record<string, unknown> = appearance.skin;
   const hasLegacy: boolean = LEGACY_MARKS.some(
@@ -87,7 +98,7 @@ function migrateAppearance(appearance: unknown): unknown {
     delete nextSkin[spec.source];
     if (raw === undefined) continue;
     if (!Object.hasOwn(nextMarks, spec.target) || nextMarks[spec.target] === undefined)
-      nextMarks[spec.target] = convertLegacyMark(raw, spec);
+      nextMarks[spec.target] = convertLegacyMark(raw, spec, findings);
   }
   nextSkin.marks = nextMarks;
   return {
@@ -96,18 +107,37 @@ function migrateAppearance(appearance: unknown): unknown {
   };
 }
 
-function convertLegacyMark(raw: unknown, spec: ILegacyMarkSpec): unknown {
+function convertLegacyMark(
+  raw: unknown,
+  spec: ILegacyMarkSpec,
+  findings: IAutoMovieHumanError[],
+): unknown {
   if (!isRecord(raw)) return raw;
   const converted: Record<string, unknown> = {};
   const full: number = fullPopulation(spec.target);
   if (Object.hasOwn(raw, spec.amountKey)) {
     const value: unknown = raw[spec.amountKey];
     if (typeof value === "number") {
-      if (Number.isFinite(value) && value >= 0 && value <= spec.maxV1)
-        converted.amount = Math.min(1, value / full);
-      else if (Number.isFinite(value) && value > spec.maxV1)
+      if (Number.isFinite(value) && value >= 0 && value <= spec.maxV1) {
+        if (value > full) {
+          converted.amount = 1;
+          findings.push(
+            humanParameterError(
+              "measurement",
+              `$.parameters.appearance.skin.${spec.source}.${spec.amountKey}`,
+              `at most ${full} (version 2 full ${spec.target} population)`,
+              `Version 1 ${spec.source}.${spec.amountKey} (${value}) exceeds the version 2 full ${spec.target} population (${full}) and was saturated to amount 1.`,
+              value,
+            ),
+          );
+        } else {
+          converted.amount = value / full;
+        }
+      } else if (Number.isFinite(value) && value > spec.maxV1) {
         converted.amount = Math.max(value / full, value / spec.maxV1);
-      else converted.amount = value / full;
+      } else {
+        converted.amount = value / full;
+      }
     } else {
       converted.amount = value;
     }
