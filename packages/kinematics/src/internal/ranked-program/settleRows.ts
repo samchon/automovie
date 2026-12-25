@@ -10,16 +10,18 @@ import { materializeRow } from "./materializeRow";
  *
  * A row of which stronger rows leave nothing fixes none. What is left is measured
  * against the length with which the row came, because a row that repeats a
- * stronger one leaves rounding alone. Implicit single-column rows remain unmaterialized
- * unless a Householder mirror actually overlaps their column with a non-zero entry.
+ * stronger one leaves rounding alone. Implicit single-column rows are indexed by column
+ * in `diagByCol` so each Householder mirror visits only overlapping columns and never
+ * scans disjoint diagonal rows.
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): Householder elimination and reflection across hierarchical ranks.
  */
 export function settleRows(state: IRankedState): void {
   const {
     rows,
-    diagCol,
     diagVal,
+    diagByCol,
+    denseRows,
     rowFirst,
     rowLast,
     least,
@@ -65,23 +67,12 @@ export function settleRows(state: IRankedState): void {
       for (let entry: number = 0; entry < mirror.length; ++entry)
         vector[at + entry] = vector[at + entry]! - vSum * mirror[entry]!;
     }
-    for (let other: number = 0; other < rows.length; ++other) {
+    // Reflect already-materialized rows first (no new entries are added during this loop).
+    const denseCount: number = denseRows.length;
+    for (let i: number = 0; i < denseCount; ++i) {
+      const other: number = denseRows[i]!;
       if (status[other] === 2) continue;
-      const existing: Float64Array | null = rows[other]!;
-      if (existing === null) {
-        const col: number = diagCol[other]!;
-        if (col < at || col > mLast) continue;
-        const mVal: number = mirror[col - at]!;
-        if (mVal === 0) continue;
-        const sum: number = mVal * diagVal[other]! * factor;
-        if (sum === 0) continue;
-        const target: Float64Array = materializeRow(state, other);
-        for (let entry: number = 0; entry < mirror.length; ++entry)
-          target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
-        if (at < rowFirst[other]!) rowFirst[other] = at;
-        if (mLast > rowLast[other]!) rowLast[other] = mLast;
-        continue;
-      }
+      const existing: Float64Array = rows[other]!;
       const ovLo: number = Math.max(at, rowFirst[other]!);
       const ovHi: number = Math.min(mLast, rowLast[other]!);
       if (ovLo > ovHi) continue;
@@ -95,6 +86,31 @@ export function settleRows(state: IRankedState): void {
       if (at < rowFirst[other]!) rowFirst[other] = at;
       if (mLast > rowLast[other]!) rowLast[other] = mLast;
     }
+    // Visit only unmaterialized diagonal rows whose column overlaps a non-zero mirror entry.
+    for (let col: number = at; col <= mLast; ++col) {
+      const mVal: number = mirror[col - at]!;
+      if (mVal === 0) continue;
+      const bucket: number[] = diagByCol[col]!;
+      let pos: number = 0;
+      while (pos < bucket.length) {
+        const other: number = bucket[pos]!;
+        if (status[other] === 2) {
+          bucket.splice(pos, 1);
+          continue;
+        }
+        const sum: number = mVal * diagVal[other]! * factor;
+        if (sum === 0) {
+          ++pos;
+          continue;
+        }
+        const target: Float64Array = materializeRow(state, other);
+        for (let entry: number = 0; entry < mirror.length; ++entry)
+          target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
+        if (at < rowFirst[other]!) rowFirst[other] = at;
+        if (mLast > rowLast[other]!) rowLast[other] = mLast;
+        if (bucket[pos] === other) ++pos;
+      }
+    }
     entries.fill(0, at, mLast + 1);
     entries[at] = head > 0 ? -length : length;
     if (at < rowFirst[row]!) rowFirst[row] = at;
@@ -104,29 +120,41 @@ export function settleRows(state: IRankedState): void {
     ++state.settled;
   });
 
-  for (let row: number = 0; row < rows.length; ++row) {
+  // Shift bounds for settled coordinates [before .. state.settled - 1] and compact settled rows out of denseRows.
+  let writeDense: number = 0;
+  for (let i: number = 0; i < denseRows.length; ++i) {
+    const row: number = denseRows[i]!;
     if (status[row] === 2) continue;
-    const entries: Float64Array | null = rows[row]!;
-    if (entries === null) {
-      const col: number = diagCol[row]!;
-      if (col >= before && col < state.settled) {
-        const value: number = diagVal[row]! * vector[col]!;
-        least[row] = least[row]! - value;
-        most[row] = most[row]! - value;
-      }
-    } else {
-      const lo: number = Math.max(before, rowFirst[row]!);
-      const hi: number = Math.min(state.settled - 1, rowLast[row]!);
-      if (lo <= hi) {
-        let value: number = 0;
-        for (let column: number = lo; column <= hi; ++column)
-          value += entries[column]! * vector[column]!;
-        least[row] = least[row]! - value;
-        most[row] = most[row]! - value;
-      }
+    denseRows[writeDense++] = row;
+    const entries: Float64Array = rows[row]!;
+    const lo: number = Math.max(before, rowFirst[row]!);
+    const hi: number = Math.min(state.settled - 1, rowLast[row]!);
+    if (lo <= hi) {
+      let value: number = 0;
+      for (let column: number = lo; column <= hi; ++column)
+        value += entries[column]! * vector[column]!;
+      least[row] = least[row]! - value;
+      most[row] = most[row]! - value;
     }
     status[row] = 0;
   }
+  denseRows.length = writeDense;
+  for (let col: number = before; col < state.settled; ++col) {
+    const bucket: number[] = diagByCol[col]!;
+    let writeBucket: number = 0;
+    for (let i: number = 0; i < bucket.length; ++i) {
+      const row: number = bucket[i]!;
+      if (status[row] === 2) continue;
+      bucket[writeBucket++] = row;
+      const value: number = diagVal[row]! * vector[col]!;
+      least[row] = least[row]! - value;
+      most[row] = most[row]! - value;
+      status[row] = 0;
+    }
+    bucket.length = writeBucket;
+  }
+  for (let i: number = 0; i < kept.length; ++i) status[kept[i]!] = 0;
+
   state.active = [];
   state.multipliers = [];
   if (state.settled === size) return;

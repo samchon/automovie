@@ -232,6 +232,16 @@ export function loadStructuredRanks(
     }
   }
 
+  const diagByCol: number[][] = Array.from(
+    { length: size },
+    (): number[] => [],
+  );
+  const denseRows: number[] = [];
+  for (let row: number = 0; row < count; ++row) {
+    if (rows[row] !== null) denseRows.push(row);
+    else if (diagCol[row]! >= 0) diagByCol[diagCol[row]!]!.push(row);
+  }
+
   return {
     size,
     invSqrtWeights,
@@ -239,6 +249,8 @@ export function loadStructuredRanks(
     rows,
     diagCol,
     diagVal,
+    diagByCol,
+    denseRows,
     rowFirst,
     rowLast,
     origFirst,

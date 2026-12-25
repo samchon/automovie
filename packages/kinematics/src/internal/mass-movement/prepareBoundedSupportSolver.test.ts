@@ -1,0 +1,469 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { IBearingQuestion } from "./IBearingQuestion";
+import { buildBoundedSystem } from "./buildBoundedSystem";
+import { compressMassColumns } from "./compressMassColumns";
+import { isScalarNormalContact } from "./isScalarNormalContact";
+import { measureBoundedSupport } from "./measureBoundedSupport";
+import { prepareBearingReader } from "./prepareBearingReader";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
+import { prepareMassCsc } from "./prepareMassCsc";
+import { stateContactRows } from "./stateContactRows";
+
+describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): void => {
+  test("Rank #1: limited projection QP gives 0, -1, -Infinity in 1 projection and 0 direction calls, and falls back when undecided or exact", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const unitSquare: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 0,
+      corners: [
+        { x: -0.5, y: 0, z: -0.5 },
+        { x: 0.5, y: 0, z: -0.5 },
+        { x: 0.5, y: 0, z: 0.5 },
+        { x: -0.5, y: 0, z: 0.5 },
+      ],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.6,
+      most: 500,
+      pull: 0,
+      share: null,
+      force: null,
+      passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 500 },
+    };
+    const contradictorySquare: AutoMovieKinematicsMassSupport.IContact = {
+      ...unitSquare,
+      most: 50,
+    };
+    const load = {
+      force: { x: 0, y: 200, z: 0 },
+      moment: { x: 0, y: 0, z: 0 },
+    };
+
+    let projectionSolves: number = 0;
+    let directionSolves: number = 0;
+    let forceUndecidedProjection: boolean = false;
+    const origPrepare = Quadratic.prepare.bind(Quadratic);
+    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+      const prepared = origPrepare(args);
+      return {
+        solve: (req) => {
+          const isProjection: boolean =
+            req.hessian.value.length >= 2 &&
+            req.hessian.value[0] === 1 &&
+            req.hessian.value[1] === 1;
+          if (isProjection) {
+            ++projectionSolves;
+            if (forceUndecidedProjection)
+              return { success: false, value: null, errors: [] };
+          } else {
+            ++directionSolves;
+          }
+          return prepared.solve(req);
+        },
+      };
+    });
+
+    try {
+      const solver = prepareBoundedSupportSolver();
+
+      // 1. Inside unit square: reserve = 0, 1 projection QP, 0 direction LPs.
+      projectionSolves = 0;
+      directionSolves = 0;
+      const insideReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
+      const inside = insideReader.read(load, { x: 0.1, y: 1, z: -0.2 }, false);
+      assert.equal(inside.success, true);
+      assert.equal(inside.value, 0);
+      assert.equal(projectionSolves, 1);
+      assert.equal(directionSolves, 0);
+
+      // 2. Outside unit square by exactly 1 m: reserve = -1, 1 projection QP, 0 direction LPs.
+      projectionSolves = 0;
+      directionSolves = 0;
+      const outsideReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
+      const outside = outsideReader.read(load, { x: 1.5, y: 1, z: 0 }, false);
+      assert.equal(outside.success, true);
+      assert.ok(
+        Math.abs(outside.value + 1) <= 1e-8,
+        `expected reserve -1, got ${outside.value}`,
+      );
+      assert.equal(projectionSolves, 1);
+      assert.equal(directionSolves, 0);
+
+      // 3. Contradictory force limits (most=50 < force=200): reserve = -Infinity, 1 projection QP, 0 direction LPs.
+      projectionSolves = 0;
+      directionSolves = 0;
+      const emptyReader = prepareBearingReader([contradictorySquare], gravity, 1e-4, solver);
+      const empty = emptyReader.read(load, { x: 0, y: 1, z: 0 }, false);
+      assert.equal(empty.success, true);
+      assert.equal(empty.value, -Infinity);
+      assert.equal(projectionSolves, 1);
+      assert.equal(directionSolves, 0);
+
+      // 4. Undecided projection solve must fall back to directional outline and still return -1.
+      projectionSolves = 0;
+      directionSolves = 0;
+      forceUndecidedProjection = true;
+      const fallbackReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
+      const fallback = fallbackReader.read(load, { x: 1.5, y: 1, z: 0 }, false);
+      forceUndecidedProjection = false;
+      assert.equal(fallback.success, true);
+      assert.ok(
+        Math.abs(fallback.value + 1) <= 1e-8,
+        `expected fallback reserve -1, got ${fallback.value}`,
+      );
+      assert.equal(projectionSolves, 1);
+      assert.ok(directionSolves >= 4, `expected directional fallback solves, got ${directionSolves}`);
+
+      // 5. exact = true must bypass projection and report exact positive interior margin (+0.5).
+      projectionSolves = 0;
+      directionSolves = 0;
+      const exactReader = prepareBearingReader([unitSquare], gravity, 1e-4, solver);
+      const exact = exactReader.read(load, { x: 0, y: 1, z: 0 }, true);
+      assert.equal(exact.success, true);
+      assert.ok(
+        Math.abs(exact.value - 0.5) <= 1e-6,
+        `expected exact reserve +0.5, got ${exact.value}`,
+      );
+      assert.equal(projectionSolves, 0);
+      assert.ok(directionSolves >= 4);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("Rank #2: 16 eligible frictionless non-sliding corners use 16 force columns (18 with place), 0 tangent equalities, matching 3D wrench; sliding corner retains full 3D law", (): void => {
+    const corners16 = [];
+    for (let i: number = 0; i < 4; ++i)
+      for (let j: number = 0; j < 4; ++j)
+        corners16.push({ x: -0.3 + 0.2 * i, y: 0, z: -0.3 + 0.2 * j });
+
+    const frictionlessContact: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 0,
+      corners: corners16,
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0,
+      most: 500,
+      pull: 0,
+      share: null,
+      force: null,
+    };
+    assert.equal(isScalarNormalContact(frictionlessContact), true);
+
+    const question: IBearingQuestion = {
+      contacts: [frictionlessContact],
+      force: { x: 0, y: 200, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+
+    // Feasibility system (no place variables): 16 force columns (instead of 48) and 0 tangent equalities.
+    const feasSys = buildBoundedSystem(question, { x: 0, y: 0, z: 0 }, 1, null);
+    assert.ok(feasSys !== null);
+    assert.equal(feasSys.columns, 16, "16 eligible corners must yield 16 force columns, not 48");
+    // Rows: 1 (most) + 16 (normal lower bounds) + 6 (3 force + 3 moment) = 23 (no 32 tangent equalities!).
+    assert.equal(feasSys.rows, 23);
+
+    // Projection / directional system (with 2 place variables): 18 columns (2 + 16, instead of 50).
+    const projSys = buildBoundedSystem(question, { x: 0, y: 0, z: 0 }, 1, 1000);
+    assert.ok(projSys !== null);
+    assert.equal(projSys.columns, 18, "16 eligible corners + 2 place variables must yield 18 columns");
+    assert.equal(projSys.rows, 25);
+
+    // Scalar stateContactRows emits 17 rows (1 most + 16 pull) vs 3D 49 rows (1 most + 16 pull + 32 tangent equalities).
+    const scalarRows = stateContactRows(
+      frictionlessContact,
+      corners16.map((_, idx) => idx),
+      null,
+      200,
+      true,
+      true,
+    );
+    const full3dRows = stateContactRows(
+      frictionlessContact,
+      corners16.map((_, idx) => 3 * idx),
+      null,
+      200,
+      true,
+      false,
+    );
+    assert.equal(scalarRows.length, 17);
+    assert.equal(full3dRows.length, 49);
+
+    // Verify exact wrench and support polygon match on tilted frictionless contact with share, pull, passes, and cap.
+    const tiltedNormal = V.normalize({ x: 0.3, y: 0.9, z: 0.2 });
+    const tiltedContact: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 1,
+      corners: [
+        { x: -0.2, y: 0.1, z: -0.2 },
+        { x: 0.2, y: 0.1, z: -0.2 },
+        { x: 0.2, y: 0.1, z: 0.2 },
+        { x: -0.2, y: 0.1, z: 0.2 },
+      ],
+      habit: null,
+      normal: tiltedNormal,
+      friction: 0,
+      most: 400,
+      pull: 20,
+      share: 1,
+      force: null,
+      passes: { along: { x: 0, y: 1, z: 0 }, least: 50, most: 350 },
+    };
+    const tiltedForce = V.scale(tiltedNormal, 200);
+    const tiltedQuestion: IBearingQuestion = {
+      contacts: [tiltedContact],
+      force: tiltedForce,
+      twist: 0,
+      height: 0.1,
+      near: 1e-6,
+    };
+    // Solve reduced scalar system directly and verify reconstructed 3D corner forces satisfy 3D equilibrium.
+    const reducedSys = buildBoundedSystem(tiltedQuestion, { x: 0, y: 0.1, z: 0 }, 1, 1000);
+    assert.ok(reducedSys !== null);
+    // 2 place + 4 scalar force + 4 shared pull parts = 10 columns (vs 2 + 12 + 4 = 18 in 3D).
+    assert.equal(reducedSys.columns, 10);
+    const csc = prepareMassCsc(
+      reducedSys.rows,
+      reducedSys.columns,
+      reducedSys.entryRows,
+      reducedSys.entryCols,
+      reducedSys.entryVals,
+      reducedSys.entryCount,
+    );
+    const hDiag = compressMassColumns(
+      reducedSys.columns,
+      reducedSys.columns,
+      reducedSys.units.map((_, col) => [col, col, 0]),
+    );
+    const linear = new Array<number>(reducedSys.columns).fill(0);
+    linear[0] = -1;
+    const solved = Quadratic.prepare({
+      hessian: hDiag,
+      constraints: csc.matrix,
+    }).solve({
+      hessian: hDiag,
+      linear,
+      constraints: csc.matrix,
+      lower: reducedSys.lower,
+      upper: reducedSys.upper,
+    });
+    assert.equal(solved.success, true);
+    let sumFx: number = 0;
+    let sumFy: number = 0;
+    let sumFz: number = 0;
+    for (const corner of reducedSys.corners) {
+      assert.ok(corner.normal !== null);
+      const fn: number = solved.value.x[corner.first]! * reducedSys.units[corner.first]!;
+      sumFx += fn * corner.normal.x;
+      sumFy += fn * corner.normal.y;
+      sumFz += fn * corner.normal.z;
+    }
+    assert.ok(Math.abs(sumFx - tiltedForce.x) <= 1e-6);
+    assert.ok(Math.abs(sumFy - tiltedForce.y) <= 1e-6);
+    assert.ok(Math.abs(sumFz - tiltedForce.z) <= 1e-6);
+
+    // Witness reconstruction via measureBoundedSupport preserves active bearer relation indices.
+    const region = measureBoundedSupport(tiltedQuestion, 1e-3, true);
+    assert.ok(region !== undefined && region.bears === true);
+    assert.ok(region.corners.every((c) => c.bearers.includes(0)));
+
+    // Sliding contact MUST NOT be reduced even when static friction is 0: retains 3 force columns and full sliding law.
+    const slidingContact: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 2,
+      corners: [{ x: 0.5, y: 0, z: 0 }],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0,
+      most: null,
+      pull: 0,
+      share: null,
+      force: null,
+      slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.4 },
+    };
+    assert.equal(isScalarNormalContact(slidingContact), false);
+    const mixedSys = buildBoundedSystem(
+      {
+        contacts: [frictionlessContact, slidingContact],
+        force: { x: 0, y: 200, z: 0 },
+        twist: 0,
+      },
+      { x: 0, y: 0, z: 0 },
+      1,
+      null,
+    );
+    assert.ok(mixedSys !== null);
+    // 16 scalar columns + 3 full 3D columns for the sliding corner = 19 columns.
+    assert.equal(mixedSys.columns, 19);
+    assert.equal(mixedSys.corners[16]!.normal, null);
+  });
+
+  test("Rank #3: 100 distinct loads with one pattern cause 1 symbolic preparation and 100 numeric updates; altered indices force preparation; CSC preserves explicit zeros and multiplicities", (): void => {
+    // 1. Direct CSC scatter plan verification: explicit zeros, duplicate (row, col) multiplicities, changed values, altered index.
+    const r0 = Int32Array.of(0, 1, 0, 2);
+    const c0 = Int32Array.of(0, 0, 0, 1);
+    const v0 = Float64Array.of(1.5, 0, 2.25, -3);
+    const plan = prepareMassCsc(3, 2, r0, c0, v0, 4);
+    const ref0 = compressMassColumns(3, 2, [
+      [0, 0, 1.5],
+      [1, 0, 0],
+      [0, 0, 2.25],
+      [2, 1, -3],
+    ]);
+    assert.deepEqual(plan.matrix.start, ref0.start);
+    assert.deepEqual(plan.matrix.index, ref0.index);
+    assert.deepEqual(plan.matrix.value, ref0.value);
+    assert.equal(plan.matches(3, 2, r0, c0, 4), true);
+
+    // Numeric refill updates explicit zero and duplicate sum in declared order.
+    const v1 = Float64Array.of(-0.25, 4.5, 0.75, 10);
+    plan.fill(v1, 4);
+    const ref1 = compressMassColumns(3, 2, [
+      [0, 0, -0.25],
+      [1, 0, 4.5],
+      [0, 0, 0.75],
+      [2, 1, 10],
+    ]);
+    assert.deepEqual(plan.matrix.value, ref1.value);
+
+    // Altered index forces mismatch.
+    const rAltered = Int32Array.of(0, 2, 0, 2);
+    assert.equal(plan.matches(3, 2, rAltered, c0, 4), false);
+
+    // 2. 100 distinct loads on one contact pattern -> 1 symbolic preparation, 100 projection solves, exact match with fresh execution.
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const contact4: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 0,
+      corners: [
+        { x: -0.4, y: 0, z: -0.4 },
+        { x: 0.4, y: 0, z: -0.4 },
+        { x: 0.4, y: 0, z: 0.4 },
+        { x: -0.4, y: 0, z: 0.4 },
+      ],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.5,
+      most: 600,
+      pull: 0,
+      share: null,
+      force: null,
+      passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 600 },
+    };
+
+    let prepareCalls: number = 0;
+    let solveCalls: number = 0;
+    const origPrepare = Quadratic.prepare.bind(Quadratic);
+    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+      ++prepareCalls;
+      const prepared = origPrepare(args);
+      return {
+        solve: (req) => {
+          ++solveCalls;
+          return prepared.solve(req);
+        },
+      };
+    });
+
+    try {
+      const solver = prepareBoundedSupportSolver();
+      const samples: {
+        readonly load: {
+          readonly force: { readonly x: number; readonly y: number; readonly z: number };
+          readonly moment: { readonly x: number; readonly y: number; readonly z: number };
+        };
+        readonly about: { readonly x: number; readonly y: number; readonly z: number };
+        readonly result: number;
+      }[] = [];
+
+      for (let i: number = 0; i < 100; ++i) {
+        const angle: number = (2 * Math.PI * i) / 100;
+        const lean: number = 15 + (i % 7) * 3;
+        const load = {
+          force: {
+            x: lean * AutoMovieGeometryMath.cos(angle),
+            y: 180 + i * 2,
+            z: lean * AutoMovieGeometryMath.sin(angle),
+          },
+          moment: { x: 0, y: 0, z: 0 },
+        };
+        const about = {
+          x: i % 2 === 0 ? 0.1 * AutoMovieGeometryMath.cos(angle) : 0.9 + 0.01 * i,
+          y: 0.8,
+          z: i % 2 === 0 ? 0.1 * AutoMovieGeometryMath.sin(angle) : 0,
+        };
+        const reader = prepareBearingReader([contact4], gravity, 1e-4, solver);
+        const res = reader.read(load, about, false);
+        assert.equal(res.success, true);
+        samples.push({ load, about, result: res.value });
+      }
+      assert.equal(prepareCalls, 1, "100 distinct loads with one contact pattern must trigger exactly 1 Quadratic.prepare");
+      assert.equal(solveCalls, 100, "100 distinct loads must execute exactly 100 projection solves");
+
+      // Altered contact index pattern (3 corners instead of 4) must force a new symbolic preparation.
+      const contact3: AutoMovieKinematicsMassSupport.IContact = {
+        ...contact4,
+        corners: contact4.corners.slice(0, 3),
+      };
+      const alteredReader = prepareBearingReader([contact3], gravity, 1e-4, solver);
+      const alteredRes = alteredReader.read(samples[0]!.load, samples[0]!.about, false);
+      assert.equal(alteredRes.success, true);
+      assert.equal(prepareCalls, 2, "altered sparsity pattern must force a fresh Quadratic.prepare");
+
+      // Spot-check results against fresh independent exact readers (disable spy so fresh runs aren't counted).
+      spy.mockRestore();
+      for (const idx of [0, 1, 25, 26, 75, 99]) {
+        const { load, about, result } = samples[idx]!;
+        const fresh = prepareBearingReader([contact4], gravity, 1e-4).read(load, about, true);
+        assert.equal(fresh.success, true);
+        if (fresh.value >= 0) assert.equal(result, 0);
+        else
+          assert.ok(
+            Math.abs(result - fresh.value) <= 1e-6,
+            `sample ${idx}: projected ${result} vs fresh exact ${fresh.value}`,
+          );
+      }
+
+      // Also verify directional search reuse: 100 distinct directional questions reuse 1 Quadratic.prepare.
+      let dirPrepares: number = 0;
+      let dirSolves: number = 0;
+      const dirSpy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+        ++dirPrepares;
+        const prepared = origPrepare(args);
+        return {
+          solve: (req) => {
+            ++dirSolves;
+            return prepared.solve(req);
+          },
+        };
+      });
+      try {
+        const dirSolver = prepareBoundedSupportSolver();
+        for (let i: number = 0; i < 100; ++i) {
+          const q: IBearingQuestion = {
+            contacts: [contact4],
+            force: { x: -10 + 0.2 * i, y: 200 + i, z: 5 - 0.1 * i },
+            twist: 0,
+            height: 0,
+            near: 1e-6,
+          };
+          const search = dirSolver.search(q, { x: 0, y: 0, z: 0 }, 1, 1000, false);
+          const reach = search(1, 0);
+          assert.equal(reach.type, "solved");
+        }
+        assert.equal(dirPrepares, 1, "100 distinct directional loads with one pattern must prepare once");
+        assert.equal(dirSolves, 100, "100 distinct directional loads must run 100 numeric updates");
+      } finally {
+        dirSpy.mockRestore();
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

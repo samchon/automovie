@@ -1,0 +1,184 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+
+import type { IBearingQuestion } from "./IBearingQuestion";
+import type { IBoundedSystem } from "./IBoundedSystem";
+import type { IMassRow } from "./IMassRow";
+import { isScalarNormalContact } from "./isScalarNormalContact";
+import { stateContactRows } from "./stateContactRows";
+
+/**
+ * Assemble the scaled bounded-contact linear system for feasibility (`farthest === null`)
+ * or free-place projection / directional search (`farthest !== null`).
+ *
+ * Contacts that satisfy `isScalarNormalContact` allocate one signed normal magnitude unknown
+ * per corner (`f = fn * normal`) instead of three Cartesian force unknowns and two tangent
+ * zero equalities, while sliding, frictional, normal-free, and infinite-pull contacts keep
+ * their full 3D force unknowns and laws.
+ */
+export function buildBoundedSystem(
+  { contacts, force, twist }: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
+  about: Vector,
+  length: number,
+  farthest: number | null,
+): IBoundedSystem | null {
+  const size: number = V.length(force);
+  if (!(size > 0)) return null;
+  const along: Vector = V.scale(force, 1 / size);
+  const withPlace: boolean = farthest !== null;
+  const units: number[] = withPlace ? [length, length] : [];
+  const rows: IMassRow[] =
+    farthest !== null
+      ? [
+          { on: [[0, 1]], lower: -farthest, upper: farthest, unit: length },
+          { on: [[1, 1]], lower: -farthest, upper: farthest, unit: length },
+        ]
+      : [];
+  const corners: {
+    readonly first: number;
+    readonly arm: Vector;
+    readonly contact: number;
+    readonly normal: Vector | null;
+  }[] = [];
+
+  for (const [index, contact] of contacts.entries()) {
+    const scalar: boolean = isScalarNormalContact(contact);
+    const contactNormal: Vector | null = scalar ? contact.normal : null;
+    const firsts: readonly number[] = contact.corners.map((corner) => {
+      const first: number = scalar
+        ? units.push(size) - 1
+        : units.push(size, size, size) - 3;
+      corners.push({
+        first,
+        arm: V.subtract(corner, about),
+        contact: index,
+        normal: contactNormal,
+      });
+      return first;
+    });
+    const shared: boolean =
+      !!contact.normal &&
+      !!contact.pull &&
+      contact.pull < Infinity &&
+      firsts.length > 1;
+    const parts: readonly number[] | null = shared
+      ? firsts.map(() => units.push(1) - 1)
+      : null;
+    rows.push(...stateContactRows(contact, firsts, parts, size, true, scalar));
+    if (contact.share !== null) {
+      if (scalar && contactNormal !== null) {
+        const shareDot: number = V.dot(along, contactNormal);
+        rows.push({
+          on: firsts.map((first) => [first, shareDot] as const),
+          lower: contact.share * size,
+          upper: contact.share * size,
+          unit: size,
+        });
+      } else {
+        rows.push({
+          on: firsts.flatMap(
+            (first) =>
+              [
+                [first, along.x],
+                [first + 1, along.y],
+                [first + 2, along.z],
+              ] as const,
+          ),
+          lower: contact.share * size,
+          upper: contact.share * size,
+          unit: size,
+        });
+      }
+    }
+  }
+  if (units.length === 0) return null;
+
+  // The moment of the whole force at the place `(x, 0, z)` stands on the other side of each row.
+  const levers: readonly (readonly [x: number, z: number])[] = [
+    [0, force.y],
+    [force.z, -force.x],
+    [-force.y, 0],
+  ];
+  const axes: readonly Vector[] = [
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ];
+  for (let rowIndex: number = 0; rowIndex < axes.length; ++rowIndex) {
+    const axis: Vector = axes[rowIndex]!;
+    const forceTerms: (readonly [number, number])[] = [];
+    const momentTerms: (readonly [number, number])[] = [];
+    for (let c: number = 0; c < corners.length; ++c) {
+      const { first, arm, normal } = corners[c]!;
+      const momentWay: Vector = V.cross(axis, arm);
+      if (normal !== null) {
+        forceTerms.push([first, V.dot(axis, normal)]);
+        momentTerms.push([first, V.dot(momentWay, normal)]);
+      } else {
+        forceTerms.push([first, axis.x], [first + 1, axis.y], [first + 2, axis.z]);
+        momentTerms.push(
+          [first, momentWay.x],
+          [first + 1, momentWay.y],
+          [first + 2, momentWay.z],
+        );
+      }
+    }
+    if (withPlace) {
+      const [lx, lz]: readonly [number, number] = levers[rowIndex]!;
+      momentTerms.push([0, lx], [1, lz]);
+    }
+    const pushed: number = V.dot(force, axis);
+    const turned: number = twist * V.dot(along, axis);
+    rows.push({
+      on: forceTerms,
+      lower: pushed,
+      upper: pushed,
+      unit: size,
+    });
+    rows.push({
+      on: momentTerms,
+      lower: turned,
+      upper: turned,
+      unit: size * length,
+    });
+  }
+
+  let entryCount: number = 0;
+  for (let r: number = 0; r < rows.length; ++r) entryCount += rows[r]!.on.length;
+  const entryRows: Int32Array = new Int32Array(entryCount);
+  const entryCols: Int32Array = new Int32Array(entryCount);
+  const entryVals: Float64Array = new Float64Array(entryCount);
+  const lower: number[] = new Array<number>(rows.length);
+  const upper: number[] = new Array<number>(rows.length);
+  let cursor: number = 0;
+  for (let r: number = 0; r < rows.length; ++r) {
+    const row: IMassRow = rows[r]!;
+    for (let t: number = 0; t < row.on.length; ++t) {
+      const [unknown, factor] = row.on[t]!;
+      entryRows[cursor] = r;
+      entryCols[cursor] = unknown;
+      entryVals[cursor] = (factor * units[unknown]!) / row.unit;
+      ++cursor;
+    }
+    lower[r] = row.lower / row.unit;
+    upper[r] = row.upper / row.unit;
+  }
+
+  return {
+    rows: rows.length,
+    columns: units.length,
+    entryCount,
+    entryRows,
+    entryCols,
+    entryVals,
+    lower,
+    upper,
+    units,
+    size,
+    corners: corners.map(({ first, contact, normal }) => ({
+      first,
+      contact,
+      normal,
+    })),
+  };
+}

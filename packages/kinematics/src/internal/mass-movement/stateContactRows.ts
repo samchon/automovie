@@ -21,10 +21,14 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  * between the parts of what presses there and of the pull with it, against the slip. What an axle
  * passes on bounds the sum of all corners along its way.
  *
- * @param firsts Unknown of the x of each corner's force. Those of y and z follow it.
+ * When `scalar` is true, each corner has a single signed normal-magnitude unknown (`f = fn * normal`)
+ * so tangential zero equalities hold by construction and are omitted.
+ *
+ * @param firsts Unknown of the x of each corner's force (or scalar normal magnitude when `scalar`).
  * @param parts Unknown of each corner's part of the pull, or `null` where one corner has it.
  * @param unit Unit of force, newtons.
  * @param stated Whether a stated force counts.
+ * @param scalar Whether each corner uses one signed scalar normal unknown instead of 3D Cartesian force.
  */
 export function stateContactRows(
   { normal, friction, pull, most, force, slides, passes }: Pick<AutoMovieKinematicsMassSupport.IContact, "normal" | "friction" | "pull" | "most" | "force" | "slides" | "passes">,
@@ -32,9 +36,63 @@ export function stateContactRows(
   parts: readonly number[] | null,
   unit: number,
   stated: boolean,
+  scalar: boolean = false,
 ): readonly IMassRow[] {
   if (!normal) return [];
   const rows: IMassRow[] = [];
+  if (scalar) {
+    const nDot: number = V.dot(normal, normal);
+    const all: readonly (readonly [number, number])[] = firsts.map(
+      (first) => [first, nDot] as const,
+    );
+    if (most !== null)
+      rows.push({ on: all, lower: -Infinity, upper: most, unit });
+    if (force !== null && stated)
+      rows.push({ on: all, lower: force, upper: force, unit });
+    if (passes && (passes.least > -Infinity || passes.most < Infinity)) {
+      const passDot: number = V.dot(passes.along, normal);
+      rows.push({
+        on: firsts.map((first) => [first, passDot] as const),
+        lower: passes.least,
+        upper: passes.most,
+        unit,
+      });
+    }
+    if (pull === Infinity) return rows;
+
+    const held: number = pull ?? 0;
+    if (parts) {
+      for (const part of parts)
+        rows.push({ on: [[part, 1]], lower: 0, upper: Infinity, unit: 1 });
+      rows.push({
+        on: parts.map((part) => [part, 1] as const),
+        lower: -Infinity,
+        upper: 1,
+        unit: 1,
+      });
+    }
+    for (const [corner, first] of firsts.entries()) {
+      rows.push(
+        parts
+          ? {
+              on: [
+                [first, -nDot],
+                [parts[corner]!, -held],
+              ],
+              lower: -Infinity,
+              upper: 0,
+              unit,
+            }
+          : {
+              on: [[first, -nDot]],
+              lower: -Infinity,
+              upper: held,
+              unit,
+            },
+      );
+    }
+    return rows;
+  }
   const along = (
     first: number,
     { x, y, z }: Vector,

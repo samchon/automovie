@@ -26,7 +26,7 @@ import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
-import { prepareBoundedFeasibility } from "./prepareBoundedFeasibility";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { readMassLoad } from "./readMassLoad";
 import { readBodyValues } from "./readBodyValues";
 import { readMassParts } from "./readMassParts";
@@ -69,11 +69,11 @@ export function prepareReserveReader(
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
   );
-  const testFeasible = prepareBoundedFeasibility();
+  const supportSolver = prepareBoundedSupportSolver();
   const resting: IBearingReader | null = contacts.every(
     ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
   )
-    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance, testFeasible)
+    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance, supportSolver)
     : null;
   let lastPlaced: {
     readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
@@ -183,7 +183,7 @@ export function prepareReserveReader(
       if (lastPlaced !== null && sameSupportContacts(lastPlaced.contacts, placed)) {
         bearing = lastPlaced.reader;
       } else {
-        bearing = prepareBearingReader(placed, gravity, tolerance, testFeasible);
+        bearing = prepareBearingReader(placed, gravity, tolerance, supportSolver);
         lastPlaced = { contacts: placed, reader: bearing };
       }
     }

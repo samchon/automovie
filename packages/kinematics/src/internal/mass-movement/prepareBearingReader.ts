@@ -10,6 +10,8 @@ import type {
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBearingReader } from "./IBearingReader";
+import type { IBoundedProjection } from "./IBoundedProjection";
+import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { ILevelPoint } from "./ILevelPoint";
 import type { ILoadPlace } from "./ILoadPlace";
@@ -22,6 +24,7 @@ import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
 /** Rounding of a place that comes from a few products. */
@@ -43,7 +46,7 @@ export function prepareBearingReader(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   gravity: Vector,
   tolerance: number,
-  testFeasible?: (question: IBearingQuestion, line: ILevelPoint) => boolean,
+  testFeasible?: BearingFeasibility,
 ): IBearingReader {
   const fall: number = V.length(gravity);
   const level: ILevelFrame = prepareLevelFrame(
@@ -177,6 +180,15 @@ export function prepareBearingReader(
 
   // Closure-owned 1-entry cache for non-plain resting contacts when (force, twist, height) repeat.
   const limited: boolean = contacts.some(isLimitedContact);
+  let ownedSolver: IBoundedSupportSolver | null = isBoundedSupportSolver(
+    testFeasible,
+  )
+    ? testFeasible
+    : null;
+  const getSolver = (): IBoundedSupportSolver => {
+    if (ownedSolver === null) ownedSolver = prepareBoundedSupportSolver();
+    return ownedSolver;
+  };
   const up: Vector = fall > 0
     ? V.scale(gravity, -1 / fall)
     : { x: 0, y: 1, z: 0 };
@@ -266,15 +278,37 @@ export function prepareBearingReader(
           value: measureRegionReserve(flat, line, askNear).reserve,
         };
       }
-      // When only non-negativity vs exact negative violation is needed, test single-point
-      // feasibility in 1 LP before outlining the entire 2D support polygon. Because the 16-gon
-      // friction pyramid is strictly inscribed inside the round friction cone, feasibility here
-      // certifies reserve >= 0 for both limited and unrestricted contacts; undecided or negative
-      // cases fall back to the full outline.
-      if (!exact && testFeasible !== undefined && testFeasible(question, line))
+      // For limited contacts with `exact = false`, project the load line onto the bounded support
+      // region in one sparse QP over free place variables `(x, z)` before outlining: certified
+      // projection gives `0` inside, `-distance` outside, or `-Infinity` only on a certified empty
+      // whole region; undecided, artificial OPEN limits, and ambiguous tolerance bands fall back
+      // to `measureBoundedSupport`.
+      if (!exact && limited) {
+        const projected: IBoundedProjection = getSolver().project(
+          question,
+          line,
+        );
+        if (projected.type === "certified")
+          return { success: true, value: projected.reserve };
+        if (projected.type === "empty")
+          return { success: true, value: -Infinity };
+      }
+      // For unrestricted contacts with `exact = false`, test single-point feasibility in 1 LP
+      // using the inscribed 16-gon friction pyramid before outlining with round friction cones.
+      if (
+        !exact &&
+        !limited &&
+        testFeasible !== undefined &&
+        testFeasible(question, line)
+      )
         return { success: true, value: 0 };
       const computed: ILoadRegion | undefined = limited
-        ? measureBoundedSupport(question, tolerance, false)
+        ? measureBoundedSupport(
+            question,
+            tolerance,
+            false,
+            getSolver().search,
+          )
         : measureSupportRegion(question, tolerance, false);
       if (computed !== undefined) {
         cachedAsk = {
@@ -413,6 +447,24 @@ export function prepareBearingReader(
     return ((Math.min(...rough) * push - lean) / wide) * spreadWeight(arms);
   }
   return { read };
+}
+
+type BearingFeasibility = ((
+  question: IBearingQuestion,
+  line: ILevelPoint,
+) => boolean) & {
+  readonly project?: IBoundedSupportSolver["project"];
+  readonly search?: IBoundedSupportSolver["search"];
+};
+
+function isBoundedSupportSolver(
+  candidate: BearingFeasibility | undefined,
+): candidate is IBoundedSupportSolver {
+  return (
+    candidate !== undefined &&
+    candidate.project !== undefined &&
+    candidate.search !== undefined
+  );
 }
 
 /**

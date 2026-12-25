@@ -212,7 +212,12 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(nonExactOut.success, true);
       assert.equal(exactOut.success, true);
       assert.ok(nonExactOut.value < -0.5);
-      assert.ok(Math.abs(nonExactOut.value - exactOut.value) <= 1e-12);
+      // Rank #1 projects onto the bounded support region in 1 QP (1e-9 Clarabel tolerance)
+      // instead of outlining with directional LPs, matching the independent exact outline to 1e-9.
+      assert.ok(
+        Math.abs(nonExactOut.value - exactOut.value) <= 1e-9,
+        `nonExactOut=${nonExactOut.value}, exactOut=${exactOut.value}, diff=${Math.abs(nonExactOut.value - exactOut.value)}`,
+      );
     } finally {
       spy.mockRestore();
     }

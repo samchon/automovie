@@ -29,6 +29,12 @@ export interface IRankedState {
   /** Scaled non-zero value of an implicit single-column row. */
   readonly diagVal: Float64Array;
 
+  /** Unmaterialized, unsettled implicit single-column rows grouped by column in ascending row order. */
+  readonly diagByCol: number[][];
+
+  /** Materialized, unsettled row indices in ascending row order. */
+  readonly denseRows: number[];
+
   /** First non-zero column of each row in reflected coordinates (`size` when all zero). */
   readonly rowFirst: Int32Array;
 

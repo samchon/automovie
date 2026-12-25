@@ -1,0 +1,327 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+
+import type { IBearingQuestion } from "./IBearingQuestion";
+import type { IBoundedProjection } from "./IBoundedProjection";
+import type { IBoundedReach } from "./IBoundedReach";
+import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
+import type { IBoundedSystem } from "./IBoundedSystem";
+import type { ILevelPoint } from "./ILevelPoint";
+import type { IMassCscPlan } from "./IMassCscPlan";
+import type { IMassSolution } from "./IMassSolution";
+import { buildBoundedSystem } from "./buildBoundedSystem";
+import { prepareMassCsc } from "./prepareMassCsc";
+
+/**
+ * Prepare a closure-owned bounded-support solver with reusable CSC scatter plans and
+ * symbolic `Quadratic.prepare` factorizations across feasibility, projection, and outline queries.
+ *
+ * - Direct call `(question, line) => boolean`: 1-LP single-point feasibility check.
+ * - `.project(question, line)`: 1-QP squared-distance projection onto the bounded support region
+ *   over free place variables `(x, z)` for limited contacts with `exact = false`.
+ * - `.search(question, about, length, farthest, witnesses)`: directional LP search reusing the
+ *   prepared directional symbolic pattern across consecutive loads with matching contact topology.
+ */
+export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
+  const feasibilitySlot: IPreparedMassSlot = createSlot();
+  const projectionSlot: IPreparedMassSlot = createSlot();
+  const directionalSlot: IPreparedMassSlot = createSlot();
+
+  function testFeasible(
+    question: IBearingQuestion,
+    line: ILevelPoint,
+  ): boolean {
+    const { contacts, height } = question;
+    const allCorners: readonly Vector[] = contacts.flatMap(
+      (contact) => contact.corners,
+    );
+    if (allCorners.length === 0) return false;
+    const about: Vector = { x: line.x, y: height, z: line.z };
+    const length: number =
+      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const system: IBoundedSystem | null = buildBoundedSystem(
+      question,
+      about,
+      length,
+      null,
+    );
+    if (system === null) return false;
+    const ready: IReadyMassSlot = syncSlot(feasibilitySlot, system, 0);
+    ready.linear.fill(0);
+    const result: Quadratic.IResult = ready.prepared.solve({
+      hessian: ready.hessian,
+      linear: ready.linear,
+      constraints: ready.csc.matrix,
+      lower: system.lower,
+      upper: system.upper,
+    });
+    return result.success;
+  }
+
+  function project(
+    question: IBearingQuestion,
+    line: ILevelPoint,
+  ): IBoundedProjection {
+    const { contacts, height, near } = question;
+    const allCorners: readonly Vector[] = contacts.flatMap(
+      (contact) => contact.corners,
+    );
+    if (allCorners.length === 0) return { type: "fallback" };
+    const about: Vector = { ...V.mean(allCorners), y: height };
+    const length: number =
+      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const targetX: number = (line.x - about.x) / length;
+    const targetZ: number = (line.z - about.z) / length;
+    if (
+      !(Math.abs(targetX) < 0.5 * OPEN) ||
+      !(Math.abs(targetZ) < 0.5 * OPEN)
+    )
+      return { type: "fallback" };
+    const farthest: number = OPEN * length;
+    const system: IBoundedSystem | null = buildBoundedSystem(
+      question,
+      about,
+      length,
+      farthest,
+    );
+    if (system === null) return { type: "fallback" };
+    const ready: IReadyMassSlot = syncSlot(projectionSlot, system, 1);
+    ready.linear.fill(0);
+    ready.linear[0] = -targetX;
+    ready.linear[1] = -targetZ;
+    const result: Quadratic.IResult = ready.prepared.solve({
+      hessian: ready.hessian,
+      linear: ready.linear,
+      constraints: ready.csc.matrix,
+      lower: system.lower,
+      upper: system.upper,
+    });
+    if (!result.success) {
+      const empty: boolean = result.errors.some(
+        ({ quadraticStatus }) => quadraticStatus === "infeasible",
+      );
+      return empty ? { type: "empty" } : { type: "fallback" };
+    }
+    const raw: readonly number[] = result.value.x;
+    const px: number = raw[0]! * length;
+    const pz: number = raw[1]! * length;
+    if (
+      !(Math.abs(px) < (1 - BOX_MARGIN) * farthest) ||
+      !(Math.abs(pz) < (1 - BOX_MARGIN) * farthest)
+    )
+      return { type: "fallback" };
+    if (!verifyPrimalFeasible(ready.csc.matrix, raw, system.lower, system.upper))
+      return { type: "fallback" };
+    const dx: number = px - (line.x - about.x);
+    const dz: number = pz - (line.z - about.z);
+    const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
+    if (!(dist < Infinity)) return { type: "fallback" };
+    const zeroBound: number = Math.max(near, 1e-8 * length);
+    if (dist <= zeroBound) return { type: "certified", reserve: 0 };
+    const clearOutside: number = Math.max(near, 1e-5 * length);
+    if (dist > clearOutside) return { type: "certified", reserve: -dist };
+    return { type: "fallback" };
+  }
+
+  function search(
+    question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
+    about: Vector,
+    length: number,
+    farthest: number,
+    witnesses: boolean = true,
+  ): (x: number, z: number) => IBoundedReach {
+    const system: IBoundedSystem | null = buildBoundedSystem(
+      question,
+      about,
+      length,
+      farthest,
+    );
+    if (system === null)
+      return (): IBoundedReach => ({
+        type: "stalled",
+        place: { x: 0, z: 0, bearers: [] },
+      });
+    const ready: IReadyMassSlot = syncSlot(directionalSlot, system, 0);
+    const { units, lower, upper, corners, size } = system;
+    const count: number = system.columns;
+    const linear: number[] = ready.linear;
+    linear.fill(0);
+    const { contacts } = question;
+    return (x: number, z: number): IBoundedReach => {
+      linear[0] = -x;
+      linear[1] = -z;
+      const result: Quadratic.IResult = ready.prepared.solve({
+        hessian: ready.hessian,
+        linear,
+        constraints: ready.csc.matrix,
+        lower,
+        upper,
+      });
+      if (!result.success) {
+        const type: IMassSolution["type"] = result.errors.some(
+          ({ quadraticStatus }) => quadraticStatus === "infeasible",
+        )
+          ? "none"
+          : "stalled";
+        return { type, place: { x: 0, z: 0, bearers: [] } };
+      }
+      const raw: readonly number[] = result.value.x;
+      const xPos: number = raw[0]! * units[0]!;
+      const zPos: number = raw[1]! * units[1]!;
+      if (!witnesses)
+        return { type: "solved", place: { x: xPos, z: zPos, bearers: [] } };
+      const values: Float64Array = new Float64Array(count);
+      for (let unknown: number = 0; unknown < count; ++unknown)
+        values[unknown] = raw[unknown]! * units[unknown]!;
+      const bearers: readonly number[] = contacts.flatMap((_, contact) =>
+        corners.some((one) => {
+          if (one.contact !== contact) return false;
+          const mag: number =
+            one.normal !== null
+              ? Math.abs(values[one.first]!) * V.length(one.normal)
+              : V.length({
+                  x: values[one.first]!,
+                  y: values[one.first + 1]!,
+                  z: values[one.first + 2]!,
+                });
+          return mag > LOADED * size;
+        })
+          ? [contact]
+          : [],
+      );
+      return { type: "solved", place: { x: xPos, z: zPos, bearers } };
+    };
+  }
+
+  return Object.assign(testFeasible, { project, search });
+}
+
+/** Distance beyond which the region counts as open, matching `measureBoundedSupport`. */
+const OPEN: number = 1e3;
+
+/** Margin inside the artificial `OPEN` box above which projection falls back to exact outlining. */
+const BOX_MARGIN: number = 1e-5;
+
+/** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
+const LOADED: number = 1e-6;
+
+interface IPreparedMassSlot {
+  csc: IMassCscPlan | null;
+  hessian: Quadratic.IMatrix | null;
+  prepared: Quadratic.IPrepared | null;
+  linear: number[];
+}
+
+interface IReadyMassSlot {
+  readonly csc: IMassCscPlan;
+  readonly hessian: Quadratic.IMatrix;
+  readonly prepared: Quadratic.IPrepared;
+  readonly linear: number[];
+}
+
+function createSlot(): IPreparedMassSlot {
+  return {
+    csc: null,
+    hessian: null,
+    prepared: null,
+    linear: [],
+  };
+}
+
+function buildDiagonalHessian(
+  count: number,
+  diag01: number,
+): Quadratic.IMatrix {
+  const start: number[] = new Array<number>(count + 1);
+  const index: number[] = new Array<number>(count);
+  const value: number[] = new Array<number>(count);
+  for (let col: number = 0; col < count; ++col) {
+    start[col] = col;
+    index[col] = col;
+    value[col] = col < 2 ? diag01 : 0;
+  }
+  start[count] = count;
+  return { rows: count, columns: count, start, index, value };
+}
+
+function syncSlot(
+  slot: IPreparedMassSlot,
+  system: IBoundedSystem,
+  diag01: number,
+): IReadyMassSlot {
+  if (
+    slot.csc !== null &&
+    slot.hessian !== null &&
+    slot.prepared !== null &&
+    slot.csc.matches(
+      system.rows,
+      system.columns,
+      system.entryRows,
+      system.entryCols,
+      system.entryCount,
+    )
+  ) {
+    slot.csc.fill(system.entryVals, system.entryCount);
+    return {
+      csc: slot.csc,
+      hessian: slot.hessian,
+      prepared: slot.prepared,
+      linear: slot.linear,
+    };
+  }
+  const csc: IMassCscPlan = prepareMassCsc(
+    system.rows,
+    system.columns,
+    system.entryRows,
+    system.entryCols,
+    system.entryVals,
+    system.entryCount,
+  );
+  const hessian: Quadratic.IMatrix = buildDiagonalHessian(
+    system.columns,
+    diag01,
+  );
+  const prepared: Quadratic.IPrepared = Quadratic.prepare({
+    hessian,
+    constraints: csc.matrix,
+  });
+  const linear: number[] = new Array<number>(system.columns).fill(0);
+  slot.csc = csc;
+  slot.hessian = hessian;
+  slot.prepared = prepared;
+  slot.linear = linear;
+  return { csc, hessian, prepared, linear };
+}
+
+function verifyPrimalFeasible(
+  matrix: Quadratic.IMatrix,
+  x: readonly number[],
+  lower: readonly number[],
+  upper: readonly number[],
+): boolean {
+  const ax: Float64Array = new Float64Array(matrix.rows);
+  const { start, index, value } = matrix;
+  for (let col: number = 0; col < matrix.columns; ++col) {
+    const xVal: number = x[col]!;
+    if (xVal === 0) continue;
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at)
+      ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
+  }
+  for (let row: number = 0; row < matrix.rows; ++row) {
+    const v: number = ax[row]!;
+    const lo: number = lower[row]!;
+    const hi: number = upper[row]!;
+    const scale: number = Math.max(
+      1,
+      lo > -Infinity ? Math.abs(lo) : 0,
+      hi < Infinity ? Math.abs(hi) : 0,
+    );
+    const tol: number = 1e-6 * scale;
+    if (!(v >= lo - tol && v <= hi + tol)) return false;
+  }
+  return true;
+}

@@ -5,6 +5,7 @@ import {
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
+import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
@@ -24,6 +25,7 @@ export function measureBoundedSupport(
   question: IBearingQuestion,
   tolerance: number,
   witnesses: boolean = true,
+  prepareSearch: IBoundedSupportSolver["search"] = searchBoundedLoad,
 ): ILoadRegion | undefined {
   const { contacts, height, near } = question;
   const corners: readonly Vector[] = contacts.flatMap(
@@ -32,7 +34,7 @@ export function measureBoundedSupport(
   const about: Vector = { ...V.mean(corners), y: height };
   const length: number = Math.max(...corners.map((corner) => V.distance(corner, about))) ||
     1;
-  const search = searchBoundedLoad(
+  const search = prepareSearch(
     question,
     about,
     length,

@@ -5,7 +5,9 @@ import type { IStructuredRank } from "./IStructuredRank";
 import { checkRanks } from "./checkRanks";
 import { enterRow } from "./enterRow";
 import { loadStructuredRanks } from "./loadStructuredRanks";
+import { materializeRow } from "./materializeRow";
 import { partitionRankComponents } from "./partitionRankComponents";
+import { settleRows } from "./settleRows";
 import { solveRanks } from "./solveRanks";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
@@ -354,5 +356,174 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     // Rank 0 active row 0 has exact shortest-vector pressure (0.5), and inactive row 1 is not active.
     assert.deepEqual([...ans.active[0]!], [0]);
     assert.ok(Math.abs(ans.pressures[0]![0]! - 0.5) <= 1e-9);
+  });
+
+  test("Rank #7: single-column reflection against 100 disjoint diagonal rows performs 0 disjoint visits and matches dense reference", (): void => {
+    const disjointCount: number = 100;
+    const size: number = 1 + disjointCount;
+    const lower: Float64Array = new Float64Array(size).fill(-1);
+    const upper: Float64Array = new Float64Array(size).fill(1);
+    // Column 0 is an active held equality x0 = 2; columns 1..100 are 100 disjoint implicit diagonal rows.
+    lower[0] = 2;
+    upper[0] = 2;
+    const state = loadStructuredRanks(
+      {
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 200,
+        ranks: [{ kind: "room", lower, upper, lines: [] }],
+      },
+      true,
+    );
+    // Activate and hold row 0 so settleRows executes one single-column Householder reflection on column 0.
+    state.side[0] = 1;
+    state.held[0] = 1;
+    enterRow(state, 0, 2);
+    state.vector[0] = 2;
+
+    let disjointVisits: number = 0;
+    for (let col: number = 1; col < size; ++col) {
+      const originalBucket: number[] = state.diagByCol[col]!;
+      state.diagByCol[col] = new Proxy(originalBucket, {
+        get(target, prop, receiver) {
+          ++disjointVisits;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+    }
+    const origRows = state.rows;
+    const proxiedState = {
+      ...state,
+      rows: new Proxy(origRows, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string") {
+            const idx: number = Number(prop);
+            if (idx >= 1 && idx < size) ++disjointVisits;
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+
+    settleRows(proxiedState);
+    assert.equal(proxiedState.settled, 1);
+    assert.equal(
+      disjointVisits,
+      0,
+      `single-column reflection must visit 0 disjoint diagonal rows, saw ${disjointVisits}`,
+    );
+    for (let row: number = 1; row < size; ++row)
+      assert.equal(origRows[row], null, `disjoint diagonal row ${row} must remain unmaterialized`);
+
+    // Compare directly against a dense reference state where all 101 rows are materialized before settleRows.
+    const denseState = loadStructuredRanks(
+      {
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 200,
+        ranks: [{ kind: "room", lower, upper, lines: [] }],
+      },
+      true,
+    );
+    for (let r: number = 0; r < size; ++r) materializeRow(denseState, r);
+    denseState.side[0] = 1;
+    denseState.held[0] = 1;
+    enterRow(denseState, 0, 2);
+    denseState.vector[0] = 2;
+    settleRows(denseState);
+    assert.equal(proxiedState.settled, denseState.settled);
+    assert.deepEqual([...proxiedState.vector], [...denseState.vector]);
+    assert.deepEqual([...proxiedState.least], [...denseState.least]);
+    assert.deepEqual([...proxiedState.most], [...denseState.most]);
+    assert.deepEqual([...proxiedState.status], [...denseState.status]);
+    assert.deepEqual([...proxiedState.active], [...denseState.active]);
+    assert.deepEqual([...proxiedState.multipliers], [...denseState.multipliers]);
+
+    // Compare full multi-rank solve (implicit indexed diagonal rows) against a fully-materialized dense reference.
+    const r1Row0: Float64Array = new Float64Array(size);
+    r1Row0[0] = 1;
+    r1Row0[1] = 1;
+    const r1Row1: Float64Array = new Float64Array(size);
+    r1Row1[2] = 1;
+    r1Row1[3] = -1;
+    const r1Row2: Float64Array = new Float64Array(size);
+    r1Row2[0] = 0.5;
+    r1Row2[50] = 1;
+    const denseMatrix0: Float64Array = new Float64Array(size * size);
+    for (let col: number = 0; col < size; ++col) denseMatrix0[col * size + col] = 1;
+    const denseMatrix1: Float64Array = new Float64Array(3 * size);
+    denseMatrix1.set(r1Row0, 0);
+    denseMatrix1.set(r1Row1, size);
+    denseMatrix1.set(r1Row2, 2 * size);
+    const r1Lower: Float64Array = Float64Array.of(2.5, 0.8, 1.4);
+    const r1Upper: Float64Array = Float64Array.of(2.5, 0.8, 1.4);
+    const weights: Float64Array = new Float64Array(size).fill(1);
+
+    const indexedAns = solveStructuredRanks({
+      size,
+      weights,
+      rounds: 400,
+      ranks: [
+        { kind: "room", lower, upper, lines: [] },
+        {
+          kind: "rows",
+          rows: [r1Row0, r1Row1, r1Row2],
+          lower: r1Lower,
+          upper: r1Upper,
+          weights: null,
+        },
+      ],
+    });
+    const denseAns = solveRanks({
+      size,
+      start: null,
+      weights,
+      rounds: 400,
+      ranks: [
+        { matrix: denseMatrix0, lower, upper, weights: null },
+        { matrix: denseMatrix1, lower: r1Lower, upper: r1Upper, weights: null },
+      ],
+    });
+
+    assert.equal(indexedAns.stopped, denseAns.stopped);
+    assert.deepEqual([...indexedAns.step], [...denseAns.step]);
+    assert.deepEqual(
+      indexedAns.active.map((a) => [...a]),
+      denseAns.active.map((a) => [...a]),
+    );
+    assert.deepEqual(
+      indexedAns.pressures.map((p) => [...p]),
+      denseAns.pressures.map((p) => [...p]),
+    );
+    assert.deepEqual(
+      indexedAns.missed.map((m) => [...m]),
+      denseAns.missed.map((m) => [...m]),
+    );
+
+    // Also verify materializeRow updates diagByCol and denseRows in ascending order.
+    const checkState = loadStructuredRanks(
+      {
+        size: 6,
+        weights: new Float64Array(6).fill(1),
+        rounds: 50,
+        ranks: [
+          {
+            kind: "room",
+            lower: new Float64Array(6).fill(-1),
+            upper: new Float64Array(6).fill(1),
+            lines: [],
+          },
+        ],
+      },
+      true,
+    );
+    materializeRow(checkState, 4);
+    materializeRow(checkState, 1);
+    materializeRow(checkState, 3);
+    assert.deepEqual(checkState.denseRows, [1, 3, 4]);
+    assert.deepEqual(checkState.diagByCol[4], []);
+    assert.deepEqual(checkState.diagByCol[1], []);
+    assert.deepEqual(checkState.diagByCol[3], []);
+    assert.deepEqual(checkState.diagByCol[2], [2]);
   });
 });
