@@ -55,17 +55,19 @@ test("keeps both coincident windings and each one's original corners", (): void 
   assert.ok(Object.is(caster.nearestHit(onFace, direction, 0)?.distance, 0));
 });
 
-test("orders layered and edge hits like repeated exclusion on original and refitted meshes", (): void => {
+test("orders layered and edge hits like repeated exclusion on original and reflected meshes", (): void => {
   const positions: number[] = [3, 1, 2, 1, 5, 4].flatMap(
     (z: number): number[] => [0, 0, z, 1, 0, z, 0, 1, z, 1, 1, z, 0, 1, z, 1, 0, z],
   );
   const source: IAutoMovieMesh = { ...mesh, positions, indices: null };
-  const refit = AutoMovieGeometryMeshRayQueryOperations.createMeshRayRefitter(source);
   // Both triangles meet the diagonal. Reflecting z about 3 moves both z=1 layers beyond the far plane.
   for (const [caster, triangles] of [
     [AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(source), [2, 3, 6, 7, 4, 5, 0, 1, 10, 11]],
     [
-      refit(positions.map((x: number, i: number): number => i % 3 === 2 ? 6 - x : x)),
+      AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
+        ...source,
+        positions: positions.map((x: number, i: number): number => i % 3 === 2 ? 6 - x : x),
+      }),
       [8, 9, 10, 11, 0, 1, 4, 5],
     ],
   ] as const) {

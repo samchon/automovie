@@ -1,6 +1,5 @@
 export type * from "./AutoMovieMeshDepthAxis";
 export type * from "./IAutoMovieBicubicAtlasTessellation64";
-export type * from "./IAutoMovieCreateMeshDepthSampler";
 export type * from "./IAutoMovieFitSubdivisionDomain";
 export type * from "./IAutoMovieFitSubdivisionLimit";
 export type * from "./IAutoMovieFitSubdivisionRegions";

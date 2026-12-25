@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createMeshRayCaster } from "./createMeshRayCaster";
-import { createMeshRayRefitter } from "./createMeshRayRefitter";
 
 /** Counts the leaf triangles a traversal visits: each one consults the exclusions first. */
 class VisitCounter extends Set<number> {
@@ -177,26 +176,5 @@ describe("mesh ray pruning", (): void => {
     );
     assert.deepEqual(first, [34, 90, 9, 34]);
     assert.equal(counted.reads(), prepared);
-  });
-
-  test("a refit reads only its own positions, at most once per corner for edges and once for boxes, and queries read none", (): void => {
-    const initial = countedReads([...GRID]);
-    const refit = createMeshRayRefitter(meshOf(initial.values));
-    const built: number = initial.reads();
-    const triangles: number = GRID.length / 9;
-    // Lift every corner to z = x, so a vertical ray from z = 20 travels 20 - x.
-    const lifted = countedReads(GRID.map((value: number, k: number): number =>
-      k % 3 === 2 ? GRID[k - 2]! : value));
-    const caster: IAutoMovieDetailedMeshRayCaster = refit(lifted.values);
-    const read: number = lifted.reads();
-    // Each corner coordinate feeds the edge table and the leaf box once.
-    assert.ok(read >= GRID.length && read <= 2 * 9 * triangles, `refit reads ${read}`);
-    const hit = caster.nearestHit([7.1, 2.1, 20], [0, 0, -1], Infinity);
-    assert.equal(hit?.triangle, 72);
-    assert.ok(hit && nclose(hit.distance, 12.9, ulps(20, 64)));
-    caster.allHits([7.1, 2.1, 20], [0, 0, -1], Infinity);
-    caster.blocked([7.1, 2.1, 20], [0, 0, -1], Infinity);
-    assert.equal(lifted.reads(), read);
-    assert.equal(initial.reads(), built);
   });
 });

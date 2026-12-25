@@ -291,9 +291,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "refitMeshQueryHierarchy",
   ],
   AutoMovieGeometryMeshRayQueryOperations: [
-    "createMeshDepthSampler",
     "createMeshRayCaster",
-    "createMeshRayRefitter",
     "prepareBoxRay",
     "refitRayHierarchyBoxes",
   ],

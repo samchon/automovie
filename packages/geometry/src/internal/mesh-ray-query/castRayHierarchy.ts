@@ -27,7 +27,7 @@ export function castRayHierarchy(
   tree: IRayHierarchy,
 ): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
-  const { box, leftChild, rightChild, first, span, order, corner, indices } = tree;
+  const { box, leftChild, rightChild, first, span, order, corner } = tree;
   const initialCapacity: number = Math.max(
     64,
     1 + Math.ceil(Math.log2(Math.max(1, count))),
@@ -256,11 +256,9 @@ export function castRayHierarchy(
         for (let i: number = first[node]!; i < end; ++i) {
           const ordinal: number = order[i]!;
           if (excluded?.has(ordinal)) continue;
-          // Refits share vertices as in PBRT's Triangle::Intersect.
-          // https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/shapes/triangle.cpp#L174-L177
-          const p: number = indices ? 3 * indices[3 * ordinal]! : 9 * i;
-          const q: number = indices ? 3 * indices[3 * ordinal + 1]! : p + 3;
-          const r: number = indices ? 3 * indices[3 * ordinal + 2]! : p + 6;
+          const p: number = 9 * i;
+          const q: number = p + 3;
+          const r: number = p + 6;
           const az: number = corner[p + z]! - oz;
           const bz: number = corner[q + z]! - oz;
           const cz: number = corner[r + z]! - oz;
