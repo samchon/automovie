@@ -31,6 +31,16 @@ const HANGER: IAutoMovieRig = {
     rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0), fixed: [{ link: "blockBody", points: Uint32Array.of(0) }],
   }],
 };
+/** A leaf on a hinge that gives way where it is simulated. */
+const DOOR: IAutoMovieRig = {
+  ...BLOCK,
+  links: ["frame", "leaf"].map((id) => ({ ...BLOCK.links[0]!, id, solids: [] })),
+  joints: [{
+    id: "hinge", parent: "frame", child: "leaf", frame: TRIAL_ORIGIN,
+    motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0 }] },
+  }],
+  loose: [{ type: "joints", id: "swings", joints: ["hinge"] }],
+};
 const follows = (id: string, x: number, fixed: boolean = true): IAutoMovieStagingBody => placeBody(id, HANGER, { place: { position: { x, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, fixed);
 const hangs = (id: string, x: number): IAutoMovieStagingBody => ({ ...follows(id, x), simulates: ["line"] });
 
@@ -68,17 +78,30 @@ describe("Loose things that are run together", (): void => {
   });
 
   test("loose joints are run only where their body simulates them", (): void => {
-    const door: IAutoMovieRig = {
-      ...BLOCK,
-      links: ["frame", "leaf"].map((id) => ({ ...BLOCK.links[0]!, id, solids: [] })),
-      joints: [{
-        id: "hinge", parent: "frame", child: "leaf", frame: TRIAL_ORIGIN,
-        motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0 }] },
-      }],
-      loose: [{ type: "joints", id: "swings", joints: ["hinge"] }],
-    };
-    const stands: IAutoMovieStagingBody = placeBody("door", door, {}, true);
+    const stands: IAutoMovieStagingBody = placeBody("door", DOOR, {}, true);
     assert.deepEqual([group([stands]).bodies, group([{ ...stands, simulates: ["swings"] }]).bodies], [[], [[0]]]);
+  });
+
+  test("loose joints that nobody simulates are told where something pushes or pulls behind them", (): void => {
+    const stands: IAutoMovieStagingBody = placeBody("door", DOOR, {}, true);
+    const when = spanOf(atMoment("begin"));
+    const pushes = (link: string): IAutoMovieStagingStatement => ({
+      type: "influence", id: "pushes", when, law: { type: "force", at: onBody("door", link), in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } },
+    });
+    const pulls: IAutoMovieStagingStatement = {
+      type: "influence", id: "pulls", when, law: { type: "tie", a: onBody("post"), b: onBody("door", "leaf"), length: 1, stretch: 100 },
+    };
+    const releases: IAutoMovieStagingStatement = { type: "release", id: "releases", during: when, body: "door", joints: ["hinge"] };
+    const told = (more: Partial<IAutoMovieStagingBody>, statements: readonly IAutoMovieStagingStatement[]): readonly unknown[] => {
+      const { answer } = group([{ ...stands, ...more }, placeBody("post", BLOCK, {}, true)], statements);
+      return [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].map(({ segments, value }) => [segments, value]);
+    };
+    for (const load of [pushes("leaf"), pulls])
+      assert.deepEqual(told({}, [load]), [[["bodies", 0, "simulates"], "swings"]]);
+    assert.deepEqual(told({}, []), []);
+    assert.deepEqual(told({}, [pushes("frame")]), [], "a push before the joints");
+    assert.deepEqual(told({ simulates: ["swings"] }, [pushes("leaf")]), [], "joints that are simulated");
+    assert.deepEqual(told({}, [pushes("leaf"), releases]), [], "joints that a change releases");
   });
 
   test("matter that nothing holds is told where its body comes free of what carried it, unless it is simulated", (): void => {

@@ -12,6 +12,7 @@ import { boxesOfBodies } from "../edge-passing/boxesOfBodies";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellFreed } from "../finding-placing/tellFreed";
+import { tellLedJoints } from "../finding-placing/tellLedJoints";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { movesFrame } from "../frame-owners/movesFrame";
@@ -44,7 +45,8 @@ import { moverOfLoose } from "./moverOfLoose";
  * Loose joints that nobody asks to simulate are led with their body, so they are no part of any request.
  *
  * What it leaves out or assumes is told where the runs read it. Here only what the grouping itself
- * finds is told, and matter whose softness is not played although nothing carries it any more.
+ * finds is told, and what is not played because nobody asks to simulate it: the softness of matter that
+ * nothing carries any more, and joints that do not give way although something acts behind them.
  *
  * @param movement The movement as far as it is worked out. Boxes around its ways count.
  */
@@ -54,7 +56,7 @@ export function groupLoose(
 ): IAutoMovieStagingResult<readonly ILooseRequest[], readonly ILooseRequest[]> {
   const { passes, staging, schedule: { seconds, phases } } = timed;
   const spans: readonly ILooseRequest.IMember[] = freeSpans(timed);
-  const parts: readonly ILooseRequest.IMember[] = [
+  const whichever: readonly ILooseRequest.IMember[] = [
     ...staging.bodies.flatMap(({ rig, from, to }, body) =>
       (rig.rig.loose ?? []).map((_, loose) => ({
         part: { body, link: null, loose },
@@ -63,11 +65,14 @@ export function groupLoose(
       })),
     ),
     ...releasedMembers(timed),
-  ].filter(({ part }) => moverOfLoose(timed, part) !== "pose");
+  ];
+  const led: readonly ILooseRequest.IMember[] = whichever.filter(({ part }) => moverOfLoose(timed, part) === "pose");
+  const parts: readonly ILooseRequest.IMember[] = whichever.filter((one) => !led.includes(one));
+  const findings: IPasses.IFinding[] = [...tellLedJoints(timed, led)];
   const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => moverOfLoose(timed, part) === "lag");
   const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
-  if (parts.length + spans.length === 0) return { success: true, value: [] };
+  if (parts.length + spans.length === 0) return answerWith([], findings);
 
   const lifeOf = (
     { from, to }: Pick<ILooseRequest.IMember, "from" | "to">,
@@ -234,7 +239,7 @@ export function groupLoose(
       together: [],
     })),
   ].filter(({ among }) => among.length > 0);
-  const findings: IPasses.IFinding[] = [...tellFreed(timed, lagging)];
+  findings.push(...tellFreed(timed, lagging));
   const requests: readonly ILooseRequest[] = groupings.flatMap(({ among, ...held }) => {
     const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
       ...held,
