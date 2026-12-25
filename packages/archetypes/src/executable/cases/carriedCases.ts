@@ -263,6 +263,14 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("lace3", { x: 0.087, y: 0.1335, z: 0 }),
     ],
   },
+  "carried-lacrosse-crosse-laced-in-eight-places": {
+    create: () => deepCrosse({ mesh: MESH, laces: 8 }),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("lace2", { x: 0.087, y: 0.1335, z: 0 }),
+      ...placedAt("lace4", { x: 0, y: 0.007, z: 0 }),
+    ],
+  },
   "carried-lacrosse-crosse-narrower-than-the-rules": {
     create: () => deepCrosse({ width: 0.14 }),
     promises: [

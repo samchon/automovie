@@ -12,9 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
-/** Rods a circle of rope is drawn with. */
-const LARIAT_SEGMENTS: number = 16;
-
 /**
  * A loop, the hondo it runs through at its +Z point, the spoke to the swinging
  * hand and, beyond the hand, the rest of the rope wound in coils.
@@ -44,6 +41,7 @@ export function declareLariat(
   const radius = scaled(0.5, diameter);
   const close = quantity<Dimension>("close");
   const { matter } = params;
+  const lengths: number = params.lengths ?? 16;
   const stiff: boolean = matter === undefined;
   /** Where the hand holds the spoke. */
   const hand = sum(
@@ -64,7 +62,7 @@ export function declareLariat(
           type: "torus",
           radius: scaled(0.5, loop),
           tube: radius,
-          segments: LARIAT_SEGMENTS,
+          segments: lengths,
         },
         ...cordOf(matter, ["eye"]),
       },
@@ -75,7 +73,6 @@ export function declareLariat(
           type: "torus",
           radius: scaled(0.5, difference(quantity<Dimension>("hondoLength"), diameter)),
           tube: radius,
-          segments: LARIAT_SEGMENTS,
         },
       },
       {
@@ -105,7 +102,7 @@ export function declareLariat(
           type: "torus",
           radius: coilRadius,
           tube: radius,
-          segments: LARIAT_SEGMENTS,
+          segments: lengths,
           winds: {
             turns: params.turns,
             length: quantity<Dimension>("length"),
@@ -196,7 +193,7 @@ export function declareLariat(
                 type: "torus",
                 radius: difference(scaled(0.5, loop), close),
                 tube: radius,
-                segments: LARIAT_SEGMENTS,
+                segments: lengths,
               },
             },
           ],

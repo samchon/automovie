@@ -79,8 +79,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * - `scoop`: the rim's lowest point at the head's front edge, which scoops a
    *   ball off the ground. Its `+Y` points along `+Z` and its `+X` across the
    *   head; the contact is the head's width across and the rim's bar deep.
-   * - `lace0` to `lace11`, with a measured `mesh` only: where the mesh is laced to
-   *   the rim, from its throat round.
+   * - `lace0` and on, with a measured `mesh` only: where the mesh is laced to the
+   *   rim, from its throat round, as many as `laces`.
    */
   export type Affordance =
     | "blade"
@@ -115,6 +115,15 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     id?: string;
     mass: number;
     depth: number;
+
+    /**
+     * In how many places, evenly round it, the pocket is laced to the rim: a string
+     * from each, or a corner of a measured `mesh`; 12 when absent.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    laces?: number;
 
     /**
      * What was measured of the pocket's mesh, which then hangs from the rim as one

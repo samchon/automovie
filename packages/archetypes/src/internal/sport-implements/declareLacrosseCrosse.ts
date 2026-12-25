@@ -18,15 +18,6 @@ type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
 type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Bars of the rim, and as many strings or lacing points on it. */
-const BARS: number = 12;
-
-/** Where the rim's bars meet, by the angle on its oval, degrees. */
-const CORNERS: readonly number[] = Array.from(
-  { length: BARS },
-  (_, index) => 90 - (index * 360) / BARS,
-);
-
 /**
  * A round shaft on an oval rim. The pocket hangs behind the rim: strings that run
  * from it to the pocket's middle or, with a measured mesh, one limp bag laced to
@@ -37,6 +28,12 @@ export function declareLacrosseCrosse(
   params: AutoMovieArchetypeLacrosseCrosse.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const colors = { ...SPORT_COLORS.lacrosseCrosse, ...params.colors };
+  const laces: number = params.laces ?? 12;
+  /** Where the pocket is laced to the rim, by the angle on its oval, degrees. */
+  const places: readonly number[] = Array.from(
+    { length: laces },
+    (_, index) => 90 - (index * 360) / laces,
+  );
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -49,7 +46,7 @@ export function declareLacrosseCrosse(
   const across = quantity<Dimension>("rimReach");
   const up = difference(middle, scaled(0.5, rim));
   const centre = sum(middle, scaled(0.5, rim));
-  const strings: Node<IAutoMovieModelElement>[] = CORNERS.map(
+  const strings: Node<IAutoMovieModelElement>[] = places.map(
     (angle, index) => ({
       id: `mesh-${index}`,
       color: colors.mesh,
@@ -68,8 +65,8 @@ export function declareLacrosseCrosse(
       type: "loft",
       closed: true,
       outer: [
-        { y: 0, radius: { x: across, z: up }, segments: BARS },
-        { y: pocket, radius: scaled(4, string), segments: BARS },
+        { y: 0, radius: { x: across, z: up }, segments: laces },
+        { y: pocket, radius: scaled(4, string), segments: laces },
       ],
       inner: [
         {
@@ -78,15 +75,15 @@ export function declareLacrosseCrosse(
             x: difference(across, scaled(2, string)),
             z: difference(up, scaled(2, string)),
           },
-          segments: BARS,
+          segments: laces,
         },
-        { y: pocket, radius: scaled(2, string), segments: BARS },
+        { y: pocket, radius: scaled(2, string), segments: laces },
       ],
     },
     ...sheetOf(
       params.mesh,
       "z",
-      CORNERS.map((_, index) => `lace${index}`),
+      places.map((_, index) => `lace${index}`),
     ),
   };
   return {
@@ -108,7 +105,7 @@ export function declareLacrosseCrosse(
         },
       },
       {
-        // Rounded bars from the throat, the lowest resting on the floor.
+        // From the throat round, its lowest point resting on the floor.
         id: "rim",
         color: colors.rim,
         shape: {
@@ -122,7 +119,6 @@ export function declareLacrosseCrosse(
               radii: { x: across, y: up },
               from: 90,
               to: -270,
-              segments: BARS,
             },
           ],
         },
@@ -197,7 +193,7 @@ export function declareLacrosseCrosse(
       },
       ...(params.mesh === undefined
         ? []
-        : CORNERS.map(
+        : places.map(
             (angle, index): Node<IAutoMovieModelSite<Affordance>> => ({
               id: `lace${index}` as const,
               at: { part: "rim", station: { arc: 0, angle } },

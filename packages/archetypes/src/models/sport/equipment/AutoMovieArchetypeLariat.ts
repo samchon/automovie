@@ -76,12 +76,22 @@ export namespace AutoMovieArchetypeLariat {
     mass: number;
     hondoLength: number;
     coilRadius: number;
-    /** Whole turns in the tail coil.
+    /**
+     * Whole turns in the tail coil.
      *
      * @type uint32
      * @minimum 1
      */
     turns: number;
+    /**
+     * How many straight lengths make up the loop and each turn of the coil, which are
+     * also what a limp rope bends between; 16 when absent. A multiple of four has a
+     * corner where the loop lies in the hondo.
+     *
+     * @type uint32
+     * @minimum 4
+     */
+    lengths?: number;
     /** What was measured of the rope's section; absent, the rope is stiff. */
     matter?: IAutoMovieModelLine.IMatter;
     /** The model's id, unique in a scene; `lariat` when absent. */
