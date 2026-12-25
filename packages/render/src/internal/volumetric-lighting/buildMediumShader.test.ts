@@ -26,7 +26,7 @@ function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"]
 
 function declared(shader: string): Map<string, string> {
   const names: Map<string, string> = new Map();
-  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
+  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (?:highp )?(\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
   return names;
 }
 
@@ -95,7 +95,7 @@ describe("buildMediumShader", (): void => {
     assert.doesNotMatch(shader, /uniform sampler\w* \w+\[/u);
     assert.deepEqual(
       [...declared(shader)].filter(([, type]: [string, string]): boolean => type.startsWith("sampler")).map(([name]: [string, string]): string => name),
-      ["tColor", "tDepth", "uShadow0", "uShadow1"],
+      ["tColor", "tDepth", "uShadow0", "uShadow1", "uLightMaps"],
     );
   });
 });

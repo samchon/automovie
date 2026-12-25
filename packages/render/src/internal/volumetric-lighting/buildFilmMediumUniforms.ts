@@ -43,7 +43,9 @@ export function buildFilmMediumUniforms(
     uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
     uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
   };
-  lights.forEach(({ values, shadow }: IMediumLight, i: number): void => {
+  lights.forEach(({ kind, values, shadow }: IMediumLight, i: number): void => {
+    for (const [name, value] of Object.entries(kind.medium.shared ?? {}))
+      uniforms[name] = { value };
     const bound: Record<string, unknown> = {
       ...values,
       ...(shadow === null ? {} : {
