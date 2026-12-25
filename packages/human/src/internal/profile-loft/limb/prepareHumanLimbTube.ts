@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -10,6 +10,7 @@ import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanLimb } from "./fitHumanLimb";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { guardHumanLimbFrame } from "./guardHumanLimbFrame";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
@@ -27,12 +28,13 @@ const ROUNDS: number = 40;
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
-  body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple,
+  body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false,
 ): IHumanLimbTube {
-  const straight: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
-  const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
+  const raw: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
   const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
   const skin: IHumanLimbSkin = fitHumanLimb(form, measures, miss);
+  const straight: typeof raw = guard ? guardHumanLimbFrame(joints, front, raw, skin, form.reach) : raw;
+  const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
   const { reach, stations } = form;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best, { place }, i) =>
@@ -48,7 +50,11 @@ export function prepareHumanLimbTube(
       const [x, y] = skin.middle(place);
       const radius: number = skin.radius(place, direction);
       const turn: number = direction * Math.PI / 180;
-      return V.combine([[1, origin], [x + radius * Math.cos(turn), side], [y + radius * Math.sin(turn), before]]);
+      return V.combine([
+        [1, origin],
+        [x + radius * AutoMovieGeometryMath.cos(turn), side],
+        [y + radius * AutoMovieGeometryMath.sin(turn), before],
+      ]);
     },
     placeOf: (point) => {
       // The way ahead of the section falls from one end to the other. The false position keeps the root between two places.
@@ -76,15 +82,18 @@ export function prepareHumanLimbTube(
       const { origin, side, front: before } = frame(place);
       const off: AutoMovieVector3Tuple = V.sub(point, origin);
       const [x, y]: [number, number] = [V.dot(off, side), V.dot(off, before)];
-      const length: number = Math.hypot(x, y) || 1;
-      return { direction: Math.atan2(y, x) * 180 / Math.PI, out: V.combine([[x / length, side], [y / length, before]]) };
+      const length: number = AutoMovieGeometryMath.hypot(x, y) || 1;
+      return {
+        direction: AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI,
+        out: V.combine([[x / length, side], [y / length, before]]),
+      };
     },
     over: (point, place) => {
       const { origin, side, front: before } = frame(place);
       const off: AutoMovieVector3Tuple = V.sub(point, origin);
       const [mx, my] = skin.middle(place);
       const [x, y]: [number, number] = [V.dot(off, side) - mx, V.dot(off, before) - my];
-      return Math.hypot(x, y) - skin.radius(place, Math.atan2(y, x) * 180 / Math.PI);
+      return AutoMovieGeometryMath.hypot(x, y) - skin.radius(place, AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI);
     },
   };
 }

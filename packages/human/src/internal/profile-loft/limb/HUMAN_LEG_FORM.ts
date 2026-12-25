@@ -15,8 +15,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.117, girth: { hipCircumference: 0.712 }, ratio: 0.978, square: 0.033, side: 0.205, front: -0.069, section: "hip" },
     { place: 0.006, girth: { hipCircumference: 0.683 }, ratio: 0.991, square: 0.074, side: 0.031, front: -0.163, section: "hip" },
-    { place: 0.107, girth: { hipCircumference: 0.675 }, ratio: 1.153, square: 0.006, side: -0.129, front: -0.125, section: "hip" },
-    { place: 0.252, girth: { thighCircumference: 1 }, ratio: 1.235, square: 0.003, side: -0.192, front: -0.034 },
+    { place: 0.107, girth: { hipCircumference: 0.675 }, ratio: 1.153, square: 0.006, side: -0.04, front: -0.125, section: "hip" },
+    { place: 0.252, girth: { thighCircumference: 1 }, ratio: 1.235, square: 0.003, side: -0.08, front: -0.034 },
     { place: 0.905, girth: { lowerThighCircumference: 1 }, ratio: 1.117, square: 0.004, side: 0.013, front: 0.101 },
     { place: 1.029, girth: { kneeCircumference: 1 }, ratio: 1.16, square: -0.004, side: -0.105, front: -0.128 },
     { place: 1.311, girth: { calfCircumference: 1 }, ratio: 1.085, square: 0.011, side: -0.164, front: -0.339 },

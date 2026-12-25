@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
@@ -101,15 +103,26 @@ export function fitHumanLimb(
       // tape rises by a part only. Two rounds tell that part.
       const { before } = state;
       const rise: number = before && Math.abs(height - before.height) > 1e-6 ? Math.min(slope, (drawn - before.drawn) / (height - before.height)) : slope;
-      misses.push(weigh("chestCircumference", place, breast.girth, drawn, TOLERANCE));
+      const maxHeight: number = breast.girth / (2 * Math.PI);
+      const clampedLow: boolean = height === 0 && drawn > breast.girth + TOLERANCE;
+      const clampedHigh: boolean = height >= maxHeight - 1e-6 && drawn < breast.girth - TOLERANCE;
+      misses.push(weigh("chestCircumference", place, breast.girth, drawn, TOLERANCE, (ribs < 0 || held[ribs]!) && clampedLow));
       if (height > 0) {
         const direction: number = aimHumanBreast(bare, place, breast.width, height);
-        misses.push(weigh("bustPointWidth", place, breast.width, 2 * full.radius(place, direction) * Math.cos(direction * Math.PI / 180), CALLIPER, true));
+        misses.push(weigh(
+          "bustPointWidth",
+          place,
+          breast.width,
+          2 * full.radius(place, direction) * AutoMovieGeometryMath.cos(direction * Math.PI / 180),
+          CALLIPER,
+          true,
+        ));
       }
-      // Without breasts the tape is still longer than the one that was asked for. A search may pass through that once on its way.
-      if (ribs >= 0 && round > ROUNDS / 3 && height === 0 && drawn > breast.girth + TOLERANCE) next.held[ribs] = true;
-      next.height = Math.min(breast.girth / (2 * Math.PI), Math.max(0, height + (breast.girth - drawn) / Math.max(LEAST, rise)));
-      next.before = { height, drawn };
+      // Without breasts the tape is still longer than the one that was asked for, or even at full projection shorter than it.
+      // A search may pass through either once on its way.
+      if (ribs >= 0 && round > ROUNDS / 3 && (clampedLow || clampedHigh)) next.held[ribs] = true;
+      next.height = Math.min(maxHeight, Math.max(0, height + (breast.girth - drawn) / Math.max(LEAST, rise)));
+      next.before = ribs >= 0 && next.held[ribs] !== held[ribs] ? null : { height, drawn };
     }
     if (chest && form.breast && ribs >= 0) {
       const { place } = form.breast;

@@ -1,17 +1,17 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
 /**
- * Two toes at rest lie this far apart at least, and in their web this far in each
- * other, in millimetres. Own: skins that face each other join over a gap of up to
+ * Two toes at rest lie this many cells apart at least, and in their web this many
+ * cells in each other. Own: skins that face each other join over a gap of up to
  * two cells, and one as wide as that would stay open here and close there. So it is
  * three cells of their skin.
  */
-const GAP: number = 3 * HUMAN_DIGIT_DETAIL;
-/** The skin gives way over this distance, in millimetres, so that no edge shows. */
+const GAP_CELLS: number = 3;
+/** The skin gives way over this distance at reference digit detail, in millimetres, so that no edge shows. */
 const SOFT: number = 0.5;
 /**
  * Places between which the web ends, half way between the places that a point has
@@ -20,7 +20,7 @@ const SOFT: number = 0.5;
  * floor of the web is steep. ESTIMATE: the floor lies short of the middle joint of
  * the toes, read on one woman.
  */
-const WEB = { from: 1.7, to: 2.15 } as const;
+const WEB = { from: 1.55, to: 2.2 } as const;
 /** The web runs out round a toe over this share of the toe's reach. Own. */
 const ROUND: number = 0.25;
 
@@ -36,8 +36,14 @@ const ROUND: number = 0.25;
  * bone and would drive the skin farther in.
  *
  * @param toes Toes of one foot in their order.
+ * @param detail Finest cell of the toe skin in millimetres, scaling the 3-cell gap and softness.
  */
-export function partHumanToes(toes: readonly IHumanLimbTube[]): IHumanLimbTube[] {
+export function partHumanToes(
+  toes: readonly IHumanLimbTube[],
+  detail: number = HUMAN_DIGIT_DETAIL,
+): IHumanLimbTube[] {
+  const gap: number = GAP_CELLS * detail;
+  const soft: number = SOFT * (detail / HUMAN_DIGIT_DETAIL);
   return toes.map((toe, i) => {
     const beside: readonly IHumanLimbTube[] = [toes[i - 1], toes[i + 1]].filter((other) => other !== undefined);
     return { ...toe, at: (place, direction) => {
@@ -54,8 +60,9 @@ export function partHumanToes(toes: readonly IHumanLimbTube[]): IHumanLimbTube[]
         const [own, its]: [number, number] = [apart - toe.over(next, place), apart - other.over(bone, level)];
         const out: number = V.dot(across, V.sub(point, bone));
         const share: number = Math.min(1, Math.max(0, ((place + level) / 2 - WEB.from) / (WEB.to - WEB.from))) ** 2;
-        const back: number = share * soften(out - (own - its + apart - GAP) / 2);
-        const web: number = (1 - share) * soften(apart - own - its + GAP) / 2 * Math.exp(-(((own - out) / (ROUND * own)) ** 2));
+        const back: number = share * soften(out - (own - its + apart - gap) / 2, soft);
+        const web: number = (1 - share) * soften(apart - own - its + gap, soft) / 2
+          * AutoMovieGeometryMath.exp(-(((own - out) / (ROUND * own)) ** 2));
         return V.add(moved, V.scale(across, web - back));
       }, point);
     } };
@@ -63,6 +70,6 @@ export function partHumanToes(toes: readonly IHumanLimbTube[]): IHumanLimbTube[]
 }
 
 /** A length, and nothing below zero, without an edge between both. */
-function soften(length: number): number {
-  return SOFT * Math.log(1 + Math.exp(length / SOFT));
+function soften(length: number, soft: number): number {
+  return soft * AutoMovieGeometryMath.log(1 + AutoMovieGeometryMath.exp(length / soft));
 }
