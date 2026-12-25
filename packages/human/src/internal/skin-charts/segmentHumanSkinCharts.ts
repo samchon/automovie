@@ -49,6 +49,7 @@ export function segmentHumanSkinCharts(
   );
   const { count, offsets, triangles, area, normals, centroids, opposite, lengths, facet, faces }: IHumanSkinFacets = facets;
   const owner: Int32Array = new Int32Array(count).fill(-1);
+  const edgeIndex: Int32Array = new Int32Array(corners.length).fill(-1);
   const trialMoments: Float64Array = new Float64Array(10);
   const seenStamp: Int32Array = new Int32Array(count);
   let stampId: number = 0;
@@ -93,15 +94,18 @@ export function segmentHumanSkinCharts(
     return true;
   }
 
-  /** Chart boundary after `added` joins, given the chart number it would take. */
-  function join(chart: IChart, added: number): number[] {
-    const edges: number[] = [];
-    const old: number[] = chart.boundary;
-    for (let i: number = 0; i < old.length; ++i) {
-      const edge: number = old[i]!;
-      const pair: number = opposite[edge]!;
-      if (pair < 0 || facet[(pair / 3) | 0] !== added) edges.push(edge);
-    }
+  /**
+   * Apply `added` to `chart.boundary` in place using O(1) swap-remove on
+   * interior-becoming edges, returning the removed edges and pushed count so
+   * a rejected trial can roll back without allocating a full boundary copy.
+   */
+  function applyBoundary(
+    chart: IChart,
+    added: number,
+  ): { readonly removed: number[]; readonly pushed: number } {
+    const boundary: number[] = chart.boundary;
+    const removed: number[] = [];
+    let pushed: number = 0;
     const chartId: number = chart.id;
     for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i) {
       const base: number = 3 * triangles[i]!;
@@ -109,11 +113,42 @@ export function segmentHumanSkinCharts(
         const edge: number = base + k;
         const pair: number = opposite[edge]!;
         const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
-        if (other !== added && (other < 0 || owner[other] !== chartId))
-          edges.push(edge);
+        if (other === added) continue;
+        if (other >= 0 && owner[other] === chartId) {
+          const pos: number = edgeIndex[pair]!;
+          if (pos >= 0) {
+            const last: number = boundary.pop()!;
+            if (pos < boundary.length) {
+              boundary[pos] = last;
+              edgeIndex[last] = pos;
+            }
+            edgeIndex[pair] = -1;
+            removed.push(pair);
+          }
+        } else {
+          edgeIndex[edge] = boundary.length;
+          boundary.push(edge);
+          ++pushed;
+        }
       }
     }
-    return edges;
+    return { removed, pushed };
+  }
+
+  function undoBoundary(
+    chart: IChart,
+    delta: { readonly removed: number[]; readonly pushed: number },
+  ): void {
+    const boundary: number[] = chart.boundary;
+    for (let i: number = 0; i < delta.pushed; ++i) {
+      const edge: number = boundary.pop()!;
+      edgeIndex[edge] = -1;
+    }
+    for (let i: number = delta.removed.length - 1; i >= 0; --i) {
+      const edge: number = delta.removed[i]!;
+      edgeIndex[edge] = boundary.length;
+      boundary.push(edge);
+    }
   }
 
   function deviation(chart: IChart, f: number): number {
@@ -155,7 +190,6 @@ export function segmentHumanSkinCharts(
     for (let k: number = 0; k < 10; ++k)
       trialMoments[k] = chart.moments[k]! + facets.moments[10 * f + k]!;
     let plane: number[];
-    let boundary: number[];
     if (chart.facets.length === 0) {
       plane =
         frame([normals[3 * f]!, normals[3 * f + 1]!, normals[3 * f + 2]!]);
@@ -164,7 +198,7 @@ export function segmentHumanSkinCharts(
       for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
         chart.reach =
           Math.max(chart.reach, angle(faces, 3 * triangles[i]!, chart.axis));
-      boundary = join(chart, f);
+      applyBoundary(chart, f);
     } else {
       const normal: number[] | null = fitHumanSkinPlane(
         trialMoments,
@@ -173,11 +207,13 @@ export function segmentHumanSkinCharts(
       if (normal === null) return false;
       plane = frame(normal);
       if (!admissible(chart, plane, f)) return false;
-      boundary = join(chart, f);
+      const delta = applyBoundary(chart, f);
       if (
-        crossesHumanSkinBoundary(positions, corners, physical, boundary, plane)
-      )
+        crossesHumanSkinBoundary(positions, corners, physical, chart.boundary, plane)
+      ) {
+        undoBoundary(chart, delta);
         return false;
+      }
     }
     let inner: number = 0;
     let outer: number = 0;
@@ -196,7 +232,6 @@ export function segmentHumanSkinCharts(
     chart.length = Math.max(0, chart.length + outer - inner);
     chart.area += area[f]!;
     chart.plane = plane;
-    chart.boundary = boundary;
     chart.moments.set(trialMoments);
     for (let k: number = 0; k < 3; ++k)
       chart.centroid[k]! +=
@@ -250,22 +285,82 @@ export function segmentHumanSkinCharts(
   }
 
   function grow(): void {
-    while (left > 0) {
-      let best: IChart | undefined;
-      for (const chart of charts as IChart[]) {
-        while (
-          chart.candidates.length !== 0 &&
-          owner[chart.candidates.at(-1)![1]] !== -1
-        )
-          chart.candidates.pop();
-        if (chart.candidates.length !== 0 &&
-            (best === undefined ||
-              chart.candidates.at(-1)![0] < best.candidates.at(-1)![0]))
-          best = chart;
+    const heapCost: number[] = [];
+    const heapChart: IChart[] = [];
+    const less = (a: number, b: number): boolean => {
+      const ca: number = heapCost[a]!;
+      const cb: number = heapCost[b]!;
+      return ca < cb || (ca === cb && heapChart[a]!.id < heapChart[b]!.id);
+    };
+    const push = (entryCost: number, chart: IChart): void => {
+      let i: number = heapCost.length;
+      heapCost.push(entryCost);
+      heapChart.push(chart);
+      while (i > 0) {
+        const parent: number = (i - 1) >> 1;
+        if (!less(i, parent)) break;
+        const tc: number = heapCost[parent]!;
+        const th: IChart = heapChart[parent]!;
+        heapCost[parent] = heapCost[i]!;
+        heapChart[parent] = heapChart[i]!;
+        heapCost[i] = tc;
+        heapChart[i] = th;
+        i = parent;
       }
-      if (best === undefined || best.candidates.at(-1)![0] > MAX_COST) return;
+    };
+    const pop = (): [number, IChart] => {
+      const topCost: number = heapCost[0]!;
+      const topChart: IChart = heapChart[0]!;
+      const lastCost: number = heapCost.pop()!;
+      const lastChart: IChart = heapChart.pop()!;
+      const n: number = heapCost.length;
+      if (n > 0) {
+        heapCost[0] = lastCost;
+        heapChart[0] = lastChart;
+        let i: number = 0;
+        for (;;) {
+          const leftChild: number = 2 * i + 1;
+          if (leftChild >= n) break;
+          const rightChild: number = leftChild + 1;
+          const smallest: number =
+            rightChild < n && less(rightChild, leftChild) ? rightChild : leftChild;
+          if (!less(smallest, i)) break;
+          const tc: number = heapCost[smallest]!;
+          const th: IChart = heapChart[smallest]!;
+          heapCost[smallest] = heapCost[i]!;
+          heapChart[smallest] = heapChart[i]!;
+          heapCost[i] = tc;
+          heapChart[i] = th;
+          i = smallest;
+        }
+      }
+      return [topCost, topChart];
+    };
+    const topOf = (chart: IChart): number => {
+      while (
+        chart.candidates.length !== 0 &&
+        owner[chart.candidates.at(-1)![1]] !== -1
+      )
+        chart.candidates.pop();
+      return chart.candidates.length === 0 ? Infinity : chart.candidates.at(-1)![0];
+    };
+
+    for (const chart of charts as IChart[]) {
+      const nextCost: number = topOf(chart);
+      if (nextCost <= MAX_COST) push(nextCost, chart);
+    }
+    while (left > 0 && heapCost.length > 0) {
+      const [entryCost, best] = pop();
+      const current: number = topOf(best);
+      if (current > MAX_COST) continue;
+      if (current > entryCost) {
+        push(current, best);
+        continue;
+      }
       const f: number = best.candidates.pop()![1];
       if (!add(best, f)) best.refused.add(f);
+      const nextCost: number = topOf(best);
+      if (nextCost <= MAX_COST) push(nextCost, best);
     }
   }
 
@@ -295,53 +390,102 @@ export function segmentHumanSkinCharts(
 
   function merge(): void {
     // A refused pair stays refused until one of the two charts changes.
+    // A max-heap worklist by chart id visits dirty charts in descending id
+    // order while skipping charts whose own state and neighbours did not change.
     const refused: Set<string> = new Set();
     const version: number[] = charts.map((): number => 0);
-    for (let merged: boolean = true; merged; ) {
-      merged = false;
-      for (let c: number = charts.length - 1; c >= 0 && !merged; --c) {
-        const chart: IChart | null = charts[c]!;
-        if (chart === null) continue;
-        const shared: Map<number, [length: number, edges: number]> = new Map();
-        let external: number = 0;
+    const inQueue: Uint8Array = new Uint8Array(charts.length);
+    const queue: number[] = [];
+    const enqueue = (id: number): void => {
+      if (charts[id] === null || inQueue[id] === 1) return;
+      inQueue[id] = 1;
+      let i: number = queue.length;
+      queue.push(id);
+      while (i > 0) {
+        const parent: number = (i - 1) >> 1;
+        if (queue[parent]! >= queue[i]!) break;
+        const swap: number = queue[parent]!;
+        queue[parent] = queue[i]!;
+        queue[i] = swap;
+        i = parent;
+      }
+    };
+    const dequeue = (): number => {
+      const top: number = queue[0]!;
+      const last: number = queue.pop()!;
+      const n: number = queue.length;
+      if (n > 0) {
+        queue[0] = last;
+        let i: number = 0;
+        for (;;) {
+          const leftChild: number = 2 * i + 1;
+          if (leftChild >= n) break;
+          const rightChild: number = leftChild + 1;
+          const largest: number =
+            rightChild < n && queue[rightChild]! > queue[leftChild]! ? rightChild : leftChild;
+          if (queue[i]! >= queue[largest]!) break;
+          const swap: number = queue[largest]!;
+          queue[largest] = queue[i]!;
+          queue[i] = swap;
+          i = largest;
+        }
+      }
+      inQueue[top] = 0;
+      return top;
+    };
+    for (let c: number = charts.length - 1; c >= 0; --c) enqueue(c);
+    while (queue.length > 0) {
+      const c: number = dequeue();
+      const chart: IChart | null = charts[c]!;
+      if (chart === null) continue;
+      const shared: Map<number, [length: number, edges: number]> = new Map();
+      let external: number = 0;
+      for (const edge of chart.boundary) {
+        const pair: number = opposite[edge]!;
+        if (pair < 0) {
+          external += lengths[edge]!;
+          continue;
+        }
+        const id: number = owner[facet[(pair / 3) | 0]!]!;
+        const entry: [number, number] | undefined = shared.get(id);
+        if (entry === undefined) shared.set(id, [lengths[edge]!, 1]);
+        else {
+          entry[0] += lengths[edge]!;
+          ++entry[1];
+        }
+      }
+      for (
+        const cc of
+        [...shared.keys()].sort((a: number, b: number): number => b - a)
+      ) {
+        const other: IChart | null = charts[cc]!;
+        if (other === null) continue;
+        const [length, edges]: [number, number] = shared.get(cc)!;
+        const facing: number = chart.plane[6]! * other.plane[6]! +
+          chart.plane[7]! * other.plane[7]! + chart.plane[8]! * other.plane[8]!;
+        if (length <= 0 || facing < MERGE_FACING) continue;
+        const wanted: boolean =
+          (chart.triangles > 1 &&
+            other.triangles === 1 &&
+            other.area <= chart.area * 0.1) ||
+          (other.triangles === 2 && edges >= 2) ||
+          Math.abs(length - other.length) <= 1e-4 * other.length ||
+          length > 0.2 * Math.max(0, chart.length - external) ||
+          length > 0.75 * other.length;
+        const key: string = `${c}:${version[c]}:${cc}:${version[cc]}`;
+        if (!wanted || refused.has(key)) continue;
+        if (!absorb(chart, other, length)) {
+          refused.add(key);
+          continue;
+        }
+        charts[cc] = null;
+        ++version[c]!;
+        enqueue(c);
         for (const edge of chart.boundary) {
           const pair: number = opposite[edge]!;
-          if (pair < 0) {
-            external += lengths[edge]!;
-            continue;
-          }
-          const id: number = owner[facet[(pair / 3) | 0]!]!;
-          const entry: [number, number] = shared.get(id) ?? [0, 0];
-          shared.set(id, [entry[0] + lengths[edge]!, entry[1] + 1]);
+          if (pair >= 0) enqueue(owner[facet[(pair / 3) | 0]!]!);
         }
-        for (
-          const cc of
-          [...shared.keys()].sort((a: number, b: number): number => b - a)
-        ) {
-          const other: IChart = charts[cc]!;
-          const [length, edges]: [number, number] = shared.get(cc)!;
-          const facing: number = chart.plane[6]! * other.plane[6]! +
-            chart.plane[7]! * other.plane[7]! + chart.plane[8]! * other.plane[8]!;
-          if (length <= 0 || facing < MERGE_FACING) continue;
-          const wanted: boolean =
-            (chart.triangles > 1 &&
-              other.triangles === 1 &&
-              other.area <= chart.area * 0.1) ||
-            (other.triangles === 2 && edges >= 2) ||
-            Math.abs(length - other.length) <= 1e-4 * other.length ||
-            length > 0.2 * Math.max(0, chart.length - external) ||
-            length > 0.75 * other.length;
-          const key: string = `${c}:${version[c]}:${cc}:${version[cc]}`;
-          if (!wanted || refused.has(key)) continue;
-          if (!absorb(chart, other, length)) {
-            refused.add(key);
-            continue;
-          }
-          charts[cc] = null;
-          ++version[c]!;
-          merged = true;
-          break;
-        }
+        break;
       }
     }
   }
@@ -394,6 +538,7 @@ export function segmentHumanSkinCharts(
   while (left > 0) create(0.5 * MAX_COST);
   const seeds: number[] = (charts as IChart[]).map(centre);
   owner.fill(-1);
+  edgeIndex.fill(-1);
   left = count;
   nextSeed = 0;
   charts = [];

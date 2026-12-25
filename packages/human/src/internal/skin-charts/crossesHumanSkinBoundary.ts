@@ -20,46 +20,62 @@ export function crossesHumanSkinBoundary(
   edges: readonly number[],
   plane: readonly number[],
 ): boolean {
-  const segments: ISegment[] = edges.map((edge: number): ISegment => {
+  const p0: number = plane[0]!;
+  const p1: number = plane[1]!;
+  const p2: number = plane[2]!;
+  const p3: number = plane[3]!;
+  const p4: number = plane[4]!;
+  const p5: number = plane[5]!;
+  const count: number = edges.length;
+  const segments: ISegment[] = new Array<ISegment>(count);
+  for (let i: number = 0; i < count; ++i) {
+    const edge: number = edges[i]!;
     const t: number = (edge / 3) | 0;
     const a: number = corners[edge]!;
     const b: number = corners[3 * t + ((edge + 1) % 3)]!;
-    const [ax, ay]: [number, number] = project(a);
-    const [bx, by]: [number, number] = project(b);
-    return {
+    const a3: number = 3 * a;
+    const b3: number = 3 * b;
+    const ax: number = positions[a3]! * p0 + positions[a3 + 1]! * p1 + positions[a3 + 2]! * p2;
+    const ay: number = positions[a3]! * p3 + positions[a3 + 1]! * p4 + positions[a3 + 2]! * p5;
+    const bx: number = positions[b3]! * p0 + positions[b3 + 1]! * p1 + positions[b3 + 2]! * p2;
+    const by: number = positions[b3]! * p3 + positions[b3 + 1]! * p4 + positions[b3 + 2]! * p5;
+    segments[i] = {
       from: physical[a]!,
       to: physical[b]!,
       ax,
       ay,
       bx,
       by,
-      low: Math.min(ax, bx),
-      high: Math.max(ax, bx),
-      bottom: Math.min(ay, by),
-      top: Math.max(ay, by),
+      low: ax < bx ? ax : bx,
+      high: ax > bx ? ax : bx,
+      bottom: ay < by ? ay : by,
+      top: ay > by ? ay : by,
     };
-  });
-
-  function project(v: number): [number, number] {
-    const [x, y, z]: [number, number, number] =
-      [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
-    return [
-      x * plane[0]! + y * plane[1]! + z * plane[2]!,
-      x * plane[3]! + y * plane[4]! + z * plane[5]!,
-    ];
   }
 
   segments.sort((a: ISegment, b: ISegment): number => a.low - b.low);
-  let active: ISegment[] = [];
-  for (const segment of segments) {
-    active =
-      active.filter((other: ISegment): boolean => other.high >= segment.low);
-    for (const other of active) {
-      if (other.bottom > segment.top || other.top < segment.bottom) continue;
-      if (other.from === segment.from || other.from === segment.to ||
-          other.to === segment.from || other.to === segment.to)
+  const active: ISegment[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const segment: ISegment = segments[i]!;
+    let j: number = 0;
+    while (j < active.length) {
+      const other: ISegment = active[j]!;
+      if (other.high < segment.low) {
+        active[j] = active[active.length - 1]!;
+        active.pop();
         continue;
-      if (crosses(segment, other)) return true;
+      }
+      if (
+        other.bottom <= segment.top &&
+        other.top >= segment.bottom &&
+        other.from !== segment.from &&
+        other.from !== segment.to &&
+        other.to !== segment.from &&
+        other.to !== segment.to &&
+        crosses(segment, other)
+      )
+        return true;
+      ++j;
     }
     active.push(segment);
   }
