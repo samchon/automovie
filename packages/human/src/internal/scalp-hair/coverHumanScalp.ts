@@ -50,22 +50,24 @@ export function coverHumanScalp(
       if (length === 0) continue;
       const taken: number = Math.min(length, REACH - arc);
       arc += taken;
-      for (let axis: number = 0; axis < 3; ++axis)
-        place[axis] = positions[3 * from + axis]! +
-          taken / (2 *
-            length) * (positions[3 * to +
-            axis]! -
-            positions[3 * from +
-            axis]!) - centre[axis]!;
-      // Straight under the hair, as far out as its root.
-      const down: number = far / (Math.hypot(...place) || 1);
-      for (let axis: number = 0; axis < 3; ++axis)
-        place[axis] = centre[axis]! + down * place[axis]!;
-      const key: string = place.map(bin).join();
-      const cell: number[] | undefined = cells.get(key);
-      const area: number = taken * (radii[from]! + radii[to]!);
-      if (cell === undefined) cells.set(key, [...place, area]);
-      else cell.push(...place, area);
+      // Pieces shorter than the way over which each is spread, or the hair would begin
+      // half a step away from its root and leave a bare strip where it parts.
+      const parts: number = Math.ceil(2 * taken / NEAR);
+      const area: number = taken * (radii[from]! + radii[to]!) / parts;
+      for (let part: number = 0; part < parts; ++part) {
+        const share: number = (part + 0.5) / parts * taken / length;
+        for (let axis: number = 0; axis < 3; ++axis)
+          place[axis] = positions[3 * from + axis]! +
+            share * (positions[3 * to + axis]! - positions[3 * from + axis]!) - centre[axis]!;
+        // Straight under the hair, as far out as its root.
+        const down: number = far / (Math.hypot(...place) || 1);
+        for (let axis: number = 0; axis < 3; ++axis)
+          place[axis] = centre[axis]! + down * place[axis]!;
+        const key: string = place.map(bin).join();
+        const cell: number[] | undefined = cells.get(key);
+        if (cell === undefined) cells.set(key, [...place, area]);
+        else cell.push(...place, area);
+      }
     }
   }
 
