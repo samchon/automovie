@@ -4,11 +4,10 @@ import type { IAutoMovieSubdivisionStencilTable } from "./IAutoMovieSubdivisionS
 /**
  * Compile a fixed-topology multi-level Catmull-Clark stencil table once.
  *
- * Rules follow Catmull and Clark (1978), DeRose, Kass and Truong (1998) for
- * semi-sharp creases, and Pixar OpenSubdiv `Sdc::Crease`
- * (`opensubdiv/sdc/crease.h`) and `Far::StencilTableFactory::Create`
- * (`opensubdiv/far/stencilTableFactory.cpp`) for sharpness decay and sparse
- * stencil accumulation. Limit positions use the Catmull-Clark limit masks of
+ * Rules follow Catmull and Clark (1978) and DeRose, Kass and Truong (1998) for
+ * semi-sharp creases, decaying crease sharpness by one unit per level and
+ * accumulating sparse cage-to-vertex stencils across levels. Limit positions
+ * use the Catmull-Clark limit masks of
  * `readSubdivisionRingLimit` (Halstead, Kass and DeRose 1993), including
  * boundary B-spline and semi-sharp crease rings.
  */

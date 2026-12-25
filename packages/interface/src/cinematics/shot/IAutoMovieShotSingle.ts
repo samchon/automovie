@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "../../geometry";
 
-/** One region fit. Godot 7c97c297793c camera_3d.cpp:410–431 supplies the ray. */
+/** One region fit along a view ray through a screen target. */
 export interface IAutoMovieShotSingle {
   readonly type: "single";
   readonly location?: IAutoMovieCompilerLocation;

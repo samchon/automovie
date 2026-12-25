@@ -8,8 +8,6 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * the next. With `sides`, the bar is a regular polygon across, and each segment
  * is one convex cell that fills the corner to the next. Segments run from `+X`
  * toward `+Z`.
- *
- * Follows `torus` of OpenJSCAD's `primitives/torus.js`.
  */
 export interface IAutoMovieModelShapeTorus {
   /** Discriminator. */

@@ -3,8 +3,6 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 /**
  * A flat-faced ellipsoid, or a sector of one about local Y, as one convex cell: a
  * shrub's crown, a pebble, a cushion. Its centre is the part's origin.
- *
- * Follows `ellipsoid` of OpenJSCAD's `primitives/ellipsoid.js`.
  */
 export interface IAutoMovieModelShapeEllipsoid {
   /** Discriminator. */

@@ -34,9 +34,6 @@ import type { IAutoMovieModelTravel } from "./IAutoMovieModelTravel";
  * }, count: 8, joints: [{ id: "rib", at: { part: "rib", align: { y: "max" } },
  * carries: ["rib"], ... }] }` beside the connection `{ parent: { part: null,
  * offset: { z: 0.012 } }, child: { part: "rib", align: { y: "max" } } }`.
- *
- * Follows `replicate` of MuJoCo's XML reference and the location lists of
- * build123d's `build_common.py`.
  */
 export interface IAutoMovieModelRepeat {
   /**

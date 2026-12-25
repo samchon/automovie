@@ -7,7 +7,7 @@ import type { IAutoMovieSequenceEntry } from "./IAutoMovieSequenceEntry";
 import type { IAutoMovieSequenceLayer } from "./IAutoMovieSequenceLayer";
 
 /**
- * One picture track with any number of layers above it. OpenTimelineIO 363d71e8a986 track.cpp:221–271.
+ * One picture track with any number of layers above it.
  *
  * Only shot spans and filled gaps advance the production clock.
  */

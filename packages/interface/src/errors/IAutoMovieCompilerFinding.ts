@@ -5,7 +5,7 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 
-/** A refusal or warning at the stage that owns the failed condition. */
+/** A diagnostic finding reported by the stage that owns the failed condition. */
 export interface IAutoMovieCompilerFinding<
   Kind extends string = string,
 > extends IAutoMovieErrorBase<"compiler", Kind> {

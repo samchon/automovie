@@ -112,8 +112,7 @@ export namespace IAutoMovieFilmView {
   /**
    * Shifted aperture edges at the near plane in camera metres.
    *
-   * +X points right and +Y points up. OpenUSD ab07024aeea8
-   * pxr/base/gf/camera.cpp lines 309–337.
+   * +X points right and +Y points up.
    */
   export interface IProjection {
     readonly left: number;

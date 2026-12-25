@@ -1,7 +1,7 @@
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 
-/** Exact surface observation. O3DE TerrainSystem.cpp:583–613 and TerrainSystemTest.cpp:362–414. */
+/** Exact ground surface height and slope observation at one world XZ point. */
 export interface IAutoMovieEnvironmentGround {
   /** Selected layer, distinguishing storeys over the same XZ point. */
   readonly spaceId: string;

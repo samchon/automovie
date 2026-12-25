@@ -53,9 +53,8 @@ export interface IAutoMovieEnvironmentPlanting {
    * How far each species' `heights` and `trunks` reach from its model's own,
    * from 0, every plant its model's size, to 1, the whole ranges; 1 when
    * absent. A range `[a, b]` over the model's `m` gives shares from
-   * `1 + variation (a / m - 1)` to `1 + variation (b / m - 1)`, the
-   * interpolation of `populate` in ProcThreeTree `68fe2ed`
-   * (`src/forest/plan.js`, MIT).
+   * `1 + variation (a / m - 1)` to `1 + variation (b / m - 1)`, linearly
+   * interpolating between unit scale and the species range.
    *
    * @minimum 0
    * @maximum 1

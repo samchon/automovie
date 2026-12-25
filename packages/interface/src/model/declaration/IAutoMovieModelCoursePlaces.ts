@@ -7,8 +7,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  *
  * The anchors are read as those outside a repeat are, so the repeat states no
  * `at`.
- *
- * Follows `Locations` of build123d's `build_common.py`.
  */
 export interface IAutoMovieModelCoursePlaces {
   /** Discriminator. */

@@ -4,7 +4,7 @@ import type { IAutoMoviePhysicsGeometry } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 import type { IAutoMovieEnvironmentGroundGeometry } from "./IAutoMovieEnvironmentGroundGeometry";
 
-/** One witness candidate. Drake geometry_state.cc:435–468 separates anchored geometry. */
+/** One witness candidate separating anchored and movable geometry. */
 export interface IAutoMovieEnvironmentCollisionShape {
   /** Unique shape occurrence for diagnostics and witness exclusion. */
   readonly id: string;

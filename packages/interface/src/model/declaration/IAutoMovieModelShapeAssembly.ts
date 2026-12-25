@@ -7,8 +7,6 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
  *
  * The assembly part owns a nested scope. A slash inside a part id is literal.
  * The compiler combines its mass with the enclosing model's mass.
- *
- * Follows CadQuery's `assembly.py` (`Assembly.add` and `Assembly._flatten`).
  */
 export interface IAutoMovieModelShapeAssembly {
   /** Discriminator. */

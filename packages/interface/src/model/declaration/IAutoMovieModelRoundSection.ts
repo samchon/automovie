@@ -6,8 +6,6 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  *
  * Its corners run from `+X` toward `+Z` at equal steps. It gives `segments`
  * corners round the whole circle, else one more.
- *
- * Follows `RegularPolygon` of build123d's `objects_sketch.py`.
  */
 export interface IAutoMovieModelRoundSection {
   /** Height along local Y, metres. */

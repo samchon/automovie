@@ -7,9 +7,8 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * band. It is tight, or hangs where it is longer than its way.
  *
  * It runs through the guides and over the round bodies of `through`, on the
- * shortest way that passes them in order. The way over a sphere or a cylinder is
- * that of `mju_wrap` in MuJoCo's `engine_util_misc.c`, and the whole that of a
- * spatial tendon.
+ * shortest way that passes them in order, wrapping geodesically over spheres
+ * and cylinders like a taut spatial tendon.
  */
 export interface IAutoMovieModelLine {
   /** Id of the part that draws the line, unique among the parts. */
@@ -105,10 +104,8 @@ export interface IAutoMovieModelLine {
 /** Where a line is made fast, and how a flat one lies. */
 export namespace IAutoMovieModelLine {
   /**
-   * The rectangle across a flat line.
-   *
-   * Follows `Plane` of build123d's `geometry.py`, which makes `x_dir` square to
-   * the line that `z_dir` runs along.
+   * The rectangle across a flat line, with its width axis orthogonalized against
+   * the line direction.
    */
   export interface ISection {
     /**

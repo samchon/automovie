@@ -3,8 +3,7 @@
  *
  * State the `count`, the `maximumRiser` or both for steps of one height, and the
  * `rises` for steps that differ. Without either count the flight takes
- * the fewest steps whose risers keep the limit, as `planStairSizing` of
- * pascalorg/editor `d1a23f1` (`stair-sizing.ts`) does. Every stated limit is
+ * the fewest steps whose risers keep the limit. Every stated limit is
  * checked, and a flight outside it is laid with a finding that gives the measured
  * size.
  */

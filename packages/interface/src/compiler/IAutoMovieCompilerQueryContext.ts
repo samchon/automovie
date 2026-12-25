@@ -6,8 +6,7 @@ import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 /**
  * Request-local access to projections of one forest.
  *
- * Track successful and missing reads in their original order. Salsa 72657530fc98, src/input.rs
- * lines 228–242 and src/active_query.rs lines 107–162.
+ * Track successful and missing reads in their original order.
  */
 export interface IAutoMovieCompilerQueryContext {
   /** SHA-256 of projected data as sha256: followed by 64 lowercase hexadecimal digits. */

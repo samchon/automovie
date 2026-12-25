@@ -4,10 +4,8 @@
  * The table fixes the refined topology, the cage-to-vertex sparse weights and
  * the face-varying UV layout; a later edit moves only cage positions and
  * multiplies by this table. Positions use local metres. Compilation follows
- * Catmull and Clark (1978), DeRose, Kass and Truong (1998), and Pixar
- * OpenSubdiv `Sdc::Crease` (`opensubdiv/sdc/crease.h`) /
- * `Far::StencilTableFactory::Create`
- * (`opensubdiv/far/stencilTableFactory.cpp`).
+ * Catmull and Clark (1978) and DeRose, Kass and Truong (1998), with per-level
+ * crease sharpness decay and sparse stencil accumulation.
  */
 export interface IAutoMovieSubdivisionStencilTable {
   /** Number of cage vertices. */

@@ -43,6 +43,8 @@ export namespace IAutoMovieGarmentSolid {
   /**
    * What a solid is, wherever it is fixed. State either its explicit `mass` in kilograms
    * or its bulk `density` in kg/m³ so the compiler derives mass from the shape's volume.
+   * Omitting both draws the solid at zero mass with a finding; supplying both uses `mass`
+   * with a finding.
    */
   export interface IBody {
     readonly shape: IAutoMovieGarmentSolid.Shape;
@@ -57,7 +59,9 @@ export namespace IAutoMovieGarmentSolid {
     readonly turn?: Readonly<Partial<IAutoMovieVector3>>;
 
     /**
-     * Mass in kilograms, which hangs on the cloth at the site. State this or `density`.
+     * Mass in kilograms, which hangs on the cloth at the site. State this or `density`;
+     * when both are supplied, `mass` takes precedence with a finding, and when neither
+     * is supplied, the solid is drawn at zero mass with a finding.
      *
      * @exclusiveMinimum 0
      */
@@ -65,7 +69,8 @@ export namespace IAutoMovieGarmentSolid {
 
     /**
      * Bulk density in kilograms per cubic metre, from which the compiler derives mass from
-     * the built shape's volume. State this or `mass`.
+     * the built shape's volume. State this or `mass`; ignored with a finding when `mass`
+     * is also supplied.
      *
      * @exclusiveMinimum 0
      */

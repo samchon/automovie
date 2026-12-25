@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 
-/** Absolute source time. OpenTimelineIO item.cpp:60–84. */
+/** Absolute source time. */
 export interface IAutoMovieShotSecond {
   readonly type: "second";
   readonly location?: IAutoMovieCompilerLocation;

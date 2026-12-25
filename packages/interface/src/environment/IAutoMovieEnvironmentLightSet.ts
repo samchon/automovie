@@ -56,7 +56,7 @@ export namespace IAutoMovieEnvironmentLightSet {
     readonly frame: IAutoMovieRigidTransform;
   }
 
-  /** Property metadata without playback callbacks. Babylon.js fbxFileLoader.pure.ts:3576–3590. */
+  /** Property metadata without playback callbacks. */
   export interface IChannel {
     /** The last key of its address `/lights/<id>/<property>`. */
     readonly property: string;

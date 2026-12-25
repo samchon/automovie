@@ -6,9 +6,6 @@ import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVecto
  *
  * It gives `segments` points when it closes the ellipse, else one more, at equal
  * steps of the angle. In a `path` it lies in the plane of local X and Y.
- *
- * Follows `ellipse` of OpenJSCAD's `primitives/ellipse.js`, and `RegularPolygon`
- * of build123d's `objects_sketch.py` for `touch`.
  */
 export interface IAutoMovieModelEllipticArc {
   /** The ellipse's centre, metres. */

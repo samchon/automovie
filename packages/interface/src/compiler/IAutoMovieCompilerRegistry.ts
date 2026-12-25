@@ -55,12 +55,7 @@ export namespace IAutoMovieCompilerRegistry {
     readonly iteration?: number;
   }
 
-  /**
-   * Backdate equal values separately from diagnostic provenance.
-   *
-   * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
-   * tests/accumulated_backdate.rs lines 39–83.
-   */
+  /** Backdate equal values separately from diagnostic provenance. */
   export interface IDefinition<
     Key,
     Value,

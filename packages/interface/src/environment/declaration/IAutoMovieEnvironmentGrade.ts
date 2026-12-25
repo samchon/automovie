@@ -3,8 +3,8 @@
  *
  * Beyond a level verge the slope runs on at a constant rate until it meets the
  * relief. Where several cuts cross the lowest holds, and where several fills cross
- * the highest, as with the `linear` function of r.earthworks `a8662df`
- * (`r.earthworks.py`). A cut should cross no fill: areas whose slopes would move
+ * the highest, each surface running linearly with distance from its verge.
+ * A cut should cross no fill: areas whose slopes would move
  * each other are told in a finding.
  */
 export interface IAutoMovieEnvironmentGrade {

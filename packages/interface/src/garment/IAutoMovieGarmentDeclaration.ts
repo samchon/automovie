@@ -256,8 +256,8 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /**
      * The control point of a quadratic Bezier that leaves `from` or reaches `to`
-     * in a stated direction of travel, as GarmentCode's `curve_from_tangents`
-     * fits it. Give `start`, `end` or both.
+     * along a stated tangent direction, intersecting the two rays when both are
+     * given. Give `start`, `end` or both.
      */
     export interface ITangent extends IBase<"tangent"> {
       readonly from: Point;

@@ -32,7 +32,7 @@ export interface IAutoMovieShotPath {
 
 /** Path coordinates on the shot clock. */
 export namespace IAutoMovieShotPath {
-  /** Godot 7c97c297793c curve.cpp:1927–1962. */
+  /** Keyed arc-length position along the path. */
   export interface IKey {
     readonly location?: IAutoMovieCompilerLocation;
     /**

@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerLocation } from "../compiler";
 import type { IAutoMovieTransitionKey } from "./IAutoMovieTransitionKey";
 
 /**
- * Handles around a cut. OpenTimelineIO 363d71e8a986 track.cpp:86–89.
+ * Handles around a cut.
  *
  * The sum must be positive and shorter than each active span including
  * both handles. The central span can be shorter than the blend. Both

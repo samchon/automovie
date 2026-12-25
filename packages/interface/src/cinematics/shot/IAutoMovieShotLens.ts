@@ -1,10 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 
-/**
- * Rectilinear camera looking along local −Z with +Y up.
- *
- * OpenUSD ab07024aeea8 camera.cpp:309–337.
- */
+/** Rectilinear camera looking along local −Z with +Y up. */
 export interface IAutoMovieShotLens {
   readonly location?: IAutoMovieCompilerLocation;
   /**

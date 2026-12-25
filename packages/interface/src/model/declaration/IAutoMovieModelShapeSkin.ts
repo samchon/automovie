@@ -104,8 +104,8 @@ export namespace IAutoMovieModelShapeSkin {
     /**
      * Metres from the joint to where the skin follows one part alone.
      *
-     * The distance from the bar's axis to its skin gives the weight the same
-     * slope at the joint as the heat weights of Pinocchio's `attachment.cpp`.
+     * The distance from the bar's axis to its skin sets a smooth heat-diffusion
+     * weight slope across the joint.
      *
      * @exclusiveMinimum 0
      */

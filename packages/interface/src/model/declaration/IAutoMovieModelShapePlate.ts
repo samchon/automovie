@@ -10,9 +10,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * origin is its centre. Its `+Y`, the side `above` names, is `+Z` cross X: with
  * the model's X across, upward on a run toward the model's `+Z` and downward on
  * one toward `-Z`. A run along `across` has no such frame.
- *
- * Follows `Plane` of build123d's `geometry.py`, which makes `x_dir` square to
- * `z_dir`, and MuJoCo's box with `fromto`.
  */
 export interface IAutoMovieModelShapePlate {
   /** Discriminator. */

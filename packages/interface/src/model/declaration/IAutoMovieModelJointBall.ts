@@ -12,9 +12,6 @@ import type { IAutoMovieModelJointLimit } from "./IAutoMovieModelJointLimit";
  * degrees. An axis without one turns through the whole circle, and a joint
  * without any is free. It is a joint of the model's `entity` and no affordance.
  *
- * Follows `BallJoint` of build123d's `joints.py`, with its three angle ranges and
- * its reference plane.
- *
  * @template Id The model's joint and site ids.
  */
 export interface IAutoMovieModelJointBall<Id extends string = string> {

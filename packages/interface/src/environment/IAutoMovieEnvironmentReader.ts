@@ -7,15 +7,15 @@ import type { IAutoMovieEnvironmentGround } from "./IAutoMovieEnvironmentGround"
 /**
  * Prepared rest geometry.
  *
- * O3DE TerrainSystem.cpp:583–613 separates a miss from
- * a height. Batch reads preserve individual results and request order.
+ * Missing ground is distinguished from a zero height. Batch reads preserve
+ * individual results and request order.
  */
 export interface IAutoMovieEnvironmentReader
   extends IAutoMovieCompilerReader<
     IAutoMovieEnvironmentGround.IPoint,
     IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind>, IAutoMovieEnvironmentGround | null>
   > {
-  /** Interned in request order. Pinocchio resolves frame ids before sampling. */
+  /** Interned in request order with frame identities resolved before sampling. */
   readonly anchors: readonly IAutoMovieEnvironmentAnchor[];
 }
 
