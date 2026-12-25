@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -19,7 +20,9 @@ import { follows } from "../../internal/statement/follows";
 import { joined } from "../../internal/statement/joined";
 import { presented } from "../../internal/statement/presented";
 import { returned } from "../../internal/statement/returned";
+import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
+import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
@@ -103,10 +106,31 @@ export namespace AutoMovieMotionShooting {
           { a, b, ...join }: IAutoMovieMotionJoin,
           index: number,
         ): StatementDraft =>
-          joined(`draws${index}`, during(at("contact"), holds), a, b, { ...join, begin: approached(join.begin, at("begin")) })),
+          joined(
+            `draws${index}`,
+            during(at("contact"), holds),
+            a,
+            b,
+            join.lead === 0
+              ? { ...join, begin: approached(join.begin, at("begin")) }
+              : { ...join, hold: heldAtContact(join.hold), begin: undefined },
+          )),
         ...borne(stance, at("end")),
       ],
       way: [
+        ...draws.flatMap((
+          { a, b, ...join }: IAutoMovieMotionJoin,
+          index: number,
+        ): readonly StatementDraft[] =>
+          join.lead === 0
+            ? []
+            : [{
+                type: "goal" as const,
+                id: `meets${index}`,
+                when: windowOf(at("contact")),
+                aim: stated({ type: "frame" as const, in: b, frame: a, hold: join.hold, tolerance: join.tolerance }),
+                approach: { from: at("begin"), ...join.begin?.approach },
+              }]),
         ...anchors.map((
           anchor: IDrawBow["anchors"][number],
           index: number,
@@ -281,4 +305,19 @@ export namespace AutoMovieMotionShooting {
       };
     });
   }
+}
+
+const DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
+
+/** Keep every held direction of a draw join at its `contact` pose so `draws` begins as `meets` left it. */
+function heldAtContact(
+  hold: IAutoMovieDirections | undefined,
+): IAutoMovieDirections {
+  const kept = { type: "kept" as const, at: at("contact") };
+  return Object.fromEntries(
+    DIRECTIONS.map((name) => {
+      const direction = hold?.[name];
+      return [name, direction === undefined || direction.type === "held" ? kept : direction];
+    }),
+  );
 }
