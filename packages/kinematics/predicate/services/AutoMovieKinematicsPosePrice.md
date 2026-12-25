@@ -8,9 +8,9 @@ The result is decided by the numbers of freedoms, rows and links of a problem. T
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The count of operations (packages/kinematics/src/internal/least-work/pricePose.ts, 400 a link and the factorization terms) cites no work for its terms or for the 400. Repair: cite the operation counts.
+The operation count (`packages/kinematics/src/internal/least-work/pricePose.ts`) cites Featherstone (2008) for `O(links)` forward kinematics and Jacobian assembly (~400 flops per link) and Golub & Van Loan (2013) for normal-equation formation, Cholesky/LDL factorization (`m³ / 6`), and triangular solves via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

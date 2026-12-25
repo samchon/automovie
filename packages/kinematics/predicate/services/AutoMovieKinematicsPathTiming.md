@@ -34,9 +34,9 @@ The result is decided by the curve of a way, the pace, marks, rests and limits (
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The cubic approximation uses the Hermite error bound c4 h^4 / 64 (packages/kinematics/src/internal/path-timing/integrateRate.ts) and cites no published method or work. Repair: add @reference.
+The cubic Hermite approximation and exact quartic remainder bound `|c₃| h⁴ / 64` (`packages/kinematics/src/internal/path-timing/integrateRate.ts`) cite Burden & Faires (2011), Ch. 3.4, Theorem 3.9 via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

@@ -32,9 +32,9 @@ Tests: `packages/kinematics/src/internal/clearance-measuring/boundApartLinks.tes
 
 The result is decided by the link solids and relation rules of the rigs, the gaps of the statements and the played movement. The call path has 2146 declarations in 1267 files of kinematics, physics and geometry.
 
-The call path reaches the inner function `isOneLimb` (packages/kinematics/src/internal/contact-placing/listTaken.ts:76), whose name takes a body part; its rule is only chain and subtree membership. Repair: rename it for what it tests, such as `isOnOwnChain`.
+A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
@@ -66,9 +66,9 @@ Tests: `packages/kinematics/src/services/AutoMovieKinematicsClearanceMeasuring.t
 
 The result is decided by the link solids and relation rules of the rigs, the gaps of the statements and the played movement. The call path has 2075 declarations in 1232 files of kinematics, physics and geometry.
 
-The call path reaches the inner function `isOneLimb` (packages/kinematics/src/internal/contact-placing/listTaken.ts:76), whose name takes a body part; its rule is only chain and subtree membership. Repair: rename it for what it tests, such as `isOnOwnChain`.
+A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 

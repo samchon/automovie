@@ -8,9 +8,9 @@ The result is decided by the coordinates, their targets with seconds and speeds 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 1 literal tolerance or limit line with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/approach-laying/solveBracket.ts:34`. Repair: derive each from the declared tolerance or state its origin where it is written.
+Safeguarded Illinois modified regula falsi root finding (`packages/kinematics/src/internal/approach-laying/solveBracket.ts`) cites Dowell & Jarratt (1971) via `@reference` and documents the origin, unit, and scale of its `64 * Number.EPSILON` precision floor, `64`-iteration bisection bound, and `0.05` interior safeguard margin.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

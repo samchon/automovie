@@ -8,9 +8,9 @@ The result is decided by one resolved statement, its tolerance and a pose or mov
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Only the frame residual cites a method (mink); distances, angles, slips and covered areas compute results without one. Repair: add @reference at those measures.
+The frame residual cites mink, distances and angles (`measureDistance.ts`, `measureAngle.ts`) cite Murray, Li & Sastry (1994), rolling contact slips (`slipOver.ts`) cite Montana (1988), and covered-area / volume derivatives (`measureSeen.ts`) cite Nocedal & Wright (2006) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

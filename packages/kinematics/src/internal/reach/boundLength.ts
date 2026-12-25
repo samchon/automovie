@@ -11,6 +11,8 @@ import type { ReachStep } from "./ReachStep";
  * each other. Any other set gets 0, which is never too long.
  *
  * @param between From the first point to the second one while all slides are at rest.
+ *
+ * @reference [S. Boyd and L. Vandenberghe, Convex Optimization (Cambridge University Press, 2004), Ch. 2 & 8](https://web.stanford.edu/~boyd/cvxbook/): a convex Euclidean norm attains its maximum at extreme vertices of a box and minimizes separably along orthogonal axes.
  */
 export function boundLength(
   between: IAutoMovieVector3,

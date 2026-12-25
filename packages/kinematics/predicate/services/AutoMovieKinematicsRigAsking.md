@@ -8,9 +8,9 @@ The result is decided by the relations that are asked and the joint ranges, coup
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The interval cover proof (measureCover, emptyBox, closeLoops) cites no published method. Repair: add @reference.
+The interval cover and box-exclusion proof (`measureCover.ts`, `emptyBox.ts`) cites Moore, Kearfott & Cloud (2009) and the damped Gauss-Newton loop closure (`closeLoops.ts`) cites Nocedal & Wright (2006) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -36,9 +36,9 @@ The result is decided by the relations that are asked and the joint ranges, coup
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The least-comfort division (packages/kinematics/src/internal/least-work/divideByComfort.ts) is an optimization without a cited method. Repair: add @reference.
+The least-comfort coordinate division (`packages/kinematics/src/internal/least-work/divideByComfort.ts`) cites Boyd & Vandenberghe (2004), Ch. 5.5 (KKT equal-subgradient water-filling for separable piecewise-quadratic convex optimization) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

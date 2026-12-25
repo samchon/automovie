@@ -10,7 +10,11 @@ import type { IRollingPair } from "./IRollingPair";
 import { placeRound } from "./placeRound";
 import { seePair } from "./seePair";
 
-/** Place the frame that a relation names on its round side, seen from the other side, or `null` where nothing gives it. */
+/**
+ * Place the frame that a relation names on its round side, seen from the other side, or `null` where nothing gives it.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): relative `SE(3)` rigid-body frame composition between supporting and rolling links.
+ */
 export function placeRolling({
   staging,
   pieces,

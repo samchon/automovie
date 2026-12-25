@@ -8,9 +8,9 @@ The result is decided by the base curves and the corrections of one movement. Th
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 2 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/least-work/foldMotion.ts:140`, `packages/kinematics/src/internal/least-work/foldMotion.ts:141`. Repair: derive each from the declared tolerance or state its origin where it is written.
+The constant-attitude quaternion re-normalization threshold (`1e-6`, dimensionless unit-norm drift) and degenerate zero-norm guard (`1e-12`, ~4,000 binary64 ULPs) in `packages/kinematics/src/internal/least-work/foldMotion.ts` state their origin, unit, and scale where written.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

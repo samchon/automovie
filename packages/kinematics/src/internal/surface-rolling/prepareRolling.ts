@@ -34,6 +34,9 @@ const PANEL_SECONDS: number = 0.25;
  * so reads binary-search the cut table in O(log C) and integrate only the final partial span.
  *
  * @param interval From the second at which both begin to touch to the last one that is asked.
+ *
+ * @reference [M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions (NBS, 1964), §25.4.29]: 3-point Gauss-Legendre quadrature integrating contact-point slip velocity along smooth stretches.
+ * @reference [D. J. Montana, The Kinematics of Contact and Grasp, Int. J. Robot. Res. 7(3):17–32 (1988)](https://doi.org/10.1177/027836498800700302): rolling contact slip velocity along the contact tangent plane.
  */
 export function prepareRolling(
   staging: IAutoMovieResolvedStaging,

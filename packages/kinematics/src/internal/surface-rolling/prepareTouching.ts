@@ -40,6 +40,8 @@ const MOMENT: number = 1 / 1000;
  * Prepare to read how two sides that touch pass each other at any second of a played motion.
  *
  * Which surface bears the other one is found once.
+ *
+ * @reference [D. J. Montana, The Kinematics of Contact and Grasp, Int. J. Robot. Res. 7(3):17–32 (1988)](https://doi.org/10.1177/027836498800700302): rigid-body contact-point velocity `v + ω × r` and tangent-plane contact migration classifying hold, roll, and slide.
  */
 export function prepareTouching({
   bodies,

@@ -11,6 +11,8 @@ import type { IComfortPart } from "../motion-measuring/IComfortPart";
  *
  * What the ranges cannot take goes beyond them in equal parts, and whoever checks the
  * ranges finds it.
+ *
+ * @reference [S. Boyd and L. Vandenberghe, Convex Optimization (Cambridge University Press, 2004), Ch. 5.5](https://web.stanford.edu/~boyd/cvxbook/): KKT equal-subgradient water-filling for separable piecewise-quadratic convex minimization with box bounds and a single sum constraint.
  */
 export function divideByComfort(
   coordinates: readonly IEasyPart[],

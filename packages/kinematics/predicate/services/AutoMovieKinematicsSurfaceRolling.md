@@ -8,9 +8,9 @@ The result is decided by the relation with its surfaces (rig and declaration), t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The rolling geometry that decides which coordinates turn cites no published method. Repair: add @reference.
+The rolling-contact spin and steering coordinate identification (`readRolling.ts`, `readRoller.ts`) cites Montana (1988) and Murray, Li & Sastry (1994) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -68,9 +68,9 @@ The result is decided by the relation with its surfaces (rig and declaration), t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The placement of a round side on the other side computes a geometric result without a cited method. Repair: add @reference.
+The relative `SE(3)` placement of a round surface on the supporting side (`placeRolling.ts`, `placeRound.ts`) cites Murray, Li & Sastry (1994) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -96,9 +96,9 @@ The result is decided by the relation with its surfaces (rig and declaration), t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The hold, roll and slide decision and its speeds cite no published method. Repair: add @reference.
+The rigid-body contact velocity and hold/roll/slide classification (`prepareTouching.ts`) cites Montana (1988) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
@@ -124,9 +124,9 @@ The result is decided by the relation with its surfaces (rig and declaration), t
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The slip integration along the way of the touching point cites no published method. Repair: add @reference.
+The cumulative contact-point slip integration along smooth stretches (`followRolling.ts`, `prepareRolling.ts`) cites Montana (1988) and Abramowitz & Stegun (1964) (3-point Gauss-Legendre quadrature) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

@@ -16,6 +16,8 @@ import { scalarPieces } from "./scalarPieces";
  * never comes is no key.
  *
  * @returns The value alone where one key counts, and `null` where none does.
+ *
+ * @reference [F. N. Fritsch and R. E. Carlson, Monotone Piecewise Cubic Interpolation, SIAM J. Numer. Anal. 17(2):238–246 (1980)](https://doi.org/10.1137/0717021): shape-preserving monotone cubic Hermite interpolation via tangent limiting.
  */
 export function curveOfKeys(
   keys: readonly ITimedKey[],

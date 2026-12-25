@@ -29,6 +29,8 @@ const MOST_PARTS = 1024;
  *
  * @param corners Parameters at which the direction may jump. A height bends there as well.
  * @param findings Gets where the way leaves every ground.
+ *
+ * @reference [C. de Boor, A Practical Guide to Splines (Springer, rev. ed., 2001), Ch. 4]: piecewise cubic spline interpolation through sampled ground-surface elevation knots.
  */
 export function followHeights(
   place: IWayPart,

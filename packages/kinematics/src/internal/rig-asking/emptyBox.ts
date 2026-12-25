@@ -18,6 +18,8 @@ import { spreadCoordinates } from "./spreadCoordinates";
  * A follower keeps its own range, a sum its bounds, a range that another coordinate
  * narrows the widest one that this one allows there, and the swing of a ball its border.
  * A coordinate that is not in the box may have any value of its range.
+ *
+ * @reference [R. E. Moore, R. B. Kearfott and M. J. Cloud, Introduction to Interval Analysis (SIAM, 2009), Ch. 5 & 8](https://doi.org/10.1137/1.9780898717716): interval constraint propagation and exclusion test for infeasible joint boxes.
  */
 export function emptyBox(
   box: IRigBox,

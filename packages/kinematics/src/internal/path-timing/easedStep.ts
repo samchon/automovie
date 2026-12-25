@@ -15,6 +15,9 @@ import { easedThirds } from "./easedThirds";
  * differ by a rounding of the search.
  *
  * @param peak Share at which it is fastest, above 0 and below 1.
+ *
+ * @reference [T. Flash and N. Hogan, The Coordination of Arm Movements: An Experimentally Confirmed Mathematical Model, J. Neurosci. 5(7):1688–1703 (1985)](https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985): minimum squared-jerk rest-to-rest trajectory shaping.
+ * @reference [R. P. Brent, Algorithms for Minimization without Derivatives (Prentice-Hall, 1973), Ch. 5](https://maths-people.anu.edu.au/~brent/pub/pub011.html): 1D bracketed minimization of the unimodal squared-jerk integral.
  */
 export function easedStep(peak: number): IEasedStep {
   const early: number = Math.min(peak, 1 - peak);

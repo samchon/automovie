@@ -19,6 +19,8 @@ import type { ReachStep } from "./ReachStep";
  * @param a From the centre to the first point, metres, at rest.
  * @param b From the centre to the second one.
  * @param turns The turns about this centre, from the first point to the second one.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): rigid-body axis-angle rotation (Rodrigues formula) and cancellation-free half-angle law of cosines.
  */
 export function boundPair(
   a: IAutoMovieVector3,

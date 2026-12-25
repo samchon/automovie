@@ -4,9 +4,9 @@
 
 The result is decided by the paths and courses of the declaration, the rigs that follow them and the scene surfaces. The call path has 1050 declarations in 576 files of kinematics, physics and geometry.
 
-The call path reaches the variable `feet` (packages/kinematics/src/internal/way-playing/heightsOfWay.ts:75), which names a body part for the ends of the carriers. Repair: rename it, such as `places`.
+A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `feet` in `packages/kinematics/src/internal/way-playing/heightsOfWay.ts` was renamed to `places`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 

@@ -18,6 +18,8 @@ import type { IRouteSpot } from "./IRouteSpot";
  * @param slopes The slope for each stretch, over the same metres.
  * @param error Greatest distance between the walk and the spline through its places.
  * @returns The begin and every place at which a spline needs a knot.
+ *
+ * @reference [M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions (NBS, 1964), §25.4.29]: 10-point Gauss-Legendre quadrature integrating unit heading along arc length.
  */
 export function walkLines(
   start: IRouteSpot,

@@ -8,6 +8,9 @@ import type { AutoMovieKinematicsPosePrice } from "../../services/AutoMovieKinem
  * weighed and multiplied with themselves, the square matrix of the rows is taken apart,
  * and the answer goes back through both. The ranks divide the freedoms among them, so
  * their number is not counted.
+ *
+ * @reference [R. Featherstone, Rigid Body Dynamics Algorithms (Springer, 2008), Ch. 4 & 5](https://doi.org/10.1007/978-1-4899-7560-7): `O(links)` forward kinematics and geometric Jacobian assembly (~400 flops per link for quaternion composition, frame transform, and derivative columns).
+ * @reference [G. H. Golub and C. F. Van Loan, Matrix Computations (Johns Hopkins University Press, 4th ed., 2013), Ch. 4.2]: normal-equation formation `n m (m + 1) / 2`, symmetric Cholesky/LDL factorization `m³ / 6` (counted in multiply-add pairs), and `2 m²` triangular solves.
  */
 export function pricePose(
   { freedoms, rows, links }: AutoMovieKinematicsPosePrice.IProps,

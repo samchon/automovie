@@ -23,8 +23,8 @@ const UP = { x: 0, y: 1, z: 0 };
  * List where others stand on the ground of an end, in the plane of that ground.
  *
  * Whatever has a surface and stands in the same plane of the same link takes its place, be it the
- * end of a chain or not. What the same chain carries as this end takes none: a heel, a sole and the
- * toes before it move as one limb and lie side by side by the rig.
+ * end of a chain or not. What the same chain carries as this end takes none: links on the same
+ * chain or its subtree move together and lie side by side by the rig.
  *
  * @param standing What stands there while this end does.
  * @param tolerance Metres and degrees that count as none.
@@ -50,7 +50,7 @@ export function listTaken(
       )
         return [];
       if (
-        (other.body === ground.body && other.link === ground.link) || (other.body === tip.body && isOneLimb(other.link))
+        (other.body === ground.body && other.link === ground.link) || (other.body === tip.body && isOnOwnChain(other.link))
       )
         return [];
       const seat: IAutoMovieRigidTransform = relate(under.transform);
@@ -73,7 +73,7 @@ export function listTaken(
   });
 
   /** Whether a link lies on the chain of this end or hangs from its last link. */
-  function isOneLimb(link: number): boolean {
+  function isOnOwnChain(link: number): boolean {
     const { links } = staging.bodies[tip.body]!.rig;
     if (link === tip.link || chain.links.includes(link)) return true;
     for (let at: number = link; at >= 0; at = links[at]!.parent)

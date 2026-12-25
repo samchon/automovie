@@ -8,9 +8,9 @@ The result is decided by the declared points, rounding and surfaces of a path (d
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Of the path laws only the spline fit, the joining of points and the free end cite a source with @reference (packages/kinematics/src/internal/path-laying/fitSpline.ts, joinPoints.ts, layFreeEnd.ts). The corners, routes, surface walks, heights and turns compute geometric results that the statement author did not match to a cited method or exact rule, and limits such as LEAST_SHARE = 0.02 (layFreeEnd.ts:192) and MOST_KNOTS = 4096 (fitTurns.ts:77) are commented with their meaning but not their origin. Repair: add @reference at each path law and state each origin.
+Each path law cites its published method via `@reference` (`fitSpline.ts`, `joinPoints.ts`, `layFreeEnd.ts`, `findCorners.ts` do Carmo 1976, `layRoute.ts` Meek & Walton 1992, `laySurface.ts` do Carmo 1976, `walkLines.ts` Abramowitz & Stegun 1964, `followHeights.ts` de Boor 2001, `turnAlong.ts` Bishop 1975, `fitTurns.ts` Shoemake 1985 and Burden & Faires 2011), and limits (`LEAST_SHARE = 0.02` in `layFreeEnd.ts`, `MOST_KNOTS = 4096` and `ROUNDING = 1e-4` in `fitTurns.ts`) state their origin, unit, and scale.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

@@ -8,9 +8,9 @@ The result is decided by a laid way, its timing and the frame axes that the decl
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call path writes 1 literal tolerance or limit line with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/path-playing/listWaySpans.ts:50`. Repair: derive each from the declared tolerance or state its origin where it is written.
+The cubic knot-crossing root search (`packages/kinematics/src/internal/path-playing/listWaySpans.ts`) cites Burden & Faires (2011) via `@reference` and states the origin, unit, and scale of its `1e-15` relative duration bisection tolerance (~4.5 binary64 ULPs scaled by curve duration).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

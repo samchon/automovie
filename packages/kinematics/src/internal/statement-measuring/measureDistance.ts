@@ -14,6 +14,8 @@ import { compareFrames } from "./compareFrames";
  *
  * Where both origins are one, the distance grows whatever way they part. The `+X` of the
  * first frame stands for all of these ways.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): Euclidean separation and directional projection Jacobians on `SE(3)`.
  */
 export function measureDistance(
   a: IMovedFrame,

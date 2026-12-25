@@ -4,15 +4,15 @@
 
 The result is decided by the relations that rest (declaration), the carriers and reach of the rig and the ground of the scene. The call path has 809 declarations in 459 files of kinematics, physics and geometry.
 
-The call path reaches the inner function `isOneLimb` (packages/kinematics/src/internal/contact-placing/listTaken.ts:76), whose name takes a body part; its rule is only chain and subtree membership. Repair: rename it for what it tests, such as `isOnOwnChain`.
+A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The reach bounds (boundChain, boundPair) and the nearest-place choice compute geometric results and cite no published method. Repair: add @reference at that code.
+The reach bounds (`boundChain.ts`, `boundLength.ts`, `boundPair.ts`) cite Moore, Kearfott & Cloud (2009), Boyd & Vandenberghe (2004), and Murray, Li & Sastry (1994), and the planar nearest-place boundary selection (`nearestPlace.ts`) cites de Berg et al. (2008) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

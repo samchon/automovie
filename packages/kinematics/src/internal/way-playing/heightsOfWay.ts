@@ -72,15 +72,15 @@ function spanOnGround(
 ): number {
   if (frame.type !== "fixed" || frame.body === -1) return tolerance.distance;
   const { rig } = bodies[frame.body]!;
-  const feet: readonly IAutoMovieVector3[] = rig.carriers
+  const places: readonly IAutoMovieVector3[] = rig.carriers
     .filter(({ link }) => link === frame.link)
     .flatMap(({ ends }) => [...ends])
     .filter((end) => rig.ends[end]!.from === frame.link)
     .map((end) => ({ ...rig.rig.ends![end]!.rest.position, y: 0 }));
   const apart: number = Math.max(
     0,
-    ...feet.flatMap((one, index) =>
-      feet.slice(index + 1).map((other) => AutoMovieGeometryVector3.distance(one, other)),
+    ...places.flatMap((one, index) =>
+      places.slice(index + 1).map((other) => AutoMovieGeometryVector3.distance(one, other)),
     ),
   );
   if (apart > tolerance.distance) return apart;

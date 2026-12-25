@@ -11,6 +11,8 @@ import type { IWaySpan } from "./IWaySpan";
  *
  * A knot of the way is passed at a root of the progress. One that lies at the end of a
  * piece of the progress, such as a corner at which it rests, needs no root.
+ *
+ * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 2.1]: bracketed bisection on each monotone cubic segment between critical points.
  */
 export function listWaySpans(
   way: IAutoMovieStagedCurve,
@@ -47,6 +49,7 @@ export function listWaySpans(
             (u) => at(u) < knot === first < knot,
             low,
             high,
+            // ~4.5 binary64 ULPs (1e-15, dimensionless) scaled by total curve duration in seconds.
             1e-15 * (times.at(-1)! - times[0]!),
           ),
         );

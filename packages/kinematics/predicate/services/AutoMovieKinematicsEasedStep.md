@@ -8,9 +8,9 @@ The result is decided by the share at which the step peaks or the product that i
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The step and the search for its peak compute a kinematic result and cite no published method. Repair: add @reference at easedStep and its root search.
+The minimum squared-jerk piecewise cubic step and its 1D bracketed peak minimization (`easedStep.ts`) cite Flash & Hogan (1985) and Brent (1973), and the monotone bisection root search (`easedShare.ts`) cites Burden & Faires (2011) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

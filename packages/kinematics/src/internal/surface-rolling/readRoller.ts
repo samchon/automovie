@@ -9,7 +9,11 @@ import { findSpin } from "./findSpin";
 import { findSteer } from "./findSteer";
 import { seePair } from "./seePair";
 
-/** Read a relation as one round side over another one, `null` where nothing in it rolls, or say what is missing. */
+/**
+ * Read a relation as one round side over another one, `null` where nothing in it rolls, or say what is missing.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 5](https://www.cds.caltech.edu/~murray/mlswiki/): rigid-body rolling contact geometry, spin-axis identification, and caster-trail steering kinematics.
+ */
 export function readRoller(
   staging: IAutoMovieResolvedStaging,
   number: number,

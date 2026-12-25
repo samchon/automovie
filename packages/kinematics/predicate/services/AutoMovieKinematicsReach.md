@@ -8,9 +8,9 @@ The result is decided by two frames and the joint ranges of the rigs between the
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The bounds of distance and turn over all joint ranges are computed by interval steps (boundChain, boundLength, boundPair) that cite no published method. Repair: add @reference.
+The interval reach bounds (`boundChain.ts`, `boundLength.ts`, `boundPair.ts`) cite Moore, Kearfott & Cloud (2009), Boyd & Vandenberghe (2004), and Murray, Li & Sastry (1994) via `@reference`, and every widening constant states its origin and unit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

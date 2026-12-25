@@ -4,9 +4,9 @@
 
 The result is decided by the timed staging with its rigs (declaration and rig), the laid movement and the statement tolerances. The call path has 2358 declarations in 1419 files of kinematics, physics and geometry.
 
-The call path reaches the inner function `isOneLimb` (packages/kinematics/src/internal/contact-placing/listTaken.ts:76), whose name takes a body part; its rule is only chain and subtree membership. Repair: rename it for what it tests, such as `isOnOwnChain`.
+A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 

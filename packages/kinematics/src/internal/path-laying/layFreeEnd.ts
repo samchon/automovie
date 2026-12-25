@@ -188,5 +188,9 @@ export function layFreeEnd(
   );
 }
 
-/** Least share of the time for a straight piece and for what lies between both. */
+/**
+ * Least share of the time (2%, dimensionless) for a straight piece and for what lies
+ * between both, bounding the clearance speed `rise / lifted` and `across / (lowered - lifted)`
+ * within 50x of the average speed.
+ */
 const LEAST_SHARE = 0.02;

@@ -6,7 +6,11 @@ import type { IRoller } from "./IRoller";
 import { openCoordinates } from "./openCoordinates";
 import { readRoller } from "./readRoller";
 
-/** Tell what a relation may turn, `null` where nothing in it rolls. */
+/**
+ * Tell what a relation may turn, `null` where nothing in it rolls.
+ *
+ * @reference [D. J. Montana, The Kinematics of Contact and Grasp, Int. J. Robot. Res. 7(3):17–32 (1988)](https://doi.org/10.1177/027836498800700302): rolling contact kinematic constraint identification of free spin and steering coordinates.
+ */
 export function readRolling({
   staging, statement, stated,
 }: AutoMovieKinematicsSurfaceRolling.IAsked): IAutoMovieStagingResult<AutoMovieKinematicsSurfaceRolling.IRolling | null> {

@@ -16,6 +16,8 @@ import { listStands } from "./listStands";
  * Find where a frame would have to turn at once to go on along its way.
  *
  * A stand between both directions leaves time for the turn, so it is none.
+ *
+ * @reference [M. P. do Carmo, Differential Geometry of Curves and Surfaces (Prentice-Hall, 1976), Ch. 1]: exterior turning angle between left and right unit tangents at a piecewise-smooth corner.
  */
 export function findCorners(
   way: IAutoMovieStagedCurve,

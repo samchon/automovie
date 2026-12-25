@@ -18,6 +18,8 @@ import type { IRigBox } from "./IRigBox";
  * @param resolution Change of each parameter that moves the parts by one small length.
  * @param open Metres by which a loop may be open and count as closed.
  * @returns The nearest point that was found. It need not close the loops.
+ *
+ * @reference [J. Nocedal and S. J. Wright, Numerical Optimization (Springer, 2nd ed., 2006), Ch. 10.3](https://doi.org/10.1007/978-0-387-40065-5): damped Gauss-Newton (Levenberg-Marquardt) loop-closure iterations projected onto joint bounds.
  */
 export function closeLoops(
   loops: readonly ILoopMeasure[],

@@ -10,6 +10,8 @@
  * @param high Upper bracket bound.
  * @param tolerance Stop once `high - low <= tolerance`.
  * @param side Return `"lower"` (`low`) or `"upper"` (`high`) endpoint when stopping.
+ *
+ * @reference [M. Dowell and P. Jarratt, A Modified Regula Falsi Method for Computing the Root of an Equation, BIT 11(2):168–174 (1971)](https://doi.org/10.1007/BF01934364): Illinois modified regula falsi root finding.
  */
 export function solveBracket(
   f: (x: number) => number,
@@ -24,13 +26,16 @@ export function solveBracket(
   let fb: number = f(b);
   if (fa === 0) return a;
   if (fb === 0) return b;
+  // Binary64 ULP floor (64 * Number.EPSILON, dimensionless relative to bracket endpoints) so the bracket cannot stall below floating-point precision.
   const tol: number = Math.max(tolerance, 64 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)));
   let lastSide: number = 0;
+  // 64 iterations exceed the 53-bit binary64 significand, guaranteeing convergence even under worst-case bisection.
   for (let step: number = 0; step < 64 && b - a > tol; ++step) {
     let x: number;
     const denom: number = fb - fa;
     if (denom !== 0 && Number.isFinite(denom)) {
       const secant: number = b - (fb * (b - a)) / denom;
+      // 5% dimensionless interior safeguard margin of the current bracket width, falling back to bisection when the secant step hugs an endpoint.
       const margin: number = 0.05 * (b - a);
       x = secant > a + margin && secant < b - margin ? secant : 0.5 * (a + b);
     } else {

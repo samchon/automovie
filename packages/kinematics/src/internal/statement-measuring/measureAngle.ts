@@ -20,6 +20,8 @@ const DEGREE: number = 180 / Math.PI;
  * is its part square to `N` and `L` the length of that.
  *
  * @returns `null` when an axis lies along `about`, because the angle has no value there.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): two-axis angle `atan2(|X x Y|, X . Y)`, signed dihedral angle about an axis `N`, and angular-velocity Jacobian.
  */
 export function measureAngle(
   a: IMovedFrame,

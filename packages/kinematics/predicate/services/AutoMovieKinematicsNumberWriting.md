@@ -8,9 +8,9 @@ The result is decided by a number with its keys (declaration), the seconds of th
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A key without a rate takes a rate with which no piece leaves the values at its ends, a shape-preserving interpolation that cites no published method here. Repair: add @reference.
+The shape-preserving monotone cubic Hermite interpolation (`packages/kinematics/src/internal/motion-addition/curveOfKeys.ts`) cites Fritsch & Carlson (1980) via `@reference`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

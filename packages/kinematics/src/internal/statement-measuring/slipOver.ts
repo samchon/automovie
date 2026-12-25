@@ -31,6 +31,8 @@ const RADIAN: number = Math.PI / 180;
  * that rolls over a plane about one axis this holds for any turn below half a turn, and for
  * any other pair to the first order. So a reference near the pose that is asked is exact.
  * Without one the pose itself is it, and only the change says something.
+ *
+ * @reference [D. J. Montana, The Kinematics of Contact and Grasp, Int. J. Robot. Res. 7(3):17–32 (1988)](https://doi.org/10.1177/027836498800700302): first-order rolling contact slip `c + r x d` projected onto the contact tangent plane.
  */
 export function slipOver(
   flat: IMovedFrame,
