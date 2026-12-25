@@ -43,7 +43,7 @@ const fencing = (width: number, guard: number): Laws => ({
 
 /**
  * How each silhouette's sizes follow its length where the author measures none.
- * All shares are authored for stage props and measure no real weapon.
+ * All shares are estimates for stage props and measure no real weapon.
  */
 export const STAGE_BLADE_LAWS: Readonly<
   Record<AutoMovieArchetypeStageBladeProp.Kind, Laws>

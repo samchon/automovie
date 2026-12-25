@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 
 /**
- * What an escalator is made to where its author states nothing. All but the pitch is
- * authored: three horizontal steps are 1200 mm (KONE 5.7).
+ * What an escalator is made to where its author states nothing. All but the
+ * pitch is estimated: three horizontal steps are 1200 mm (KONE 5.7).
  */
 export const ESCALATOR_BUILD: AutoMovieArchetypeEscalator.IBuild = {
   pitch: 0.4,

@@ -10,8 +10,8 @@ import { declareFootballFlag } from "./declareFootballFlag";
 const { INCH } = AutoMovieArchetypeUnits;
 
 /**
- * What a flag measures where its author says nothing, metres and degrees: the middle
- * of what the rules allow, and an authored fold.
+ * What a flag measures where its author says nothing, metres and degrees: the
+ * middle of what the rules allow, and an estimated fold.
  */
 const REFERENCE = {
   length: 15.5 * INCH,

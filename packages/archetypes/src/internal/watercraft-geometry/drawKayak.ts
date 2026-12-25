@@ -9,7 +9,7 @@ import { KAYAK_BANDS } from "./KAYAK_BANDS";
 import { KAYAK_REFERENCE } from "./KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "./KAYAK_UNITS";
 
-/** The kayak's sizes: the read boat's or its author's, and the authored rest. */
+/** The kayak's sizes: the read boat's or its author's, and the estimated rest. */
 export function drawKayak(
   params: AutoMovieArchetypeKayak.IParams,
   { aft, cockpit, fore, section }: AutoMovieArchetypeKayak.IBuild,

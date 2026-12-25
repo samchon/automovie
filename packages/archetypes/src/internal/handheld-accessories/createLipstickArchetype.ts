@@ -15,10 +15,10 @@ import { drawCareItem } from "./drawCareItem";
 
 type Dimension = AutoMovieArchetypeCareItem.Dimension;
 
-/** An authored turn that brings the bullet out, degrees. */
+/** An estimated turn that brings the bullet out, degrees. */
 const TURN: number = 360;
 
-/** An authored share of the room round the bullet that the case's wall takes. */
+/** An estimated share of the room round the bullet that the case's wall takes. */
 const WALL: number = 0.5;
 
 /** Turns a round part's own `+Y` to the model's `+Z`. */

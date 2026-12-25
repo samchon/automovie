@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /**
- * Authored places in a rowboat, metres.
+ * Estimated places in a rowboat, metres.
  *
  * They are the forward thwart's distance ahead of the rowing thwart, taken as
  * the 32 in a single-banked Navy boat's thwarts stand apart (USNI Proceedings,

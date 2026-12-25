@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoM
 
 /**
  * A grown rider's road bicycle, metres, degrees and kilograms, where its author
- * states none. Every figure is authored: no one maker's frame is read here.
+ * states none. Every figure is an estimate: no one maker's frame is read here.
  */
 export const BICYCLE_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeBicycle.Dimension, number>>

@@ -103,7 +103,7 @@ export function declareRoundabout(
   };
 }
 
-/** Grab bars of a disc whose author states no count: authored. */
+/** Grab bars of a disc whose author states no count: estimated. */
 const BARS: number = 4;
 
 type Dimension = AutoMovieArchetypeRoundabout.Dimension;

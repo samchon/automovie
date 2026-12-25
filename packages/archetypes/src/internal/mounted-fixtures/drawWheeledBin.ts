@@ -25,7 +25,7 @@ export function drawWheeledBin(
       wheelWidth: params.wheelWidth ?? BUILD.wheelWidth,
       lidTravel: params.lidTravel ?? BUILD.lidTravel,
     },
-    // The authored axle is half as thick as the bar.
+    // The estimated axle is half as thick as the bar.
     ...(params.axle === undefined
       ? { laws: { axle: scaled(0.5, quantity<AutoMovieArchetypeBin.Dimension>("bar")) } }
       : {}),
@@ -53,7 +53,7 @@ export function drawWheeledBin(
 }
 
 /**
- * Authored construction where the author states none, metres and degrees. No
+ * Estimated construction where the author states none, metres and degrees. No
  * maker's sheet read gives it.
  */
 const BUILD = { wall: 0.005, bar: 0.03, wheelWidth: 0.04, lidTravel: 180 } as const;

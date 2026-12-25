@@ -388,5 +388,5 @@ type Affordance = AutoMovieArchetypeIroningSet.Affordance;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Turn of the heat dial where the author states none, degrees. Authored. */
+/** Turn of the heat dial where the author states none, degrees. Estimated. */
 const DIAL_TURN: number = 270;

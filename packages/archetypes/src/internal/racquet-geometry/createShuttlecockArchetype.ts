@@ -13,9 +13,10 @@ type Dimension = AutoMovieArchetypeShuttlecock.Dimension;
 
 /**
  * Sizes that BWF's laws leave open follow the published ones until the author
- * states them. The shares of the cork are authored. The skirt's share of the
- * mass is that of a shuttlecock "made up of a cork (3 g) and a feather skirt
- * (2 g)", https://orbi.uliege.be/bitstream/2268/173879/1/1-s2.0-S187770581201644X-main.pdf.
+ * states them. The shares of the cork are estimated. The skirt's share of the
+ * mass is that of a shuttlecock "made up of a cork (3 g) and a feather skirt (2
+ * g)",
+ * https://orbi.uliege.be/bitstream/2268/173879/1/1-s2.0-S187770581201644X-main.pdf.
  */
 const LAWS: Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>> = {
   corkHeight: scaled(1, quantity<Dimension>("corkDiameter")),

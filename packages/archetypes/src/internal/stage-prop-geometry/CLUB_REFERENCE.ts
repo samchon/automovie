@@ -12,8 +12,9 @@ import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArche
  * baton of 1.25 in is the one in the maker's list of the Monadnock MP24 and MP26
  * (https://www.defense-technology.com/?p=2138).
  *
- * No source states the rest, and it is authored: the knob's length, the run at
- * the tip over which a bat may narrow, and how high a baton is held and where it strikes.
+ * No source states the rest, and it is an estimate: the knob's length, the run
+ * at the tip over which a bat may narrow, and how high a baton is held and
+ * where it strikes.
  */
 export const CLUB_REFERENCE = {
   bat: {

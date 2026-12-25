@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieA
 
 /**
  * What a magazine prop measures where its author says nothing, by kind, metres.
- * The makers publish its outer size and mass alone, so all of it is authored.
+ * The makers publish its outer size and mass alone, so all of it is an
+ * estimate.
  */
 export const MAGAZINE_REFERENCE = {
   pistol: {

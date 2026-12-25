@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 
 /**
  * Degrees the cloth goes round the neck in each worn drape where the author
- * states none, authored from how each is laid.
+ * states none, estimated from how each is laid.
  *
  * An open scarf passes the nape and leaves a sixth of the circle clear in front.
  * A single loop adds one whole wrap to that. A Paris knot is folded in half, and

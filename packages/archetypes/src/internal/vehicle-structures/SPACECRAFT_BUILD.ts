@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/Aut
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
- * The build of the fictional craft. Every figure is authored, and the density is
- * that of aluminium.
+ * The build of the fictional craft. Every figure is an estimate, and the
+ * density is that of aluminium.
  */
 export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
   skin: 0.08,

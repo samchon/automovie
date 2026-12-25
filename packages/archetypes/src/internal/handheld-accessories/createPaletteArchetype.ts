@@ -119,7 +119,7 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   mass: "kg",
 };
 
-/** Each kind's authored sizes under the author's own; only a holed board has a hole's. */
+/** Each kind's estimated sizes under the author's own; only a holed board has a hole's. */
 function drawPalette(
   params: AutoMovieArchetypePalette.IParams,
   form: AutoMovieArchetypePalette.IForm,

@@ -14,10 +14,10 @@ const steps = (from: number, to: number, count: number): readonly number[] =>
  * its rim, opening to its `belly` and closing to its rim, or upright to its
  * `shoulder` and closing to its neck.
  *
- * A bowl opens along an ellipse from `opens` degrees off its bottom, so its wall
- * leaves the floor at a slope and not level with it. A shoulder closes along one up
- * to `closes` degrees, short of level. Both angles are authored where a form states
- * none.
+ * A bowl opens along an ellipse from `opens` degrees off its bottom, so its
+ * wall leaves the floor at a slope and not level with it. A shoulder closes
+ * along one up to `closes` degrees, short of level. Both angles are estimated
+ * where a form states none.
  */
 export function outlineDrinkware(
   {

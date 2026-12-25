@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 
 /**
- * Authored size of a charged 1 3/4 in attack line with a fog nozzle, the hand
+ * Estimated size of a charged 1 3/4 in attack line with a fog nozzle, the hand
  * line a two-member team advances.
  *
  * The bore is the line's trade size.

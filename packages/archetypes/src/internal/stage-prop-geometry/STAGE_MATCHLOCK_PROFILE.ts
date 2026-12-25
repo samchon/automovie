@@ -3,7 +3,7 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
 /**
  * A German matchlock gun of the late 16th century.
  *
- * Its mass and its whole build are authored.
+ * Its mass and its whole build are estimated.
  *
  * @reference Detroit Institute of Arts 53.220, Matchlock Gun,
  *   https://dia.org/collection/matchlock-gun/31695: the overall 14.2 x 7.1 x 114

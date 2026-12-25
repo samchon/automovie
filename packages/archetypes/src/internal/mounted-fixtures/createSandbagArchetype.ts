@@ -67,5 +67,5 @@ export function createSandbagArchetype(
 
 type Dimension = AutoMovieArchetypeObstacle.Dimension;
 
-/** What a bag's long edge is cut back by where its author states nothing, over its height: authored. */
+/** What a bag's long edge is cut back by where its author states nothing, over its height: estimated. */
 const EDGE: number = 0.3;

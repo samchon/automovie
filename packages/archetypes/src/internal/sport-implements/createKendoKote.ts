@@ -19,8 +19,8 @@ const depth = quantity<Dimension>("depth");
 /**
  * The kote, the padded gauntlet of kendo armour, which bends at the wrist.
  *
- * Its lesser sizes are authored shares of its outer ones where the author gives none:
- * no source read measures them.
+ * Its lesser sizes are estimated shares of its outer ones where the author
+ * gives none: no source read measures them.
  */
 export function createKendoKote(
   params: AutoMovieArchetypeKendoKote.IParams,

@@ -230,5 +230,5 @@ export function createNecktie(
   };
 }
 
-/** Depth of a knot at its top where the author states none, in cloths; authored. */
+/** Depth of a knot at its top where the author states none, in cloths; estimated. */
 const BULGE: number = 3;

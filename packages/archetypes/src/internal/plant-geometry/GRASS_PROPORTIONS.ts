@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 
-/** Authored proportions of the clump's parts that no drawn dimension states. */
+/** Estimated proportions of the clump's parts that no drawn dimension states. */
 export const GRASS_PROPORTIONS: Readonly<AutoMovieArchetypeGrass.IForm> = {
   blades: 14,
   bladeLean: 180 / 7,

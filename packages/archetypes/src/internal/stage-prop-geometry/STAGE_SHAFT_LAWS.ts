@@ -47,7 +47,7 @@ const bladed = (length: number, width: number): Laws => ({
 
 /**
  * How each outline's sizes follow its height where the author measures none.
- * All shares are authored for stage props and measure no historical piece.
+ * All shares are estimates for stage props and measure no historical piece.
  */
 export const STAGE_SHAFT_LAWS: Readonly<
   Record<AutoMovieArchetypeStageWeaponProp.Kind, Laws>

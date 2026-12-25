@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 
 /**
- * One authored pair of an adult's chopsticks, metres, degrees and kilograms; no
- * pair was measured.
+ * One estimated pair of an adult's chopsticks, metres, degrees and kilograms;
+ * no pair was measured.
  */
 export const CHOPSTICKS_SIZE: Readonly<
   Omit<AutoMovieArchetypeChopsticks.ISize, "hold">

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
 
 /**
- * What each dragged load is built of where its author states nothing, metres. No
- * maker's sheet of one was read; every figure is authored.
+ * What each dragged load is built of where its author states nothing, metres.
+ * No maker's sheet of one was read; every figure is an estimate.
  */
 export const DRAGGED_REFERENCE: Readonly<
   Record<

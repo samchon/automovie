@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 
 /**
- * The build of a road bicycle, authored but for two figures: the chain's pitch, half an
- * inch, and the common road stem's rise of -6 degrees (BikeRadar, Bike stems explained,
+ * The build of a road bicycle, estimated but for two figures: the chain's
+ * pitch, half an inch, and the common road stem's rise of -6 degrees
+ * (BikeRadar, Bike stems explained,
  * https://www.bikeradar.com/advice/buyers-guides/bike-stems; Syncros RR 2.0
  * road stem, 70 to 130 mm at -6 degrees,
  * https://bike-components.de/en/Syncros/RR-2-0-31-8-Stem-p87132).

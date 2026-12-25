@@ -355,11 +355,11 @@ type Dimension = AutoMovieArchetypeLantern.Dimension;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored diameter of the air tubes of a lantern whose author states none, metres. */
+/** Estimated diameter of the air tubes of a lantern whose author states none, metres. */
 const TUBE: number = 0.012;
 
-/** Authored opacity of the globe of a lantern whose author states none. */
+/** Estimated opacity of the globe of a lantern whose author states none. */
 const OPACITY: number = 0.15;
 
-/** Authored lift of the globe of a lantern whose author states none, metres. */
+/** Estimated lift of the globe of a lantern whose author states none, metres. */
 const LIFT: number = 0.015;

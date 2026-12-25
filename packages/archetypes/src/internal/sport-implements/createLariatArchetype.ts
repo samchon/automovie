@@ -38,7 +38,7 @@ export function createLariatArchetype(
         // Drawn shut, the loop is as small as its eye.
         laws: {
           close: scaled(0.5, difference(quantity<Dimension>("loop"), quantity<Dimension>("hondoLength"))),
-          // Authored: thin enough for the spoke to hide it.
+          // Estimated: thin enough for the spoke to hide it.
           givenDiameter: scaled(0.9, quantity<Dimension>("diameter")),
         },
         constraints: [

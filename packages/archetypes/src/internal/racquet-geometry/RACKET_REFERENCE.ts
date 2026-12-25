@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/Auto
  * figure is drawn, by kind, metres.
  *
  * A badminton frame and a padel racket's length stand at the greatest value of
- * their rules, which `RACKET_RULES` names. The rest is authored.
+ * their rules, which `RACKET_RULES` names. The rest is estimated.
  */
 export const RACKET_REFERENCE = {
   tennis: { stringGauge: 0.0013 },

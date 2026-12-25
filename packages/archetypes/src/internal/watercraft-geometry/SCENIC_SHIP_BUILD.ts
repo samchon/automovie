@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 
-/** The build of a fictional ship. All of it is authored: none was measured. */
+/** The build of a fictional ship. The sizes are estimates that an author can state over. */
 export const SCENIC_SHIP_BUILD: Readonly<AutoMovieArchetypeScenicShip.IBuild> = {
   stand: { width: 0.85, depth: 0.75 },
   aftDeck: { behind: 0.24, width: 0.38, depth: 0.07 },

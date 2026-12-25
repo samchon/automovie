@@ -212,8 +212,8 @@ const ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
-/** Authored diameter of the shade's wires where the author states none, metres. */
+/** Estimated diameter of the shade's wires where the author states none, metres. */
 const SPOKE: number = 0.003;
 
-/** Authored number of those wires where the author states none. */
+/** Estimated number of those wires where the author states none. */
 const SPOKES: number = 3;

@@ -1,7 +1,7 @@
 /**
  * What a springboard is built by until its author states otherwise. The norm
  * prescribes the deck's outline and leaves these to the maker, so all are
- * authored.
+ * estimates.
  *
  * `deck` is the deck's thickness as a share of its run-up edge's height. `base`
  * is the start of the base and `rows` are the places of the rows of springs, both

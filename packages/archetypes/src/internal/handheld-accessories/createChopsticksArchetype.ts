@@ -42,7 +42,7 @@ export function createChopsticksArchetype(
   const pair: boolean = sticks > 1;
   const fixed: Partial<Record<Dimension, number>> = {
     ...stick,
-    // The authored mass is that of two sticks.
+    // The estimated mass is that of two sticks.
     mass: (sticks / 2) * mass,
     ...(pair ? { spread: opening } : {}),
     ...params.fixed,

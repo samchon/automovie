@@ -13,7 +13,7 @@ import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
 
 type Dimension = AutoMovieArchetypeSnorkel.Dimension;
 
-/** An authored tube, its passage and the mouthpiece's reach, metres. */
+/** An estimated tube, its passage and the mouthpiece's reach, metres. */
 const TUBE = { diameter: 0.022, bore: 0.019, reach: 0.05 } as const;
 
 /**

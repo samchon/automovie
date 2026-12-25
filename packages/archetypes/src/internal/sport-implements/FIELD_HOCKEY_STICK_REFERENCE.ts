@@ -3,9 +3,9 @@ import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equi
 /**
  * What a field hockey stick measures where its author says nothing.
  *
- * The length and the head's open end take the rule's bound, which no other stick has
- * to keep. The head is 46 mm broad and the handle 30 mm thick. No source states the
- * head's thickness or the taped length, which are authored.
+ * The length and the head's open end take the rule's bound, which no other
+ * stick has to keep. The head is 46 mm broad and the handle 30 mm thick. No
+ * source states the head's thickness or the taped length, which are estimated.
  *
  * @reference FIH, Rules of Hockey 2026, 2.2, 2.8, 2.17 and 2.18,
  *   https://www.fih.hockey/static-assets/pdf/fih-Rules-of-hockey-2026-final.pdf: at

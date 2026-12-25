@@ -109,5 +109,5 @@ export function createLongCaneArchetype(
   };
 }
 
-/** An authored length of the red foot, metres. */
+/** An estimated length of the red foot, metres. */
 const FOOT: number = 0.25;

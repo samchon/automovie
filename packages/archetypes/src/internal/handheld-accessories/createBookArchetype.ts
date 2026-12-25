@@ -151,5 +151,5 @@ export function createBookArchetype(
   };
 }
 
-/** Authored thickness of a paperback's cover, metres. */
+/** Estimated thickness of a paperback's cover, metres. */
 const COVER: number = 0.0003;

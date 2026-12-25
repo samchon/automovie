@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
 /**
- * One authored layout of each kind for display and tests. Authored values, not
- * measured from any product.
+ * One layout of each kind for display and tests. The sizes are estimates that
+ * an author can state over.
  */
 export const TURNSTILE_REFERENCE: {
   readonly [Kind in AutoMovieArchetypeTurnstile.Kind]: AutoMovieArchetypeTurnstile.IReference<Kind>;

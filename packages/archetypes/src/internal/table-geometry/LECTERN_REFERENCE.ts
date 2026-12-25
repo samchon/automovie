@@ -5,7 +5,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /**
  * The sizes a lectern has until its author states others. Both boards'
- * thicknesses are authored.
+ * thicknesses are estimated.
  *
  * @reference Safco, 8915 lectern specification sheet,
  *   https://argo.webstaurantstore.com/documents/specsheets/328saf8915mh_specs.pdf:

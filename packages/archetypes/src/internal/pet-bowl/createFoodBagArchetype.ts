@@ -14,10 +14,10 @@ import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 
-/** Authored density of dry food as it lies, kilograms per cubic metre. */
+/** Estimated density of dry food as it lies, kilograms per cubic metre. */
 const FOOD: number = 400;
 
-/** Authored slope at which dry food still lies, degrees. */
+/** Estimated slope at which dry food still lies, degrees. */
 const REPOSE: number = 35;
 
 /**

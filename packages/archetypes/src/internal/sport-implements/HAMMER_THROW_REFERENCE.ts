@@ -3,7 +3,7 @@ import { HAMMER_THROW_SHAPE } from "./HAMMER_THROW_SHAPE";
 
 /**
  * What a throwing hammer measures where its author says nothing: the greatest
- * length and the least weight that the rule admits, and a handle of authored
+ * length and the least weight that the rule admits, and a handle of estimated
  * depth and brace.
  */
 export const HAMMER_THROW_REFERENCE: Readonly<

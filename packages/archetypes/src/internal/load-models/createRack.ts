@@ -76,5 +76,5 @@ export function createRack(
 
 type Dimension = AutoMovieArchetypeRack.Dimension;
 
-/** Authored diameter of a hole whose author states none, in distances between two holes. */
+/** Estimated diameter of a hole whose author states none, in distances between two holes. */
 const HOLE_SHARE: number = 0.6;

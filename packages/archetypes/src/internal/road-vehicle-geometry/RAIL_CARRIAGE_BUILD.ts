@@ -7,10 +7,10 @@ import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 
 /**
- * The build of a rapid-transit middle car. Its length, width, heights, doorways,
- * seats, gauge, trucks, wheels and weight are those of the design named below,
- * and the pole lies in the range of rail diameters that Access Board
- * §1192.57(c) gives. Every other figure is authored.
+ * The build of a rapid-transit middle car. Its length, width, heights,
+ * doorways, seats, gauge, trucks, wheels and weight are those of the design
+ * named below, and the pole lies in the range of rail diameters that Access
+ * Board §1192.57(c) gives. Every other figure is estimated.
  *
  * @reference Southern California Rapid Transit District, 1968 metro rail
  *   preliminary design criteria and outline specifications, §II.C.3 to 5 and

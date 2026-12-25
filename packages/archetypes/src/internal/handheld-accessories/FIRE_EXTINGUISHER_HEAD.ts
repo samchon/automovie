@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 
-/** Authored head of an extinguisher whose author states no other, metres. */
+/** Estimated head of an extinguisher whose author states no other, metres. */
 export const FIRE_EXTINGUISHER_HEAD: Readonly<AutoMovieArchetypeFireExtinguisher.IHead> = {
   headHeight: 0.08,
   valveWidth: 0.03,

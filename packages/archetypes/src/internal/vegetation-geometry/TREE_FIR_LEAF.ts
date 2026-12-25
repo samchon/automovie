@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
 /**
  * A spray of a conifer's needles as one flat blade, sized against its limbs.
  *
- * The blade stands for a shoot with its needles. Its width and where it is widest
- * are authored.
+ * The blade stands for a shoot with its needles. Its width and where it is
+ * widest are estimated.
  *
  * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): length, count, start, angle
  *   and size variance of the leaves of its large pine

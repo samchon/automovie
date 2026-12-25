@@ -33,7 +33,7 @@ interface IBuild {
 /**
  * Strings in a frame, a wooden blade between two rubbers, or a pierced core. A
  * strung racket's handle has eight flats, and the other two are round. Every
- * reference is authored.
+ * reference is an estimate.
  */
 export const RACKET_BUILDS: Readonly<
   Record<AutoMovieArchetypeRacket.Build, IBuild>

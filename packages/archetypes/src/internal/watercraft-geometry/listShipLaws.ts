@@ -13,7 +13,7 @@ type Laws = Partial<Record<Dimension, Law>>;
 
 const own = (dimension: Dimension) => quantity<Dimension>(dimension);
 
-/** Authored shares of the beam, by the hull's lines. */
+/** Estimated shares of the beam, by the hull's lines. */
 const LINES: Readonly<
   Record<
     IShipForm["lines"],

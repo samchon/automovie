@@ -19,7 +19,7 @@ import { declareProjectileShaft } from "./declareProjectileShaft";
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
-/** Thickness of a feather's vane where its author states none, metres. Authored. */
+/** Thickness of a feather's vane where its author states none, metres. Estimated. */
 const VANE: number = 0.0005;
 
 const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = {

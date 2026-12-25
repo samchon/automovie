@@ -4,11 +4,11 @@ import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/Au
  * What a standard and what it holds the bar with measure where the author says
  * nothing, metres.
  *
- * The World Athletics rules (`HIGH_JUMP_WA_SOURCE`) give the least height of the
- * uprights over the bar (TR27.6), the high jump's supports of 40 by 60 mm (TR27.8)
- * and the most that a pole vault's pegs and their backings measure (TR28.10). No
- * rule read measures the feet, the arms or how far apart the uprights with arms
- * stand, which are authored.
+ * The World Athletics rules (`HIGH_JUMP_WA_SOURCE`) give the least height of
+ * the uprights over the bar (TR27.6), the high jump's supports of 40 by 60 mm
+ * (TR27.8) and the most that a pole vault's pegs and their backings measure
+ * (TR28.10). No rule read measures the feet, the arms or how far apart the
+ * uprights with arms stand, which are estimated.
  */
 export const HIGH_JUMP_PARTS = {
   standard: { above: 0.1, baseLength: 0.8, baseWidth: 0.4, baseHeight: 0.02 },

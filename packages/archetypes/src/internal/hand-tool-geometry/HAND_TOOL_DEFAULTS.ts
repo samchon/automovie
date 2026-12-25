@@ -8,8 +8,8 @@ const HELD = { gripLength: HAND_TOOL_DRAW_GRIP } as const;
 
 /**
  * Sizes a tool takes where its author states none, metres. The grip is the
- * published recommendation and the priming wire's are the manual's; the rest are
- * authored.
+ * published recommendation and the priming wire's are the manual's; the rest
+ * are estimated.
  */
 export const HAND_TOOL_DEFAULTS: Readonly<
   Record<HandToolDrawKind, Readonly<Partial<Record<HandToolDrawDimension, number>>>>

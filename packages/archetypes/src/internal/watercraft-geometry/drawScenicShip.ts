@@ -25,8 +25,8 @@ const CHIEF: readonly AutoMovieArchetypeScenicShip.ChiefDimension[] = [
 ];
 
 /**
- * A ship's sizes: its author's, and for the others the authored ones of its form, most
- * of which follow the hull.
+ * A ship's sizes: its author's, and for the others the estimated ones of its
+ * form, most of which follow the hull.
  */
 export function drawScenicShip(
   params: AutoMovieArchetypeScenicShip.IParams,
@@ -55,7 +55,7 @@ export function drawScenicShip(
   };
 }
 
-/** A form's authored sizes and the laws of those that its hull gives. */
+/** A form's estimated sizes and the laws of those that its hull gives. */
 function optionOf(
   form: IShipForm,
   params: AutoMovieArchetypeScenicShip.IParams,

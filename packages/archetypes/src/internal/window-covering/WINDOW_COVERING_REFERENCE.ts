@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
-/** One authored layout for each window covering kind, without a measured product. */
+/** One layout of each window covering kind. The sizes are estimates that an author can state over. */
 export const WINDOW_COVERING_REFERENCE: Readonly<{
   curtain: Readonly<
     Record<AutoMovieArchetypeWindowCovering.CurtainDimension | "mass", number>

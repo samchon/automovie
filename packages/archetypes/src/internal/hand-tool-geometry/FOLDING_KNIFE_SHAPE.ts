@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 
-/** The outline of a folding knife's blade, authored. */
+/** The outline of a folding knife's blade, estimated. */
 export const FOLDING_KNIFE_SHAPE: AutoMovieArchetypeFoldingKnife.IShape = {
   shoulder: 0.63,
   spine: 0.55,

@@ -14,7 +14,7 @@ import { POGO_STICK_COLORS } from "./POGO_STICK_COLORS";
 
 type Dimension = AutoMovieArchetypePogoStick.Dimension;
 
-/** The authored law of each lesser size whose author states none. */
+/** The estimated law of each lesser size whose author states none. */
 const LAWS = {
   boreDiameter: scaled<Dimension>(1.1, { dimension: "shaftDiameter" }),
   gripLength: scaled<Dimension>(0.275, { dimension: "handleWidth" }),

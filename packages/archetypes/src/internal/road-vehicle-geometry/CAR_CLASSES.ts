@@ -3,10 +3,11 @@ import { CAR_READINGS } from "./CAR_READINGS";
 import type { ICarClass } from "./ICarClass";
 
 /**
- * What each class of car stands for: its body, and the sizes that a class has beside the
- * reference of its parts. The wheelhouses' depths are authored, the front ones wide enough
- * for a tyre at full lock, as are a hatchback's doors, the cut of the rear doors and the
- * way a rear window goes down before it meets the wheel arch.
+ * What each class of car stands for: its body, and the sizes that a class has
+ * beside the reference of its parts. The wheelhouses' depths are estimated, the
+ * front ones wide enough for a tyre at full lock, as are a hatchback's doors,
+ * the cut of the rear doors and the way a rear window goes down before it meets
+ * the wheel arch.
  */
 export const CAR_CLASSES: Readonly<Record<AutoMovieArchetypeCar.Kind, ICarClass>> = {
   sedan: {

@@ -3,9 +3,9 @@ import { shellDensity } from "../vehicle-structures/shellDensity";
 import type { ICarBuild } from "./ICarBuild";
 
 /**
- * What a car is built to where its author states nothing. Every figure is
- * authored but a van's rear doors' opening and the tailgate's, a quarter turn from
- * shut to level.
+ * What a car is built to where its author states nothing. Every figure is an
+ * estimate but a van's rear doors' opening and the tailgate's, a quarter turn
+ * from shut to level.
  *
  * @reference Ford, 2016 Transit brochure,
  *   https://s3.amazonaws.com/cdn.autoipacket.com/brochures/ford/2016/transit.pdf:

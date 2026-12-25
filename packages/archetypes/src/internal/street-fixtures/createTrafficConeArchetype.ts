@@ -69,5 +69,5 @@ type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
 /** What a read cone fixes and a measured one states. */
 const READ: readonly Dimension[] = ["height", "base", "foot", "tip", "mass"];
 
-/** The authored wall of a cone whose author states none, metres. */
+/** The estimated wall of a cone whose author states none, metres. */
 const WALL: number = 0.004;

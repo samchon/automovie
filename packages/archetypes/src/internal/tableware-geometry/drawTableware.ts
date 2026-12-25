@@ -24,7 +24,7 @@ const SIZES: Readonly<Record<Outline, readonly Dimension[]>> = {
 };
 
 /**
- * How far a wall flares where its author does not say. Authored: a round piece
+ * How far a wall flares where its author does not say. Estimated: a round piece
  * stands on six tenths of its diameter, and a rectangular one flares by as much
  * along its length as across its width.
  */

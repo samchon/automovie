@@ -4,9 +4,9 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarTraits } from "./ICarTraits";
 
 /**
- * The sizes of a body and its cabin where neither its author nor its class states any:
- * one measured sedan, the package standards and authored values, as each constant names.
- * An author who has measured the car states its own.
+ * The sizes of a body and its cabin where neither its author nor its class
+ * states any: one measured sedan, the package standards and estimated values,
+ * as each constant names. An author who has measured the car states its own.
  */
 export function referCarBody({ rows, rear, parted, sliding }: ICarTraits): Readonly<Partial<Record<CarDimension, number>>> {
   const { floorHeight, ...shared } = CAR_BODY_REFERENCE;

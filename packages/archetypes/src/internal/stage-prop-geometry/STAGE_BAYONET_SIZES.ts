@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 
 /**
- * Authored build of a Land Pattern socket bayonet, metres, and the mass of an
+ * Estimated build of a Land Pattern socket bayonet, metres, and the mass of an
  * inert stand-in, kilograms. The
  * slot takes the stud of `AutoMovieArchetypeLongGun.LOCK`.
  */

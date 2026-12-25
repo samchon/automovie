@@ -37,7 +37,7 @@ export function createStageFootwearArchetype(
           }),
         },
         laws: {
-          // Authored: the toe rounds off over a quarter of the width.
+          // Estimated: the toe rounds off over a quarter of the width.
           toeDepth: scaled(0.25, quantity<Dimension>("width")),
         },
         constraints: [

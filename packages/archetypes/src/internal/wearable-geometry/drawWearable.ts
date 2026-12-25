@@ -15,7 +15,7 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 
 type Stated = Readonly<Partial<Record<WornPropDrawDimension, number>>>;
 
-/** The sizes of each kind that are authored where the author states none. */
+/** The sizes of each kind that are estimated where the author states none. */
 const REFERENCES: Readonly<Partial<Record<WornPropDrawKind, Stated>>> = {
   // The shell's outline over its rim's.
   helmet: { browShare: 0.86, domeShare: 0.55, topShare: 0.12 },

@@ -25,7 +25,7 @@ const CROSS = {
 } as const;
 
 /**
- * Authored shape of each kind of sword.
+ * Estimated shape of each kind of sword.
  *
  * The edges and the hilt define the kinds. The hilt's shares split its mass, which
  * moves the inertia but not the balance. No size here was read at a source.

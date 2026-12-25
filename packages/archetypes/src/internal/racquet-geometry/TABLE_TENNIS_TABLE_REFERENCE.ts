@@ -11,7 +11,7 @@ const TABLE_TENNIS_TABLE_NET: number = 0.1525;
  *
  * The playing surface, its height, the net's height and how far its posts reach
  * outside the side lines are the ITTF Laws' (2.1.1 and 2.2.2). The top's
- * thickness, the legs, the net's mesh and band and its fittings are authored.
+ * thickness, the legs, the net's mesh and band and its fittings are estimated.
  *
  * `netDensity` is relative to the top's wood. Two layers of 0.6 mm string every
  * 11.5 mm fill a tenth of the sheet that they make, and nylon weighs twice what

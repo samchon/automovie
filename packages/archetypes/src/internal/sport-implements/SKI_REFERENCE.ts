@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMov
  * listed once for all four lengths, with the boot 20 mm behind the middle
  * (https://lineskis.com/en-gb/p/blend-skis-ln261774). `linearMass` is that
  * ski's 1840 g at 175 cm, the one length whose weight is listed. The turned-up
- * ends, the camber and the binding are authored.
+ * ends, the camber and the binding are estimated.
  */
 export const SKI_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSki.Shape, number>

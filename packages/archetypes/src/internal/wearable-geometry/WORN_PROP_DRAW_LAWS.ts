@@ -8,8 +8,8 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 const size = (dimension: WornPropDrawDimension) => ({ dimension }) as const;
 
 /**
- * The authored law of each lesser size whose author states none. The sizes of a
- * piece that only some watches have, such as a crown's reach, are drawn where
+ * The estimated law of each lesser size whose author states none. The sizes of
+ * a piece that only some watches have, such as a crown's reach, are drawn where
  * that piece is stated.
  */
 export const WORN_PROP_DRAW_LAWS: Readonly<

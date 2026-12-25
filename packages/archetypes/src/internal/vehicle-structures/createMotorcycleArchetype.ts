@@ -104,7 +104,7 @@ export function createMotorcycleArchetype(
   const steel = { color: colors.steel, density: MATERIAL_DENSITIES.steel };
   const alloy = { color: colors.alloy, density: MATERIAL_DENSITIES.aluminium };
   const painted = { color: colors.paint, density: MATERIAL_DENSITIES.steel };
-  // A read machine's tyre marking gives its rims; a specimen's have an authored size.
+  // A read machine's tyre marking gives its rims; a specimen's have an estimated size.
   const rims = {
     limits: SPECIMEN,
     fixed: {

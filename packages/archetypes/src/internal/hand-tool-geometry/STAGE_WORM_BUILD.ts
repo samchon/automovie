@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
 
 /**
- * How a worm is made where its author states nothing: authored.
+ * How a worm is made where its author states nothing: estimated.
  * One turn and a half round the exterior circle, with the run to the neck,
  * measures the 13 inches the manual gives a branch.
  */

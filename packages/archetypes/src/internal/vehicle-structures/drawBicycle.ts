@@ -22,7 +22,7 @@ const ANGLE: IAutoMovieModelLimit<Dimension> = {
   source: "Forward road geometry measured from horizontal and turns from the straight or upright bicycle.",
 };
 
-/** A bicycle's draw: the author's sizes over an authored road bicycle's. */
+/** A bicycle's draw: the author's sizes over those of the reference road bicycle. */
 export function drawBicycle(
   params: AutoMovieArchetypeBicycle.IParams,
   build: AutoMovieArchetypeBicycle.IBuild,

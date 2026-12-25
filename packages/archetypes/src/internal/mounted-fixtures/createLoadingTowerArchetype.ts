@@ -10,7 +10,7 @@ import { declareLoadingTower } from "./declareLoadingTower";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 
-/** Authored: the running gear of a tower whose author states no measure of it. */
+/** Estimated: the running gear of a tower whose author states no measure of it. */
 const WHEEL_LAWS = {
   wheelbase: scaled<Dimension>(0.5, quantity("depth")),
   hubRadius: scaled<Dimension>(0.24, quantity("wheelRadius")),

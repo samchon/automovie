@@ -21,7 +21,7 @@ import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
 
 type Dimension = AutoMovieArchetypeSledgehammer.Dimension;
 
-/** Authored sizes of a named tool's head whose author states none, metres. */
+/** Estimated sizes of a named tool's head whose author states none, metres. */
 const HEADS: Readonly<
   Record<
     AutoMovieArchetypeSledgehammer.Kind,

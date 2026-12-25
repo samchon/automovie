@@ -43,7 +43,7 @@ export function createCricketBatArchetype(
         laws: {
           // The Laws' longest handle takes 52% of the bat's length.
           head: scaled(0.48, quantity<Dimension>("length")),
-          // Authored: a narrow spine, and a face that is flat over its middle half.
+          // Estimated: a narrow spine, and a face that is flat over its middle half.
           ridge: scaled(0.15, quantity<Dimension>("width")),
           crown: scaled(0.5, quantity<Dimension>("width")),
         },

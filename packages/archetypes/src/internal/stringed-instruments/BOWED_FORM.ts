@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 
 /**
  * The form of the wooden body, neck, bridge, strings and pegs of a violin or a
- * cello whose author states none. All of it is authored: none was measured.
+ * cello whose author states none. The sizes are estimates that an author can
+ * state over.
  */
 export const BOWED_FORM: AutoMovieArchetypeCello.IBowedForm = {
   ribs: [0.97, 0.94],

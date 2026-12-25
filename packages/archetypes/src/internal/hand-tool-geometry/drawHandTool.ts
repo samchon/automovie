@@ -44,7 +44,7 @@ const mass: IAutoMovieModelLimit<Dimension> = {
  * The dimensions of a hand tool or a piece of cutlery.
  *
  * A published size gives way to the author's own. A lesser size without either
- * follows a greater one by an authored share.
+ * follows a greater one by an estimated share.
  */
 export function drawHandTool(
   kind: HandToolDrawKind,

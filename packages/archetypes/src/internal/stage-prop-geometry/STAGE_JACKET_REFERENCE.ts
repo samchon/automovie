@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
 
-/** What a stage jacket measures where its author says nothing, metres; all authored. */
+/** What a stage jacket measures where its author says nothing, metres; all estimates. */
 export const STAGE_JACKET_REFERENCE = {
   wall: 0.012,
   backRoom: 0.11,

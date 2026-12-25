@@ -2,7 +2,7 @@ import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovi
 
 /**
  * What a pram is built of where its author states nothing, metres. The maker
- * publishes none of these; every figure is authored.
+ * publishes none of these; every figure is an estimate.
  */
 export const PRAM_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypePram.Dimension, number>>

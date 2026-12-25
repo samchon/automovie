@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/A
  *
  * The stumps are as thick as the Law lets them be
  * (`CRICKET_WICKET_SOURCE`). It says that the tops are domed and grooved and
- * gives neither size, so the depth of the groove is authored, and so are the
+ * gives neither size, so the depth of the groove is estimated, and so are the
  * thicknesses of a bail's barrel and spigots.
  */
 export const CRICKET_WICKET_REFERENCE = {

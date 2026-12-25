@@ -507,7 +507,7 @@ const square = (side: Value) =>
 /** Shares of the tape's depth round the core at which the roll is stated, falling. */
 const DEPTHS = [1, 0.75, 0.5, 0.25, 0.05] as const;
 
-/** Points of the cutter where the author states no number; authored. */
+/** Points of the cutter where the author states no number; estimated. */
 const TEETH: number = 12;
 
 /** Straight edges of the tape's half turn round the roller. */

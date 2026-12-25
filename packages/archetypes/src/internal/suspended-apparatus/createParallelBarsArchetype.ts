@@ -15,7 +15,7 @@ import { declareParallelBars } from "./declareParallelBars";
 
 type Dimension = AutoMovieArchetypeParallelBars.Dimension;
 
-/** Authored side of a girder and length of a foot, in post radii, where none is stated. */
+/** Estimated side of a girder and length of a foot, in post radii, where none is stated. */
 const GIRDER_RADII: number = 2.4;
 
 const FOOT_RADII: number = 6;

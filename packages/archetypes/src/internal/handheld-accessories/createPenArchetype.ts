@@ -8,7 +8,7 @@ import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
 
-/** An authored ballpoint's point and the hold behind its tip, metres. */
+/** An estimated ballpoint's point and the hold behind its tip, metres. */
 const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
 
 /**

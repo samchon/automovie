@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArche
 
 /**
  * The build of a guitar whose author states none: a dreadnought. The frets and
- * their joint are the Martin D-28's; every share is authored.
+ * their joint are the Martin D-28's; every share is an estimate.
  */
 export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
   joint: 14,

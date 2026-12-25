@@ -8,9 +8,10 @@ const EVERY = {
 
 /**
  * What each shield measures where its author says nothing, and what a `bound`
- * edge measures on any of them, metres; all authored. The buckler's board is
+ * edge measures on any of them, metres; all estimates. The buckler's board is
  * about what the weights of the Wallace Collection's two leave a steel disc of
- * their diameters: 1.1 mm for A315 and 0.9 mm for A316 beside a boss and a grip.
+ * their diameters: 1.1 mm for A315 and 0.9 mm for A316 beside a boss and a
+ * grip.
  */
 export const SHIELD_REFERENCE = {
   buckler: { ...EVERY, boardThickness: 0.001 },

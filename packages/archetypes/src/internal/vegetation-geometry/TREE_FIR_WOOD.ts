@@ -6,8 +6,8 @@ const DEGREE: number = 180 / Math.PI;
  * The wood of a tall conifer. A leading shoot bears shorter, drooping limbs the
  * nearer they stand to its tip.
  *
- * The wood begins at the crown's base, so its limbs begin there. Its width is an
- * authored share: an old fir's crown is far narrower than it is deep.
+ * The wood begins at the crown's base, so its limbs begin there. Its width is
+ * an estimated share: an old fir's crown is far narrower than it is deep.
  *
  * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the limbs of its large pine,
  *   its radians in degrees. The preset is a drawn conifer, not a measured one, its limbs

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovie
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-/** A bar on two feet, authored. */
+/** A bar on two feet, estimated. */
 const PULL = {
   pullLength: 0.12,
   pullDiameter: 0.012,
@@ -26,7 +26,7 @@ const DRAWER = {
 /**
  * The sizes each kind has until its author states others. The wardrobe's and
  * the chest's height and every mass are the author's to state, and a named
- * model gives the rest. A figure no source below states is authored.
+ * model gives the rest. A figure no source below states is estimated.
  *
  * @reference Approved Document M Volume 1, Appendix D furniture schedule,
  *   https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf:

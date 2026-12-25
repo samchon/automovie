@@ -26,7 +26,7 @@ const CENTRE: Laws = {
   gripLength: scaled(2.4, bossRadius),
 };
 
-/** How a shield's sizes follow one another, by its hold; every share is authored. */
+/** How a shield's sizes follow one another, by its hold; every share is an estimate. */
 export const SHIELD_LAWS: Readonly<
   Record<AutoMovieArchetypeShield.IForm["hold"], Laws>
 > = {

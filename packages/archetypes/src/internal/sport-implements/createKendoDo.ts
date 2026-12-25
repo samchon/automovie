@@ -19,8 +19,8 @@ const height = quantity<Dimension>("height");
 /**
  * The do, the breastplate of kendo armour, with the padded chest that stands on its plate.
  *
- * Its lesser sizes are authored shares of its outer ones where the author gives none:
- * no source read measures them.
+ * Its lesser sizes are estimated shares of its outer ones where the author
+ * gives none: no source read measures them.
  */
 export function createKendoDo(
   params: AutoMovieArchetypeKendoDo.IParams,

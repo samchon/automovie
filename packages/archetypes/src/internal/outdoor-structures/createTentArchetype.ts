@@ -91,7 +91,7 @@ export function createTentArchetype(
 type Dimension = AutoMovieArchetypeTent.Dimension;
 
 /**
- * Thickness of every sheet where its author states none, metres. Authored: the
+ * Thickness of every sheet where its author states none, metres. Estimated: the
  * specification states 275 to 350 g a square metre and no thickness.
  */
 const CANVAS: number = 0.00075;

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 
 /**
- * The build of an umbrella. All but the handle's length is authored: no maker
+ * The build of an umbrella. All but the handle's length is estimated: no maker
  * read publishes it.
  *
  * @reference CCOHS, Hand Tool Ergonomics: Tool Design,

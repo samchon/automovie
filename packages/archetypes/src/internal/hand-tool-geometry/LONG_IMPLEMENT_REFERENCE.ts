@@ -9,7 +9,7 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
  * Sizes a long implement takes where its author states none, metres and
  * degrees. A fishing rod's hold is the published recommendation, an axe head's
  * thickness the retailer's and a field gun's implements the manual's; the rest
- * are authored.
+ * are estimated.
  */
 export const LONG_IMPLEMENT_REFERENCE: Readonly<
   Partial<

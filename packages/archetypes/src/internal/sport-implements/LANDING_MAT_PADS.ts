@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/
 
 /**
  * The pads before a pole vault's bed, metres. They make up the 2 m between the
- * landing area behind the box and the one with its front pads. No source read says
- * how far apart they stand round the vaulting box, so that is authored.
+ * landing area behind the box and the one with its front pads. No source read
+ * says how far apart they stand round the vaulting box, so that is estimated.
  *
  * @reference Pacific Association USATF, 2025 Pole Vault Rules Comparison,
  *   https://pausatf.org/wp-content/uploads/2025/01/Pole-Vault-Rules-Comparison-Color-2025.pdf:

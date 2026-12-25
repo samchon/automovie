@@ -1,6 +1,6 @@
 /**
- * Authored spur of an atlatl whose author measured none, metres: its point above
- * the shaft's face, from its point back to its root, and across.
+ * Estimated spur of an atlatl whose author measured none, metres: its point
+ * above the shaft's face, from its point back to its root, and across.
  */
 export const ATLATL_SPUR = {
   spurRise: 0.006,

@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/A
  * size gives it, metres and kilograms.
  *
  * Shapers state a board's nose and tail widths a foot from either end, which
- * `gauge` holds. The rest is authored: the maker's size chart read for
+ * `gauge` holds. The rest is estimated: the maker's size chart read for
  * `SURFBOARD_MODELS` gives length, width and thickness alone.
  */
 export const SURFBOARD_REFERENCE = {

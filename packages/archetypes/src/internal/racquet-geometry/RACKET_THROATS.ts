@@ -11,7 +11,7 @@ interface IThroat {
   /** The sizes of the throat, and why it has each. */
   readonly sizes: Readonly<Partial<Record<Dimension, string>>>;
 
-  /** What such a size is where nobody says; authored. */
+  /** What such a size is where nobody says; estimated. */
   readonly reference: Readonly<Partial<Record<Dimension, number>>>;
 
   /** What follows from another size where the author measures it not. */

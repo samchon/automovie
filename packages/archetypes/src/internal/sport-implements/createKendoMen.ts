@@ -20,8 +20,8 @@ const depth = quantity<Dimension>("depth");
 /**
  * The men, the helmet of kendo armour, with its grille, shoulder flaps and throat flap.
  *
- * Its lesser sizes are authored shares of its outer ones where the author gives none:
- * no source read measures them.
+ * Its lesser sizes are estimated shares of its outer ones where the author
+ * gives none: no source read measures them.
  */
 export function createKendoMen(
   params: AutoMovieArchetypeKendoMen.IParams,

@@ -129,7 +129,7 @@ export function createLighterArchetype(
 }
 
 type Dimension = AutoMovieArchetypeSmoking.Dimension;
-/** An authored press of the gas button and the flame's place above it, metres. */
+/** An estimated press of the gas button and the flame's place above it, metres. */
 const BUTTON_TRAVEL: number = 0.003;
 
 const FLAME_HEIGHT: number = 0.015;

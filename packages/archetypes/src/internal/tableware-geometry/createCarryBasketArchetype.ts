@@ -15,7 +15,7 @@ import { drawTray } from "./drawTray";
 type Dimension = AutoMovieArchetypeCarryBasket.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** How far the bar folds down where its author says nothing, degrees. Authored. */
+/** How far the bar folds down where its author says nothing, degrees. Estimated. */
 const FOLD: number = 80;
 
 /** The limits of the carrying bar. */

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 
-/** The making of a dinghy. All of it is authored: none was measured. */
+/** The making of a dinghy. The sizes are estimates that an author can state over. */
 export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {
   stern: { half: 0.39, keel: -0.5 },
   flat: { aft: 0.3, fore: 0.17 },

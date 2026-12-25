@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 
 /**
- * The authored sizes of each kind where its author states none, metres and
+ * The estimated sizes of each kind where its author states none, metres and
  * degrees. A chain is held beside its clasp and a ribbon at its widest points.
  */
 export const NECKLACE_SIZES: Readonly<

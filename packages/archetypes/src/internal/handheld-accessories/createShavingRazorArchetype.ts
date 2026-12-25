@@ -126,7 +126,7 @@ export function createShavingRazorArchetype(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
-/** An authored tilt and rise of a cartridge's blades, and their number. */
+/** An estimated tilt and rise of a cartridge's blades, and their number. */
 const PIVOT: number = 40;
 const BLADE_RISE: number = 0.0003;
 

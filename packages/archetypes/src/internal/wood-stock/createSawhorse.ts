@@ -14,7 +14,7 @@ import { woodStockOptions } from "./woodStockOptions";
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** The authored law of each lesser size whose author states none. */
+/** The estimated law of each lesser size whose author states none. */
 const LAWS = {
   legSpan: scaled(0.8, quantity<Dimension>("length")),
   rungRise: scaled(0.3, quantity<Dimension>("height")),

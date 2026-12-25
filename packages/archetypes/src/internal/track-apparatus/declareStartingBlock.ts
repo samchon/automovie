@@ -205,5 +205,5 @@ type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Pins under the rail where the author gives no count; authored. */
+/** Pins under the rail where the author gives no count; estimated. */
 const SPIKES: number = 5;

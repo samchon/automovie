@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieAr
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 
-/** Authored places and sizes of a handgun's build. */
+/** Estimated places and sizes of a handgun's build. */
 export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> = {
   bore: 0.015,
   barrel: 0.0075,

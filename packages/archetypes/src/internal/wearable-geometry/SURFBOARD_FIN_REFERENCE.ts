@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 
-/** What a board's fins measure where its author says nothing; all authored. */
+/** What a board's fins measure where its author says nothing; all estimates. */
 export const SURFBOARD_FIN_REFERENCE = {
   finHeight: 0.115,
   finBase: 0.112,

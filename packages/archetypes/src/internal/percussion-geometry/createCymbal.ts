@@ -121,8 +121,8 @@ export function createCymbal(
   };
 }
 
-/** Authored thickness of the felt under a cymbal whose author states none, metres. */
+/** Estimated thickness of the felt under a cymbal whose author states none, metres. */
 const FELT: number = 0.008;
 
-/** Authored rock of a cymbal either way whose author states none, degrees. */
+/** Estimated rock of a cymbal either way whose author states none, degrees. */
 const TILT: number = 12;

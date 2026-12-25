@@ -146,7 +146,7 @@ const ROWS: Readonly<Partial<Record<LongImplementDrawKind, readonly Row[]>>> = {
   ],
 };
 
-/** Sizes that follow the others by an authored share until their author states them. */
+/** Sizes that follow the others by an estimated share until their author states them. */
 const LAWS: Readonly<
   Partial<Record<LongImplementDrawKind, IAutoMovieModelDraw<Dimension>["laws"]>>
 > = {
@@ -179,8 +179,8 @@ const LAWS: Readonly<
  * The dimensions of a long implement.
  *
  * A published size gives way to the author's own, and a size nobody published
- * keeps an authored reference until the author states another. A fishing rod may
- * be one of Daiwa's Ninja X spinning rods whole.
+ * keeps an estimated reference until the author states another. A fishing rod
+ * may be one of Daiwa's Ninja X spinning rods whole.
  */
 export function drawLongImplement(
   kind: LongImplementDrawKind,

@@ -1,7 +1,8 @@
 import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 
 /**
- * Authored size of each portion whose author states none, metres and kilograms.
+ * Estimated size of each portion whose author states none, metres and
+ * kilograms.
  *
  * They are a plated portion, a bite-sized piece cut from it and a morsel taken
  * with chopsticks.

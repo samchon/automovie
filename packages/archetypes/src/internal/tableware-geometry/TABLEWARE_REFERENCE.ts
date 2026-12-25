@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeTableware } from "../../models/props/household/A
  * figure, metres and kilograms.
  *
  * Read from a maker: the saucer's diameter, height and mass. The thickness of
- * the porcelain and a platter's cut corners are authored.
+ * the porcelain and a platter's cut corners are estimated.
  *
  * @reference Rosenthal Sonetto espresso saucer 12 cm, 1.4 cm high, 106 g,
  *   https://www.rosenthal.de/en-gb/espresso-saucer-12-cm/10600-405234-14716.html

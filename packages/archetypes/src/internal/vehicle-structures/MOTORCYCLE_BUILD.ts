@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
-/** The build of a motorcycle and a scooter. All of it is authored: none was measured. */
+/** The build of a motorcycle and a scooter. The sizes are estimates that an author can state over. */
 export const MOTORCYCLE_BUILD: Readonly<AutoMovieArchetypeMotorcycle.IBuild> = {
   bodyDensity: 1000,
   footrest: { clear: 0.025, depth: 0.03 },

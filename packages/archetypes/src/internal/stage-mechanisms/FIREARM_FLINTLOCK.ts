@@ -1,7 +1,7 @@
 import type { IFirearmFlintlock } from "./IFirearmFlintlock";
 
 /**
- * Authored places and angles of a flintlock.
+ * Estimated places and angles of a flintlock.
  *
  * - `side`: the lock off the barrel's line toward `-X`, metres.
  * - `pan`, `frizzen`, `cock`: the pan's and the frizzen's pivots ahead of the

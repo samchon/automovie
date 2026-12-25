@@ -13,7 +13,7 @@ import { DOUBLE_SCULL_UNITS } from "./DOUBLE_SCULL_UNITS";
 
 /**
  * The double scull's sizes: the read shell's and scull's or their author's, and
- * the authored rest.
+ * the estimated rest.
  *
  * The whole weighs its hull and four sculls. An author who states the whole
  * leaves the hull as what the sculls do not weigh.

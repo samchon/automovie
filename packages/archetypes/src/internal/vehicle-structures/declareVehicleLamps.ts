@@ -76,7 +76,7 @@ export function declareVehicleLamps(heads: readonly string[], beam: IVehicleBeam
   };
 }
 
-/** Light of a head lamp whose author states none: authored. */
+/** Light of a head lamp whose author states none: estimated. */
 const WARM = { r: 1, g: 0.95, b: 0.85 } as const;
 
 const CHANNELS = ["headlamps", "tailLamps", "brakeLamps", "indicatorLeft", "indicatorRight"] as const;

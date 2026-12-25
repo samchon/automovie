@@ -6,7 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
 
-/** The authored shares that give each detail whose author states none. */
+/** The estimated shares that give each detail whose author states none. */
 export const FOLDING_KNIFE_LAWS: Readonly<
   Record<
     keyof AutoMovieArchetypeFoldingKnife.IDetail,

@@ -26,10 +26,9 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 ];
 
 /**
- * A ground spider, in body lengths; no specimen was measured, and every value is
- * a choice that its author may replace. The abdomen turns on its stalk, the
- * hips every way and the knees as hinges, and no measured end of any of these
- * turns was found.
+ * A ground spider, in body lengths. Every value is an estimate that an author
+ * can state over. The abdomen turns on its stalk, the hips every way and the
+ * knees as hinges, and no measured end of any of these turns was found.
  */
 export const SPIDER_BUILD: AutoMovieArchetypeSpider.IBuild = {
   bodies: [

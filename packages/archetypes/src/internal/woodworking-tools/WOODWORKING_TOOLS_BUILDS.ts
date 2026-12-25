@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 
-/** The builds of the woodworking tools. All of it is authored: none was measured. */
+/** The builds of the woodworking tools. The sizes are estimates that an author can state over. */
 export const WOODWORKING_TOOLS_BUILDS: AutoMovieArchetypeWoodworkingTool.IBuilds =
   {
     measuringTape: {

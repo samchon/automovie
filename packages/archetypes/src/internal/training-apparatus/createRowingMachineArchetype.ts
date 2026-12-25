@@ -94,9 +94,9 @@ export function createRowingMachineArchetype(
 type Dimension = AutoMovieArchetypeRowingMachine.Dimension;
 
 /**
- * The authored law of what holds a fan where the author measures nothing: the rim of its
- * opening lies midway between the fan and the housing's nearest side, and a stay takes
- * half of the room beside the fan.
+ * The estimated law of what holds a fan where the author measures nothing: the
+ * rim of its opening lies midway between the fan and the housing's nearest
+ * side, and a stay takes half of the room beside the fan.
  */
 const FAN_LAWS = {
   fanOpening: scaled(

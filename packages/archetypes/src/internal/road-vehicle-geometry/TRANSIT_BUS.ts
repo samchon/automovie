@@ -13,7 +13,7 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * references below give the 40 ft 2 in body, its 102 in width, the bumpers that
  * fill its 41 ft envelope, the height over the diesel model's air conditioner,
  * the 95 in headroom, the wheelbase, the 305/70R22.5 tyre, the curb weight and
- * the pole. Every other figure is authored. The front wheel housing leaves the
+ * the pole. Every other figure is estimated. The front wheel housing leaves the
  * steered tyre its turn to the lock.
  *
  * @reference New Flyer, Xcelsior brochure, 2020, 40-foot model,

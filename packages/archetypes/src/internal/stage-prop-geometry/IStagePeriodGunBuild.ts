@@ -1,4 +1,4 @@
-/** What no record of a period gun gives, metres and ratios, all of it authored. */
+/** What no record of a period gun gives, metres and ratios, all of it estimated. */
 export interface IStagePeriodGunBuild {
   /** The cut along the butt's four edges, a share of its width. */
   chamfer: number;

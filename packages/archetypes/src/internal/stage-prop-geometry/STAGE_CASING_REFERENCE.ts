@@ -3,7 +3,8 @@ import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMov
 /**
  * What a casing measures where its author says nothing, metres and kilograms.
  *
- * All authored to look right beside the four sizes `STAGE_CASING` was read for.
+ * All estimated to look right beside the four sizes `STAGE_CASING` was read
+ * for.
  */
 export const STAGE_CASING_REFERENCE = {
   shoulder: 0.0112,

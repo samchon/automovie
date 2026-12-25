@@ -18,7 +18,7 @@ type Dimension = AutoMovieArchetypeEasel.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
-/** Authored frame and canvas of an easel whose author states none. */
+/** Estimated frame and canvas of an easel whose author states none. */
 const FRAME = {
   rise: 0.2,
   bar: 0.03,

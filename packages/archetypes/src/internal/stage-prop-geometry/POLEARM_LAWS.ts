@@ -8,7 +8,7 @@ type Dimension = AutoMovieArchetypePolearm.Dimension;
 
 /**
  * How a head's shape follows its length and width where the author measures
- * none; every share is authored.
+ * none; every share is an estimate.
  */
 export const POLEARM_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>

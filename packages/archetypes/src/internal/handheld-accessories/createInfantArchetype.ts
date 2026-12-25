@@ -148,7 +148,7 @@ export function createInfantArchetype(
     physics: { mass, material: "fabric" },
   };
 }
-/** An authored place of the supporting hand up the back, and how far a head falls. */
+/** An estimated place of the supporting hand up the back, and how far a head falls. */
 const BACK: number = 0.55;
 
 const NECK: number = 45;

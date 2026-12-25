@@ -78,8 +78,8 @@ const SAILS: Reference = {
 };
 
 /**
- * A ship's sizes that do not follow its hull, where its author states no other. All are
- * authored for a fictional ship.
+ * A ship's sizes that do not follow its hull, where its author states no other.
+ * All are estimates for a fictional ship.
  */
 export function referShip({ helm, oars, sails }: IShipForm): Reference {
   return { ...HULL, ...HELM[helm], ...(oars ? OARS : {}), ...(sails ? SAILS : {}) };

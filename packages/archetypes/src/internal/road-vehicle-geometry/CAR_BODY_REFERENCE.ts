@@ -2,9 +2,10 @@ import { CAR_READINGS } from "./CAR_READINGS";
 import type { CarDimension } from "./CarDimension";
 
 /**
- * What every body and its cabin take where nobody states a size, metres and degrees. The wheels'
- * inset and clearance, the floor, the bonnet's leading edge 0.75 m above the ground, the bumper's
- * top and the travels of the cockpit's controls are authored. The constants name the rest.
+ * What every body and its cabin take where nobody states a size, metres and
+ * degrees. The wheels' inset and clearance, the floor, the bonnet's leading
+ * edge 0.75 m above the ground, the bumper's top and the travels of the
+ * cockpit's controls are estimated. The constants name the rest.
  */
 export const CAR_BODY_REFERENCE = {
   wheelInset: 0.02,

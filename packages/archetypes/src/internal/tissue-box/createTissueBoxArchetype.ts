@@ -21,7 +21,7 @@ type Affordance = AutoMovieArchetypeTissueBox.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
-/** The authored law of each lesser size whose author states none. */
+/** The estimated law of each lesser size whose author states none. */
 const LAWS = {
   stackHeight: scaled(
     0.7,

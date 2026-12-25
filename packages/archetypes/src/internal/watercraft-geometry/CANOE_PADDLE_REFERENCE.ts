@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/
 
 /**
  * A wooden canoe paddle's sizes that the read maker does not publish, metres,
- * where its author states none. Every figure is authored.
+ * where its author states none. Every figure is an estimate.
  */
 export const CANOE_PADDLE_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeCanoePaddle.Dimension, number>>

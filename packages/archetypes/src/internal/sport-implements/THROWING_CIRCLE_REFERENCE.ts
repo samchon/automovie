@@ -13,7 +13,7 @@
  *
  * `stopSpan` is the angle that a chord of 1.21 m takes on a circle 2.135 m
  * across. A line's thickness and how far the sector's lines are laid are
- * authored: on a field they run to the longest throw.
+ * estimated: on a field they run to the longest throw.
  */
 export const THROWING_CIRCLE_REFERENCE = {
   /** The lines beside every place and those of its landing sector. */

@@ -219,5 +219,5 @@ type Dimension = AutoMovieArchetypeSuspensionTrainer.Dimension;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Authored thickness of the webbing where none is stated, metres. */
+/** Estimated thickness of the webbing where none is stated, metres. */
 const THICKNESS: number = 0.0025;

@@ -8,7 +8,7 @@ const KEY: IWindBuild.IKey = {
   contact: 0.7,
 };
 
-/** The build of each kind where its author states none. All of it is authored. */
+/** The build of each kind where its author states none. All of it is an estimate. */
 export const WIND_BUILD: Readonly<IWindBuild> = {
   flute: {
     bore: 0.9,

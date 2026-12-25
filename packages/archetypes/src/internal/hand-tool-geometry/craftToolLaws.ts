@@ -6,7 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeCraftTool.Dimension;
 
-/** The details of the parts one craft tool has, each by its authored share. */
+/** The details of the parts one craft tool has, each by its estimated share. */
 export function craftToolLaws(
   form: AutoMovieArchetypeCraftTool.IForm,
 ): Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>> {

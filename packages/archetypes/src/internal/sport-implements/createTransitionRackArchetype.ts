@@ -32,7 +32,7 @@ export function createTransitionRackArchetype(
           legDiameter: "The legs are tubes.",
         }),
         laws: {
-          // Authored: a rack is welded of one tube.
+          // Estimated: a rack is welded of one tube.
           legDiameter: scaled(1, quantity<Dimension>("barDiameter")),
         },
       },

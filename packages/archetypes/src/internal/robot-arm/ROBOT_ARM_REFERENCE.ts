@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
 
-/** One authored layout: each figure is a choice that its author replaces, and none was measured. */
+/** One layout. Its sizes are estimates that an author can state over. */
 export const ROBOT_ARM_REFERENCE: AutoMovieArchetypeRobotArm.IMeasures = {
   shoulderHeight: 0.45,
   baseDiameter: 0.36,

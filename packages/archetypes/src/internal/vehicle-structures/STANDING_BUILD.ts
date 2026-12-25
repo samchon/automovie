@@ -1,6 +1,6 @@
 import type { IStandingFittings } from "./IStandingFittings";
 
-/** The straps and the stop button where the author states none. Authored. */
+/** The straps and the stop button where the author states none. Estimated. */
 export const STANDING_BUILD: Readonly<IStandingFittings.IBuild> = {
   strap: {
     drop: 0.25,

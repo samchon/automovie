@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/A
  *
  * `length`, `waist` and `stance` are the Burton Custom Camber 154's
  * (https://www.burton.com/en-us/products/mens-burton-custom-camber-snowboard-106881).
- * The bindings are authored.
+ * The bindings are estimated.
  */
 export const SNOWBOARD_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSnowboard.Shape, number>

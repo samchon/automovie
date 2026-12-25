@@ -1,10 +1,10 @@
 /**
  * The head and the profile that every javelin has where its author says nothing.
  *
- * The head's length, metres, is the middle of the rule's range. The shares of the
- * shaft's thickest diameter lie on the allowed side of the rule's four gauges, 80 and
- * 90% ahead of the grip and 90 and 40% behind it, and make a slightly convex profile.
- * They and the two ends' diameters are authored.
+ * The head's length, metres, is the middle of the rule's range. The shares of
+ * the shaft's thickest diameter lie on the allowed side of the rule's four
+ * gauges, 80 and 90% ahead of the grip and 90 and 40% behind it, and make a
+ * slightly convex profile. They and the two ends' diameters are estimated.
  */
 export const JAVELIN_SHAPE = {
   headLength: 0.29,

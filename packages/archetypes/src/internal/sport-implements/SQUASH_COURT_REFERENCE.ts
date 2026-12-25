@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/Aut
 
 /**
  * What a squash court measures where its author says nothing, metres: the World
- * Squash Federation's singles court, with walls and a tin of authored thickness.
+ * Squash Federation's singles court, with walls and a tin of estimated
+ * thickness.
  */
 export const SQUASH_COURT_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSquashCourt.Shape, number>

@@ -13,7 +13,7 @@ import type { IFoldingHoodJoint } from "./IFoldingHoodJoint";
 type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
 type Bind<T, D extends string> = IAutoMovieModelDeclaration.IBind<T, D>;
 
-/** Authored thickness of a hood's cloth over its hoop where its author states none, metres. */
+/** Estimated thickness of a hood's cloth over its hoop where its author states none, metres. */
 const CLOTH: number = 0.004;
 
 /** The hood's gores from its foot to its lip. */

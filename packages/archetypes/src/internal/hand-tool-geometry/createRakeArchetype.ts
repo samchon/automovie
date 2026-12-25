@@ -20,7 +20,7 @@ import { RAKE_UNITS } from "./RAKE_UNITS";
 
 type Dimension = AutoMovieArchetypeRake.Dimension;
 
-/** Authored sizes of a tool whose author states none, metres. */
+/** Estimated sizes of a tool whose author states none, metres. */
 const REFERENCE: Readonly<
   Record<
     AutoMovieArchetypeRake.Kind,

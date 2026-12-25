@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 
-/** An authored lens, skirt and strap where the author states none, metres. */
+/** An estimated lens, skirt and strap where the author states none, metres. */
 export const DIVE_MASK_REFERENCE: Readonly<
   Record<AutoMovieArchetypeDiveMask.ShapeDimension, number>
 > = {

@@ -33,9 +33,9 @@ const TRANSOM: Reference = {
  * The loom is Fyne Boat Kits' standard oar, 44 mm
  * (https://fyneboatkits.co.uk/accessories/oars/oars-standard), and the handle
  * Angus Rowboats' oar plan, 1.25 in finished
- * (https://cdn.shopify.com/s/files/1/1566/1423/files/oarplansfinalsmall.pdf). The
- * others are authored. A horned lock turns freely in its socket; the sweep ends
- * where the loom still passes over the rail.
+ * (https://cdn.shopify.com/s/files/1/1566/1423/files/oarplansfinalsmall.pdf).
+ * The others are estimated. A horned lock turns freely in its socket; the sweep
+ * ends where the loom still passes over the rail.
  */
 const OAR: Reference = {
   lock: 0.06,
@@ -76,9 +76,9 @@ const ROWING: Readonly<Record<IBoatForm["rowing"], Reference>> = {
 };
 
 /**
- * The size of each part of an open boat whose maker publishes none, where its author
- * states no other. All are authored unless the constant they are taken from names a
- * source.
+ * The size of each part of an open boat whose maker publishes none, where its
+ * author states no other. All are estimated unless the constant they are taken
+ * from names a source.
  */
 export function referBoat({ stern, rowing }: IBoatForm): Reference {
   return { ...HULL, ...(stern === "transom" ? TRANSOM : {}), ...ROWING[rowing] };

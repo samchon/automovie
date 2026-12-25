@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 
-/** What each kind of tie measures where its author says nothing. Authored. */
+/** What each kind of tie measures where its author says nothing. Estimated. */
 export const HAIR_TIE_REFERENCE: Readonly<
   Record<
     AutoMovieArchetypeHairTie.Kind,

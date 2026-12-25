@@ -14,7 +14,7 @@ import { LIGHT_UNITS } from "./LIGHT_UNITS";
 type Dimension = AutoMovieArchetypeCandle.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored wick of a candle whose author states none: its length and diameter. */
+/** Estimated wick of a candle whose author states none: its length and diameter. */
 const WICK = { wick: 0.006, wire: 0.002 } as const;
 
 /** A candle standing on its base, its wick out of the wax at the top. */

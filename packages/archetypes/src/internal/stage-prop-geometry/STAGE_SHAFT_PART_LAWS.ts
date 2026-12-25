@@ -13,7 +13,7 @@ const height = quantity<Dimension>("height");
 
 /**
  * How the sizes of what stands beside a head follow the prop's height where the
- * author measures none; every share is authored.
+ * author measures none; every share is an estimate.
  */
 export const STAGE_SHAFT_PART_LAWS: Readonly<
   Record<"axe" | "sideBlade", Laws>

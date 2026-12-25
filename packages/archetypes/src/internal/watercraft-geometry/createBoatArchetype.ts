@@ -97,7 +97,7 @@ export function createBoatArchetype(
   });
 }
 
-/** A form's sizes: published, authored or following the hull, and its author's for the rest. */
+/** A form's sizes: published, estimated or following the hull, and its author's for the rest. */
 function optionOf(
   form: IBoatForm,
   bands: Option["bands"],

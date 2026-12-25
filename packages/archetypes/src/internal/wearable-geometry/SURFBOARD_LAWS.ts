@@ -13,7 +13,8 @@ const thickness = quantity<Dimension>("thickness");
 
 /**
  * How a board's outline, its bend and a rider's patches follow its length,
- * width and thickness where the author measures none. Every share is authored.
+ * width and thickness where the author measures none. Every share is an
+ * estimate.
  */
 export const SURFBOARD_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>

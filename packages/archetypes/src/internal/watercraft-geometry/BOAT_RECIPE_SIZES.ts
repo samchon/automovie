@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /**
- * Authored construction sizes of the hulls.
+ * Estimated construction sizes of the hulls.
  *
  * - `bottom`: the bottom board's thickness, metres.
  * - `floor`: the floorboards' share of the beam and of the length, and their

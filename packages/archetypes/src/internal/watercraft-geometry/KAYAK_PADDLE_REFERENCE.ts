@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/
 
 /**
  * A touring paddle's sizes that the read maker does not publish, metres and
- * degrees, where its author states none. Every figure is authored.
+ * degrees, where its author states none. Every figure is an estimate.
  */
 export const KAYAK_PADDLE_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeKayakPaddle.Dimension, number>>

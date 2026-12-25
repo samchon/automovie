@@ -198,8 +198,9 @@ export function createPendantLampArchetype(
   };
 }
 /**
- * Farthest swing of a lamp whose author states none, degrees; authored. It keeps
- * the shade under the ceiling where the cord is as long as half the shade's width.
+ * Farthest swing of a lamp whose author states none, degrees; estimated. It
+ * keeps the shade under the ceiling where the cord is as long as half the
+ * shade's width.
  */
 const PENDANT_SWAY = 45;
 

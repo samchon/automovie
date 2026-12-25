@@ -92,5 +92,5 @@ export function createExerciseBikeArchetype(
 
 type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
 
-/** Authored radius of a sliding pin whose author states none, in radii of its post. */
+/** Estimated radius of a sliding pin whose author states none, in radii of its post. */
 const PIN_SHARE: number = 0.8;

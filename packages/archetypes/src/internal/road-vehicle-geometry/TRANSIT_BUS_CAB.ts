@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/Au
  * The driver's place of the bus, where its author states no other.
  *
  * `lock` is what turns the body within the maker's 44 ft at its outer front
- * corner. Every other figure is authored, the steering ratio too: no maker's
+ * corner. Every other figure is estimated, the steering ratio too: no maker's
  * figure was found for it.
  *
  * @reference New Flyer, Xcelsior family brochure, 2021, 40-foot model, "Turning

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
 
-/** The build of each tool. All of it is authored: none was measured. */
+/** The build of each tool. The sizes are estimates that an author can state over. */
 export const PRESENTATION_BUILD: AutoMovieArchetypePresentationTools.IBuild = {
   plug: 0.7,
   neck: 0.4,

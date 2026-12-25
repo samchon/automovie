@@ -7,8 +7,8 @@ export interface ICartWagon {
   drop: number;
 
   /**
-   * The body's floor's authored height above the hind axle, metres: it rests on
-   * the hind bolster, 3.5 in deep (p. 2), over the axle-tree.
+   * The body's floor's estimated height above the hind axle, metres: it rests
+   * on the hind bolster, 3.5 in deep (p. 2), over the axle-tree.
    */
   bed: number;
 }

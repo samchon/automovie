@@ -21,8 +21,8 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 const SWING: number = 60;
 /**
  * The cloth's sections: their place along its length and their depth below the
- * bars, as shares of the length and of the sag. The places are authored, and the
- * depths are those of a cable loaded evenly along its span, a parabola.
+ * bars, as shares of the length and of the sag. The places are estimated, and
+ * the depths are those of a cable loaded evenly along its span, a parabola.
  */
 const SECTIONS = [
   [-0.5, 0],

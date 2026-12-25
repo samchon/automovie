@@ -14,10 +14,10 @@ const { wheels, front, pole, shafts, stay, bodies, dash, back, hood, hook } = CA
  *   1029 x 595 x 971 mm on four swivel castors, its basket of 155 litres. The
  *   basket's depth here holds that volume. The castor's width, trail and height
  *   over its wheel are the TENTE 8377UOO125P62's 40 mm, 39 mm and 155 less 125
- *   mm. The other places, the wires, the tubes and the mass are authored.
+ *   mm. The other places, the wires, the tubes and the mass are estimated.
  * - `wheelbarrow`: the places of the frame and of the tray's floor, which no maker
- *   publishes, authored after the picture in the M-130-L4's data sheet.
- * - The drawn kinds: the build of their wheels and axles is authored, since no
+ *   publishes, estimated after the picture in the M-130-L4's data sheet.
+ * - The drawn kinds: the build of their wheels and axles is estimated, since no
  *   catalogue entry that was read gives it. The parts they share hold the sizes of
  *   `CART_PART_REFERENCE`, and a row states only what its kind has otherwise. A
  *   carriage's places are those of `CART_CARRIAGE`.

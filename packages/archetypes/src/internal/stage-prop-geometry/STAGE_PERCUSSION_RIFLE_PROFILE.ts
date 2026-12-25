@@ -7,7 +7,7 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
  * oz. (3657.1 g)", Rogers Fund, 1974, not public domain, no primary image in
  * the open record (collectionapi.metmuseum.org object 27294, read 2026-11-21).
  * The record gives no stock depth or width, barrel wall or length of pull, so
- * those are authored; the bore is its calibre.
+ * those are estimated; the bore is its calibre.
  */
 export const STAGE_PERCUSSION_RIFLE_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage percussion rifle",

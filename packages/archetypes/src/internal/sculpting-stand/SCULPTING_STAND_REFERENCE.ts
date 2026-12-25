@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
 
-/** An authored layout to work at standing; no stand was measured. */
+/** A layout to work at standing. Its sizes are estimates that an author can state over. */
 export const SCULPTING_STAND_REFERENCE: AutoMovieArchetypeSculptingStand.IMeasures = {
   height: 1.05,
   discDiameter: 0.35,

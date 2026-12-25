@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
 
-/** Authored opacity of each clear part of a style, which its author may replace. */
+/** Estimated opacity of each clear part of a style, which its author may replace. */
 export const SPECTACLES_OPACITIES: Readonly<
   Record<
     AutoMovieArchetypeSpectacles.Style,

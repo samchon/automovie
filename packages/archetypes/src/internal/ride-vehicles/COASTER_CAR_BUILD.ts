@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 
-/** The build of a coaster car. All of it is authored: no maker's sheet was read. */
+/** The build of a coaster car. The sizes are estimates that an author can state over. */
 export const COASTER_CAR_BUILD: Readonly<AutoMovieArchetypeEnvironmentRide.ICarBuild> = {
   floor: 0.11,
   panel: 0.05,

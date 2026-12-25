@@ -10,8 +10,8 @@ import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
 
 /**
  * The draw of a lace-up shoe: its footprint and mass are the author's, its
- * heights an authored reference, and its places along and across the sole
- * authored shares of the footprint, each replaced by a stated size.
+ * heights an estimated reference, and its places along and across the sole
+ * estimated shares of the footprint, each replaced by a stated size.
  *
  * @param stated The author's sizes.
  * @param rows How many pairs of eyelets it has.

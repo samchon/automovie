@@ -307,7 +307,7 @@ function declareApple(colors: Colors): Form {
           to: { ...top, offset: { y: { dimension: "stalkLength" } } },
         },
         color: colors.stalk,
-        // Authored, against the other parts: a dry stalk beside the flesh.
+        // Estimated, against the other parts: a dry stalk beside the flesh.
         density: 0.5,
       },
     ],

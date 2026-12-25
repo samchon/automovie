@@ -1,4 +1,4 @@
-/** A carriage's authored places, the type of `AutoMovieArchetypeCart.CARRIAGE`. */
+/** A carriage's estimated places, the type of `AutoMovieArchetypeCart.CARRIAGE`. */
 export interface ICartCarriage {
   /**
    * How much shorter the wheels' track is than the overall width, metres: the

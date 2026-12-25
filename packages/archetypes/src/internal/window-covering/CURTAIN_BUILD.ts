@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /**
- * Authored build of a curtain whose author states none: the spacings between the
- * rings of one side, as many as between the eyelets of its cloth, and the rod's
- * fittings over its diameter.
+ * Estimated build of a curtain whose author states none: the spacings between
+ * the rings of one side, as many as between the eyelets of its cloth, and the
+ * rod's fittings over its diameter.
  */
 export const CURTAIN_BUILD: Readonly<{
   spacings: number;

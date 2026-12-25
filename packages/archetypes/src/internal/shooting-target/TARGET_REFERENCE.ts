@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovi
 /**
  * What each target measures where its author says nothing. No source gives how
  * deep a dartboard's sisal lies on its backing or how thick a paper face is, so
- * each `layer` is authored, and the dartboard's `depth` is what the layer leaves
- * of 38.1 mm. A dartboard weighs the middle of the range read.
+ * each `layer` is estimated, and the dartboard's `depth` is what the layer
+ * leaves of 38.1 mm. A dartboard weighs the middle of the range read.
  *
  * @reference Government of Western Australia, Sports dimensions guide, Darts,
  *   https://cits.wa.gov.au/sport-and-recreation/sports-dimensions-guide/darts:

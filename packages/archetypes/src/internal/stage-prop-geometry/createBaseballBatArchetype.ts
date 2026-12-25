@@ -85,7 +85,7 @@ export function createBaseballBatArchetype(
           }),
         },
         laws: {
-          // Authored: the slender part of a bat ends near three tenths of it.
+          // Estimated: the slender part of a bat ends near three tenths of it.
           handleLength: scaled(0.3, quantity<Dimension>("length")),
           tipDiameter: scaled(1, quantity<Dimension>("diameter")),
           hands: difference(

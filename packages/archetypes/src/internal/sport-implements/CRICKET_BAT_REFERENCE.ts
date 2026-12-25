@@ -3,8 +3,9 @@ import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/
 /**
  * What a cricket bat measures where its author says nothing.
  *
- * The length, width, depth and edges take the Laws' bound, which no other bat has to
- * keep. No source states how its back, face and shoulders run, which is authored.
+ * The length, width, depth and edges take the Laws' bound, which no other bat
+ * has to keep. No source states how its back, face and shoulders run, which is
+ * estimated.
  *
  * @reference MCC, Laws of Cricket, 2017 Code 3rd Edition 2022, Law 5,
  *   https://www.lords.org/getmedia/81bd1d01-c7e7-42f6-ac70-80473a050c32/Laws-of-Cricket-2017-Code-3rd-Edition-2022_1.docx:

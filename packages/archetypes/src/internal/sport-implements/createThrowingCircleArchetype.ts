@@ -18,8 +18,8 @@ import { declareThrowingCircle } from "./declareThrowingCircle";
 type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
 
 /**
- * Authored room between a circle, or its stop board, and the sector's lines, metres.
- * An author who states `sectorNear` says where the lines begin instead.
+ * Estimated room between a circle, or its stop board, and the sector's lines,
+ * metres. An author who states `sectorNear` says where the lines begin instead.
  */
 const SECTOR_ROOM: number = 0.13;
 

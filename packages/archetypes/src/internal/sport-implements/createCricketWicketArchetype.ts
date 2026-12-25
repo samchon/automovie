@@ -74,7 +74,7 @@ export function createCricketWicketArchetype(
                 buried: "The stumps go into the ground.",
               })),
         },
-        // The Law gives neither share of a stump, so both are authored.
+        // The Law gives neither share of a stump, so both are estimated.
         laws: {
           crown: scaled(0.8, quantity<Dimension>("diameter")),
           grooveWidth: scaled(0.34, quantity<Dimension>("diameter")),

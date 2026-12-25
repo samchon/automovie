@@ -3,10 +3,11 @@ import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovi
 /**
  * What a hurdle measures where its author says nothing, metres and kilograms.
  *
- * The top bar is the rule's 70 mm high (`HURDLE_RULE_SOURCE`). The rule asks for
- * a rounded edge, a frame with a cross bar and counterweights and gives none of
- * their sizes, so the rest is authored. Where the weights stand is a setting: an
- * official slides them until the hurdle tilts under the force of its height.
+ * The top bar is the rule's 70 mm high (`HURDLE_RULE_SOURCE`). The rule asks
+ * for a rounded edge, a frame with a cross bar and counterweights and gives
+ * none of their sizes, so the rest is estimated. Where the weights stand is a
+ * setting: an official slides them until the hurdle tilts under the force of
+ * its height.
  */
 export const HURDLE_REFERENCE = {
   barHeight: 0.07,

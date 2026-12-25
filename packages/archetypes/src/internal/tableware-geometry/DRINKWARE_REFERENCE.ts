@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/A
  * Read from a maker or a standard: the mug's height and diameter, the cup's
  * height, diameter and mass, the wine glass's height, diameter, stem and foot
  * at the middle of the standard's tolerances, and the beer bottle's neck, which
- * its crown finish gives. Everything else is authored for a common vessel of
+ * its crown finish gives. Everything else is estimated for a common vessel of
  * its kind.
  *
  * @reference ITI 82245-02 diner mug 10 oz, 3.88 in high and 3.5 in across,

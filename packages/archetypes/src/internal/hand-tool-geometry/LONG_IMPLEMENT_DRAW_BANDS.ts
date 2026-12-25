@@ -6,7 +6,7 @@ import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 /**
  * The published band of each dimension, by kind. A broom, a mop, a shovel and a
  * fishing rod have none, and the sizes without one are the author's or an
- * authored reference's.
+ * estimated reference's.
  */
 export const LONG_IMPLEMENT_DRAW_BANDS: LongImplementDrawBands = {
   sling: THROWERS_BANDS.sling,

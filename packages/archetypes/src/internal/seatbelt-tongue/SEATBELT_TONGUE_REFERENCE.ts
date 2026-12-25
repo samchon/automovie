@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 
-/** An authored tongue that the cars' buckles take; no tongue was measured. */
+/** An estimated tongue that the cars' buckles take; no tongue was measured. */
 export const SEATBELT_TONGUE_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSeatbeltTongue.Dimension, number>
 > = {

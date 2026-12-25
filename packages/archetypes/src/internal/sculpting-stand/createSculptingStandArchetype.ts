@@ -12,7 +12,7 @@ import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
 
-/** The authored law of the lesser size whose author states none. */
+/** The estimated law of the lesser size whose author states none. */
 const LAWS = {
   rimLength: scaled<Dimension>(2 / 7, { dimension: "discDiameter" }),
 } as const;

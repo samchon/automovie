@@ -5,8 +5,9 @@ type Sizes = Readonly<
 >;
 
 /**
- * An authored machine's own shape, metres and degrees, where its author states
- * none: no maker publishes these. The greatest lean is about that of a rider on the road.
+ * A machine's own shape, metres and degrees, where its author states none. The
+ * sizes are estimates, since no maker publishes them. The greatest lean is
+ * about that of a rider on the road.
  *
  * @reference [Pirelli](https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/):
  *   a lean of about 50 degrees on the road.

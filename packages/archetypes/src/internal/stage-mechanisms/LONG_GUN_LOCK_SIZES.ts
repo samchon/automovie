@@ -2,8 +2,8 @@ import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 
 /**
- * Authored places, sizes and angles of the long guns' mechanisms. Only the count of
- * a musket's pipes is read.
+ * Estimated places, sizes and angles of the long guns' mechanisms. Only the
+ * count of a musket's pipes is read.
  *
  * @reference Museums Victoria ST 21813, Short Land pattern musket,
  *   https://collections.museumsvictoria.com.au/items/373555: its four brass

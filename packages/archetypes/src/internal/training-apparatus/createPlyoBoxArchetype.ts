@@ -6,7 +6,7 @@ import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 import { declarePlyoBox } from "./declarePlyoBox";
 
 /**
- * Authored thickness of the boards whose author states none, metres.
+ * Estimated thickness of the boards whose author states none, metres.
  *
  * @reference https://www.roguefitness.com/rogue-flat-pack-games-box, plywood of
  *   3/4 inch as a buyer's review on the page gives it, read 2026-12-23.

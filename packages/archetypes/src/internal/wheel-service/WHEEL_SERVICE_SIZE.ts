@@ -1,7 +1,7 @@
 import type { IWheelServiceDimensions } from "./IWheelServiceDimensions";
 
 /**
- * Authored matching sizes of the wheel, hub, fastener, wrench and jack of a
+ * Estimated matching sizes of the wheel, hub, fastener, wrench and jack of a
  * wheel change, metres. No product was measured.
  */
 export const WHEEL_SERVICE_SIZE: IWheelServiceDimensions = {

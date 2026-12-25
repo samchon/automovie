@@ -63,8 +63,8 @@ export function createPullUpBarArchetype(
 
 type Dimension = AutoMovieArchetypePullUpBar.Dimension;
 
-/** Authored thickness of the floor plates whose author states none, metres. */
+/** Estimated thickness of the floor plates whose author states none, metres. */
 const PLATE_THICKNESS: number = 0.01;
 
-/** Authored side of a floor plate whose author states none, in post radii. */
+/** Estimated side of a floor plate whose author states none, in post radii. */
 const PLATE_RADII: number = 4;

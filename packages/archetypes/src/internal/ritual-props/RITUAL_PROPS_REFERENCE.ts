@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 
-/** Authored layouts for each prop; no product was measured. */
+/** One layout of each prop. The sizes are estimates that an author can state over. */
 export const RITUAL_PROPS_REFERENCE: Readonly<{
   meditationCushion: Readonly<
     Record<AutoMovieArchetypeRitualProps.MeditationCushionDimension, number>

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 
-/** The making of a kayak. All of it is authored: none was measured. */
+/** The making of a kayak. The sizes are estimates that an author can state over. */
 export const KAYAK_BUILD: AutoMovieArchetypeKayak.IBuild = {
   stern: { half: 0.008, high: 0.06 },
   aft: { along: 0.7, half: 0.31, keel: 0.68 },

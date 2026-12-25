@@ -89,7 +89,7 @@ export function drawDumpster(
 }
 
 /**
- * Authored construction where the author states none, metres and degrees. No
+ * Estimated construction where the author states none, metres and degrees. No
  * maker's sheet read gives it.
  */
 const BUILD = {

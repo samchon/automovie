@@ -3,10 +3,10 @@ import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipm
 /**
  * What an ice hockey stick measures where its author says nothing.
  *
- * The length, the blade's reach and the shaft's section take the rule's bound, which
- * no other stick has to keep. The lie is a 5, whose shaft and blade stand 135 degrees
- * apart. No rule or maker's sheet states the blade's curve or its heel, which are
- * authored.
+ * The length, the blade's reach and the shaft's section take the rule's bound,
+ * which no other stick has to keep. The lie is a 5, whose shaft and blade stand
+ * 135 degrees apart. No rule or maker's sheet states the blade's curve or its
+ * heel, which are estimated.
  *
  * @reference IIHF, Official Rule Book 2026/27, Rule 10.1,
  *   https://test.rulebook.iihf.com/documents/rule-book-2026-27/10: at most 1.63 m

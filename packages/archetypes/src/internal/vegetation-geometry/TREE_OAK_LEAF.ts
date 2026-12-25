@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
  * "Quercus alba", citing the species' leaf description), at the middle of both
  * ranges.
  *
- * Where the leaf is widest along its length is authored.
+ * Where the leaf is widest along its length is estimated.
  *
  * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the count, start, angle and
  *   size variance of the twigs of its medium oak. The count stands for a cluster of leaves,

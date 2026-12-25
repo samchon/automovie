@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment
  * I-PRE003 / I-PRE013; its five legs are counted in the catalogue's photographs
  * of the stand (pp. 13 and 16), as its text states no count.
  *
- * The shapes of a castor and of a hook are authored: no source measures them.
+ * The shapes of a castor and of a hook are estimated: no source measures them.
  */
 export const INFUSION_STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
   legs: 5,

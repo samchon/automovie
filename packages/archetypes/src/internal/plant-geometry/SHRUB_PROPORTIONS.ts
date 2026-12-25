@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 
-/** Authored proportions of a boxwood's dense, rounded outline. */
+/** Estimated proportions of a boxwood's dense, rounded outline. */
 export const SHRUB_PROPORTIONS: Readonly<AutoMovieArchetypeShrub.IForm> = {
   stems: 3,
   crownBase: 0.08,

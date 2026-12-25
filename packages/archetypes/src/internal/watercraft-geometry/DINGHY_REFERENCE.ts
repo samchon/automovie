@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 
 /**
- * A two-person training dinghy's sizes that its maker does not publish, metres and
- * degrees, where its author states none. Every figure is authored.
+ * A two-person training dinghy's sizes that its maker does not publish, metres
+ * and degrees, where its author states none. Every figure is an estimate.
  */
 export const DINGHY_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeDinghy.Dimension, number>>

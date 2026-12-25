@@ -11,9 +11,9 @@ const armDiameter = quantity<Dimension>("armDiameter");
 const hand = quantity<Dimension>("hand");
 
 /**
- * The authored law of each lesser size whose author states none: the base plate
- * by the shoulder's height, the thinner and wider links by the upper arm and the
- * hand's two ends by its length.
+ * The estimated law of each lesser size whose author states none: the base
+ * plate by the shoulder's height, the thinner and wider links by the upper arm
+ * and the hand's two ends by its length.
  */
 export const ROBOT_ARM_LAWS: Readonly<
   Record<

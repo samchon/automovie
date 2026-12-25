@@ -3,8 +3,8 @@
  * states others, metres, and
  * how far a ring swings and sways either way, degrees.
  *
- * The norm gives the floor anchors and the greatest floor cable. The other sizes
- * are authored within what it allows.
+ * The norm gives the floor anchors and the greatest floor cable. The other
+ * sizes are estimated within what it allows.
  *
  * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=32,
  *   MAG 3 §1.5, §2.3 and §2.4: cables of at most 1 cm, supports at least 260 cm

@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * How long and how wide a rowing machine is and how thick its chain, where the author
- * states none, metres. The chain's is authored.
+ * How long and how wide a rowing machine is and how thick its chain, where the
+ * author states none, metres. The chain's is estimated.
  *
  * @reference Concept2 RowErg, https://www.concept2.com/ergs/rowerg: 96 in long, 2 ft
  *   wide.

@@ -205,5 +205,5 @@ export function createTorchArchetype(
 
 type Dimension = AutoMovieArchetypeTorch.Dimension;
 
-/** Authored diameter of a switch whose author states none, metres. */
+/** Estimated diameter of a switch whose author states none, metres. */
 const SWITCH: number = 0.012;

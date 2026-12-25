@@ -12,7 +12,7 @@ import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
  * stand under the carriage's cheeks; a mortar's tube is fixed on its bed at 45
  * degrees.
  */
-/** Authored sizes of the naval gun, the mortar and the swivel gun. */
+/** Estimated sizes of the naval gun, the mortar and the swivel gun. */
 export const CANNON_PIECES_SIZES: Readonly<
   AutoMovieArchetypeCannon.INavalGunBuild &
     AutoMovieArchetypeCannon.IMortarBuild &

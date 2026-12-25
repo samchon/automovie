@@ -7,7 +7,7 @@ import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
  *
  * The iron's length is PING's G440 7-iron's, 37 in
  * (https://ping.com/clubs/irons/g440). The lofts are ordinary for a driver, a
- * mid iron and a putter, and they and the hosel are authored.
+ * mid iron and a putter, and they and the hosel are estimated.
  */
 export const GOLF_CLUB_REFERENCE: Readonly<
   Record<

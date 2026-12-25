@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 
-/** Authored heights, thicknesses and eyelets where the author states none, metres. */
+/** Estimated heights, thicknesses and eyelets where the author states none, metres. */
 export const LACE_UP_SHOE_REFERENCE: AutoMovieArchetypeLaceUpShoe.IReference = {
   soleThickness: 0.014,
   wall: 0.004,

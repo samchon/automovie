@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 
 /**
- * Authored sizes of what no source measures: an apple's stalk and a drumstick's
- * bare knuckle, which also sizes its grip, metres.
+ * Estimated sizes of what no source measures: an apple's stalk and a
+ * drumstick's bare knuckle, which also sizes its grip, metres.
  */
 export const FOOD_SIZES: Readonly<
   Record<AutoMovieArchetypeFood.Kind, AutoMovieArchetypeFood.Figures>

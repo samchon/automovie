@@ -19,8 +19,8 @@ const height = quantity<Dimension>("height");
 /**
  * The tare, the waist guard of kendo armour: a belt with three front flaps and two behind their gaps.
  *
- * Its lesser sizes are authored shares of its outer ones where the author gives none:
- * no source read measures them.
+ * Its lesser sizes are estimated shares of its outer ones where the author
+ * gives none: no source read measures them.
  */
 export function createKendoTare(
   params: AutoMovieArchetypeKendoTare.IParams,

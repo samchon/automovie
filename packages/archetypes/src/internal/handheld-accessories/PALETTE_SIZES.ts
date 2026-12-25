@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 
 /**
- * Authored sizes of an artist's hand palette, a sheet of cloth and a length of
+ * Estimated sizes of an artist's hand palette, a sheet of cloth and a length of
  * ribbon whose author states none, metres and kilograms.
  */
 export const PALETTE_SIZES: Readonly<

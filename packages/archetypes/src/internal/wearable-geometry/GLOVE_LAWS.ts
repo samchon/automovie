@@ -8,7 +8,7 @@ type Dimension = AutoMovieArchetypeGlove.Dimension;
 
 /**
  * How large the pocket is on the palm where the author measures none; both
- * shares are authored.
+ * shares are estimated.
  */
 export const GLOVE_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>

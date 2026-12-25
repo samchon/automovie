@@ -8,7 +8,7 @@ import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";
 
-/** Authored springs of a trampoline whose author states none. */
+/** Estimated springs of a trampoline whose author states none. */
 const AUTHORED_SPRINGS: Required<AutoMovieArchetypeTrampoline.ISprings> = {
   side: 24,
   end: 12,

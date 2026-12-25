@@ -5,9 +5,9 @@ import { CART_WAGON } from "./CART_WAGON";
 import type { ICartFigures } from "./ICartFigures";
 
 /**
- * The sizes of each part of a drawn carrier where its author states none, metres. They
- * are authored unless a constant names its source. A named kind takes them too and
- * states beside them what it has otherwise.
+ * The sizes of each part of a drawn carrier where its author states none,
+ * metres. They are estimated unless a constant names its source. A named kind
+ * takes them too and states beside them what it has otherwise.
  */
 export const CART_PART_REFERENCE: Readonly<
   Record<

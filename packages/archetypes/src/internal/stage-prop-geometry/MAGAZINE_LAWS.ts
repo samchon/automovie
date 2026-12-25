@@ -9,7 +9,7 @@ type Law = IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * How a magazine's bend and a full one's round follow their other sizes where
- * the author measures none; both shares are authored.
+ * the author measures none; both shares are estimated.
  */
 export const MAGAZINE_LAWS = {
   box: { upperCurve: scaled(0.25, quantity<Dimension>("curve")) },

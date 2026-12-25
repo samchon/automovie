@@ -13,8 +13,8 @@ type Laws = Readonly<
 const length = quantity<Dimension>("length");
 
 /**
- * How the sizes of a part that only some blades have follow the others where the
- * author measures none; every share is authored.
+ * How the sizes of a part that only some blades have follow the others where
+ * the author measures none; every share is an estimate.
  */
 export const STAGE_BLADE_PART_LAWS: Readonly<
   Record<"bell" | "bow" | "binding" | "edge", Laws>

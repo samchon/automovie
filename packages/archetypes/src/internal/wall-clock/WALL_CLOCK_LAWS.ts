@@ -9,8 +9,8 @@ type Dimension = AutoMovieArchetypeWallClock.Dimension;
 const diameter = quantity<Dimension>("diameter");
 
 /**
- * The authored law of each lesser size whose author states none: the dial by the
- * case's depth, marks and hands by its diameter and the gap by a hand's
+ * The estimated law of each lesser size whose author states none: the dial by
+ * the case's depth, marks and hands by its diameter and the gap by a hand's
  * thickness.
  */
 export const WALL_CLOCK_LAWS: Readonly<

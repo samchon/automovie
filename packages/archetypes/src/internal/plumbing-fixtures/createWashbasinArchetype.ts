@@ -206,7 +206,7 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
  */
 const TURN: number = 50;
 
-/** The mixer lever's authored lift from closed to full flow, degrees. */
+/** The mixer lever's estimated lift from closed to full flow, degrees. */
 const LIFT: number = 39;
 
 /** The corners of a rectangle round the origin, as shares of its sides. */
