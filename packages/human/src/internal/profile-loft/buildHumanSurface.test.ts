@@ -23,11 +23,13 @@ const cross = (size: number): Readonly<Record<string, IHumanSkinSketch>> =>
   ({ trunk: rod(1, 4 * size, 24 * size), arm: rod(0, 2 * size, 16 * size) });
 const joined = (radius: IHumanSkinNode.IBlend["radius"]): IHumanSkinNode =>
   ({ type: "union", radius, children: ["trunk", "arm"] });
-/** How far the round between the arm and the trunk stands out of both rods, in metres. The arm is 2 mm thick to each side and the trunk 4 mm. */
+/** How far the round between the arm and the trunk stands out of both rods at their crossing, in metres. The arm is 2 mm thick to each side and the trunk 4 mm. */
 const fold = ({ positions }: IHumanSurface): number => {
   let far: number = 0;
-  for (let i: number = 0; i < positions.length; i += 3)
-    if (Math.abs(positions[i]!) < 0.0005) far = Math.max(far, Math.min(Math.abs(positions[i + 1]!) - 0.002, Math.abs(positions[i + 2]!) - 0.004));
+  for (let i: number = 0; i < positions.length; i += 3) {
+    const [x, y, z]: readonly [number, number, number] = [Math.abs(positions[i]!), Math.abs(positions[i + 1]!), Math.abs(positions[i + 2]!)];
+    if (x < 0.0005 && y < 0.008 && z < 0.008) far = Math.max(far, Math.min(y - 0.002, z - 0.004));
+  }
   return far;
 };
 
