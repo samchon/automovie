@@ -17,7 +17,7 @@ import { partOutline } from "./partOutline";
  * @param origin The point of the plane from which the outline is measured.
  * @param across Unit direction of the first number of the outline.
  * @param along Unit direction of the second one, square to the first.
- * @param outline It bounds an area and does not meet itself, as in every admitted rig.
+ * @param outline Where it crosses itself, its area is what it goes around an odd number of times.
  */
 export function layFlatSide(
   origin: IAutoMovieVector3,

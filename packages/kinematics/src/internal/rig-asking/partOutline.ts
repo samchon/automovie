@@ -1,32 +1,31 @@
 import { AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieRegionTriangulation,
-  IAutoMovieResult,
-} from "@automovie/interface";
 
-/** Part the area of an outline into triangles. */
+/**
+ * Part the area of an outline into triangles.
+ *
+ * The admission of a rig tells an outline that crosses itself, whose parts are taken, and one
+ * without an area, which is the flat fan of its corners.
+ */
 export function partOutline(
   outline: readonly Point[],
 ): readonly (readonly [Point, Point, Point])[] {
-  const area: IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> = AutoMovieGeometryPlanarAreaOperations.triangulateRegion(
+  const parts = AutoMovieGeometryPlanarAreaOperations.triangulatePlanarParts(
     outline.map(([x, y]) => ({ x, y })),
     [],
     "outline",
-  );
-  // The admission of a rig refuses an outline without an area and one that meets itself.
-  if (!area.success)
-    throw new Error("The outline of an admitted surface has no triangles.");
-  const { points, triangles } = area.value;
-  return Array.from(
-    { length: triangles.length / 3 },
-    (_, index) => [cornerOf(3 * index), cornerOf(3 * index + 1), cornerOf(3 * index + 2)] as const,
-  );
-
-  function cornerOf(at: number): Point {
-    const { x, y } = points[triangles[at]!]!;
-    return [x, y];
-  }
+  ).value;
+  if (!parts.length)
+    return outline.slice(2).map((corner, index) => [outline[0]!, outline[index + 1]!, corner] as const);
+  return parts.flatMap(({ points, triangles }) => {
+    const cornerOf = (at: number): Point => {
+      const { x, y } = points[triangles[at]!]!;
+      return [x, y];
+    };
+    return Array.from(
+      { length: triangles.length / 3 },
+      (_, index) => [cornerOf(3 * index), cornerOf(3 * index + 1), cornerOf(3 * index + 2)] as const,
+    );
+  });
 }
 
 type Point = readonly [number, number];
