@@ -1,7 +1,6 @@
 import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformation";
 import { createPlacedDeformation } from "../vertex-deformation/createPlacedDeformation";
 import type { IWindBend } from "./IWindBend";
-import { WIND_BEND_DEFORMATIONS } from "./WIND_BEND_DEFORMATIONS";
 import { WIND_BEND_NORMAL } from "./WIND_BEND_NORMAL";
 import { WIND_BEND_POSITION } from "./WIND_BEND_POSITION";
 import { WIND_BEND_PREPARE } from "./WIND_BEND_PREPARE";
@@ -18,7 +17,7 @@ export function createWindBendDeformation(
   bend: IWindBend,
 ): IPlacedDeformation {
   const gusts: number = bend.uniforms.automovieBendGusts.value.length;
-  const deformation: IPlacedDeformation = createPlacedDeformation({
+  return createPlacedDeformation({
     key: `automovie-wind-bend-${gusts}`,
     uniforms: { ...bend.uniforms },
     declarations: writeWindBendPars(gusts),
@@ -26,7 +25,6 @@ export function createWindBendDeformation(
     normal: WIND_BEND_NORMAL,
     position: WIND_BEND_POSITION,
     bounded: true,
+    kind: "wind-bend",
   });
-  WIND_BEND_DEFORMATIONS.add(deformation);
-  return deformation;
 }

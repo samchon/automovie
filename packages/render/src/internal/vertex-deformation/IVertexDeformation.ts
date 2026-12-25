@@ -28,4 +28,7 @@ export interface IVertexDeformation {
    * put a vertex, so a reader that cannot follow it may still cull the mesh.
    */
   readonly bounded: boolean;
+
+  /** Optional explicit deformation kind for overlay and carrier classification. */
+  readonly kind?: "wind-bend";
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
@@ -235,7 +236,7 @@ function waveShape(
   });
   const crest: number = Math.max(
     ...waves.map(({ reader }, i): number =>
-      Math.hypot(reader.crest, reader.reach) * moved[i]!.reach),
+      AutoMovieGeometryMath.hypot(reader.crest, reader.reach) * moved[i]!.reach),
   );
   geometry.boundingBox!.expandByScalar(crest);
   geometry.boundingSphere!.radius += crest;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { countCordSides } from "../soft-surface/countCordSides";
@@ -65,8 +66,11 @@ export function looseCord(
           ? Math.PI * (radiusOf(before) + radiusOf(point))
           : flatCircumference;
         way +=
-          Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * before + axis]!)) /
-          circumference;
+          AutoMovieGeometryMath.hypot(
+            places[3 * point]! - places[3 * before]!,
+            places[3 * point + 1]! - places[3 * before + 1]!,
+            places[3 * point + 2]! - places[3 * before + 2]!,
+          ) / circumference;
       }
       // The ring closes with a second vertex at its first place, where the texture ends.
       for (let side: number = 0; side <= AROUND; ++side) {
@@ -90,8 +94,8 @@ export function looseCord(
       for (let side: number = 0; side < AROUND; ++side) {
         points.push(chain.at(-end)!);
         coordinates.push(
-          0.5 + Math.cos((2 * Math.PI * side) / AROUND) / 2,
-          0.5 + Math.sin((2 * Math.PI * side) / AROUND) / 2,
+          0.5 + AutoMovieGeometryMath.cos((2 * Math.PI * side) / AROUND) / 2,
+          0.5 + AutoMovieGeometryMath.sin((2 * Math.PI * side) / AROUND) / 2,
         );
         if (side > 1)
           triangles.push(cap, ...(end ? [cap + side - 1, cap + side] : [cap + side, cap + side - 1]));
@@ -122,7 +126,9 @@ export function looseCord(
           : flatSides(tangents, restFrame);
         const first: THREE.Vector3 = sides[0]!;
         const last: THREE.Vector3 = sides.at(-1)!;
-        const turn: number = closed ? Math.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first)) : 0;
+        const turn: number = closed
+          ? AutoMovieGeometryMath.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first))
+          : 0;
         let vertex: number = starts[number]!;
         function write(
           i: number,
@@ -142,8 +148,8 @@ export function looseCord(
             // The last ring of a closed cord is the first one, without the rounding of the turn.
             const from: number = closed && i === at.length - 1 ? 0 : i;
             const theta: number = ringAngle(from, side);
-            const cosT: number = Math.cos(theta);
-            const sinT: number = Math.sin(theta);
+            const cosT: number = AutoMovieGeometryMath.cos(theta);
+            const sinT: number = AutoMovieGeometryMath.sin(theta);
             const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
             const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
             const c: number = Math.min(a, b);
@@ -151,8 +157,8 @@ export function looseCord(
             const bn: THREE.Vector3 = binormals[from]!;
             const t: THREE.Vector3 = tangents[from]!;
             if (angle !== 0) {
-              const cosA: number = Math.cos(angle);
-              const sinA: number = Math.sin(angle);
+              const cosA: number = AutoMovieGeometryMath.cos(angle);
+              const sinA: number = AutoMovieGeometryMath.sin(angle);
               const offset: THREE.Vector3 = s
                 .clone()
                 .multiplyScalar(a * cosA * cosT)
@@ -194,8 +200,8 @@ export function looseCord(
             const theta: number = ringAngle(end, side);
             const offset: THREE.Vector3 = sides[end]!
               .clone()
-              .multiplyScalar(a * Math.cos(theta))
-              .addScaledVector(binormals[end]!, b * Math.sin(theta));
+              .multiplyScalar(a * AutoMovieGeometryMath.cos(theta))
+              .addScaledVector(binormals[end]!, b * AutoMovieGeometryMath.sin(theta));
             write(end, offset, normal);
           }
         }
@@ -345,7 +351,7 @@ function readRestFrame(
     const carried: THREE.Vector3 = transport(pointOuts[i - 1]!, tangents[i - 1]!, tangents[i]!);
     const target: THREE.Vector3 = pointOuts[i]!;
     twists.push(
-      Math.atan2(
+      AutoMovieGeometryMath.atan2(
         tangents[i]!.dot(carried.clone().cross(target)),
         carried.dot(target),
       ),

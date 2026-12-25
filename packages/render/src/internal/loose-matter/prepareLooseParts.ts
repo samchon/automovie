@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLoose,
@@ -404,7 +405,7 @@ function flatSectionOf(
   const halfThickness: number = flat.thickness !== undefined
     ? flat.thickness / 2
     : loose.bend > 0 && flat.bend > loose.bend
-      ? loose.radius / Math.pow(flat.bend / loose.bend, 0.25)
+      ? loose.radius / AutoMovieGeometryMath.pow(flat.bend / loose.bend, 0.25)
       : loose.radius;
   const halfWidth: number = (loose.radius * loose.radius) / halfThickness;
   const lastPiece: number = flatOuts.length - 1;

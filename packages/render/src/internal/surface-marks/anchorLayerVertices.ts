@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
 
 /**
@@ -74,9 +76,9 @@ export function anchorLayerVertices(
     if (hiY > maxY) maxY = hiY;
     if (hiZ > maxZ) maxZ = hiZ;
     edgeSum +=
-      Math.hypot(bx - ax, by - ay, bz - az) +
-      Math.hypot(cx - bx, cy - by, cz - bz) +
-      Math.hypot(ax - cx, ay - cy, az - cz);
+      AutoMovieGeometryMath.hypot(bx - ax, by - ay, bz - az) +
+      AutoMovieGeometryMath.hypot(cx - bx, cy - by, cz - bz) +
+      AutoMovieGeometryMath.hypot(ax - cx, ay - cy, az - cz);
   }
 
   // Use a uniform spatial grid with collision-free 48-bit integer cell keys

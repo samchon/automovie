@@ -32,4 +32,24 @@ export interface IAutoMovieRenderFormationClip {
 
   /** Uniform cells shared by every material drawing this figure. */
   uniforms: IAutoMovieRenderFormationClipUniforms;
+
+  /** Immutable rest-frame bone segments for pose guide overlays, when the figure has joints. */
+  readonly bones?: readonly IAutoMovieRenderFormationClip.IBone[];
+}
+
+export namespace IAutoMovieRenderFormationClip {
+  /** One bone segment of a crowd prototype, in its rest frame with the rows that pose both ends. */
+  export interface IBone {
+    /** Row index in the baked cycle table that poses the parent joint. */
+    readonly parent: number;
+
+    /** Row index in the baked cycle table that poses the child joint. */
+    readonly child: number;
+
+    /** Parent joint rest position in model rest space, metres. */
+    readonly from: readonly [number, number, number];
+
+    /** Child joint rest position in model rest space, metres. */
+    readonly to: readonly [number, number, number];
+  }
 }

@@ -10,7 +10,6 @@ import { SPARSE_MORPH_DEFORMATION } from "../skeletal-pose/SPARSE_MORPH_DEFORMAT
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
-import { WIND_BEND_DEFORMATIONS } from "../wind-bend/WIND_BEND_DEFORMATIONS";
 
 /**
  * Count how many bound GPU vertex deformations on `mesh` a surface overlay can
@@ -39,7 +38,7 @@ export function countFollowedCarrierDeformations(mesh: THREE.Mesh): number {
           deformation === SKIN_NORMAL_DEFORMATION)) ||
       deformation === SPARSE_MORPH_DEFORMATION ||
       (clipDeformation !== null && deformation === clipDeformation) ||
-      (windReady && WIND_BEND_DEFORMATIONS.has(deformation))
+      (windReady && deformation.kind === "wind-bend")
     )
       ++followed;
   return followed;

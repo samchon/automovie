@@ -9,7 +9,6 @@ import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoM
 import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import { FORMATION_CLIP_BONES } from "./FORMATION_CLIP_BONES";
 import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
 import type { ICycleRow } from "./ICycleRow";
 import type { IFormationClipBone } from "./IFormationClipBone";
@@ -198,8 +197,22 @@ export function bakeFormationClip({
       automovieCycleAdvance: { value: 0 },
       automovieCycleTurn: { value: 0 },
     },
+    ...(bones.length > 0
+      ? {
+          bones: Object.freeze(
+            bones.map(
+              (bone: IFormationClipBone): IFormationClipBone =>
+                Object.freeze({
+                  parent: bone.parent,
+                  child: bone.child,
+                  from: Object.freeze([bone.from[0], bone.from[1], bone.from[2]] as const),
+                  to: Object.freeze([bone.to[0], bone.to[1], bone.to[2]] as const),
+                }),
+            ),
+          ),
+        }
+      : {}),
   };
-  if (bones.length > 0) FORMATION_CLIP_BONES.set(value, bones);
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };

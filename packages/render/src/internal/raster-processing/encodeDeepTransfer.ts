@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
 
@@ -30,7 +32,7 @@ export function encodeDeepTransfer(
     const dg: number = Math.max(0, (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
     const db: number = Math.max(0, (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
     const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
-    const gain: number = yd > 0 ? yd ** (-1 / 6) : 0;
+    const gain: number = yd > 0 ? AutoMovieGeometryMath.pow(yd, -1 / 6) : 0;
     er = encodeHlg(Math.min(1, dr * gain));
     eg = encodeHlg(Math.min(1, dg * gain));
     eb = encodeHlg(Math.min(1, db * gain));
@@ -50,7 +52,7 @@ export function encodeDeepTransfer(
 function encodeHlg(signal: number): number {
   if (signal <= 0) return 0;
   if (signal <= 1 / 12) return Math.sqrt(3 * signal);
-  return 0.17883277 * Math.log(12 * signal - 0.28466892) + 0.55991073;
+  return 0.17883277 * AutoMovieGeometryMath.log(12 * signal - 0.28466892) + 0.55991073;
 }
 
 function writeU16LE(bytes: Uint8Array, offset: number, value: number): void {

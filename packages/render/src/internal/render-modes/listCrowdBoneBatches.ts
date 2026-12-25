@@ -1,7 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
-import { FORMATION_CLIP_BONES } from "../formation-instancing/FORMATION_CLIP_BONES";
 import type { IFormationClipBone } from "../formation-instancing/IFormationClipBone";
 import { readBoundFormationClip } from "../formation-instancing/readBoundFormationClip";
 import { sampleFormationClipMatrix } from "../formation-instancing/sampleFormationClipMatrix";
@@ -35,8 +35,7 @@ export function listCrowdBoneBatches(
       readBoundFormationClip(mesh);
     if (foundClip === null) return;
     const clip: IAutoMovieRenderFormationClip = foundClip;
-    const foundBones: readonly IFormationClipBone[] | undefined =
-      FORMATION_CLIP_BONES.get(clip);
+    const foundBones: readonly IFormationClipBone[] | undefined = clip.bones;
     if (foundBones === undefined || foundBones.length === 0) return;
     const bones: readonly IFormationClipBone[] = foundBones;
 
@@ -93,7 +92,7 @@ export function listCrowdBoneBatches(
         const e: number[] = instMatrix.elements;
         // Removed members are hidden with zero scale.
         if (e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * e[2]! === 0) continue;
-        const radius: number = Math.hypot(e[12]!, e[14]!);
+        const radius: number = AutoMovieGeometryMath.hypot(e[12]!, e[14]!);
         const phase: number =
           phaseAttr === undefined ? 0 : phaseAttr.getX(member);
         const position: number = once ? advance : phase + advance + radius * turn;

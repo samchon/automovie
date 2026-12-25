@@ -35,6 +35,7 @@ export function createPlacedDeformation(
     patch,
     uniforms: props.uniforms,
     bounded: props.bounded,
+    ...(props.kind === undefined ? {} : { kind: props.kind }),
     install: (material: THREE.Material): void =>
       addRenderShaderPatch(material, patch),
   };

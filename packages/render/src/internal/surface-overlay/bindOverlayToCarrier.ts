@@ -17,7 +17,6 @@ import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformat
 import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
-import { WIND_BEND_DEFORMATIONS } from "../wind-bend/WIND_BEND_DEFORMATIONS";
 import type { IBindOverlayOptions } from "./IBindOverlayOptions";
 
 /**
@@ -139,7 +138,7 @@ function selectTransferableDeformations(
       return true;
     if (clipDeformation !== null && deformation === clipDeformation)
       return true;
-    if (hasWind && WIND_BEND_DEFORMATIONS.has(deformation)) return true;
+    if (hasWind && deformation.kind === "wind-bend") return true;
     return false;
   });
 }
