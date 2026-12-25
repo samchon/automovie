@@ -43,5 +43,13 @@ describe("measureDialogueLipSync", (): void => {
       results.map((result): unknown[] => [result.actor, result.status, result.status === "measured" ? result.lagFrames : result.reason]),
       [["a", "measured", 0], ["c", "unmeasured", "voice-not-staged"]],
     );
+    // Frame 2 drew nothing.
+    assert.ok(results[0]!.status === "measured" && results[0]!.unread === 1);
+  });
+
+  test("a body that is seen on one frame alone gives no lag, not a mouth that opens there", (): void => {
+    const [result] = measure([{ speaker: "ann", actor: "a" }], [undefined, [1], [null], undefined]);
+    assert.ok(result?.status === "measured");
+    assert.deepEqual([result.verdict, result.constant, result.unread], ["inconclusive", "channel", 3]);
   });
 });

@@ -13,8 +13,9 @@ export namespace IAutoMovieMeasureLipSyncLag {
     /**
      * The drawn value of the channel on each frame, in the channel's own unit;
      * the measurement does not depend on its scale. It rises with the sound.
+     * A frame on which it could not be read is null and takes no part.
      */
-    channel: ArrayLike<number>;
+    channel: ArrayLike<number | null>;
 
     /** The level of the sound on each frame, as a linear RMS amplitude. */
     level: ArrayLike<number>;
@@ -50,9 +51,9 @@ export namespace IAutoMovieMeasureLipSyncLag {
    * means the sound comes later than the movement. The pair passes when the lag
    * lies from −45 ms to +125 ms, the detectability thresholds of ITU-R
    * BT.1359-1 for sound ahead of and behind the picture, and fails outside
-   * them. It is inconclusive when either series is constant over the window or
-   * the peak correlation is below `minimumCorrelation`; the lag fields then
-   * still report the best lag found, or 0 for a constant series.
+   * them. It is inconclusive when either series is constant over the window
+   * (`constant`) or the peak correlation is below `minimumCorrelation`; the lag
+   * fields then still report the best lag found, or 0 for a constant series.
    */
   export interface IResult {
     /**
@@ -80,6 +81,20 @@ export namespace IAutoMovieMeasureLipSyncLag {
      * @minimum 0
      */
     samples: number;
+
+    /**
+     * Frames of the span on which the channel was not read.
+     *
+     * @type int64
+     * @minimum 0
+     */
+    unread: number;
+
+    /**
+     * What does not change over the span and so leaves no lag to measure. Null
+     * when both change. A channel that was read on fewer than two frames is constant.
+     */
+    constant: "channel" | "level" | "both" | null;
 
     /** Whether the lag lies inside the detectability window. */
     verdict: "pass" | "fail" | "inconclusive";

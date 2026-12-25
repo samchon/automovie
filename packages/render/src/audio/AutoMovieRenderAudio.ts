@@ -93,8 +93,9 @@ export class AutoMovieRenderAudio {
    * Measure lip-sync in line order from the bodies on the drawn frames.
    *
    * Compare how far each speaking body stands in its open sound with the speech levels in a
-   * window widened by `ceil(0.25 * fps)` frames on each side. Report separately when a
-   * speaker is unbound, or no drawn play stages its actor with that sound.
+   * window widened by `ceil(0.25 * fps)` frames on each side. A frame without the body is
+   * left out and counted. Report separately when a speaker is unbound, or no drawn play
+   * stages its actor with that sound.
    *
    * @param props The adopted lines, bindings, film plan and what was drawn.
    * @returns One measurement entry per line and actor in list order, and one

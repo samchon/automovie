@@ -19,12 +19,16 @@ export function measureLipSyncLag(
   );
   const channel: Float64Array | null = standardizeSeries(props.channel);
   const level: Float64Array | null = standardizeSeries(props.level);
+  let unread: number = 0;
+  for (let t: number = 0; t < length; ++t) if (props.channel[t] === null) ++unread;
   if (channel === null || level === null)
     return {
       lagFrames: 0,
       lagMilliseconds: 0,
       correlation: 0,
       samples: 0,
+      unread,
+      constant: channel !== null ? "level" : level !== null ? "channel" : "both",
       verdict: "inconclusive",
     };
 
@@ -42,6 +46,7 @@ export function measureLipSyncLag(
         t < Math.min(length, length - lag);
         ++t
       ) {
+        if (Number.isNaN(channel[t]!)) continue;
         sum += channel[t]! * level[t + lag]!;
         ++count;
       }
@@ -56,6 +61,8 @@ export function measureLipSyncLag(
     lagMilliseconds: milliseconds,
     correlation: best.correlation,
     samples: best.samples,
+    unread,
+    constant: null,
     verdict:
       best.correlation < props.minimumCorrelation
         ? "inconclusive"

@@ -12,9 +12,10 @@ import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
  * Measure the lip-sync of every actor that speaks a dialogue line, each from its own body
  * as it was drawn.
  *
- * The loudness of the line is compared with how far the body stands in its open sound,
- * frames without the body counted as closed. The span of the speech is widened by the
- * frames `AutoMovieFilmLipSync` searches on each side and clipped to the film.
+ * The loudness of the line is compared with how far the body stands in its open sound. A
+ * frame without the body is not read, and the entry counts such frames. The span of the
+ * speech is widened by the frames `AutoMovieFilmLipSync` searches on each side and clipped
+ * to the film.
  *
  * @param props The adopted lines, bindings, film plan and what was drawn.
  * @returns One entry per line and actor, in list order; one without an actor for a line
@@ -36,14 +37,14 @@ export function measureDialogueLipSync(
       return bound.map(({ binding, startFrame, endFrame }): IAutoMovieDialogueLipSync => {
         const { actor } = binding;
         const own: number = speakers.indexOf(binding);
-        const channel: number[] = [];
+        const channel: (number | null)[] = [];
         const level: number[] = [];
         let staged: boolean = false;
         const last: number = Math.min(plan.totalFrames, endFrame + reach);
         for (let frame: number = Math.max(0, startFrame - reach); frame < last; ++frame) {
           const open: number | null = drawn[frame]?.[own] ?? null;
           staged ||= open !== null && frame >= startFrame && frame < endFrame;
-          channel.push(open ?? 0);
+          channel.push(open);
           level.push(levels[frame - line.startFrame] ?? 0);
         }
         return staged

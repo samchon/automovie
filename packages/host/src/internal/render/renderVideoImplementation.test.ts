@@ -432,6 +432,8 @@ describe("lip-sync findings", () => {
     lagMilliseconds: 250,
     correlation: 0.9,
     samples: 12,
+    unread: 0,
+    constant: null,
     verdict: "fail",
   };
 
@@ -464,6 +466,8 @@ describe("lip-sync findings", () => {
             lagMilliseconds: 0,
             correlation: 0.1,
             samples: 12,
+            unread: 2,
+            constant: null,
             verdict: "inconclusive",
           },
           {
