@@ -74,7 +74,7 @@ export function playOrnaments(
     if (note.cue || note.duration <= 0 || marks.length === 0) return [note];
     // A wavy line beside another mark only prolongs it.
     const mark: IAutoMovieScore.IMark =
-      marks.find(({ type }): boolean => type !== "wavy-line") ?? marks[0]!;
+      (marks.find(({ type }): boolean => type !== "wavy-line") ?? marks[0])!;
     const plan: ReturnType<typeof planScoreOrnament> = planScoreOrnament(mark);
     if (plan === null) {
       tell(note, `the notes of the ornament "${mark.type}" are not known; the written note is read`);
