@@ -1,9 +1,7 @@
 /**
  * Splits a joint name into lowercase words joined by periods, with a lone `l` or
- * `r` read as a side: `UpperArm_L`, `upper_arm.L` and `Upper Arm Left` agree.
- *
- * @reference [VRM Add-on](https://github.com/saturday06/VRM-Addon-for-Blender):
- * the division of a bone's name
+ * `r` read as a side: `UpperArm_L`, `upper_arm.L` and `Upper Arm Left` agree,
+ * following standard VRM humanoid bone naming conventions.
  */
 export function canonicalBoneName(name: string): string {
   return name

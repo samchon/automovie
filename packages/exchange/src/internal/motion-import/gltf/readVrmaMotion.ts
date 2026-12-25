@@ -24,13 +24,8 @@ import { readGltfMotion } from "./readGltfMotion";
  * specification is left out with a finding. A file without the extension is read as
  * plain glTF, which declares nothing.
  *
- * Follows `VRMC_vrm_animation-1.0/README.md` in vrm-c's `vrm-specification` at
- * 94e82dd346. The known versions are those of `VRMAnimationLoaderPlugin.ts` in
- * pixiv's three-vrm at 52e006029a, which also reads a draft and an unversioned
- * file as 1.0. MIT License, Copyright (c) 2019-2026 pixiv Inc.
- *
- * @reference [three-vrm](https://github.com/pixiv/three-vrm): the versions that it
- * knows
+ * @reference [VRM Specification](https://github.com/vrm-c/vrm-specification): VRMA 1.0 animation schema
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): draft and versioned VRMA compatibility
  */
 export function readVrmaMotion(
   bytes: Uint8Array,

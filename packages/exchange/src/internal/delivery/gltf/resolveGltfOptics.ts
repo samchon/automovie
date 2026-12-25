@@ -11,7 +11,7 @@ import type { IGltfOptics } from "./IGltfOptics";
  * Resolve against the selected document, never an authored node ordinal.
  * Coupled cone angles share one clock and one residual measurement.
  *
- * @see https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_animation_pointer
+ * @reference [glTF KHR_animation_pointer](https://github.com/KhronosGroup/glTF): animation pointer addresses
  */
 export function resolveGltfOptics(
   asset: IGltfAsset,

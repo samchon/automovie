@@ -50,7 +50,7 @@ describe("invertMatrix4", (): void => {
     assertIdentity(AutoMovieGeometryMatrix4.multiply(inverse, mirrored), 1e-12);
   });
 
-  test("returns null for a singular matrix", (): void => {
+  test("returns null for a singular or subnormal-determinant matrix", (): void => {
     const singular: number[] = [
       1, 0, 0, 0,
       0, 0, 0, 0,
@@ -58,5 +58,12 @@ describe("invertMatrix4", (): void => {
       1, 2, 3, 1,
     ];
     assert.equal(invertMatrix4(singular), null);
+    const subnormal: number[] = [
+      1e-110, 0, 0, 0,
+      0, 1e-110, 0, 0,
+      0, 0, 1e-110, 0,
+      0, 0, 0, 1,
+    ];
+    assert.equal(invertMatrix4(subnormal), null);
   });
 });

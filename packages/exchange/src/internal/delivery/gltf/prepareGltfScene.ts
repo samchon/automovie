@@ -38,7 +38,7 @@ import { writeGltfPanel } from "./writeGltfPanel";
  * panorama, a shifted frame and the pattern of a light have no glTF form, so the
  * nearest plain camera or light is written and told.
  *
- * @see https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_lights_punctual
+ * @reference [glTF KHR_lights_punctual](https://github.com/KhronosGroup/glTF): punctual light extension
  */
 export function prepareGltfScene(
   asset: IGltfAsset,

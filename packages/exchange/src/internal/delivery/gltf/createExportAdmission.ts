@@ -152,7 +152,7 @@ export function createExportAdmission(
           await readResource(primary);
         if (interrupted()) return failure(errors);
         if (bytes === null) continue;
-        // Pre-resolve any companion resources declared beside the external asset.
+        // Pre-resolve only declared imported assets and relative URIs referenced by the glTF buffers/images.
         const companionIds: Set<string> = new Set();
         for (const member of model.imported?.assets ?? [])
           if (member.path !== appearance.externalAsset)
@@ -163,12 +163,18 @@ export function createExportAdmission(
               appearance.externalAsset.lastIndexOf("/") + 1,
             )
           : "";
-        for (const candidate of report.resources)
-          if (
-            candidate.id !== appearance.externalAsset &&
-            (baseDir.length === 0 || candidate.id.startsWith(baseDir))
+        for (const uri of referencedGltfUris(bytes)) {
+          const direct: string = uri;
+          const nested: string = baseDir + uri;
+          if (resourceById.has(direct) && direct !== appearance.externalAsset)
+            companionIds.add(direct);
+          else if (
+            baseDir.length > 0 &&
+            resourceById.has(nested) &&
+            nested !== appearance.externalAsset
           )
-            companionIds.add(candidate.id);
+            companionIds.add(nested);
+        }
         for (const cid of companionIds) {
           const companion: IAutoMovieExportResource | undefined =
             resourceById.get(cid);
@@ -538,4 +544,52 @@ export function createExportAdmission(
     }
     throw cause;
   }
+}
+
+/**
+ * Extract relative non-data URIs referenced by `buffers` and `images` of a
+ * glTF JSON or GLB container without loading unrelated repository resources.
+ */
+function referencedGltfUris(bytes: Uint8Array): string[] {
+  let jsonBytes: Uint8Array = bytes;
+  if (bytes.byteLength >= 20) {
+    const view: DataView = new DataView(
+      bytes.buffer,
+      bytes.byteOffset,
+      bytes.byteLength,
+    );
+    // GLB header: magic "glTF" (0x46546c67), chunk 0 type "JSON" (0x4e4f534a).
+    if (
+      view.getUint32(0, true) === 0x46546c67 &&
+      view.getUint32(16, true) === 0x4e4f534a
+    ) {
+      const length: number = view.getUint32(12, true);
+      if (20 + length > bytes.byteLength) return [];
+      jsonBytes = bytes.subarray(20, 20 + length);
+    }
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(jsonBytes));
+  } catch {
+    return [];
+  }
+  if (typeof parsed !== "object" || parsed === null) return [];
+  const doc: Record<string, unknown> = parsed as Record<string, unknown>;
+  const uris: string[] = [];
+  for (const field of ["buffers", "images"] as const) {
+    const entries: unknown = doc[field];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (typeof entry !== "object" || entry === null) continue;
+      const uri: unknown = (entry as Record<string, unknown>).uri;
+      if (
+        typeof uri === "string" &&
+        uri.length > 0 &&
+        !uri.startsWith("data:")
+      )
+        uris.push(uri);
+    }
+  }
+  return uris;
 }

@@ -74,5 +74,7 @@ export function invertMatrix4(m: readonly number[]): number[] | null {
     n00 * out[0]! + n01 * out[1]! + n02 * out[2]! + n03 * out[3]!;
   if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
   const inv: number = 1 / det;
-  return out.map((value: number): number => value * inv);
+  if (!Number.isFinite(inv)) return null;
+  const result: number[] = out.map((value: number): number => value * inv);
+  return result.every(Number.isFinite) ? result : null;
 }

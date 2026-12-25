@@ -11,13 +11,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
-import {
-  MOTION_FIXTURE_BONES,
-  MOTION_FIXTURE_HIPS,
-  MOTION_FIXTURE_TIMES,
-  MOTION_FIXTURE_TURNS,
-  createMotionFixture,
-} from "../../test/ingest/createMotionFixture";
+import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 
 const OPTIONS: IAutoMovieMotionImport.IBvh = { metersPerUnit: 1, maxValues: 10_000 };
@@ -54,26 +48,26 @@ describe("readBvhMotion", (): void => {
     const lines: string[] = [];
     const columns: ((key: number) => number[])[] = [];
     function write(bone: string, depth: string): void {
-      const [, parent, offset] = MOTION_FIXTURE_BONES.find(([name]): boolean => name === bone)!;
+      const [, parent, offset] = createMotionFixture.BONES.find(([name]): boolean => name === bone)!;
       lines.push(
         `${depth}${parent === null ? "ROOT" : "JOINT"} ${bone}`, `${depth}{`,
         `${depth}  OFFSET ${offset.map((v: number): number => v * 100).join(" ")}`,
         `${depth}  CHANNELS ${parent === null ? "6 Xposition Yposition Zposition" : "3"} Zrotation Xrotation Yrotation`,
       );
       columns.push((key: number): number[] => {
-        const turn: (typeof MOTION_FIXTURE_TURNS)[string] = MOTION_FIXTURE_TURNS[bone];
+        const turn: (typeof createMotionFixture.TURNS)[string] = createMotionFixture.TURNS[bone];
         return [
-          ...(parent === null ? MOTION_FIXTURE_HIPS[key]!.map((v: number): number => v * 100) : []),
+          ...(parent === null ? createMotionFixture.HIPS[key]!.map((v: number): number => v * 100) : []),
           ...["z", "x", "y"].map((axis: string): number => (turn?.[0] === axis ? turn[1][key]! : 0)),
         ];
       });
-      const children: string[] = MOTION_FIXTURE_BONES.filter((row): boolean => row[1] === bone).map(([name]) => name);
+      const children: string[] = createMotionFixture.BONES.filter((row): boolean => row[1] === bone).map(([name]) => name);
       if (children.length === 0) lines.push(`${depth}  End Site`, `${depth}  {`, `${depth}    OFFSET 0 5 0`, `${depth}  }`);
       for (const child of children) write(child, `${depth}  `);
       lines.push(`${depth}}`);
     }
     write("hips", "");
-    const rows: string[] = MOTION_FIXTURE_TIMES.map((_time: number, key: number): string =>
+    const rows: string[] = createMotionFixture.TIMES.map((_time: number, key: number): string =>
       columns.flatMap((column): number[] => column(key)).join(" "),
     );
     const bvh: IAutoMovieMotionImport = read(
@@ -85,13 +79,13 @@ describe("readBvhMotion", (): void => {
     const [ids, others] = [named(bvh), named(glb)];
     const trackOf = ({ takes }: IAutoMovieMotionImport, id: string, path: string): IAutoMovieTrack =>
       takes[0]!.tracks.find(({ channel }): boolean => channel.kind === "node" && channel.node === id && channel.path === path)!;
-    assert.equal(ids.size, MOTION_FIXTURE_BONES.length);
-    for (const [bone, parent] of MOTION_FIXTURE_BONES)
+    assert.equal(ids.size, createMotionFixture.BONES.length);
+    for (const [bone, parent] of createMotionFixture.BONES)
       for (const path of parent === null ? ["rotation", "translation"] : ["rotation"]) {
         const [own, other] = [trackOf(bvh, ids.get(bone)!, path), trackOf(glb, others.get(bone)!, path)];
         assert.deepEqual(own.times, other.times);
         const width: number = path === "rotation" ? 4 : 3;
-        for (const [key] of MOTION_FIXTURE_TIMES.entries()) {
+        for (const [key] of createMotionFixture.TIMES.entries()) {
           const [a, b] = [own, other].map(({ values }): number[] => values.slice(width * key, width * (key + 1))) as [number[], number[]];
           // A quaternion and its negative are one attitude. FLOAT keys of the GLB are rounded at 2^-24.
           const sign: number = path === "rotation" && a.reduce((sum: number, value: number, i: number): number => sum + value * b[i]!, 0) < 0 ? -1 : 1;

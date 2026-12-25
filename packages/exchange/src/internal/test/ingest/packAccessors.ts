@@ -2,16 +2,10 @@ import { ACCESSOR_SHAPES } from "../../gltf/accessor/ACCESSOR_SHAPES";
 import type { IAccessorShape } from "../../gltf/accessor/IAccessorShape";
 import type { IAccessorSource } from "../../gltf/accessor/IAccessorSource";
 
-/** One packed accessor and the raw numbers it stores. */
-export interface IAccessorFixture {
-  type: string;
-  componentType: number;
-  normalized?: boolean;
-  values: readonly number[];
-}
-
 /** Stores each accessor in a buffer view of its own, without a matrix type. */
-export function packAccessors(fixtures: readonly IAccessorFixture[]): IAccessorSource {
+export function packAccessors(
+  fixtures: readonly packAccessors.IAccessorFixture[],
+): IAccessorSource {
   const bytes: Uint8Array = new Uint8Array(
     fixtures.reduce((sum: number, { values }): number => sum + values.length * 4, 0),
   );
@@ -53,4 +47,14 @@ export function packAccessors(fixtures: readonly IAccessorFixture[]): IAccessorS
     byteOffset = Math.ceil(byteOffset / 4) * 4;
   }
   return { accessors, bufferViews, payloads: [bytes] };
+}
+
+export namespace packAccessors {
+  /** One packed accessor and the raw numbers it stores. */
+  export interface IAccessorFixture {
+    type: string;
+    componentType: number;
+    normalized?: boolean;
+    values: readonly number[];
+  }
 }

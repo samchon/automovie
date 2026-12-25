@@ -29,24 +29,13 @@ import { xmlText } from "./xmlText";
 /**
  * Read an uncompressed MusicXML document into a score on one tick grid.
  *
- * The timing ports music21 (BSD-3-Clause; github.com/cuthbertLab/music21,
- * commit 40e95ae567fe8b8e35317447dc74d5cdbb2fb83d)
- * `music21/musicxml/xmlToM21.py`: `MeasureParser.parseAttributesTag` reads
- * `divisions`, kept by the part for later measures; `xmlToDuration` divides a
- * `duration` by them; `xmlBackup` moves the measure's offset back, never below
- * its start, and `xmlForward` moves it on without a note; `xmlToNote` keeps
- * the members of a `chord` at the first member's offset and advances once; a
- * `grace` note has no duration; `xmlToTempoIndication` reads a `metronome`'s
- * `beat-unit`, `beat-unit-dot`s and `per-minute`, and a direction's `sound
- * tempo` (quarter notes per minute) counts only when the direction has no
- * metronome, while a measure's own `sound tempo` always counts;
- * `xmlMeasureToMeasure` and `adjustTimeAttributesFromMeasure` start each
- * measure where the last one's notes and rests end, a measure with none
- * lasting its time signature's bar. Seconds per quarter note are `60 /
- * per-minute / beat`, the beat in quarter notes, as
- * `MetronomeMark.secondsPerQuarter` of `music21/tempo.py`. The first part's
- * measures are the bars, a short first one padded as a pickup
- * (`Measure.padAsAnacrusis`).
+ * Tracks per-part `divisions`, divides `duration` by them, applies `backup`
+ * (clamped at measure start) and `forward`, keeps `chord` notes at the first
+ * note's offset, treats `grace` notes as zero duration, resolves `metronome`
+ * and `sound tempo` indications, computes seconds per quarter note, and pads a
+ * short opening pickup measure as an anacrusis.
+ *
+ * @reference [music21](https://github.com/cuthbertLab/music21): MusicXML measure, duration and tempo parsing
  *
  * A height is `12 * (octave + 1)` plus the step and `alter` in semitones,
  * middle C 60, moved by the part's `transpose` to where it sounds.

@@ -25,7 +25,7 @@ function converted(): IAutoMovieExternalMotionSource {
     byteLength: BYTES.byteLength,
     conversion: {
       original: { path: "motion/walk.fbx", digest: sha256(new Uint8Array([1, 2, 3])), byteLength: 3 },
-      converter: { name: "blender", version: "4.5.1" },
+      converter: { name: "converter", version: "4.5.1" },
       stack: "Take 001",
       interval: { start: 0, end: 1 },
       metersPerUnit: 0.01,

@@ -31,9 +31,6 @@ const FRAME_TIME: number = 1 / 30;
  * A file whose rows cannot be read gives its joints without a clip. Findings say what
  * was not read. The format gives its joints names and no meaning, so nothing is declared.
  *
- * Channels are sampled as in `TransformDataSampleFrame` of orangeduck's BVHView,
- * `bvhview.c` at cd7ba3330d. MIT License, Copyright (c) 2021 Daniel Holden.
- *
  * @reference [BVHView](https://github.com/orangeduck/BVHView): the sampling of channels
  */
 export function readBvhMotion(

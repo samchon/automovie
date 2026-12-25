@@ -1,11 +1,7 @@
-import type {
-  IMotionFixture,
-  IMotionFixtureNode,
-  IMotionFixtureTrack,
-} from "./createMotionFixture";
+import type { createMotionFixture } from "./createMotionFixture";
 import { encodeGlbFixture } from "./encodeGlbFixture";
 
-const WIDTHS: Record<IMotionFixtureTrack["path"], [string, number]> = {
+const WIDTHS: Record<createMotionFixture.ITrack["path"], [string, number]> = {
   translation: ["VEC3", 3],
   rotation: ["VEC4", 4],
   scale: ["VEC3", 3],
@@ -14,7 +10,7 @@ const WIDTHS: Record<IMotionFixtureTrack["path"], [string, number]> = {
 
 /** Encodes a skinless animation as GLB, with FLOAT samplers. */
 export function encodeMotionFixture(
-  { nodes, tracks }: Pick<IMotionFixture, "nodes" | "tracks">,
+  { nodes, tracks }: Pick<createMotionFixture.IMotionFixture, "nodes" | "tracks">,
   root: Record<string, unknown> = {},
 ): Uint8Array {
   const numbers: number[] = [];
@@ -38,7 +34,7 @@ export function encodeMotionFixture(
   const samplers: object[] = [];
   const channels: object[] = tracks.map(
     (
-      { node, path, times, values, interpolation }: IMotionFixtureTrack,
+      { node, path, times, values, interpolation }: createMotionFixture.ITrack,
       index: number,
     ): object => {
       samplers.push({
@@ -53,7 +49,7 @@ export function encodeMotionFixture(
   return encodeGlbFixture(
     JSON.stringify({
       asset: { version: "2.0" },
-      nodes: nodes.map((node: IMotionFixtureNode): object => ({
+      nodes: nodes.map((node: createMotionFixture.INode): object => ({
         ...node,
         children: node.children.length === 0 ? undefined : node.children,
       })),

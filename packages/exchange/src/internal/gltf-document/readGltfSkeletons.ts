@@ -15,9 +15,8 @@ import { readGltfNodeTransform } from "./readGltfNodeTransform";
  * identity. The findings of the skeleton say so. A document keeps a joint once that its
  * file lists twice, which only a surplus of bind matrices shows.
  *
- * @reference Khronos glTF 2.0 specification, sections 3.5 "Nodes and Hierarchy" and
- *   3.7.3 "Skins". `modules/gltf/structures/gltf_skeleton.cpp` in Godot at
- *   7c97c29779 reads any skeleton in the same way.
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): nodes, hierarchy and skin bind matrices
+ * @reference [Godot](https://github.com/godotengine/godot): skeleton tree and bind extraction
  */
 export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
   const nodes: Node[] = doc.getRoot().listNodes();

@@ -29,11 +29,7 @@ const TURN: IAutoMovieTransform = {
  * `VRMC_vrm` too is read as VRM 1.0. Findings name the turn and any version that
  * the format does not define.
  *
- * References: vrm-c's `vrm-specification` at 94e82dd346, `0.0/README.md:238`
- * ("Model faces towards -Z direction") and `VRMC_vrm-1.0/tpose.md`, definition 1.1
- * (toward +Z). `rotateVRM0.ts` in pixiv's three-vrm at 52e006029a turns the scene
- * by the same angle. MIT License, Copyright (c) 2019-2026 pixiv Inc.
- *
+ * @reference [VRM Specification](https://github.com/vrm-c/vrm-specification): VRM 0.x to VRM 1.0 facing convention
  * @reference [three-vrm](https://github.com/pixiv/three-vrm): the half turn of an old
  * model
  * @returns The given parts themselves where no turn is due, otherwise new ones.

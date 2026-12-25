@@ -22,6 +22,7 @@ import type {
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
+import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../../gltf/IGltfStructure";
 import { readAccessor } from "../../gltf/accessor/readAccessor";
 import { decodeDataUri } from "../../gltf/container/decodeDataUri";
@@ -110,7 +111,7 @@ export function decodeExternalAppearance(
     string,
     { readonly mimeType: string; readonly bytes: Uint8Array<ArrayBuffer> }
   > = decodeImages(structure, resolveCompanion, findings);
-  const materials: Map<string, IAutoMovieMaterial> = decodeMaterials(structure);
+  const { materials, bakedUvTransforms } = decodeMaterials(structure);
 
   // Compute model-space world matrices for all reachable nodes.
   const childrenByIndex: number[][] = nodes.map((): number[] => []);
@@ -119,8 +120,10 @@ export function decodeExternalAppearance(
     if (parent !== undefined) childrenByIndex[parent]!.push(i);
   }
   const activeRoots: number[] = selectSceneRoots(structure);
+  const activeNodes: Set<number> = new Set();
   const worldMatrices: Map<number, number[]> = new Map();
-  function walk(nodeIndex: number, parentMatrix: number[]): void {
+  function walk(nodeIndex: number, parentMatrix: number[], active: boolean): void {
+    if (active) activeNodes.add(nodeIndex);
     if (worldMatrices.has(nodeIndex)) return;
     const node: IAutoMovieGltfInspection.INode | undefined = nodes[nodeIndex];
     if (!node) return;
@@ -136,15 +139,21 @@ export function decodeExternalAppearance(
       local,
     );
     worldMatrices.set(nodeIndex, world);
-    for (const child of childrenByIndex[nodeIndex] ?? []) walk(child, world);
+    for (const child of childrenByIndex[nodeIndex] ?? [])
+      walk(child, world, active);
   }
-  for (const root of activeRoots) walk(root, IDENTITY);
+  for (const root of activeRoots) walk(root, IDENTITY, true);
+  // Also compute world matrices for top-level roots outside the active scene so off-scene skeleton joints resolve.
+  for (let i: number = 0; i < nodes.length; ++i)
+    if (structure.parentByIndex[i] === undefined && !worldMatrices.has(i))
+      walk(i, IDENTITY, false);
 
   // Resolve joint-node -> rig-link mapping and rig rest world matrices.
   const {
     externalRig,
     nodeToLink,
     rigWorldMatrices,
+    skinRestMatrices,
   }: IResolvedExternalRig = resolveExternalRig(
     model,
     nodes,
@@ -158,6 +167,7 @@ export function decodeExternalAppearance(
   let partCounter: number = 0;
 
   for (const [nodeIndex, world] of worldMatrices) {
+    if (!activeNodes.has(nodeIndex)) continue;
     const rawNode: Record<string, unknown> = structure.nodes[
       nodeIndex
     ] as Record<string, unknown>;
@@ -203,43 +213,72 @@ export function decodeExternalAppearance(
           : undefined;
       if (!attributes || typeof attributes.POSITION !== "number") continue;
 
-      const posRaw: Float64Array = readAccessor(
-        structure.source,
-        attributes.POSITION,
+      const posAccessor: number = attributes.POSITION;
+      const posRaw: Float64Array | null = takePart(
+        findings,
+        (): Float64Array => readAccessor(structure.source, posAccessor),
+        null,
+        "The primitive was left out.",
       );
+      if (posRaw === null) continue;
       const vertexCount: number = posRaw.length / 3;
       if (vertexCount === 0) continue;
 
       let positions: Float32Array = Float32Array.from(posRaw);
-      let normals: Float32Array | null =
-        typeof attributes.NORMAL === "number"
-          ? Float32Array.from(readAccessor(structure.source, attributes.NORMAL))
-          : null;
-      const uvs: Float32Array | null =
-        typeof attributes.TEXCOORD_0 === "number"
-          ? Float32Array.from(
-              readAccessor(structure.source, attributes.TEXCOORD_0),
-            )
-          : null;
-      const moreUvs: Float32Array[] = [];
-      for (let set: number = 1; set <= 3; ++set) {
-        const attr: unknown = attributes[`TEXCOORD_${set}`];
-        if (typeof attr === "number")
-          moreUvs.push(Float32Array.from(readAccessor(structure.source, attr)));
+      let normals: Float32Array | null = null;
+      if (typeof attributes.NORMAL === "number") {
+        const normalAccessor: number = attributes.NORMAL;
+        const rawNormals: Float64Array | null = takePart(
+          findings,
+          (): Float64Array => readAccessor(structure.source, normalAccessor),
+          null,
+          "Vertex normals were left out.",
+        );
+        if (rawNormals !== null) normals = Float32Array.from(rawNormals);
       }
+
+      // Collect present TEXCOORD_n sets in ascending order, compacting sparse slots and recording the remap.
+      const presentUvSets: number[] = [];
+      for (const key of Object.keys(attributes)) {
+        const match: RegExpExecArray | null = /^TEXCOORD_(\d+)$/u.exec(key);
+        if (match !== null && typeof attributes[key] === "number")
+          presentUvSets.push(Number(match[1]));
+      }
+      presentUvSets.sort((a: number, b: number): number => a - b);
+      const compactUvs: Float32Array[] = [];
+      const uvSlotMap: Map<number, number> = new Map();
+      const uvByOriginalSlot: Map<number, Float32Array> = new Map();
+      for (const set of presentUvSets) {
+        const uvAccessor: number = attributes[`TEXCOORD_${set}`] as number;
+        const rawUv: Float64Array | null = takePart(
+          findings,
+          (): Float64Array => readAccessor(structure.source, uvAccessor),
+          null,
+          `TEXCOORD_${set} was left out.`,
+        );
+        if (rawUv === null) continue;
+        const uvArray: Float32Array = Float32Array.from(rawUv);
+        uvSlotMap.set(set, compactUvs.length);
+        uvByOriginalSlot.set(set, uvArray);
+        compactUvs.push(uvArray);
+      }
+
       const colors: Float32Array | undefined = readVertexColors(
         structure,
         attributes.COLOR_0,
         vertexCount,
+        findings,
       );
-      const indices: Uint32Array | null = readTriangleIndices(
+      let indices: Uint32Array | null | undefined = readTriangleIndices(
         structure,
         record.indices,
         vertexCount,
         mode,
+        findings,
       );
+      if (indices === undefined) continue;
       let targets: IAutoMovieMeshMorphTarget[] | undefined =
-        readMorphTargets(structure, record.targets, targetNames);
+        readMorphTargets(structure, record.targets, targetNames, findings);
 
       let meshSkin: IAutoMovieMeshSkin | null = null;
       let transform: IAutoMovieTransform | null = null;
@@ -252,9 +291,8 @@ export function decodeExternalAppearance(
           rawSkin,
           gltfSkin,
           world,
-          worldMatrices,
           nodeToLink,
-          rigWorldMatrices,
+          skinRestMatrices,
           positions,
           normals,
           targets,
@@ -290,11 +328,13 @@ export function decodeExternalAppearance(
               positions,
               normals,
               targets,
+              indices,
               carrier.local,
             );
             positions = baked.positions;
             normals = baked.normals;
             targets = baked.targets;
+            indices = baked.indices;
             transform = null;
           }
         } else {
@@ -302,15 +342,47 @@ export function decodeExternalAppearance(
           if (split.exact) {
             transform = split.transform;
           } else {
-            const baked = bakeMatrix(positions, normals, targets, world);
+            const baked = bakeMatrix(
+              positions,
+              normals,
+              targets,
+              indices,
+              world,
+            );
             positions = baked.positions;
             normals = baked.normals;
             targets = baked.targets;
+            indices = baked.indices;
             transform = null;
           }
         }
       }
 
+      let materialId: string | null =
+        typeof record.material === "number" &&
+        materials.has(`__ext_mat_${record.material}`)
+          ? `__ext_mat_${record.material}`
+          : null;
+      const partIndex: number = partCounter++;
+      const partId: string =
+        rawMesh.primitives.length === 1
+          ? `${nodeName}_${partIndex}`
+          : `${nodeName}_${primitiveIndex}_${partIndex}`;
+      if (materialId !== null) {
+        const resolvedMat = resolvePrimitiveMaterial(
+          materialId,
+          partIndex,
+          materials,
+          bakedUvTransforms,
+          uvSlotMap,
+          uvByOriginalSlot,
+          compactUvs,
+        );
+        materialId = resolvedMat;
+      }
+
+      const uvs: Float32Array | null = compactUvs[0] ?? null;
+      const moreUvs: Float32Array[] = compactUvs.slice(1);
       const mesh: IAutoMovieMesh = {
         positions,
         normals,
@@ -321,15 +393,6 @@ export function decodeExternalAppearance(
         skin: meshSkin,
         ...(targets && targets.length > 0 ? { targets } : {}),
       };
-      const materialId: string | null =
-        typeof record.material === "number" &&
-        materials.has(`__ext_mat_${record.material}`)
-          ? `__ext_mat_${record.material}`
-          : null;
-      const partId: string =
-        rawMesh.primitives.length === 1
-          ? `${nodeName}_${partCounter++}`
-          : `${nodeName}_${primitiveIndex}_${partCounter++}`;
       parts.push({
         id: partId,
         name: nodeName,
@@ -369,6 +432,7 @@ interface IResolvedExternalRig {
   readonly externalRig: IAutoMovieSkinRig | null;
   readonly nodeToLink: ReadonlyMap<number, string>;
   readonly rigWorldMatrices: ReadonlyMap<string, number[]>;
+  readonly skinRestMatrices: ReadonlyMap<string, number[]>;
 }
 
 function resolveExternalRig(
@@ -381,6 +445,7 @@ function resolveExternalRig(
 ): IResolvedExternalRig {
   const nodeToLink: Map<number, string> = new Map();
   const rigWorldMatrices: Map<string, number[]> = new Map();
+  const skinRestMatrices: Map<string, number[]> = new Map();
 
   if (model.rig) {
     const linkIds: string[] = model.rig.rig.links.map(({ id }) => id);
@@ -420,7 +485,12 @@ function resolveExternalRig(
         }),
       );
     }
-    return { externalRig: null, nodeToLink, rigWorldMatrices };
+    return {
+      externalRig: null,
+      nodeToLink,
+      rigWorldMatrices,
+      skinRestMatrices: rigWorldMatrices,
+    };
   }
 
   // No authored model.rig: build one from the glTF skins if present.
@@ -434,7 +504,12 @@ function resolveExternalRig(
       }
     }
   if (jointNodes.size === 0)
-    return { externalRig: null, nodeToLink, rigWorldMatrices };
+    return {
+      externalRig: null,
+      nodeToLink,
+      rigWorldMatrices,
+      skinRestMatrices,
+    };
 
   // Assign unique link names to skeleton nodes in topological (parent-before-child) order.
   const ordered: number[] = [];
@@ -460,7 +535,7 @@ function resolveExternalRig(
     usedNames.add(id);
     nodeToLink.set(index, id);
 
-    const mat: readonly number[] = worldMatrices.get(index) ?? IDENTITY;
+    const mat: number[] = worldMatrices.get(index) ?? IDENTITY;
     const { transform } = splitNodeMatrix(mat);
     const rigid: IAutoMovieRigidTransform = {
       position: transform.translation,
@@ -475,6 +550,8 @@ function resolveExternalRig(
         z: 1,
       }),
     );
+    // Preserve full world scale (e.g. armature unit scale) for skinned rest-pose baking.
+    skinRestMatrices.set(id, mat);
   }
 
   const roots: number[] = ordered.filter(
@@ -543,7 +620,7 @@ function resolveExternalRig(
       joints,
     },
   };
-  return { externalRig, nodeToLink, rigWorldMatrices };
+  return { externalRig, nodeToLink, rigWorldMatrices, skinRestMatrices };
 }
 
 function decodePrimitiveSkin(
@@ -552,9 +629,8 @@ function decodePrimitiveSkin(
   rawSkin: Record<string, unknown>,
   gltfSkin: IAutoMovieGltfInspection.ISkin,
   meshWorld: number[],
-  worldMatrices: ReadonlyMap<number, number[]>,
   nodeToLink: ReadonlyMap<number, string>,
-  rigWorldMatrices: ReadonlyMap<string, number[]>,
+  skinRestMatrices: ReadonlyMap<string, number[]>,
   positions: Float32Array,
   normals: Float32Array | null,
   targets: readonly IAutoMovieMeshMorphTarget[] | undefined,
@@ -577,10 +653,18 @@ function decodePrimitiveSkin(
   const skinJoints: number[] = Array.isArray(rawSkin.joints)
     ? (rawSkin.joints as number[])
     : gltfSkin.joints;
-  const ibmsRaw: Float64Array | null =
-    typeof rawSkin.inverseBindMatrices === "number"
-      ? readAccessor(structure.source, rawSkin.inverseBindMatrices)
-      : null;
+  let ibmsRaw: Float64Array | null = null;
+  if (typeof rawSkin.inverseBindMatrices === "number") {
+    const ibmAccessor: number = rawSkin.inverseBindMatrices;
+    const readIbms: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, ibmAccessor),
+      null,
+      "The skin was read rigidly.",
+    );
+    if (readIbms === null) return null;
+    ibmsRaw = readIbms;
+  }
 
   // Map glTF skin slot -> compact palette index into target rig links.
   const palette: string[] = [];
@@ -601,15 +685,13 @@ function decodePrimitiveSkin(
       paletteIndexByLink.set(linkId, pIndex);
     }
     slotToPalette[slot] = pIndex;
-    const rigRest: number[] | undefined = rigWorldMatrices.get(linkId);
+    const rigRest: number[] | undefined = skinRestMatrices.get(linkId);
     if (rigRest) {
-      let ibm: number[];
-      if (ibmsRaw && (slot + 1) * 16 <= ibmsRaw.length) {
-        ibm = Array.from(ibmsRaw.subarray(slot * 16, slot * 16 + 16));
-      } else {
-        const jWorld: number[] = worldMatrices.get(nodeIndex) ?? IDENTITY;
-        ibm = invertMatrix4(jWorld) ?? IDENTITY;
-      }
+      // Per glTF 2.0 §3.7.3.1, omitted inverseBindMatrices default to identity matrices.
+      const ibm: number[] =
+        ibmsRaw && (slot + 1) * 16 <= ibmsRaw.length
+          ? Array.from(ibmsRaw.subarray(slot * 16, slot * 16 + 16))
+          : IDENTITY;
       // R_j * IBM_j maps mesh-space bind vertices into the target rig's rest pose.
       slotRestTransform[slot] = AutoMovieGeometryMatrix4.multiply(rigRest, ibm);
     }
@@ -624,10 +706,24 @@ function decodePrimitiveSkin(
   }
 
   const influencesPerVertex: number = sets.length * 4;
-  const rawSets = sets.map(({ joints, weights }) => ({
-    joints: readAccessor(structure.source, joints),
-    weights: readAccessor(structure.source, weights),
-  }));
+  const rawSets: { readonly joints: Float64Array; readonly weights: Float64Array }[] =
+    [];
+  for (const { joints, weights } of sets) {
+    const readJoints: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, joints),
+      null,
+      "The skin was read rigidly.",
+    );
+    const readWeights: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, weights),
+      null,
+      "The skin was read rigidly.",
+    );
+    if (readJoints === null || readWeights === null) return null;
+    rawSets.push({ joints: readJoints, weights: readWeights });
+  }
 
   const boneIndices: Uint16Array = new Uint16Array(
     vertexCount * influencesPerVertex,
@@ -959,11 +1055,13 @@ function bakeMatrix(
   positions: Float32Array,
   normals: Float32Array | null,
   targets: readonly IAutoMovieMeshMorphTarget[] | undefined,
+  indices: Uint32Array | null,
   m: readonly number[],
 ): {
   readonly positions: Float32Array;
   readonly normals: Float32Array | null;
   readonly targets: IAutoMovieMeshMorphTarget[] | undefined;
+  readonly indices: Uint32Array | null;
 } {
   const outPos: Float32Array = new Float32Array(positions.length);
   for (let i: number = 0; i < positions.length; i += 3) {
@@ -974,6 +1072,10 @@ function bakeMatrix(
     outPos[i + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
     outPos[i + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
   }
+  const det3: number =
+    m[0]! * (m[5]! * m[10]! - m[6]! * m[9]!) +
+    m[4]! * (m[2]! * m[9]! - m[1]! * m[10]!) +
+    m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
   const normalMatrix: readonly number[] | null = inverseTranspose3x3(
     m[0]!,
     m[1]!,
@@ -985,6 +1087,26 @@ function bakeMatrix(
     m[9]!,
     m[10]!,
   );
+  let outIndices: Uint32Array | null = indices;
+  if (det3 < 0) {
+    if (indices !== null) {
+      outIndices = new Uint32Array(indices);
+      for (let i: number = 0; i + 2 < outIndices.length; i += 3) {
+        const tmp: number = outIndices[i + 1]!;
+        outIndices[i + 1] = outIndices[i + 2]!;
+        outIndices[i + 2] = tmp;
+      }
+    } else {
+      const vertexCount: number = positions.length / 3;
+      const triCount: number = Math.floor(vertexCount / 3);
+      outIndices = new Uint32Array(triCount * 3);
+      for (let i: number = 0; i < triCount * 3; i += 3) {
+        outIndices[i] = i;
+        outIndices[i + 1] = i + 2;
+        outIndices[i + 2] = i + 1;
+      }
+    }
+  }
   let outNorm: Float32Array | null = null;
   let baseNormalScales: Float64Array | null = null;
   if (normals) {
@@ -1068,7 +1190,12 @@ function bakeMatrix(
           };
         })
       : undefined;
-  return { positions: outPos, normals: outNorm, targets: outTargets };
+  return {
+    positions: outPos,
+    normals: outNorm,
+    targets: outTargets,
+    indices: outIndices,
+  };
 }
 
 /** Row-major inverse-transpose of a column-major 3x3 linear transform, or null if singular. */
@@ -1158,9 +1285,16 @@ function readVertexColors(
   structure: IGltfStructure,
   accessor: unknown,
   vertexCount: number,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): Float32Array | undefined {
   if (typeof accessor !== "number") return undefined;
-  const raw: Float64Array = readAccessor(structure.source, accessor);
+  const raw: Float64Array | null = takePart(
+    findings,
+    (): Float64Array => readAccessor(structure.source, accessor),
+    null,
+    "Vertex colours were left out.",
+  );
+  if (raw === null) return undefined;
   const stride: number = raw.length / vertexCount;
   if (stride !== 3 && stride !== 4) return undefined;
   const rgb: Float32Array = new Float32Array(vertexCount * 3);
@@ -1177,18 +1311,34 @@ function readTriangleIndices(
   accessor: unknown,
   vertexCount: number,
   mode: number,
-): Uint32Array | null {
+  findings: IAutoMovieGltfInspection.IFinding[],
+): Uint32Array | null | undefined {
   if (mode === 4) {
     if (typeof accessor !== "number") return null;
-    const raw: Float64Array = readAccessor(structure.source, accessor);
+    const raw: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, accessor),
+      null,
+      "The primitive was left out.",
+    );
+    if (raw === null) return undefined;
     const out: Uint32Array = new Uint32Array(raw.length);
     for (let i: number = 0; i < raw.length; ++i) out[i] = raw[i]!;
     return out;
   }
-  const source: Uint32Array =
-    typeof accessor === "number"
-      ? Uint32Array.from(readAccessor(structure.source, accessor))
-      : Uint32Array.from({ length: vertexCount }, (_, i) => i);
+  let source: Uint32Array;
+  if (typeof accessor === "number") {
+    const raw: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, accessor),
+      null,
+      "The primitive was left out.",
+    );
+    if (raw === null) return undefined;
+    source = Uint32Array.from(raw);
+  } else {
+    source = Uint32Array.from({ length: vertexCount }, (_, i) => i);
+  }
   if (source.length < 3) return new Uint32Array(0);
   const triangles: number[] = [];
   if (mode === 5) {
@@ -1208,6 +1358,7 @@ function readMorphTargets(
   structure: IGltfStructure,
   rawTargets: unknown,
   targetNames: readonly string[],
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieMeshMorphTarget[] | undefined {
   if (!Array.isArray(rawTargets) || rawTargets.length === 0) return undefined;
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -1216,13 +1367,26 @@ function readMorphTargets(
     if (typeof entry !== "object" || entry === null) continue;
     const attrs: Record<string, unknown> = entry as Record<string, unknown>;
     if (typeof attrs.POSITION !== "number") continue;
-    const positions: Float32Array = Float32Array.from(
-      readAccessor(structure.source, attrs.POSITION),
+    const posAccessor: number = attrs.POSITION;
+    const rawPos: Float64Array | null = takePart(
+      findings,
+      (): Float64Array => readAccessor(structure.source, posAccessor),
+      null,
+      `Morph target ${i} was left out.`,
     );
-    const normals: Float32Array | null =
-      typeof attrs.NORMAL === "number"
-        ? Float32Array.from(readAccessor(structure.source, attrs.NORMAL))
-        : null;
+    if (rawPos === null) continue;
+    const positions: Float32Array = Float32Array.from(rawPos);
+    let normals: Float32Array | null = null;
+    if (typeof attrs.NORMAL === "number") {
+      const normAccessor: number = attrs.NORMAL;
+      const rawNorm: Float64Array | null = takePart(
+        findings,
+        (): Float64Array => readAccessor(structure.source, normAccessor),
+        null,
+        `Normals of morph target ${i} were left out.`,
+      );
+      if (rawNorm !== null) normals = Float32Array.from(rawNorm);
+    }
     targets.push({
       name: targetNames[i] ?? `target_${i}`,
       positions,
@@ -1289,12 +1453,24 @@ function decodeImages(
   return result;
 }
 
-function decodeMaterials(
-  structure: IGltfStructure,
-): Map<string, IAutoMovieMaterial> {
+interface IBakedUvTransform {
+  readonly sourceTexCoord: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly rotationRad: number;
+}
+
+function decodeMaterials(structure: IGltfStructure): {
+  readonly materials: Map<string, IAutoMovieMaterial>;
+  readonly bakedUvTransforms: Map<string, Map<string, IBakedUvTransform>>;
+} {
   const result: Map<string, IAutoMovieMaterial> = new Map();
+  const bakedUvTransforms: Map<string, Map<string, IBakedUvTransform>> =
+    new Map();
   const materials: unknown = structure.document.materials;
-  if (!Array.isArray(materials)) return result;
+  if (!Array.isArray(materials)) return { materials: result, bakedUvTransforms };
   const textures: readonly Record<string, unknown>[] = Array.isArray(
     structure.document.textures,
   )
@@ -1307,6 +1483,8 @@ function decodeMaterials(
     : [];
 
   function bindTexture(
+    matId: string,
+    slotKey: string,
     info: unknown,
     colorSpace: "srgb" | "linear",
   ): IAutoMovieTextureReference | null {
@@ -1327,13 +1505,37 @@ function decodeMaterials(
       if (typeof t.texCoord === "number") texCoord = t.texCoord;
       const offset = Array.isArray(t.offset) ? (t.offset as number[]) : [0, 0];
       const scale = Array.isArray(t.scale) ? (t.scale as number[]) : [1, 1];
+      const ox: number = offset[0] ?? 0;
+      const oy: number = offset[1] ?? 0;
+      const sx: number = scale[0] ?? 1;
+      const sy: number = scale[1] ?? 1;
       const rotationRad: number =
         typeof t.rotation === "number" ? t.rotation : 0;
-      transform = {
-        offset: { x: offset[0] ?? 0, y: offset[1] ?? 0 },
-        scale: { x: scale[0] ?? 1, y: scale[1] ?? 1 },
-        rotationDeg: (rotationRad * 180) / Math.PI,
-      };
+      const uniformOrUnrotated: boolean =
+        rotationRad === 0 ||
+        Math.abs(sx - sy) <= 1e-6 * Math.max(1, Math.abs(sx), Math.abs(sy));
+      if (uniformOrUnrotated) {
+        transform = {
+          offset: { x: ox, y: oy },
+          scale: { x: sx, y: sy },
+          rotationDeg: (rotationRad * 180) / Math.PI,
+        };
+      } else {
+        let map: Map<string, IBakedUvTransform> | undefined =
+          bakedUvTransforms.get(matId);
+        if (!map) {
+          map = new Map();
+          bakedUvTransforms.set(matId, map);
+        }
+        map.set(slotKey, {
+          sourceTexCoord: texCoord,
+          offsetX: ox,
+          offsetY: oy,
+          scaleX: sx,
+          scaleY: sy,
+          rotationRad,
+        });
+      }
     }
     let sampler: IAutoMovieTextureReference.ISampler | undefined;
     if (typeof tex.sampler === "number" && samplers[tex.sampler]) {
@@ -1359,6 +1561,7 @@ function decodeMaterials(
     const entry: unknown = materials[i];
     if (typeof entry !== "object" || entry === null) continue;
     const m: Record<string, unknown> = entry as Record<string, unknown>;
+    const matId: string = `__ext_mat_${i}`;
     const pbr: Record<string, unknown> =
       typeof m.pbrMetallicRoughness === "object" &&
       m.pbrMetallicRoughness !== null
@@ -1367,18 +1570,17 @@ function decodeMaterials(
     const baseFactor: readonly number[] = Array.isArray(pbr.baseColorFactor)
       ? (pbr.baseColorFactor as number[])
       : [1, 1, 1, 1];
-    const emissiveFactor: readonly number[] | null = Array.isArray(
-      m.emissiveFactor,
-    )
+    // Per glTF 2.0, omitted emissiveFactor defaults to [0, 0, 0].
+    const emissiveFactor: readonly number[] = Array.isArray(m.emissiveFactor)
       ? (m.emissiveFactor as number[])
-      : null;
-    const emissiveTexture = bindTexture(m.emissiveTexture, "srgb");
+      : [0, 0, 0];
     const hasEmissive: boolean =
-      emissiveTexture !== null ||
-      (emissiveFactor !== null &&
-        (emissiveFactor[0]! > 0 ||
-          emissiveFactor[1]! > 0 ||
-          emissiveFactor[2]! > 0));
+      (emissiveFactor[0] ?? 0) > 0 ||
+      (emissiveFactor[1] ?? 0) > 0 ||
+      (emissiveFactor[2] ?? 0) > 0;
+    const emissiveTexture = hasEmissive
+      ? bindTexture(matId, "emissiveTexture", m.emissiveTexture, "srgb")
+      : null;
     const ext: Record<string, unknown> =
       typeof m.extensions === "object" && m.extensions !== null
         ? (m.extensions as Record<string, unknown>)
@@ -1401,7 +1603,7 @@ function decodeMaterials(
             : undefined;
 
     const material: IAutoMovieMaterial = {
-      id: `__ext_mat_${i}`,
+      id: matId,
       name: typeof m.name === "string" ? m.name : null,
       baseColor: {
         r: clamp01(baseFactor[0] ?? 1),
@@ -1418,18 +1620,25 @@ function decodeMaterials(
       ),
       emissive: hasEmissive
         ? {
-            r: Math.max(0, emissiveFactor?.[0] ?? 1),
-            g: Math.max(0, emissiveFactor?.[1] ?? 1),
-            b: Math.max(0, emissiveFactor?.[2] ?? 1),
+            r: Math.max(0, emissiveFactor[0] ?? 0),
+            g: Math.max(0, emissiveFactor[1] ?? 0),
+            b: Math.max(0, emissiveFactor[2] ?? 0),
             a: 1,
             hex: null,
           }
         : null,
       opacity: clamp01(baseFactor[3] ?? 1),
-      baseColorTexture: bindTexture(pbr.baseColorTexture, "srgb"),
+      baseColorTexture: bindTexture(
+        matId,
+        "baseColorTexture",
+        pbr.baseColorTexture,
+        "srgb",
+      ),
       ...(pbr.metallicRoughnessTexture !== undefined
         ? {
             metallicRoughnessTexture: bindTexture(
+              matId,
+              "metallicRoughnessTexture",
               pbr.metallicRoughnessTexture,
               "linear",
             ),
@@ -1437,7 +1646,7 @@ function decodeMaterials(
         : {}),
       ...(normalInfo
         ? {
-            normalTexture: bindTexture(normalInfo, "linear"),
+            normalTexture: bindTexture(matId, "normalTexture", normalInfo, "linear"),
             ...(typeof normalInfo.scale === "number"
               ? { normalScale: normalInfo.scale }
               : {}),
@@ -1445,7 +1654,12 @@ function decodeMaterials(
         : {}),
       ...(occlusionInfo
         ? {
-            occlusionTexture: bindTexture(occlusionInfo, "linear"),
+            occlusionTexture: bindTexture(
+              matId,
+              "occlusionTexture",
+              occlusionInfo,
+              "linear",
+            ),
             ...(typeof occlusionInfo.strength === "number"
               ? { occlusionStrength: clamp01(occlusionInfo.strength) }
               : {}),
@@ -1487,7 +1701,12 @@ function decodeMaterials(
       if (typeof volume.thicknessFactor === "number" && volume.thicknessFactor >= 0)
         material.thickness = volume.thicknessFactor;
       if (volume.thicknessTexture !== undefined)
-        material.thicknessTexture = bindTexture(volume.thicknessTexture, "linear");
+        material.thicknessTexture = bindTexture(
+          matId,
+          "thicknessTexture",
+          volume.thicknessTexture,
+          "linear",
+        );
       if (
         typeof volume.attenuationDistance === "number" &&
         volume.attenuationDistance > 0 &&
@@ -1534,6 +1753,8 @@ function decodeMaterials(
         material.specularIntensity = clamp01(specular.specularFactor);
       if (specular.specularTexture !== undefined)
         material.specularIntensityTexture = bindTexture(
+          matId,
+          "specularIntensityTexture",
           specular.specularTexture,
           "linear",
         );
@@ -1548,13 +1769,128 @@ function decodeMaterials(
           typeof anisotropy.anisotropyRotation === "number"
             ? (anisotropy.anisotropyRotation * 180) / Math.PI
             : 0,
-        texture: bindTexture(anisotropy.anisotropyTexture, "linear"),
+        texture: bindTexture(
+          matId,
+          "anisotropy.texture",
+          anisotropy.anisotropyTexture,
+          "linear",
+        ),
       };
     }
 
     result.set(material.id, material);
   }
-  return result;
+  return { materials: result, bakedUvTransforms };
+}
+
+/**
+ * Remap sparse `TEXCOORD_n` indices and bake non-uniform-scale+rotation
+ * `KHR_texture_transform` matrices into dedicated UV sets when needed.
+ */
+function resolvePrimitiveMaterial(
+  materialId: string,
+  partIndex: number,
+  materials: Map<string, IAutoMovieMaterial>,
+  bakedUvTransforms: ReadonlyMap<string, ReadonlyMap<string, IBakedUvTransform>>,
+  uvSlotMap: ReadonlyMap<number, number>,
+  uvByOriginalSlot: ReadonlyMap<number, Float32Array>,
+  compactUvs: Float32Array[],
+): string {
+  const base: IAutoMovieMaterial | undefined = materials.get(materialId);
+  if (!base) return materialId;
+  const bakedMap: ReadonlyMap<string, IBakedUvTransform> | undefined =
+    bakedUvTransforms.get(materialId);
+  let hasRemap: boolean = false;
+  for (const [orig, compact] of uvSlotMap)
+    if (orig !== compact) {
+      hasRemap = true;
+      break;
+    }
+  if (!hasRemap && (!bakedMap || bakedMap.size === 0)) return materialId;
+
+  const cloned: IAutoMovieMaterial = {
+    ...base,
+    id: `${materialId}_p${partIndex}`,
+  };
+  function adjustSlot(
+    slotKey: string,
+    tex: IAutoMovieTextureReference | string | null | undefined,
+  ): IAutoMovieTextureReference | string | null | undefined {
+    if (!tex || typeof tex === "string") return tex;
+    const baked: IBakedUvTransform | undefined = bakedMap?.get(slotKey);
+    if (baked) {
+      const sourceUv: Float32Array | undefined = uvByOriginalSlot.get(
+        baked.sourceTexCoord,
+      );
+      if (sourceUv) {
+        const out: Float32Array = new Float32Array(sourceUv.length);
+        const c: number = Math.cos(baked.rotationRad);
+        const s: number = Math.sin(baked.rotationRad);
+        // glTF KHR_texture_transform: T(offset) * R(rotation) * S(scale).
+        for (let i: number = 0; i < sourceUv.length; i += 2) {
+          const u: number = sourceUv[i]!;
+          const v: number = sourceUv[i + 1]!;
+          out[i] = c * baked.scaleX * u + s * baked.scaleY * v + baked.offsetX;
+          out[i + 1] =
+            -s * baked.scaleX * u + c * baked.scaleY * v + baked.offsetY;
+        }
+        const newSlot: number = compactUvs.length;
+        compactUvs.push(out);
+        return { ...tex, texCoord: newSlot };
+      }
+    }
+    const orig: number = tex.texCoord ?? 0;
+    const mapped: number | undefined = uvSlotMap.get(orig);
+    if (mapped !== undefined && mapped !== orig)
+      return { ...tex, texCoord: mapped };
+    return tex;
+  }
+
+  cloned.baseColorTexture = adjustSlot(
+    "baseColorTexture",
+    cloned.baseColorTexture,
+  ) as IAutoMovieMaterial["baseColorTexture"];
+  if (cloned.metallicRoughnessTexture !== undefined)
+    cloned.metallicRoughnessTexture = adjustSlot(
+      "metallicRoughnessTexture",
+      cloned.metallicRoughnessTexture,
+    ) as IAutoMovieMaterial["metallicRoughnessTexture"];
+  if (cloned.normalTexture !== undefined)
+    cloned.normalTexture = adjustSlot(
+      "normalTexture",
+      cloned.normalTexture,
+    ) as IAutoMovieMaterial["normalTexture"];
+  if (cloned.occlusionTexture !== undefined)
+    cloned.occlusionTexture = adjustSlot(
+      "occlusionTexture",
+      cloned.occlusionTexture,
+    ) as IAutoMovieMaterial["occlusionTexture"];
+  if (cloned.emissiveTexture !== undefined)
+    cloned.emissiveTexture = adjustSlot(
+      "emissiveTexture",
+      cloned.emissiveTexture,
+    ) as IAutoMovieMaterial["emissiveTexture"];
+  if (cloned.thicknessTexture !== undefined)
+    cloned.thicknessTexture = adjustSlot(
+      "thicknessTexture",
+      cloned.thicknessTexture,
+    ) as IAutoMovieMaterial["thicknessTexture"];
+  if (cloned.specularIntensityTexture !== undefined)
+    cloned.specularIntensityTexture = adjustSlot(
+      "specularIntensityTexture",
+      cloned.specularIntensityTexture,
+    ) as IAutoMovieMaterial["specularIntensityTexture"];
+  if (cloned.anisotropy?.texture)
+    cloned.anisotropy = {
+      ...cloned.anisotropy,
+      texture: adjustSlot(
+        "anisotropy.texture",
+        cloned.anisotropy.texture,
+      ) as NonNullable<IAutoMovieMaterial["anisotropy"]>["texture"],
+    };
+
+  materials.set(cloned.id, cloned);
+  return cloned.id;
 }
 
 function wrapMode(

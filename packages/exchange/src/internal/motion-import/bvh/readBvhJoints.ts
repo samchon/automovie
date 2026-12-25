@@ -16,13 +16,8 @@ import type { IBvhJoint } from "./IBvhJoint";
  * finding. An `End Site` closes only itself, so joints and further sites may follow
  * it.
  *
- * Ported from `BVHParseJoints`, `BVHParseJointOffset` and
- * `BVHParseJointChannels` in orangeduck's BVHView, `bvhview.c` at cd7ba3330d.
- * MIT License, Copyright (c) 2021 Daniel Holden.
- *
- * @reference The description of the format by the University of Wisconsin,
- *   https://research.cs.wisc.edu/graphics/Courses/cs-838-1999/Jeff/BVH.html, for
- *   several figures and free channel counts.
+ * @reference [BVHView](https://github.com/orangeduck/BVHView): joint hierarchy, offset and channel parsing
+ * @reference [University of Wisconsin BVH Format](https://research.cs.wisc.edu/graphics/Courses/cs-838-1999/Jeff/BVH.html): multiple figures and free channel counts
  * @throws Where the hierarchy ends or cannot be read, because the rows then have no
  *   meaning.
  */

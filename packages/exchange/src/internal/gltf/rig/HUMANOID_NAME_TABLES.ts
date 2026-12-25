@@ -219,14 +219,12 @@ function bipedBone(name: string): string | undefined {
 }
 
 /**
- * Joint names of common rig conventions.
+ * Joint names of common humanoid rig conventions and standard VRM humanoid bone
+ * aliases.
  *
  * The first entry is AutoMovie's own table, which also reads names that mix
  * conventions. `VRM` holds the bone names of the VRM specification itself. The
  * order decides nothing.
- *
- * @reference [VRM Add-on](https://github.com/saturday06/VRM-Addon-for-Blender):
- * the bone names of its mappers
  */
 export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   { name: "AutoMovie", jointOf: humanoidBoneOfName },

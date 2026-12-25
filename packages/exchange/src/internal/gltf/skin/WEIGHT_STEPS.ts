@@ -3,9 +3,7 @@
  *
  * The 16-bit value is one step of that storage, as the 8-bit one is.
  *
- * @reference `lib/src/data_access/validate_accessors.dart` for the float bound
- *   and `unitSumThresholdStep` in `lib/src/errors.dart` for 8 bits, in the
- *   Khronos glTF-Validator at 40a561d.
+ * @reference [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator): skin weight component rounding steps
  */
 export const WEIGHT_STEPS: ReadonlyMap<unknown, number> = new Map<
   unknown,

@@ -12,8 +12,9 @@ import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
  * equally well, each node keeps the joint on which those that read it agree. Every
  * node that claims a joint is listed in node order.
  *
- * @reference [VRM Add-on](https://github.com/saturday06/VRM-Addon-for-Blender):
- * the count of matching names
+ * Scores node names against standard rig naming tables by matching hierarchy
+ * ancestors so the best-fitting convention wins.
+ *
  * @param names Each node's name, or null for a node that cannot be a joint.
  * @param parents Each node's parent index, an acyclic forest.
  */

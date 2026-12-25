@@ -10,10 +10,8 @@ import { REQUIRED_HUMANOID_BONES } from "./REQUIRED_HUMANOID_BONES";
  * bone's node lies below the node of its nearest present ancestor. Nodes
  * outside the humanoid may lie between them.
  *
- * Reference: `HumanBones.link` in vrm-c's `vrm-validator` at 43a0c8df20 for
- * uniqueness, and "Humanoid bone parent-child relationship" in VRM 1.0
- * `humanoid.md` at 94e82dd346 for the order.
- *
+ * @reference [vrm-validator](https://github.com/vrm-c/vrm-validator): unique humanoid bone node assignment
+ * @reference [VRM Specification](https://github.com/vrm-c/vrm-specification): humanoid bone parent-child order
  * @param slots Declared bones with resolved nodes, one per bone.
  * @param parents Each node's parent index, an acyclic forest.
  * @param path Place of the declaration in the file.

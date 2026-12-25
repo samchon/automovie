@@ -362,4 +362,381 @@ describe("decodeExternalAppearance", (): void => {
       1e-5,
     );
   });
+
+  test("preserves armature scale on externalRig rest positions and defaults omitted inverseBindMatrices to identity", (): void => {
+    const positions: Float32Array = new Float32Array([
+      100, 0, 0,
+      0, 100, 0,
+      0, 0, 100,
+    ]);
+    const joints: Uint16Array = new Uint16Array([
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]);
+    const packed = packBuffer([positions, joints, weights]);
+    // Centimetre armature root (scale 0.01) above a joint at local (0, 100, 0) -> world (0, 1, 0).
+    // Omitted inverseBindMatrices must default to identity per glTF 2.0 §3.7.3.1,
+    // so M_0 = jointWorld * I maps (100, 0, 0) -> (1, 1, 0).
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 2] }],
+      nodes: [
+        { name: "armature", scale: [0.01, 0.01, 0.01], children: [1] },
+        { name: "hips", translation: [0, 100, 0] },
+        { name: "body", mesh: 0, skin: 0 },
+      ],
+      skins: [{ joints: [1] }],
+      meshes: [
+        {
+          name: "body",
+          primitives: [
+            { attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } },
+          ],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: joints.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: weights.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [100, 100, 100] },
+        { bufferView: 1, componentType: 5123, count: 3, type: "VEC4" },
+        { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "scaled-armature.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 1);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    assertVec3Close(
+      [
+        part.geometry.mesh.positions[0]!,
+        part.geometry.mesh.positions[1]!,
+        part.geometry.mesh.positions[2]!,
+      ],
+      [1, 1, 0],
+      1e-5,
+    );
+  });
+
+  test("reverses triangle winding when baking a negative-determinant matrix on indexed and unindexed meshes", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const indices: Uint16Array = new Uint16Array([0, 1, 2]);
+    const packed = packBuffer([positions, indices]);
+    // Negative determinant with non-orthogonal shear forces bakeMatrix.
+    const mirroredSheared: readonly number[] = [
+      -1, 0, 0, 0,
+      0.5, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ];
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { name: "indexed_mirror", matrix: mirroredSheared, mesh: 0 },
+        { name: "unindexed_mirror", matrix: mirroredSheared, mesh: 1 },
+      ],
+      meshes: [
+        {
+          name: "tri_indexed",
+          primitives: [{ attributes: { POSITION: 0 }, indices: 1 }],
+        },
+        {
+          name: "tri_unindexed",
+          primitives: [{ attributes: { POSITION: 0 } }],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: indices.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5123, count: 3, type: "SCALAR" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "mirrored.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 2);
+    for (const part of decoded.selectedParts) {
+      assert.equal(part.geometry.type, "mesh");
+      assert.deepEqual(Array.from(part.geometry.mesh.indices ?? []), [0, 2, 1]);
+    }
+  });
+
+  test("records a finding and skips a malformed accessor without aborting sibling primitives", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const packed = packBuffer([positions]);
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: "mixed", mesh: 0 }],
+      meshes: [
+        {
+          name: "mixed",
+          primitives: [
+            { attributes: { POSITION: 99 } },
+            { attributes: { POSITION: 0 } },
+          ],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "malformed-accessor.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 1);
+    assert.ok(errors.some((error): boolean => error.kind === "binding"));
+  });
+
+  test("defaults omitted emissiveFactor to zero, compacts sparse TEXCOORD_n, and bakes sheared KHR_texture_transform", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const uvs: Float32Array = new Float32Array([
+      1, 0,
+      0, 1,
+      1, 1,
+    ]);
+    const pngBytes: Uint8Array = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+    const packed = packBuffer([positions, uvs, pngBytes]);
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: "textured", mesh: 0 }],
+      meshes: [
+        {
+          name: "textured",
+          primitives: [
+            {
+              attributes: { POSITION: 0, TEXCOORD_2: 1 },
+              material: 0,
+            },
+          ],
+        },
+      ],
+      images: [{ bufferView: 2, mimeType: "image/png" }],
+      textures: [{ source: 0 }],
+      materials: [
+        {
+          name: "matte",
+          pbrMetallicRoughness: {
+            baseColorTexture: {
+              index: 0,
+              texCoord: 2,
+              extensions: {
+                KHR_texture_transform: {
+                  offset: [0.25, 0.5],
+                  rotation: Math.PI / 2,
+                  scale: [2, 3],
+                },
+              },
+            },
+          },
+          normalTexture: { index: 0, texCoord: 2 },
+          // emissiveFactor omitted -> must default to [0, 0, 0] even with emissiveTexture present.
+          emissiveTexture: { index: 0, texCoord: 2 },
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: uvs.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: pngBytes.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5126, count: 3, type: "VEC2" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "material-uvs.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 1);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    assert.ok(part.material !== null);
+    const material = decoded.materials?.get(part.material);
+    assert.ok(material !== undefined);
+
+    // Omitted emissiveFactor leaves emissive null and drops emissiveTexture.
+    assert.equal(material.emissive, null);
+    assert.equal(material.emissiveTexture, undefined);
+
+    // Sparse TEXCOORD_2 compacts to slot 0 for normalTexture.
+    assert.ok(
+      material.normalTexture !== null &&
+        material.normalTexture !== undefined &&
+        typeof material.normalTexture !== "string",
+    );
+    assert.equal(material.normalTexture.texCoord, 0);
+
+    // Non-uniform scale + rotation on baseColorTexture is baked into a new UV set (slot 1).
+    assert.ok(
+      material.baseColorTexture !== null &&
+        material.baseColorTexture !== undefined &&
+        typeof material.baseColorTexture !== "string",
+    );
+    assert.equal(material.baseColorTexture.transform, undefined);
+    assert.equal(material.baseColorTexture.texCoord, 1);
+    const bakedUvs: readonly number[] | Float32Array | undefined =
+      part.geometry.mesh.moreUvs?.[0];
+    assert.ok(bakedUvs !== undefined);
+    // At rotation = pi/2: u' = 3*v + 0.25, v' = -2*u + 0.5.
+    // (1, 0) -> (0.25, -1.5); (0, 1) -> (3.25, 0.5); (1, 1) -> (3.25, -1.5).
+    const expectedUvs: readonly number[] = [0.25, -1.5, 3.25, 0.5, 3.25, -1.5];
+    for (let i: number = 0; i < expectedUvs.length; ++i)
+      assert.ok(Math.abs(bakedUvs[i]! - expectedUvs[i]!) <= 1e-5);
+  });
+
+  test("resolves skeleton joints outside active scene roots without emitting off-scene meshes", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const joints: Uint16Array = new Uint16Array([
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ]);
+    const weights: Float32Array = new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]);
+    const packed = packBuffer([positions, joints, weights]);
+    // Active scene 0 only lists node 1 (the skinned mesh). Node 0 is an off-scene
+    // joint root, and node 2 is an off-scene mesh that must NOT be emitted.
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [1] }],
+      nodes: [
+        { name: "offscene_joint", translation: [2, 3, 4] },
+        { name: "active_skinned", mesh: 0, skin: 0 },
+        { name: "offscene_mesh", mesh: 1 },
+      ],
+      skins: [{ joints: [0] }],
+      meshes: [
+        {
+          name: "skinned",
+          primitives: [
+            { attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } },
+          ],
+        },
+        {
+          name: "hidden",
+          primitives: [{ attributes: { POSITION: 0 } }],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: joints.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: weights.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5123, count: 3, type: "VEC4" },
+        { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "offscene-joint.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    assert.equal(decoded.selectedParts.length, 1);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.name, "active_skinned");
+    assert.equal(part.geometry.type, "mesh");
+    assertVec3Close(
+      [
+        part.geometry.mesh.positions[0]!,
+        part.geometry.mesh.positions[1]!,
+        part.geometry.mesh.positions[2]!,
+      ],
+      [2, 3, 4],
+      1e-5,
+    );
+  });
 });

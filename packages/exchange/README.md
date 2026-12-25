@@ -47,7 +47,7 @@ Pass `clip` and `links` of the result to `AutoMovieKinematicsClipFitting.fit` fr
 
 `source.reading.findings` lists what the reader had to change or leave out, such as a rotation that was not a unit quaternion. Pass `file` to pin the path, digest and size of the source. `findings` of the result tells when other bytes were read. `receipt.key` is a digest of the links and tracks, so it changes only when the motion of the file does.
 
-Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
+Convert FBX to GLB first with an offline converter. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
 
 ## Inspect a model
 

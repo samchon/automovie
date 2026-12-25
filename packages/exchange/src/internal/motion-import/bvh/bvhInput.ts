@@ -6,10 +6,8 @@ import type { IBvhInput } from "./IBvhInput";
 /**
  * Read the hierarchy and rows without materializing one string per channel value.
  *
- * A keyword matches its prefix in any letter case, as `BVHParseString` does in
- * orangeduck's BVHView, `bvhview.c` at cd7ba3330d. MIT License, Copyright (c)
- * 2021 Daniel Holden. Bytes that are no UTF-8 are read as Windows-1252, which older
- * programs write, with a finding.
+ * A keyword matches its prefix in any letter case. Bytes that are no UTF-8 are
+ * read as Windows-1252, which older programs write, with a finding.
  *
  * @reference [BVHView](https://github.com/orangeduck/BVHView): a keyword read in any
  * letter case

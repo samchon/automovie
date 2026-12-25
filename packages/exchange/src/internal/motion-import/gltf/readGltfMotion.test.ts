@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
-import { createMotionFixture, type IMotionFixture } from "../../test/ingest/createMotionFixture";
+import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 import { readGltfMotion } from "./readGltfMotion";
 
 describe("readGltfMotion", (): void => {
   test("keeps the names of the nodes and declares nothing by them", (): void => {
-    const fixture: IMotionFixture = createMotionFixture();
+    const fixture: createMotionFixture.IMotionFixture = createMotionFixture();
     const { nodes, declared } = readGltfMotion(encodeMotionFixture(fixture), {});
     assert.deepEqual(nodes.map(({ name }): string | null => name), fixture.nodes.map(({ name }): string => name));
     assert.equal(nodes.some((node): boolean => "matrix" in node), false);
@@ -38,7 +38,7 @@ describe("readGltfMotion", (): void => {
   });
 
   test("reports a rotation that it brought to unit length and none for a clean file", (): void => {
-    const fixture: IMotionFixture = createMotionFixture();
+    const fixture: createMotionFixture.IMotionFixture = createMotionFixture();
     assert.deepEqual(readGltfMotion(encodeMotionFixture(fixture), {}).reading.findings, []);
     fixture.nodes[0]!.rotation = [0, 0, 0, 0.5];
     const { nodes, reading } = readGltfMotion(encodeMotionFixture(fixture), {});
