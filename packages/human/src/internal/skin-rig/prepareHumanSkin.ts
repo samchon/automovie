@@ -20,6 +20,9 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { lineSkinBones } from "../body-correctives/lineSkinBones";
+import { prepareBoneEndTargets } from "../body-correctives/prepareBoneEndTargets";
+import { prepareSwingTargets } from "../body-correctives/prepareSwingTargets";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
@@ -230,6 +233,10 @@ export function prepareHumanSkin(
   lap("normals");
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
+  // The jaw is weighed with the face, and an eye moves its own globe.
+  const given: ReadonlyMap<string, string> = new Map([
+    ["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"],
+  ]);
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
@@ -244,8 +251,7 @@ export function prepareHumanSkin(
       restFrames: rig.restFrames,
       restBones,
       helpers: body,
-      // The jaw is weighed with the face, and an eye moves its own globe.
-      given: new Map([["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"]]),
+      given,
       ends: new Map([
         ["jaw", [{ x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }]],
       ]),
@@ -378,6 +384,24 @@ export function prepareHumanSkin(
       jointPositions: rig.jointPositions,
       accuracy,
     }),
+    ...prepareBoneEndTargets(
+      { positions, normals, indices, accuracy },
+      restBones,
+      { axes: rig.jointAxes, rests: rig.restFrames },
+      options.boneEnds ?? [],
+    ),
+    ...prepareSwingTargets(
+      boundMesh,
+      skinRig,
+      lineSkinBones({
+        rest: restBones,
+        parents: new Map(rig.skeleton.bones.map(({ bone, parent }) => [bone, parent])),
+        helpers: new Map(body.flatMap(({ bone, parent, segmentTwist }): [string, string][] =>
+          segmentTwist === undefined ? [] : [[bone, parent]])),
+        given,
+      }),
+      accuracy,
+    ),
   ];
   lap("faceUnits");
 

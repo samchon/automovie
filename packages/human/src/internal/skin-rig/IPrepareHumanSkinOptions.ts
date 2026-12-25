@@ -7,6 +7,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import type { IBoneEnd } from "../body-correctives/IBoneEnd";
 import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
 import type { IHumanEyePiece } from "./IHumanEyePiece";
@@ -100,6 +101,9 @@ export interface IPrepareHumanSkinOptions {
 
   /** Joints of this person that go otherwise than usual. Without it all have the usual ranges. */
   jointRanges?: readonly IAutoMovieHumanJointRange[];
+
+  /** The bone ends that this person's bent hinges bare. Without them the skin over a hinge stays as the blend bends it. */
+  boneEnds?: readonly IBoneEnd[];
 
   /** This person's own strength of the motions of the face. Without it each is the usual one. */
   gains?: IAutoMovieHumanFace["gains"];

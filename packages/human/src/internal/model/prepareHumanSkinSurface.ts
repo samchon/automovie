@@ -10,6 +10,7 @@ import type {
 
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { humanBoneEnds } from "../body-correctives/humanBoneEnds";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
@@ -107,6 +108,7 @@ export function prepareHumanSkinSurface(
           jaw: head,
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
           ...(input.parameters.body.jointRanges && { jointRanges: input.parameters.body.jointRanges }),
+          boneEnds: humanBoneEnds(measures),
           ...(head.face.gains && { gains: head.face.gains }),
         },
       }),
