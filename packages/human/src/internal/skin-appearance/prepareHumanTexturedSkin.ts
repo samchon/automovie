@@ -66,6 +66,7 @@ import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
+import type { IHumanSkinTexelRow } from "./IHumanSkinTexelRow";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { bakeHumanEyeGloss } from "./bakeHumanEyeGloss";
@@ -85,6 +86,7 @@ import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinMarkTints } from "./prepareHumanSkinMarkTints";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
+import { prepareHumanSkinTexelRow } from "./prepareHumanSkinTexelRow";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { resolveHumanEye } from "./resolveHumanEye";
 import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
@@ -437,7 +439,7 @@ function fitSkin(positions: ArrayLike<number>, corners: ArrayLike<number>, fine:
       [positions[b]! - positions[a]!, positions[b + 1]! - positions[a + 1]!, positions[b + 2]! - positions[a + 2]!];
     const [vx, vy, vz]: [number, number, number] =
       [positions[c]! - positions[a]!, positions[c + 1]! - positions[a + 1]!, positions[c + 2]! - positions[a + 2]!];
-    area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 / (fine[i / 3]! > 0 ? 1 : BODY * BODY);
+    area += AutoMovieGeometryMath.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 / (fine[i / 3]! > 0 ? 1 : BODY * BODY);
   }
   return fitEdge(Math.sqrt(area / PACKED) / TEXEL);
 }
@@ -722,7 +724,7 @@ function drawSkin(
         let nx: number = n0 * normals[a3]! + n1 * normals[b3]! + n2 * normals[c3]!;
         let ny: number = n0 * normals[a3 + 1]! + n1 * normals[b3 + 1]! + n2 * normals[c3 + 1]!;
         let nz: number = n0 * normals[a3 + 2]! + n1 * normals[b3 + 2]! + n2 * normals[c3 + 2]!;
-        const length: number = Math.hypot(nx, ny, nz);
+        const length: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
         if (length === 0) return 0;
         nx /= length;
         ny /= length;
@@ -855,51 +857,7 @@ function drawSkin(
       ? prepared.coordinates[3 * v]!
       : -1,
   ));
-  if (regions.nail.vertices.length > 0) {
-    const plate: Float32Array = new Float32Array(positions.length / 3);
-    for (const { vertices, weights } of [regions.nail, regions.edge])
-      for (let i: number = 0; i < vertices.length; ++i)
-        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
-    // Oiliness is that of the body, and the material's roughness that of the cheek.
-    const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
-    const regional: readonly IHumanFaceGloss[] | null = face && Array.from(plate, (
-      _: number,
-      v: number,
-    ): IHumanFaceGloss =>
-      weighHumanFaceGloss(face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!));
-    const gloss: ReturnType<typeof bakeHumanNailGloss> =
-      bakeHumanNailGloss(unwrap, owners, plate, Float32Array.from(
-        plate,
-        (_: number, v: number): number => roughness * Math.sqrt((regional?.[v] ?? body).width / cheek.width),
-      ), Float32Array.from(
-        plate,
-        (_: number, v: number): number =>
-          canal.gloss[v]! * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
-      ), finish.oiliness, pores === null
-        ? null
-        : (triangle, weights): number => pores.triangles[triangle] === 0
-            ? 0
-            : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
-      nails?.weigh ?? null,
-      // The conjunctiva is wet, and a dry one would end the eyeball with an edge.
-      (triangle, weights): number => wall[triangle] === 1
-        ? 1
-        : lips?.triangles[triangle] === 1
-          ? lips.weigh(triangle, weights)
-          : wet(triangle, weights));
-    // An image can only lower a value, so it holds the whole one over a material of one.
-    skin.roughness = 1;
-    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, unwrap.size, "linear", [
-      String(roughness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
-    ]);
-    skin.specularIntensity = 1;
-    skin.specularIntensityTexture = carry(
-      "oil", gloss.strength, unwrap.size, "linear", [
-        String(finish.oiliness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
-      ],
-    );
-  }
-
+  const needGloss: boolean = regions.nail.vertices.length > 0;
   // Without an authored pigment the lips keep the prepared colour.
   const red: Parameters<typeof bakeHumanSkinMarks>[4] = own === null || lips === null
     ? null
@@ -931,14 +889,104 @@ function drawSkin(
         lift,
         conjunctiva === null ? null : { color: conjunctiva, triangles: wall },
       );
-  if (
+  const needMarks: boolean =
     marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) ||
     red !== null ||
     nails !== null ||
-    pores !== null
-  )
+    pores !== null;
+
+  let gloss: ReturnType<typeof bakeHumanNailGloss> | undefined;
+  let marksPixels: Uint8Array | undefined;
+  if (needGloss) {
+    const plate: Float32Array = new Float32Array(positions.length / 3);
+    for (const { vertices, weights } of [regions.nail, regions.edge])
+      for (let i: number = 0; i < vertices.length; ++i)
+        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
+    // Oiliness is that of the body, and the material's roughness that of the cheek.
+    const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
+    const regional: readonly IHumanFaceGloss[] | null = face && Array.from(plate, (
+      _: number,
+      v: number,
+    ): IHumanFaceGloss =>
+      weighHumanFaceGloss(face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!));
+    const bareRoughness: Float32Array = Float32Array.from(
+      plate,
+      (_: number, v: number): number => roughness * Math.sqrt((regional?.[v] ?? body).width / cheek.width),
+    );
+    const oilStrength: Float32Array = Float32Array.from(
+      plate,
+      (_: number, v: number): number =>
+        canal.gloss[v]! * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
+    );
+    if (needMarks) {
+      // Share barycentrics, lip share and pore depth in row order via bounded O(size) scratch.
+      const row: IHumanSkinTexelRow = prepareHumanSkinTexelRow(unwrap.size);
+      const glossHollow: Parameters<typeof bakeHumanNailGloss>[6] = pores === null
+        ? null
+        : (triangle, weights, column): number => {
+            if (pores.triangles[triangle] === 0) return 0;
+            const vermilion: number = lips?.triangles[triangle] === 1
+              ? row.readLip(column, triangle, weights, lips)
+              : 0;
+            return row.readPore(column, triangle, weights, vermilion, pores);
+          };
+      // The conjunctiva is wet, and a dry one would end the eyeball with an edge.
+      const glossLip: Parameters<typeof bakeHumanNailGloss>[8] = (triangle, weights, column): number =>
+        wall[triangle] === 1
+          ? 1
+          : lips?.triangles[triangle] === 1
+            ? row.readLip(column, triangle, weights, lips)
+            : wet(triangle, weights);
+      let glossRow: ((y: number) => void) | undefined;
+      let marksRow: ((y: number) => void) | undefined;
+      gloss = bakeHumanNailGloss(
+        unwrap, owners, plate, bareRoughness, oilStrength, finish.oiliness,
+        glossHollow, nails?.weigh ?? null, glossLip,
+        row, (fn: (y: number) => void): void => { glossRow = fn; },
+      );
+      marksPixels = bakeHumanSkinMarks(
+        unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails,
+        row, (fn: (y: number) => void): void => { marksRow = fn; },
+      );
+      for (let y: number = 0; y < unwrap.size; ++y) {
+        row.reset();
+        glossRow!(y);
+        marksRow!(y);
+      }
+    } else {
+      gloss = bakeHumanNailGloss(
+        unwrap, owners, plate, bareRoughness, oilStrength, finish.oiliness,
+        pores === null
+          ? null
+          : (triangle, weights): number => pores.triangles[triangle] === 0
+              ? 0
+              : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
+        nails?.weigh ?? null,
+        (triangle, weights): number => wall[triangle] === 1
+          ? 1
+          : lips?.triangles[triangle] === 1
+            ? lips.weigh(triangle, weights)
+            : wet(triangle, weights),
+      );
+    }
+    // An image can only lower a value, so it holds the whole one over a material of one.
+    skin.roughness = 1;
+    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, unwrap.size, "linear", [
+      String(roughness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
+    ]);
+    skin.specularIntensity = 1;
+    skin.specularIntensityTexture = carry(
+      "oil", gloss.strength, unwrap.size, "linear", [
+        String(finish.oiliness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
+      ],
+    );
+  }
+  if (needMarks)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails), unwrap.size, "srgb",
+      "marks",
+      marksPixels ?? bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails),
+      unwrap.size,
+      "srgb",
       [
         String(seed),
         red === null ? "none" : "lip",
@@ -1006,7 +1054,7 @@ function roundWall(
         placed[at + 1]! - y,
         placed[at + 2]! - z,
       ];
-      const length: number = Math.hypot(dx, dy, dz);
+      const length: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
       if (length === 0) continue;
       turned[at] = dx / length;
       turned[at + 1] = dy / length;

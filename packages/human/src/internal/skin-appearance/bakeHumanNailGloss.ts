@@ -3,6 +3,7 @@ import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from 
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
+import type { IHumanSkinTexelRow } from "./IHumanSkinTexelRow";
 
 /**
  * Bake the gloss of the skin and its nails into two images over the skin's material.
@@ -29,6 +30,9 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  *   null to take it from the vertices.
  * @param lip Share of vermilion or conjunctiva at a place on a triangle, 0 to 1, or
  *   null for none. It is moist, so it reflects by `LIP` of a nail's strength at least.
+ * @param row Optional bounded per-row scratch shared with sibling row-ordered passes.
+ * @param drive Optional row-driver callback that invokes each row `0 .. size - 1`
+ *   in lockstep with sibling passes.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */
@@ -42,92 +46,160 @@ export function bakeHumanNailGloss(
   hollow: ((
     triangle: number,
     weights: readonly [number, number, number],
+    column: number,
   ) => number) | null,
   ends: ((
     triangle: number,
     weights: readonly [number, number, number],
   ) => number) | null = null,
-  lip: ((triangle: number, weights: readonly [number, number, number]) => number) | null = null,
+  lip: ((
+    triangle: number,
+    weights: readonly [number, number, number],
+    column: number,
+  ) => number) | null = null,
+  row?: IHumanSkinTexelRow,
+  drive?: (bakeRow: (y: number) => void) => void,
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
   const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
   const weights: [number, number, number] = [0, 0, 0];
-  for (let i: number = 0; i < owners.length; ++i) {
-    const t: number = owners[i]!;
-    if (t < 0) continue;
-    const a: number = indices[3 * t]!;
-    const b: number = indices[3 * t + 1]!;
-    const c: number = indices[3 * t + 2]!;
-    const sa: number = sources[a]!;
-    const sb: number = sources[b]!;
-    const sc: number = sources[c]!;
-    const na: number = nail[sa]!;
-    const nb: number = nail[sb]!;
-    const nc: number = nail[sc]!;
-    const oa: number = oil[sa]!;
-    const ob: number = oil[sb]!;
-    const oc: number = oil[sc]!;
-    const ra: number = bareRoughness[sa]!;
-    const rb: number = bareRoughness[sb]!;
-    const rc: number = bareRoughness[sc]!;
-    const bare: boolean = na === 0 && nb === 0 && nc === 0;
-    if (
-      hollow === null &&
-      lip === null &&
-      bare &&
-      oa === ob &&
-      ob === oc &&
-      ra === rb &&
-      rb === rc
-    ) {
-      roughness[3 * i + 1] = Math.round(255 * ra);
-      strength[2 * i + 1] = Math.round(255 * oa);
-      continue;
+  const rowFlags: Uint8Array | undefined = row?.flags;
+  const rowW0: Float64Array | undefined = row?.w0;
+  const rowW1: Float64Array | undefined = row?.w1;
+  const rowW2: Float64Array | undefined = row?.w2;
+  const hollowOil: number = oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil;
+  const hollowRough: number = HUMAN_SKIN_HOLLOW_GLOSS.roughness;
+  const plainPass: boolean = hollow === null && lip === null;
+
+  let lastT: number = -1;
+  let na: number = 0;
+  let nb: number = 0;
+  let nc: number = 0;
+  let oa: number = 0;
+  let ob: number = 0;
+  let oc: number = 0;
+  let ra: number = 0;
+  let rb: number = 0;
+  let rc: number = 0;
+  let bare: boolean = false;
+  let constant: boolean = false;
+  let constantRough: number = 255;
+  let constantOil: number = 255;
+  let u0: number = 0;
+  let v0: number = 0;
+  let ux: number = 0;
+  let uy: number = 0;
+  let vx: number = 0;
+  let vy: number = 0;
+  let area: number = 1;
+  let uvReady: boolean = false;
+
+  const bakeRow = (y: number): void => {
+    const vTex: number = (y + 0.5) / size;
+    for (let x: number = 0, i: number = y * size; x < size; ++x, ++i) {
+      const t: number = owners[i]!;
+      if (t < 0) continue;
+      if (t !== lastT) {
+        lastT = t;
+        const tri: number = 3 * t;
+        const a: number = indices[tri]!;
+        const b: number = indices[tri + 1]!;
+        const c: number = indices[tri + 2]!;
+        const sa: number = sources[a]!;
+        const sb: number = sources[b]!;
+        const sc: number = sources[c]!;
+        na = nail[sa]!;
+        nb = nail[sb]!;
+        nc = nail[sc]!;
+        oa = oil[sa]!;
+        ob = oil[sb]!;
+        oc = oil[sc]!;
+        ra = bareRoughness[sa]!;
+        rb = bareRoughness[sb]!;
+        rc = bareRoughness[sc]!;
+        bare = na === 0 && nb === 0 && nc === 0;
+        constant = plainPass && bare && oa === ob && ob === oc && ra === rb && rb === rc;
+        if (constant) {
+          constantRough = Math.round(255 * ra);
+          constantOil = Math.round(255 * oa);
+        }
+        uvReady = false;
+      }
+      if (constant) {
+        roughness[3 * i + 1] = constantRough;
+        strength[2 * i + 1] = constantOil;
+        continue;
+      }
+      let w0: number;
+      let w1: number;
+      let w2: number;
+      if (rowFlags !== undefined && (rowFlags[x]! & 1) !== 0) {
+        w0 = rowW0![x]!;
+        w1 = rowW1![x]!;
+        w2 = rowW2![x]!;
+      } else {
+        if (!uvReady) {
+          const tri: number = 3 * t;
+          const a2: number = 2 * indices[tri]!;
+          const b2: number = 2 * indices[tri + 1]!;
+          const c2: number = 2 * indices[tri + 2]!;
+          u0 = uvs[a2]!;
+          v0 = uvs[a2 + 1]!;
+          ux = uvs[b2]! - u0;
+          uy = uvs[b2 + 1]! - v0;
+          vx = uvs[c2]! - u0;
+          vy = uvs[c2 + 1]! - v0;
+          area = ux * vy - uy * vx;
+          uvReady = true;
+        }
+        const px: number = (x + 0.5) / size - u0;
+        const py: number = vTex - v0;
+        w1 = (px * vy - py * vx) / area;
+        w2 = (ux * py - uy * px) / area;
+        w0 = 1 - w1 - w2;
+        if (rowFlags !== undefined) {
+          rowW0![x] = w0;
+          rowW1![x] = w1;
+          rowW2![x] = w2;
+          rowFlags[x] = rowFlags[x]! | 1;
+        }
+      }
+      weights[0] = w0;
+      weights[1] = w1;
+      weights[2] = w2;
+      const deep: number = hollow === null ? 0 : hollow(t, weights, x);
+      const moist: number = lip === null ? 0 : lip(t, weights, x);
+      const dry: number = AutoMovieGeometryMath.clamp(
+        w0 * oa + w1 * ob + w2 * oc - deep * hollowOil,
+        0,
+        1,
+      );
+      const own: number = dry + moist * (Math.max(dry, LIP) - dry);
+      const grain: number = AutoMovieGeometryMath.clamp(
+        w0 * ra + w1 * rb + w2 * rc + deep * hollowRough,
+        0,
+        1,
+      );
+      const rough: number = grain + moist * (HUMAN_GLOSS_ROUGHNESS.lip - grain);
+      if (bare) {
+        roughness[3 * i + 1] = Math.round(255 * rough);
+        strength[2 * i + 1] = Math.round(255 * own);
+        continue;
+      }
+      // The smoothstep clamps a texel of the gutter, outside the triangle.
+      const cover: number = ends === null
+        ? U.smoothstepBetween(0.24, 0.88, w0 * na + w1 * nb + w2 * nc)
+        : ends(t, weights);
+      roughness[3 * i +
+        1] =
+        Math.round(255 * (rough + cover * (HUMAN_GLOSS_ROUGHNESS.nail - rough)));
+      strength[2 * i + 1] = Math.round(255 * (own + cover * (1 - own)));
     }
-    const u0: number = uvs[2 * a]!;
-    const v0: number = uvs[2 * a + 1]!;
-    const ux: number = uvs[2 * b]! - u0;
-    const uy: number = uvs[2 * b + 1]! - v0;
-    const vx: number = uvs[2 * c]! - u0;
-    const vy: number = uvs[2 * c + 1]! - v0;
-    const area: number = ux * vy - uy * vx;
-    const px: number = (i % size + 0.5) / size - u0;
-    const py: number = (Math.floor(i / size) + 0.5) / size - v0;
-    const w1: number = (px * vy - py * vx) / area;
-    const w2: number = (ux * py - uy * px) / area;
-    const w0: number = 1 - w1 - w2;
-    weights[0] = w0;
-    weights[1] = w1;
-    weights[2] = w2;
-    const deep: number = hollow === null ? 0 : hollow(t, weights);
-    const moist: number = lip === null ? 0 : lip(t, weights);
-    const dry: number = AutoMovieGeometryMath.clamp(
-      w0 * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil,
-      0,
-      1,
-    );
-    const own: number = dry + moist * (Math.max(dry, LIP) - dry);
-    const grain: number = AutoMovieGeometryMath.clamp(
-      w0 * ra + w1 * rb + w2 * rc + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness,
-      0,
-      1,
-    );
-    const rough: number = grain + moist * (HUMAN_GLOSS_ROUGHNESS.lip - grain);
-    if (bare) {
-      roughness[3 * i + 1] = Math.round(255 * rough);
-      strength[2 * i + 1] = Math.round(255 * own);
-      continue;
-    }
-    // The smoothstep clamps a texel of the gutter, outside the triangle.
-    const cover: number = ends === null
-      ? U.smoothstepBetween(0.24, 0.88, w0 * na + w1 * nb + w2 * nc)
-      : ends(t, weights);
-    roughness[3 * i +
-      1] =
-      Math.round(255 * (rough + cover * (HUMAN_GLOSS_ROUGHNESS.nail - rough)));
-    strength[2 * i + 1] = Math.round(255 * (own + cover * (1 - own)));
-  }
+  };
+
+  if (drive !== undefined) drive(bakeRow);
+  else for (let y: number = 0; y < size; ++y) bakeRow(y);
   return { roughness, strength };
 }
 
