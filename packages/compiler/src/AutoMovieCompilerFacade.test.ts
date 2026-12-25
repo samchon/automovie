@@ -449,7 +449,6 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     // Already-prepared reader retains its data across bundle change.
     const extent = prepared.value.read({
       type: "extent",
-      geometry: "drawn",
       state: {},
       parts: null,
       along: { x: 1, y: 0, z: 0 },
