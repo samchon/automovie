@@ -512,3 +512,26 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
   assert.deepEqual(resumed.positions, whole.positions);
   assert.deepEqual(resumed.locks!.of, whole.locks!.of);
 });
+
+test("radial lofting and lateral swing never stretch a free 60 mm hair beyond its cut length", (): void => {
+  for (const look of [
+    { ...AutoMovieHumanHairstyles.frenchCrop, length: 60 },
+    { ...AutoMovieHumanHairstyles.sidePart, length: 60 },
+  ]) {
+    const { count, points, positions, radii }: IHumanHairStrands = grow(look, 2_000);
+    const longest: number = look.length / 1000;
+    for (let hair: number = 0; hair < count; ++hair) {
+      let reach: number = 0;
+      for (let k: number = 1; k < points; ++k) {
+        const at: number = hair * points + k;
+        const step: number = Math.hypot(
+          positions[3 * at]! - positions[3 * at - 3]!,
+          positions[3 * at + 1]! - positions[3 * at - 2]!,
+          positions[3 * at + 2]! - positions[3 * at - 1]!,
+        );
+        reach = radii[at - 1] === 0 && radii[at] === 0 ? 0 : reach + step;
+        assert.ok(reach <= longest + 1e-6, `hair ${hair} reached ${1000 * reach} mm > ${look.length} mm`);
+      }
+    }
+  }
+});

@@ -450,11 +450,34 @@ export function growHumanHairDesign(
       tie === null ? Infinity : BOUND * (tie.bun === null && tie.rope !== null ? tie.rope.thickness : tie.tail) / 1000,
     );
     // Each point makes for its own place by the length of its step, turned out of the skin.
+    // Radial lofting (`lift`) and lateral swing around a curved scalp expand polyline chord
+    // length slightly above the physical hair length; rescale steps back to `maxArc` so no
+    // free hair stretches beyond its cut length.
+    let arcTotal: number = 0;
+    for (let k: number = 1; k < points; ++k) {
+      const at3: number = 3 * k;
+      arcTotal += AutoMovieGeometryMath.hypot(
+        path[at3]! - path[at3 - 3]!,
+        path[at3 + 1]! - path[at3 - 2]!,
+        path[at3 + 2]! - path[at3 - 1]!,
+      );
+    }
+    const maxArc: number = under || helix === null
+      ? Math.min(lead.length, whole)
+      : cut * Math.min(lead.length, Math.max(0.01, lead.length - joined));
+    const stretch: number =
+      tail === null && design.hem === null && rope === null && arcTotal > maxArc
+        ? maxArc / arcTotal
+        : 1;
     const before: Float64Array = path.slice(0, 3);
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       if (k > 0) {
-        const step: number = AutoMovieGeometryMath.hypot(path[3 * k]! - before[0]!, path[3 * k + 1]! - before[1]!, path[3 * k + 2]! - before[2]!);
+        const step: number = stretch * AutoMovieGeometryMath.hypot(
+          path[3 * k]! - before[0]!,
+          path[3 * k + 1]! - before[1]!,
+          path[3 * k + 2]! - before[2]!,
+        );
         for (let axis: number = 0; axis < 3; ++axis) before[axis] = path[3 * k + axis]!;
         stepHumanHair(path, 3 * k, step);
         holdHumanHair(path, 3 * k, step, skin, body, 0.0005 + (margin - 0.0005) * U.smoothstepBetween(0, 0.17, t), lock.down);
