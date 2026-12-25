@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IQuadraticData } from "./IQuadraticData";
 import { orderKktPattern } from "./orderKktPattern";
 import { prepareKktFactor } from "./prepareKktFactor";
@@ -175,7 +176,7 @@ describe("quadratic factor", () => {
     second.release();
 
     // Extreme exponents above 2^500 exercise the slow-path compensated arithmetic.
-    const big: number = 2 ** 520;
+    const big: number = powBinary64(2, 520);
     const scaled: IQuadraticData = {
       ...data,
       p: Float64Array.of(6 * big, 7 * big, 8 * big),

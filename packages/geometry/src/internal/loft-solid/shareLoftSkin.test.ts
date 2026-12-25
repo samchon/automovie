@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { ILoftComposition } from "./ILoftComposition";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
@@ -213,7 +214,7 @@ test("skips graph construction and Dijkstra on single or AABB-disjoint parts wit
 });
 
 test("keeps scale-aware exterior seeds accurate on a tiny +-2^-60 closed box", () => {
-  const s: number = 2 ** -60;
+  const s: number = powBinary64(2, -60);
   const ring = (y: number): AutoMovieVector3Tuple[] => [
     [-s, y, -s],
     [s, y, -s],
