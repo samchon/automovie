@@ -940,7 +940,9 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(drawn({ ...law, law: "normal" }, 20, asks("asks", at("start"))), some);
     assert.deepEqual(drawn({ ...law, law: "normal" }, 30).slice(0, 20), some);
     const near10: readonly number[] = drawn({ ...law, law: "normal", most: 0.1 }, 200);
-    assert.deepEqual([Math.min(...near10), Math.max(...near10)], [10 - 0.1, 10 + 0.1]);
+    assert.ok(near10.every((value) => value >= 10 - 0.1 && value <= 10 + 0.1));
+    assert.ok(Math.min(...near10) < 9.95 && Math.max(...near10) > 10.05);
+    assert.equal(near10.filter((value) => Math.abs(value - 10) === 0.1).length, 0);
     assert.equal(new Set(drawn({ ...law, law: "even", per: "body" }, 20)).size, 1);
     const { seed, ...unseeded } = law;
     assert.deepEqual(drawn({ ...unseeded, law: "even" }, 2), [10, 10]);

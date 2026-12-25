@@ -8,11 +8,11 @@ import type {
   IAutoMovieStagingManner,
 } from "@automovie/interface";
 
+import { drawCutNormal } from "../normal-drawing/drawCutNormal";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
 import { findManners } from "./findManners";
-import { normalQuantile } from "./normalQuantile";
 import { statementBodyIds } from "./statementBodyIds";
 
 /**
@@ -64,14 +64,22 @@ export function drawNumber(
     ? bodyNames(body)
     : [...entry.address.path, ...entry.address.passes.map(String)];
   if (names === null) return null;
+  if (deviation === 0 || most === 0) return mean;
   const draw: number = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(String(seed), ...names, key)).float(
     0,
   );
-  const drawn: number = law === "even"
-    ? mean + deviation * (2 * draw - 1)
-    : law === "normal"
-      ? mean + deviation * normalQuantile(draw)
-      : mean * GeometryMath.exp(deviation * normalQuantile(draw));
+  if (law === "even") return mean + Math.min(deviation, most) * (2 * draw - 1);
+  if (law === "normal") {
+    const limit: number = most / deviation;
+    return mean + deviation * drawCutNormal(draw, -limit, limit);
+  }
+  const least: number = most >= mean
+    ? -Infinity
+    : GeometryMath.log((mean - most) / mean) / deviation;
+  const upper: number = most === Infinity
+    ? Infinity
+    : GeometryMath.log((mean + most) / mean) / deviation;
+  const drawn: number = mean * GeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
   return Math.min(mean + most, Math.max(mean - most, drawn));
 
   function holds({ segments: own }: IReadingEntry): boolean {

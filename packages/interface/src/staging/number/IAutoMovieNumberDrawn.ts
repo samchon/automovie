@@ -27,7 +27,8 @@ export interface IAutoMovieNumberDrawn {
   readonly deviation: number;
 
   /**
-   * Greatest distance from `mean`. A draw beyond it is cut to it. Absent, none.
+   * Greatest distance from `mean`. The law is cut off at both bounds so no draw
+   * lies beyond them. Absent, none.
    *
    * @minimum 0
    */
