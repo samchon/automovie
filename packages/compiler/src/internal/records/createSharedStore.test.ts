@@ -1,0 +1,192 @@
+import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import { box } from "../test/box";
+import { query } from "../test/query";
+import { read } from "../test/read";
+import { sequence } from "../test/sequence";
+import { createDatabase } from "./createDatabase";
+import { createSharedStore } from "./createSharedStore";
+
+describe("Caller-owned bounded shared invariant store", (): void => {
+  test("shares pure invariant answers across sessions and invalidates on exact input or code version changes", (): void => {
+    const shared: IAutoMovieCompilerSharedStore = AutoMovieCompiler.createSharedStore({
+      version: "v1",
+      capacity: 1024 * 1024,
+    });
+    try {
+      const runs: string[] = [];
+      const takeRuns = (): string[] => runs.splice(0);
+      const openSession = (compilerDigest: string) => {
+        const db = createDatabase({
+          shared,
+          identity: () => ({
+            productionDigest: "p",
+            compilerDigest,
+            runtime: "node",
+            platform: "any",
+            architecture: "any",
+          }),
+        });
+        const pure = db.register<number, { readonly sign: number; readonly doubled: number }, never>({
+          name: "shared.pure",
+          execute(_context, { input }) {
+            runs.push(`${compilerDigest}:${Object.is(input, -0) ? "-0" : input}`);
+            return {
+              success: true,
+              value: { sign: Object.is(input, -0) ? -1 : 1, doubled: input * 2 },
+            };
+          },
+        });
+        const impure = db.register<string, string, never>({
+          name: "shared.impure",
+          execute(context, { input }) {
+            runs.push(`impure:${compilerDigest}:${input}`);
+            return {
+              success: true,
+              value: context.member("sequence", input)?.field("name")?.value ?? "",
+            };
+          },
+        });
+        return { db, pure, impure };
+      };
+
+      const first = openSession("digest-a");
+      const second = openSession("digest-a");
+      const otherCode = openSession("digest-b");
+      try {
+        assert.ok(first.db.submit("", [sequence("s", "alpha")]).success);
+        assert.ok(second.db.submit("", [sequence("s", "beta")]).success);
+
+        // Cold computation populates shared store; second session hits without executing.
+        const a0 = read(first.db, (context) => first.pure(context, { input: 0 }));
+        const b0 = read(second.db, (context) => second.pure(context, { input: 0 }));
+        assert.ok(a0.success && b0.success);
+        assert.deepEqual(b0.value, a0.value);
+        assert.deepEqual(takeRuns(), ["digest-a:0"]);
+
+        // Exact comparison distinguishes -0 from +0.
+        const neg0 = read(second.db, (context) => second.pure(context, { input: -0 }));
+        assert.ok(neg0.success);
+        assert.equal(neg0.value.sign, -1);
+        assert.deepEqual(takeRuns(), ["digest-a:-0"]);
+
+        // Changing code version (compilerDigest) misses and stores under its own partition.
+        const c0 = read(otherCode.db, (context) => otherCode.pure(context, { input: 0 }));
+        assert.ok(c0.success);
+        assert.deepEqual(takeRuns(), ["digest-b:0"]);
+        // Original version still hits.
+        assert.ok(read(second.db, (context) => second.pure(context, { input: 0 })).success);
+        assert.deepEqual(takeRuns(), []);
+
+        // Unrelated declaration edit in second session still hits the shared store.
+        assert.ok(second.db.submit("", { add: [sequence("unrelated", "x")] }).success);
+        assert.ok(read(second.db, (context) => second.pure(context, { input: -0 })).success);
+        assert.deepEqual(takeRuns(), []);
+
+        // Non-invariant queries (reading declarations) never share across sessions.
+        const impA = read(first.db, (context) => first.impure(context, { input: "s" }));
+        const impB = read(second.db, (context) => second.impure(context, { input: "s" }));
+        assert.ok(impA.success && impB.success);
+        assert.deepEqual([impA.value, impB.value], ["alpha", "beta"]);
+        assert.deepEqual(takeRuns(), ["impure:digest-a:s", "impure:digest-a:s"]);
+
+        // Different store version never shares with v1.
+        const otherStore = createSharedStore({ version: "v2" });
+        const dbV2 = createDatabase({ shared: otherStore });
+        const pureV2 = dbV2.register<number, number, never>({
+          name: "shared.pure",
+          execute: (_context, { input }) => {
+            runs.push(`v2:${input}`);
+            return { success: true, value: input * 2 };
+          },
+        });
+        assert.equal(read(dbV2, (context) => pureV2(context, { input: 0 })).value, 0);
+        assert.deepEqual(takeRuns(), ["v2:0"]);
+        dbV2.close();
+        otherStore.close();
+      } finally {
+        first.db.close();
+        second.db.close();
+        otherCode.db.close();
+      }
+    } finally {
+      shared.close();
+    }
+  });
+
+  test("enforces bounded SIEVE eviction and releases all entries on close", (): void => {
+    const chunk: number = 4096;
+    const shared = createSharedStore({ capacity: chunk * 3 });
+    const db = createDatabase({ capacity: 0, shared });
+    let calls: number = 0;
+    const make = db.register<number, Uint8Array, never>({
+      name: "shared.chunk",
+      execute: (_context, { input }) => {
+        ++calls;
+        return { success: true, value: new Uint8Array(chunk).fill(input) };
+      },
+    });
+    try {
+      for (const id of [1, 2, 1, 3, 4, 5]) {
+        const res = read(db, (context) => make(context, { input: id }));
+        assert.ok(res.success && res.value[0] === id);
+        assert.ok(shared.bytes <= shared.capacity);
+      }
+      assert.ok(shared.size > 0 && shared.size <= 3);
+      const beforeClose: number = calls;
+      shared.close();
+      assert.equal(shared.size, 0);
+      assert.equal(shared.bytes, 0);
+      // After close, queries recompute and nothing is written back.
+      assert.ok(read(db, (context) => make(context, { input: 1 })).success);
+      assert.equal(calls, beforeClose + 1);
+      assert.equal(shared.size, 0);
+    } finally {
+      db.close();
+      shared.close();
+    }
+  });
+
+  test("Salsa durability tiers validate untouched asset subgraphs in O(1) across volatile edits", (): void => {
+    const verified: string[] = [];
+    const executed: string[] = [];
+    const db = createDatabase({
+      observe(event) {
+        if (event.type === "verify") verified.push(event.name);
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    try {
+      const asset = query(db, "asset", (context) =>
+        context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value,
+      );
+      const volatile = query(db, "volatile", (context) => {
+        const shape = asset(context, "");
+        const seq = context.member("sequence", "play")?.field("name")?.value ?? "";
+        return `${shape?.type ?? "none"}:${seq}`;
+      });
+      assert.ok(db.submit("", [box(1), sequence("play", "one")]).success);
+      assert.equal(read(db, (context) => volatile(context, "")), "box:one");
+      verified.length = 0;
+      executed.length = 0;
+
+      // Editing a low-durability sequence skips verifying the high-durability asset query.
+      assert.ok(db.submit("", { update: [sequence("play", "two")] }).success);
+      assert.equal(read(db, (context) => volatile(context, "")), "box:two");
+      assert.ok(!verified.includes("asset"));
+      assert.deepEqual(executed, ["volatile"]);
+
+      // Editing the high-durability model invalidates and recomputes both.
+      verified.length = 0;
+      executed.length = 0;
+      assert.ok(db.submit("", { update: [box(3)] }).success);
+      assert.equal(read(db, (context) => volatile(context, "")), "box:two");
+      assert.ok(executed.includes("asset"));
+    } finally {
+      db.close();
+    }
+  });
+});
