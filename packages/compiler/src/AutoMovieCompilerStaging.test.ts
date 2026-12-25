@@ -9,6 +9,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { createStorage } from "./internal/test/createStorage";
+import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerStagingCompilation } from "./services/AutoMovieCompilerStagingCompilation";
+import { createDatabase } from "./internal/records/createDatabase";
+import { read } from "./internal/test/read";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
@@ -304,6 +309,166 @@ describe("Stagings of a session", (): void => {
       assert.ok(!staleRead.success);
       assert.equal(staleRead.errors[0]?.kind, "stale");
       assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("preserves authored staging.report across public update/inline/keep/untested without re-running motion solving (Round 2 P0 #2)", async (): Promise<void> => {
+    const at = (id: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id });
+    const hingedRig: IAutoMovieRig = {
+      type: "rig",
+      id: "hinged-report",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "arm",
+          mass: { mass: 2, centre: { x: 0.3, y: 0, z: 0 }, moments: { x: 0.01, y: 0.05, z: 0.05 }, products: { x: 0, y: 0, z: 0 } },
+          solids: [{ kind: "box", id: "bar", material: "steel", halfExtents: { x: 0.3, y: 0.04, z: 0.04 }, transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: still } }],
+        },
+      ],
+      joints: [{
+        id: "hinge",
+        parent: "base",
+        child: "arm",
+        frame: origin,
+        motion: {
+          type: "axes",
+          axes: [{ id: "lift", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+        },
+      }],
+    };
+    const makeStage = (report?: readonly ("corrections" | "comfort" | "removed")[]): IAutoMovieStaging => ({
+      type: "staging",
+      id: "report-stage",
+      ...(report === undefined ? {} : { report }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: at("stop"),
+      bodies: [{ id: "arm", rig: hingedRig, fixed: true, start: { in: { type: "world" }, place: origin } }],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        {
+          type: "base",
+          id: "flat",
+          body: "arm",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
+          type: "goal",
+          id: "lift",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "arm", of: "hinge", axis: "lift" } },
+            within: { least: 40, most: 40 },
+          },
+        },
+      ],
+    });
+
+    const oracle = (stage: IAutoMovieStaging) => {
+      const db = createDatabase();
+      try {
+        const direct = AutoMovieCompilerStagingCompilation.install({
+          records: AutoMovieCompilerRecording.create({ registry: db }),
+          rig: () => assert.fail("inline rig"),
+        });
+        const res = read(db, (context) => direct(context, { staging: stage }));
+        assert.ok(res.success);
+        return res.value;
+      } finally {
+        db.close();
+      }
+    };
+
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      identity: () => ({
+        productionDigest: "p",
+        compilerDigest: "r2-p0-2",
+        runtime: "r",
+        platform: "p",
+        architecture: "a",
+      }),
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const storage = createStorage();
+    try {
+      // 1. Absent report -> `asked: []`, `corrections: null`, `comfort: null`.
+      assert.ok(compiler.replace([makeStage()]).success);
+      const pinAbsent = compiler.pin();
+      const absent = compiler.staging.compile({ staging: "report-stage" });
+      assert.ok(absent.success);
+      assert.deepEqual(absent.value.report.asked, []);
+      assert.equal(absent.value.report.corrections, null);
+      assert.equal(absent.value.report.comfort, null);
+      assert.deepEqual(absent.value, oracle(makeStage()));
+      const motionDigest0: string = absent.value.motion.digest;
+
+      // 2. Update to `report: ["corrections", "comfort"]`: ZERO extra played/pose/approach/motion solves, 1 report compute, matches oracle!
+      executed.splice(0);
+      assert.ok(compiler.update(makeStage(["corrections", "comfort"])).success);
+      const requested = compiler.staging.compile({ staging: "report-stage" });
+      assert.ok(requested.success);
+      assert.equal(requested.value.motion.digest, motionDigest0);
+      assert.deepEqual(requested.value.report.asked, ["corrections", "comfort"]);
+      assert.ok(requested.value.report.corrections !== null && requested.value.report.corrections.length > 0);
+      assert.ok(requested.value.report.comfort !== null);
+      assert.deepEqual(requested.value, oracle(makeStage(["corrections", "comfort"])));
+      assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 0);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.pose").length, 0);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.approach").length, 0);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.motion").length, 0);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.report").length, 1);
+
+      // Untested (`demand: { report: false }`) also reflects authored `report.asked`.
+      const untestedRes = compiler.staging.compile({ staging: "report-stage", demand: { report: false } });
+      assert.ok(untestedRes.success);
+      assert.deepEqual(untestedRes.value.report.asked, ["corrections", "comfort"]);
+
+      // Old pin still reports absent `asked: []`.
+      const pinnedRes = pinAbsent.staging.compile({ staging: "report-stage" });
+      assert.ok(pinnedRes.success);
+      assert.deepEqual(pinnedRes.value.report.asked, []);
+      pinAbsent.release();
+
+      // Inline staging with `report: ["corrections", "comfort"]` matches oracle too.
+      const inlineReq = compiler.staging.compile({ staging: makeStage(["corrections", "comfort"]) });
+      assert.ok(inlineReq.success);
+      assert.deepEqual(inlineReq.value.report.asked, ["corrections", "comfort"]);
+      assert.ok(inlineReq.value.report.corrections !== null);
+
+      // 3. Persistent `keep`: stores requested report, restores on identical input, rebuilds when report returns to absent.
+      const k1 = await compiler.staging.keep({ staging: "report-stage" }, storage);
+      assert.ok(k1.success && k1.value.type === "rebuilt");
+      assert.deepEqual(k1.value.compilation.report.asked, ["corrections", "comfort"]);
+      const k2 = await compiler.staging.keep({ staging: "report-stage" }, storage);
+      assert.ok(k2.success && k2.value.type === "restored");
+      assert.deepEqual(k2.value.compilation.report.asked, ["corrections", "comfort"]);
+
+      executed.splice(0);
+      assert.ok(compiler.update(makeStage()).success);
+      const backAbsent = compiler.staging.compile({ staging: "report-stage" });
+      assert.ok(backAbsent.success);
+      assert.deepEqual(backAbsent.value.report.asked, []);
+      assert.equal(backAbsent.value.report.corrections, null);
+      assert.equal(backAbsent.value.motion.digest, motionDigest0);
+      assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 0);
+      const k3 = await compiler.staging.keep({ staging: "report-stage" }, storage);
+      assert.ok(k3.success && k3.value.type === "rebuilt");
+      assert.deepEqual(k3.value.compilation.report.asked, []);
     } finally {
       compiler.close();
     }

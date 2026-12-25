@@ -574,3 +574,148 @@ test("root family instances share one lazy registry and borrow their entry lifet
     root.close();
   }
 });
+
+test("model->environment->rig->staging edit chain and film edit chain preserve exact invalidation, cold parity, and pinned readers (Round 2 P1 #10)", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const executed: string[] = [];
+  const compiler = new sdk.AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executed.push(event.name);
+    },
+  });
+  const fresh = new sdk.AutoMovieCompiler({ capacity: 0 });
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const solidBox = (id: string, width: number) => ({
+    ...box(width),
+    id,
+    physics: { material: "wood" as const },
+    parts: [{ id: "shape", mass: 2, shape: { type: "box" as const, width, height: 1, depth: 1 } }],
+  });
+  const envStage = (line: number = 1): IAutoMovieEnvironmentDeclaration => ({
+    ...stage(),
+    id: "room",
+    location: { file: "room.ts", line, column: 1 },
+    entries: [{
+      type: "place",
+      id: "desk",
+      place: { offset: { x: 0, y: 0, z: 0 } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "box" } },
+    }],
+  });
+  const stageOverEnv = (): IAutoMovieStaging => ({
+    ...stillBall("env-stage"),
+    bodies: [
+      {
+        id: "room",
+        rig: { type: "reference", target: "environment", id: "room" },
+        fixed: true,
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      },
+      ...stillBall("env-stage").bodies,
+    ],
+  });
+  try {
+    // 1. model -> environment -> rig -> staging chain.
+    const decls1 = [solidBox("box", 2), envStage(1), stageOverEnv(), stillBall("unaffected")] as const;
+    assert.ok(compiler.replace(decls1).success);
+    assert.ok(fresh.replace(decls1).success);
+
+    const env1 = compiler.environment.compile("room");
+    const stg1 = compiler.staging.compile({ staging: "env-stage" });
+    const un1 = compiler.staging.compile({ staging: "unaffected" });
+    assert.ok(env1.success && stg1.success && un1.success);
+    assert.deepEqual(env1, fresh.environment.compile("room"));
+    assert.deepEqual(stg1, fresh.staging.compile({ staging: "env-stage" }));
+
+    const pinned = compiler.pin();
+    try {
+      // Edit referenced model width 2 -> 6: 1 new environment.layout & 1 rigReading.rig for "room", 0 solves for "unaffected".
+      executed.splice(0);
+      assert.ok(compiler.update(solidBox("box", 6)).success);
+      assert.ok(fresh.update(solidBox("box", 6)).success);
+      const env2 = compiler.environment.compile("room");
+      const stg2 = compiler.staging.compile({ staging: "env-stage" });
+      const un2 = compiler.staging.compile({ staging: "unaffected" });
+      assert.ok(env2.success && stg2.success && un2.success);
+      assert.deepEqual(env2, fresh.environment.compile("room"));
+      assert.deepEqual(stg2, fresh.staging.compile({ staging: "env-stage" }));
+      assert.notDeepEqual(env2.value.placements, env1.value.placements);
+      assert.equal(executed.filter((n) => n === "environment.layout").length, 1);
+      assert.equal(executed.filter((n) => n === "rigReading.rig").length, 1);
+      assert.equal(un2.value.motion.digest, un1.value.motion.digest);
+      // Old pin remains unchanged.
+      assert.deepEqual(pinned.environment.compile("room"), env1);
+      assert.deepEqual(pinned.staging.compile({ staging: "env-stage" }), stg1);
+
+      // Remove and repair referenced model.
+      assert.ok(compiler.remove("model", "box").success);
+      assert.ok(!compiler.environment.compile("room").success);
+      assert.ok(compiler.add(solidBox("box", 6)).success);
+      assert.deepEqual(compiler.environment.compile("room"), env2);
+    } finally {
+      pinned.release();
+    }
+
+    // 2. Film edit chain: camera/shot & sequence timing edits, cold parity, old reader unchanged after eviction, 0 invariant work on pure source move.
+    const filmExecutes: string[] = [];
+    const filmCompiler = new sdk.AutoMovieCompiler({
+      capacity: 1,
+      observe(event) {
+        if (event.type === "execute") filmExecutes.push(event.name);
+      },
+    });
+    const filmFresh = new sdk.AutoMovieCompiler({ capacity: 0 });
+    try {
+      const f1 = stillFilm(100, 0);
+      assert.ok(filmCompiler.replace([f1]).success);
+      assert.ok(filmFresh.replace([f1]).success);
+      const reader1 = filmCompiler.film.prepare("film");
+      const cold1 = filmFresh.film.prepare("film");
+      assert.ok(reader1.success && cold1.success);
+      const frame10 = reader1.value.frame(10);
+      assert.ok(frame10.success);
+      assert.deepEqual(frame10, cold1.value.frame(10));
+
+      // Edit shot/sequence parameters -> new reader matches cold, old reader stays unchanged despite capacity: 1 eviction.
+      const f2 = stillFilm(200, 1);
+      assert.ok(filmCompiler.update(f2).success);
+      assert.ok(filmFresh.update(f2).success);
+      const reader2 = filmCompiler.film.prepare("film");
+      const cold2 = filmFresh.film.prepare("film");
+      assert.ok(reader2.success && cold2.success);
+      const frame20 = reader2.value.frame(10);
+      assert.ok(frame20.success);
+      assert.deepEqual(frame20, cold2.value.frame(10));
+      assert.notDeepEqual(frame20, frame10);
+      assert.deepEqual(reader1.value.frame(10), frame10);
+
+      // Exact repeat and pure source-location move add 0 invariant film.projection/exposure/frame computes on a normal-capacity session.
+      const filmCached = new sdk.AutoMovieCompiler({
+        observe(event) {
+          if (event.type === "execute") filmExecutes.push(event.name);
+        },
+      });
+      try {
+        assert.ok(filmCached.replace([{ ...f2, location: { file: "film.ts", line: 1, column: 1 } }]).success);
+        const p1 = filmCached.film.prepare("film");
+        assert.ok(p1.success && p1.value.frame(10).success);
+        filmExecutes.splice(0);
+        assert.ok(filmCached.update({ ...f2, location: { file: "film.ts", line: 50, column: 1 } }).success);
+        const p2 = filmCached.film.prepare("film");
+        assert.ok(p2.success && p2.value.frame(10).success);
+        assert.equal(
+          filmExecutes.filter((n) => n === "film.projection" || n === "film.exposure" || n === "film.frame").length,
+          0,
+        );
+      } finally {
+        filmCached.close();
+      }
+    } finally {
+      filmCompiler.close();
+      filmFresh.close();
+    }
+  } finally {
+    compiler.close();
+    fresh.close();
+  }
+});

@@ -444,6 +444,30 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       executes.length = 0;
       assert.deepEqual(compiler.model.product("cart-a", { type: "restExtent" }), extentA);
       assert.deepEqual(executes, []);
+
+      // Round 2 P1 #10: editing the shared `wheel` itself runs 1 new rim form and 3 assemblies across both warmed carts.
+      const biggerWheel: IAutoMovieModelDeclaration = {
+        ...wheel,
+        parts: [{ id: "rim", shape: { type: "cylinder", radius: 0.55, height: 0.25 } }],
+      };
+      assert.ok(compiler.update(biggerWheel).success);
+      assert.ok(fresh.update(biggerWheel).success);
+      executes.splice(0);
+      const extentA2 = compiler.model.product("cart-a", { type: "restExtent" });
+      const extentB3 = compiler.model.product("cart-b", { type: "restExtent" });
+      assert.ok(extentA2.success && extentB3.success);
+      assert.deepEqual(extentA2, fresh.model.product("cart-a", { type: "restExtent" }));
+      assert.deepEqual(extentB3, fresh.model.product("cart-b", { type: "restExtent" }));
+      assert.notDeepEqual(extentA2, extentA);
+      assert.notDeepEqual(extentB3, extentB2);
+      assert.equal(executes.filter((name) => name === "model.form").length, 1);
+      assert.equal(executes.filter((name) => name === "model.assembly").length, 3);
+
+      // Repeat reads after shared wheel edit execute zero queries.
+      executes.splice(0);
+      assert.deepEqual(compiler.model.product("cart-a", { type: "restExtent" }), extentA2);
+      assert.deepEqual(compiler.model.product("cart-b", { type: "restExtent" }), extentB3);
+      assert.deepEqual(executes, []);
     } finally {
       compiler.close();
       fresh.close();
