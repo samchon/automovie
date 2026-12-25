@@ -57,5 +57,9 @@ export function readDrawn(
   const drawing = scene.value.parts.filter(
     ({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))),
   );
-  return rigAnswer(modelDrawn(source, rig.links, drawing), errors, []);
+  return rigAnswer(
+    modelDrawn(source, rig.links, drawing, scene.value.rig ?? null),
+    errors,
+    [],
+  );
 }
