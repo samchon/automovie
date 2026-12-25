@@ -254,22 +254,45 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   const snapClean = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, id: "mut" }], 2);
   assert.equal(root.content, [...snapClean.value.roots.values()][0]!.content);
 
-  // Reordering located Map entries must change `positions` and not short-circuit.
-  const locatedA = { value: 1, location: { file: "m.ts", line: 10, column: 1 } };
-  const locatedB = { value: 2, location: { file: "m.ts", line: 20, column: 1 } };
+  // Map entry source positions are canonicalized by sorted key slot:
+  // reordering entries with unchanged key->location bindings preserves the forest,
+  // while swapping which key sits at each line changes `positions` and updates `locations`.
+  const loc10 = { file: "m.ts", line: 10, column: 1 };
+  const loc20 = { file: "m.ts", line: 20, column: 1 };
+  const locatedA = { value: 1, location: loc10 };
+  const locatedB = { value: 2, location: loc20 };
   const map1 = stage(
     emptyForest(DECLARATION_KINDS, 1),
     [{ ...sequence, payload: new Map([[1, locatedA], [2, locatedB]]) } as IAutoMovieSequence],
     2,
   );
   assert.ok(map1.success);
-  const map2 = stage(
+  const mapReordered = stage(
     map1.value,
     [{ ...sequence, payload: new Map([[2, locatedB], [1, locatedA]]) } as IAutoMovieSequence],
     3,
   );
-  assert.ok(map2.success);
-  assert.notEqual(map2.value, map1.value);
+  assert.ok(mapReordered.success);
+  assert.equal(mapReordered.value, map1.value);
+  const mapSwapped = stage(
+    map1.value,
+    [
+      {
+        ...sequence,
+        payload: new Map([
+          [2, { value: 2, location: loc10 }],
+          [1, { value: 1, location: loc20 }],
+        ]),
+      } as IAutoMovieSequence,
+    ],
+    4,
+  );
+  assert.ok(mapSwapped.success);
+  assert.notEqual(mapSwapped.value, map1.value);
+  const swappedRoot = [...mapSwapped.value.roots.values()][0]!;
+  const swappedPayload = (swappedRoot.node.data as { payload: Map<number, object> }).payload;
+  assert.equal(swappedRoot.locations.get(swappedPayload.get(1)!)?.line, 20);
+  assert.equal(swappedRoot.locations.get(swappedPayload.get(2)!)?.line, 10);
 
   // Distinct NaN bit payloads in Float64Array must share field identity (canonical NaN).
   const nanA = new Float64Array(1);
