@@ -11,7 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 
 /**
  * The winding crown standing out of the middle of one side of the case, turning
- * about its own axis.
+ * about its own axis without limit.
  *
  * @param left Whether the crown stands at 9 o'clock, toward `-X`, instead of 3
  *   o'clock.
@@ -51,8 +51,8 @@ export function declareWatchCrown(left: boolean, color: string): {
       id: "crown",
       kind: "hinge",
       label: "knob",
+      endless: true,
       at: { part: "crown", axes: "model", facing },
-      travel: 360,
       carries: ["crown"],
       rides: null,
     },

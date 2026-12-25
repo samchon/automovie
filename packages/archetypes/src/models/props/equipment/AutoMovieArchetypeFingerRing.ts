@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeFingerRing {
   /**
    * Axial finger `wear` socket at the hole centre, the top `grip` and the side
    * pinches `leftGrip` and `rightGrip` toward `+X` and `-X`, and the `spin`
-   * joint that turns the band round the finger under them, a turn either way.
+   * joint that turns the band round the finger under them, without limit.
    */
   export type Affordance =
     | "wear"

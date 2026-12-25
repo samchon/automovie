@@ -3,7 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
-import { travelPromise } from "./internal/travelPromise";
 
 const crowned = (crownDiameter: number, crownSide: "left" | "right") =>
   AutoMovieArchetypeWatch.create({
@@ -164,11 +163,15 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "watch-crown-turned": {
+  "watch-crown-past-a-turn": {
     create: () => crowned(0.004, "right"),
-    state: { crown: 360 },
+    state: { crown: 400 },
     promises: [
-      travelPromise("crown"),
+      {
+        name: "the crown turns on past a whole turn",
+        read: { type: "travel", joint: "crown" },
+        equals: 400,
+      },
       {
         name: "the crown stands at 3 o'clock, past the case's side",
         read: {
@@ -209,10 +212,5 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   "watch-crown-taller-than-the-case": {
     create: () => crowned(0.02, "right"),
     faults: "Measured wearable span.",
-  },
-  "watch-crown-past-a-turn": {
-    create: () => crowned(0.004, "right"),
-    state: { crown: 400 },
-    faults: "Coordinate outside travel on crown",
   },
 };
