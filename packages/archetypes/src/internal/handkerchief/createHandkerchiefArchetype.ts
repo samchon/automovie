@@ -41,27 +41,27 @@ const FOLDS = [
 ] as const;
 
 /**
- * A square handkerchief, folded in eighths or opened flat.
+ * A square handkerchief, folded in eighths.
  *
- * The folded one is eight panels on the folds between them, which the channel `opened`
- * unfolds one after the other until the whole square lies flat. The opened one is one
- * sheet, which is limp where its cloth was measured.
+ * It is eight panels on the folds between them, which the channel `opened` unfolds one
+ * after the other until the whole square lies flat. A measured cloth is one limp sheet
+ * instead, which has no folds to turn and starts open.
  */
 export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state, sideLength, sheet, color = HANDKERCHIEF_COLOR, ...fixed } = params;
+  const { location, id, sideLength, sheet, color = HANDKERCHIEF_COLOR, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
   const arealMass = quantity<Dimension>("arealMass");
-  const folded = state === "folded";
+  const folded = sheet === undefined;
   const across = folded ? scaled(0.25, width) : width;
   const deep = folded ? scaled(0.5, length) : length;
   const stack = folded ? scaled(LAYERS.length, thickness) : thickness;
   const middle = scaled(0.5, stack);
-  const cloth = folded ? declareFolds(color) : declarePanel(color, sheet);
+  const cloth = sheet === undefined ? declareFolds(color) : declarePanel(color, sheet);
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
@@ -69,29 +69,21 @@ export function createHandkerchiefArchetype(
       width: across,
       depth: deep,
     },
-    folded
-      ? {
-          id: "grip",
-          symmetry: "half",
-          at: {
-            part: null,
-            offset: { y: middle, z: scaled(0.5, deep) },
-            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-          },
-          aperture: stack,
-          length: across,
-        }
-      : {
-          id: "grip",
-          symmetry: "half",
-          at: {
-            part: null,
-            offset: { y: stack },
-            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-          },
-          // The cloth is gathered between the fingers, so it lies double.
-          aperture: scaled(2, thickness),
+    {
+      id: "middlePinch",
+      symmetry: "half",
+      at: {
+        part: null,
+        // The panel that stays has the square's middle at its left back corner.
+        offset: {
+          y: thickness,
+          ...(folded ? { x: scaled(0.5, across), z: scaled(-0.5, deep) } : {}),
         },
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      // The cloth is gathered between the fingers, so it lies double.
+      aperture: scaled(2, thickness),
+    },
     {
       id: "cornerPinch",
       symmetry: "none",
@@ -104,16 +96,29 @@ export function createHandkerchiefArchetype(
     },
   ];
   if (folded)
-    sites.push({
-      id: "pocketFold",
-      at: {
-        part: null,
-        offset: { y: middle, z: scaled(-0.5, deep) },
-        facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+    sites.push(
+      {
+        id: "grip",
+        symmetry: "half",
+        at: {
+          part: null,
+          offset: { y: middle, z: scaled(0.5, deep) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        aperture: stack,
+        length: across,
       },
-      width: across,
-      depth: stack,
-    });
+      {
+        id: "pocketFold",
+        at: {
+          part: null,
+          offset: { y: middle, z: scaled(-0.5, deep) },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: across,
+        depth: stack,
+      },
+    );
   return {
     type: "model",
     location,
@@ -160,13 +165,10 @@ interface ICloth {
   connections: Node<IAutoMovieModelConnection>[];
 }
 
-/**
- * The opened square as the one part called `panel`, whose frame the law that
- * drapes a textile reads. A measured cloth is limp and nothing holds it.
- */
+/** The whole square as one limp part, which is held where it is gathered. */
 function declarePanel(
   color: string,
-  sheet: AutoMovieArchetypeHandkerchief.IParams["sheet"],
+  sheet: NonNullable<AutoMovieArchetypeHandkerchief.IParams["sheet"]>,
 ): ICloth {
   return {
     parts: [
@@ -180,7 +182,7 @@ function declarePanel(
         },
         color,
         surface: "fabric",
-        ...sheetOf(sheet, "z", ["grip"]),
+        ...sheetOf(sheet, "z", ["middlePinch"]),
       },
     ],
     connections: [

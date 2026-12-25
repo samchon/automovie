@@ -3,7 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
 
 const R = AutoMovieArchetypeHandkerchief.REFERENCE;
 
@@ -13,17 +12,13 @@ const OWN: Readonly<AutoMovieArchetypeHandkerchief.ICloth> = {
   thickness: 0.0008,
   arealMass: 0.21,
 };
-const own = (state: AutoMovieArchetypeHandkerchief.IParams["state"]) =>
-  AutoMovieArchetypeHandkerchief.create({
-    ...OWN,
-    state,
-  });
+
 const OWN_MASS: IArchetypePromise = {
   name: "the larger cloth weighs its own areal mass over its own square",
   read: { type: "mass" },
   equals: OWN.arealMass * OWN.sideLength ** 2,
 };
-/** The cloth weighs its areal mass over the whole square in either state. */
+/** The cloth weighs its areal mass over the whole square, folded or not. */
 const CLOTH_MASS: IArchetypePromise = {
   name: "the cloth weighs its areal mass over the opened square",
   read: { type: "mass" },
@@ -55,29 +50,14 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the opened cloth is one layer thick", read: { type: "extent", along: "y" }, equals: { read: { type: "dimension", id: "thickness" } }, within: 1e-9 },
     ],
   },
-  "handkerchief-draped": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, state: "draped" }, 1),
-    promises: [
-      RESTING_PROMISE, CLOTH_MASS, facingPromise("grip", "y", 0), facingPromise("cornerPinch", "x", 45),
-      spanPromise("x", "width", ["panel"]), spanPromise("z", "length", ["panel"]), spanPromise("y", "thickness", ["panel"]),
-    ],
-  },
-  "handkerchief-own-sizes-folded": {
-    create: () => own("folded"),
+  "handkerchief-own-sizes": {
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...OWN }),
     promises: [
       RESTING_PROMISE,
       OWN_MASS,
       { name: "the packet is a quarter of its own side wide", read: { type: "extent", along: "x" }, equals: OWN.sideLength / 4 },
       { name: "the packet is half of its own side deep", read: { type: "extent", along: "z" }, equals: OWN.sideLength / 2 },
       { name: "the pinch closes on eight of its own layers", read: { type: "size", site: "grip", of: "aperture" }, equals: 8 * OWN.thickness },
-    ],
-  },
-  "handkerchief-own-sizes-draped": {
-    create: () => own("draped"),
-    promises: [
-      RESTING_PROMISE,
-      OWN_MASS,
-      { name: "the panel is its own side wide", read: { type: "extent", along: "x" }, equals: OWN.sideLength },
     ],
   },
   "handkerchief-folds-thicker-than-cloth": {

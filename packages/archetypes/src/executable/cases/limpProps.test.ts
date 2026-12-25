@@ -96,8 +96,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   belt: {
     create: (sheet) =>
       AutoMovieArchetypeAccessoryWearable.create({
-        kind: "belt",
-        ...AutoMovieArchetypeAccessoryWearable.REFERENCE.belt,
+        ...AutoMovieArchetypeAccessoryWearable.REFERENCE,
         sheet,
       }),
     parts: ["strap"],
@@ -197,12 +196,11 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     create: (sheet) =>
       AutoMovieArchetypeHandkerchief.create({
         ...AutoMovieArchetypeHandkerchief.REFERENCE,
-        state: "draped",
         sheet,
       }),
     parts: ["panel"],
     along: "z",
-    held: ["grip"],
+    held: ["middlePinch"],
   },
   "tissue out of its box": {
     create: (sheet) =>

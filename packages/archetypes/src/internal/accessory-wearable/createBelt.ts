@@ -14,19 +14,22 @@ import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
+import { BELT_LAP } from "./BELT_LAP";
 import { BELT_LOOP } from "./BELT_LOOP";
 import { BELT_TONGUE } from "./BELT_TONGUE";
 import { beltBuckle } from "./beltBuckle";
+import { goRoundWaist } from "./goRoundWaist";
 
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
  * tongue toward `-X`.
  *
  * With a stated `waist` the channel `closed` bends the strap round it, its lower side
- * inward, until the tongue lies outside the strap in the buckle and the keeper.
+ * inward, until the tongue lies outside the strap in the buckle and the keeper. The
+ * waist's front lies at the bar that the strap is sewn round, and its axis runs along Z.
  */
 export function createBelt(
-  params: AutoMovieArchetypeAccessoryWearable.IBeltParams,
+  params: AutoMovieArchetypeAccessoryWearable.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessoryWearable.Affordance,
@@ -35,6 +38,8 @@ export function createBelt(
   const {
     colors,
     waist,
+    lap = BELT_LAP,
+    length: stated,
     buckle: frameOf,
     loop: loopOf,
     tongue: tongueOf,
@@ -43,6 +48,20 @@ export function createBelt(
   const { bar, round: corner } = { ...BELT_BUCKLE, ...frameOf };
   const loop = { ...BELT_LOOP, ...loopOf };
   const tongue = { ...BELT_TONGUE, ...tongueOf };
+  // A waist that is a length alone is as deep as it is broad.
+  const room =
+    typeof waist === "number"
+      ? { breadth: waist / Math.PI, depth: waist / Math.PI }
+      : waist;
+  const round = room && goRoundWaist(room, params.thickness);
+  // Once round to the buckle's middle and on by the lap, with the frame's other half.
+  const length =
+    stated ??
+    (round && round.around + round.past(lap) + 0.5 * params.buckleWidth);
+  const closing =
+    params.sheet !== undefined || length === undefined
+      ? undefined
+      : round?.closing(length - params.buckleWidth + 0.5 * bar * params.thickness);
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
@@ -56,10 +75,6 @@ export function createBelt(
   const east = sum(difference(frame, buckleWidth), scaled(0.5 * bar, thickness));
   const keeper = difference(east, scaled(loop.behind, buckleWidth));
   const side = sum(half, thickness);
-  const strap = difference(east, west);
-  /** Once round the waist in the middle of the strap. */
-  const round = sum(scaled(Math.PI, thickness), waist ?? 0);
-  const turns: Amount = { operator: "/", left: strap, right: round };
   // The pin is as thick as the strap and lies on it and on the frame.
   const lying = scaled(1.5, thickness);
   const across = (x: Amount, reach: Amount): Node<IAutoMovieModelPoint>[] => [
@@ -77,8 +92,8 @@ export function createBelt(
       family: "accessoryWearable",
       units: ACCESSORY_UNITS,
       seed,
-      fixed: authored,
-      choices: { kind: { value: "belt", options: ACCESSORY_LIMITS } },
+      fixed: { ...authored, length, ...room },
+      limits: ACCESSORY_LIMITS,
       // The strap is sewn round the buckle's bar, so it meets the frame it passes.
       // The middle row keeps it within the frame's hole.
       constraints: [
@@ -97,12 +112,12 @@ export function createBelt(
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
-        ...(waist === undefined
+        ...(round === undefined
           ? []
           : [
               {
                 terms: { length: 1, buckleWidth: -1 },
-                minimum: waist,
+                minimum: round.inside,
                 reason: "The strap goes round the waist and through its buckle.",
               },
             ]),
@@ -145,8 +160,8 @@ export function createBelt(
           outer: [
             { x: scaled(-1, side), y: 0 },
             { x: side, y: 0 },
-            { x: side, y: scaled(3, thickness) },
-            { x: scaled(-1, side), y: scaled(3, thickness) },
+            { x: side, y: scaled(loop.height, thickness) },
+            { x: scaled(-1, side), y: scaled(loop.height, thickness) },
           ],
           holes: [
             [
@@ -175,7 +190,7 @@ export function createBelt(
         child: { part: "keeper" },
       },
     ],
-    ...(waist === undefined || params.sheet !== undefined
+    ...(closing === undefined || closing.form.length === 0
       ? {}
       : {
           bends: [
@@ -183,22 +198,14 @@ export function createBelt(
               id: "closing",
               part: "strap",
               about: { x: 0, y: 0, z: 1 },
-              turn: scaled(360, turns),
-              longest: { operator: "/", left: strap, right: 2 ** HALVINGS },
+              ...closing,
+              longest: {
+                operator: "/",
+                left: difference(east, west),
+                right: 2 ** HALVINGS,
+              },
               halvings: HALVINGS,
               held: "last",
-              // Each round lies a thickness outside the one before it.
-              form: [
-                {
-                  at: 0,
-                  bend: difference(1, {
-                    operator: "*",
-                    left: turns,
-                    right: { operator: "/", left: scaled(2 * Math.PI, thickness), right: round },
-                  }),
-                },
-                { at: 1, bend: 1 },
-              ],
               by: { coordinate: { of: "closed" }, full: 1 },
               carries: ["keeper"],
             },
@@ -272,10 +279,22 @@ export function createBelt(
       },
       {
         id: "wear",
-        at: {
-          part: null,
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
+        ...(room === undefined
+          ? {
+              at: {
+                part: null,
+                facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+              },
+            }
+          : {
+              // In the middle of the waist, up its axis, which the open strap lies above.
+              at: {
+                part: null,
+                offset: { x: east, y: scaled(-0.5, quantity("depth")) },
+                facing: { out: { x: 0, y: 0, z: 1 }, along: { x: -1, y: 0, z: 0 } },
+              },
+              depth: width,
+            }),
       },
     ]),
     physics: {
