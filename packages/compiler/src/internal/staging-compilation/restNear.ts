@@ -1,3 +1,4 @@
+import { AutoMovieGeometryScalarArithmeticOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import { isCoupled } from "./isCoupled";
@@ -18,6 +19,6 @@ export function restNear(
   if ((motion !== "turn" &&
     motion !== "twist") || isCoupled(rig, coordinate))
     return rest;
-  const turned: number = rest + 360 * Math.round((value - rest) / 360);
+  const turned: number = AutoMovieGeometryScalarArithmeticOperations.nearestCycle(rest, value, 360);
   return least <= turned && turned <= most ? turned : rest;
 }
