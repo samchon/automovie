@@ -15,8 +15,8 @@ describe("wrapRasterSheetCaption", (): void => {
 
   test("measures each letter by its own width in the font it is given", (): void => {
     const font = { ...RASTER_LABEL_FONT, widths: { w: 9 } };
-    // 32 pixels less a margin of 4 hold "ww" (19) with one letter of 3 beside it, and not two.
-    assert.deepEqual(wrapRasterSheetCaption("wwab", 32, 12, font), ["wwa", "b"]);
+    // 28 pixels less a margin of 3 hold "ww" (20) with one letter of 4 beside it, and not two.
+    assert.deepEqual(wrapRasterSheetCaption("wwab", 28, 12, font), ["wwa", "b"]);
   });
 
   test("breaks a word longer than a line across lines", (): void => {
