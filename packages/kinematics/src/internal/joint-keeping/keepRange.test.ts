@@ -67,6 +67,69 @@ describe("A coordinate that leaves its range between two solved seconds", (): vo
     ])
       assert.equal(keepRange(curve, LEAST, 40, () => true, SLACK), curve);
   });
+
+  test("never emits duplicate knots, non-finite coefficients, or rate jumps when ahead or behind collapses to an endpoint", (): void => {
+    // Trailing sub-ULP collapse: `behind = 3 * room / speed < 0.5 * ulp(0.64)` makes
+    // `length - behind < length` while `start + (length - behind) === end`.
+    // Leaving the piece intact avoids both a duplicate `0.64` knot and a rate jump at `0.64`.
+    const trailingCollapse: IAutoMovieStagedCurve = curveOf(
+      [0.626730603406927, LEAST + 0.5, -60],
+      [0.64, LEAST + 1e-16, 100],
+    );
+    // Leading sub-ULP collapse: `ahead = 3 * room / speed < 0.5 * ulp(1.05)` makes
+    // `first > 0` while `start + first === start`.
+    const leadingCollapse: IAutoMovieStagedCurve = curveOf(
+      [1.05, LEAST + 1e-16, -100],
+      [1.07, LEAST + 0.5, 60],
+    );
+    for (const [label, curve] of [
+      ["trailing", trailingCollapse],
+      ["leading", leadingCollapse],
+    ] as const) {
+      assert.ok(lowestOf(curve) < LEAST - SLACK, `${label} test curve must breach range`);
+      const kept: IAutoMovieStagedCurve = keepRange(curve, LEAST, 40, () => false, SLACK);
+      for (let i: number = 1; i < kept.times.length; ++i)
+        assert.ok(
+          kept.times[i]! > kept.times[i - 1]!,
+          `${label} knot ${i} must strictly rise: ${kept.times[i - 1]} -> ${kept.times[i]}`,
+        );
+      for (let i: number = 0; i < kept.coefficients.length; ++i)
+        assert.ok(
+          kept.coefficients[i]! > -Infinity && kept.coefficients[i]! < Infinity,
+          `${label} coefficient ${i} must be finite, got ${kept.coefficients[i]}`,
+        );
+    }
+    // When the endpoint itself is read (so `settle` leaves its rate intact) while the interior
+    // is unread, deferring a sub-ULP stopping span preserves the endpoint rate with zero rate jump.
+    const keptTrailing: IAutoMovieStagedCurve = keepRange(
+      trailingCollapse,
+      LEAST,
+      40,
+      (s) => s === 0.64,
+      SLACK,
+    );
+    const lastPiece: number = keptTrailing.times.length - 2;
+    assert.ok(
+      Math.abs(cubicRate(keptTrailing.coefficients, 4 * lastPiece, keptTrailing.times[lastPiece + 1]! - keptTrailing.times[lastPiece]!) - 100) < 1e-9,
+      "trailing sub-ULP collapse must preserve end rate without introducing a rate jump",
+    );
+    for (let i: number = 1; i < keptTrailing.times.length; ++i)
+      assert.ok(keptTrailing.times[i]! > keptTrailing.times[i - 1]!);
+
+    const keptLeading: IAutoMovieStagedCurve = keepRange(
+      leadingCollapse,
+      LEAST,
+      40,
+      (s) => s === 1.05,
+      SLACK,
+    );
+    assert.ok(
+      Math.abs(cubicRate(keptLeading.coefficients, 0, 0) - -100) < 1e-9,
+      "leading sub-ULP collapse must preserve start rate without introducing a rate jump",
+    );
+    for (let i: number = 1; i < keptLeading.times.length; ++i)
+      assert.ok(keptLeading.times[i]! > keptLeading.times[i - 1]!);
+  });
 });
 
 /** A parabola over one second that begins and ends as far inside the range as it leaves it in the middle. */
