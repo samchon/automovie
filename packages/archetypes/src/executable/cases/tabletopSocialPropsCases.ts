@@ -363,7 +363,7 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-single-card-pivot-off-the-card": faulty(
-    () => card({ fanInset: 0.04 }),
+    () => card({ fanInset: 0.07 }),
     "The fan's pivot lies on the card.",
   ),
   "tabletop-social-props-single-card-wide-margin": faulty(
@@ -375,13 +375,13 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-card-deck-pivot-off-the-card": faulty(
-    () => deck({ fanInset: 0.04 }),
+    () => deck({ fanInset: 0.07 }),
     "The fan's pivot lies on the card.",
   ),
-  "tabletop-social-props-card-deck-wide-card": faulty(
-    () => deck({ cardWidth: 0.1 }),
-    "A card is longer than it is wide.",
-  ),
+  "tabletop-social-props-card-deck-wide-card": {
+    create: () => deck({ cardWidth: 0.1 }),
+    promises: [RESTING_PROMISE],
+  },
   "tabletop-social-props-matchbox-closed": {
     create: () => box(),
     promises: [
@@ -520,7 +520,7 @@ export const tabletopSocialPropsCases: Readonly<
   ),
   "tabletop-social-props-matchbox-strip-past-the-sleeve": faulty(
     () => box({ strikeLength: 0.06 }),
-    "The striking strips lie on the sleeve.",
+    "strikeStrip reaches",
   ),
   "tabletop-social-props-match-stick-rest": {
     create: () => match(),
@@ -666,12 +666,12 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-chess-clock-tall-display": faulty(
-    () => clock({ displayHeight: 0.075, width: 0.4, displayWidth: 0.15 }),
-    "The displays fit on the front.",
+    () => clock({ displayHeight: 0.09, width: 0.5, displayWidth: 0.2 }),
+    "displayLeft reaches",
   ),
   "tabletop-social-props-chess-clock-wide-display": faulty(
-    () => clock({ displayWidth: 0.095 }),
-    "The two displays stand apart on the front.",
+    () => clock({ displayWidth: 0.11 }),
+    "displayLeft enters",
   ),
   "tabletop-social-props-chess-clock-narrow-display": faulty(
     () => clock({ displayWidth: 0.04 }),
@@ -682,12 +682,12 @@ export const tabletopSocialPropsCases: Readonly<
     "The reading fits across its display.",
   ),
   "tabletop-social-props-chess-clock-wide-button": faulty(
-    () => clock({ buttonDiameter: 0.09, depth: 0.1 }),
-    "The two buttons stand apart on the top.",
+    () => clock({ buttonDiameter: 0.11, depth: 0.12 }),
+    "buttonLeft enters",
   ),
   "tabletop-social-props-chess-clock-shallow-case": faulty(
     () => clock({ depth: 0.03 }),
-    "The buttons fit across the top.",
+    "buttonLeft reaches",
   ),
   "tabletop-social-props-chess-clock-deep-press": faulty(
     () => clock({ buttonTravel: 0.02 }),

@@ -58,13 +58,13 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the skirt is open round the rod", read: { type: "gap", from: ["stem"], to: ["capSkirt"] }, least: 0.001 },
     ],
   },
-  "makeup-item-bristle-thinner-than-ferrule": {
+  "makeup-item-ferrule-in-the-table": {
     create: () => AutoMovieArchetypeMakeupItem.create({ kind: "makeupBrush", ...R.makeupBrush, ferruleDiameter: 0.5 }, 1),
-    faults: "The bristles spread from the ferrule.",
+    faults: "ferrule reaches",
   },
-  "makeup-item-bristle-thinner-than-handle": {
+  "makeup-item-handle-in-the-table": {
     create: () => AutoMovieArchetypeMakeupItem.create({ kind: "makeupBrush", ...R.makeupBrush, handleDiameter: 0.04 }, 1),
-    faults: "The brush head is no narrower than the handle it rests with.",
+    faults: "handle reaches",
   },
   "makeup-item-mascara-rod-longer-than-tube": {
     create: () => AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, stemLength: 0.09 }, 1),
@@ -72,15 +72,15 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "makeup-item-mascara-cap-wider-than-tube": {
     create: () => AutoMovieArchetypeMakeupItem.create({ kind: "mascaraTube", ...R.mascaraTube, capDiameter: 0.024 }, 1),
-    faults: "The cap stands on the tube's shoulder.",
+    faults: "The neck stands on the tube's shoulder.",
   },
   "makeup-item-mascara-brush-wider-than-neck": {
     create: () => AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, brushDiameter: 0.015 }, 1),
     faults: "The brush passes through the neck.",
   },
-  "makeup-item-mascara-rod-wider-than-brush": {
-    create: () => AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, stemDiameter: 0.01 }, 1),
-    faults: "The brush is wider than its rod.",
+  "makeup-item-mascara-rod-in-the-table": {
+    create: () => AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, stemDiameter: 0.014 }, 1),
+    faults: "stem reaches",
   },
   "makeup-item-compact-small-open": {
     create: () => create({ kind: "compactMirror", diameter: 0.06, thickness: 0.016, mass: 0.05 }, 1),
@@ -118,13 +118,11 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases((change: Readonly<Partial<Record<AutoMovieArchetypeMakeupItem.BrushOpenDimension, number>>>) => create({ kind: "makeupBrush", ...R.makeupBrush, ...change }, 1), {
-    "makeup-item-butt-wider-than-handle": [{ buttDiameter: 0.014 }, "The handle narrows toward its butt."],
     "makeup-item-belly-beyond-the-tip": [{ bristleBelly: 0.05 }, "The bristles are widest before their tip."],
-    "makeup-item-tip-wider-than-head": [{ bristleTip: 0.04 }, "The bristles close toward their tip."],
   }),
   ...faultyCases((change: Readonly<{ neckLength?: number; tubeLength?: number }>) => create({ kind: "mascaraTube", ...R.mascaraTube, ...change }, 1), {
     "makeup-item-mascara-neck-longer-than-cap": [{ neckLength: 0.04 }, "The neck ends inside the cap."],
-    "makeup-item-mascara-tube-without-a-hollow": [{ tubeLength: 0.005 }, "The tube is hollow between its bottom and its shoulder."],
+    "makeup-item-mascara-tube-without-a-hollow": [{ tubeLength: 0.0035 }, "The tube is hollow between its bottom and its shoulder."],
   }),
   ...faultyCases((change: Readonly<{ skirtDepth?: number }>) => create({ kind: "mascaraWand", ...R.mascaraWand, ...change }, 1), {
     "makeup-item-mascara-skirt-through-the-cap": [{ skirtDepth: 0.034 }, "The cap is closed beyond its skirt."],

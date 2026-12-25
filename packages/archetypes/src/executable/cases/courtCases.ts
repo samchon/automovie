@@ -207,7 +207,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     "court-bowling-spots-over-each-other": [{ spot: 0.14 }, "into pin"],
     "court-bowling-gutter-under-the-lane": [
       { gutterDrop: 0.2 },
-      "The lane's side closes a gutter down to its floor.",
+      "over the edge of a face of lane",
     ],
   }),
   "court-cue-table": {
@@ -522,7 +522,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-padel-opening-into-the-walls": [
       { panel: 4.8 },
-      "The opening lies between the walls.",
+      "A box needs three positive dimensions",
     ],
     "court-padel-fence-closed-by-its-wire": [
       { wire: 0.11 },
@@ -634,7 +634,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-squash-tin-over-the-wall": [
       { tin: 3.7 },
-      "The tin ends below the front wall's out line.",
+      "over the edge of a face of frontWall",
     ],
   }),
 };

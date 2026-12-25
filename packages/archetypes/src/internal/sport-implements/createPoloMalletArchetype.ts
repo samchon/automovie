@@ -41,18 +41,6 @@ export function createPoloMalletArchetype(
             "The head lies across the cane, not along it.",
           ),
         },
-        constraints: [
-          {
-            terms: { headDiameter: 1, caneDiameter: -1 },
-            minimum: 0,
-            reason: "The cane goes into the head.",
-          },
-          {
-            terms: { gripDiameter: 1, caneDiameter: -1 },
-            minimum: 0,
-            reason: "The grip is wrapped round the cane.",
-          },
-        ],
       },
       POLO_MALLET_REFERENCE,
     ),

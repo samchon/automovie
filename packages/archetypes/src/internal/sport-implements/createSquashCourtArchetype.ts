@@ -31,11 +31,6 @@ export function createSquashCourtArchetype(
             minimum: 0,
             reason: "The short line lies on the floor.",
           },
-          {
-            terms: { front: 1, tin: -1 },
-            minimum: 0,
-            reason: "The tin ends below the front wall's out line.",
-          },
         ],
       },
       SQUASH_COURT_REFERENCE,

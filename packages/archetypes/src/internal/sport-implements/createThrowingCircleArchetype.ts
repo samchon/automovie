@@ -92,22 +92,6 @@ export function createThrowingCircleArchetype(
             }
           : {}),
       },
-      constraints: [
-        ...(stopBoard
-          ? [
-              {
-                terms: { stopHeight: 1, sunk: -1 },
-                minimum: 0,
-                reason: "The stop board stands on the rim.",
-              },
-              {
-                terms: { stopWidth: 1, rim: -1 },
-                minimum: 0,
-                reason: "The stop board reaches the ground outside the rim.",
-              },
-            ]
-          : []),
-      ],
       choices: {
         parts: foreignSizes<Dimension>(THROWING_CIRCLE_UNITS, [
           ...(Object.keys(reference) as Dimension[]),

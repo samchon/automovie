@@ -49,11 +49,6 @@ export function createCricketBatArchetype(
         },
         constraints: [
           {
-            terms: { length: 1, head: -1 },
-            minimum: 0,
-            reason: "The handle rises out of the blade.",
-          },
-          {
             terms: { head: 1, shoulder: -1, swell: -1 },
             minimum: 0,
             reason: "The blade is thickest below its shoulders.",

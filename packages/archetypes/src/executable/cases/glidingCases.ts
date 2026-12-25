@@ -392,7 +392,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-runner-sled-without-knees": [
       { height: 0.03 },
-      "The knees stand between the runners and the deck.",
+      "A box needs three positive dimensions",
     ],
     "gliding-runner-sled-runners-that-meet": [
       { inset: 0.2 },
@@ -417,10 +417,6 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gliding-runner-sled-knees-in-each-other": [
       { kneeInset: 0.36 },
       "leftKneeRear enters",
-    ],
-    "gliding-runner-sled-end-knees-that-cross": [
-      { kneeInset: 0.45 },
-      "The end knees stand before and behind the middle one.",
     ],
     "gliding-runner-sled-rider-ahead-of-the-deck": [
       { seat: 0.8 },

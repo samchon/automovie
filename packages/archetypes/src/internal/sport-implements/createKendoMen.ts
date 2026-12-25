@@ -65,11 +65,6 @@ export function createKendoMen(
       constraints: [
         kendoRoom({ width: 1, padThickness: -2 }, "the head's breadth"),
         kendoRoom({ depth: 1, grilleBulge: -1, padThickness: -2 }, "the head's length"),
-        {
-          terms: { height: 1, crownHeight: -1, grilleHeight: -1, barDiameter: -0.5 },
-          minimum: 0,
-          reason: "The throat flap hangs below the grille.",
-        },
       ],
     }, KENDO_MEN_REFERENCE),
     ...declareKendoMen(params),

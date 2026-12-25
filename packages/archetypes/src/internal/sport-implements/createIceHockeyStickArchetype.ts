@@ -45,13 +45,6 @@ export function createIceHockeyStickArchetype(
           },
         },
         laws: { lean: difference(quantity<Dimension>("lie"), 90) },
-        constraints: [
-          {
-            terms: { length: 1, neck: -1 },
-            minimum: 0,
-            reason: "The shaft rises out of the heel.",
-          },
-        ],
       },
       ICE_HOCKEY_STICK_REFERENCE,
     ),

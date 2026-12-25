@@ -151,6 +151,8 @@ export function declareBowlingLane(
       ),
     ],
     relations: [
+      // The lane's side closes each gutter down to its floor.
+      { type: "on", things: gutters.map(({ name }) => ({ part: name, end: "y-max" as const })), of: "lane" },
       { type: "on", things: BOWLING_LANE_PINS, of: "lane" },
       { type: "apart", things: BOWLING_LANE_PINS, from: BOWLING_LANE_PINS },
     ],

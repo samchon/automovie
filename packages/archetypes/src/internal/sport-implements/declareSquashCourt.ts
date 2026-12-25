@@ -106,6 +106,7 @@ export function declareSquashCourt(
         child: { part: "tin", align: { y: "min", z: "max" } },
       },
     ],
+    relations: [{ type: "on", things: ["tin"], of: "frontWall" }],
     sites: touching([
       {
         id: "face",

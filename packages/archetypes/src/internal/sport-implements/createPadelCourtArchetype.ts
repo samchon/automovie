@@ -68,11 +68,6 @@ export function createPadelCourtArchetype(
             reason: "The posts hold the net's upper edge.",
           },
           {
-            terms: { length: 1, panel: -4, openingWidth: -1 },
-            minimum: 0,
-            reason: "The opening lies between the walls.",
-          },
-          {
             terms: { mesh: 1, wire: -1 },
             minimum: 0,
             reason: "The fence is open between its wires.",

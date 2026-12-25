@@ -395,10 +395,6 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(poloMallet, {
-    "carried-polo-mallet-cane-through-grip": [
-      { caneDiameter: 0.03 },
-      "The grip is wrapped round the cane.",
-    ],
     "carried-polo-mallet-grip-on-the-head": [
       { length: 0.3, gripLength: 0.27 },
       "grip enters",

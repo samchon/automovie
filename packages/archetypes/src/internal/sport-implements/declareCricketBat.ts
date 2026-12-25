@@ -74,6 +74,7 @@ export function declareCricketBat(
       },
     ],
     connections: [{ parent: { part: null }, child: { part: "blade" } }],
+    relations: [{ type: "apart", things: ["handle"], from: ["blade"] }],
     sites: touching([
       {
         id: "grip",

@@ -56,11 +56,6 @@ export function createKendoDo(
       constraints: [
         kendoRoom({ width: 1, padThickness: -2 }, "the trunk's breadth"),
         kendoRoom({ wrap: 1, padThickness: -1 }, "the trunk's front"),
-        {
-          terms: { height: 1, plateHeight: -1 },
-          minimum: 0,
-          reason: "The chest stands on the plate.",
-        },
       ],
     }, KENDO_DO_REFERENCE),
     ...declareKendoDo(params),

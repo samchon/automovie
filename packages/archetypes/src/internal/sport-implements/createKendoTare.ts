@@ -59,11 +59,6 @@ export function createKendoTare(
       },
       constraints: [
         kendoRoom({ depth: 1, padThickness: -1 }, "the abdomen behind the rear flaps"),
-        {
-          terms: { width: 1, flapWidth: -3 },
-          minimum: 0,
-          reason: "The three front flaps hang side by side along the belt.",
-        },
       ],
     }, KENDO_TARE_REFERENCE),
     ...declareKendoTare(params),

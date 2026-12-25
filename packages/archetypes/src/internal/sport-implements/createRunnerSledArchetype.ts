@@ -38,18 +38,6 @@ export function createRunnerSledArchetype(
           }),
           steer: angleLimit(1, 30, "The steering bar turns about its middle."),
         },
-        constraints: [
-          {
-            terms: { height: 1, deckThickness: -1, runnerHeight: -1 },
-            minimum: 0,
-            reason: "The knees stand between the runners and the deck.",
-          },
-          {
-            terms: { length: 0.5, nose: -0.5, kneeInset: -1 },
-            minimum: 0,
-            reason: "The end knees stand before and behind the middle one.",
-          },
-        ],
         choices: {
           model: modelChoice<Dimension>(params.model, RUNNER_SLED_MODELS, RUNNER_SLED_UNITS, {
             length: "The author's sled has a length.",

@@ -35,13 +35,6 @@ export function createTransitionRackArchetype(
           // Authored: a rack is welded of one tube.
           legDiameter: scaled(1, quantity<Dimension>("barDiameter")),
         },
-        constraints: [
-          {
-            terms: { height: 1, barDiameter: -0.5, legDiameter: -0.5 },
-            minimum: 0,
-            reason: "The legs rise from the floor to the bar.",
-          },
-        ],
       },
       TRANSITION_RACK_REFERENCE,
     ),

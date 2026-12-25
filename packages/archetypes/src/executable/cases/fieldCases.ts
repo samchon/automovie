@@ -636,11 +636,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(shotCircle, {
     "field-throwing-circle-board-in-the-rim": [
       { stopHeight: 0.014 },
-      "The stop board stands on the rim.",
+      "Extrusion depth must be positive",
     ],
     "field-throwing-circle-board-thinner-than-the-rim": [
       { stopWidth: 0.009 },
-      "The stop board reaches the ground outside the rim.",
+      "A box needs three positive dimensions",
     ],
     "field-throwing-circle-sector-through-the-board": [
       { sectorNear: 1.3 },

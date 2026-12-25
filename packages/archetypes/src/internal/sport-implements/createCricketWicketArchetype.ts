@@ -83,11 +83,6 @@ export function createCricketWicketArchetype(
         },
         constraints: [
           {
-            terms: { diameter: 1, crown: -1 },
-            minimum: 0,
-            reason: "The dome gets no wider toward its top.",
-          },
-          {
             terms: { crown: 1, grooveWidth: -1 },
             minimum: 0,
             reason: "Wood stands on both sides of the groove.",

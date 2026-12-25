@@ -34,23 +34,6 @@ export function createCueArchetype(
         limits: authoredLimits<Dimension>(CUE_UNITS, { mass: "Weigh what is declared." }),
         constraints: [
           {
-            terms: {
-              length: 1,
-              buttLength: -1,
-              collar: -1,
-              taper: -1,
-              ferrule: -1,
-              leather: -1,
-            },
-            minimum: 0,
-            reason: "The shaft tapers between its collar and its tip.",
-          },
-          {
-            terms: { buttLength: 1, collar: -1 },
-            minimum: 0,
-            reason: "The collar is the butt's end.",
-          },
-          {
             terms: { joint: 1, pin: -1 },
             minimum: 0,
             reason: "The pin screws into the shaft's collar.",

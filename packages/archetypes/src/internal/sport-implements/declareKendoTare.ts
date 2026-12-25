@@ -176,7 +176,7 @@ export function declareKendoTare(
         type: "apart",
         things: PANELS.map(({ flap }) => flap),
         from: [
-          ...PANELS.map(({ panel }) => panel),
+          ...PANELS.flatMap(({ panel, flap }) => [panel, flap]),
           ...SIDES.map(({ rear }) => rear),
         ],
       },

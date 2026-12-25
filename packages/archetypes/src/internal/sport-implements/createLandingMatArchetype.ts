@@ -31,15 +31,6 @@ export function createLandingMatArchetype(
           height: "The bed stands above the floor.",
           mass: "Weigh the complete mat.",
         }),
-        constraints: frontPads
-          ? [
-              {
-                terms: { width: 1, boxGap: -1 },
-                minimum: 0,
-                reason: "The front pads stand on both sides of the box.",
-              },
-            ]
-          : [],
         choices: frontPads
           ? {}
           : {

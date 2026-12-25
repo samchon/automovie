@@ -49,12 +49,7 @@ export function createFieldHockeyStickArchetype(
           {
             terms: { head: 1, toeLength: -0.5 },
             minimum: 0,
-            reason: "The toe turns up no higher than the head.",
-          },
-          {
-            terms: { length: 1, head: -1, gripLength: -1 },
-            minimum: 0,
-            reason: "The shaft shows between the head and the grip.",
+            reason: "The heel rises from the bend to the head.",
           },
           {
             terms: { depth: 1, edge: -1 },

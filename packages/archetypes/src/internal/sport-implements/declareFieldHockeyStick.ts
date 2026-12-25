@@ -119,6 +119,7 @@ export function declareFieldHockeyStick(
         }),
       ),
     ],
+    relations: [{ type: "apart", things: ["handle"], from: ["heel"] }],
     sites: touching([
       {
         id: "grip",

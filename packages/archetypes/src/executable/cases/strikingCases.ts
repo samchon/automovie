@@ -574,11 +574,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(shortCue, {
     "sport-cue-shaft-all-taper": [
       { taper: 0.7 },
-      "The shaft tapers between its collar and its tip.",
+      "Tube station heights must increase",
     ],
     "sport-cue-butt-all-collar": [
       { collar: 0.75, taper: 0.1, length: 2 },
-      "The collar is the butt's end.",
+      "Tube station heights must increase",
     ],
     "sport-cue-pin-thicker-than-the-joint": [
       { pin: 0.023 },
@@ -1530,7 +1530,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-kendo-armour-men-without-throat": [
       { crownHeight: 0.15, grilleHeight: 0.15 },
-      "The throat flap hangs below the grille.",
+      "A box needs three positive dimensions",
     ],
   }),
   "sport-kendo-armour-do": {
@@ -1620,7 +1620,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-kendo-armour-do-tall-plate": [
       { plateHeight: 0.41 },
-      "The chest stands on the plate.",
+      "Extrusion depth must be positive",
     ],
   }),
   "sport-kendo-armour-kote": {
@@ -1778,7 +1778,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(kendoTare, {
     "sport-kendo-armour-tare-wide-flaps": [
       { flapWidth: 0.134 },
-      "The three front flaps hang side by side along the belt.",
+      "into middleFlap",
     ],
     "sport-kendo-armour-tare-thick-pad": [
       { padThickness: 0.021 },

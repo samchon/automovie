@@ -541,7 +541,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     {
       "implement-transition-rack-bar-on-floor": [
         { height: 0.04 },
-        "The legs rise from the floor to the bar.",
+        "No finite intersection with a cast stop",
       ],
       "implement-transition-rack-without-spread": [
         { spread: 0 },

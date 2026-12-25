@@ -60,7 +60,7 @@ export function createIceSkateArchetype(
           {
             terms: { cuffLength: 1, cuffWidth: -1 },
             minimum: 0,
-            reason: "The ankle shell is longer than it is wide.",
+            reason: "The two half rounds of the ankle shell lie one before the other.",
           },
           // A holder is wider than the steel and straddles it, so these rows
           // keep it on the runner's length.

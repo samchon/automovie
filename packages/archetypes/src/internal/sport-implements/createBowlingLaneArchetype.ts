@@ -34,13 +34,6 @@ export function createBowlingLaneArchetype(
         limits: authoredLimits<Dimension>(BOWLING_LANE_UNITS, {
           mass: "Weigh the complete assembly in kilograms.",
         }),
-        constraints: [
-          {
-            terms: { slab: 1, gutterDrop: -1 },
-            minimum: 0,
-            reason: "The lane's side closes a gutter down to its floor.",
-          },
-        ],
       },
       BOWLING_LANE_REFERENCE,
     ),

@@ -150,9 +150,9 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       { openingWidth: 0.38 },
       "The opening lies inside the seat ring.",
     ],
-    "plumbing-toilet-floor-wider-than-its-opening": [
-      { floorDepth: 0.3 },
-      "The bowl narrows downward.",
+    "plumbing-toilet-floor-wider-than-its-bowl": [
+      { floorDepth: 0.6 },
+      "The bowl's hollow lies inside its wall.",
     ],
     "plumbing-toilet-bowl-through-the-floor": [
       { wellDepth: 0.47 },
@@ -206,9 +206,9 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       { rimDiameter: 0.12 },
       "The rim surrounds the stem.",
     ],
-    "plumbing-valve-pipe-inside-its-body": [
-      { pipeLength: 0.2 },
-      "The pipe runs out of the valve on both sides.",
+    "plumbing-valve-pipe-shorter-than-its-gate": [
+      { pipeLength: 0.02 },
+      "The pipe stands on both sides of the gate.",
     ],
     "plumbing-valve-body-inside-its-pipe": [
       { bodyDiameter: 0.11 },
@@ -216,7 +216,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "plumbing-valve-gate-above-its-bonnet": [
       { bonnetHeight: 0.08 },
-      "The raised gate stays under the bonnet's top.",
+      "gate enters",
     ],
     "plumbing-valve-gate-wider-than-its-bonnet": [
       { bonnetDiameter: 0.11 },
