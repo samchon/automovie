@@ -71,4 +71,34 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
       assert.ok(Math.abs(beside.min - width / 2 - skirt.gap) < PLACED, "leaves the pallets free");
     }
   });
+
+  test("places the skirts and panels from custom sides", (): void => {
+    const skirt = {
+      ...AutoMovieArchetypeMovingWalkway.SIDES.skirt,
+      above: 0.2,
+      gap: 0.01,
+    };
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeMovingWalkway.create({
+          width: 1,
+          length: 6,
+          plate: 0.04,
+          handrail: 1,
+          mass: 7500,
+          landing: 1,
+          railOffset: 0.1,
+          railDiameter: 0.08,
+          sides: { skirt },
+        }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const extent = (part: string, along: { x: number; y: number; z: number }) =>
+      requireArchetypeFixture(reader.read({ type: "extent", parts: [part], state: {}, along }));
+    assert.ok(Math.abs(extent("leftPanel", { x: 0, y: 1, z: 0 }).min - skirt.above) < PLACED);
+    assert.ok(Math.abs(extent("leftSkirt", { x: 1, y: 0, z: 0 }).min - (0.5 + skirt.gap)) < PLACED);
+  });
 });

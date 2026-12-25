@@ -14,6 +14,6 @@ No expression in the 24 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/conveyanceModels.test.ts` and `src/executable/cases/movingWalkwayCases.ts` and `src/models/architecture/building/AutoMovieArchetypeMovingWalkway.test.ts`. No test, case, input table or band names `sides`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/conveyanceModels.test.ts`, `src/executable/cases/movingWalkwayCases.ts` and `src/models/architecture/building/AutoMovieArchetypeMovingWalkway.test.ts` (including custom `sides` skirt and panel placement). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

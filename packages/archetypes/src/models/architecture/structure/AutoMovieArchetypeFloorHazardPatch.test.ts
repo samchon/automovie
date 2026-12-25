@@ -83,4 +83,21 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
       faults.some(({ segments }) => segments.includes("thickness")),
     );
   });
+
+  test("applies the stated water look to the water part", (): void => {
+    const look = { color: "#123456", opacity: 0.4, roughness: 0.2 } as const;
+    for (const kind of ["puddle", "wetFloorPatch"] as const) {
+      const declaration = AutoMovieArchetypeFloorHazardPatch.create({
+        kind,
+        ...REFERENCE[kind],
+        look,
+      });
+      requireArchetypeFixture(compiler.model.compile(declaration));
+      const water = declaration.parts.find(({ id }) => id === "water");
+      assert.ok(water);
+      assert.equal(water.color, look.color);
+      assert.equal(water.opacity, look.opacity);
+      assert.equal(water.roughness, look.roughness);
+    }
+  });
 });

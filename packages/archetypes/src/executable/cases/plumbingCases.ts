@@ -346,6 +346,22 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "plumbing-valve-spokes": {
+    create: () =>
+      AutoMovieArchetypeValve.create({
+        ...PLUMBING_INPUTS.valve,
+        model: "4in",
+        spokes: 6,
+      }),
+    promises: [
+      {
+        name: "the sixth spoke is drawn with the authored spoke diameter",
+        read: { type: "extent", parts: ["spoke-5"], along: "y" },
+        equals: PLUMBING_INPUTS.valve.spokeDiameter,
+        within: 1e-6,
+      },
+    ],
+  },
   "plumbing-beer-tap-pulled": {
     create: () => beerTap({}),
     state: { leftPull: 40 },

@@ -49,4 +49,20 @@ describe("AutoMovieArchetypeBattleRope", (): void => {
     assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, slack: 0.001, spread: 3 }), /reaches its handle/);
     assertArchetypeFault(AutoMovieArchetypeBattleRope.create({ ...rope, height: 0.01 }), /bight reaches/);
   });
+
+  test("attaches measured matter to both rope lines only when stated", (): void => {
+    const matter = {
+      stretch: null,
+      bend: 0.002,
+      twist: 0.001,
+      damping: 0.5,
+      source: "Authored for this test.",
+    } as const;
+    const stiff = AutoMovieArchetypeBattleRope.create({ ...rope });
+    assert.ok(stiff.lines?.every((line) => line.matter === undefined));
+    const limp = AutoMovieArchetypeBattleRope.create({ ...rope, matter });
+    assert.equal(limp.lines?.length, 2);
+    assert.ok(limp.lines?.every((line) => line.matter === matter));
+    prepareArchetype(limp);
+  });
 });

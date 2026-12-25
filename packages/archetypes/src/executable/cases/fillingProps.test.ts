@@ -5,6 +5,9 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
@@ -12,6 +15,7 @@ import { AutoMovieArchetypeWateringCan } from "../../models/props/container/Auto
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
 /** What the channels of a compiled model move in its picture. */
@@ -122,6 +126,14 @@ describe("what runs out", () => {
       AutoMovieArchetypePetBowl.create({
         kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, stream: falling,
       })],
+    ["the spout of a kitchen sink", 1,
+      AutoMovieArchetypeKitchenSink.create({ ...SANITARY_INPUTS.kitchenSink, stream }, 6)],
+    ["the spout of a washbasin", 1,
+      AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin, stream }, 6)],
+    ["the holes of a shower head", 6,
+      AutoMovieArchetypeShower.create({
+        ...SANITARY_INPUTS.shower, build: { threads: 6, ring: 0.65 }, stream,
+      }, 6)],
   ] as const)
     test(`${name} share the whole flow of one channel`, () => {
       const out = outputs(declaration).filter(({ to }) => to.type === "stream");

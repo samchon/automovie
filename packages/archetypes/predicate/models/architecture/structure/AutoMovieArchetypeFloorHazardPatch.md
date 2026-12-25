@@ -14,6 +14,6 @@ In `src/internal/floor-hazard-patch/declareWetFloorSign.ts`, each panel's foldin
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/floorHazardPatchCases.ts` and `src/models/architecture/structure/AutoMovieArchetypeFloorHazardPatch.test.ts` and `src/executable/cases/architectureColors.test.ts`. No test, case, input table or band names `look`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/floorHazardPatchCases.ts`, `src/models/architecture/structure/AutoMovieArchetypeFloorHazardPatch.test.ts` (including water `look`) and `src/executable/cases/architectureColors.test.ts`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

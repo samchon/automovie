@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
@@ -22,6 +23,14 @@ const GIVING: Readonly<
       }),
     way: 0.1,
     by: "sackSag",
+  },
+  tightrope: {
+    create: (sag) =>
+      AutoMovieArchetypeTightrope.create({
+        ...AutoMovieArchetypeTightrope.REFERENCE, sag,
+      }),
+    way: 0.12,
+    by: "wireSag",
   },
   hammock: {
     create: (laden) =>

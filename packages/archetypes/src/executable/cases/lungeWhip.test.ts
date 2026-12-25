@@ -94,4 +94,28 @@ describe("a lunge whip", (): void => {
     assert.deepEqual(again.model.parts, whip.model.parts);
     assert.deepEqual(again.model.affordances, whip.model.affordances);
   });
+
+  test("turns the lash into a limp cord held at the tip only when matter is stated", (): void => {
+    const stiffYields = requireArchetypeFixture(
+      compiler.model.product(whip, { type: "yields" }),
+    );
+    assert.deepEqual(stiffYields, {});
+    const matter = {
+      stretch: null,
+      bend: 0.002,
+      twist: 0.001,
+      damping: 0.5,
+      source: "Authored for this test.",
+    } as const;
+    const limpDeclaration = AutoMovieArchetypeLungeWhip.create({ matter });
+    assert.deepEqual(limpDeclaration.joints, []);
+    const limp = requireArchetypeFixture(compiler.model.compile(limpDeclaration));
+    const limpYields = requireArchetypeFixture(
+      compiler.model.product(limp, { type: "yields" }),
+    );
+    assert.deepEqual(
+      Object.values(limpYields).flatMap((give) => ("held" in give ? give.held : [])),
+      ["tip"],
+    );
+  });
 });

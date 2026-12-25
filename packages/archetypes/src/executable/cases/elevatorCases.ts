@@ -244,4 +244,19 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "elevator-doorway": {
+    create: () => AutoMovieArchetypeElevator.create({
+      mass: 750, wall: 0.05, leaf: 0.03,
+      car: "2400",
+      doorway: "2200",
+    }, 4),
+    promises: [
+      {
+        name: "the chosen doorway sets the entrance's clear height",
+        read: { type: "size", site: "entrance", of: "height" },
+        equals: 2.2,
+        within: PLACED,
+      },
+    ],
+  },
 };

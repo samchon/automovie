@@ -33,4 +33,28 @@ describe("AutoMovieArchetypeLoad", () => {
       assert.deepEqual(finding.feasible, { kind: "range", minimum: 0, maximum: ceiling, unit: "kg" });
     }
   });
+
+  test("publishes the stated squeeze of a sack and is rigid without one", () => {
+    const squeeze = {
+      type: "squeeze",
+      area: 0.08,
+      readings: [
+        { load: 100, depth: 0.01 },
+        { load: 400, depth: 0.02 },
+      ],
+      greatest: 0.03,
+      source: "Authored for this test.",
+    } as const;
+    for (const stated of [squeeze, undefined]) {
+      const model = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.sack, squeeze: stated }),
+        ),
+      );
+      assert.deepEqual(
+        requireArchetypeFixture(compiler.model.product(model, { type: "yields" })),
+        stated === undefined ? {} : { sack: stated },
+      );
+    }
+  });
 });

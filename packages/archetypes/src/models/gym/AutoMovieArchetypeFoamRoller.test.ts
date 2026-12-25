@@ -1,10 +1,13 @@
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFoamRoller } from "./AutoMovieArchetypeFoamRoller";
 
 const { solid, bored } = GYM_INPUTS.foamRoller;
@@ -31,5 +34,30 @@ describe("AutoMovieArchetypeFoamRoller", (): void => {
     assertArchetypeFault(AutoMovieArchetypeFoamRoller.create({
       ...bored, bore: bored.diameter,
     }), /./);
+  });
+
+  test("publishes the stated squeeze of the roller and is rigid without one", (): void => {
+    const squeeze = {
+      type: "squeeze",
+      area: 0.02,
+      readings: [
+        { load: 50, depth: 0.005 },
+        { load: 200, depth: 0.015 },
+      ],
+      greatest: 0.025,
+      source: "Authored for this test.",
+    } as const;
+    for (const params of [solid, bored])
+      for (const stated of [squeeze, undefined]) {
+        const publication = requireArchetypeFixture(
+          compiler.model.compile(
+            AutoMovieArchetypeFoamRoller.create({ ...params, squeeze: stated }),
+          ),
+        );
+        assert.deepEqual(
+          requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+          stated === undefined ? {} : { roller: stated },
+        );
+      }
   });
 });

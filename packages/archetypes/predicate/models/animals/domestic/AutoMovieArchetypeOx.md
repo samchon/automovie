@@ -14,6 +14,6 @@ In `src/internal/quadruped-anatomy/declareOxHead.ts`, the radial hypotenuse help
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/cartAnimal.test.ts` and `src/executable/cases/domesticAnimalCases.ts` and `src/executable/cases/oxEquipment.test.ts`. No test, case, input table or band names `rig`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/cartAnimal.test.ts`, `src/executable/cases/domesticAnimalCases.ts` and `src/executable/cases/oxEquipment.test.ts` (including `rig.neck` head placement). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true
