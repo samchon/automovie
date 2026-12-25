@@ -177,19 +177,12 @@ test("compares the first two usable views and names what is wrong with the input
   }
 });
 
-test("refuses a missing second view and numerical policy before emitting progress", (): void => {
+test("refuses a missing second view or exhausted pixel budget before emitting progress", (): void => {
   const variants: [string, (input: IAutoMovieRecoveryCameraPairInput) => void][] = [
-
     ["single view", (value) => value.views.pop()],
-
     ["short raster", (value) => (value.views[1]!.rgb8 = new Uint8Array(2))],
     ["zero focal length", (value) => (value.views[1]!.camera.focalPx[0] = 0)],
     ["too few offered pixels", (value) => (value.budget.maxPixels = 1)],
-    ["zero trial limit", (value) => (value.budget.maxRansacTrials = 0)],
-    ["reversed trial limits", (value) => {
-      value.budget.minimumRansacTrials = value.budget.maxRansacTrials + 1;
-    }],
-    ["zero Sampson threshold", (value) => (value.policy.maximumSampsonErrorPx = 0)],
   ];
   for (const [label, mutate] of variants) {
     const input = singletons();
@@ -206,6 +199,31 @@ test("refuses a missing second view and numerical policy before emitting progres
 
     assert.equal(outcome.value, null, label);
     assert.equal(reported, false, label);
+  }
+});
+
+test("reports each replaced control beside the observed pair", (): void => {
+  const variants: [string, (input: IAutoMovieRecoveryCameraPairInput) => void][] = [
+    ["$input.budget.maxRansacTrials", (value) => (value.budget.maxRansacTrials = 0)],
+    ["$input.budget.minimumRansacTrials", (value) => {
+      value.budget.minimumRansacTrials = value.budget.maxRansacTrials + 1;
+    }],
+    ["$input.policy.maximumSampsonErrorPx", (value) => (value.policy.maximumSampsonErrorPx = 0)],
+  ];
+  for (const [path, mutate] of variants) {
+    const input: IAutoMovieRecoveryCameraPairInput = singletons();
+    mutate(input);
+    const phases: string[] = [];
+    const outcome = estimateRecoveryCameraPair(input, {
+      onProgress: (phase: string): void => {
+        phases.push(phase);
+      },
+    });
+    assert.ok(!outcome.success && outcome.type === "partial" && outcome.value !== null, path);
+    assert.deepEqual(outcome.errors.map((error) => [error.kind, error.path]), [["admission", path]]);
+    assert.equal(phases.at(-1), "observations-ready");
+    assert.deepEqual(outcome.value.sources.map(({ id }) => id), ["first", "second"]);
+    assert.equal(outcome.value.pose, null);
   }
 });
 

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryDenseLinearAlgebraOperations,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
@@ -13,6 +14,7 @@ import type {
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
@@ -217,7 +219,45 @@ export function solveRecoveryPointPose(
               budget,
             );
             designRatio = step.designRatio;
-            return step;
+            // Near a minimum with nonzero residuals the curvature of the turn
+            // persists. Gauss-Newton alone can approach it only linearly.
+            // For a left turn w, [w]^2 R = (w w^T - |w|^2 I) R, so the
+            // missing Hessian term is sym(P) - tr(P) I for P = (M^T r) R^T.
+            const adjoint: number[] = rotation.map((_: number, i: number): number =>
+              residual.reduce((sum: number, r: number, k: number): number =>
+                sum + r * factors.singularValues[k]! * factors.rightColumns[k]![i]!, 0),
+            );
+            const p: number[] = AutoMovieGeometryMatrix3.multiply(
+              adjoint, AutoMovieGeometryMatrix3.transpose(rotation),
+            );
+            const trace: number = p[0]! + p[4]! + p[8]!;
+            function dot(a: number[], b: number[]): number {
+              return a.reduce((sum: number, x: number, i: number): number => sum + x * b[i]!, 0);
+            }
+            const right: number[] = columns.map((column: number[]): number => -dot(column, residual));
+            const diagonal: number[] = columns.map((column: number[]): number => dot(column, column));
+            const hessian: number[][] = columns.map((a: number[], i: number): number[] =>
+              columns.map((b: number[], j: number): number =>
+                (i === j ? diagonal[i]! - trace : dot(a, b)) + (p[3 * i + j]! + p[3 * j + i]!) / 2,
+              ),
+            );
+            function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
+              const turn = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
+                hessian,
+                diagonal.map((value: number): number => value * damping),
+              );
+              // Outside a convex basin use the rank-checked Gauss-Newton model.
+              if (turn === null) return step.solve(damping);
+              const delta: number[] = turn(right);
+              const squared: number = delta.reduce((sum: number, x: number, i: number): number =>
+                sum + x * x * diagonal[i]!, 0);
+              return {
+                step: delta,
+                length: Math.sqrt(squared),
+                predicted: (dot(delta, right) + damping * squared) / 2,
+              };
+            }
+            return { ...step, solve };
           },
           move: rotateRecoveryCameraFrame,
         },

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConstruction,
+  AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
@@ -49,6 +50,20 @@ export function solveRecoveryFivePointEssential(
   );
   const found: number[][] = [];
   if (!solveChart(basis, found) || found.length === 0) {
+    // Collinear image points leave an entire column unconstrained in a
+    // suitable frame. Changing affine charts cannot restore the lost pivots.
+    for (const rays of [first, second]) {
+      const span: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rays, maxSweeps);
+      if (span.numericalRank === 2) {
+        const transpose: boolean = rays === second;
+        const solutions: number[][] = completeRayPlane(
+          transpose ? basis.map(AutoMovieGeometryMatrix3.transpose) : basis,
+          span.rightColumns,
+          maxSweeps,
+        );
+        return transpose ? solutions.map(AutoMovieGeometryMatrix3.transpose) : solutions;
+      }
+    }
     for (let shift: number = 1; shift < 4; ++shift) {
       solveChart(
         [
@@ -62,6 +77,50 @@ export function solveRecoveryFivePointEssential(
     }
   }
   return found;
+}
+
+/**
+ * Complete the two columns fixed by five independent incidences in a ray plane.
+ *
+ * In the plane's orthonormal frame only six entries occur, so all projections
+ * of the nullspace onto those entries are proportional. Keep the largest.
+ * The last column must lift the smaller singular value to the larger one
+ * without increasing the rank. Either sign gives the same outer product.
+ */
+function completeRayPlane(
+  basis: readonly (readonly number[])[],
+  frame: readonly (readonly number[])[],
+  maxSweeps: number,
+): number[][] {
+  const { apply } = AutoMovieGeometryMatrix3;
+  let columns: number[][] = [];
+  let largest: number = 0;
+  for (const matrix of basis) {
+    const a: AutoMovieVector3Tuple = apply(matrix, frame[0]!);
+    const b: AutoMovieVector3Tuple = apply(matrix, frame[1]!);
+    const size: number = AutoMovieGeometrySolidVector.dot(a, a) + AutoMovieGeometrySolidVector.dot(b, b);
+    if (size > largest) {
+      largest = size;
+      columns = a.map((value: number, i: number): number[] => [value, b[i]!]);
+    }
+  }
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(columns, maxSweeps);
+  if (factors.numericalRank < 2) return [];
+  const high: number = factors.singularValues[0]!;
+  const low: number = factors.singularValues[1]!;
+  const gap: number = high - low;
+  const lengths: number[] = gap <= high * factors.relativeNullCutoff
+    ? [0]
+    : [Math.sqrt(gap * (high + low)), -Math.sqrt(gap * (high + low))];
+  return lengths.map((length: number): number[] =>
+    columns.flatMap((row: number[], i: number): number[] =>
+      frame[0]!.map((x: number, j: number): number =>
+        (row[0]! * x + row[1]! * frame[1]![j]! +
+          length * factors.leftColumns[1]![i]! * frame[2]![j]!) /
+        (Math.SQRT2 * high),
+      ),
+    ),
+  );
 }
 
 /**
