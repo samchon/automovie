@@ -33,7 +33,7 @@ const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
  * what it draws.
  *
  * The expression and the pose come from the archive itself: the targets that
- * move the most vertices, and every hinge of its rig.
+ * move the most vertices, and the joints that nothing else binds.
  *
  * Every drag step consumes its updated geometry through `applyPose`, world
  * matrix update, and `renderer.render`, while keeping float32 GPU readback
