@@ -2,27 +2,34 @@ import * as THREE from "three";
 
 import { countCordSides } from "../soft-surface/countCordSides";
 import { measureCordError } from "../soft-surface/measureCordError";
+import type { ILooseCordFlat } from "./ILooseCordFlat";
 import type { ILooseSurface } from "./ILooseSurface";
 import { cordChains } from "./cordChains";
 
 /**
- * Draw a cord as a round tube with an end on both sides, cut off square or half a
- * ball, from point to point.
+ * Draw a cord as a round tube, or an elliptical strap when `flat` is stated, with an end on
+ * both sides, cut off square or half an ellipsoid, from point to point.
  *
- * The first side of the tube is carried along the cord without a turn of its own. A
- * closed cord spreads over its length what is left between the last ring and the first.
- * Its texture runs along it in the scale of the circumference. Between two points of
- * different radius the tube is a cone, and its normals lean with it.
+ * The first side of a round tube is carried along the cord without a turn of its own. A flat
+ * cord turns each piece by `flat.outOf`, carries the rest twist along the chain as the cord
+ * moves, and scales each ring to `flat.halfThickness` along that direction and `flat.halfWidth`
+ * across it. A closed cord spreads over its length what is left between the last ring and the
+ * first. Its texture runs along it in the scale of the circumference. Between two points of
+ * different radius a round tube is a cone, and its normals lean with it.
  *
  * @param cells Two point numbers for each piece.
  * @param radiusOf The radius at a point, metres.
- * @param places Places of the points without strain, for the length of the texture.
+ * @param places Places of the points without strain, for the length of the texture and the rest
+ *   frame of a flat cord.
+ * @param ends How open ends are closed: cut flat or rounded.
+ * @param flat Flat cross section and piece orientations for a strap, belt or ribbon.
  */
 export function looseCord(
   cells: ArrayLike<number>,
   radiusOf: (point: number) => number,
   places: ArrayLike<number>,
   ends: "flat" | "round" = "flat",
+  flat?: ILooseCordFlat,
 ): ILooseSurface {
   const chains: ReturnType<typeof cordChains> = cordChains(cells);
   const points: number[] = [];
@@ -39,6 +46,13 @@ export function looseCord(
       ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
     ];
   });
+  const restFrames: readonly (IRestFrame | null)[] = chains.map(
+    ({ points: chain, closed }): IRestFrame | null =>
+      flat === undefined ? null : readRestFrame(chain, closed, places, flat),
+  );
+  const flatCircumference: number = flat === undefined
+    ? 0
+    : ellipsePerimeter(flat.halfThickness, flat.halfWidth);
   for (const [number, { points: chain, closed }] of chains.entries()) {
     const start: number = points.length;
     starts.push(start);
@@ -47,9 +61,12 @@ export function looseCord(
       const point: number = chain[i]!;
       if (i && angle === 0) {
         const before: number = chain[i - 1]!;
+        const circumference: number = flat === undefined
+          ? Math.PI * (radiusOf(before) + radiusOf(point))
+          : flatCircumference;
         way +=
           Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * before + axis]!)) /
-          (Math.PI * (radiusOf(before) + radiusOf(point)));
+          circumference;
       }
       // The ring closes with a second vertex at its first place, where the texture ends.
       for (let side: number = 0; side <= AROUND; ++side) {
@@ -90,67 +107,97 @@ export function looseCord(
       for (const [number, { points: chain, closed }] of chains.entries()) {
         const at: readonly THREE.Vector3[] = chain.map((point): THREE.Vector3 => new THREE.Vector3().fromArray(now, 3 * point));
         const radii: readonly number[] = chain.map(radiusOf);
-        /** The points before and after one, by their places in the chain. */
-        function beside(i: number): readonly [before: number, after: number] {
-          const last: number = at.length - 1;
-          return [
-            i > 0 ? i - 1 : closed ? last - 1 : i,
-            i < last ? i + 1 : closed ? 1 : i,
-          ];
-        }
-        const tangents: readonly THREE.Vector3[] = at.map((
-          _,
-          i,
-        ): THREE.Vector3 => {
-          const [before, after]: readonly [number, number] = beside(i);
-          return at[after]!.clone().sub(at[before]!).normalize();
-        });
+        const tangents: readonly THREE.Vector3[] = chainTangents(at, closed);
         /** Growth of the radius for each metre along the cord. */
-        const slopes: readonly number[] = at.map((_, i): number => {
-          const [before, after]: readonly [number, number] = beside(i);
-          const length: number = at[after]!.distanceTo(at[before]!);
-          return length > 0 ? (radii[after]! - radii[before]!) / length : 0;
-        });
-        const first: THREE.Vector3 = squareTo(tangents[0]!);
-        const sides: THREE.Vector3[] = [first];
-        for (const tangent of tangents.slice(1)) {
-          const side: THREE.Vector3 = sides.at(-1)!.clone();
-          side.addScaledVector(tangent, -side.dot(tangent));
-          sides.push(side.lengthSq() > 0 ? side.normalize() : squareTo(tangent));
-        }
+        const slopes: readonly number[] = flat !== undefined
+          ? at.map((): number => 0)
+          : at.map((_, i): number => {
+            const [before, after]: readonly [number, number] = beside(i, at.length, closed);
+            const length: number = at[after]!.distanceTo(at[before]!);
+            return length > 0 ? (radii[after]! - radii[before]!) / length : 0;
+          });
+        const restFrame: IRestFrame | null = restFrames[number]!;
+        const sides: THREE.Vector3[] = restFrame === null
+          ? parallelSides(tangents)
+          : flatSides(tangents, restFrame);
+        const first: THREE.Vector3 = sides[0]!;
         const last: THREE.Vector3 = sides.at(-1)!;
         const turn: number = closed ? Math.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first)) : 0;
         let vertex: number = starts[number]!;
-        function put(
+        function write(
           i: number,
-          out: THREE.Vector3,
+          offset: THREE.Vector3,
           normal: THREE.Vector3,
         ): void {
-          // Out is a unit vector, also on the half ball of an end.
-          at[i]!.clone().addScaledVector(out, radii[i]!).toArray(positions, 3 * vertex);
+          at[i]!.clone().add(offset).toArray(positions, 3 * vertex);
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
         const binormals: readonly THREE.Vector3[] = sides.map((side, i): THREE.Vector3 => tangents[i]!.clone().cross(side));
-        const ring = (i: number, side: number): THREE.Vector3 => {
-          const angle: number = (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1);
-          return sides[i]!.clone().multiplyScalar(Math.cos(angle)).addScaledVector(binormals[i]!, Math.sin(angle));
-        };
+        function ringAngle(i: number, side: number): number {
+          return (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1);
+        }
         for (const { i, angle } of rows[number]!)
           for (let side: number = 0; side <= AROUND; ++side) {
             // The last ring of a closed cord is the first one, without the rounding of the turn.
             const from: number = closed && i === at.length - 1 ? 0 : i;
-            const out: THREE.Vector3 = ring(from, side);
+            const theta: number = ringAngle(from, side);
+            const cosT: number = Math.cos(theta);
+            const sinT: number = Math.sin(theta);
+            const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
+            const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
+            const c: number = Math.min(a, b);
+            const s: THREE.Vector3 = sides[from]!;
+            const bn: THREE.Vector3 = binormals[from]!;
+            const t: THREE.Vector3 = tangents[from]!;
             if (angle !== 0) {
-              out.multiplyScalar(Math.cos(angle)).addScaledVector(tangents[from]!, Math.sin(angle));
-              put(from, out, out);
-            } else put(from, out, out.clone().addScaledVector(tangents[from]!, -slopes[from]!).normalize());
+              const cosA: number = Math.cos(angle);
+              const sinA: number = Math.sin(angle);
+              const offset: THREE.Vector3 = s
+                .clone()
+                .multiplyScalar(a * cosA * cosT)
+                .addScaledVector(bn, b * cosA * sinT)
+                .addScaledVector(t, c * sinA);
+              const normal: THREE.Vector3 = s
+                .clone()
+                .multiplyScalar((cosA * cosT) / a)
+                .addScaledVector(bn, (cosA * sinT) / b)
+                .addScaledVector(t, sinA / c)
+                .normalize();
+              write(from, offset, normal);
+            } else {
+              const offset: THREE.Vector3 = s
+                .clone()
+                .multiplyScalar(a * cosT)
+                .addScaledVector(bn, b * sinT);
+              const normal: THREE.Vector3 = flat !== undefined
+                ? s
+                  .clone()
+                  .multiplyScalar(cosT / a)
+                  .addScaledVector(bn, sinT / b)
+                  .normalize()
+                : s
+                  .clone()
+                  .multiplyScalar(cosT)
+                  .addScaledVector(bn, sinT)
+                  .addScaledVector(t, -slopes[from]!)
+                  .normalize();
+              write(from, offset, normal);
+            }
           }
         if (closed || ends === "round") continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
-          for (let side: number = 0; side < AROUND; ++side)
-            put(end, ring(end, side), normal);
+          const a: number = flat !== undefined ? flat.halfThickness : radii[end]!;
+          const b: number = flat !== undefined ? flat.halfWidth : radii[end]!;
+          for (let side: number = 0; side < AROUND; ++side) {
+            const theta: number = ringAngle(end, side);
+            const offset: THREE.Vector3 = sides[end]!
+              .clone()
+              .multiplyScalar(a * Math.cos(theta))
+              .addScaledVector(binormals[end]!, b * Math.sin(theta));
+            write(end, offset, normal);
+          }
         }
       }
     },
@@ -163,14 +210,180 @@ interface IRow {
   readonly i: number;
 
   /**
-   * Angle over the half ball of an end, from its rim, radians: up to a quarter turn at the
-   * last point and down to minus one at the first. 0 on the tube itself.
+   * Angle over the half ellipsoid of an end, from its rim, radians: up to a quarter turn at
+   * the last point and down to minus one at the first. 0 on the tube itself.
    */
   readonly angle: number;
 }
 
+/** Rest orientation and piece-to-piece twist of a flat cord chain. */
+interface IRestFrame {
+  /** Tangent at the first point at rest. */
+  readonly firstTangent: THREE.Vector3;
+
+  /** Direction out of the flat face at the first point at rest. */
+  readonly firstOut: THREE.Vector3;
+
+  /** Signed twist angle around the tangent from point `i - 1` to point `i` at rest, radians. */
+  readonly twists: readonly number[];
+}
+
 /** Sides of the tube, by the rule of every cord that is drawn without a view. */
 const AROUND: number = countCordSides(1, measureCordError([], 1, undefined));
+
+/** The points before and after one, by their places in the chain. */
+function beside(
+  i: number,
+  length: number,
+  closed: boolean,
+): readonly [before: number, after: number] {
+  const last: number = length - 1;
+  return [
+    i > 0 ? i - 1 : closed ? last - 1 : i,
+    i < last ? i + 1 : closed ? 1 : i,
+  ];
+}
+
+/** Unit tangents along a chain by central differences. */
+function chainTangents(
+  at: readonly THREE.Vector3[],
+  closed: boolean,
+): readonly THREE.Vector3[] {
+  return at.map((_, i): THREE.Vector3 => {
+    const [before, after]: readonly [number, number] = beside(i, at.length, closed);
+    const tangent: THREE.Vector3 = at[after]!.clone().sub(at[before]!);
+    return tangent.lengthSq() > 0 ? tangent.normalize() : new THREE.Vector3(0, 1, 0);
+  });
+}
+
+/** Parallel-transport an arbitrary starting side along a round cord. */
+function parallelSides(tangents: readonly THREE.Vector3[]): THREE.Vector3[] {
+  const first: THREE.Vector3 = squareTo(tangents[0]!);
+  const sides: THREE.Vector3[] = [first];
+  for (const tangent of tangents.slice(1)) {
+    const side: THREE.Vector3 = sides.at(-1)!.clone();
+    side.addScaledVector(tangent, -side.dot(tangent));
+    sides.push(side.lengthSq() > 0 ? side.normalize() : squareTo(tangent));
+  }
+  return sides;
+}
+
+/** Carry a flat cord's rest orientation and twist onto its current tangents. */
+function flatSides(
+  tangents: readonly THREE.Vector3[],
+  { firstTangent, firstOut, twists }: IRestFrame,
+): THREE.Vector3[] {
+  const sides: THREE.Vector3[] = [transport(firstOut, firstTangent, tangents[0]!)];
+  for (let i: number = 1; i < tangents.length; ++i) {
+    const side: THREE.Vector3 = transport(sides[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const twist: number = twists[i]!;
+    if (twist !== 0) side.applyAxisAngle(tangents[i]!, twist);
+    side.addScaledVector(tangents[i]!, -side.dot(tangents[i]!));
+    sides.push(side.lengthSq() > 0 ? side.normalize() : squareTo(tangents[i]!));
+  }
+  return sides;
+}
+
+/** Precompute the rest flat-out frame and point-to-point twists of one chain. */
+function readRestFrame(
+  chain: readonly number[],
+  closed: boolean,
+  places: ArrayLike<number>,
+  flat: ILooseCordFlat,
+): IRestFrame {
+  const at: readonly THREE.Vector3[] = chain.map(
+    (point): THREE.Vector3 => new THREE.Vector3().fromArray(places, 3 * point),
+  );
+  const tangents: readonly THREE.Vector3[] = chainTangents(at, closed);
+  const pieceTangents: THREE.Vector3[] = [];
+  const pieceOuts: THREE.Vector3[] = [];
+  for (let k: number = 0; k < chain.length - 1; ++k) {
+    const delta: THREE.Vector3 = at[k + 1]!.clone().sub(at[k]!);
+    const pt: THREE.Vector3 = delta.lengthSq() > 0 ? delta.normalize() : tangents[k]!.clone();
+    pieceTangents.push(pt);
+    const raw: THREE.Vector3 = flat.outOf(chain[k]!, chain[k + 1]!).clone();
+    raw.addScaledVector(pt, -raw.dot(pt));
+    const out: THREE.Vector3 = raw.lengthSq() > 1e-12
+      ? raw.normalize()
+      : k > 0
+        ? transport(pieceOuts[k - 1]!, pieceTangents[k - 1]!, pt)
+        : squareTo(pt);
+    // Align the sign with the previous piece so opposite sides of a flat band stay continuous.
+    if (k > 0) {
+      const expected: THREE.Vector3 = transport(pieceOuts[k - 1]!, pieceTangents[k - 1]!, pt);
+      if (expected.dot(out) < 0) out.negate();
+    }
+    pieceOuts.push(out);
+  }
+  const pointOuts: THREE.Vector3[] = [];
+  const lastPiece: number = pieceOuts.length - 1;
+  for (let i: number = 0; i < chain.length; ++i) {
+    const tangent: THREE.Vector3 = tangents[i]!;
+    const sum: THREE.Vector3 = new THREE.Vector3();
+    if (i === 0 || (closed && i === chain.length - 1)) {
+      sum.add(pieceOuts[0]!);
+      if (closed && lastPiece > 0) {
+        const wrapped: THREE.Vector3 = transport(pieceOuts[lastPiece]!, pieceTangents[lastPiece]!, pieceTangents[0]!);
+        sum.add(wrapped.dot(pieceOuts[0]!) < 0 ? wrapped.negate() : wrapped);
+      }
+    } else if (i === chain.length - 1) {
+      sum.add(pieceOuts[lastPiece]!);
+    } else {
+      sum.add(pieceOuts[i - 1]!).add(pieceOuts[i]!);
+    }
+    sum.addScaledVector(tangent, -sum.dot(tangent));
+    pointOuts.push(
+      sum.lengthSq() > 1e-12
+        ? sum.normalize()
+        : i > 0
+          ? transport(pointOuts[i - 1]!, tangents[i - 1]!, tangent)
+          : squareTo(tangent),
+    );
+  }
+  const twists: number[] = [0];
+  for (let i: number = 1; i < chain.length; ++i) {
+    const carried: THREE.Vector3 = transport(pointOuts[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const target: THREE.Vector3 = pointOuts[i]!;
+    twists.push(
+      Math.atan2(
+        tangents[i]!.dot(carried.clone().cross(target)),
+        carried.dot(target),
+      ),
+    );
+  }
+  return {
+    firstTangent: tangents[0]!,
+    firstOut: pointOuts[0]!,
+    twists,
+  };
+}
+
+/** Parallel-transport a unit vector from one unit tangent plane to another by minimal rotation. */
+function transport(
+  vector: THREE.Vector3,
+  fromTangent: THREE.Vector3,
+  toTangent: THREE.Vector3,
+): THREE.Vector3 {
+  const dot: number = fromTangent.dot(toTangent);
+  const moved: THREE.Vector3 = vector.clone();
+  if (dot < 1 - 1e-12 && dot > -1 + 1e-12) {
+    const rotation: THREE.Quaternion = new THREE.Quaternion().setFromUnitVectors(
+      fromTangent,
+      toTangent,
+    );
+    moved.applyQuaternion(rotation);
+  }
+  moved.addScaledVector(toTangent, -moved.dot(toTangent));
+  return moved.lengthSq() > 1e-12 ? moved.normalize() : squareTo(toTangent);
+}
+
+/**
+ * Ramanujan's second-order perimeter of an ellipse with semi-axes `a` and `b`, exact for a
+ * circle (`a === b`).
+ */
+function ellipsePerimeter(a: number, b: number): number {
+  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+}
 
 /** Some unit vector square to a direction, x for a direction without a length. */
 function squareTo({ x, y, z }: THREE.Vector3): THREE.Vector3 {

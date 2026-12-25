@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLoose,
+  IAutoMovieRigLooseCord,
   IAutoMovieStagedLoose,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -12,34 +13,42 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { isMesh } from "../three-kinds/isMesh";
+import type { ICarriedParts } from "./ICarriedParts";
+import type { IDrawnParts } from "./IDrawnParts";
+import type { ILooseCordFlat } from "./ILooseCordFlat";
 import type { ILooseParts } from "./ILooseParts";
 import type { ILooseSurface } from "./ILooseSurface";
+import type { IMaterialGrouping } from "./IMaterialGrouping";
+import type { IMaterialSlot } from "./IMaterialSlot";
 import type { IPaint } from "./IPaint";
-import type { ICarriedParts } from "./ICarriedParts";
 import { LOOSE_MATTER } from "./LOOSE_MATTER";
 import { cordSegments } from "./cordSegments";
 import { cutPaint } from "./cutPaint";
 import { followCarriedParts } from "./followCarriedParts";
+import { groupByMaterial } from "./groupByMaterial";
 import { looseCord } from "./looseCord";
 import { looseSheet } from "./looseSheet";
 import { looseVolume } from "./looseVolume";
 import { matrixIn } from "./matrixIn";
 import { meshesOf } from "./meshesOf";
+import { prepareDrawnParts } from "./prepareDrawnParts";
 import { readPaint } from "./readPaint";
 
 /**
  * Draw the loose parts of a body, its cloths, cords and soft volumes, by the points of
  * each sample.
  *
- * The matter itself is drawn: a sheet in its thickness, a cord in its radius, a volume
- * by its surface, all by the cells of the sample, so a cut opens where it runs. The parts
- * of the model that the matter is, or the one with its id, give the texture coordinates
- * and the colours, the first of them the material, and all are hidden while the points are
- * drawn. A sample without points shows them again. A part that lies on the matter follows
- * the points that carry it, stiff or bending with them.
+ * The matter itself is drawn: a sheet in its thickness, a cord in its radius or flat width
+ * and thickness, a volume by its surface, all by the cells of the sample, so a cut opens
+ * where it runs. The parts of the model that the matter is, or the one with its id, give
+ * the texture coordinates, colours and materials, and all are hidden while the points are
+ * drawn. When several parts or sub-materials stand for one loose part, triangles are
+ * grouped so each reads the material of the part nearest to it at rest. A sample without
+ * points shows them again. A part that lies on the matter follows the points that carry
+ * it, stiff or bending with them.
  *
  * A loose part that no part of the model shows is drawn plain, with the fault
- * `loose-unpainted`.
+ * `material-missing`.
  *
  * @param root Where the root link stands in the object of the model at rest.
  * @param own Takes what is made here and has to be released with the model.
@@ -98,6 +107,13 @@ interface IDrawn {
   ) => void;
 }
 
+/** Paint, rest places and rest point origins kept for one cell topology. */
+interface ITopologyState {
+  readonly paint: readonly IPaint[];
+  readonly rest: Float32Array;
+  readonly origins: Uint32Array;
+}
+
 function prepareMatter(
   loose: Matter,
   { object, parts }: Pick<IAutoMovieRenderModelObject, "object" | "parts">,
@@ -125,26 +141,40 @@ function prepareMatter(
   }));
   const [model] = shown;
   const rest: Float32Array = moved(loose.rest, root);
-  const whole: ILooseSurface = surfaceOf(loose, null, rest);
-  // A cord has texture coordinates of its own.
-  const paint: readonly IPaint[] = model && loose.type !== "cord"
-    ? readPaint(
-      shown.map((mesh): Parameters<typeof readPaint>[0][number] => ({
+  const restCount: number = rest.length / 3;
+  const restOrigins: Uint32Array = Uint32Array.from(
+    { length: restCount },
+    (_, point): number => point,
+  );
+  const flatOuts: readonly THREE.Vector3[] | null =
+    loose.type === "cord" && loose.flat !== undefined
+      ? movedDirections(loose.flat.out, root)
+      : null;
+  const whole: ILooseSurface = surfaceOf(loose, null, rest, restOrigins, flatOuts, restCount);
+  const drawnParts: IDrawnParts | null = shown.length > 0
+    ? prepareDrawnParts(
+      shown.map((mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
         mesh,
         toBody: matrixIn(object, mesh),
       })),
-      whole,
-      rest,
     )
+    : null;
+  // A cord has texture coordinates of its own.
+  const paint: readonly IPaint[] = drawnParts !== null && loose.type !== "cord"
+    ? readPaint(drawnParts, whole, rest)
     : [];
-  /** The paint of each set of cells that a motion makes. */
-  const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([
-    [null, paint],
+  const baseState: ITopologyState = { paint, rest, origins: restOrigins };
+  /** The paint, rest places and origins of each set of cells that a motion makes. */
+  const known: Map<Uint32Array | null, ITopologyState> = new Map([
+    [null, baseState],
   ]);
 
+  const fallbackMaterial: THREE.Material | null = model === undefined
+    ? plainMaterial(id, own)
+    : null;
   const mesh: THREE.Mesh = new THREE.Mesh(
     new THREE.BufferGeometry(),
-    materialOf(model) ?? plainMaterial(id, own),
+    materialOf(model) ?? fallbackMaterial!,
   );
   mesh.name = `${id}#loose`;
   mesh.userData[LOOSE_MATTER] = true;
@@ -153,17 +183,31 @@ function prepareMatter(
   object.add(mesh);
 
   let surface: ILooseSurface = whole;
+  let activeSlots: readonly IMaterialSlot[] = drawnParts?.slots.slice(0, 1) ?? [];
   /** The cells and the number of points that the geometry is made for. */
   let made: Uint32Array | null = null;
   let count: number = -1;
   function build(cells: Uint32Array | null, points: Float32Array): void {
     made = cells;
     count = points.length / 3;
-    const dressed: readonly IPaint[] = known.get(cells) ?? paint;
+    const state: ITopologyState | undefined = known.get(cells);
+    const dressed: readonly IPaint[] = state?.paint ?? paint;
+    const restNow: Float32Array = state !== undefined && state.rest.length === points.length
+      ? state.rest
+      : points;
+    const originsNow: Uint32Array = state !== undefined && state.origins.length === count
+      ? state.origins
+      : Uint32Array.from({ length: count }, (_, point): number => Math.min(point, Math.max(0, restCount - 1)));
     surface =
-      cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
+      cells === null && count === restCount
+        ? whole
+        : surfaceOf(loose, cells, restNow, originsNow, flatOuts, restCount);
     clearDrawFaults(mesh, "loose-cut-unknown");
-    if (dressed.length && !known.has(cells)) setDrawFault(mesh, {
+    const needsCutOrigin: boolean =
+      dressed.length > 0 ||
+      (drawnParts !== null && drawnParts.slots.length > 1) ||
+      flatOuts !== null;
+    if (needsCutOrigin && state === undefined) setDrawFault(mesh, {
       code: "loose-cut-unknown",
       category: "warning",
       message: `The loose part "${loose.id}" was cut, and its motion was not prepared, so nobody knows where its new points come from. Its texture is wrong there.`,
@@ -173,7 +217,13 @@ function prepareMatter(
     const geometry: THREE.BufferGeometry = mesh.geometry =
       new THREE.BufferGeometry();
     const vertices: number = surface.points.length;
-    geometry.setIndex([...surface.triangles]);
+    const grouping: IMaterialGrouping = drawnParts !== null
+      ? groupByMaterial(surface, restNow, drawnParts)
+      : { triangles: surface.triangles, groups: [], slots: [] };
+    activeSlots = grouping.slots;
+    geometry.setIndex([...grouping.triangles]);
+    for (const group of grouping.groups)
+      geometry.addGroup(group.start, group.count, group.materialIndex);
     for (const name of ["position", "normal"]) {
       const attribute: THREE.BufferAttribute = new THREE.BufferAttribute(
         new Float32Array(3 * vertices),
@@ -183,8 +233,10 @@ function prepareMatter(
       geometry.setAttribute(name, attribute);
     }
     if (surface.coordinates) {
-      const names: readonly string[] = Object.keys(model?.geometry.attributes ?? {}).filter(
-        (name): boolean => /^uv\d*$/.test(name),
+      const names: readonly string[] = shown.flatMap((part): readonly string[] =>
+        Object.keys(part.geometry.attributes).filter(
+          (name): boolean => /^uv\d*$/.test(name),
+        ),
       );
       for (const name of new Set(["uv", ...names]))
         geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
@@ -209,15 +261,24 @@ function prepareMatter(
   return {
     learn: (blocks): void => {
       let cells: Uint32Array | null = null;
-      let last: readonly IPaint[] = paint;
+      let lastPaint: readonly IPaint[] = paint;
+      let lastRest: Float32Array = rest;
+      let lastOrigins: Uint32Array = restOrigins;
       const ordered: readonly IAutoMovieStagedLoose[] = [...blocks].sort(
         (a, b): number => a.interval.start - b.interval.start,
       );
       carried.learn(ordered);
       for (const block of ordered) {
         cells = block.cells ?? cells;
-        if (block.from) last = cutPaint(last, block.from);
-        known.set(cells, last);
+        if (block.from) {
+          lastPaint = cutPaint(lastPaint, block.from);
+          lastRest = cutPaint(
+            [{ name: "position", size: 3, sides: [lastRest] }],
+            block.from,
+          )[0]!.sides[0]!;
+          lastOrigins = cutOrigins(lastOrigins, block.from);
+        }
+        known.set(cells, { paint: lastPaint, rest: lastRest, origins: lastOrigins });
       }
       // What is drawn now is dressed again by what is known now.
       count = -1;
@@ -233,26 +294,30 @@ function prepareMatter(
         carried.write(null, null);
         return;
       }
+      const here: Float32Array = moved(points, toBody);
+      carried.write(here, cells);
+      if (made !== cells || count !== here.length / 3) build(cells, here);
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
         mesh.renderOrder = model.renderOrder;
         mesh.layers.mask = model.layers.mask;
-        mesh.material = materialOf(model)!;
+        mesh.material = activeSlots.length > 1
+          ? activeSlots.map(slotMaterial)
+          : activeSlots.length === 1
+            ? slotMaterial(activeSlots[0]!)
+            : materialOf(model)!;
       } else {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
       }
-      const here: Float32Array = moved(points, toBody);
-      carried.write(here, cells);
-      if (made !== cells || count !== here.length / 3) build(cells, here);
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
       if (loose.type === "cord")
         bindCollisionCapsules(mesh, {
           points: here,
           segments: cells ?? cordSegments(loose, here.length / 3),
-          radius: loose.radius,
+          radius: loose.flat?.thickness !== undefined ? loose.flat.thickness / 2 : loose.radius,
         });
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
@@ -267,18 +332,76 @@ function surfaceOf(
   loose: Matter,
   cells: Uint32Array | null,
   places: Float32Array,
+  origins: Uint32Array,
+  flatOuts: readonly THREE.Vector3[] | null,
+  restCount: number,
 ): ILooseSurface {
   if (loose.type === "sheet")
     return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
   if (loose.type === "volume")
     return looseVolume(cells ?? loose.tetrahedra, places);
   const { radius }: typeof loose = loose;
+  const flat: ILooseCordFlat | undefined =
+    loose.flat !== undefined && flatOuts !== null && flatOuts.length > 0
+      ? flatSectionOf(loose, origins, flatOuts, restCount)
+      : undefined;
   return looseCord(
     cells ?? cordSegments(loose, places.length / 3),
     (): number => radius,
     places,
     loose.ends,
+    flat,
   );
+}
+
+/** Derive the flat elliptical section and piece-direction lookup of a flat cord. */
+function flatSectionOf(
+  loose: IAutoMovieRigLooseCord,
+  origins: Uint32Array,
+  flatOuts: readonly THREE.Vector3[],
+  restCount: number,
+): ILooseCordFlat {
+  const flat: IAutoMovieRigLooseCord.IFlat = loose.flat!;
+  const halfThickness: number = flat.thickness !== undefined
+    ? flat.thickness / 2
+    : loose.bend > 0 && flat.bend > loose.bend
+      ? loose.radius / Math.pow(flat.bend / loose.bend, 0.25)
+      : loose.radius;
+  const halfWidth: number = (loose.radius * loose.radius) / halfThickness;
+  const lastPiece: number = flatOuts.length - 1;
+  return {
+    halfThickness,
+    halfWidth,
+    outOf: (from: number, to: number): THREE.Vector3 => {
+      const a: number = origins[from] ?? Math.min(from, lastPiece);
+      const b: number = origins[to] ?? Math.min(to, lastPiece);
+      if (loose.closed && ((a === restCount - 1 && b === 0) || (a === 0 && b === restCount - 1)))
+        return flatOuts[Math.min(restCount - 1, lastPiece)]!;
+      return flatOuts[Math.min(Math.min(a, b), lastPiece)]!;
+    },
+  };
+}
+
+/** Track the dominant rest point index of each cut point across `block.from`. */
+function cutOrigins(
+  previous: Uint32Array,
+  { points, weights }: IAutoMovieStagedLoose.IOrigins,
+): Uint32Array {
+  const count: number = points.length / 3;
+  const next: Uint32Array = new Uint32Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    let best: number = 3 * i;
+    if (weights[3 * i + 1]! > weights[best]!) best = 3 * i + 1;
+    if (weights[3 * i + 2]! > weights[best]!) best = 3 * i + 2;
+    next[i] = previous[points[best]!] ?? points[best]!;
+  }
+  return next;
+}
+
+function slotMaterial({ mesh, index }: IMaterialSlot): THREE.Material {
+  return Array.isArray(mesh.material)
+    ? (mesh.material[index] ?? mesh.material[0]!)
+    : mesh.material;
 }
 
 function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
@@ -302,5 +425,21 @@ function moved(points: ArrayLike<number>, by: THREE.Matrix4): Float32Array {
   const at: THREE.Vector3 = new THREE.Vector3();
   for (let first: number = 0; first < points.length; first += 3)
     at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+  return out;
+}
+
+/** Surface-normal directions in other axes. */
+function movedDirections(
+  directions: ArrayLike<number>,
+  by: THREE.Matrix4,
+): readonly THREE.Vector3[] {
+  const normalMatrix: THREE.Matrix3 = new THREE.Matrix3().getNormalMatrix(by);
+  const out: THREE.Vector3[] = [];
+  for (let first: number = 0; first < directions.length; first += 3)
+    out.push(
+      new THREE.Vector3()
+        .fromArray(directions, first)
+        .applyMatrix3(normalMatrix),
+    );
   return out;
 }
