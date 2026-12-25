@@ -256,7 +256,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "transformMesh",
   ],
   AutoMovieGeometryMeshDeformationOperations: [
-    "assertDeformedTriangles",
     "createMeshDeformer",
   ],
   AutoMovieGeometryMeshInspectionOperations: [
