@@ -168,4 +168,89 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
       `open-cycle trie regressed to super-linear: reads(32)=${r32.reads}, reads(64)=${r64.reads}`,
     );
   });
+
+  test("zero-offset duration to start ties an arrival moment to start without adding a tolerance.time gap", (): void => {
+    const emptyScope: IReadingScope = {
+      parent: null,
+      holder: null,
+      entries: new Map(),
+      cycle: null,
+      pass: 0,
+    };
+    const moments: IAutoMovieResolvedMoment[] = [
+      { statement: null, side: "begin", second: 0, between: null, shift: 0 },
+      { statement: null, side: "end", second: 10, between: null, shift: 0 },
+      { statement: { path: ["start"], passes: [] }, side: "at", second: 0, between: null, shift: 0 },
+      { statement: { path: ["act"], passes: [] }, side: "begin", second: null, between: null, shift: 0 },
+      { statement: { path: ["act"], passes: [] }, side: "end", second: null, between: null, shift: 0 },
+    ];
+    const reading: IReading = {
+      staging: {
+        type: "staging",
+        id: "zero-tie",
+        end: { type: "instant", id: "end" },
+        tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        bodies: [],
+        statements: [],
+      } as unknown as IReading["staging"],
+      report: { findings: [], paths: new Map() } as unknown as IReading["report"],
+      bodies: new Map(),
+      rigs: [],
+      layouts: new Map(),
+      rests: new Map(),
+      ordinals: new Map(),
+      usedValues: new Set(),
+      top: emptyScope,
+      entries: [
+        {
+          node: {
+            type: "goal",
+            id: "act",
+            when: { type: "moment", at: { type: "instant", id: "begin" } },
+            aim: {
+              type: "frame",
+              frame: { type: "body", body: "mover", frame: null },
+              in: { type: "world" },
+            },
+          } as unknown as IReadingEntry["node"],
+          segments: ["statements", 0],
+          address: { path: ["act"], passes: [] },
+          scope: emptyScope,
+          phase: 0,
+          symmetries: [],
+          number: 0,
+          moment: -1,
+          inside: [],
+          open: false,
+          cycle: null,
+        },
+      ],
+      manners: [],
+      moments,
+      durations: [
+        { from: 2, to: 3, least: 0, most: 0, prefers: null, statement: null, limit: null },
+      ],
+      tracks: [],
+      derived: new Map(),
+      bases: new Map(),
+      named: new Map(),
+      decisions: { moments: new Map(), choices: new Map(), counts: new Map() } as unknown as IReading["decisions"],
+      order: null,
+      open: [],
+      closed: false,
+    };
+    const bodies: readonly IAutoMovieResolvedBody[] = [
+      { id: "mover", from: 0 } as unknown as IAutoMovieResolvedBody,
+    ];
+    const statements: readonly IAutoMovieResolvedStatement[] = [
+      { from: 3, to: 4 } as unknown as IAutoMovieResolvedStatement,
+    ];
+    boundMoments(reading, bodies, statements, 1);
+
+    const arrivalGaps = reading.durations.filter(
+      (d) => d.from === 0 && d.to === 3 && d.least > 0,
+    );
+    assert.equal(arrivalGaps.length, 0);
+  });
 });

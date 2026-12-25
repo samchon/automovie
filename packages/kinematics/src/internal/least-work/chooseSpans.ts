@@ -18,6 +18,7 @@ import { growOpenSet } from "./growOpenSet";
 import { meetsTime } from "./meetsTime";
 import { placedUnknowns } from "./placedUnknowns";
 import { priceSpan } from "./priceSpan";
+import { statementInterval } from "./statementInterval";
 import { targetSeconds } from "./targetSeconds";
 
 /**
@@ -87,9 +88,56 @@ export function chooseSpans(
     const { worst } = wrong.reduce(
       (a: IFinding, b: IFinding): IFinding => (b.weight > a.weight ? b : a),
     );
-    const targets: readonly number[] = Array.from(statements)
+    const targets: number[] = Array.from(statements)
       .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!))
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
+    // Include ramp corners and bounded wave/key bends of overlapping coordinate additions on
+    // open unknowns so span refinement can track overlaid waves without exhausting HALVINGS.
+    for (const one of staging.statements) {
+      if (one.statement.type !== "addition") continue;
+      const affectsOpen: boolean = one.coordinates.some((use) =>
+        Array.from(use.coordinates).some((coord) =>
+          open.unknowns.has(roots[use.body]! + 1 + coord),
+        ),
+      );
+      if (!affectsOpen) continue;
+      const addSpan: IAutoMovieMotionInterval | null = statementInterval(
+        one,
+        props.schedule,
+      );
+      if (addSpan === null || !meetsTime(addSpan, violated)) continue;
+      const pushIn = (second: number): void => {
+        if (second >= violated.start && second <= violated.end)
+          targets.push(second);
+      };
+      const { start: aStart, end: aEnd } = addSpan;
+      const { ramp, law } = one.statement;
+      pushIn(aStart);
+      pushIn(aEnd);
+      if (ramp > 0 && aStart + ramp < aEnd) {
+        pushIn(aStart + ramp);
+        pushIn(aEnd - ramp);
+      }
+      if (law.type === "keys") {
+        for (const m of one.moments) pushIn(props.schedule.seconds[m]!);
+      } else if (
+        law.type === "wave" &&
+        typeof law.period === "number" &&
+        law.period > 0
+      ) {
+        const half: number = law.period / 2;
+        const firstStep: number = Math.max(
+          1,
+          Math.ceil((Math.max(aStart, violated.start) - aStart) / half),
+        );
+        const lastStep: number = Math.min(
+          firstStep + MAX_ADDITION_BENDS - 1,
+          Math.floor((Math.min(aEnd, violated.end) - aStart) / half),
+        );
+        for (let k: number = firstStep; k <= lastStep; ++k)
+          pushIn(aStart + k * half);
+      }
+    }
     spans.push({
       interval,
       violated,
@@ -209,6 +257,9 @@ function isHeldAcross(
       (violated.end < end || (violated.end === end && violated.end === life.end)),
   );
 }
+
+/** Maximum number of wave half-period seed knots added per overlapping coordinate addition. */
+const MAX_ADDITION_BENDS: number = 64;
 
 function rising(a: number, b: number): number {
   return a - b;

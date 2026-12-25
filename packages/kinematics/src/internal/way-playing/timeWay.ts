@@ -32,13 +32,21 @@ export function timeWay(props: {
   const { course } = way.course;
   const speedAt = (point: number): IAutoMovieVector3 | undefined =>
     course.type === "points" ? course.points[point]!.velocity : undefined;
+  const start: number = slopeOnWay(laid.place, 0, way.course.start.rate);
+  const endVelocity: IAutoMovieVector3 | null | undefined =
+    course.type === "points" ? speedAt(course.points.length - 1) : null;
+  const end: number =
+    props.end ??
+    (endVelocity === undefined &&
+    way.path.pace.type === "even" &&
+    way.path.pace.ramp === 0
+      ? start
+      : slopeOnWay(laid.place, 1, endVelocity));
   return props.passes.timeWay(unitOf(props.staging, way.statement), {
     along: way.along,
     pace: way.path.pace,
-    start: slopeOnWay(laid.place, 0, way.course.start.rate),
-    end:
-      props.end ??
-      slopeOnWay(laid.place, 1, course.type === "points" ? speedAt(course.points.length - 1) : null),
+    start,
+    end,
     duration: props.duration,
     marks: props.marks.map((
       [point, second],

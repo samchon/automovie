@@ -11,7 +11,6 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
-  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -223,18 +222,23 @@ function beginOf(
   course: Course,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> {
   if (course.type !== "points" || course.points.length === 1) {
-    const at: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeAtStart({
+    const start = placeAtStart({
       passes,
       staging,
       frame,
       within,
     });
-    return at.success
+    return start.success
       ? {
           success: true,
-          value: { at: at.value, along: null, bend: null, rate: null },
+          value: {
+            at: start.value.at,
+            along: null,
+            bend: null,
+            rate: start.value.rate,
+          },
         }
-      : at;
+      : start;
   }
   const first: (typeof course.points)[number] = course.points[0]!;
   const speed: number = first.velocity === undefined

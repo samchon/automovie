@@ -575,4 +575,54 @@ describe("A round surface that rolls", (): void => {
       near(followed.slip[1], 0, 2e-3 * Math.max(1, radius));
     }
   });
+
+  test("rolling along a C1-smooth piecewise cubic keeps a continuous attitude rate across interior knots", (): void => {
+    const radius: number = 0.25;
+    // C1-smooth 3-piece cubic along X over [0, 2]: quadratic ease-in [0, 0.4], constant speed [0.4, 1.6], quadratic ease-out [1.6, 2.0].
+    // Position and velocity match at t = 0.4 and t = 1.6, while acceleration jumps there.
+    const smooth: IAutoMovieStagedCurve = {
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(0, 0.4, 1.6, 2),
+      coefficients: Float64Array.of(
+        // [0, 0.4]: x(u) = 1.25 u^2 (x(0.4) = 0.2, x'(0.4) = 1.0)
+        0, 0, 1.25, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+        // [0.4, 1.6]: x(u) = 0.2 + 1.0 u (x(1.2) = 1.4, x'(1.2) = 1.0)
+        0.2, 1, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+        // [1.6, 2.0]: x(u) = 1.4 + 1.0 u - 1.25 u^2 (x(0.4) = 1.6, x'(0.4) = 0)
+        1.4, 1, -1.25, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const driven = drive({
+      rig: alone(drawWheel({ kind: "sphere", radius, rolls: false })),
+      place: smooth,
+    });
+    const { corrections } = acceptStaged(
+      AutoMovieKinematicsSurfaceRolling.roll({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        body: 1,
+        taken: [],
+        leads: driven.lead({ turns: true }),
+      }),
+    );
+    const folded = acceptStaged(
+      AutoMovieKinematicsMotionFolding.fold({
+        pieces: driven.pieces,
+        corrections,
+        demand: null,
+        tolerance: driven.staging.staging.tolerance,
+      }),
+    );
+    const attitude = folded.find((one) => one.body === 1)?.attitude ?? null;
+    assert.ok(attitude !== null);
+    for (const knot of [0.4, 1.6]) {
+      const left = readKnot(attitude, knot, "left");
+      const right = readKnot(attitude, knot, "right");
+      for (let i: number = 0; i < 4; ++i) {
+        near(left.value[i]!, right.value[i]!, 1e-6, `value[${i}] at ${knot}`);
+        near(left.rate[i]!, right.rate[i]!, 1e-4, `rate[${i}] at ${knot}`);
+      }
+    }
+  });
 });

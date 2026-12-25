@@ -53,6 +53,43 @@ export function boundMoments(
   const limited: readonly IAutoMovieResolvedBody[] = present.filter(
     ({ from, to }): boolean => from !== 0 || to !== 1,
   );
+  // Zero-offset union-find over already-recorded `[0, 0]` durations and aliases so moments tied
+  // to a body's begin (e.g. `act`'s `after("begin", STAGE_START, 0)`) are recognized as one moment.
+  const zeroParent: Int32Array = Int32Array.from(
+    { length: moments.length },
+    (_, i: number): number => i,
+  );
+  const findZero = (m: number): number => {
+    let root: number = m;
+    for (;;) {
+      const parent: number = zeroParent[root]!;
+      if (parent === root) break;
+      root = parent;
+    }
+    let cur: number = m;
+    while (cur !== root) {
+      const next: number = zeroParent[cur]!;
+      zeroParent[cur] = root;
+      cur = next;
+    }
+    return root;
+  };
+  const uniteZero = (a: number, b: number): void => {
+    const ra: number = findZero(a);
+    const rb: number = findZero(b);
+    if (ra !== rb) zeroParent[rb] = ra;
+  };
+  for (const [alias, target] of reading.named) uniteZero(alias, target);
+  const bySecond: Map<number, number> = new Map([[0, 0]]);
+  for (let m: number = 1; m < moments.length; ++m) {
+    const s: number | null = moments[m]!.second;
+    if (s === null) continue;
+    const prev: number | undefined = bySecond.get(s);
+    if (prev === undefined) bySecond.set(s, m);
+    else uniteZero(prev, m);
+  }
+  for (const { from, to, least, most } of reading.durations)
+    if (least === 0 && most === 0) uniteZero(from, to);
   for (const entry of entries) {
     const { node, number, address } = entry;
     if (node.type === "choice") boundChoice(entry);
@@ -110,8 +147,9 @@ export function boundMoments(
         addDuration(reading, entry.address, begin, from, reading.staging.tolerance.time);
   }
 
-  /** Whether two moments are one by their names or by their stated seconds. */
+  /** Whether two moments are one by their names, zero-offset ties, or stated seconds. */
   function isOneMoment(first: number, other: number): boolean {
+    if (findZero(first) === findZero(other)) return true;
     const [one, two] = [
       reading.named.get(first) ?? first,
       reading.named.get(other) ?? other,

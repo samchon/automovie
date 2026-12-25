@@ -338,6 +338,25 @@ describe("Seconds of all moments", (): void => {
     })).before, null);
   });
 
+  test("an approach that began before a cut yields a before-plan while cancelling arrival after the cut", (): void => {
+    const moments = [moment(0), moment(2), moment(0.5), moment(), moment(), moment()];
+    const durations = [
+      bound(0, 3, 0, 0),
+      bound(3, 4, 1, 1),
+      bound(4, 5, 0.2, 0.2),
+      staged(3, 1),
+      staged(4, 1),
+      staged(5, 1),
+    ];
+    const { seconds, before } = acceptStaged(
+      plan(moments, durations, [{ moment: 2, from: 4, to: 5, begins: 3 }]),
+    );
+    assert.equal(before?.moment, 2);
+    near(before!.seconds, [0, 2, 0.5, 0, 1, 1.2]);
+    near(seconds.slice(0, 4), [0, 2, 0.5, 0]);
+    gone(seconds, [4, 5]);
+  });
+
   test("a moment that calls off and never comes changes nothing", (): void => {
     const { seconds } = acceptStaged(plan(called(2, null), parts, calls(2), [{ moment: 2, second: null }]));
     near([...seconds].filter((_, at) => at !== 2), [0, 2, 0, 0.3, 0.35, 0.7, 0.7, 0.9]);
