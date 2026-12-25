@@ -165,10 +165,9 @@ export namespace AutoMovieKinematicsPathTiming {
    *
    * `missed` tells of a duration, a mark or a speed that the limits forbid, with the least
    * duration and the limit. `undecided` tells of a duration below that of the shortest course
-   * that was found, where no proof forbids a shorter one. With a limit of jerk and a speed at
-   * both ends a way may have no course for some durations: it is over before, or it nearly
-   * stops and takes longer. The error names the seconds at both sides, and a caller that is
-   * free takes the later ones.
+   * that was found, where no proof forbids a shorter one. With a limit of
+   * jerk and a speed at an end, a way with more time than the least takes one ramp to a speed
+   * between both and one from it, and an error names the limit that they exceed.
    *
    * A limit of jerk holds between begin and end. Where the bend of a curve jumps, and beside
    * marks at which the acceleration has to step, it bounds nothing, which is told as

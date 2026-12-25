@@ -537,9 +537,10 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(sharpest(full[0].curve, acceptStaged(time({ along: full, duration: 25 }))) - 2 / 8) < NEAR);
   });
 
-  test("a way between two speeds has no course for the seconds between passing and nearly stopping", (): void => {
-    // From 1 m/s to a lower speed v and back goes 2 (1 + v) sqrt((1 - v) / J). For 4.4 m/s^3 that is
-    // 1 m at 0.5302 and at 0.1147 m/s, in 4 sqrt((1 - v) / J) = 1.307 and 1.794 s.
+  test("a way between two speeds takes any seconds, and what its two ramps exceed is told", (): void => {
+    // From 1 m/s to a speed v in half of the time and back is 1 m for v = 2 / T - 1, and the acceleration
+    // changes by 16 (1 - v) / T^2: 4.37 in 1.3 s, 4.74 in 1.5 s and 4.39 in 1.8 s. In 3 s it stands between
+    // two ramps of 1 s with 4.
     const along = [track(1, { jerk: 4.4 })];
     const pass = (duration: number): IAnswer =>
       time({ along, start: 1, end: 1, duration });
@@ -551,9 +552,13 @@ describe("Time along a known way", (): void => {
       assert.ok(Math.abs((evaluateStagedCurve(timing.progress, duration)[0] ?? 0) - 1) < NEAR);
     }
     const [error] = refuseStaged(pass(1.5));
-    assert.ok(error.kind === "missed" && /1\.30/.test(error.expected) && /1\.79/.test(error.expected), error.expected);
+    assert.ok(error.kind === "missed" && /1\.077/.test(error.reason), error.reason);
     const between = drawn(pass(1.5));
     assert.ok(Math.abs(between.duration - 1.5) < NEAR && endRates(between).every((rate) => Math.abs(rate - 1) < NEAR));
+    // A greatest speed shortens the ramps and is kept.
+    const fast = [track(10, { speed: 2, jerk: 50 })];
+    const kept = drawn(time({ along: fast, start: 0.1, duration: 6 }));
+    assert.ok(reached(fast, kept).speed <= 1 + KEPT);
   });
 
   test("a place keeps a change of acceleration along its length", (): void => {
