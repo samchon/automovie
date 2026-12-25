@@ -13,7 +13,6 @@ import { declareCue } from "./declareCue";
 
 type Dimension = AutoMovieArchetypeCue.Dimension;
 
-/** One half's weight, which no maker states. */
 /** Declare a two-piece pool cue. */
 export function createCueArchetype(
   params: AutoMovieArchetypeCue.IParams,

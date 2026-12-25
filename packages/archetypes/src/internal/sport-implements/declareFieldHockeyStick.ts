@@ -59,7 +59,6 @@ export function declareFieldHockeyStick(
         { y: scaled(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      segments: 6,
       arc: { from, to: from + 90 },
     },
   });

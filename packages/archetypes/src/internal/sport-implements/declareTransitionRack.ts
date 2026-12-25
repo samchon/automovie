@@ -11,10 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
-/**
- * Frame colour.
- */
-
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(
   draw: IAutoMovieModelDraw<Dimension>,

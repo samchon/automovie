@@ -15,9 +15,6 @@ import { SPORT_COLORS } from "./SPORT_COLORS";
 type Dimension = AutoMovieArchetypeIceSkate.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
-/** Edges of a half round; an even number keeps its front as well as its sides. */
-const FACETS: number = 12;
-
 /** The runner's stations along its half length, from the heel to the toe. */
 const STATIONS: readonly number[] = [-1, -0.5, 0, 0.5, 1];
 
@@ -55,14 +52,12 @@ export function declareIceSkate(
     radii: { x: ankle, y: ankle },
     from: 180,
     to: 360,
-    segments: FACETS,
   };
   const toeArc = {
     center: { x: 0, y: difference(scaled(0.5, foot), toe) },
     radii: { x: scaled(0.5, width), y: toe },
     from: 0,
     to: 180,
-    segments: FACETS,
   };
   const shinArc = {
     center: {
@@ -72,7 +67,6 @@ export function declareIceSkate(
     radii: { x: ankle, y: ankle },
     from: 0,
     to: 180,
-    segments: FACETS,
   };
   const holders = [
     { name: "holder-front", side: 1 },

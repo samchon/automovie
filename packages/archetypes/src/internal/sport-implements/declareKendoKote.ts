@@ -56,7 +56,6 @@ export function declareKendoKote(
             { y: 0, outer: cuff, inner: difference(cuff, pad) },
             { y: cuffLength, outer: cuff, inner: difference(cuff, pad) },
           ],
-          segments: 24,
         },
       },
       {
@@ -65,8 +64,8 @@ export function declareKendoKote(
         shape: {
           type: "extrusion",
           outer: [
-            { center, radii: outer, from, to, segments: 20 },
-            { center, radii: inner, from: to, to: from, segments: 20 },
+            { center, radii: outer, from, to },
+            { center, radii: inner, from: to, to: from },
           ],
           depth: opening,
         },
@@ -103,7 +102,6 @@ export function declareKendoKote(
               inner: difference(thumb, pad),
             },
           ],
-          segments: 16,
         },
       },
       {
@@ -115,7 +113,6 @@ export function declareKendoKote(
             { y: 0, outer: thumb },
             { y: pad, outer: thumb },
           ],
-          segments: 16,
         },
       },
       {

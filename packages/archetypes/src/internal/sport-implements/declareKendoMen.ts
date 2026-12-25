@@ -62,8 +62,6 @@ export function declareKendoMen(
           },
           wall: pad,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: 24,
         },
       },
       {
@@ -78,7 +76,6 @@ export function declareKendoMen(
               radii: { x: beside, y: difference(front, middle) },
               from: 0,
               to: 180,
-              segments: 16,
             },
           ],
         },

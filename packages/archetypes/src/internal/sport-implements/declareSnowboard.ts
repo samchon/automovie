@@ -85,7 +85,6 @@ export function declareSnowboard(
     },
     from,
     to,
-    segments: STRAP_EDGES,
   });
   const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
     part: "deck",
@@ -228,6 +227,3 @@ export function declareSnowboard(
 type Dimension = AutoMovieArchetypeSnowboard.Dimension;
 
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-/** Straight edges a strap's half ellipse is drawn with. */
-const STRAP_EDGES: number = 16;

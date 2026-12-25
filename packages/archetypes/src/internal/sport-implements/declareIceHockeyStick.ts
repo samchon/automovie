@@ -55,7 +55,6 @@ export function declareIceHockeyStick(
           bend: quantity<Dimension>("curve"),
           width: head,
           depth: thickness,
-          segments: 8,
         },
       },
       {

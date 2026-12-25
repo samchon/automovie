@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * above, so a positive travel bows the pole toward `+Z`, away from the hands
    * that take it from `-Z`, and a negative one toward `-Z`, as a round tube
    * bends either way; `tip` rides the lowest hinge. The hinges stop at the
-   * deepest bend a fibreglass pole survives (`BREAK`), or at the author's own.
+   * deepest bend a fibreglass pole survives, or at the author's own.
    *
    * @param params The pole's series and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -134,8 +134,8 @@ export namespace AutoMovieArchetypeVaultingPole {
     handLength: number;
     /**
      * This pole's own bend: the least share of its length between plant and hand
-     * it is bent to, and how finely its chain is cut. What is left out is `BREAK`,
-     * `TOLERANCE` or `STAGES`.
+     * it is bent to, and how finely its chain is cut. What is left out is 0.6 of that
+     * length, links of at most 0.2 m and at most 5 halvings.
      */
     bend?: Partial<Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">>;
     /** UCS Spirit's series, which fixes the length; drawn from the seed when neither it nor a `length` is stated. */

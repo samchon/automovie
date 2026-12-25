@@ -45,14 +45,12 @@ export function declareKendoDo(
       radii: { x: half, y: wrap },
       from,
       to,
-      segments: 24,
     },
     {
       center: { x: 0, y: 0 },
       radii: { x: difference(half, pad), y: difference(wrap, pad) },
       from: to,
       to: from,
-      segments: 24,
     },
   ];
   const chest = scaled(0.5, quantity<Dimension>("chestArc"));

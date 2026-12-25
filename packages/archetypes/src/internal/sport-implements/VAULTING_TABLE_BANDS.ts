@@ -2,7 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
-import { VAULTING_TABLE_NORMS_SOURCE } from "../track-apparatus/VAULTING_TABLE_NORMS_SOURCE";
+import { VAULTING_TABLE_NORMS_SOURCE } from "./VAULTING_TABLE_NORMS_SOURCE";
 
 /** The top of every table. */
 const TOP = {

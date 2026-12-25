@@ -13,13 +13,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
-/**
- * The sides of a throwing circle's marking: a regular polygon this fine is
- * narrower across its flats than across its corners by `1 - cos(π / 64)`,
- * 0.12 % of the diameter, under 3 mm for the discus's 2.5 m.
- */
-const THROWING_CIRCLE_SIDES: number = 64;
-
 type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -29,9 +22,6 @@ type Declaration = IAutoMovieModelDeclaration<
 >;
 
 type Colors = Readonly<Record<AutoMovieArchetypeThrowingCircle.Colored, string>>;
-
-/** Straight edges of the stop board's arc and of the javelin's. */
-const ARC_SIDES: number = 24;
 
 /** The left is the thrower's, who faces along +Z. */
 const SIDES = [
@@ -144,7 +134,6 @@ function declareRing(
         color: colors.floor,
         shape: {
           type: "tube",
-          segments: THROWING_CIRCLE_SIDES,
           stations: [
             { y: 0, outer: radius },
             { y: lineHeight, outer: radius },
@@ -157,7 +146,6 @@ function declareRing(
         surface: "steel",
         shape: {
           type: "tube",
-          segments: THROWING_CIRCLE_SIDES,
           stations: [
             { y: 0, outer: sum(radius, rim), inner: radius },
             { y: edge, outer: sum(radius, rim), inner: radius },
@@ -191,7 +179,6 @@ function declareRing(
                     radii: { x: radius, y: radius },
                     from: difference(180, stopEnd),
                     to: stopEnd,
-                    segments: ARC_SIDES,
                   },
                   { x: scaled(0.5, stopChord), y: sum(radius, stopWidth) },
                 ],
@@ -289,7 +276,6 @@ function declareRunway(colors: Colors): Pick<Declaration, "parts" | "connections
               radii: { x: radius, y: radius },
               from: arcEnd,
               to: difference(180, arcEnd),
-              segments: ARC_SIDES,
             },
           ],
           depth: lineHeight,
@@ -300,7 +286,6 @@ function declareRunway(colors: Colors): Pick<Declaration, "parts" | "connections
         color: colors.paint,
         shape: {
           type: "tube",
-          segments: ARC_SIDES,
           arc: { from: arcEnd, to: difference(180, arcEnd) },
           stations: [
             { y: 0, outer: sum(radius, arcWidth), inner: radius },
