@@ -18,6 +18,7 @@ import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { humanSkinIdentity } from "./humanSkinIdentity";
@@ -102,13 +103,14 @@ test("detached edits refuse before construction, while missing registration repo
   assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["human", "observations"]]);
 });
 
-test("one generated calibration straightens the native limbs and maps their bind points into T", (): void => {
-  const queries = fixture();
-  const { parameters, construction } = createRegisteredHumanSurvey();
-  const { body, head, extremities } = parameters;
+test.each([
+  ["averageMan", HUMAN_TEST_PEOPLE.averageMan],
+  ["smallWoman", HUMAN_TEST_PEOPLE.smallWoman],
+  ["unequalWoman", HUMAN_TEST_PEOPLE.unequalWoman],
+] as const)("a generated calibration straightens the native limbs and maps their bind points into T, %s", (_name, person): void => {
+  const { body, head, extremities } = createRegisteredHumanSurvey(person).parameters;
   assert.ok(extremities);
-  const shape = { body, head, extremities };
-  const generated = queries.generate(context, shape);
+  const generated = fixture().generate(context, { body, head, extremities });
   assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
   const { skeleton, bind } = generated.value;
   const rig = registeredHumanSkinRig(skeleton, bind, "generated");
@@ -142,6 +144,17 @@ test("one generated calibration straightens the native limbs and maps their bind
       assert.ok(V.distance(local, delta) < 1e-12);
     }
   }
+});
+
+test("equal measures find one calibration again, and an edit of its result does not reach it", (): void => {
+  const queries = fixture();
+  const { parameters, construction } = createRegisteredHumanSurvey();
+  const { body, head, extremities } = parameters;
+  assert.ok(extremities);
+  const shape = { body, head, extremities };
+  const generated = queries.generate(context, shape);
+  assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
+  const { skeleton } = generated.value;
   const prepared = identify({ ...generated.value, parameters: shape, construction });
   assert.ok(verifyHumanPreparation(prepared, context.digest));
   const refused = queries.generate(context, { body, head });

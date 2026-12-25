@@ -44,6 +44,9 @@ const MIDDLE: readonly (readonly [number, number])[] =
 /** Height in the average face that lies on the fixture's eye line, centimetres. */
 const BASE: number = 2.624618;
 
+/** Sizes of face on which a law of the brows is tested, millimetres per centimetre of the average face. */
+const SCALES: readonly number[] = [8, 10, 11];
+
 /**
  * Rounded foreheads over diamond-shaped lid ports whose corners stand as the
  * average face's do.
@@ -158,7 +161,7 @@ test("tint, density and thickness invalidate only their own side and dependencie
 
 test("a brow stands over its own eye as the average face's does, at any size and height", (): void => {
   const counts: number[] = [];
-  for (const scale of [8, 10, 11]) {
+  for (const scale of SCALES) {
     const skin: IHumanBrowSkin = fixture(scale, 3);
     for (const set of prepareHumanBrowAppearance(skin)(pair())) {
       const sign: number = set.side === "right" ? 1 : -1;
@@ -191,7 +194,7 @@ test("a brow stands over its own eye as the average face's does, at any size and
     }
   }
   // A brow has hairs for its length, within one lock.
-  for (const [i, scale] of [8, 10, 11].entries())
+  for (const [i, scale] of SCALES.entries())
     assert.ok(Math.abs(counts[2 * i]! - counts[2]! * scale / 10) <= 3 * CORNERS);
 });
 
@@ -243,14 +246,14 @@ test("a brow that does not stand over its eye is drawn and named", (): void => {
   assert.deepEqual(judge(0, 0.02), both);
 });
 
-test("every hair lies on the round skin and faces out of it", (): void => {
-  const skin: IHumanBrowSkin = fixture();
+test.each(SCALES)("every hair lies on the round skin and faces out of it, at %s mm per centimetre of the average face", (scale: number): void => {
+  const skin: IHumanBrowSkin = fixture(scale);
   for (const set of prepareHumanBrowAppearance(skin)(pair())) {
     const { positions }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
     for (let i: number = 0; i < positions.length; i += 3) {
       // The least and the greatest stand of the layout. A face of the skin, one
       // millimetre wide, lies at most 0.00625 mm behind its curve.
-      const stand: number = 1000 * positions[i]! - ridge(1000 * positions[i + 1]! - 20);
+      const stand: number = 1000 * positions[i]! - ridge(1000 * positions[i + 1]! - 2 * scale);
       assert.ok(stand > 0.04 && stand < 0.61, `${stand}`);
     }
     for (let i: number = 0; i < set.indices.length; i += 3) {
@@ -263,8 +266,8 @@ test("every hair lies on the round skin and faces out of it", (): void => {
   }
 });
 
-test("brows follow a unilateral raise, a head turn and the pose's return", (): void => {
-  const skin: IHumanBrowSkin = fixture();
+test.each(SCALES)("brows follow a unilateral raise, a head turn and the pose's return, at %s mm per centimetre of the average face", (scale: number): void => {
+  const skin: IHumanBrowSkin = fixture(scale);
   const rest: number[] = Array.from(skin.bodyMesh.positions);
   const [left, right]: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(pair());
   const still: IHumanBrowDraw[] = [left!.sample(rest), right!.sample(rest)];
@@ -301,8 +304,8 @@ test("brows follow a unilateral raise, a head turn and the pose's return", (): v
   assert.deepEqual(reused, still[0]);
 });
 
-test("each hair runs from a root to a fine tip in a dye and a shade of its own", (): void => {
-  const skin: IHumanBrowSkin = fixture();
+test.each(SCALES)("each hair runs from a root to a fine tip in a dye and a shade of its own, at %s mm per centimetre of the average face", (scale: number): void => {
+  const skin: IHumanBrowSkin = fixture(scale);
   for (const set of prepareHumanBrowAppearance(skin)(pair())) {
     const { positions }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
     function width(row: number): number {
@@ -382,8 +385,8 @@ test("no two people share the hairs of a brow unless both state one seed", (): v
   assert.deepEqual(shades("one", 5), shades("another", 5));
 });
 
-test("cards lie on the skin's own faces and hold as much hair as the ribbons", (): void => {
-  const skin: IHumanBrowSkin = fixture();
+test.each(SCALES)("cards lie on the skin's own faces and hold as much hair as the ribbons, at %s mm per centimetre of the average face", (scale: number): void => {
+  const skin: IHumanBrowSkin = fixture(scale);
   const rest: number[] = Array.from(skin.bodyMesh.positions);
   for (const set of prepareHumanBrowAppearance(skin)(pair())) {
     const { cards }: { readonly cards: IHumanBrowCards } = set;

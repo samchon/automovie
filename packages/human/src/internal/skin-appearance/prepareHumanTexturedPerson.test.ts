@@ -42,7 +42,11 @@ const AUTHOR: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> = {
 };
 
 /** The delivered master of one generated person, dressed in its own skin. */
-describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (_name, person) => {
+describe.each([
+  ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman],
+  ["averageMan", HUMAN_TEST_PEOPLE.averageMan],
+  ["unequalWoman", HUMAN_TEST_PEOPLE.unequalWoman],
+] as const)("%s", (_name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let drawn: IHumanTexturedSkin;
   let sites: IHumanSkinSites;

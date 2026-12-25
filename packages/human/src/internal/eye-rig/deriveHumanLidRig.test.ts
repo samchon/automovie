@@ -215,12 +215,13 @@ describe("deriveHumanLidRig", (): void => {
   /** Project the free second vertex while the first and third stay pinned. */
   function projectTriangle(
     rest: readonly AutoMovieVector3Tuple[],
+    eye: IEye,
     free: AutoMovieVector3Tuple = rest[1]!,
   ): ReadonlyMap<number, IHumanLidSample> {
     const points: Map<number, IHumanLidPoint> = new Map();
     const samples: Map<number, IHumanLidSample> = new Map();
     rest.forEach((p: AutoMovieVector3Tuple, v: number): void => {
-      const gap: number = Math.hypot(...p) - RADIUS;
+      const gap: number = Math.hypot(...p) - eye.radius;
       points.set(v, {
         rest: p, gap, turn: [0, 0, 0], lift: 0,
       });
@@ -230,7 +231,7 @@ describe("deriveHumanLidRig", (): void => {
       });
     });
     function radius(): number {
-      return RADIUS;
+      return eye.radius;
     }
     const project: ReturnType<typeof prepareHumanLidChords> =
       prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius);
@@ -241,13 +242,13 @@ describe("deriveHumanLidRig", (): void => {
   /**
    * A stationary chord's nearest point can lie anywhere on the closed interval.
    */
-  test.each([0, 0.18])("a clear resting lining stays fixed at angle %s", (angle: number): void => {
-    const r: number = 1.01 * RADIUS;
-    const length: number = 1.02 * RADIUS;
+  test.each(Object.values(EYES).flatMap((eye) => [0, 0.18].map((angle) => ({ angle, eye }))))("a clear resting lining stays fixed at angle $angle, globe of $eye.radius m", ({ angle, eye }): void => {
+    const r: number = 1.01 * eye.radius;
+    const length: number = 1.02 * eye.radius;
     const rest: AutoMovieVector3Tuple[] = [
       [r, 0, 0], [length * Math.cos(angle), length * Math.sin(angle), 0], [r, 0, r],
     ];
-    const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest);
+    const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest, eye);
     for (const [v, sample] of samples)
       for (const k of [0, 1, 2])
         assert.ok(nclose(sample.point[k]!, rest[v]![k]!, Number.EPSILON * r));
@@ -256,16 +257,16 @@ describe("deriveHumanLidRig", (): void => {
   /**
    * A lining triangle has one movable corner and a fixed posterior edge.
    */
-  test.each([false, true])("the lining clears the sphere with one free endpoint, unequal radii %s", (unequal: boolean): void => {
-    const r: number = unequal ? RADIUS * 1.002 : RADIUS + 0.00003;
+  test.each(Object.values(EYES).flatMap((eye) => [false, true].map((unequal) => ({ unequal, eye }))))("the lining clears the sphere with one free endpoint, unequal radii $unequal, globe of $eye.radius m", ({ unequal, eye }): void => {
+    const r: number = unequal ? eye.radius * 1.002 : eye.radius + 0.00003;
     // The second chord clears the sphere at rest by 0.02% of the radius.
     const angle: number = unequal ? 2 * Math.acos(1.0002 / 1.002) : 0.04;
     const turn: number = unequal ? Math.PI / 10 : Math.PI / 2;
-    const length: number = unequal ? RADIUS * 1.02 : r;
+    const length: number = unequal ? eye.radius * 1.02 : r;
     const rest: AutoMovieVector3Tuple[] = [
       [r, 0, 0], [r * Math.cos(angle), r * Math.sin(angle), 0], [r, 0, 3 * r],
     ];
-    const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest, [
+    const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest, eye, [
       length * Math.cos(turn), length * Math.sin(turn), 0,
     ]);
     // The bound is the same picometre resolution as the depth projection.
@@ -274,11 +275,11 @@ describe("deriveHumanLidRig", (): void => {
         assert.ok(nclose(samples.get(v)!.point[axis]!, rest[v]![axis]!, 1e-12));
     const [x, y, z]: AutoMovieVector3Tuple = samples.get(1)!.point;
     const midpoint: number = Math.hypot(r + x, y, z) / 2;
-    assert.ok(midpoint >= RADIUS, `the midpoint entered the sphere by ${RADIUS - midpoint} m`);
+    assert.ok(midpoint >= eye.radius, `the midpoint entered the sphere by ${eye.radius - midpoint} m`);
     // The perpendicular from the origin lands on the segment or its nearest endpoint.
     const area: number = r * Math.hypot(y, z);
     const distance: number = x >= r ? r : area / Math.hypot(x - r, y, z);
-    assert.ok(distance >= RADIUS, `the chord entered the sphere by ${RADIUS - distance} m`);
+    assert.ok(distance >= eye.radius, `the chord entered the sphere by ${eye.radius - distance} m`);
   });
 
   test("an eye keeps every triangle at its vertices and no other", (): void => {
@@ -412,10 +413,10 @@ describe("deriveHumanLidRig", (): void => {
   });
 
   /** A symmetric eye with one third of the pupil opening at both flanks. */
-  function blinkSurface(fraction: number): ReadonlyMap<number, IHumanLidSample> {
-    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+  function blinkSurface(fraction: number, eye: IEye): ReadonlyMap<number, IHumanLidSample> {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     const gap: number = 0.0002;
-    const r: number = RADIUS + gap;
+    const r: number = eye.radius + gap;
     const points: AutoMovieVector3Tuple[] = [];
     for (const [lateral, elevation] of [
       [-0.6, 0], [-0.3, 0.1], [0, 0.3], [0.3, 0.1], [0.6, 0],
@@ -428,8 +429,8 @@ describe("deriveHumanLidRig", (): void => {
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
       centre: [0, 1.5, 0],
-      radius: (): number => RADIUS,
-      equator: RADIUS,
+      radius: (): number => eye.radius,
+      equator: eye.radius,
       contact: 0.6 * 180 / Math.PI,
       margins: [[0, 1, 2, 3, 4], [0, 5, 6, 7, 4]],
       vertices,
@@ -460,8 +461,8 @@ describe("deriveHumanLidRig", (): void => {
 
   // Each pair meets where the blink's share of the straight line between its
   // two points points to. The lids turn there the shortest way, in proportion to the blink.
-  test.each([0.5, 1])("a blink at %s carries each pair its share of the way to its meeting", (weight: number): void => {
-    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
+  test.each(Object.values(EYES).flatMap((eye) => [0.5, 1].map((weight) => ({ weight, eye }))))("a blink at $weight carries each pair its share of the way to its meeting, globe of $eye.radius m", ({ weight, eye }): void => {
+    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight, eye);
     const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
       HUMAN_LID_LAW.channels.eyeBlink;
     const share: number = upper / (upper + lower);
@@ -478,8 +479,8 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("the closed margins keep their order under independent rounding", (): void => {
-    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1);
+  test.each(Object.entries(EYES))("the closed margins keep their order under independent rounding, %s eye", (_size, eye): void => {
+    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1, eye);
     for (const v of [1, 2, 3]) {
       const upper: number = 1.5 + samples.get(v)!.point[1];
       const lower: number = 1.5 + samples.get(v + 4)!.point[1];
@@ -492,10 +493,10 @@ describe("deriveHumanLidRig", (): void => {
   /**
    * Common pitch must preserve the lateral order of a spherical aperture.
    */
-  test("common pitch preserves lateral coordinates up to both canthi", (): void => {
-    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+  test.each(Object.entries(EYES))("common pitch preserves lateral coordinates up to both canthi, %s eye", (_size, eye): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     const gap: number = 0.0002;
-    const r: number = RADIUS + gap;
+    const r: number = eye.radius + gap;
     const points: AutoMovieVector3Tuple[] = [
       [0.8 * r, 0, -0.6 * r],
       [0.8 * r, 0.6 * r, 0],
@@ -508,8 +509,8 @@ describe("deriveHumanLidRig", (): void => {
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
       centre: [0, 0, 0],
-      radius: (): number => RADIUS,
-      equator: RADIUS,
+      radius: (): number => eye.radius,
+      equator: eye.radius,
       margins: [[0, 1, 2], [0, 3, 2]],
       vertices,
       gaps: new Float64Array(points.length).fill(gap),
@@ -544,10 +545,10 @@ describe("deriveHumanLidRig", (): void => {
   /**
    * Continue the anterior motion over the entire orbital support.
    */
-  test.each([false, true])("the outer orbital skin takes the angular mean, rear chart %s", (rear: boolean): void => {
-    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
-    const r: number = RADIUS + 0.0002;
-    const x: number = RADIUS + 0.006;
+  test.each(Object.values(EYES).flatMap((eye) => [false, true].map((rear) => ({ rear, eye }))))("the outer orbital skin takes the angular mean, rear chart $rear, globe of $eye.radius m", ({ rear, eye }): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
+    const r: number = eye.radius + 0.0002;
+    const x: number = eye.radius + 0.006;
     const offset: number = 0.004;
     const angle: number = rear ? 179 * Math.PI / 180 : 0;
     const cosine: number = Math.cos(angle);
@@ -562,13 +563,13 @@ describe("deriveHumanLidRig", (): void => {
       place(x - offset, 0), place(x, offset), place(x + offset, 0),
     ];
     const gaps: Float64Array = Float64Array.from(
-      points, (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+      points, (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - eye.radius,
     );
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
       centre: [0, 0, 0],
-      radius: (): number => RADIUS,
-      equator: RADIUS,
+      radius: (): number => eye.radius,
+      equator: eye.radius,
       margins: [[0, 1, 2], [0, 3, 2]],
       vertices,
       gaps: Float64Array.from(vertices, (v: number): number => gaps[v]!),
