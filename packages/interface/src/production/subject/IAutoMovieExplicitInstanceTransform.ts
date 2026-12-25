@@ -15,7 +15,10 @@ export interface IAutoMovieExplicitInstanceTransform {
   /** Exact unit quaternion in glTF `(x, y, z, w)` order. */
   rotation: IAutoMovieQuaternion;
 
-  /** Strictly positive scale on each local axis. */
+  /**
+   * Scale on each local axis. A negative one mirrors the member along that axis. A
+   * member of scale 0 on an axis is flat: it is not drawn, and a finding says so.
+   */
   scale: IAutoMovieVector3;
 
   /**
