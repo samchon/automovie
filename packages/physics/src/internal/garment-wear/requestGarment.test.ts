@@ -94,28 +94,31 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     assert.ok(Math.abs(stitched.settling! - 0.375) < 1e-12);
   });
 
-  test("matches exact garment budget formula across lower clamp (1e7), unclamped interior, and upper clamp (4e9)", (): void => {
-    const expectedMost = (C: number, P: number, S: number, seconds: number): number => {
+  test("scales finite garment budget to full bounded-step complexity without cutting off large meshes at 4e9", (): void => {
+    const expectedMost = (C: number, P: number, S: number, seconds: number, hasHolds: boolean): number => {
       const Q: number = (P * C) / 3 + (C * (C - 1)) / 2;
       const steps: number = 16 * (Math.ceil(60 * seconds) + 1);
-      const raw: number = steps * (400 * (C + P * S) + 100 * (P + 2 * Q));
-      return Math.min(4e9, Math.max(1e7, raw));
+      const holdPasses: number = hasHolds ? 7 * (400 * C + 100 * P) : 0;
+      const raw: number = steps * (400 * (C + P * S) + 100 * (P + 2 * Q) + holdPasses);
+      return Math.max(1e7, raw);
     };
 
-    // Lower clamp: tiny 1-triangle garment -> raw << 1e7 -> clamped to 1e7.
+    // Lower clamp: tiny 1-triangle garment -> raw << 1e7 -> floored at 1e7.
     const tiny = requestGarment(makeSheet(3, 1, 0.004), 0.004, [], [], [], gravity, 0.25);
     assert.equal(tiny.most, 1e7);
-    assert.equal(tiny.most, expectedMost(3, 3, 0, 0.25));
+    assert.equal(tiny.most, expectedMost(3, 3, 0, 0.25, false));
 
-    // Unclamped interior: 60 points, 100 triangles (C=300), 1 solid, seconds=0.25 (dyadic: 15 frames -> 16*16=256 steps).
+    // Mid-size garment without holds: finite exact step budget.
     const mid = requestGarment(makeSheet(60, 100, 0.004), 0.004, [makeSolid()], [], [], gravity, 0.25);
-    const midExpected: number = expectedMost(300, 60, 1, 0.25);
-    assert.ok(midExpected > 1e7 && midExpected < 4e9, `expected unclamped interior, got ${midExpected}`);
+    const midExpected: number = expectedMost(300, 60, 1, 0.25, false);
+    assert.ok(midExpected > 1e7 && Number.isFinite(midExpected));
     assert.equal(mid.most, midExpected);
 
-    // Upper clamp: large 1000-triangle garment (C=3000) -> raw >> 4e9 -> clamped to 4e9.
-    const huge = requestGarment(makeSheet(600, 1000, 0.004), 0.004, [makeSolid()], [], [], gravity, 0.5);
-    assert.equal(huge.most, 4e9);
-    assert.equal(huge.most, expectedMost(3000, 600, 1, 0.5));
+    // Large 1000-triangle garment with active holds (like human underwear): remains finite
+    // and covers all bounded sweeps + up to 7 coupled XPBD passes without artificial 4e9 truncation.
+    const huge = requestGarment(makeSheet(600, 1000, 0.004), 0.004, [makeSolid()], [{ particle: 0, height: 0 }], [[0, 1]], gravity, 0.5);
+    const hugeExpected: number = expectedMost(3000, 600, 1, 0.5, true);
+    assert.ok(Number.isFinite(huge.most) && huge.most > 4e9);
+    assert.equal(huge.most, hugeExpected);
   });
 });

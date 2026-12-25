@@ -56,12 +56,19 @@ export function requestGarment(
     : 0;
   const slides = { type: "meets", friction: 0, restitution: 0 } as const;
   // Each triangle contributes at most three distinct edges. A sweep may compare
-  // every point with every face and each unordered pair of edges.
+  // every point with every face and each unordered pair of edges, plus up to 7
+  // coupled orthotropic reprojection passes when active holds are present.
   const corners: number = sheet.triangles.length;
   const points: number = sheet.rest.length / 3;
   const candidates: number = points * (corners / 3) + corners * (corners - 1) / 2;
   // comeToRest takes whole 60 Hz frames, then runLoose plays one more.
   const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (960 * SECONDS.end);
+  const holdPasses: number =
+    stitches.length > 0 || levels.length > 0
+      ? 7 * meshSweepCost(corners, 0, points, 0)
+      : 0;
+  const perStep: number =
+    meshSweepCost(corners, points * solids.length, points, candidates) + holdPasses;
   return {
     bodies: [{ body: CLOTH, rig: rigOf(cloth), loose: [0], shape: [], pieces: {
       body: CLOTH, interval: SECONDS, holder: -1, ...STANDS, coordinates: [], still: new Float64Array(0),
@@ -90,19 +97,14 @@ export function requestGarment(
     interval: SECONDS,
     start: "settled",
     ...(seconds !== undefined && { settling: hasClosing ? seconds - closes : seconds }),
-    most: Math.min(
-      MAX_GARMENT_BUDGET,
-      Math.max(
-        MIN_GARMENT_BUDGET,
-        steps * meshSweepCost(corners, points * solids.length, points, candidates),
-      ),
-    ),
+    // The settling window is strictly bounded by `steps`, so scale the finite
+    // operation budget to cover every sweep without cutting off stitching or drape.
+    most: Math.max(MIN_GARMENT_BUDGET, steps * perStep),
   };
 }
 
-/** Lower and upper finite operation budgets for interactive garment settling. */
+/** Lower finite operation budget floor for small garment settling meshes. */
 const MIN_GARMENT_BUDGET: number = 10_000_000;
-const MAX_GARMENT_BUDGET: number = 4_000_000_000;
 
 /** Bodies of the request: the cloth, and all on which it lies. */
 const [CLOTH, WORLD]: readonly [number, number] = [0, 1];

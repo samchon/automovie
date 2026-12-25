@@ -74,12 +74,13 @@ export function comeToRest(
     ) {
       return { state, moves: null, since, frames };
     }
-    // Apply safeguarded Anderson acceleration only when another stepFrame follows to project constraints
-    // and outside the final `lasts` confirmation window.
+    // Apply safeguarded Anderson acceleration only on obstacle-free quasi-static meshes
+    // when another stepFrame follows to project constraints and outside the final `lasts` window.
     if (
       frame + 1 < totalFrames &&
       markDelta > way &&
       one.meshes !== null &&
+      one.solids.length === 0 &&
       one.cords.length === 0 &&
       one.rigids.length === 0 &&
       stop >= start + shuts &&
