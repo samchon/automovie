@@ -198,6 +198,23 @@ export function declareWheeledBin(
         child: { part: `bracket-${side}`, align: { y: "min" as const } },
       })),
     ],
+    fits: [
+      // The axle runs through both solid wheels and carries both brackets on its axis.
+      {
+        parts: ["axle", "wheel-left", "wheel-right"],
+        depth: {
+          operator: "max",
+          left: scaled(0.5, quantity<Dimension>("axle")),
+          right: scaled(0.5, wheelWidth),
+        },
+      },
+      {
+        parts: ["axle", "bracket-left", "bracket-right"],
+        depth: scaled(0.5, quantity<Dimension>("axle")),
+      },
+      // Each handle arm ends in the handle bar's axis.
+      { parts: ["handle", "arm-left", "arm-right"], depth: thin },
+    ],
     joints: [
       {
         id: "lid",

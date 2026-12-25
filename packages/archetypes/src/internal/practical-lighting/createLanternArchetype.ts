@@ -276,6 +276,15 @@ export function createLanternArchetype(
       { parent: lid, child: { part: "globe", align: { y: "min" } } },
       placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
     ],
+    fits: [
+      // Each air tube meets its elbow on its axis, and each elbow seats into the collar wall.
+      {
+        parts: ["collar", "tubeLeft", "elbowLeft", "tubeRight", "elbowRight"],
+        depth: tubeRadius,
+      },
+      // The bail's side wires meet its crossbar on their axes.
+      { parts: ["bail", "bailLeft", "bailRight"], depth: wireRadius },
+    ],
     relations: [
       // Read through the whole turn of the bail and the whole lift of the globe.
       {

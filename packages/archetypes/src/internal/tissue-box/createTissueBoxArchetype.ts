@@ -358,6 +358,13 @@ export function createTissueBoxArchetype(
             },
           ]),
     ],
+    // The standing tissue rises from the stack through the next tissue lying on it.
+    fits: [
+      {
+        parts: ["tissueTip", "nextTissue"],
+        depth: scaled(0.5, tipThickness),
+      },
+    ],
     formings: [
       {
         id: "nextRises",

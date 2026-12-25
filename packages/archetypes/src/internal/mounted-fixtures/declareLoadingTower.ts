@@ -287,6 +287,24 @@ export function declareLoadingTower(
     draw,
     parts,
     connections,
+    // Corner walls, jambs, front panel and platform meet over one board thickness.
+    fits: [
+      {
+        parts: [
+          "platform",
+          "front-panel",
+          "lower-side-left",
+          "lower-side-right",
+          "rear-jamb-left",
+          "rear-jamb-right",
+          "upper-side-left",
+          "upper-side-right",
+          "front-jamb-left",
+          "front-jamb-right",
+        ],
+        depth: scaled(0.5, thickness),
+      },
+    ],
     joints,
     sites: touching([
       ...slabs.map(

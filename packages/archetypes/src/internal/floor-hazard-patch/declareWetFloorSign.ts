@@ -212,6 +212,19 @@ export function declareWetFloorSign(
         }),
       ),
     ],
+    fits: [
+      // Both handle posts root at the cap's centre and meet the carrying bar's axis.
+      {
+        parts: ["cap", "handle-post-left", "handle-post-right"],
+        depth: Math.max(0.5 * cap, rod),
+      },
+      {
+        parts: ["handle", "handle-post-left", "handle-post-right"],
+        depth: rod,
+      },
+      // Both leaning panels' upper ends seat into the cap.
+      { parts: ["cap", "panel-front", "panel-back"], depth: panel },
+    ],
     joints: PANELS.map(({ name, hinge, side }): Node<IAutoMovieModelJoint<AutoMovieArchetypeFloorHazardPatch.Affordance>> => ({
       id: hinge,
       kind: "hinge",

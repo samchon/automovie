@@ -301,6 +301,19 @@ export function createClothesIron(
         child: { part: "dialMark", align: { y: "min", z: "min" } },
       },
     ],
+    fits: [
+      // The handle's round ends seat in the heel plate and body, and the steam button rises from its axis.
+      { parts: ["handle", "heelPlate", "body", "button"], depth: radius },
+      // The heel plate overlaps the rear of the tapered body.
+      ...(form.heel.deep + form.back > 0.5
+        ? [
+            {
+              parts: ["heelPlate", "body"],
+              depth: scaled(form.heel.deep + form.back - 0.5, length),
+            },
+          ]
+        : []),
+    ],
     joints: [
       {
         id: "steamButton",

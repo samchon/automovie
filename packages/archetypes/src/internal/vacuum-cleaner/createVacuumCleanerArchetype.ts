@@ -439,6 +439,30 @@ export function createVacuumCleanerArchetype(
         child: { part: "trigger", align: { y: "min" } },
       },
     ],
+    fits: [
+      // Each rear wheel axle is rooted inside the floor head.
+      {
+        parts: ["floorHead", "axleLeft", "axleRight"],
+        depth: scaled(1 - form.axleRoot, halfWidth),
+      },
+      // The wand starts on the knuckle axis and carries the canister mount.
+      { parts: ["knuckle", "wand", "canisterMount"], depth: wandRadius },
+      // The canister mount seats half a radius into the canister.
+      {
+        parts: ["canister", "canisterMount"],
+        depth: scaled(0.5, canisterRadius),
+      },
+      // The wand meets the closed loop handle at its corner.
+      {
+        parts: ["wand", "handle"],
+        depth: { operator: "max", left: wandRadius, right: radius },
+      },
+      // The trigger housings seat into the handle's upper bar.
+      {
+        parts: ["handle", "triggerHousingLeft", "triggerHousingRight"],
+        depth: scaled(0.5, radius),
+      },
+    ],
     joints: [
       {
         id: "wheelSpin",

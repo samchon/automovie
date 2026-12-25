@@ -49,7 +49,7 @@ export function declareSeesawBeam(
 ): Required<
   Pick<
     IAutoMovieModelDeclaration<Affordance, Dimension>,
-    "relations" | "connections" | "parts" | "joints" | "sites"
+    "relations" | "connections" | "fits" | "parts" | "joints" | "sites"
   >
 > {
   const seatTop = sum(scaled(0.5, dim("beamDepth")), dim("seatThickness"));
@@ -76,6 +76,11 @@ export function declareSeesawBeam(
         child: { part: seat, align: { y: "min" as const, z: tip } },
       })),
     ],
+    // Each handle post ends in its handle bar's axis.
+    fits: ENDS.map(({ bar }) => ({
+      parts: [`${bar}Post`, bar],
+      depth: radius,
+    })),
     parts: [
       {
         id: "beam",

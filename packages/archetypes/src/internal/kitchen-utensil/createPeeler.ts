@@ -160,6 +160,19 @@ export function createPeeler(
         child: { part: "blade" },
       },
     ],
+    fits: [
+      // Both arms start inside the handle's rounded end dome.
+      {
+        parts: ["handle", "armLeft", "armRight"],
+        depth: {
+          operator: "max",
+          left: armRadius,
+          right: quantity<Dimension>("endLength"),
+        },
+      },
+      // Both arms' round ends hold the blade's edges.
+      { parts: ["blade", "armLeft", "armRight"], depth: armRadius },
+    ],
     ...(fixed.swivel === undefined
       ? {}
       : {

@@ -149,6 +149,19 @@ export function createTongs(
         child: { part: "tipRight" },
       },
     ],
+    fits: [
+      // The flared arms meet the curved spring ends over one strip thickness.
+      { parts: ["spring", "armLeft", "armRight"], depth: thickness },
+      // Each arm ends at its tip ellipsoid's centre.
+      {
+        parts: ["armLeft", "tipLeft"],
+        depth: { operator: "max", left: tipRadius, right: thickness },
+      },
+      {
+        parts: ["armRight", "tipRight"],
+        depth: { operator: "max", left: tipRadius, right: thickness },
+      },
+    ],
     joints: [
       {
         id: "leftArm",

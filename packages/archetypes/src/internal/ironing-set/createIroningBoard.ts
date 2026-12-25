@@ -217,6 +217,29 @@ export function createIroningBoard(
         child: { part: "restPlate", align: { y: "min", z: "max" } },
       },
     ],
+    // Each frame's legs meet its top bar, foot bar and the cross pin on their axes.
+    fits: [
+      {
+        parts: [
+          "outerLegLeft",
+          "outerLegRight",
+          "outerTop",
+          "outerFoot",
+          "crossPin",
+        ],
+        depth: radius,
+      },
+      {
+        parts: [
+          "innerLegLeft",
+          "innerLegRight",
+          "innerTop",
+          "innerFoot",
+          "crossPin",
+        ],
+        depth: radius,
+      },
+    ],
     joints: [
       {
         id: "boardHeight",
