@@ -17,6 +17,7 @@ import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMa
 import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
+import { windHumanOralCavity } from "../test/skin-rig/windHumanOralCavity";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
@@ -85,7 +86,7 @@ test.each([
   ["the child", HUMAN_TEST_PEOPLE.child.params],
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
-] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (_, person): void => {
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (label, person): void => {
   // Every other measure is asked for a little beside the one that the others predict,
   // so a measure that the skin does not follow cannot hide behind the prediction.
   const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
@@ -109,27 +110,27 @@ test.each([
     const point: AutoMovieVector3Tuple = [z / 1000, y / 1000, -x / 1000];
     if (Math.abs(windHumanSurface(positions, indices, point)) > 0.5) continue;
     // The midline mandibular opening centre (Mehl et al. 2025) can lie inside
-    // the subtracted oral cavity air space; verify it is enclosed by mouth.sac.
+    // the subtracted oral cavity air space; verify true volumetric enclosure
+    // against the closed oral lining + rim cap via solid-angle winding.
     if (name === "jaw") {
-      const mouthSac: number = owners.indexOf("mouth.sac");
-      let bestDist2: number = Infinity;
-      let bestOwner: number = -1;
-      for (let v: number = 0; v < positions.length / 3; ++v) {
-        const dx: number = positions[3 * v]! - point[0];
-        const dy: number = positions[3 * v + 1]! - point[1];
-        const dz: number = positions[3 * v + 2]! - point[2];
-        const d2: number = dx * dx + dy * dy + dz * dz;
-        if (d2 < bestDist2) {
-          bestDist2 = d2;
-          bestOwner = coordinates[3 * v]!;
-        }
-      }
-      assert.equal(bestOwner, mouthSac, `jaw lies outside both solid skin and mouth.sac (nearest=${owners[bestOwner]})`);
+      const oral = windHumanOralCavity({ positions, indices, coordinates, owners, point });
+      assert.ok(
+        oral.closed && oral.inside,
+        `jaw lies outside both solid skin and closed oral cavity (${oral.reason ?? `winding=${oral.winding.toFixed(3)}`})`,
+      );
       continue;
     }
     assert.fail(`${name} lies outside the skin`);
   }
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
+  // Known female adult mound fixture must produce a numeric bust-point width rather than skipping.
+  if (label === "the average woman") {
+    assert.equal(
+      typeof read.bustPointWidth,
+      "number",
+      `${label}: expected numeric bustPointWidth, got ${String(read.bustPointWidth)}`,
+    );
+  }
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {
     if (typeof value === "string" || name === "acrossBackShoulderWidth") continue;
