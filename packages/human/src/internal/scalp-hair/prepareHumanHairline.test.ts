@@ -158,8 +158,10 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
       assert.ok(height(skin, "rectangular", azimuth) > height(skin, "round", azimuth));
       assert.ok(height(skin, "triangular", azimuth) < height(skin, "round", azimuth));
     }
-    for (const shape of ["rectangular", "triangular"] as const)
-      assert.ok(nclose(height(skin, shape, 0), height(skin, "round", 0), 1e-6));
+    assert.ok(nclose(height(skin, "triangular", 0), height(skin, "round", 0), 1e-6));
+    // Rectangular takes half of mShaped's temple recession, whose bell leaves half its tail at the midline.
+    const halfTail: number = 0.085 / 2 * Math.exp(-((0.56 / 0.18) ** 2));
+    assert.ok(nclose(height(skin, "rectangular", 0), height(skin, "round", 0) + halfTail, 1e-6));
   });
 
   test("an M recedes at the temples, and every line is the same on both sides", (): void => {

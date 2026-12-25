@@ -172,8 +172,8 @@ function brows(instance: IAutoMovieRenderModelInstance): THREE.Mesh<THREE.Buffer
   );
 }
 
-/** Corners of one hair of 18 mm: seven rows of two. */
-const HAIR: number = 14;
+/** Corners of one hair of 18 mm: three rows of two. */
+const HAIR: number = 6;
 
 /**
  * Bytes of a cut's buffer: fourteen float32 a corner and one uint32 an index
