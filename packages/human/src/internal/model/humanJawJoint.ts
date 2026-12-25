@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -21,6 +25,7 @@ import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { measureHumanHead } from "../profile-loft/face/measureHumanHead";
 import { HUMAN_HEAD_FORM } from "../profile-loft/limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../profile-loft/limb/HUMAN_HEAD_SITES";
+import { placeHumanNeckMiddle } from "../profile-loft/limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../profile-loft/limb/prepareHumanLimbTube";
 import { noteHumanGirths } from "../profile-loft/noteHumanGirths";
 import { readHumanJoint } from "../profile-loft/readHumanJoint";
@@ -165,6 +170,9 @@ function turn({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 const METRES: number = 0.001;
+const HELD: readonly number[] = [-0.1, 0.35, 0.8];
+const ROUND: readonly number[] = [-90, -30, 30, 90];
+const MAX_FORWARD_PITCH_DELTA: number = 0.25;
 
 /** Locate stomion height and carried labraleSuperius without building face lookup nets. */
 function locateJawLips(
@@ -173,6 +181,11 @@ function locateJawLips(
   head: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[],
 ): { readonly stomion: number; readonly labraleSuperius: AutoMovieVector3Tuple } {
+  const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
+  const neckMiddle: AutoMovieVector3Tuple = placeHumanNeckMiddle(
+    neck,
+    readHumanJoint(joints, "atlas"),
+  );
   const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
@@ -190,6 +203,46 @@ function locateJawLips(
   const pairs: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof typeof own], goal!]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
+  // Match layHumanHead's cervical anchor rings so the TPS matches the prepared skin identically.
+  const cervPitch: number = AutoMovieGeometryMath.atan2(
+    neckMiddle[2] - neck[2],
+    Math.max(1e-3, neckMiddle[1] - neck[1]),
+  );
+  const cranPitch0: number = AutoMovieGeometryMath.atan2(
+    tube.frame(0).along[2],
+    tube.frame(0).along[1],
+  );
+  const safePitch: number = Math.max(
+    Math.min(0, cranPitch0),
+    Math.min(cervPitch, cranPitch0 + MAX_FORWARD_PITCH_DELTA),
+  );
+  const cosP: number = AutoMovieGeometryMath.cos(safePitch);
+  const sinP: number = AutoMovieGeometryMath.sin(safePitch);
+  const mentonY: number = goals.menton![1];
+  const gonionY: number = goals.gonion![1];
+  for (const place of HELD) {
+    const cFrame = tube.frame(place);
+    const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);
+    const oz: number = neck[2] + place * (neckMiddle[2] - neck[2]);
+    const ring: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = [];
+    for (const turn of ROUND) {
+      const raw: AutoMovieVector3Tuple = tube.at(place, turn);
+      const dx: number = raw[0] - cFrame.origin[0];
+      const dy: number = raw[1] - cFrame.origin[1];
+      const dz: number = raw[2] - cFrame.origin[2];
+      const localSide: number = dx * cFrame.side[0] + dy * cFrame.side[1] + dz * cFrame.side[2];
+      const localFront: number = dx * cFrame.front[0] + dy * cFrame.front[1] + dz * cFrame.front[2];
+      const targetPoint: AutoMovieVector3Tuple = [
+        Math.abs(turn) === 90 ? 0 : localSide,
+        oy - localFront * sinP,
+        oz + localFront * cosP,
+      ];
+      if (turn > -90 && targetPoint[1] >= mentonY) continue;
+      if (turn === -90 && targetPoint[1] >= gonionY) continue;
+      ring.push([[Math.abs(turn) === 90 ? 0 : raw[0], raw[1], raw[2]], targetPoint]);
+    }
+    if (ring.length >= 3) pairs.push(...ring);
+  }
   const source: AutoMovieVector3Tuple[] = [];
   const target: AutoMovieVector3Tuple[] = [];
   for (const [from, to] of pairs)
@@ -199,6 +252,6 @@ function locateJawLips(
     }
   const { map } = prepareHumanThinPlateSpline(source, target, 3);
   const ls: AutoMovieVector3Tuple = own.labraleSuperius;
-  const [lx, ly, lz] = map([METRES * ls[0], METRES * ls[1], METRES * ls[2]], [0, 0, 0]);
+  const [lx, ly, lz] = map(V.scale(ls, METRES), [0, 0, 0]);
   return { stomion, labraleSuperius: [lx! / METRES, ly! / METRES, lz! / METRES] };
 }

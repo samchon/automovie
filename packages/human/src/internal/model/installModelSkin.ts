@@ -244,7 +244,7 @@ export function installModelSkin(
           positions[3 * row + axis] = mesh.positions[3 * from + axis]!;
       });
       const neutral: IRegisteredWearer["neutral"] = {
-        positions, indices: Array.from(mesh.indices, (index) => rows[index]!),
+        positions, indices: Uint32Array.from(mesh.indices, (index) => rows[index]!),
         joints, pairs: HUMAN_GARMENT_PAIRS, frames, orientation,
       };
       return { success: true, value: { vertices, neutral: {

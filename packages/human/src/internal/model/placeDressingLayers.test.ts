@@ -633,8 +633,9 @@ test("reuses a detached complete diagnostic report and draw separately from good
   assert.ok(fit.success);
 
   const skinNeutral: number[] = Array.from(tetra.positions);
-  const skinPull: number[] = [...skinNeutral];
-  skinPull[11] = -0.001;
+  const skinPull: number[] = skinNeutral.map((v: number, i: number): number =>
+    i % 3 === 2 ? v + 0.0625 : v,
+  );
 
   // Alternating neutral / pull / neutral / neutral computes 4 layer clearances (not 8).
   const drawNeutral1 = [new Float32Array(9), new Float32Array(9)];
@@ -691,9 +692,10 @@ test("reuses a detached complete diagnostic report and draw separately from good
   fit.value.update(negZeroSkin, [new Float32Array(9), new Float32Array(9)], false);
   assert.equal(clearanceCalls, 8);
 
-  // A new vertex edit misses both slots and reruns clearance once per layer.
-  const editedSkin: number[] = [...skinNeutral];
-  editedSkin[11] = -0.002;
+  // A new rigid pose misses both slots and reruns clearance once per layer.
+  const editedSkin: number[] = skinNeutral.map((v: number, i: number): number =>
+    i % 3 === 2 ? v + 0.125 : v,
+  );
   const edited = fit.value.update(editedSkin, [new Float32Array(9), new Float32Array(9)], false);
   assert.equal(edited.success, false);
   assert.equal(clearanceCalls, 10);

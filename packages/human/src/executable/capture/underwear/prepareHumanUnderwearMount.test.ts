@@ -507,13 +507,14 @@ describe("averageWoman sports set", (): void => {
         );
         assert.deepEqual(record.updates, []);
 
-        // Pigment sets the skin base without changing its finish.
+        // Pigment sets the skin base, and the authored skin oiliness sets its finish.
         const paint: IHumanSkinPaint = record.paint!;
         const material: THREE.MeshStandardMaterial = skinMaterial(instance);
         assert.ok(paint.base !== null);
+        assert.ok(paint.roughness !== null);
         assert.ok(material.vertexColors);
         assert.deepEqual([material.color.r, material.color.g, material.color.b], [...paint.base]);
-        assert.equal(material.roughness, before.roughness);
+        assert.equal(material.roughness, paint.roughness);
         const iris: IHumanIrisPaint | undefined = paint.eyes.find((eye: IHumanIrisPaint): boolean => eye.name === "eye.globe");
         assert.ok(iris !== undefined);
         assert.deepEqual(Array.from(colors(instance.model.parts.get("eye.globe")).array), Array.from(iris.factors));

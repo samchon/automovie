@@ -188,6 +188,13 @@ test("a person whose only garment cannot be worn stands there without it, with t
     const scene = compiler.model.product(dressing, { type: "scene" });
     assert.ok(!scene.success);
     assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0"]);
+    const badColor = compiler.model.product({
+      ...dressing,
+      layers: [{ ...dressing.layers[0]!, clearance: 0.002, color: "red" }],
+    }, { type: "fit" });
+    assert.ok(!badColor.success);
+    assert.equal(badColor.value, null);
+    assert.deepEqual(badColor.errors.map(({ path }) => path), ["$.layers[0].color"]);
   } finally {
     compiler.close();
   }

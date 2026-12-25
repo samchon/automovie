@@ -706,10 +706,17 @@ export function installHumanModel(
               const placed: IProjection<"layers"> = results.layers!();
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
-              if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
               const member: ReturnType<typeof dressing> = dressing()!;
-              const fit = bindDressingFit(neutral.value, member.field("layers")!.value, placed.value,
+              const declared = member.field("layers")!.value;
+              if (
+                !placed.value ||
+                (declared.length > 0 && !placed.success && placed.value.length === 0)
+              )
+                return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
+              const fit = bindDressingFit(neutral.value, declared, placed.value,
                 member.field("coverage")?.value, vertices, undefined, solver);
+              if (declared.length > 0 && !fit.success && fit.value.layers.length === 0)
+                return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null, fit);
               return passHumanFindings(placed, fit.value, fit);
             },
             scene: (): IProjection<"scene"> => {
