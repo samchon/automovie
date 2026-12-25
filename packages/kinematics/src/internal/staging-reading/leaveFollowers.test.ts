@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { checkRigNumbers } from "../staged-motion/checkRigNumbers";
 import { acceptStaged } from "../test/acceptStaged";
 
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
@@ -91,5 +92,28 @@ describe("A rig without the links that only follow", (): void => {
       near(AutoMovieGeometryRigPoseOperations.pickRows(sweep(whole.rig, all, speeds).velocities!, links, 6), expected.velocities!);
       assert.equal(whole.read(read), read);
     }
+  });
+
+  test("has another digest with all its links again, and is then made whole no second time", (): void => {
+    const cut: IAutoMovieResolvedRig = admit(CRANE, []);
+    const { rig } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(cut);
+    assert.equal(new Set([cut.digest, rig.digest, admit(CRANE).digest]).size, 3);
+    assert.equal(rig.whole!.digest, cut.whole!.digest);
+    assert.equal(AutoMovieGeometryRigPoseOperations.prepareWholeRig(rig).rig, rig);
+  });
+
+  test("passes the test of its numbers in both forms, and a wrong number is told in both", (): void => {
+    const cut: IAutoMovieResolvedRig = admit(CRANE, []);
+    const { rig } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(cut);
+    const faults = (one: IAutoMovieResolvedRig): readonly string[] => {
+      const told: string[] = [];
+      checkRigNumbers(one, [], (segments) => told.push(segments.join(".")));
+      return told;
+    };
+    const broken = (one: Pick<IAutoMovieResolvedRig, "links">) =>
+      one.links.map((link, index) => (index === 4 ? { ...link, last: 9 } : link));
+    assert.deepEqual([faults(cut), faults(rig)], [[], []]);
+    assert.deepEqual(faults({ ...rig, links: broken(rig) }), ["links.4.last"]);
+    assert.deepEqual(faults({ ...cut, whole: { ...cut.whole!, links: broken(cut.whole!) } }), ["whole.links.4.last"]);
   });
 });
