@@ -99,6 +99,8 @@ export namespace AutoMovieGeometryImplicitSkinning {
     indices?: ArrayLike<number> | null;
     /** Optional rest outward vertex normals for triangle orientation voting. */
     restNormals?: ArrayLike<number> | null;
+    /** Permitted deviation of the sampled fields, metres, as {@link IRegionIndexInput} states it. */
+    deviation?: number;
   }
 
   /** Project a posed surface onto the creases of overlapping field pairs. */

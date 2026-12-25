@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { prepareTestRelaxedProjector } from "../test/implicit-surface/prepareTestRelaxedProjector";
 import type { IImplicitProjector } from "./IImplicitProjector";
@@ -792,7 +793,7 @@ describe("prepareImplicitContact", () => {
       alphas: Float64Array.from(field.alphas),
       betas: Float64Array.from(field.betas),
     };
-    const grid = prepareImplicitGrid(field);
+    const grid = prepareImplicitGrid(field, DRAWN_DEVIATION);
     const grad: Float64Array = new Float64Array(3);
     // Cut plane is at x = -HALF + 0.05 * 2 * HALF = -0.09 m (and +0.09 m).
     // 20 mm past the capsule skin (x = ±0.12 m), across the full annular

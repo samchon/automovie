@@ -85,6 +85,7 @@ export function prepareImplicitRegions(
       vertexRegions: input.vertexRegions,
       indices: input.indices,
       restNormals: input.restNormals,
+      deviation: input.deviation,
     });
 
   // Preserve the pair mask even when the shared index covers the whole mesh.

@@ -1,4 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
 import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
@@ -23,7 +24,8 @@ import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
 export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,
 ): IImplicitRegionIndex {
-  const { regions, restPositions, vertexRegions } = input;
+  const { regions, restPositions, vertexRegions, deviation = DRAWN_DEVIATION } = input;
+  if (!(deviation > 0)) throw new Error("A sampled contact field needs a deviation above zero.");
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 
@@ -39,7 +41,7 @@ export function prepareImplicitRegionIndex(
   function gridOf(r: number): Grid {
     let grid: Grid | null = grids[r]!;
     if (grid === null) {
-      grid = prepareImplicitGrid(regions[r]!);
+      grid = prepareImplicitGrid(regions[r]!, deviation);
       grids[r] = grid;
     }
     return grid;
