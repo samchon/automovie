@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -19,8 +20,6 @@ const BOX_FACES: readonly number[] = [
 ];
 
 const PLANE_FACES: readonly number[] = [0, 1, 2, 0, 2, 3];
-
-const MATCH_TOLERANCE: number = 1e-9;
 
 /**
  * Bound how far a rigid part's realized surface stands outside the union of a link's convex
@@ -207,48 +206,40 @@ function enclosedByMatchingSolid(
   solid: IAutoMovieRigSolid,
 ): boolean {
   if (solid.kind === "terrain" || solid.kind === "mesh") return false;
-  if (!samePosition(frame.position, solid.transform.position)) return false;
+  const dx: number = frame.position.x - solid.transform.position.x;
+  const dy: number = frame.position.y - solid.transform.position.y;
+  const dz: number = frame.position.z - solid.transform.position.z;
   if (shape.type === "sphere" && solid.kind === "sphere") {
-    return shape.radius * Math.max(sx, sy, sz) <= solid.radius + MATCH_TOLERANCE;
+    const offset: number = hypotBinary64(dx, dy, dz);
+    return offset + shape.radius * Math.max(sx, sy, sz) <= solid.radius;
   }
-  if (!sameRotation(frame.rotation, solid.transform.rotation)) return false;
+  if (dx !== 0 || dy !== 0 || dz !== 0) return false;
+  if (!sameExactRotation(frame.rotation, solid.transform.rotation)) return false;
   const radial: number = shape.radius * Math.max(sx, sz);
   if (shape.type === "cylinder" && solid.kind === "cylinder") {
-    return (
-      radial <= solid.radius + MATCH_TOLERANCE &&
-      (shape.height * sy) / 2 <= solid.halfLength + MATCH_TOLERANCE
-    );
+    return radial <= solid.radius && (shape.height * sy) / 2 <= solid.halfLength;
   }
   if (shape.type === "capsule" && solid.kind === "capsule") {
     return (
-      radial <= solid.radius + MATCH_TOLERANCE &&
-      shape.radius * sy <= solid.radius + MATCH_TOLERANCE &&
-      (shape.height * sy) / 2 <= solid.halfLength + MATCH_TOLERANCE
+      radial <= solid.radius &&
+      shape.radius * sy <= solid.radius &&
+      (shape.height * sy) / 2 <= solid.halfLength
     );
   }
   if (shape.type === "cone" && solid.kind === "cylinder") {
-    return (
-      radial <= solid.radius + MATCH_TOLERANCE &&
-      (shape.height * sy) / 2 <= solid.halfLength + MATCH_TOLERANCE
-    );
+    return radial <= solid.radius && (shape.height * sy) / 2 <= solid.halfLength;
   }
   return false;
 }
 
-function samePosition(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return (
-    Math.abs(a.x - b.x) <= MATCH_TOLERANCE &&
-    Math.abs(a.y - b.y) <= MATCH_TOLERANCE &&
-    Math.abs(a.z - b.z) <= MATCH_TOLERANCE
-  );
-}
-
-function sameRotation(
+function sameExactRotation(
   a: IAutoMovieRigidTransform["rotation"],
   b: IAutoMovieRigidTransform["rotation"],
 ): boolean {
-  const dot: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-  return Math.abs(dot) >= 1 - MATCH_TOLERANCE;
+  return (
+    (a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w) ||
+    (a.x === -b.x && a.y === -b.y && a.z === -b.z && a.w === -b.w)
+  );
 }
 
 function asRigidFrame(

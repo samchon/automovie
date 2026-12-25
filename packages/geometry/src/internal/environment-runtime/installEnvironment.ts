@@ -203,12 +203,12 @@ export function installEnvironment(
     request: IAutoMovieCompilerRequest,
   ): IAutoMovieCompilerEnvironment => {
     return {
-      compile: (key) => compile(key, false),
+      compile,
       firstBlock: (input) => request.run({}, (context) => passage(context, { input })),
       firstTouch: (input) => request.run({}, (context) => touch(context, { input })),
-      anchor: ({ environment, path }) => readStructural(environment, (state) => find(state.anchors, path)),
-      anchors: (key) => readStructural(key, (state) => state.anchors),
-      spaceLayers: (key) => readStructural(key, (state) => state.layers),
+      anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
+      anchors: (key) => read(key, (state) => state.anchors),
+      spaceLayers: (key) => read(key, (state) => state.layers),
       instances: (key) => ask(key, ({ instances }) => environmentAttempt("environment.instances", () =>
         instances.map(({ prototypes, ...set }) =>
           ({ ...structuredClone(set), prototypes: prototypes.map((
@@ -245,11 +245,11 @@ export function installEnvironment(
         return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
       }),
       lightSets: (key) => read(key, (state) => state.sets),
-      collisionWorld: (key) => readStructural(key, (state, view) => ({
+      collisionWorld: (key) => read(key, (state, view) => ({
         key: view.worldKey, anchored: state.collisions.filter((s) => s.anchored),
         movable: state.collisions.filter((s) => !s.anchored),
       })),
-      collisionWithin: ({ environment, bound }) => readStructural(environment, (
+      collisionWithin: ({ environment, bound }) => read(environment, (
         _,
         view,
       ) => view.query(bound)),
@@ -336,7 +336,6 @@ export function installEnvironment(
 
     function compile(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
-      structural: boolean = false,
     ): Result<IAutoMovieCompiledEnvironment> {
       const local = typeof key === "object" && "type" in key ? key : undefined;
       const bound = local ? request.with(local) : request;
@@ -345,7 +344,7 @@ export function installEnvironment(
         : "target" in key
           ? key
           : { target: "environment", id: key.id };
-      const data = environmentInput(bound, selection, structural);
+      const data = environmentInput(bound, selection);
       if (data.value === null)
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
@@ -461,10 +460,10 @@ export function installEnvironment(
       };
     }
 
-    function resolve(key: Key, structural: boolean = false): Result<IRetained> {
+    function resolve(key: Key): Result<IRetained> {
       const snapshot: Result<IAutoMovieCompiledEnvironment> = typeof key === "object" && "key" in key
         ? { success: true, value: key }
-        : compile(key, structural);
+        : compile(key);
       if (snapshot.value === null) return unanswered(snapshot);
       const entry = retained.get(snapshot.value);
       if (entry && snapshot.value.key === entry.state.layout.key)
@@ -497,24 +496,6 @@ export function installEnvironment(
           structuredClone(operation(view.state, view, tell)),
         ),
       );
-    }
-
-    function readStructural<Value>(
-      key: Key, operation: (
-        state: IEnvironmentState,
-        view: IRetained,
-        tell: (fault: EnvironmentFault) => void,
-      ) => Value,
-    ): Result<Value> {
-      const result = resolve(key, true);
-      return result.value === null
-        ? unanswered(result)
-        : beside<Value, Told>(
-            result,
-            environmentAttempt("environment.read", (tell) =>
-              structuredClone(operation(result.value!.state, result.value!, tell)),
-            ),
-          );
     }
 
     /** Answer about an environment, with what is wrong in it before what the question met. */

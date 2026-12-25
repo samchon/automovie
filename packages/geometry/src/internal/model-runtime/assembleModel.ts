@@ -77,7 +77,6 @@ export function assembleModel(
   issues: ModelIssues,
   options?: { readonly structural?: boolean },
 ): IModelRecord {
-  const structural: boolean = options?.structural === true;
   const layout: ReturnType<typeof placeModel> = placeModel(
     source,
     build,
@@ -107,7 +106,7 @@ export function assembleModel(
   const physics = input.physics;
   const touches = checkPartContacts(input, issues);
   const made = checkModelMaterials(input, substances, issues);
-  if (!structural) checkModelLooks(input, made, issues);
+  checkModelLooks(input, made, issues);
   let outcome = physics?.outcome;
   if (outcome?.fracture !== undefined) {
     const from: number = issues.errors.length;
@@ -128,15 +127,13 @@ export function assembleModel(
   const outputs: IAutoMovieModelOutput[] = [];
   const fits: IAutoMovieModelFit[] = [];
   /** The first light of each name. */
-  const lamps: readonly IAutoMovieModelLight[] = structural
-    ? []
-    : (input.lights ?? []).filter((light) => {
-        const first: boolean = !lightIds.has(light.id);
-        lightIds.add(light.id);
-        if (!first)
-          issues.tell("model.light", "duplicate", [...layout.path(light), "id"], "Two lights have this name.", light.id);
-        return first;
-      });
+  const lamps: readonly IAutoMovieModelLight[] = (input.lights ?? []).filter((light) => {
+    const first: boolean = !lightIds.has(light.id);
+    lightIds.add(light.id);
+    if (!first)
+      issues.tell("model.light", "duplicate", [...layout.path(light), "id"], "Two lights have this name.", light.id);
+    return first;
+  });
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
     const { element, frame, nested, bend } = placement;

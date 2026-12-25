@@ -48,7 +48,10 @@ export function prepareRigPoser(
     rig.links.map(({ id }, index) => [id, index]),
   );
   const readingReaders: Map<string, (posed: IPosedRig) => number> = new Map();
+  const seenReadings: Set<string> = new Set();
   for (const reading of readings) {
+    if (seenReadings.has(reading.id)) continue;
+    seenReadings.add(reading.id);
     const joint: IAutoMovieRigJoint | undefined = jointById.get(reading.joint);
     const child: number | undefined = joint ? linkIndexById.get(joint.child) : undefined;
     if (!joint || child === undefined) continue;
@@ -58,8 +61,12 @@ export function prepareRigPoser(
         const from: IAutoMovieQuaternion = multiply(linkTurn(frames, parent), joint.frame.rotation);
         return readAxisTurns(reading.axes, multiply(inverse(from), linkTurn(frames, child)))[axisIndex]!;
       };
-      readingReaders.set(`${reading.id}\0${axisId}`, reader);
-      if (reading.axes.length === 1) readingReaders.set(`${reading.id}\0`, reader);
+      const axisKey: string = `a:${reading.id}\0${axisId}`;
+      if (!readingReaders.has(axisKey)) readingReaders.set(axisKey, reader);
+      if (reading.axes.length === 1) {
+        const unnamedKey: string = `u:${reading.id}`;
+        if (!readingReaders.has(unnamedKey)) readingReaders.set(unnamedKey, reader);
+      }
     });
   }
 
@@ -111,6 +118,8 @@ export function prepareRigPoser(
   function valueOf(name: IAutoMovieRigCoordinate): ((posed: IPosedRig) => number) | null {
     const number: number = numberOf(name);
     if (number >= 0) return coordinateReaders[number]!;
-    return readingReaders.get(`${name.of}\0${name.axis ?? ""}`) ?? null;
+    const key: string =
+      name.axis === undefined ? `u:${name.of}` : `a:${name.of}\0${name.axis}`;
+    return readingReaders.get(key) ?? null;
   }
 }

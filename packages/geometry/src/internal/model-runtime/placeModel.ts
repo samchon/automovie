@@ -53,19 +53,6 @@ import { movingParts } from "./movingParts";
 import { nestedForms } from "./nestedForms";
 import { placementExtent } from "./placementExtent";
 import { prepareSizingMass } from "./prepareSizingMass";
-import { unreferencedVisualParts } from "./unreferencedVisualParts";
-
-const VISUAL_STUB_FORM: IModelForm = {
-  geometry: {
-    type: "mesh",
-    mesh: { positions: [], normals: null, uvs: null, indices: [], skin: null },
-  },
-  frame: identity(),
-  volume: 0,
-  centroid: { x: 0, y: 0, z: 0 },
-  unit: { x: 0, y: 0, z: 0 },
-  inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 
 /**
  * Place every part that can be placed. A part whose shape or place cannot be read is
@@ -79,7 +66,7 @@ export function placeModel(
     index: number,
   ) => readonly IModelForm[],
   issues: ModelIssues,
-  options?: { readonly structural?: boolean },
+  _options?: { readonly structural?: boolean },
 ): {
   input: IModelInput;
   placed: Map<string, IModelPlacement>;
@@ -92,9 +79,6 @@ export function placeModel(
   partPath: (id: string) => Path;
 } {
   const { model: input, frame: copy, path } = expandModel(source, issues);
-  const skippedVisual: ReadonlySet<string> = options?.structural
-    ? unreferencedVisualParts(input)
-    : new Set();
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
   const closures: IAutoMovieModelConnection[] = [];
@@ -468,15 +452,6 @@ export function placeModel(
     element: IAutoMovieModelElement,
     index: number,
   ): IModelPlacement {
-    if (skippedVisual.has(name)) {
-      const item: IModelPlacement = {
-        element,
-        forms: [VISUAL_STUB_FORM],
-        frame: copy(element, anchor) ?? identity(),
-      };
-      placed.set(name, item);
-      return item;
-    }
     const link = connections.get(name);
     let shape: IAutoMovieModelShape = resolve(element.shape);
     const weight = sizingWeight(shape);

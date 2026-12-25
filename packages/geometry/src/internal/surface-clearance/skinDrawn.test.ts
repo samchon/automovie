@@ -402,4 +402,66 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     ]);
     assert.equal(round.type, "point");
   });
+
+  test("partOutside detects small rotational and radial protrusions on curved primitives without hiding them", (): void => {
+    const cylSolid = {
+      kind: "cylinder",
+      id: "drum",
+      material: "steel",
+      transform: STILL,
+      radius: 0.5,
+      halfLength: 1,
+    } as const;
+    const solids = Clearance.linkSolids([{ id: "link", mass: null, solids: [cylSolid] }]).get("link")!;
+
+    // Exact concentric cylinder inside solid -> 0.
+    const exactPart: IAutoMovieModelPart = {
+      id: "exact",
+      name: "exact",
+      attachedBone: null,
+      material: "steel",
+      transform: null,
+      geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5, height: 2 } },
+    };
+    assert.equal(Clearance.partOutside(exactPart, STILL, solids), 0);
+
+    // Slightly tilted cylinder (1e-4 rad about Z -> ~1e-4 m protrusion at end caps) must be > 0.
+    const tinyTilt: IAutoMovieQuaternion =
+      AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0, z: 1e-4 });
+    const tiltedPart: IAutoMovieModelPart = {
+      ...exactPart,
+      id: "tilted",
+      transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
+    };
+    const tiltedDist: number = Clearance.partOutside(tiltedPart, STILL, solids);
+    assert.ok(tiltedDist > 5e-5, `expected positive protrusion for 1e-4 rad tilt, got ${tiltedDist}`);
+
+    // Slightly oversized cylinder (+1e-6 m radius) must be > 0.
+    const widePart: IAutoMovieModelPart = {
+      ...exactPart,
+      id: "wide",
+      geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5 + 1e-6, height: 2 } },
+    };
+    assert.ok(Clearance.partOutside(widePart, STILL, solids) > 5e-7);
+
+    // Slightly tilted capsule against identical capsule solid must also report > 0.
+    const capSolid = {
+      kind: "capsule",
+      id: "cap",
+      material: "steel",
+      transform: STILL,
+      radius: 0.2,
+      halfLength: 1,
+    } as const;
+    const capSolids = Clearance.linkSolids([{ id: "capLink", mass: null, solids: [capSolid] }]).get("capLink")!;
+    const tiltedCapsule: IAutoMovieModelPart = {
+      id: "tiltedCap",
+      name: "tiltedCap",
+      attachedBone: null,
+      material: "steel",
+      transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
+      geometry: { type: "primitive", shape: { type: "capsule", radius: 0.2, height: 2 } },
+    };
+    assert.ok(Clearance.partOutside(tiltedCapsule, STILL, capSolids) > 5e-5);
+  });
 });

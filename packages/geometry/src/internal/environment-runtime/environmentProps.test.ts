@@ -74,3 +74,60 @@ test("a thing's site meets the contact it is attached to, but for the free motio
   assert.equal(faults(post, { kind: "on-support", site: "back" }, { x: 0, y: 1, z: 0 }).length, 1);
   assert.deepEqual(faults(post, { kind: "attached" }, { x: 0, y: 5, z: 0 }), [], "a citation alone");
 });
+
+test("an object prop without an explicit footprint derives its box and mass from its model parts and body", () => {
+  const hostTop = site("top", { x: 0, y: 1, z: 0 }, {
+    extent: [{ x: -1, y: 0, z: -1 }, { x: 1, y: 0, z: -1 }, { x: 1, y: 0, z: 1 }, { x: -1, y: 0, z: 1 }],
+    load: 100,
+  });
+  const state = {
+    props: [
+      {
+        node: "host",
+        model: {
+          parts: [{
+            id: "table",
+            name: "table",
+            attachedBone: null,
+            material: "wood",
+            transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+            geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 2 } },
+          }],
+          affordances: [hostTop],
+          body: { mass: 20, centerOfMass: { x: 0, y: 0.5, z: 0 } },
+        },
+        placement: { relations: [], clearance: [] },
+      },
+      {
+        node: "guest",
+        model: {
+          parts: [{
+            id: "crate",
+            name: "crate",
+            attachedBone: null,
+            material: "wood",
+            transform: { translation: { x: 0, y: 0.25, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+            geometry: { type: "primitive", shape: { type: "box", width: 0.5, height: 0.5, depth: 0.5 } },
+          }],
+          affordances: [],
+          body: { mass: 5, centerOfMass: { x: 0, y: 0.25, z: 0 } },
+        },
+        placement: {
+          relations: [{ kind: "on-support", target: { kind: "prop-affordance", prop: "host", affordance: "top" } }],
+          clearance: [],
+        },
+      },
+    ],
+    layout: {
+      placements: [
+        { id: "host", path: ["host"], frame: { position: { x: 0, y: 0, z: 0 }, rotation: upright } },
+        { id: "guest", path: ["guest"], frame: { position: { x: 0, y: 1, z: 0 }, rotation: upright } },
+      ],
+    },
+    layers: [],
+    patches: [],
+  } as unknown as IEnvironmentState;
+  const told: string[] = [];
+  environmentProps(state, (fault) => { told.push(fault.message); });
+  assert.deepEqual(told, []);
+});

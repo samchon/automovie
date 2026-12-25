@@ -149,4 +149,13 @@ describe("createMeshWindingQuery", () => {
     assert.ok(farOutside.winding > 0 && farOutside.winding < 0.05, `${farOutside.winding}`);
     assert.equal(farOutside.inside, false);
   });
+
+  test("does not falsely treat a sub-micrometre open mesh as closed", () => {
+    const s: number = 1e-8;
+    const openTiny = createMeshWindingQuery(mesh([0, 0, 0, s, 0, 0, 0, s, 0], [0, 1, 2]));
+    // Point outside the tiny triangle's AABB still sees its non-zero solid angle.
+    const above = openTiny([0.2 * s, 0.2 * s, s]);
+    assert.ok(above.winding < -0.01 && above.winding > -0.5, `${above.winding}`);
+    assert.deepEqual([above.surface, above.inside], [false, false]);
+  });
 });

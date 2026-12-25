@@ -7,12 +7,13 @@ import type { IModelInput } from "./IModelInput";
 import { modelPartName } from "./modelPartName";
 
 /**
- * Find `drawn: true` part ids that contribute no mass, carry no structural anchor,
- * connection, joint, site, line, wrap, skin, bend, forming, or fit dependency, and
- * therefore need no display mesh tessellation during structural-only compilation.
+ * Find single-form `drawn: true` part ids that contribute no mass and carry no
+ * anchor, connection, joint, site, line, bend, forming, fit, output, fragment,
+ * equation, rig, physics, light, relation, or shape dependency.
  *
- * Returns an empty set when the model uses `stands`, `origin`, or `clear` (which
- * measure the aggregate bounding extent of all placed parts).
+ * Multi-form shapes (`pattern`, `strap`, `drape`), assemblies, linear shapes
+ * that can vanish (`strut`), and models using `stands`/`origin`/`clear` are
+ * never skipped so part IDs, counts, and bounding extents stay invariant.
  */
 export function unreferencedVisualParts(
   input: IModelInput,
@@ -53,6 +54,27 @@ export function unreferencedVisualParts(
   for (const eq of input.equations ?? []) {
     collectAnchorRefs(eq, mark);
   }
+  for (const light of input.lights ?? []) {
+    collectAnchorRefs(light.at, mark);
+  }
+  for (const relation of input.relations ?? []) {
+    collectAnchorRefs(relation, mark);
+  }
+  if (input.rig) {
+    mark(input.rig.root);
+    collectAnchorRefs(input.rig, mark);
+  }
+  if (input.physics) {
+    mark(input.physics.massPer?.part);
+    for (const share of input.physics.shares ?? []) {
+      for (const p of share.parts) mark(p);
+    }
+    if (input.physics.balance) {
+      for (const p of input.physics.balance.against) mark(p);
+      collectAnchorRefs(input.physics.balance.at, mark);
+    }
+    collectAnchorRefs(input.physics, mark);
+  }
   for (const part of input.parts) {
     collectShapeRefs(part.shape, mark);
   }
@@ -77,8 +99,20 @@ function isSkippableVisual(
     element.density !== undefined
   )
     return false;
-  if (element.shape.type === "assembly") return false;
-  return true;
+  switch (element.shape.type) {
+    case "assembly":
+    case "pattern":
+    case "strap":
+    case "drape":
+    case "skin":
+    case "strut":
+    case "bar":
+    case "path":
+    case "plate":
+      return false;
+    default:
+      return true;
+  }
 }
 
 function collectShapeRefs(
