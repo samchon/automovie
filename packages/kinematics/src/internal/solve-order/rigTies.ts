@@ -2,18 +2,19 @@ import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry"
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
-  IAutoMovieRigRelation,
 } from "@automovie/interface";
 
 import { coordinateUnknowns } from "../staging-reading/coordinateUnknowns";
 import { findWays } from "../staging-reading/findWays";
 import type { IRigTie } from "./IRigTie";
-import { relationLinks } from "./relationLinks";
 
 /**
  * List what the rig of a body ties without a statement: its couplings, a range that
- * another coordinate narrows, the three coordinates of a ball, and parts that keep to each
- * other in every pose.
+ * another coordinate narrows, the three coordinates of a ball, and a surface that lies on
+ * another one in every pose.
+ *
+ * Parts that stay apart or inside each other are pairs of solids. The solve of every part reads
+ * those that come near, as it does for the shared clearance, so they join no parts.
  *
  * @param roots The numbering of the unknowns, by `numberUnknowns`.
  */
@@ -39,12 +40,13 @@ export function rigTies(
   for (const { first, count } of rig.links)
     if (count === 3 && rig.coordinates[first]!.motion === "swing-x")
       add([first, first + 1, first + 2], false);
-  rig.rig.relations?.forEach((relation: IAutoMovieRigRelation): void => {
-    ties.push({
-      unknowns: wayBetween(relationLinks(rig, relation)),
-      moves: false,
-    });
-  });
+  for (const relation of rig.rig.relations ?? []) {
+    if (relation.type !== "covered") continue;
+    const links: readonly number[] = rig.sites.filter(
+      ({ id, link }): boolean => link >= 0 && (id === relation.of || id === relation.on),
+    ).map(({ link }): number => link);
+    ties.push({ unknowns: wayBetween(links), moves: false });
+  }
   return ties.filter(({ unknowns }): boolean => unknowns.length > 1);
 
   function add(coordinates: ArrayLike<number>, moves: boolean): void {
