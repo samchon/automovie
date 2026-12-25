@@ -1,15 +1,19 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { orient2d } from "../binary64/orient2d";
+import { weldDistance } from "../mesh-topology/weldDistance";
 
 /**
  * Merge counter-clockwise triangulation triangles into maximal simple convex
  * polygons by Hertel-Mehlhorn diagonal removal.
  *
  * Each interior diagonal is removed when both junction corners remain convex
- * (strictly left-turning or straight-continuing) and the two polygons share no
- * other vertex, preserving exact region coverage without creating holes or
- * self-touching loops.
+ * and the two polygons share no other vertex, preserving exact region coverage
+ * without creating holes or self-touching loops. Corners incident to another
+ * interior edge require strict convexity beyond `weldDistance` so subsequent
+ * collinear-vertex stripping in `prismCell` never introduces a T-junction
+ * against an adjacent prism face.
  */
 export function mergeConvexPolygons(
   points: readonly IAutoMovieVector2[],
@@ -61,6 +65,13 @@ export function mergeConvexPolygons(
     registerEdge(c, a, t);
   }
 
+  let reach: number = 0;
+  for (let i: number = 0; i < pointCount; ++i) {
+    const p: IAutoMovieVector2 = points[i]!;
+    reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
+  }
+  const interiorClearance: number = 4 * weldDistance(reach);
+
   const vMark: Int32Array = new Int32Array(pointCount);
   let stamp: number = 0;
   let queue: number[] = diagonals;
@@ -92,9 +103,25 @@ export function mergeConvexPolygons(
       const bPrev: number = loopB[ib === 0 ? lenB - 1 : ib - 1]!;
       const bNext: number = loopB[(ib + 2) % lenB]!;
 
+      const uInterior: boolean =
+        owner.has(u * pointCount + aPrev) || owner.has(bNext * pointCount + u);
+      const vInterior: boolean =
+        owner.has(v * pointCount + bPrev) || owner.has(aNext * pointCount + v);
       if (
-        !convexCorner(points[aPrev]!, points[u]!, points[bNext]!) ||
-        !convexCorner(points[bPrev]!, points[v]!, points[aNext]!)
+        !admitsCorner(
+          points[aPrev]!,
+          points[u]!,
+          points[bNext]!,
+          uInterior,
+          interiorClearance,
+        ) ||
+        !admitsCorner(
+          points[bPrev]!,
+          points[v]!,
+          points[aNext]!,
+          vInterior,
+          interiorClearance,
+        )
       ) {
         retry.push(u, v);
         continue;
@@ -184,18 +211,37 @@ function findDirectedEdge(
   return -1;
 }
 
-/** Whether `prev -> curr -> next` turns left or continues straight without folding back. */
-function convexCorner(
+/**
+ * Whether `prev -> curr -> next` forms an admissible convex corner.
+ *
+ * Exterior-only corners may continue straight (`orient2d === 0`, forward dot > 0).
+ * Corners incident to an adjacent interior edge must turn strictly left beyond
+ * `interiorClearance` so `prismCell` keeps `curr` and avoids T-junctions.
+ */
+function admitsCorner(
   prev: IAutoMovieVector2,
   curr: IAutoMovieVector2,
   next: IAutoMovieVector2,
+  interior: boolean,
+  interiorClearance: number,
 ): boolean {
   const sign: number = orient2d(prev.x, prev.y, curr.x, curr.y, next.x, next.y);
-  if (sign > 0) return true;
   if (sign < 0) return false;
-  return (
-    (curr.x - prev.x) * (next.x - curr.x) +
-      (curr.y - prev.y) * (next.y - curr.y) >
-    0
-  );
+  if (sign === 0) {
+    if (interior) return false;
+    return (
+      (curr.x - prev.x) * (next.x - curr.x) +
+        (curr.y - prev.y) * (next.y - curr.y) >
+      0
+    );
+  }
+  if (!interior) return true;
+  const dx: number = next.x - prev.x;
+  const dy: number = next.y - prev.y;
+  const span: number = hypotBinary64(dx, dy);
+  if (span <= interiorClearance) return false;
+  const ux: number = dx / span;
+  const uy: number = dy / span;
+  const dist: number = (curr.x - prev.x) * uy - (curr.y - prev.y) * ux;
+  return dist > interiorClearance;
 }
