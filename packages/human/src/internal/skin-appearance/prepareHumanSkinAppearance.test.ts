@@ -202,7 +202,7 @@ test("parted lips show their own colour behind the rim, on fair and on dark skin
   for (const melanin of [0, 0.43]) {
     const paint: IHumanSkinPaint = prepareHumanSkinAppearance(near)(pigment(melanin))!;
     drawn(paint, at.band!)!.forEach((value: number, c: number): void =>
-      assert.ok(nclose(value, prepareHumanSkinTone(pigment(melanin)).regions.lip!.rgb[c]!, 1e-6), `${melanin} ${c}`));
+      assert.ok(nclose(value, prepareHumanSkinTone(pigment(melanin).eumelaninShare)(pigment(melanin)).regions.lip!.rgb[c]!, 1e-6), `${melanin} ${c}`));
     // An image colours the lips there too, so the vertex keeps the skin under it.
     const imaged: IHumanSkinPaint = prepareHumanSkinAppearance(near, undefined, true)(pigment(melanin))!;
     drawn(imaged, at.band!)!.forEach((value: number, c: number): void =>
@@ -240,7 +240,7 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   // Blood absorbs green, so the vermilion is redder than the cheek.
   assert.ok(redness(upper) > redness(base) && redness(lower) > redness(base));
   // Both lips take the colour of their own pigments.
-  prepareHumanSkinTone(pigment(0.43)).regions.lip!.rgb.forEach((value: number, k: number): void =>
+  prepareHumanSkinTone(pigment(0.43).eumelaninShare)(pigment(0.43)).regions.lip!.rgb.forEach((value: number, k: number): void =>
     assert.ok(nclose(lower[k]!, value, 1e-6) && nclose(upper[k]!, value, 1e-6)));
   // The upper border lies exactly at its 8 mm height: half vermilion.
   for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));

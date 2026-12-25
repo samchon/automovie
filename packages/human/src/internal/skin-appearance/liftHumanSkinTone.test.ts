@@ -59,11 +59,12 @@ test("untouched skin keeps its colour and a lighter mark reaches white at most",
 test("skin without its melanin has one colour in a palm and on an arm", (): void => {
   const dark = { melanin: 0.35, eumelaninShare: 0.9, haemoglobin: 0.02 };
   const same = { scale: 1, add: 0 };
-  const own: ReturnType<typeof prepareHumanSkinTone> = prepareHumanSkinTone(dark);
+  const read: ReturnType<typeof prepareHumanSkinTone> = prepareHumanSkinTone(dark.eumelaninShare);
+  const own: ReturnType<typeof read> = read(dark);
   assert.ok(own.regions.palm!.rgb.every((value: number, c: number): boolean => value > own.skin.rgb[c]!));
-  assert.deepEqual(prepareHumanSkinTone(dark, { melanin: same, haemoglobin: same }), own);
-  const bare: ReturnType<typeof prepareHumanSkinTone> =
-    prepareHumanSkinTone(dark, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
+  assert.deepEqual(read(dark, { melanin: same, haemoglobin: same }), own);
+  const bare: ReturnType<typeof read> =
+    read(dark, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
   assert.deepEqual(bare.regions.palm!.rgb, bare.skin.rgb);
   assert.deepEqual(bare.skin.rgb, humanSkinReflectance(0, 0.9, 0.02).rgb);
   // The blood of a flushed cheek stays, 1.8 times the ordinary share.

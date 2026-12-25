@@ -15,36 +15,39 @@ import { fitHumanPigment } from "./fitHumanPigment";
  * ratio. So skin without melanin has lips without it. ESTIMATE: that the blood of the lips
  * goes with that of the skin.
  *
- * An instrument on the skin takes the reflection of its surface with it. The groups are
- * solved once for each eumelanin share.
+ * An instrument on the skin takes the reflection of its surface with it.
  *
- * @returns The lips' pigments, and what is left between each measured lip and the colour
- *   of its pigments, CIELAB units in the order of the measures.
+ * @param eumelaninShare Share of eumelanin in the melanin. The groups are solved for it here,
+ *   once.
+ * @returns A reader of the lips' pigments, and of what is left between each measured lip and
+ *   the colour of its pigments, CIELAB units in the order of the measures.
  */
-export function pigmentHumanLips(
-  { melanin, eumelaninShare, haemoglobin }: Pick<IAutoMovieHumanPigmentation, "eumelaninShare" | "haemoglobin" | "melanin">,
-): Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & { readonly residuals: readonly number[] } {
-  if (solved === null || solved.share !== eumelaninShare)
-    solved = solve(eumelaninShare);
-  const { groups, residuals }: ISolved = solved;
-  let next: number = 0;
-  while (next < groups.length && groups[next]!.skin.melanin < melanin) ++next;
-  const above: IGroup = groups[Math.min(next, groups.length - 1)]!;
-  const below: IGroup = groups[Math.max(0, next - 1)]!;
-  const span: number = above.skin.melanin - below.skin.melanin;
-  const t: number = span === 0 ? 0 : (melanin - below.skin.melanin) / span;
-  const read = (of: "lip" | "skin", kind: "haemoglobin" | "melanin"): number =>
-    below[of][kind] + t * (above[of][kind] - below[of][kind]);
-  return {
-    melanin: Math.min(
-      HUMAN_PIGMENT_RANGES.melanin[1],
-      melanin * read("lip", "melanin") / Math.max(1e-9, read("skin", "melanin")),
-    ),
-    haemoglobin: Math.min(
-      HUMAN_PIGMENT_RANGES.haemoglobin[1],
-      haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin"),
-    ),
-    residuals,
+export function pigmentHumanLips(eumelaninShare: number): (
+  person: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">,
+) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & { readonly residuals: readonly number[] } {
+  const { groups, residuals }: ISolved = solve(eumelaninShare);
+  return (
+    { melanin, haemoglobin }: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">,
+  ): ReturnType<ReturnType<typeof pigmentHumanLips>> => {
+    let next: number = 0;
+    while (next < groups.length && groups[next]!.skin.melanin < melanin) ++next;
+    const above: IGroup = groups[Math.min(next, groups.length - 1)]!;
+    const below: IGroup = groups[Math.max(0, next - 1)]!;
+    const span: number = above.skin.melanin - below.skin.melanin;
+    const t: number = span === 0 ? 0 : (melanin - below.skin.melanin) / span;
+    const read = (of: "lip" | "skin", kind: "haemoglobin" | "melanin"): number =>
+      below[of][kind] + t * (above[of][kind] - below[of][kind]);
+    return {
+      melanin: Math.min(
+        HUMAN_PIGMENT_RANGES.melanin[1],
+        melanin * read("lip", "melanin") / Math.max(1e-9, read("skin", "melanin")),
+      ),
+      haemoglobin: Math.min(
+        HUMAN_PIGMENT_RANGES.haemoglobin[1],
+        haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin"),
+      ),
+      residuals,
+    };
   };
 }
 
@@ -54,14 +57,12 @@ interface IGroup {
   readonly skin: IHumanPigmentFit;
 }
 
+/** The measured groups as pigments of one eumelanin share. */
 interface ISolved {
-  readonly share: number;
   /** By rising melanin of the skin. */
   readonly groups: readonly IGroup[];
   readonly residuals: readonly number[];
 }
-
-let solved: ISolved | null = null;
 
 function solve(share: number): ISolved {
   const groups: readonly IGroup[] = HUMAN_LIP_MEASURES.map((
@@ -74,7 +75,6 @@ function solve(share: number): ISolved {
     };
   });
   return {
-    share,
     groups: [...groups].sort(
       (a: IGroup, b: IGroup): number => a.skin.melanin - b.skin.melanin,
     ),

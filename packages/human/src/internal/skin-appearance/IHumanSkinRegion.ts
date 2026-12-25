@@ -14,11 +14,14 @@ export interface IHumanSkinRegion {
   /** Name, by which the tone and a finding speak of it. */
   readonly name: string;
 
-  /** Factors on the person's own pigments, or the pigments themselves as they follow from them. */
+  /**
+   * Factors on the person's own pigments, or the pigments themselves as they follow from
+   * them, prepared for one eumelanin share.
+   */
   readonly pigment:
     | IHumanSkinRegionPigment
-    | ((
-        person: Pick<IAutoMovieHumanPigmentation, "eumelaninShare" | "haemoglobin" | "melanin">,
+    | ((eumelaninShare: number) => (
+        person: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">,
       ) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">);
 
   /** Linear RGB that scales the colour of these pigments. Omitted, one. */

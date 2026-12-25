@@ -515,7 +515,7 @@ function drawSkin(
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates, furrowHumanLips(seed));
   const own: IHumanSkinTone | null = pigmentation === undefined
     ? null
-    : prepareHumanSkinTone(pigmentation);
+    : prepareHumanSkinTone(pigmentation.eumelaninShare)(pigmentation);
   const nails: IHumanNailTexels | null = own &&
     prepareHumanNailTexels(regions, corners, prepared.coordinates, own, tone.factors);
   const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);

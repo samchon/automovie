@@ -85,6 +85,8 @@ export function prepareHumanSkinAppearance(
   let shade: number = USUAL;
   let pigment: HumanSkinPigments | undefined;
   let tone: IHumanSkinTone | undefined;
+  let share: number | undefined;
+  let evaluate: ReturnType<typeof prepareHumanSkinTone> | undefined;
   let factors: Float32Array = EMPTY_FACTORS;
   let irises: string | undefined;
   let eyes: readonly IHumanIrisPaint[] = [];
@@ -117,6 +119,10 @@ export function prepareHumanSkinAppearance(
       ...(epidermisMm === undefined ? {} : { epidermisMm }),
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
+    if (evaluate === undefined || share !== eumelaninShare) {
+      evaluate = prepareHumanSkinTone(eumelaninShare, table);
+      share = eumelaninShare;
+    }
     const pattern: number = appearance?.seed ?? deriveHumanSeed(revision);
     const looks: Record<"left" | "right", IHumanEyeLook> = {
       left: resolveHumanEye(pigmentation, "left", pattern),
@@ -133,7 +139,7 @@ export function prepareHumanSkinAppearance(
     if (change !== undefined) {
       rows ??= prepareRows(skin, profile, imaged, pattern, table);
       seed = pattern;
-      const covered: IHumanSkinTone = prepareHumanSkinTone(input, change, table);
+      const covered: IHumanSkinTone = evaluate(input, change);
       return {
         bodyMesh,
         base: covered.skin.rgb,
@@ -152,11 +158,7 @@ export function prepareHumanSkinAppearance(
         pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation ||
         flush !== redness || shade !== darkness) {
       rows ??= prepareRows(skin, profile, imaged, pattern, table);
-      const next: IHumanSkinTone = prepareHumanSkinTone(
-        input,
-        undefined,
-        table,
-      );
+      const next: IHumanSkinTone = evaluate(input);
       factors = paintRows(rows, next, scales);
       seed = pattern;
       flush = redness;

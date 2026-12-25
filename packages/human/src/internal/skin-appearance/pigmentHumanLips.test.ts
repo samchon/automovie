@@ -28,8 +28,9 @@ test("the pigments of a colour that they made are found again", (): void => {
 
 test("lips are redder than the skin of every person and darken with its melanin", (): void => {
   let last: number = Infinity;
+  const read: ReturnType<typeof pigmentHumanLips> = pigmentHumanLips(0.7);
   for (const melanin of [0, 0.024, 0.1, 0.4]) {
-    const lips: ReturnType<typeof pigmentHumanLips> = pigmentHumanLips({ melanin, eumelaninShare: 0.7, haemoglobin: 0.02 });
+    const lips: ReturnType<typeof read> = read({ melanin, haemoglobin: 0.02 });
     assert.equal(lips.residuals.length, HUMAN_LIP_MEASURES.length);
     // Two pigments do not reach a measured lip exactly. The farthest one stays 5.9 away, the lightest group.
     lips.residuals.forEach((residual: number): void => assert.ok(residual < 6, `${lips.residuals.join()}`));
