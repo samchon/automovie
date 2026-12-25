@@ -248,15 +248,17 @@ describe("Things that are taken, used and put down", (): void => {
 
   test("takeFromCarrier covers closes and finite holds; drawFromCarrier covers carry: null", (): void => {
     const free: IAutoMovieVector3 = { x: LIES.x, y: 0.88, z: LIES.z };
+    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const finger = placeReacher({ id: "finger", length: 0.45, at: { x: 0.15, y: 0, z: 1.2 }, facing: 180 });
     const played = playActs({
-      seconds: 3, gravity: 0, bodies: [arm(0.5), table, cube(LIES)],
+      seconds: 2.2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.55, at: { x: 0, y: 0.4, z: 0 } }), table, cube(LIES), finger],
       statements: [
         AutoMovieMotionContact.rest({ id: "inCarrier", from: STAGE_START, a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), lasts: { type: "instant", id: "draws/begin" }, stance: UNSTATED }),
         AutoMovieMotionHandling.takeFromCarrier({
-          id: "takes", from: STAGE_START, grip, arrives: 0.8, loads: 0.2, holds: 1.5, stance: UNSTATED,
+          id: "takes", from: STAGE_START, grip: { a: tip, b: topClear, hold: OPEN }, arrives: 0.8, loads: 0.2, holds: 0.7, stance: UNSTATED,
           closes: {
-            on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "arm", of: "bend" }, value: -80 }],
-            members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "bend" }], later: 0, spread: 0.5 }],
+            on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -80 }],
+            members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
             parts: null,
           },
         }),
@@ -266,10 +268,12 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
-    assertNear(played.second("takes/end"), 1.0, "taken");
-    assertNear(played.second("draws/drawn"), 1.7, "drawn");
-    assertNear(played.second("draws/end"), 1.7, "carry: null ends at drawn");
-    assertNear(distanceOf(played.frame("cube", "top", 1.7).position, free), 0, "free reached");
+    const taken: number = played.second("takes/end");
+    assertNear(taken, played.second("takes/contact") + 0.2, "taken after loads");
+    const drawn: number = played.second("draws/drawn");
+    assertNear(drawn, taken + 0.7, "drawn");
+    assertNear(played.second("draws/end"), drawn, "carry: null ends at drawn");
+    assertNear(distanceOf(played.frame("cube", "top", drawn, "left").position, free), 0, "free reached");
   });
 
   test("putDown covers opens and finite stays; putDownAperture covers multiple through places, opens, and returns", (): void => {
