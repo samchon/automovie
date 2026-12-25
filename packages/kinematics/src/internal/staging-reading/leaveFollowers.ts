@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigReadingOperations,
   AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
@@ -55,10 +56,10 @@ export function leaveFollowers(
     ...gone.links.map((link, index) => [given.links[link]!.id, kept.links.length + index] as const),
   ]);
   const linkOf = (link: number): number => (link < 0 ? -1 : linkNumbers.get(given.links[link]!.id)!);
-  const numbers: Int32Array = new Int32Array(given.coordinates.length);
-  given.coordinates.forEach(({ of, axis }, index): void => {
-    numbers[index] = kept.coordinates.findIndex((one) => one.of === of && one.axis === axis);
-  });
+  const own: ReadonlyMap<string, readonly number[]> =
+    AutoMovieGeometryRigReadingOperations.groupRigNumbers(kept.coordinates);
+  const numbers: Int32Array = Int32Array.from(given.coordinates, ({ of, axis }) =>
+    own.get(of)?.find((one) => kept.coordinates[one]!.axis === axis) ?? -1);
   moved.forEach((one, index): void => {
     numbers[one] = kept.coordinates.length + index;
   });

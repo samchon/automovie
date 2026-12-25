@@ -193,10 +193,11 @@ function listSilent(
 function readerOf(
   rig: IAutoMovieResolvedRig,
 ): Pick<AutoMovieGeometryRigPoseOperations.IRigPoser, "rig" | "valueOf"> {
+  const numberOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(rig.coordinates);
   return {
     rig,
     valueOf: (coordinate) => {
-      const number: number = AutoMovieGeometryRigPoseOperations.findRigNumber(rig.coordinates, coordinate);
+      const number: number = numberOf(coordinate);
       return number < 0 ? null : ({ values }): number => values[number]!;
     },
   };

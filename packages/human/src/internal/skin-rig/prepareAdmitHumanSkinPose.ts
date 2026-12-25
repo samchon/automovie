@@ -30,8 +30,8 @@ export function prepareAdmitHumanSkinPose(
 ): (
   pose: IAutoMovieRigPose,
 ) => { drawn: IAutoMovieRigPose; warnings: IAutoMovieGeometryError[] } {
-  const has = (coordinate: IAutoMovieRigCoordinate): boolean =>
-    RigPose.findRigNumber(rig.coordinates, coordinate) >= 0;
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = RigPose.prepareRigNumbers(rig.coordinates);
+  const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >= 0;
   /** What the channels of the face move, with the coupling by which they do. */
   const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
     rig.couplings.flatMap((coupling): [number, RigRoom.RigCoupling][] => {
@@ -76,7 +76,7 @@ export function prepareAdmitHumanSkinPose(
       later.add(name);
     }
     const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
-    for (const fault of RigPose.checkRigPose(rig, { root, values })) {
+    for (const fault of RigPose.checkRigPose(rig, { root, values }, numberOf)) {
       if (fault.reason === "root") {
         warn(
           `The rotation of the root has the length ${fault.length}. It is drawn as it is stated.`,
@@ -104,10 +104,10 @@ export function prepareAdmitHumanSkinPose(
         );
     }
     const stated: readonly number[] = [
-      ...new Set(values.map(({ coordinate }) => RigPose.findRigNumber(rig.coordinates, coordinate))),
+      ...new Set(values.map(({ coordinate }) => numberOf(coordinate))),
     ].filter((one) => driven.has(one));
     if (stated.length > 0) {
-      const settled: Float64Array = RigPose.settleRigValues(rig, { values });
+      const settled: Float64Array = RigPose.settleRigValues(rig, { values }, numberOf);
       for (const one of stated) {
         const coupling: RigRoom.RigCoupling = driven.get(one)!;
         const { least, most } = RigRoom.roomOf(rig, one, settled);

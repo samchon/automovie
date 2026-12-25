@@ -47,6 +47,7 @@ export function prepareRigOutputs(
 ): IRigOutputs {
   const { object, expressionTargets = [], outputs: stated = [] }: typeof model = model;
   const { coordinates }: AutoMovieGeometryRigPoseOperations.INumberedRig = poser.rig;
+  const coordinateOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(coordinates);
   const channels: readonly (readonly [id: string, number: number])[] = coordinates.flatMap(
     ({ of, motion }, i) => motion === "channel" ? [[of, i] as const] : [],
   );
@@ -100,7 +101,7 @@ export function prepareRigOutputs(
       moved.push({ at, index });
       if (weight)
         for (const { coordinate } of weight.factors) {
-          const number: number = AutoMovieGeometryRigPoseOperations.findRigNumber(coordinates, coordinate);
+          const number: number = coordinateOf(coordinate);
           if (coordinates[number]?.motion === "channel") shown.add(number);
         }
       else {
