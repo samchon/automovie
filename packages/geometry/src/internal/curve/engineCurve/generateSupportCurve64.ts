@@ -5,7 +5,12 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import {
+  cosBinary64,
+  hypotBinary64,
+  powBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
 import { placeSectionPoint } from "../../loft/placeSectionPoint";
 import { boundSupportRadius } from "./boundSupportRadius";
@@ -44,7 +49,7 @@ export function generateSupportCurve64(
   // Bound of the curve's fourth derivative by the normal angle.
   let fourth: number = coefficients[0]!.cosine;
   for (let n: number = 2; n < coefficients.length; ++n) {
-    const amplitude: number = Math.hypot(
+    const amplitude: number = hypotBinary64(
       coefficients[n]!.cosine,
       coefficients[n]!.sine,
     );
@@ -90,8 +95,8 @@ export function generateSupportCurve64(
     let derivative: number = 0;
     let radius: number = h;
     for (let n: number = 1; n < coefficients.length; ++n) {
-      const c: number = Math.cos(n * angle);
-      const s: number = Math.sin(n * angle);
+      const c: number = cosBinary64(n * angle);
+      const s: number = sinBinary64(n * angle);
       const value: number =
         coefficients[n]!.cosine * c + coefficients[n]!.sine * s;
       h += value;
@@ -107,8 +112,8 @@ export function generateSupportCurve64(
       )
         throw new Error("Support curve controls must remain finite");
     }
-    const c: number = Math.cos(angle);
-    const s: number = Math.sin(angle);
+    const c: number = cosBinary64(angle);
+    const s: number = sinBinary64(angle);
     points.push(
       placeSectionPoint(place, h * c - derivative * s, h * s + derivative * c),
     );

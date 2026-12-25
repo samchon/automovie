@@ -1,13 +1,18 @@
 import { multiply } from "./multiply";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 
 /** Build a rotation vector's matrix by Rodrigues' formula. */
 export function exponential(p: readonly [number, number, number]): number[][] {
-  const angle: number = Math.hypot(p[0], p[1], p[2]);
+  const angle: number = hypotBinary64(p[0], p[1], p[2]);
   // sin(a)/a and (1 - cos(a))/a^2, by series near zero.
   const A: number =
-    angle < 1e-6 ? 1 - angle ** 2 / 6 : Math.sin(angle) / angle;
+    angle < 1e-6 ? 1 - angle ** 2 / 6 : sinBinary64(angle) / angle;
   const B: number =
-    angle < 1e-6 ? 0.5 - angle ** 2 / 24 : (1 - Math.cos(angle)) / angle ** 2;
+    angle < 1e-6 ? 0.5 - angle ** 2 / 24 : (1 - cosBinary64(angle)) / angle ** 2;
   const [x, y, z] = p;
   const K: number[][] = [
     [0, -z, y],

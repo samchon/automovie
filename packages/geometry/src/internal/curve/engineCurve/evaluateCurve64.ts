@@ -12,6 +12,7 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Evaluate a curve point and tangent at a phase of its declared chart.
@@ -33,8 +34,8 @@ export function evaluateCurve64(
     // oval variant.
     const oval: IAutoMovieAnalyticOvalCurve64 = curve;
     const angle: number = 2 * Math.PI * parameter;
-    const cos: number = Math.cos(angle);
-    const sin: number = Math.sin(angle);
+    const cos: number = cosBinary64(angle);
+    const sin: number = sinBinary64(angle);
     function at(k: 0 | 1 | 2): number {
       return (
         oval.center[k] +

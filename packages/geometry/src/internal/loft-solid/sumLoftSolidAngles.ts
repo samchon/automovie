@@ -1,4 +1,5 @@
 import type { ILoftSolid } from "./ILoftSolid";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 const stack: Int32Array = new Int32Array(128);
 
@@ -71,7 +72,7 @@ export function sumLoftSolidAngles(
           bz * cz) * la + (cx * ax +
           cy * ay +
           cz * az) * lb;
-      angle += 2 * Math.atan2(volume, base);
+      angle += 2 * atan2Binary64(volume, base);
     }
   }
   return angle;

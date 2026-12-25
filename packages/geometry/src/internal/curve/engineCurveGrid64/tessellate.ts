@@ -23,6 +23,7 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { CurveGrid64Row } from "./CurveGrid64Row";
 import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Tessellate one admitted curve grid. */
 export function tessellate(
@@ -122,7 +123,7 @@ export function tessellate(
       ),
   );
   function norm(p: readonly number[]): number {
-    return Math.hypot(p[0]!, p[1]!, p[2]!);
+    return hypotBinary64(p[0]!, p[1]!, p[2]!);
   }
   /**
    * Cross two generated edges, or null once an edge or product overflows.

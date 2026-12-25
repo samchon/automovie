@@ -12,6 +12,7 @@ import { basis } from "../engineLoftRelief/basis";
 import { jet } from "../engineLoftRelief/jet";
 import { width } from "../engineLoftRelief/width";
 import { admitPole } from "./admitPole";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Prepare a station-scoped relief displacement applicator for point evaluation.
@@ -167,8 +168,8 @@ export function prepareReliefPointStation(
         } else {
           const b: AutoMovieVector3Tuple = relief.turn;
           const x: number = t - preparedEntry.phaseCenter;
-          const c: number = Math.cos(x);
-          const sn: number = Math.sin(x);
+          const c: number = cosBinary64(x);
+          const sn: number = sinBinary64(x);
           dir = [
             c * a[0] + sn * b[0],
             c * a[1] + sn * b[1],
@@ -200,10 +201,10 @@ export function prepareReliefPointStation(
                 ivPrepared,
                 wvPrepared,
               );
-        const cf: number = Math.cos(phi0);
-        const sf: number = Math.sin(phi0);
-        const cp: number = Math.cos(psi0);
-        const sp: number = Math.sin(psi0);
+        const cf: number = cosBinary64(phi0);
+        const sf: number = sinBinary64(phi0);
+        const cp: number = cosBinary64(psi0);
+        const sp: number = sinBinary64(psi0);
         const g: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
           [cf, relief.axis],
           [sf, relief.turn!],

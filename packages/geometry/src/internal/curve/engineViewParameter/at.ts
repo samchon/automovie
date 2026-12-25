@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interfac
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
 import { outsideParameter } from "./outsideParameter";
+import { asinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Map a station to its source parameter.
@@ -38,6 +39,6 @@ export function at(
   const b: number = within(parameter.top - station);
   if (a < 0 || b < 0) throw outsideParameter(parameter, station);
   return a <= b
-    ? 2 * Math.asin(Math.sqrt(a / extent))
-    : Math.PI - 2 * Math.asin(Math.sqrt(b / extent));
+    ? 2 * asinBinary64(Math.sqrt(a / extent))
+    : Math.PI - 2 * asinBinary64(Math.sqrt(b / extent));
 }

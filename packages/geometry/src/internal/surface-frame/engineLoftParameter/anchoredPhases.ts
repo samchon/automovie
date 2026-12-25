@@ -1,4 +1,5 @@
 import type { IAnchoredCrossing } from "./IAnchoredCrossing";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read arclength phases from the sagittal plane's front crossing.
@@ -48,7 +49,7 @@ export function anchoredPhases(
   for (let i: number = 0; i < n; i++) {
     const a: readonly [number, number] = polygon[i]!;
     const b: readonly [number, number] = polygon[(i + 1) % n]!;
-    cumulative.push(cumulative[i]! + Math.hypot(b[0] - a[0], b[1] - a[1]));
+    cumulative.push(cumulative[i]! + hypotBinary64(b[0] - a[0], b[1] - a[1]));
   }
   const perimeter: number = cumulative[n]!;
   /** Read a cumulative knot directly, or interpolate inside its edge. */

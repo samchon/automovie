@@ -11,6 +11,7 @@ import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewC
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { section } from "./section";
 import { valued } from "./valued";
 
@@ -41,7 +42,7 @@ export function value(
         const at: IAutoMovieViewChain.IRead | null = read(phi);
         return at === null
           ? refuseGeometry("surface", "The split-quarter chain has no admitted phase reading.", { path: "$input.phase", value: phi })
-          : { success: true, value: Math.hypot(...at.point) };
+          : { success: true, value: hypotBinary64(at.point[0], at.point[1]) };
       },
     };
   }

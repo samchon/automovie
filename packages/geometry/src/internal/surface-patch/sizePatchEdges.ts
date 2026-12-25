@@ -3,6 +3,7 @@ import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
 import { patchNormals } from "./patchNormals";
 import { readPatchEdges } from "./readPatchEdges";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Edge length wanted at every vertex of a patch.
@@ -31,7 +32,7 @@ export function sizePatchEdges(
       for (let d: number = 0; d < 3; ++d)
         normals[3 * v + d] = rim.normals[3 * v + d]!;
   const gap = (from: ArrayLike<number>, a: number, b: number): number =>
-    Math.hypot(
+    hypotBinary64(
       from[3 * a]! - from[3 * b]!,
       from[3 * a + 1]! - from[3 * b + 1]!,
       from[3 * a + 2]! - from[3 * b + 2]!,

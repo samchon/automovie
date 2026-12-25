@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSurfacePatch } from "../../geometry/surface/IAutoMovieSurfacePatch";
 import { readPatchEdges } from "./readPatchEdges";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay a first triangulation between closed boundaries, through their points
@@ -116,7 +117,7 @@ export function spanPatchBoundaries(
     to: number,
   ): number {
     if (b === null) return 0;
-    const angle: number = Math.atan2(
+    const angle: number = atan2Binary64(
       Vector.norm(Vector.cross(a, b)),
       Vector.dot(a, b),
     );

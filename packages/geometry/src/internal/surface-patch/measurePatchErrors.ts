@@ -8,6 +8,7 @@ import { assemblePatchOperators } from "./assemblePatchOperators";
 import { patchTriangleNormal } from "./patchTriangleNormal";
 import { readPatchBend } from "./readPatchBend";
 import { readPatchEdges } from "./readPatchEdges";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /** Measure on the drawn triangles how well a patch keeps its neighbours. */
 export function measurePatchErrors(
@@ -33,7 +34,7 @@ export function measurePatchErrors(
     const normal: AutoMovieVector3Tuple = Vector.add(...neighbour.normals);
     tangent = Math.max(
       tangent ?? 0,
-      Math.atan2(
+      atan2Binary64(
         Vector.norm(Vector.cross(facing, normal)),
         Vector.dot(facing, normal),
       ),

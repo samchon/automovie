@@ -15,6 +15,7 @@ import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
 import { settleAtlasSteps64 } from "./settleAtlasSteps64";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Tessellate a parametric atlas with shared boundary samples.
@@ -404,7 +405,7 @@ export function tessellateParametricAtlas64(
             : (b.map(
                 (value: number): number => value / scaleB,
               ) as AutoMovieVector3Tuple);
-        const area: number = Math.hypot(
+        const area: number = hypotBinary64(
           aa[1] * bb[2] - aa[2] * bb[1],
           aa[2] * bb[0] - aa[0] * bb[2],
           aa[0] * bb[1] - aa[1] * bb[0],
@@ -492,14 +493,14 @@ export function tessellateParametricAtlas64(
           du[2] * dv[0] - du[0] * dv[2],
           du[0] * dv[1] - du[1] * dv[0],
         ];
-        let length: number = Math.hypot(...normal);
+        let length: number = hypotBinary64(normal[0], normal[1], normal[2]);
         if (length === 0) ++counts.singularNormals;
         if (length === 0 && jet.normalLimit !== undefined) {
           const scale: number = Math.max(...jet.normalLimit.map(Math.abs));
           if (scale > 0) {
             for (let axis: number = 0; axis < 3; ++axis)
               normal[axis] = jet.normalLimit[axis]! / scale;
-            length = Math.hypot(...normal);
+            length = hypotBinary64(normal[0], normal[1], normal[2]);
             ++counts.limitingNormals;
           }
         }

@@ -24,6 +24,7 @@ import type { ISectionJet1 } from "./ISectionJet1";
 import { controls1 } from "./controls1";
 import { locate } from "./locate";
 import { direction } from "./types/direction";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -93,7 +94,7 @@ export function jet1(
           );
         const px: number = scratch[0]!;
         const py: number = scratch[1]!;
-        const size: number = Math.hypot(px, py);
+        const size: number = hypotBinary64(px, py);
         if (size <= 0)
           return refuseGeometry(
             "surface",

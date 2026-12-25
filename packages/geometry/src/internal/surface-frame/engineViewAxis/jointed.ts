@@ -9,6 +9,7 @@ import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAx
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { AutoMovieGeometryViewJointedPath } from "../../../geometry/surface/AutoMovieGeometryViewJointedPath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
@@ -25,7 +26,7 @@ export function jointed(
     AutoMovieGeometryViewJointedPath.prepare(centres, halves);
   if (!path.success) return path;
   const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
-  const upNorm: number = Math.hypot(...up);
+  const upNorm: number = hypotBinary64(up[0], up[1], up[2]);
   if (upNorm <= 0)
     return refuseGeometry("surface", "up is not a nonzero direction");
   const projected: IAutoMovieAxisDirection.IProjection =

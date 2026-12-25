@@ -19,6 +19,11 @@ import { cartesian } from "./cartesian";
 import { controls0 } from "./controls0";
 import { declares } from "./declares";
 import { prepare } from "./prepare";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 
 /**
  * Prepare a native section's point-only (`D0`) reader.
@@ -61,7 +66,7 @@ export function point(
         const p: number = firstPhase + offset;
         cursor = locateCompiledArc(spanStart, arcCount, p, cursor);
         if (
-          !solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true)
+          !solveCompiledArcRay(compiled, cursor, p, cosBinary64(p), sinBinary64(p), true)
         )
           return refuseGeometry(
             "surface",
@@ -71,7 +76,7 @@ export function point(
         const px: number = CHAIN_RAY_HIT.x;
         const py: number = CHAIN_RAY_HIT.y;
         const normSq: number = px * px + py * py;
-        if (normSq <= 0 && Math.hypot(px, py) <= 0)
+        if (normSq <= 0 && hypotBinary64(px, py) <= 0)
           return refuseGeometry(
             "surface",
             "The native primal point has no positive norm.",
@@ -104,7 +109,7 @@ export function point(
         );
       const p: [number, number] = cartesian(ray);
       const normSq: number = p[0] * p[0] + p[1] * p[1];
-      if (normSq <= 0 && Math.hypot(p[0], p[1]) <= 0)
+      if (normSq <= 0 && hypotBinary64(p[0], p[1]) <= 0)
         return refuseGeometry(
           "surface",
           "The native primal point has no positive norm.",

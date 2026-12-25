@@ -1,6 +1,7 @@
 import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
 import { radius as conicRadius } from "../../conic/engineViewConic/radius";
 import { validate } from "./validate";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the native section's second-order phase jet at a station. */
 export function jet(
@@ -8,8 +9,8 @@ export function jet(
   phi: number,
 ): number[][] {
   validate(at);
-  const cosine: number = Math.cos(phi);
-  const sine: number = Math.sin(phi);
+  const cosine: number = cosBinary64(phi);
+  const sine: number = sinBinary64(phi);
   const rows: number[][] = Array.from({ length: 3 }, (): number[] =>
     new Array<number>(6).fill(0),
   );

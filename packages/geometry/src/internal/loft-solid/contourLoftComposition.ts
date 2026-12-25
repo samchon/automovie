@@ -27,6 +27,12 @@ const BESIDE: number = Math.sqrt(3) / 2 + 1;
 /** Share of a reading below which a part does not ask for its own fineness there. ESTIMATE: a fiftieth of a skin shows no detail. */
 const LIGHT: number = 0.02;
 
+function octaveOf(size: number): number {
+  let level: number = 0;
+  for (let s: number = size; s > 1; s /= 2) ++level;
+  return level;
+}
+
 /**
  * Sizes of a cell over the finest detail of its parts: the largest on a flat skin, the
  * largest where the skin turns, and the largest where two sheets lie close. They are
@@ -155,7 +161,7 @@ export function contourLoftComposition(
   const crossing = (
     near: ILoftComposition, x: number, y: number, z: number, axis: number, size: number,
   ): number[] | null => {
-    const key: number = 3 * (code(x, y, z) * 64 + Math.log2(size)) + axis;
+    const key: number = 3 * (code(x, y, z) * 64 + octaveOf(size)) + axis;
     const known: number[] | null | undefined = crossings.get(key);
     if (known !== undefined) return known;
     const start: number = height(near, x, y, z, size);
@@ -331,7 +337,7 @@ export function contourLoftComposition(
     axis: number,
     size: number,
   ): void => {
-    const key: number = 3 * (code(...from) * 64 + Math.log2(size)) + axis;
+    const key: number = 3 * (code(...from) * 64 + octaveOf(size)) + axis;
     if (seen.has(key)) return;
     seen.add(key);
     const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];

@@ -39,6 +39,11 @@ import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 
 const radiusValue = AutoMovieGeometryConicOperations.radiusValue;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
@@ -496,8 +501,8 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   for (let m: number = 0; m < N; ++m) {
     const phi: number = (twoPi * m) / N;
     phis[m] = phi;
-    cosPhi[m] = Math.cos(phi);
-    sinPhi[m] = Math.sin(phi);
+    cosPhi[m] = cosBinary64(phi);
+    sinPhi[m] = sinBinary64(phi);
     points[m] = [0, 0];
   }
   let cachedRayFirst: number = NaN;
@@ -515,8 +520,8 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
             let offset: number = (phis[m]! - chainFirst) % twoPi;
             if (offset < 0) offset += twoPi;
             const p: number = chainFirst + offset;
-            rayCos[m] = Math.cos(p);
-            raySin[m] = Math.sin(p);
+            rayCos[m] = cosBinary64(p);
+            raySin[m] = sinBinary64(p);
           }
           cachedRayFirst = chainFirst;
         }
@@ -528,7 +533,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     if (batched) {
       for (let m: number = 0; m < N; ++m) {
         const off: number = 2 * m;
-        const r: number = Math.hypot(outUV[off]!, outUV[off + 1]!);
+        const r: number = hypotBinary64(outUV[off]!, outUV[off + 1]!);
         const pt: [number, number] = points[m]!;
         pt[0] = r * cosPhi[m]!;
         pt[1] = r * sinPhi[m]!;

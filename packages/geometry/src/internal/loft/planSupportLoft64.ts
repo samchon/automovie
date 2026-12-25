@@ -24,6 +24,7 @@ import type { ISectionSpan } from "./ISectionSpan";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";
 import { straightSectionSpan } from "./straightSectionSpan";
 import { supportSlackRounding } from "./supportSlackRounding";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Plan plane-pair boundary curves and feasible incidence events.
@@ -392,7 +393,7 @@ export function planSupportLoft64(
           own = Math.max(
             own,
             6 *
-              Math.hypot(
+              hypotBinary64(
                 curve.x[end + 2] - 2 * curve.x[end + 1] + curve.x[end],
                 curve.z[end + 2] - 2 * curve.z[end + 1] + curve.z[end],
               ),
@@ -401,16 +402,16 @@ export function planSupportLoft64(
         let speed: number = 0;
         let edge: number = 0;
         for (let q: number = 0; q < 4; q++) {
-          reach = Math.max(reach, Math.hypot(curve.x[q], curve.z[q]));
+          reach = Math.max(reach, hypotBinary64(curve.x[q], curve.z[q]));
           edge = Math.max(
             edge,
-            Math.hypot(beside.x[q] - curve.x[q], beside.z[q] - curve.z[q]),
+            hypotBinary64(beside.x[q] - curve.x[q], beside.z[q] - curve.z[q]),
           );
           if (q > 0)
             speed = Math.max(
               speed,
               3 *
-                Math.hypot(
+                hypotBinary64(
                   curve.x[q] - curve.x[q - 1],
                   curve.z[q] - curve.z[q - 1],
                 ),
@@ -431,7 +432,7 @@ export function planSupportLoft64(
         1,
         Math.ceil(
           twisted +
-            Math.hypot(
+            hypotBinary64(
               twisted,
               across * Math.sqrt(acceleration / (8 * tolerance)),
             ),

@@ -1,5 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { rotationJacobianInverseCoefficient } from "../../rotation/rotationJacobianInverseCoefficient";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Apply the rotation exponential's inverse right Jacobian at `p` to `x`:
@@ -10,7 +11,7 @@ export function inverseJacobian(
   x: readonly [number, number, number],
 ): [number, number, number] {
   const c: number = rotationJacobianInverseCoefficient(
-    Math.hypot(p[0], p[1], p[2]),
+    hypotBinary64(p[0], p[1], p[2]),
   );
   const px: [number, number, number] = AutoMovieGeometrySolidVector.cross(p, x);
   const ppx: [number, number, number] = AutoMovieGeometrySolidVector.cross(

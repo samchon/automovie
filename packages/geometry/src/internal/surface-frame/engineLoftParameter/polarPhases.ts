@@ -1,3 +1,5 @@
+import { atan2Binary64 } from "../../binary64/binary64Operations";
+
 /** Read unwrapped polar angles about the axis point. */
 export function polarPhases(
   polygon: readonly (readonly [number, number])[],
@@ -7,7 +9,7 @@ export function polarPhases(
   let previous: number | undefined;
 
   for (const p of polygon) {
-    let angle: number = Math.atan2(p[1] - axis[1], p[0] - axis[0]);
+    let angle: number = atan2Binary64(p[1] - axis[1], p[0] - axis[0]);
 
     // The first vertex starts in [0, 2pi); each later vertex is unwrapped
     // to the branch nearest its predecessor, so the sequence is continuous.

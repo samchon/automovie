@@ -1,4 +1,5 @@
 import { patchTriangleNormal } from "./patchTriangleNormal";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Unit vertex normals of a patch, each triangle weighted by its area. */
 export function patchNormals(
@@ -18,7 +19,7 @@ export function patchNormals(
         normals[3 * triangles[t + k]! + d]! += n[d]!;
   }
   for (let i: number = 0; i < normals.length; i += 3) {
-    const length: number = Math.hypot(
+    const length: number = hypotBinary64(
       normals[i]!,
       normals[i + 1]!,
       normals[i + 2]!,

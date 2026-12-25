@@ -4,6 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
@@ -43,7 +44,11 @@ export function evaluateImplicitProjection64(
     throw new Error(
       "One or more implicit parameter jets, a positive physical search distance and a nonnegative curvature bound required",
     );
-  const length: number = Math.hypot(...props.direction);
+  const length: number = hypotBinary64(
+    props.direction[0],
+    props.direction[1],
+    props.direction[2],
+  );
   if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
   const direction: AutoMovieVector3Tuple = scale64(props.direction, 1 / length);

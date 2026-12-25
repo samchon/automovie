@@ -9,6 +9,7 @@ import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMo
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import * as AutoMovieGeometryLoftSectionNativeOperations from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
@@ -34,7 +35,7 @@ export function pointFrom(
         { path: "$input.phase", value: phi },
       );
     const p: [number, number] = cartesian(ray);
-    const size: number = Math.hypot(p[0], p[1]);
+    const size: number = hypotBinary64(p[0], p[1]);
     if (size <= 0)
       return refuseGeometry(
         "surface",

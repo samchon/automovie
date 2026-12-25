@@ -2,6 +2,7 @@ import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovi
 import { radius as conicRadius } from "../../conic/engineViewConic/radius";
 import { radiusValue } from "../../conic/engineViewConic/radiusValue";
 import { validate } from "./validate";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the native section's in-plane point at a phase. */
 export function point(
@@ -18,5 +19,5 @@ export function point(
         weight * (r === null ? conicRadius(at.source.curves[i]!, phi)[0] : r);
     }
   }
-  return [radius * Math.cos(phi), radius * Math.sin(phi)];
+  return [radius * cosBinary64(phi), radius * sinBinary64(phi)];
 }

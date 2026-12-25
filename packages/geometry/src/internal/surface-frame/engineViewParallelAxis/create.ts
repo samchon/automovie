@@ -14,6 +14,7 @@ import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovi
 import { AutoMovieGeometryViewOutline } from "../../../geometry/surface/AutoMovieGeometryViewOutline";
 import { AutoMovieGeometryViewOutlineRead } from "../../../geometry/surface/AutoMovieGeometryViewOutlineRead";
 import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMovieGeometryViewParameter";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
@@ -28,8 +29,8 @@ export function create(
   const V: AutoMovieVector3Tuple = [...v];
   const tolerance: number = 64 * Number.EPSILON;
   if (
-    Math.abs(Math.hypot(...U) - 1) > tolerance ||
-    Math.abs(Math.hypot(...V) - 1) > tolerance ||
+    Math.abs(hypotBinary64(U[0], U[1], U[2]) - 1) > tolerance ||
+    Math.abs(hypotBinary64(V[0], V[1], V[2]) - 1) > tolerance ||
     Math.abs(U[0] * V[0] + U[1] * V[1] + U[2] * V[2]) > tolerance
   )
     return refuseGeometry("surface", "parallel chart directions must be unit and perpendicular");

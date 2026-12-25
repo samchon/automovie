@@ -5,6 +5,7 @@ import type { IPatchMesh } from "./IPatchMesh";
 import { patchNormals } from "./patchNormals";
 import { patchTriangleNormal } from "./patchTriangleNormal";
 import { readPatchEdges } from "./readPatchEdges";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Bring a patch's inner edges to the lengths asked for and its triangles near
@@ -83,7 +84,7 @@ function replace(
 }
 
 function distance(positions: readonly number[], a: number, b: number): number {
-  return Math.hypot(
+  return hypotBinary64(
     positions[3 * a]! - positions[3 * b]!,
     positions[3 * a + 1]! - positions[3 * b + 1]!,
     positions[3 * a + 2]! - positions[3 * b + 2]!,
@@ -221,7 +222,7 @@ function turnPatchEdges(mesh: IPatchMesh): void {
         (positions[3 * a + d]! - positions[3 * tip + d]!) *
         (positions[3 * b + d]! - positions[3 * tip + d]!);
     const n: AutoMovieVector3Tuple = patchTriangleNormal(positions, tip, a, b);
-    return Math.atan2(Math.hypot(...n), dot);
+    return atan2Binary64(hypotBinary64(n[0], n[1], n[2]), dot);
   };
   // Each pass turns edges that share no triangle. The sum of the squared edge
   // lengths' cotangent energy falls with each turn on a plane; on a bent patch
@@ -283,9 +284,13 @@ function slidePatchVertices(mesh: IPatchMesh): void {
       triangles[t + 1]!,
       triangles[t + 2]!,
     ];
-    const area: number = Math.hypot(
-      ...patchTriangleNormal(positions, a!, b!, c!),
+    const n: AutoMovieVector3Tuple = patchTriangleNormal(
+      positions,
+      a!,
+      b!,
+      c!,
     );
+    const area: number = hypotBinary64(n[0], n[1], n[2]);
     for (const v of [a!, b!, c!]) {
       weight[v]! += area;
       for (let d: number = 0; d < 3; ++d)

@@ -5,6 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
 /**
@@ -71,7 +72,10 @@ export function evaluateBernstein64(
   if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
     if (piece.axisControls.length === 0)
       throw new Error("Complete scalar coefficients required");
-    if (Math.abs(Math.hypot(...piece.axis) - 1) > 64 * Number.EPSILON)
+    if (
+      Math.abs(hypotBinary64(piece.axis[0], piece.axis[1], piece.axis[2]) - 1) >
+      64 * Number.EPSILON
+    )
       throw new Error("A unit axis required");
   }
   /**

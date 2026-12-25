@@ -9,6 +9,7 @@ import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieG
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { integrate } from "./integrate";
+import { atan2Binary64, hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Prepare segment lengths, unit directions and turns in millimetres.
@@ -31,7 +32,7 @@ export function prepare(
       centres[i + 1]!,
       centres[i]!,
     );
-    const l: number = Math.hypot(d[0], d[1], d[2]);
+    const l: number = hypotBinary64(d[0], d[1], d[2]);
     // The upper bound detects overflow of this code's own separation
     // arithmetic, not an invalid input.
     if (l === 0 || l === Infinity)
@@ -47,8 +48,8 @@ export function prepare(
     const a: AutoMovieVector3Tuple = directions[i - 1]!;
     const b: AutoMovieVector3Tuple = directions[i]!;
     const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(a, b);
-    const ln: number = Math.hypot(n[0], n[1], n[2]);
-    const angle: number = Math.atan2(
+    const ln: number = hypotBinary64(n[0], n[1], n[2]);
+    const angle: number = atan2Binary64(
       ln,
       AutoMovieGeometrySolidVector.dot(a, b),
     );

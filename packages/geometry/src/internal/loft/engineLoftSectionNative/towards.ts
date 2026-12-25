@@ -5,6 +5,7 @@ import type {
 
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { Direction } from "./Direction";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -12,7 +13,7 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 export function towards(
   point: readonly [number, number],
 ): IAutoMovieResult<Direction, IAutoMovieGeometryError, null> {
-  const size: number = Math.hypot(point[0], point[1]);
+  const size: number = hypotBinary64(point[0], point[1]);
   if (size <= 0)
     return refuseGeometry(
       "surface",

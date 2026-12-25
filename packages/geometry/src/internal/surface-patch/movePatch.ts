@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IPatchMesh } from "./IPatchMesh";
 import { patchTriangleNormal } from "./patchTriangleNormal";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Displace the free vertices of a patch, unless a triangle would keep less than
@@ -46,7 +47,7 @@ export function movePatch(
   for (let v: number = fixed; 3 * v < steps.length; ++v)
     greatest = Math.max(
       greatest,
-      Math.hypot(steps[3 * v]!, steps[3 * v + 1]!, steps[3 * v + 2]!),
+      hypotBinary64(steps[3 * v]!, steps[3 * v + 1]!, steps[3 * v + 2]!),
     );
   return greatest;
 }

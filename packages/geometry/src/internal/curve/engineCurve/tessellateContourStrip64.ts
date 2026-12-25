@@ -7,6 +7,7 @@ import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -34,7 +35,7 @@ export function tessellateContourStrip64(
   let offset: number = 0;
   let best: number = Infinity;
   rawB.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-    const d: number = Math.hypot(
+    const d: number = hypotBinary64(
       p[0] - a[0][0],
       p[1] - a[0][1],
       p[2] - a[0][2],
@@ -59,7 +60,7 @@ export function tessellateContourStrip64(
     const u: AutoMovieVector3Tuple = sub64(q, p);
     const v: AutoMovieVector3Tuple = sub64(r, p);
     const value: number =
-      Math.hypot(
+      hypotBinary64(
         u[1] * v[2] - u[2] * v[1],
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],

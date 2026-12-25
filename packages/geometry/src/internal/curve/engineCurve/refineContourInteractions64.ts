@@ -15,6 +15,7 @@ import type {
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 
@@ -61,7 +62,11 @@ export function refineContourInteractions64<
       axis[2] * p[0] - axis[0] * p[2],
       axis[0] * p[1] - axis[1] * p[0],
     ];
-    if (Math.hypot(...candidate) > Math.hypot(...normal)) normal = candidate;
+    if (
+      hypotBinary64(candidate[0], candidate[1], candidate[2]) >
+      hypotBinary64(normal[0], normal[1], normal[2])
+    )
+      normal = candidate;
   }
   const drop: number = normal.reduce(
     (best: number, x: number, k: number): number =>

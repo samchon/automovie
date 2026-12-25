@@ -8,6 +8,7 @@ import type {
 
 import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** A part of one piece still to be measured, with its length on eight nodes. */
 interface IPart {
@@ -158,7 +159,7 @@ export function measure<ErrorT extends IAutoMovieError>(
     }
     const derivative: Readonly<AutoMovieVector3Tuple> =
       "success" in sampled ? sampled.value : sampled;
-    const value: number = Math.hypot(
+    const value: number = hypotBinary64(
       derivative[0],
       derivative[1],
       derivative[2],
