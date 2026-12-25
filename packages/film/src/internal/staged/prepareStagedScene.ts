@@ -6,6 +6,7 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 import {
@@ -57,7 +58,9 @@ export function prepareStagedScene(
     cause,
   ) =>
     causedFinding("film.prepare", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], selection.id, cause)) };
-  const { motion, report } = compiled.value;
+  const { report } = compiled.value;
+  // A shot can name and show links that the solve did without, because they only follow.
+  const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled.value.motion });
 
   // The place of each asked frame in the shot, by the object that states it.
   const places: Map<object, readonly (string | number)[]> = new Map();
