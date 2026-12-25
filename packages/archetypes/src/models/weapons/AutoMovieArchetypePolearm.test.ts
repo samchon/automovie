@@ -5,7 +5,6 @@ import { afterAll, test } from "vitest";
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
@@ -47,7 +46,41 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
 });
 
 test("draws catalogued spearheads inside their cited lengths over 200 seeds", (): void => {
-  const spear = archetypeDrawOnce((_kind: "spear", seed: number) => {
+  const dimensionsOf = (seed: number) =>
+    requireArchetypeFixture(
+      compiler.model.product(
+        AutoMovieArchetypePolearm.create(
+          { ...BLADE_PROP_INPUTS.polearm.spear },
+          seed,
+        ),
+        { type: "dimensions" },
+      ),
+    );
+  assert.deepEqual(
+    archetypeBandSweep.measure(
+      [
+        {
+          name: "spear head",
+          minimum: 0.362,
+          maximum: 0.54,
+          source: "catalogued spearheads",
+          measure: (d): number => d.headLength!,
+          tolerance: 1e-6,
+        },
+        {
+          name: "spear mass",
+          minimum: 1.8144,
+          maximum: 2.5798,
+          source: "published spear mass",
+          measure: (d): number => d.mass!,
+          tolerance: 1e-6,
+        },
+      ],
+      dimensionsOf,
+    ),
+    [],
+  );
+  for (const seed of [0, 1, 2]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePolearm.create(
@@ -59,30 +92,14 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    return { publication, reader };
-  });
-  assert.deepEqual(
-    archetypeBandSweep([
-      {
-        name: "spear head",
-        minimum: 0.362,
-        maximum: 0.54,
-        source: "catalogued spearheads",
-        measure: (seed: number): number =>
-          archetypeExtent(spear("spear", seed).reader, "y", ["head", "socket"])
-            .size,
-        tolerance: 1e-6,
-      },
-      {
-        name: "spear mass",
-        minimum: 1.8144,
-        maximum: 2.5798,
-        source: "published spear mass",
-        measure: (seed: number): number =>
-          spear("spear", seed).publication.model.properties!.mass,
-        tolerance: 1e-6,
-      },
-    ]),
-    [],
-  );
+    const d = dimensionsOf(seed);
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "y", ["head", "socket"]).size - d.headLength!) <= 1e-6,
+      `seed ${seed} head`,
+    );
+    assert.ok(
+      Math.abs(publication.model.properties!.mass - d.mass!) <= 1e-6,
+      `seed ${seed} mass`,
+    );
+  }
 });

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
@@ -39,12 +39,25 @@ function near(
   );
 }
 
+afterAll(() => compiler.close());
+
 interface BuiltFood {
   readonly publication: IAutoMovieModelPublication;
   readonly reader: IAutoMovieModelReader;
 }
 
-type Samples = Readonly<Record<"apple" | "drumstick", BuiltFood>>;
+type DrawnSamples = Readonly<Record<"apple" | "drumstick", Readonly<Partial<Record<string, number>>>>>;
+
+function drawFoodDimensions(
+  params: AutoMovieArchetypeFood.IParams,
+  seed?: number,
+): Readonly<Partial<Record<string, number>>> {
+  return requireArchetypeFixture(
+    compiler.model.product(AutoMovieArchetypeFood.create(params, seed), {
+      type: "dimensions",
+    }),
+  );
+}
 
 function compileFood(
   params: AutoMovieArchetypeFood.IParams,
@@ -67,8 +80,8 @@ function row(
   minimum: number,
   maximum: number,
   source: string,
-  measure: (samples: Samples) => number,
-): archetypeBandSweep.IRow<Samples> {
+  measure: (samples: DrawnSamples) => number,
+): archetypeBandSweep.IRow<DrawnSamples> {
   return { name, minimum, maximum, source, measure };
 }
 
@@ -195,39 +208,26 @@ describe("AutoMovieArchetypeFood", (): void => {
             2.5 * INCH,
             3.25 * INCH,
             APPLE,
-            (samples: Samples): number =>
-              archetypeExtent(samples.apple.reader, "x").size,
-          ),
-          row(
-            "apple grip",
-            2.5 * INCH,
-            3.25 * INCH,
-            APPLE,
-            (samples: Samples): number =>
-              samples.apple.publication.model.affordances.find(
-                ({ id }) => id === "grip",
-              )!.aperture!,
+            (samples: DrawnSamples): number => samples.apple.diameter!,
           ),
           row(
             "apple mass",
             0.101,
             0.223,
             APPLE,
-            (samples: Samples): number =>
-              samples.apple.publication.model.properties!.mass,
+            (samples: DrawnSamples): number => samples.apple.mass!,
           ),
           row(
             "drumstick mass",
             0.13,
             0.13,
             DRUMSTICK,
-            (samples: Samples): number =>
-              samples.drumstick.publication.model.properties!.mass,
+            (samples: DrawnSamples): number => samples.drumstick.mass!,
           ),
         ],
-        (seed: number): Samples => ({
-          apple: compileFood({ kind: "apple" }, seed),
-          drumstick: compileFood(
+        (seed: number): DrawnSamples => ({
+          apple: drawFoodDimensions({ kind: "apple" }, seed),
+          drumstick: drawFoodDimensions(
             { ...ACCESSORY_INPUTS.food.drumstick },
             seed,
           ),
@@ -235,6 +235,20 @@ describe("AutoMovieArchetypeFood", (): void => {
       ),
       [],
     );
+    for (const seed of SEEDS) {
+      const apple = compileFood({ kind: "apple" }, seed);
+      const d = drawFoodDimensions({ kind: "apple" }, seed);
+      near(archetypeExtent(apple.reader, "x").size, d.diameter!, `apple@${seed} diameter`, 1e-6);
+      near(
+        apple.publication.model.affordances.find(({ id }) => id === "grip")!.aperture!,
+        d.diameter!,
+        `apple@${seed} grip`,
+        1e-9,
+      );
+      near(apple.publication.model.properties!.mass, d.mass!, `apple@${seed} mass`, 1e-9);
+      const drumstick = compileFood({ ...ACCESSORY_INPUTS.food.drumstick }, seed);
+      near(drumstick.publication.model.properties!.mass, 0.13, `drumstick@${seed} mass`, 1e-9);
+    }
     assert.ok(AutoMovieArchetypeFood.BANDS.drumstick.mass !== undefined);
     assert.equal(AutoMovieArchetypeFood.BANDS.drumstick.length, undefined);
     assert.equal(AutoMovieArchetypeFood.BANDS.drumstick.diameter, undefined);

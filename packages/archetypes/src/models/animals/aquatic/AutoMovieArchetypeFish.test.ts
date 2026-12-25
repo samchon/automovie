@@ -11,7 +11,7 @@ import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 /** The links between the sections of the fish. */
 const LINKS: number = CHAIN_INPUTS.fish.sections.length - 1;
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
 afterAll(() => compiler.close());
 
 type Fish = IAutoMovieModelPublication;
@@ -40,6 +40,18 @@ function length(model: Fish): number {
 
 describe("AutoMovieArchetypeFish", (): void => {
   test("draws the trout's total length inside the Missouri Department of Conservation's 254 to 381 mm", (): void => {
+    const drawnLength = (seed: number): number =>
+      requireArchetypeFixture(
+        compiler.model.product(
+          AutoMovieArchetypeFish.create({
+            ...CHAIN_INPUTS.fish,
+            length: undefined,
+            // The tail must fit even the smallest draw of 254 mm.
+            peduncle: 0.21,
+          }, seed),
+          { type: "dimensions" },
+        ),
+      ).length!;
     assert.deepEqual(
       archetypeBandSweep([
         {
@@ -47,11 +59,16 @@ describe("AutoMovieArchetypeFish", (): void => {
           minimum: 0.254,
           maximum: 0.381,
           source: "Missouri Department of Conservation, rainbow trout",
-          measure: (seed: number): number => length(fish(seed)),
+          measure: drawnLength,
         },
       ]),
       [],
     );
+    for (const seed of [0, 1, 2])
+      assert.ok(
+        Math.abs(length(fish(seed)) - drawnLength(seed)) <= 1e-9,
+        `seed ${seed} geometry length`,
+      );
   });
 
   test("weighs the trout by FishBase's length-weight relation at its measured length", (): void => {

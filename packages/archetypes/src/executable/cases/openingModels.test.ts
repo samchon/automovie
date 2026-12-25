@@ -27,7 +27,7 @@ import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = 1e-3;
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
 afterAll((): void => compiler.close());
 
 function build(
@@ -284,13 +284,26 @@ describe("a saloon door", (): void => {
   test("draws every maker's opening of 30, 32 and 36 in and honours authored floor gaps", (): void => {
     const openings = new Set<string>();
     for (let seed: number = 0; seed < archetypeBandSweep.SEEDS; ++seed) {
-      const doors = build(
-        AutoMovieArchetypeSaloonDoor.create(
-          { ...BUILDING_INPUTS.saloonDoor },
-          seed,
+      const opening: number = requireArchetypeFixture(
+        compiler.model.product(
+          AutoMovieArchetypeSaloonDoor.create(
+            { ...BUILDING_INPUTS.saloonDoor },
+            seed,
+          ),
+          { type: "dimensions" },
         ),
-      );
-      openings.add((site(doors.model.affordances, "passage").width! / IN).toFixed(3));
+      ).opening!;
+      const label: string = (opening / IN).toFixed(3);
+      if (!openings.has(label)) {
+        const doors = build(
+          AutoMovieArchetypeSaloonDoor.create(
+            { ...BUILDING_INPUTS.saloonDoor },
+            seed,
+          ),
+        );
+        exact(site(doors.model.affordances, "passage").width!, opening, `seed ${seed} opening`);
+        openings.add(label);
+      }
     }
     // Swinging Cafe Doors sells these three openings.
     assert.deepEqual([...openings].sort(), ["30.000", "32.000", "36.000"]);

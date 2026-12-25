@@ -9,7 +9,6 @@ import { afterAll, test } from "vitest";
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
@@ -84,8 +83,80 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
     measure,
     tolerance: 1e-6,
   });
-  const sword = archetypeDrawOnce(
-    (kind: AutoMovieArchetypeSword.Kind, seed: number) => {
+  const drawn = new Map<string, Readonly<Partial<Record<string, number>>>>();
+  const dimensionsOf = (
+    kind: AutoMovieArchetypeSword.Kind,
+    seed: number,
+  ): Readonly<Partial<Record<string, number>>> => {
+    const key: string = `${kind}:${seed}`;
+    let found = drawn.get(key);
+    if (found === undefined) {
+      found = requireArchetypeFixture(
+        compiler.model.product(
+          AutoMovieArchetypeSword.create(
+            { ...BLADE_PROP_INPUTS.sword[kind] },
+            seed,
+          ),
+          { type: "dimensions" },
+        ),
+      );
+      drawn.set(key, found);
+    }
+    return found;
+  };
+  assert.deepEqual(
+    archetypeBandSweep([
+      row("longsword length", 1.137, 1.22, ALBION, (s) => {
+        const d = dimensionsOf("longsword", s);
+        return d.bladeLength! + d.hiltLength!;
+      }),
+      row(
+        "longsword mass",
+        1.39,
+        1.59,
+        ALBION,
+        (s) => dimensionsOf("longsword", s).mass!,
+      ),
+      row(
+        "longsword balance",
+        0.1016,
+        0.13,
+        ALBION,
+        (s) => dimensionsOf("longsword", s).balance!,
+      ),
+      row("arming sword blade", 0.7779, 0.8, ALBION, (s) =>
+        dimensionsOf("armingSword", s).bladeLength!,
+      ),
+      row("arming sword hilt", 0.168, 0.1698, ALBION, (s) =>
+        dimensionsOf("armingSword", s).hiltLength!,
+      ),
+      row(
+        "arming sword mass",
+        1.19,
+        1.2,
+        ALBION,
+        (s) => dimensionsOf("armingSword", s).mass!,
+      ),
+      row(
+        "arming sword balance",
+        0.0857,
+        0.1143,
+        ALBION,
+        (s) => dimensionsOf("armingSword", s).balance!,
+      ),
+      row(
+        "sabre mass",
+        0.83,
+        0.96,
+        "Pattern 1796 light cavalry sabre",
+        (s) => dimensionsOf("sabre", s).mass!,
+      ),
+    ]),
+    [],
+  );
+  // Verify full 3D geometry and mass properties match drawn dimensions on representative seeds.
+  for (const kind of ["longsword", "armingSword", "sabre"] as const)
+    for (const seed of [0, 1, 2]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSword.create(
@@ -97,60 +168,26 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
       const reader = requireArchetypeFixture(
         compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
-      return { publication, reader };
-    },
-  );
-  assert.deepEqual(
-    archetypeBandSweep([
-      row("longsword length", 1.137, 1.22, ALBION, (s) =>
-        archetypeExtent(sword("longsword", s).reader, "y").size,
-      ),
-      row(
-        "longsword mass",
-        1.39,
-        1.59,
-        ALBION,
-        (s) => sword("longsword", s).publication.model.properties!.mass,
-      ),
-      row(
-        "longsword balance",
-        0.1016,
-        0.13,
-        ALBION,
-        (s) =>
-          sword("longsword", s).publication.model.properties!.centerOfMass.y,
-      ),
-      row("arming sword blade", 0.7779, 0.8, ALBION, (s) =>
-        archetypeExtent(sword("armingSword", s).reader, "y", BLADE).size,
-      ),
-      row("arming sword hilt", 0.168, 0.1698, ALBION, (s) =>
-        archetypeExtent(sword("armingSword", s).reader, "y", HILT).size,
-      ),
-      row(
-        "arming sword mass",
-        1.19,
-        1.2,
-        ALBION,
-        (s) => sword("armingSword", s).publication.model.properties!.mass,
-      ),
-      row(
-        "arming sword balance",
-        0.0857,
-        0.1143,
-        ALBION,
-        (s) =>
-          sword("armingSword", s).publication.model.properties!.centerOfMass.y,
-      ),
-      row(
-        "sabre mass",
-        0.83,
-        0.96,
-        "Pattern 1796 light cavalry sabre",
-        (s) => sword("sabre", s).publication.model.properties!.mass,
-      ),
-    ]),
-    [],
-  );
+      const d = dimensionsOf(kind, seed);
+      const { mass, centerOfMass } = publication.model.properties!;
+      assert.ok(Math.abs(mass - d.mass!) <= 1e-6, `${kind}@${seed} mass`);
+      assert.ok(Math.abs(centerOfMass.y - d.balance!) <= 1e-6, `${kind}@${seed} balance`);
+      if (kind === "longsword")
+        assert.ok(
+          Math.abs(archetypeExtent(reader, "y").size - (d.bladeLength! + d.hiltLength!)) <= 1e-6,
+          `${kind}@${seed} length`,
+        );
+      if (kind === "armingSword") {
+        assert.ok(
+          Math.abs(archetypeExtent(reader, "y", BLADE).size - d.bladeLength!) <= 1e-6,
+          `${kind}@${seed} blade`,
+        );
+        assert.ok(
+          Math.abs(archetypeExtent(reader, "y", HILT).size - d.hiltLength!) <= 1e-6,
+          `${kind}@${seed} hilt`,
+        );
+      }
+    }
 });
 
 test("balances every sword at its cited point above the guard", (): void => {

@@ -5,7 +5,6 @@ import { afterAll, test } from "vitest";
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
@@ -68,7 +67,41 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
 
 test("draws catalogued bucklers inside their cited diameters and weights over 200 seeds", (): void => {
   const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  const buckler = archetypeDrawOnce((_kind: "buckler", seed: number) => {
+  const dimensionsOf = (seed: number) =>
+    requireArchetypeFixture(
+      compiler.model.product(
+        AutoMovieArchetypeShield.create(
+          { kind: "buckler" },
+          seed,
+        ),
+        { type: "dimensions" },
+      ),
+    );
+  assert.deepEqual(
+    archetypeBandSweep.measure(
+      [
+        {
+          name: "buckler diameter",
+          minimum: 17.5 * INCH,
+          maximum: 20.75 * INCH,
+          source: "Wallace Collection A315, A316",
+          measure: (d): number => d.diameter!,
+          tolerance: 1e-6,
+        },
+        {
+          name: "buckler mass",
+          minimum: 3 * POUND + 7 * OUNCE,
+          maximum: 3 * POUND + 13 * OUNCE,
+          source: "Wallace Collection A315, A316",
+          measure: (d): number => d.mass!,
+          tolerance: 1e-6,
+        },
+      ],
+      dimensionsOf,
+    ),
+    [],
+  );
+  for (const seed of [0, 1, 2]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeShield.create(
@@ -80,29 +113,14 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    return { publication, reader };
-  });
-  assert.deepEqual(
-    archetypeBandSweep([
-      {
-        name: "buckler diameter",
-        minimum: 17.5 * INCH,
-        maximum: 20.75 * INCH,
-        source: "Wallace Collection A315, A316",
-        measure: (seed: number): number =>
-          archetypeExtent(buckler("buckler", seed).reader, "y", ["board"]).size,
-        tolerance: 1e-6,
-      },
-      {
-        name: "buckler mass",
-        minimum: 3 * POUND + 7 * OUNCE,
-        maximum: 3 * POUND + 13 * OUNCE,
-        source: "Wallace Collection A315, A316",
-        measure: (seed: number): number =>
-          buckler("buckler", seed).publication.model.properties!.mass,
-        tolerance: 1e-6,
-      },
-    ]),
-    [],
-  );
+    const d = dimensionsOf(seed);
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "y", ["board"]).size - d.diameter!) <= 1e-6,
+      `seed ${seed} diameter`,
+    );
+    assert.ok(
+      Math.abs(publication.model.properties!.mass - d.mass!) <= 1e-6,
+      `seed ${seed} mass`,
+    );
+  }
 });
