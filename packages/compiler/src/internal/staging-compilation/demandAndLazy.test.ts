@@ -72,15 +72,15 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     try {
       assert.ok(compiler.replace([createBarrierStaging({ angle: 40, end: 4 })]).success);
 
-      // Motion-only compile skips reportStaging and ephemeral check/clearance recording.
+      // Motion-only compile skips reportStaging and ephemeral check/clearance recording,
+      // while keeping `pose` recorded for incremental single-pose reuse.
       const motion = compiler.staging.motion({ staging: "barrier" });
       assert.ok(motion.success);
       const motionRuns = takeExecuted();
       assert.ok(!motionRuns.includes("stagingCompilation.report"));
       assert.ok(!motionRuns.includes("stagingCompilation.check"));
       assert.ok(!motionRuns.includes("stagingCompilation.clearances"));
-      assert.ok(!motionRuns.includes("stagingCompilation.pose"));
-      assert.ok(!motionRuns.includes("stagingCompilation.approach"));
+      assert.ok(motionRuns.includes("stagingCompilation.pose"));
 
       // Prepared load reader reuses the played motion without re-solving or reporting.
       const prepared = compiler.staging.prepareLoads({ staging: "barrier" });
@@ -220,6 +220,7 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       id,
     });
     const barrierRig = createBarrierStaging().bodies[1]!.rig;
+    assert.equal(barrierRig.type, "rig");
     const twoBarriers: IAutoMovieStaging = {
       type: "staging",
       id: "two-barriers",
@@ -230,13 +231,13 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       bodies: [
         {
           id: "first",
-          rig: barrierRig,
+          rig: { ...barrierRig, id: "barrier-first" },
           fixed: true,
           start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
         },
         {
           id: "second",
-          rig: barrierRig,
+          rig: { ...barrierRig, id: "barrier-second" },
           fixed: true,
           start: { in: { type: "world" }, place: { position: { x: 4, y: 0, z: 0 }, rotation: still } },
         },
