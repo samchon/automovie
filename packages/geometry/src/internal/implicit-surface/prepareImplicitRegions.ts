@@ -7,16 +7,20 @@ import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovie
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
+import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
 import type { IRegionClusters } from "./IRegionClusters";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
+import { buildImplicitContactRings } from "./buildImplicitContactRings";
 import { clusterRegionMembers } from "./clusterRegionMembers";
 import { collectImplicitMembers } from "./collectImplicitMembers";
 import { holdImplicitOrientation } from "./holdImplicitOrientation";
 import { packImplicitProjection } from "./packImplicitProjection";
+import { prepareImplicitContactSmoothing } from "./prepareImplicitContactSmoothing";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
+import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
 
 /**
  * Prepare the contact projection of implicit skinning: posed vertices of one
@@ -169,6 +173,40 @@ export function prepareImplicitRegions(
     const placed: Int32Array = new Int32Array(restExcess.length);
     const invaders: number[] = [];
     const moves: number[] = [0, 0, 0];
+    const activeVerts: number[] = [];
+    const emittedVerts: number[] = [];
+    type ContactSmoother = ReturnType<typeof prepareImplicitContactSmoothing>;
+    const smoothers: (ContactSmoother | null | undefined)[] = new Array<
+      ContactSmoother | null | undefined
+    >(regionCount).fill(undefined);
+    let localWeld: Int32Array | undefined;
+    function smootherOf(
+      r: number,
+      tris: Int32Array | null,
+    ): ContactSmoother | null {
+      const cached: ContactSmoother | null | undefined = smoothers[r];
+      if (cached !== undefined) return cached;
+      if (tris === null || tris.length === 0) {
+        smoothers[r] = null;
+        return null;
+      }
+      const rings: IImplicitContactRings | null =
+        index.regionRingsOf !== undefined
+          ? index.regionRingsOf(r)
+          : buildImplicitContactRings(
+              input.restPositions,
+              lists[r]!,
+              tris,
+              (localWeld ??= weldImplicitRegionVertices(
+                input.restPositions,
+                input.vertexRegions.length,
+              )),
+            );
+      const built: ContactSmoother | null =
+        rings === null ? null : prepareImplicitContactSmoothing(rings);
+      smoothers[r] = built;
+      return built;
+    }
     // The fourth coordinate holds the partner field before subtracting self.
     const slopeOf: Float64Array = new Float64Array(4);
     const surfaceReady: Uint8Array = new Uint8Array(regionCount);
@@ -1008,21 +1046,85 @@ export function prepareImplicitRegions(
         }
         if (moves.length === 3) continue;
         if (selfTris === undefined) selfTris = index.regionTrisOf(self);
-        if (selfTris !== null)
-          holdImplicitOrientation(input.restPositions, positions, selfTris, placed, moves);
-        for (const entry of activeEntries) {
-          const offset: number = placed[entry.v]!;
-          if (offset === 0) continue;
-          placed[entry.v] = 0;
-          visit(
-            entry.v,
-            moves[offset]!,
-            moves[offset + 1]!,
-            moves[offset + 2]!,
-            self,
-            entry.budget,
-            candidates[self]!,
+        const smoother: ContactSmoother | null = smootherOf(self, selfTris);
+        if (smoother !== null) {
+          activeVerts.length = 0;
+          for (let i: number = 0; i < activeEntries.length; ++i) {
+            const v: number = activeEntries[i]!.v;
+            if (placed[v] !== 0) activeVerts.push(v);
+          }
+          const againstAll: readonly number[] = candidates[self]!;
+          const seamLimitOf = (v: number): number => {
+            let cap: number = Infinity;
+            for (let i: number = 0; i < againstAll.length; ++i) {
+              const distances: Map<number, number> | null =
+                index.geodesicToPartner(self, againstAll[i]!);
+              if (distances === null) continue;
+              const d: number | undefined = distances.get(v);
+              if (d !== undefined && 0.5 * d < cap) cap = 0.5 * d;
+            }
+            return cap;
+          };
+          const excessAt = (
+            v: number,
+            x: number,
+            y: number,
+            z: number,
+          ): number => {
+            const d: number = excess(
+              self,
+              againstAll,
+              againstAll.length,
+              x,
+              y,
+              z,
+              slopeOf,
+            );
+            if (!(slopeOf[3]! > 0)) return -Infinity;
+            const norm: number = hypotBinary64(
+              slopeOf[0]!,
+              slopeOf[1]!,
+              slopeOf[2]!,
+            );
+            return d - Math.max(restExcessOf(self, v), -clearance * norm);
+          };
+          smoother(
+            positions,
+            placed,
+            moves,
+            activeVerts,
+            seamLimitOf,
+            excessAt,
+            emittedVerts,
           );
+        } else {
+          emittedVerts.length = 0;
+          for (let i: number = 0; i < activeEntries.length; ++i) {
+            const v: number = activeEntries[i]!.v;
+            if (placed[v] !== 0) emittedVerts.push(v);
+          }
+        }
+        if (selfTris !== null)
+          holdImplicitOrientation(
+            input.restPositions,
+            positions,
+            selfTris,
+            placed,
+            moves,
+          );
+        for (let i: number = 0; i < emittedVerts.length; ++i) {
+          const v: number = emittedVerts[i]!;
+          const offset: number = placed[v]!;
+          if (offset === 0) continue;
+          placed[v] = 0;
+          const dx: number = moves[offset]!;
+          const dy: number = moves[offset + 1]!;
+          const dz: number = moves[offset + 2]!;
+          if (dx === 0 && dy === 0 && dz === 0) continue;
+          const entryIdx: number | undefined = entryByVert.get(v);
+          const budget: number =
+            entryIdx !== undefined ? activeEntries[entryIdx]!.budget : Infinity;
+          visit(v, dx, dy, dz, self, budget, candidates[self]!);
         }
       }
     }

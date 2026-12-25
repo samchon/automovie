@@ -55,11 +55,10 @@ export function holdImplicitOrientation(
   for (let round: number = 0; round < FACE_ROUNDS; ++round)
     if (!straighten(round === 0 ? FIRST : LATER)) return;
   for (let round: number = 0; round < LAST_ROUNDS; ++round) {
-    const step: number = holdFaces();
+    holdFaces();
     if (holds.length === 0) return;
     if (round < LAST_ROUNDS - 1) fade();
-    else for (let o: number = 3; o < shifts.length; ++o)
-      shifts[o] = step * shifts[o]!;
+    else holdPatches();
   }
 
   /** Collect the neighbours that are pushed apart by too much of their distance. */
@@ -126,14 +125,12 @@ export function holdImplicitOrientation(
     return turned;
   }
 
-  /** Collect the faces that still turn over, and return the smallest scale. */
-  function holdFaces(): number {
-    let step: number = 1;
+  /** Collect the faces that still turn over. */
+  function holdFaces(): void {
     holds.length = 0;
     for (let t: number = 0; t < triangles.length; t += 3) {
       const held: number = LATER * turnOf(t);
       if (held >= 1) continue;
-      step = Math.min(step, held);
       const i: number = triangles[t]!;
       const j: number = triangles[t + 1]!;
       const k: number = triangles[t + 2]!;
@@ -160,7 +157,71 @@ export function holdImplicitOrientation(
         Math.max(away(i, x, y, z), away(j, x, y, z), away(k, x, y, z)),
       );
     }
-    return step;
+  }
+
+  /**
+   * Scale each connected patch of shifted vertices by its own smallest
+   * turning step, leaving disconnected patches on the same region untouched.
+   */
+  function holdPatches(): void {
+    const activeVerts: number[] = [];
+    const slotOfVert: Map<number, number> = new Map();
+    const byPlace: Map<string, number> = new Map();
+    const parent: number[] = [];
+    const find = (a: number): number => {
+      while (parent[a] !== a) {
+        const up: number = parent[parent[a]!]!;
+        parent[a] = up;
+        a = up;
+      }
+      return a;
+    };
+    const unite = (a: number, b: number): void => {
+      const ra: number = find(a);
+      const rb: number = find(b);
+      if (ra !== rb) parent[ra] = rb;
+    };
+    for (let v: number = 0; v < offsets.length; ++v) {
+      if (offsets[v] === 0) continue;
+      const id: number = activeVerts.length;
+      activeVerts.push(v);
+      slotOfVert.set(v, id);
+      parent.push(id);
+      const key: string =
+        `${Math.round(rest[3 * v]! * 1e6)},${Math.round(rest[3 * v + 1]! * 1e6)},${Math.round(rest[3 * v + 2]! * 1e6)}`;
+      const first: number | undefined = byPlace.get(key);
+      if (first === undefined) byPlace.set(key, id);
+      else unite(id, first);
+    }
+    for (let t: number = 0; t < triangles.length; t += 3) {
+      const a: number | undefined = slotOfVert.get(triangles[t]!);
+      const b: number | undefined = slotOfVert.get(triangles[t + 1]!);
+      const c: number | undefined = slotOfVert.get(triangles[t + 2]!);
+      if (a !== undefined && b !== undefined) unite(a, b);
+      if (b !== undefined && c !== undefined) unite(b, c);
+      if (a !== undefined && c !== undefined) unite(a, c);
+    }
+    const patchStep: Map<number, number> = new Map();
+    for (let t: number = 0; t < triangles.length; t += 3) {
+      const held: number = LATER * turnOf(t);
+      if (held >= 1) continue;
+      const id: number | undefined =
+        slotOfVert.get(triangles[t]!) ??
+        slotOfVert.get(triangles[t + 1]!) ??
+        slotOfVert.get(triangles[t + 2]!);
+      if (id === undefined) continue;
+      const root: number = find(id);
+      const prev: number = patchStep.get(root) ?? 1;
+      if (held < prev) patchStep.set(root, held);
+    }
+    for (let id: number = 0; id < activeVerts.length; ++id) {
+      const step: number | undefined = patchStep.get(find(id));
+      if (step === undefined || !(step < 1)) continue;
+      const o: number = offsets[activeVerts[id]!]!;
+      shifts[o] = step * shifts[o]!;
+      shifts[o + 1] = step * shifts[o + 1]!;
+      shifts[o + 2] = step * shifts[o + 2]!;
+    }
   }
 
   /** The share of its displacement at which the face loses its area, if it does. */

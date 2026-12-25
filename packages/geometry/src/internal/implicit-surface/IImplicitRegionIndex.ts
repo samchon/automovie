@@ -1,3 +1,4 @@
+import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
 /**
@@ -48,4 +49,11 @@ export interface IImplicitRegionIndex {
     selfR: number,
     partnerR: number,
   ): Map<number, number> | null;
+
+  /**
+   * Welded interior 1-ring topology and inverse-rest-length edge weights of
+   * region `r` for post-contact tangential smoothing, or null when the region
+   * has no interior triangles.
+   */
+  regionRingsOf?(r: number): IImplicitContactRings | null;
 }

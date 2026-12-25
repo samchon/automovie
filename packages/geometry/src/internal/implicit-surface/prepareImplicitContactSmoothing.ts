@@ -1,0 +1,367 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { IImplicitContactRings } from "./IImplicitContactRings";
+
+/**
+ * Prepare a per-region post-contact tangential displacement smoother over one
+ * region's welded interior surface.
+ *
+ * Derived: Vaillant et al. 2013, section 5. Per-vertex Newton contact exits
+ * leave a sharp displacement step at the contact boundary and uneven lateral
+ * spacing inside the crease, so displacements are smoothed across the contact
+ * patch and its surrounding neighbour belt before orientation testing.
+ *
+ * Own:
+ * - Smoothing operates on displacements rather than raw positions, so zero
+ *   contact produces zero motion and authored surface detail rides unchanged.
+ * - Sparse frontier expansion performs the exact equivalent of `PASSES`
+ *   full-mesh damped Jacobi sweeps with positive normalized inverse-rest-length
+ *   weights: every slot farther than `PASSES` hops is provably zero, so there
+ *   is no binary ring-membership switch and the diffusion is 1-Lipschitz across
+ *   contact onset.
+ * - Contact slots keep at least their projected exit along their exit normal
+ *   while sliding tangentially in the crease tangent plane, and every slot
+ *   stays within its rest seam geodesic budget; region border slots hold their
+ *   projected displacement so shared seams never tear.
+ * - Every moved slot is verified against the posed partner fields via
+ *   continuous bisection backoff along the segment from its projected base to
+ *   its smoothed shift, preventing smoothing from introducing any new partner
+ *   penetration or crossing.
+ *
+ * Scratch storage is per-instance and reset strictly over touched slots after
+ * every call, so results depend on the current pose alone.
+ */
+export function prepareImplicitContactSmoothing(
+  rings: IImplicitContactRings,
+): (
+  positions: ArrayLike<number>,
+  placed: Int32Array,
+  moves: number[],
+  activeVerts: readonly number[],
+  seamLimit: (vertex: number) => number,
+  excessAt: (vertex: number, x: number, y: number, z: number) => number,
+  emitted: number[],
+) => void {
+  const HELD: number = 0;
+  const CONTACT: number = 1;
+  const BELT: number = 2;
+
+  /**
+   * Four damped Jacobi sweeps grade a contact step smoothly across four rings
+   * around the contact patch while keeping the diffusion strictly 1-Lipschitz.
+   */
+  const PASSES: number = 4;
+  const DAMPING: number = 0.8;
+  const KEEP: number = 1 - DAMPING;
+  /** Ten bisection steps resolve the safe backoff fraction to 2^-10 (< 0.1%). */
+  const BACKOFF_STEPS: number = 10;
+
+  const {
+    vertices: ringVerts,
+    slots: vertSlots,
+    memberOffsets,
+    members: slotMembers,
+    neighbourOffsets,
+    neighbours,
+    weights,
+    border,
+  } = rings;
+  const slotCount: number = memberOffsets.length - 1;
+  const localOf: Int32Array = new Int32Array(slotCount).fill(-1);
+
+  const touchedSlots: number[] = [];
+  const kind: number[] = [];
+  const base: number[] = [];
+  const value: number[] = [];
+  const next: number[] = [];
+  const exit: number[] = [];
+  const limit: number[] = [];
+  const counts: number[] = [];
+  const frontier: number[] = [];
+  const grown: number[] = [];
+
+  const slotOf = (v: number): number => {
+    if (ringVerts.length === 0) return -1;
+    let low: number = 0;
+    let high: number = ringVerts.length - 1;
+    while (low < high) {
+      const middle: number = (low + high) >> 1;
+      if (ringVerts[middle]! < v) low = middle + 1;
+      else high = middle;
+    }
+    return ringVerts[low] === v ? vertSlots[low]! : -1;
+  };
+
+  const slotSeamLimit = (
+    s: number,
+    seamLimit: (vertex: number) => number,
+  ): number => {
+    let cap: number = Infinity;
+    for (let j: number = memberOffsets[s]!; j < memberOffsets[s + 1]!; ++j) {
+      const b: number = seamLimit(slotMembers[j]!);
+      if (b < cap) cap = b;
+    }
+    return cap;
+  };
+
+  return (
+    positions,
+    placed,
+    moves,
+    activeVerts,
+    seamLimit,
+    excessAt,
+    emitted,
+  ): void => {
+    emitted.length = 0;
+
+    // 1. Collect Pass-3 displaced vertices into welded slots.
+    for (let i: number = 0; i < activeVerts.length; ++i) {
+      const v: number = activeVerts[i]!;
+      const offset: number = placed[v]!;
+      if (offset === 0) continue;
+      const s: number = slotOf(v);
+      if (s < 0) {
+        emitted.push(v);
+        continue;
+      }
+      const dx: number = moves[offset]!;
+      const dy: number = moves[offset + 1]!;
+      const dz: number = moves[offset + 2]!;
+      let idx: number = localOf[s]!;
+      if (idx < 0) {
+        idx = touchedSlots.length;
+        localOf[s] = idx;
+        touchedSlots.push(s);
+        kind.push(HELD);
+        base.push(dx, dy, dz);
+        value.push(0, 0, 0);
+        next.push(0, 0, 0);
+        exit.push(0, 0, 0, 0);
+        limit.push(Infinity);
+        counts.push(1);
+        frontier.push(s);
+      } else {
+        base[3 * idx] = base[3 * idx]! + dx;
+        base[3 * idx + 1] = base[3 * idx + 1]! + dy;
+        base[3 * idx + 2] = base[3 * idx + 2]! + dz;
+        counts[idx] = counts[idx]! + 1;
+      }
+    }
+
+    if (touchedSlots.length === 0) return;
+
+    // Initialize contact slots with averaged base shifts, exit planes and seam caps.
+    for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
+      const s: number = touchedSlots[idx]!;
+      const n: number = counts[idx]!;
+      const bx: number = n > 1 ? base[3 * idx]! / n : base[3 * idx]!;
+      const by: number = n > 1 ? base[3 * idx + 1]! / n : base[3 * idx + 1]!;
+      const bz: number = n > 1 ? base[3 * idx + 2]! / n : base[3 * idx + 2]!;
+      base[3 * idx] = bx;
+      base[3 * idx + 1] = by;
+      base[3 * idx + 2] = bz;
+      value[3 * idx] = bx;
+      value[3 * idx + 1] = by;
+      value[3 * idx + 2] = bz;
+      const length: number = hypotBinary64(bx, by, bz);
+      if (border[s] || !(length > 0)) {
+        kind[idx] = HELD;
+      } else {
+        kind[idx] = CONTACT;
+        exit[4 * idx] = bx / length;
+        exit[4 * idx + 1] = by / length;
+        exit[4 * idx + 2] = bz / length;
+        exit[4 * idx + 3] = length;
+        const cap: number = slotSeamLimit(s, seamLimit);
+        limit[idx] = cap > length ? cap : length;
+      }
+    }
+
+    // 2. Sparse full-mesh-equivalent damped Jacobi diffusion passes.
+    for (let pass: number = 0; pass < PASSES; ++pass) {
+      // Expand by one ring before each pass; every slot beyond this frontier
+      // has zero neighbours and zero own value on this pass.
+      grown.length = 0;
+      for (let f: number = 0; f < frontier.length; ++f) {
+        const s: number = frontier[f]!;
+        for (
+          let j: number = neighbourOffsets[s]!;
+          j < neighbourOffsets[s + 1]!;
+          ++j
+        ) {
+          const m: number = neighbours[j]!;
+          if (localOf[m]! >= 0) continue;
+          const idx: number = touchedSlots.length;
+          localOf[m] = idx;
+          touchedSlots.push(m);
+          kind.push(border[m] ? HELD : BELT);
+          base.push(0, 0, 0);
+          value.push(0, 0, 0);
+          next.push(0, 0, 0);
+          exit.push(0, 0, 0, 0);
+          limit.push(border[m] ? 0 : slotSeamLimit(m, seamLimit));
+          counts.push(0);
+          grown.push(m);
+        }
+      }
+      frontier.length = 0;
+      for (let g: number = 0; g < grown.length; ++g) frontier.push(grown[g]!);
+
+      for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
+        const k: number = kind[idx]!;
+        if (k === HELD) {
+          next[3 * idx] = value[3 * idx]!;
+          next[3 * idx + 1] = value[3 * idx + 1]!;
+          next[3 * idx + 2] = value[3 * idx + 2]!;
+          continue;
+        }
+        const s: number = touchedSlots[idx]!;
+        let mx: number = 0;
+        let my: number = 0;
+        let mz: number = 0;
+        for (
+          let j: number = neighbourOffsets[s]!;
+          j < neighbourOffsets[s + 1]!;
+          ++j
+        ) {
+          const nbLocal: number = localOf[neighbours[j]!]!;
+          if (nbLocal < 0) continue;
+          const w: number = weights[j]!;
+          mx += w * value[3 * nbLocal]!;
+          my += w * value[3 * nbLocal + 1]!;
+          mz += w * value[3 * nbLocal + 2]!;
+        }
+        let x: number = KEEP * value[3 * idx]! + DAMPING * mx;
+        let y: number = KEEP * value[3 * idx + 1]! + DAMPING * my;
+        let z: number = KEEP * value[3 * idx + 2]! + DAMPING * mz;
+        const cap: number = limit[idx]!;
+        if (k === CONTACT) {
+          const nx: number = exit[4 * idx]!;
+          const ny: number = exit[4 * idx + 1]!;
+          const nz: number = exit[4 * idx + 2]!;
+          const minExit: number = exit[4 * idx + 3]!;
+          const along: number = x * nx + y * ny + z * nz;
+          let normal: number = along > minExit ? along : minExit;
+          if (normal > cap) normal = cap;
+          let tx: number = x - along * nx;
+          let ty: number = y - along * ny;
+          let tz: number = z - along * nz;
+          if (cap < Infinity) {
+            const room: number = Math.sqrt(
+              Math.max(0, cap * cap - normal * normal),
+            );
+            const across: number = hypotBinary64(tx, ty, tz);
+            if (across > room && across > 0) {
+              const scale: number = room / across;
+              tx *= scale;
+              ty *= scale;
+              tz *= scale;
+            }
+          }
+          x = normal * nx + tx;
+          y = normal * ny + ty;
+          z = normal * nz + tz;
+        } else if (cap < Infinity) {
+          const length: number = hypotBinary64(x, y, z);
+          if (length > cap && length > 0) {
+            const scale: number = cap / length;
+            x *= scale;
+            y *= scale;
+            z *= scale;
+          }
+        }
+        next[3 * idx] = x;
+        next[3 * idx + 1] = y;
+        next[3 * idx + 2] = z;
+      }
+
+      for (let i: number = 0; i < 3 * touchedSlots.length; ++i)
+        value[i] = next[i]!;
+    }
+
+    // 3. Partner-field safety backoff: keep every smoothed vertex outside all
+    // candidate partners' creases without discontinuous reversion.
+    for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
+      if (kind[idx] === HELD) continue;
+      const vx: number = value[3 * idx]!;
+      const vy: number = value[3 * idx + 1]!;
+      const vz: number = value[3 * idx + 2]!;
+      const bx: number = base[3 * idx]!;
+      const by: number = base[3 * idx + 1]!;
+      const bz: number = base[3 * idx + 2]!;
+      if (vx === bx && vy === by && vz === bz) continue;
+      const s: number = touchedSlots[idx]!;
+      const anchor: number = slotMembers[memberOffsets[s]!]!;
+      const px: number = positions[3 * anchor]!;
+      const py: number = positions[3 * anchor + 1]!;
+      const pz: number = positions[3 * anchor + 2]!;
+      const e1: number = excessAt(anchor, px + vx, py + vy, pz + vz);
+      if (!(e1 > 0)) continue;
+      const e0: number = excessAt(anchor, px + bx, py + by, pz + bz);
+      const ceiling: number = e0 > 0 ? e0 : 0;
+      if (!(e1 > ceiling)) continue;
+      let lo: number = 0;
+      let hi: number = 1;
+      const dx: number = vx - bx;
+      const dy: number = vy - by;
+      const dz: number = vz - bz;
+      for (let step: number = 0; step < BACKOFF_STEPS; ++step) {
+        const mid: number = 0.5 * (lo + hi);
+        if (
+          excessAt(
+            anchor,
+            px + bx + mid * dx,
+            py + by + mid * dy,
+            pz + bz + mid * dz,
+          ) <= ceiling
+        )
+          lo = mid;
+        else hi = mid;
+      }
+      value[3 * idx] = bx + lo * dx;
+      value[3 * idx + 1] = by + lo * dy;
+      value[3 * idx + 2] = bz + lo * dz;
+    }
+
+    // 4. Write welded displacements back into `placed`/`moves` and record all
+    // emitted mesh vertices in strictly ascending order.
+    for (let idx: number = 0; idx < touchedSlots.length; ++idx) {
+      const s: number = touchedSlots[idx]!;
+      const vx: number = value[3 * idx]!;
+      const vy: number = value[3 * idx + 1]!;
+      const vz: number = value[3 * idx + 2]!;
+      const nonzero: boolean = vx !== 0 || vy !== 0 || vz !== 0;
+      for (let j: number = memberOffsets[s]!; j < memberOffsets[s + 1]!; ++j) {
+        const v: number = slotMembers[j]!;
+        let offset: number = placed[v]!;
+        if (!nonzero) {
+          if (offset !== 0) placed[v] = 0;
+          continue;
+        }
+        if (offset === 0) {
+          offset = moves.length;
+          placed[v] = offset;
+          moves.push(vx, vy, vz);
+        } else {
+          moves[offset] = vx;
+          moves[offset + 1] = vy;
+          moves[offset + 2] = vz;
+        }
+        emitted.push(v);
+      }
+      localOf[s] = -1;
+    }
+    emitted.sort((a: number, b: number): number => a - b);
+
+    touchedSlots.length = 0;
+    kind.length = 0;
+    base.length = 0;
+    value.length = 0;
+    next.length = 0;
+    exit.length = 0;
+    limit.length = 0;
+    counts.length = 0;
+    frontier.length = 0;
+    grown.length = 0;
+  };
+}

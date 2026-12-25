@@ -103,4 +103,37 @@ describe("holdImplicitOrientation", () => {
     }
     assert.ok(before > -0.005);
   });
+
+  test("scales disconnected contact patches independently when one turns over", (): void => {
+    // Patch A (verts 0..2) inverts violently; Patch B (verts 3..5) sits 10 m
+    // away as a disconnected patch with a rigid non-turning shift.
+    const positions: number[] = [
+      0, 0, 0, 0.01, 0, 0, 0, 0.01, 0,
+      10, 0, 0, 10.01, 0, 0, 10, 0.01, 0,
+    ];
+    const triangles: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5);
+    const offsets: Int32Array = Int32Array.of(3, 6, 9, 12, 15, 18);
+    const shifts: number[] = [
+      0, 0, 0,
+      0.02, 0.02, 0,
+      -0.02, 0.02, 0,
+      0.02, -0.02, 0,
+      0, 0, -0.005,
+      0, 0, -0.005,
+      0, 0, -0.005,
+    ];
+    holdImplicitOrientation(positions, positions, triangles, offsets, shifts);
+    const x = (v: number): number => positions[3 * v]! + shifts[offsets[v]!]!;
+    const y = (v: number): number => positions[3 * v + 1]! + shifts[offsets[v]! + 1]!;
+    const areaA: number =
+      (x(1) - x(0)) * (y(2) - y(0)) - (x(2) - x(0)) * (y(1) - y(0));
+    assert.ok(areaA > 0, `patch A turned over: ${areaA}`);
+    // Patch B is disconnected and non-turning, so its displacement stays exact.
+    for (const v of [3, 4, 5]) {
+      const o: number = offsets[v]!;
+      assert.equal(shifts[o], 0);
+      assert.equal(shifts[o + 1], 0);
+      assert.equal(shifts[o + 2], -0.005);
+    }
+  });
 });
