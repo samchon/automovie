@@ -51,11 +51,49 @@ export async function serveProductionDrawPage(
     vite,
     props.root,
   );
-  const linked: ILinkedDrawProgram | undefined = isProductionLinked(props.root)
-    ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
-    : undefined;
-  const page: AutoMovieHostProductionPage.IWrittenPage =
-    writeProductionModulePage(
+  // Host-owned archive and bundle reuse: created with the server,
+  // released by the returned handle's close or startup failure, never shared
+  // beyond this invocation.
+  const archives: IPageArchiveMemory | undefined =
+    props.reuseArchives === true ? createPageArchiveMemory() : undefined;
+  const bundleCache: Map<string, string> = new Map();
+  let linked: ILinkedDrawProgram | undefined;
+  let page: AutoMovieHostProductionPage.IWrittenPage | undefined;
+  let archivePlugin: IPageArchivePlugin | undefined;
+  let server: IViteDevServer | undefined;
+  let transport: IFrameTransport | undefined;
+  let closing: Promise<void> | undefined;
+  async function release(): Promise<void> {
+    const errors: unknown[] = [];
+    const run = async (step: () => unknown): Promise<void> => {
+      try {
+        await step();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+    await run((): void => transport?.clear());
+    await run((): Promise<void> | undefined => archivePlugin?.close());
+    await run((): void => archives?.clear());
+    await run((): void => bundleCache.clear());
+    await run((): Promise<void> | undefined => server?.close());
+    await run((): void => page?.remove());
+    await run((): void => linked?.remove());
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1)
+      throw new AggregateError(errors, "Page cleanup failed.", {
+        cause: errors[0],
+      });
+  }
+  function close(): Promise<void> {
+    closing ??= release();
+    return closing;
+  }
+  try {
+    linked = isProductionLinked(props.root)
+      ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
+      : undefined;
+    page = writeProductionModulePage(
       {
         root: props.root,
         module: props.module,
@@ -69,39 +107,6 @@ export async function serveProductionDrawPage(
       },
       configFile,
     );
-  // Host-owned archive and bundle reuse: created with the server,
-  // released by the returned handle's close or startup failure, never shared
-  // beyond this invocation.
-  const archives: IPageArchiveMemory | undefined =
-    props.reuseArchives === true ? createPageArchiveMemory() : undefined;
-  const bundleCache: Map<string, string> = new Map();
-  let archivePlugin: IPageArchivePlugin | undefined;
-  let server: IViteDevServer | undefined;
-  let transport: IFrameTransport | undefined;
-  let closing: Promise<void> | undefined;
-  async function release(): Promise<void> {
-    try {
-      try {
-        transport?.clear();
-      } finally {
-        await archivePlugin?.close();
-      }
-    } finally {
-      archives?.clear();
-      bundleCache.clear();
-      try {
-        await server?.close();
-      } finally {
-        page.remove();
-        linked?.remove();
-      }
-    }
-  }
-  function close(): Promise<void> {
-    closing ??= release();
-    return closing;
-  }
-  try {
     const served: (() => void) | undefined = props.begin?.("vite-serve");
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
@@ -174,6 +179,7 @@ export async function serveProductionDrawPage(
       throw new AggregateError(
         [error, cleanup],
         "Page startup and cleanup failed.",
+        { cause: error },
       );
     }
     throw error;

@@ -187,15 +187,18 @@ export async function captureProduction(
         env: props.env,
         ...(observe === undefined ? {} : { observe }),
       });
-    const seal: IWorldRootSeal | null =
-      options.worldRoot === null
-        ? null
-        : await sealWorldRoot(
-            root,
-            [module, ...(options.props === null ? [] : [options.props])],
-            options.worldRoot,
-          );
+    let seal: IWorldRootSeal | null = null;
+    let primary: unknown;
+    let hasPrimary: boolean = false;
     try {
+      seal =
+        options.worldRoot === null
+          ? null
+          : await sealWorldRoot(
+              root,
+              [module, ...(options.props === null ? [] : [options.props])],
+              options.worldRoot,
+            );
       // Every drawn capture journals its stills, so one interrupted without
       // --resume can still be resumed; only a provable source journals.
       const digested: (() => void) | undefined = beginCaptureStage(
@@ -236,8 +239,22 @@ export async function captureProduction(
       if (!result.success && result.value === null)
         return { ...result, value: null };
       record = result.value!;
+    } catch (error) {
+      primary = error;
+      hasPrimary = true;
+      throw error;
     } finally {
-      await host.close();
+      try {
+        await host.close();
+      } catch (closeError) {
+        if (hasPrimary)
+          throw new AggregateError(
+            [primary, closeError],
+            "Capture and host cleanup failed.",
+            { cause: primary },
+          );
+        throw closeError;
+      }
     }
 
     folder = resolveCaptureFolder(root, options.out, record.subject.name);

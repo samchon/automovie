@@ -40,7 +40,7 @@ export async function reserveRenderOutput(
       const owner: string | undefined =
         entries.length === 1 ? entries[0] : undefined;
       const pid: number = Number(
-        /^owner-(\d+)-\.render-[a-z0-9]+$/iu.exec(owner ?? "")?.[1],
+        /^owner-(\d+)-\.[a-z]+-[a-z0-9]+$/iu.exec(owner ?? "")?.[1],
       );
       if (
         entries.length !== 0 &&

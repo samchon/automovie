@@ -112,7 +112,7 @@ Root, environment, request and source come from the caller; Render is loaded fro
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/capture/captureProduction.ts:190-197` calls `sealWorldRoot` after the host opens and before the `try`, so a failure there leaks the browser and server; `internal/capture/capturePreparedSession.ts:106-107` and `openCaptureHost.ts:68-70` let a close failure replace the operation's error; `sealWorldRoot.ts:85` writes the seal with plain `writeFile`; no interrupt handler removes the draw page's files. Repair: move the seal inside the `try`, report both errors with the operation as `cause`, publish the seal by rename.
+`internal/capture/captureProduction.ts` now calls `sealWorldRoot` inside `try` so `host.close()` runs on seal failure, `captureProduction.ts`, `openCaptureHost.ts` and `capturePreparedSession.ts` report both errors with the operation error as `cause` when cleanup also fails, and `sealWorldRoot.ts` publishes `world-root.json` via a sibling staging folder and `rename`. No interrupt handler removes draw-page files yet. Repair: add interrupt cleanup for the draw page.
 
 - satisfied: false
 
@@ -124,7 +124,7 @@ Compiler preparation findings from the draw page reach only stderr (`internal/ca
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls `AutoMovieHostCapture.capture` or `captureProduction`. Repair: add public tests that capture a drawn subject and a video file, refuse a bad request and fail a cleanup.
+`src/capture/AutoMovieHostCapture.test.ts` calls `AutoMovieHostCapture.capture` on Windows for `sealWorldRoot` failure (verifying `host.close()`) and dual seal+close failure; full drawn-subject and video-file public capture tests remain. Repair: add public tests that capture a drawn subject and a video file.
 
 - satisfied: false
 

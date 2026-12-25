@@ -88,11 +88,17 @@ describe("render progress", () => {
         },
         host.run,
       );
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.equal(result.success, false);
-      assert.equal(result.value?.report, host.report);
+      assert.equal(result.value?.report, failedReport);
       assert.equal(result.errors[0]?.kind, "draw");
       assert.match(result.errors[0]?.reason ?? "", /Fixture draw stopped/u);
-      const draw = await host.readReport();
+      // The kept published film retains its published report untouched.
+      assert.equal((await host.readReport()).status, "published");
+      const draw = JSON.parse(await fs.readFile(failedReport, "utf8"));
       // Frames 0 and 1 are asked for together and frame 2 while frame 0 is
       // written. Frame 2 stops unacknowledged, frame 1 was the last one written
       // and each pass carries the frame it draws, not the latest one asked for.
@@ -153,11 +159,16 @@ describe("render progress", () => {
         },
         host.run,
       );
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.equal(result.success, false);
-      assert.equal(result.value?.report, host.report);
+      assert.equal(result.value?.report, failedReport);
       assert.equal(result.errors[0]?.path, "delivery.mount");
       assert.match(result.errors[0]?.reason ?? "", /Fixture mount stopped/u);
-      const mount = await host.readReport();
+      assert.equal((await host.readReport()).status, "published");
+      const mount = JSON.parse(await fs.readFile(failedReport, "utf8"));
       assert.deepEqual(
         [mount.status, mount.failure.phase, mount.progress.requested.stage],
         ["failed", "mount", "mount"],
@@ -179,14 +190,19 @@ describe("render progress", () => {
         IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
         AutoMovieHostRender.IRenderFailureOutput | null
       > = await host.render();
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.equal(result.success, false);
-      assert.equal(result.value?.report, host.report);
+      assert.equal(result.value?.report, failedReport);
       assert.equal(result.errors[0]?.kind, "encode");
       assert.match(
         result.errors[0]?.reason ?? "",
         /Fixture encoder refused input/u,
       );
-      const encode = await host.readReport();
+      assert.equal((await host.readReport()).status, "published");
+      const encode = JSON.parse(await fs.readFile(failedReport, "utf8"));
       assert.deepEqual(
         [encode.status, encode.failure.phase, encode.progress.requested.stage],
         ["failed", "encode", "encode"],
@@ -244,14 +260,25 @@ describe("render progress", () => {
         IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
         AutoMovieHostRender.IRenderFailureOutput | null
       > = await renderVideoImplementation(input, host.run);
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.equal(failed.success, false);
-      assert.equal(failed.value?.report, host.report);
+      assert.equal(failed.value?.report, failedReport);
+      assert.equal((await host.readReport()).status, "published");
       assert.match(
         failed.errors[0]?.reason ?? "",
         /Fixture encoder refused input/u,
       );
       assert.equal(failed.errors[1]?.kind, "cleanup");
       assert.equal(failed.errors[1]?.value, cleanup);
+
+      // A subsequent successful render cleans up the stale failed report.
+      host.state.refuseEncode = false;
+      const republished = await host.render();
+      assert.equal(republished.success, true);
+      await assert.rejects(fs.access(failedReport));
     });
   });
 });
@@ -749,9 +776,18 @@ describe("render delivery", () => {
       isDrawn = false;
       host.state.encoded = host.silent(false);
       const failed = await renderVideoImplementation(input, host.run);
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.ok(!failed.success);
       assert.deepEqual(failed.errors, [lack]);
-      assert.equal((await host.readReport()).status, "failed");
+      assert.equal(failed.value?.report, failedReport);
+      assert.equal((await host.readReport()).status, "published");
+      assert.equal(
+        JSON.parse(await fs.readFile(failedReport, "utf8")).status,
+        "failed",
+      );
       assert.deepEqual(await fs.readFile(host.video), host.silent());
     });
   });
@@ -1074,8 +1110,13 @@ describe("render delivery", () => {
       await host.render();
       host.state.refuseEncode = true;
       host.state.sceneError = true;
-      assert.ok((await host.rejected()).includes(host.report));
-      const failed = await host.readReport();
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
+      assert.ok((await host.rejected()).includes(failedReport));
+      assert.equal((await host.readReport()).status, "published");
+      const failed = JSON.parse(await fs.readFile(failedReport, "utf8"));
       assert.deepEqual(
         [failed.status, failed.video, failed.failure.phase, failed.source],
         ["failed", null, "encode", null],
@@ -1092,6 +1133,7 @@ describe("render delivery", () => {
       assert.equal(host.state.sessionsClosed, 2);
       assert.deepEqual(await published(host), [
         "film.mp4",
+        "render-report.failed.json",
         "render-report.json",
       ]);
     });
@@ -1109,8 +1151,13 @@ describe("render delivery", () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       host.state.encoderEndsAfter = 3;
+      const failedReport: string = path.join(
+        path.dirname(host.report),
+        "render-report.failed.json",
+      );
       assert.match(await host.rejected(), /Fixture encoder ended early/u);
-      const failed = await host.readReport();
+      assert.equal((await host.readReport()).status, "published");
+      const failed = JSON.parse(await fs.readFile(failedReport, "utf8"));
       assert.equal(failed.status, "failed");
       assert.ok(failed.frames.length < 4);
       assert.deepEqual(await fs.readFile(host.video), host.silent());

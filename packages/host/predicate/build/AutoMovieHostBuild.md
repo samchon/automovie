@@ -34,21 +34,21 @@ Root and Vite instance come from the caller; the plugins and options serve every
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/build/buildProductionPage.ts:12-17` lets `vite.build` empty the output folder before it writes, so a failed build destroys the earlier one. Repair: build into a private sibling folder and rename it over the earlier output after success.
+`internal/build/buildProductionPage.ts` stages `vite.build` into a private sibling `.build-*` folder under a process-ticket lease (`reserveRenderOutput`/`releaseRenderOutput`) and atomically swaps it over the configured `outDir` only after success, restoring or keeping the earlier output if swap/restore fails. Verified on Windows in `src/build/AutoMovieHostBuild.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-A failed build throws `automovie build failed in <root>` with Vite's error as `cause` (`buildProductionPage.ts:18-22`).
+A failed build throws `automovie build failed in <root>` with Vite's error as `cause` (`buildProductionPage.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test exercises this unit or `buildProductionPage`. Repair: add a public test that builds two unrelated pages and one that fails to build.
+`src/build/AutoMovieHostBuild.test.ts` calls `AutoMovieHostBuild.build` directly on Windows, verifying repeated staged builds into default `dist`, custom `build.outDir` preservation when Vite empties its build folder and throws, and cleanup of staging and lease artifacts.
 
-- satisfied: false
+- satisfied: true
 
 # src/build/AutoMovieHostBuild.ts#AutoMovieHostBuild.locateDeclarations
 

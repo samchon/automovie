@@ -203,6 +203,7 @@ export async function renderVideoImplementation(
         mountFailure = new AggregateError(
           [cause, closeFailure],
           "Draw session failed while reporting its mount",
+          { cause },
         );
       });
   }
@@ -248,6 +249,10 @@ export async function renderVideoImplementation(
     PRODUCTION_FILES.film + ".blocked" + delivery.suffix,
   );
   const report: string = path.join(out, PRODUCTION_FILES.report);
+  const failedReport: string = path.join(
+    out,
+    PRODUCTION_FILES.report.replace(/\.json$/u, ".failed.json"),
+  );
   const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
   let staging: string | undefined;
@@ -338,8 +343,12 @@ export async function renderVideoImplementation(
       };
       try {
         await writeReport();
-        await fs.rename(pendingReport, report);
-        return { report };
+        // Keep the earlier published report beside the kept film; write a failed
+        // follow-up attempt beside it instead of overwriting the published report.
+        const keepPublished: boolean = await hasPublishedOutput(video, report);
+        const targetReport: string = keepPublished ? failedReport : report;
+        await fs.rename(pendingReport, targetReport);
+        return { report: targetReport };
       } catch (reportFailure) {
         throw new AggregateError(
           [cause, reportFailure],
@@ -347,6 +356,7 @@ export async function renderVideoImplementation(
             report +
             ": " +
             failure.message,
+          { cause },
         );
       }
     }
@@ -925,6 +935,9 @@ export async function renderVideoImplementation(
     clean("candidate.remove", (): Promise<void> | undefined =>
       rendered.success ? fs.rm(blockedVideo, { force: true }) : undefined,
     ),
+    clean("failed-report.remove", (): Promise<void> | undefined =>
+      rendered.success ? fs.rm(failedReport, { force: true }) : undefined,
+    ),
   ]);
   // Keep the reservation until the filesystem effects on this output finish.
   if (reservationTicket !== undefined)
@@ -1040,4 +1053,20 @@ async function writeControlRecord(
     path.join(folder, PRODUCTION_FILES.record),
     record,
   );
+}
+
+/** True when a previously published film and its report already exist on disk. */
+async function hasPublishedOutput(
+  video: string,
+  report: string,
+): Promise<boolean> {
+  try {
+    const [videoStat, reportStat] = await Promise.all([
+      fs.stat(video),
+      fs.stat(report),
+    ]);
+    return videoStat.isFile() && reportStat.isFile();
+  } catch {
+    return false;
+  }
 }

@@ -329,6 +329,48 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("omits depth on the checkpoint session when the wrapped session has none, both initially and on resume", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const first = drawSession();
+      const opened = await open(root, "3", first.open);
+      assert.equal(opened.session.depth, undefined);
+      await opened.session.frame(0, ["beauty"], undefined, undefined, undefined);
+      await opened.session.close();
+
+      const second = drawSession();
+      const reopened = await open(root, "3", second.open);
+      assert.equal(reopened.session.depth, undefined);
+      await reopened.session.close();
+      assert.equal(second.opens, 0);
+    });
+
+    // A session that defines depth keeps it across checkpoint creation and resume.
+    await withRoot(async (root: string): Promise<void> => {
+      const depthCalls: number[] = [];
+      const withDepth = (): Promise<AutoMovieHostRender.IRenderVideoSession> =>
+        drawSession()
+          .open()
+          .then((session) => ({
+            ...session,
+            depth: async (call) => {
+              depthCalls.push(call.seconds);
+              return { shot: null, extent: { near: 1, far: 10 } };
+            },
+          }));
+      const openedDepth = await open(root, "4", withDepth);
+      assert.equal(typeof openedDepth.session.depth, "function");
+      assert.deepEqual(
+        await openedDepth.session.depth!(
+          { seconds: 0.5, width: 2, height: 2 },
+          "depth",
+        ),
+        { shot: null, extent: { near: 1, far: 10 } },
+      );
+      await openedDepth.session.close();
+      assert.deepEqual(depthCalls, [0.5]);
+    });
+  });
+
   function open(
     root: string,
     digit: string,

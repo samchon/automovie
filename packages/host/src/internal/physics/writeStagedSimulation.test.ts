@@ -6,6 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { writeStagedSimulation } from "./writeStagedSimulation";
 
 /** A ball that leaves a height of 1 m upward and flies freely for some seconds. */
@@ -126,6 +127,87 @@ describe("The archive of a staging", () => {
         entries.some((name: string): boolean => name.startsWith(".physics-")),
         false,
       );
+    } finally {
+      await fs.rm(folder, { recursive: true, force: true });
+    }
+  });
+
+  test("preserves the staging folder holding the previous archive when restore fails", async () => {
+    const folder: string = await fs.realpath(
+      await fs.mkdtemp(
+        path.join(os.tmpdir(), "automovie-staged-physics-keep-prev-"),
+      ),
+    );
+    const outDir: string = path.join(folder, "out");
+    const output: string = path.join(outDir, "ball.amphys");
+    try {
+      const first = await writeStagedSimulation({
+        input: { declarations: [fly(1)], staging: "flight" },
+        program: "one",
+        maximumBytes: 1e9,
+        output,
+      });
+      assert.ok(first.success);
+      const originalArchive: Buffer = await fs.readFile(output);
+
+      const manifestError: Error = new Error("Simulated manifest rename failure");
+      const restoreError: Error = new Error("Simulated restore failure");
+      let rejected: unknown;
+      try {
+        await writeStagedSimulation({
+          input: { declarations: [fly(2)], staging: "flight" },
+          program: "one",
+          maximumBytes: 1e9,
+          output,
+          renameFile: async (from, to): Promise<void> => {
+            const fromText = String(from);
+            const toText = String(to);
+            if (toText === `${output}.json`) throw manifestError;
+            if (fromText.endsWith(".previous") && toText === output)
+              throw restoreError;
+            await fs.rename(from, to);
+          },
+        });
+      } catch (error) {
+        rejected = error;
+      }
+      assert.ok(rejected instanceof AggregateError);
+      assert.equal(rejected.cause, manifestError);
+      assert.deepEqual(rejected.errors, [manifestError, restoreError]);
+      const entries: string[] = await fs.readdir(outDir);
+      const stagingName: string | undefined = entries.find((name) =>
+        name.startsWith(".physics-"),
+      );
+      assert.ok(stagingName !== undefined);
+      const preserved: Buffer = await fs.readFile(
+        path.join(outDir, stagingName, "ball.amphys.previous"),
+      );
+      assert.deepEqual(preserved, originalArchive);
+      // The publish lease is released even when staging is preserved.
+      assert.equal(
+        entries.some((name) => name.endsWith(".publish")),
+        false,
+      );
+    } finally {
+      await fs.rm(folder, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses invalid maximumBytes through the public facade", async () => {
+    const folder: string = await fs.realpath(
+      await fs.mkdtemp(path.join(os.tmpdir(), "automovie-physics-limit-")),
+    );
+    try {
+      for (const maximumBytes of [Number.NaN, 0, -1, 1.5, Number.POSITIVE_INFINITY]) {
+        await assert.rejects(
+          AutoMovieHostPhysics.run(folder, {
+            file: "sim.mjs",
+            destination: "out/ball.amphys",
+            maximumBytes,
+          }),
+          RangeError,
+        );
+      }
     } finally {
       await fs.rm(folder, { recursive: true, force: true });
     }

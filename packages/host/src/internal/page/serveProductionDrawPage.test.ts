@@ -388,4 +388,79 @@ describe("serveProductionDrawPage", () => {
       }
     });
   });
+
+  test("removes the linked draw program when the subject module is missing and preserves startup error as cause when close also fails", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      // Link a package outside node_modules via a directory junction so Windows needs no elevation.
+      const linkedTarget: string = path.join(root, "linked-pkg");
+      fs.mkdirSync(linkedTarget, { recursive: true });
+      fs.writeFileSync(
+        path.join(linkedTarget, "package.json"),
+        JSON.stringify({ name: "linked-pkg", version: "1.0.0" }),
+      );
+      fs.symlinkSync(
+        linkedTarget,
+        path.join(root, "node_modules", "linked-pkg"),
+        "junction",
+      );
+      const { vite } = recording();
+      await assert.rejects(
+        AutoMovieHostPage.serveDrawPage({
+          root,
+          module: path.join("src", "missing.ts"),
+          vite,
+        }),
+      );
+      const programsDir: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "draw",
+        "node_modules",
+      );
+      assert.deepEqual(
+        fs.existsSync(programsDir) ? fs.readdirSync(programsDir) : [],
+        [],
+      );
+
+      // When listen() and server.close() both fail, AggregateError keeps listenError as cause and removes page & linked files.
+      const listenError: Error = new Error("listen failed");
+      const closeError: Error = new Error("server close failed");
+      const failingVite = {
+        loadConfigFromFile: async (): Promise<null> => null,
+        createServer: async () => ({
+          listen: async (): Promise<void> => {
+            throw listenError;
+          },
+          close: async (): Promise<void> => {
+            throw closeError;
+          },
+          environments: {
+            client: {
+              warmupRequest: async (): Promise<void> => {},
+              moduleGraph: { getModuleByUrl: async () => null },
+            },
+          },
+        }),
+      };
+      let rejected: unknown;
+      try {
+        await AutoMovieHostPage.serveDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite: failingVite,
+        });
+      } catch (error) {
+        rejected = error;
+      }
+      assert.ok(rejected instanceof AggregateError);
+      assert.equal(rejected.cause, listenError);
+      assert.deepEqual(rejected.errors, [listenError, closeError]);
+      assert.deepEqual(
+        fs.existsSync(programsDir) ? fs.readdirSync(programsDir) : [],
+        [],
+      );
+    });
+  });
 });

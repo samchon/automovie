@@ -72,8 +72,22 @@ export function readProductionLayout(root: string): IProductionLayout {
       return path.join(media, "capture", name);
     },
     reviews: path.join(media, "automovie", "review"),
-    candidate: (output: string): string =>
-      path.join(records, `${output}.candidate.json`),
+    candidate: (output: string): string => {
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(output))
+        throw new Error(
+          `Candidate output ${JSON.stringify(output)} must be a file-safe output name.`,
+        );
+      assertFolderName(output, "Candidate output");
+      const target: string = path.join(records, `${output}.candidate.json`);
+      if (
+        path.dirname(target) !== records ||
+        !isProductionCheckPathWithin(records, target)
+      )
+        throw new Error(
+          `Candidate output ${JSON.stringify(output)} must stay inside the records folder.`,
+        );
+      return target;
+    },
     cache: (kind: string): string => path.join(store, kind),
     frames:
       cache === null

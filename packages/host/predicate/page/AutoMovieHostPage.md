@@ -8,9 +8,9 @@ Releases this run's server and files.
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/page/serveProductionDrawPage.ts:83-98` nests `finally`, so a later error replaces an earlier one, and at `:95-96` a failing `page.remove()` skips `linked.remove()`. Repair: run every release and report all errors.
+`internal/page/serveProductionDrawPage.ts` runs every release step independently (`transport`, `archivePlugin`, `archives`, `bundleCache`, `server`, `page`, `linked`) and reports all errors (using `AggregateError` with the first as `cause` when multiple fail) so one failure never skips later cleanups. Verified on Windows in `internal/page/serveProductionDrawPage.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
@@ -138,9 +138,9 @@ Module and Vite come from the caller; the page program serves any module's `subj
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/page/serveProductionDrawPage.ts:54-71` writes the linked draw program and the page before the `try` at `:104`, so a missing subject module leaves the linked program folder; `:174-177` omits `cause`. Repair: move both writes inside the `try` and set `cause`.
+`internal/page/serveProductionDrawPage.ts` writes both the linked draw program and the page inside `try` so a missing subject module removes the linked program folder, and sets `{ cause: error }` on the startup+cleanup `AggregateError`. Verified on Windows in `internal/page/serveProductionDrawPage.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
@@ -150,6 +150,6 @@ Module and Vite come from the caller; the page program serves any module's `subj
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls this public unit; `internal/page/serveProductionDrawPage.test.ts` varies concurrent runs, listen failure, a missing Vite environment and archive reuse. Repair: add a test through the public name that varies the same plus a linked production with a missing module.
+`internal/page/serveProductionDrawPage.test.ts` calls `AutoMovieHostPage.serveDrawPage` on Windows for a linked production with a missing subject module and for startup+close failure cleanup; concurrent runs, missing Vite environment and archive reuse are currently exercised on `serveProductionDrawPage`. Repair: route the remaining cases through `AutoMovieHostPage.serveDrawPage`.
 
 - satisfied: false

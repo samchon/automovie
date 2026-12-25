@@ -5,6 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { recordReviewPlayback } from "./recordReviewPlayback";
 
 describe("recordReviewPlayback", () => {
@@ -38,12 +39,120 @@ describe("recordReviewPlayback", () => {
       );
       assert.deepEqual(record.dropped, [{ from: 1 / 24, to: 9 / 24, frames: 7 }]);
       assert.deepEqual(record.errors, ["playback script failed"]);
-      // The window has room for the controls the page told of.
-      assert.deepEqual(browser.recorded, [
-        { path: path.join(out, "playback.webm"), size: { width: 1400, height: 2060 } },
-        "stopped",
-      ]);
+      // Screencast writes to a private sibling staging folder, then installs playback.webm.
+      assert.equal(browser.recorded.length, 2);
+      const started = browser.recorded[0] as { path: string; size: { width: number; height: number } };
+      assert.equal(path.dirname(path.dirname(started.path)), out);
+      assert.ok(path.basename(path.dirname(started.path)).startsWith(".playback-"));
+      assert.equal(path.basename(started.path), "playback.webm");
+      assert.deepEqual(started.size, { width: 1400, height: 2060 });
+      assert.equal(browser.recorded[1], "stopped");
+      assert.equal(record.video, path.join(out, "playback.webm"));
+      assert.equal(await fs.readFile(record.video, "utf8"), "recorded-webm");
+      assert.equal(
+        (await fs.readdir(out)).some((name) => name.startsWith(".playback-")),
+        false,
+      );
       assert.equal(browser.closed(), 1);
+    });
+  });
+
+  test("preserves an existing playback.webm when recording fails or hangs", async () => {
+    await withOutput(async (out: string): Promise<void> => {
+      const existing: string = path.join(out, "playback.webm");
+      await fs.writeFile(existing, "previous-webm");
+
+      // Hung play() hits the bounded timeout instead of hanging forever.
+      const hungPlayback: IAutoMoviePlayback = {
+        ...playback([]),
+        play: (): Promise<void> => new Promise<void>(() => {}),
+      };
+      const hungBrowser = recordingBrowser({
+        playback: hungPlayback,
+        failOn: null,
+        error: null,
+      });
+      await assert.rejects(
+        AutoMovieHostReview.recordPlayback({
+          chromium: hungBrowser.chromium,
+          url: URL,
+          seconds: 0,
+          timeout: 40,
+          out,
+          env: {},
+        }),
+        /did not finish/u,
+      );
+      assert.equal(await fs.readFile(existing, "utf8"), "previous-webm");
+      assert.equal(hungBrowser.closed(), 1);
+      assert.equal(
+        (await fs.readdir(out)).some((name) => name.startsWith(".playback-")),
+        false,
+      );
+
+      // Failing play() combined with a failing browser.close() preserves both with primary cause.
+      const playError: Error = new Error("play rejected");
+      const closeError: Error = new Error("close rejected");
+      const failingBrowser = recordingBrowser({
+        playback: {
+          ...playback([]),
+          play: async (): Promise<void> => {
+            throw playError;
+          },
+        },
+        failOn: null,
+        error: null,
+        closeError,
+      });
+      let rejected: unknown;
+      try {
+        await AutoMovieHostReview.recordPlayback({
+          chromium: failingBrowser.chromium,
+          url: URL,
+          seconds: 0,
+          timeout: 500,
+          out,
+          env: {},
+        });
+      } catch (error) {
+        rejected = error;
+      }
+      assert.ok(rejected instanceof AggregateError);
+      assert.equal(rejected.cause, playError);
+      assert.deepEqual(rejected.errors, [playError, closeError]);
+      assert.equal(await fs.readFile(existing, "utf8"), "previous-webm");
+    });
+  });
+
+  test("refuses non-finite or negative seconds and non-positive timeout before launch", async () => {
+    await withOutput(async (out: string): Promise<void> => {
+      let launched: number = 0;
+      const chromium = {
+        launch: async () => {
+          launched++;
+          throw new Error("should not launch");
+        },
+      };
+      for (const seconds of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+        await assert.rejects(
+          AutoMovieHostReview.recordPlayback({ chromium, url: URL, seconds, out, env: {} }),
+          RangeError,
+        );
+      }
+      for (const timeout of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
+        await assert.rejects(
+          AutoMovieHostReview.recordPlayback({
+            chromium,
+            url: URL,
+            seconds: 0,
+            timeout,
+            out,
+            env: {},
+          }),
+          RangeError,
+        );
+      }
+      assert.equal(launched, 0);
     });
   });
 
@@ -94,6 +203,7 @@ function recordingBrowser(props: {
   playback: IAutoMoviePlayback | null;
   failOn: "goto" | "play" | null;
   error: Error | null;
+  closeError?: Error;
 }): { chromium: unknown; closed: () => number; recorded: unknown[] } {
   let closed: number = 0;
   const recorded: unknown[] = [];
@@ -113,8 +223,9 @@ function recordingBrowser(props: {
     evaluate: async (run: (input: unknown) => unknown, input: unknown): Promise<unknown> => run(input),
     setViewportSize: async (): Promise<void> => {},
     screencast: {
-      start: async (options: unknown): Promise<void> => {
+      start: async (options: { path: string; size: unknown }): Promise<void> => {
         recorded.push(options);
+        await fs.writeFile(options.path, "recorded-webm");
         if (props.failOn === "play") for (const listener of listeners) listener(props.error!);
       },
       stop: async (): Promise<void> => {
@@ -128,6 +239,7 @@ function recordingBrowser(props: {
       close: async (): Promise<void> => {
         closed++;
         delete host.__automoviePlayback;
+        if (props.closeError !== undefined) throw props.closeError;
       },
     }),
   };

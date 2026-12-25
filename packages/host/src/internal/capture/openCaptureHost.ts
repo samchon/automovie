@@ -66,7 +66,15 @@ export async function openCaptureHost(
       observe,
     };
   } catch (error) {
-    await page.close();
+    try {
+      await page.close();
+    } catch (closeError) {
+      throw new AggregateError(
+        [error, closeError],
+        "Capture host launch and page cleanup failed.",
+        { cause: error },
+      );
+    }
     throw error;
   }
 }

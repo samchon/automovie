@@ -60,21 +60,21 @@ Root and operation come from the caller; the record lives in the production layo
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/candidate/applyCandidate.ts:53-59` reads, changes and rewrites the record with no lease, so concurrent steps lose one, and `:59` writes it with plain `writeFile`, so a kill leaves it truncated. Repair: take a lease, write a sibling file and rename.
+`internal/candidate/applyCandidate.ts` checks realpath containment inside `root`, acquires a per-record process-ticket lease via `reserveRenderOutput`/`releaseRenderOutput`, writes into a sibling `.candidate-*` staging folder and commits atomically with `rename`, releasing staging and lease in `finally` without masking primary errors. Verified on Windows in `src/candidate/AutoMovieHostCandidate.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-`applyCandidate.ts:38` does not admit `command.output` for programmatic calls (only the CLI reader does, `readCandidateCommand.ts:159`), and `internal/production/layout/readProductionLayout.ts:75-76` joins it unchecked, so an output such as `../x` writes outside the records folder. Repair: apply the folder-name admission in the layout.
+`internal/production/layout/readProductionLayout.ts` (`candidate`) admits `output` as a file-safe name, rejects Windows reserved names via `assertFolderName`, and confirms the path stays inside the records folder; `applyCandidate.ts` confirms containment inside `root`. Verified on Windows in `src/candidate/AutoMovieHostCandidate.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls this public unit; `internal/candidate/runCandidateCommand.test.ts` drives the command: present, open, refusal, rating, a non-JSON record. Repair: add a test through the public name that varies operations, roots, refusals and a concurrent step.
+`src/candidate/AutoMovieHostCandidate.test.ts` calls `AutoMovieHostCandidate.run` directly on Windows, varying path-escape and reserved-name refusals, atomic leased writes, and live-lease contention (`AUTOMOVIE_RESERVED`), alongside `internal/candidate/runCandidateCommand.test.ts` covering present, open, refusal, rating and non-JSON records.
 
-- satisfied: false
+- satisfied: true
 
 # src/candidate/AutoMovieHostCandidate.ts#AutoMovieHostCandidate.update
 

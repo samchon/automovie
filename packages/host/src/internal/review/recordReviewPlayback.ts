@@ -5,6 +5,7 @@ import * as path from "node:path";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
+import { readErrorCode } from "../file/readErrorCode";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import type { ISilenceLimit } from "./ISilenceLimit";
 import { createSilenceLimit } from "./createSilenceLimit";
@@ -24,25 +25,40 @@ import { listPlaybackGaps } from "./listPlaybackGaps";
 export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
+  if (
+    typeof props.seconds !== "number" ||
+    !Number.isFinite(props.seconds) ||
+    props.seconds < 0
+  )
+    throw new RangeError(
+      `Playback recording seconds must be a finite nonnegative number, got ${String(props.seconds)}`,
+    );
+  const timeout: number = props.timeout ?? PAGE_TIMEOUT_DEFAULT;
+  if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0)
+    throw new RangeError(
+      `Playback recording timeout must be a finite positive number, got ${String(timeout)}`,
+    );
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
-  const silence: ISilenceLimit = createSilenceLimit(
-    props.timeout ?? PAGE_TIMEOUT_DEFAULT,
-  );
+  const silence: ISilenceLimit = createSilenceLimit(timeout);
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
-  const browser: IRecordingBrowser = await chromium.launch({
-    headless: true,
-    args: [
-      ...plan.args,
-      "--autoplay-policy=no-user-gesture-required",
-      "--disable-background-timer-throttling",
-    ],
-    ...(plan.executablePath === undefined
-      ? {}
-      : { executablePath: plan.executablePath }),
-  });
+  const staging: string = await fs.mkdtemp(path.join(props.out, ".playback-"));
+  let browser: IRecordingBrowser | undefined;
+  let primary: unknown;
+  let hasPrimary: boolean = false;
   try {
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        ...plan.args,
+        "--autoplay-policy=no-user-gesture-required",
+        "--disable-background-timer-throttling",
+      ],
+      ...(plan.executablePath === undefined
+        ? {}
+        : { executablePath: plan.executablePath }),
+    });
     const page: IRecordingPage = await browser.newPage();
     const errors: string[] = [];
     await page.exposeFunction("__automovieMotionProgress", silence.hear);
@@ -68,7 +84,11 @@ export async function recordReviewPlayback(
           `Declaring window.__automoviePlayback on ${props.url}`,
           page.waitForFunction(isDeclared, undefined, { timeout: 0 }),
         );
-        const missing: string[] = await page.evaluate(listMissing, MEMBERS);
+        const missing: string[] = await readWithSilence(
+          silence,
+          `Checking window.__automoviePlayback on ${props.url}`,
+          page.evaluate(listMissing, MEMBERS),
+        );
         if (missing.length !== 0)
           throw new Error(
             `window.__automoviePlayback of ${props.url} has no ${missing.join(", ")}`,
@@ -81,15 +101,47 @@ export async function recordReviewPlayback(
       failed,
     ]);
 
-    const film: IRecordedFilm = await page.evaluate(readFilm, undefined);
-    const window: IAutoMoviePlayback.ISize = await fitWindow(page, film.size);
-    const video: string = path.join(props.out, "playback.webm");
-    await page.screencast.start({ path: video, size: window });
-    const frames: IAutoMoviePlayback.IFrame[] = await page.evaluate(
-      playFrames,
-      props.seconds,
+    const film: IRecordedFilm = await readWithSilence(
+      silence,
+      `Reading film metadata from ${props.url}`,
+      page.evaluate(readFilm, undefined),
     );
-    await page.screencast.stop();
+    const window: IAutoMoviePlayback.ISize = await fitWindow(
+      page,
+      film.size,
+      silence,
+    );
+    const video: string = path.join(props.out, "playback.webm");
+    const stagedVideo: string = path.join(staging, "playback.webm");
+    await silence.wait(
+      "Starting playback screencast",
+      page.screencast.start({ path: stagedVideo, size: window }),
+    );
+    const playbackLimit: ISilenceLimit = createSilenceLimit(
+      timeout + props.seconds * 1000,
+    );
+    let frames: IAutoMoviePlayback.IFrame[];
+    try {
+      frames = await readWithSilence(
+        playbackLimit,
+        `Recording ${props.seconds} s of playback from ${props.url}`,
+        page.evaluate(playFrames, props.seconds),
+      );
+      await silence.wait(
+        "Stopping playback screencast",
+        page.screencast.stop(),
+      );
+    } catch (recordError) {
+      await silence
+        .wait("Stopping playback screencast after failure", page.screencast.stop())
+        .catch((): void => undefined);
+      throw recordError;
+    }
+    try {
+      await fs.rename(stagedVideo, video);
+    } catch (renameError) {
+      if (readErrorCode(renameError) !== "ENOENT") throw renameError;
+    }
     return {
       version: 2,
       video,
@@ -98,9 +150,55 @@ export async function recordReviewPlayback(
       dropped: listPlaybackGaps(frames, film.frameRate),
       errors,
     };
+  } catch (error) {
+    primary = error;
+    hasPrimary = true;
+    throw error;
   } finally {
-    await browser.close();
+    const cleanupErrors: unknown[] = [];
+    if (browser !== undefined) {
+      try {
+        await browser.close();
+      } catch (closeError) {
+        cleanupErrors.push(closeError);
+      }
+    }
+    try {
+      await fs.rm(staging, { recursive: true, force: true });
+    } catch (rmError) {
+      cleanupErrors.push(rmError);
+    }
+    if (cleanupErrors.length > 0) {
+      if (hasPrimary)
+        throw new AggregateError(
+          [primary, ...cleanupErrors],
+          "Playback recording and cleanup failed.",
+          { cause: primary },
+        );
+      if (cleanupErrors.length === 1) throw cleanupErrors[0];
+      throw new AggregateError(
+        cleanupErrors,
+        "Playback cleanup failed.",
+        { cause: cleanupErrors[0] },
+      );
+    }
   }
+}
+
+/** Await a typed page call within a silence budget. */
+async function readWithSilence<T>(
+  silence: ISilenceLimit,
+  what: string,
+  task: Promise<T>,
+): Promise<T> {
+  let result!: T;
+  await silence.wait(
+    what,
+    task.then((value: T): void => {
+      result = value;
+    }),
+  );
+  return result;
 }
 
 /**
@@ -110,16 +208,21 @@ export async function recordReviewPlayback(
 async function fitWindow(
   page: IRecordingPage,
   film: IAutoMoviePlayback.ISize,
+  silence: ISilenceLimit,
 ): Promise<IAutoMoviePlayback.ISize> {
   let window: IAutoMoviePlayback.ISize = evenSize(film);
-  await page.setViewportSize(window);
+  await silence.wait("Sizing the playback window", page.setViewportSize(window));
   for (let k: number = 0; k < FITS; k++) {
     const asked: IAutoMoviePlayback.ISize = evenSize(
-      await page.evaluate(readPage, undefined),
+      await readWithSilence(
+        silence,
+        "Reading the playback window size",
+        page.evaluate(readPage, undefined),
+      ),
     );
     if (asked.width === window.width && asked.height === window.height) break;
     window = asked;
-    await page.setViewportSize(window);
+    await silence.wait("Sizing the playback window", page.setViewportSize(window));
   }
   return window;
 }

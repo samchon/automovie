@@ -139,6 +139,7 @@ export async function openRenderCheckpoint(
         signature,
         backend: session.backend,
         subject: session.subject,
+        depth: session.depth !== undefined,
       };
       await atomicFile(staging, manifestFile, pack(manifest));
     } else {
@@ -205,7 +206,9 @@ export async function openRenderCheckpoint(
               await opening;
             if (
               session.backend !== backend ||
-              JSON.stringify(session.subject) !== JSON.stringify(subject)
+              JSON.stringify(session.subject) !== JSON.stringify(subject) ||
+              (manifest.depth !== undefined &&
+                (session.depth !== undefined) !== manifest.depth)
             )
               throw new Error(
                 `Render checkpoint subject or backend changed in ${directory}`,
@@ -301,12 +304,19 @@ export async function openRenderCheckpoint(
           return pictures;
         },
         // A kept film's ranges are measured again; they belong to no frame.
-        async depth(call, what) {
-          const session: AutoMovieHostRender.IRenderVideoSession = await live();
-          if (session.depth === undefined)
-            throw new Error("The draw session measures no depth.");
-          return session.depth(call, what);
-        },
+        // Define `depth` only when the wrapped session supports it, so a
+        // session without depth keeps its single-picture relative fallback.
+        ...(manifest.depth === false
+          ? {}
+          : {
+              async depth(call, what) {
+                const session: AutoMovieHostRender.IRenderVideoSession =
+                  await live();
+                if (session.depth === undefined)
+                  throw new Error("The draw session measures no depth.");
+                return session.depth(call, what);
+              },
+            }),
         async flow(call, what): Promise<Float32Array> {
           const index: number = indexOf(call.seconds);
           const target: string = path.join(directory, `flow-${index}.bin`);
@@ -368,6 +378,7 @@ interface IManifest {
   signature: string;
   backend: string;
   subject: IAutoMovieCaptureSubject;
+  depth?: boolean;
 }
 
 interface IFrame {

@@ -78,11 +78,16 @@ export async function sealWorldRoot(
         inputs,
       };
       const text: string = JSON.stringify(sealed, null, 2) + "\n";
-      const file: string = path.join(
-        path.dirname(recordFile),
-        PRODUCTION_FILES.worldRoot,
-      );
-      await fs.writeFile(file, text);
+      const dir: string = path.dirname(recordFile);
+      const file: string = path.join(dir, PRODUCTION_FILES.worldRoot);
+      const staging: string = await fs.mkdtemp(path.join(dir, ".seal-"));
+      try {
+        const pending: string = path.join(staging, PRODUCTION_FILES.worldRoot);
+        await fs.writeFile(pending, text, "utf8");
+        await fs.rename(pending, file);
+      } finally {
+        await fs.rm(staging, { recursive: true, force: true });
+      }
       return { file, sha256: hashText(text) };
     },
   };

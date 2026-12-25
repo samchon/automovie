@@ -8,18 +8,18 @@ Root, module and destination come from the caller; the compiler owns the simulat
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/physics/writeStagedSimulation.ts:89-130` commits archive and manifest with two renames and no lease; an interrupt between them leaves the archive moved into `.physics-*`, and if the restore fails (`:115-124`) the `finally` at `:127-128` deletes the folder holding the only previous archive. Repair: keep the staging folder when restore fails, commit under a lease, set `cause`.
+`internal/physics/writeStagedSimulation.ts` stages the archive and manifest in a private sibling `.physics-*` directory, takes a process-ticket lease via `reserveRenderOutput`/`releaseRenderOutput`, restores any prior archive on rename failure, keeps the staging directory holding `.previous` when restore itself fails, and sets `cause` on combined `AggregateError`s. Verified on Windows in `internal/physics/writeStagedSimulation.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-`internal/physics/runProductionPhysics.ts:28` passes `maximumBytes` without admission, so `NaN` or a negative value from a caller is used as a limit (only the CLI admits it). Repair: require a positive safe integer.
+`internal/physics/runProductionPhysics.ts` admits `maximumBytes` as a positive safe integer (rejecting `NaN`, non-positive, infinite or fractional limits with `RangeError`). Verified via `AutoMovieHostPhysics.run` in `internal/physics/writeStagedSimulation.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls this public unit; `internal/physics/runProductionPhysics.test.ts` and `writeStagedSimulation.test.ts` vary a missing export, motion limits and a failed manifest; `runPhysicsCommand.test.ts` replaces this unit with a mock. Repair: add a test through the public name that varies modules, destinations, byte limits and a failed restore.
+`internal/physics/writeStagedSimulation.test.ts` tests invalid `maximumBytes` through `AutoMovieHostPhysics.run` and failed restore / rollback on `writeStagedSimulation`; end-to-end module and destination variation through `AutoMovieHostPhysics.run` remains in internal tests (`runProductionPhysics.test.ts`). Repair: add a public test through `AutoMovieHostPhysics.run` that varies modules and destinations.
 
 - satisfied: false

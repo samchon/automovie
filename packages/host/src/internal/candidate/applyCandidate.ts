@@ -1,4 +1,12 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
@@ -7,7 +15,10 @@ import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHost
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";
+import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { releaseRenderOutput } from "../render/releaseRenderOutput";
+import { reserveRenderOutput } from "../render/reserveRenderOutput";
 import { assertCandidateRecord } from "./assertCandidateRecord";
 import { rateCandidates } from "./rateCandidates";
 import { readCandidateFile } from "./readCandidateFile";
@@ -36,6 +47,10 @@ export async function applyCandidate(
     return rateCandidates(records);
   }
   const file: string = readProductionLayout(root).candidate(command.output);
+  if (!isProductionCheckPathWithin(root, file))
+    throw new Error(
+      `Candidate output ${JSON.stringify(command.output)} must stay inside ${root}.`,
+    );
   const change: IAutoMovieHostCandidateChange =
     command.type === "change"
       ? command.change
@@ -50,17 +65,71 @@ export async function applyCandidate(
             cost: command.cost,
           },
         };
-  const record: IAutoMovieHostCandidateRecord = updateCandidateRecord(
-    command.output,
-    await readRecord(file),
-    change,
+  const recordsDir: string = path.dirname(file);
+  await mkdir(recordsDir, { recursive: true });
+  const [realRoot, realRecordsDir]: [string, string] = await Promise.all([
+    realpath(root),
+    realpath(recordsDir),
+  ]);
+  if (!isProductionCheckPathWithin(realRoot, realRecordsDir))
+    throw new Error(
+      `Candidate records directory ${recordsDir} must stay inside ${root}.`,
+    );
+  const staging: string = await mkdtemp(path.join(recordsDir, ".candidate-"));
+  const reservation: string = path.join(
+    recordsDir,
+    `.${path.basename(file)}.lock`,
   );
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(record, null, 2)}\n`);
-  return {
-    record: path.relative(root, file).split(path.sep).join("/"),
-    outcome: readCandidateOutcome(record),
-  };
+  let ticket: string | undefined;
+  let primary: unknown;
+  let hasPrimary: boolean = false;
+  try {
+    ticket = await reserveRenderOutput(staging, reservation, file);
+    const record: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      command.output,
+      await readRecord(file),
+      change,
+    );
+    const pending: string = path.join(staging, path.basename(file));
+    await writeFile(pending, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+    await rename(pending, file);
+    return {
+      record: path.relative(root, file).split(path.sep).join("/"),
+      outcome: readCandidateOutcome(record),
+    };
+  } catch (error) {
+    primary = error;
+    hasPrimary = true;
+    throw error;
+  } finally {
+    const cleanupErrors: unknown[] = [];
+    try {
+      await rm(staging, { recursive: true, force: true });
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (ticket !== undefined) {
+      try {
+        await releaseRenderOutput(reservation, ticket);
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    if (cleanupErrors.length > 0) {
+      if (hasPrimary)
+        throw new AggregateError(
+          [primary, ...cleanupErrors],
+          "Candidate update and cleanup failed.",
+          { cause: primary },
+        );
+      if (cleanupErrors.length === 1) throw cleanupErrors[0];
+      throw new AggregateError(
+        cleanupErrors,
+        "Candidate cleanup failed.",
+        { cause: cleanupErrors[0] },
+      );
+    }
+  }
 }
 
 /** A missing file is the state before intake. */

@@ -164,9 +164,9 @@ The caller's draw host opens the given subject.
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/render/renderVideoImplementation.ts:202-207` combines a mount failure with a close failure in an `AggregateError` without `cause`. Repair: set the mount failure as `cause`.
+`internal/render/renderVideoImplementation.ts` sets the mount failure as `cause` on the combined `AggregateError` when closing the opened session also fails.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
@@ -352,9 +352,9 @@ Read-only. Publishes no file and holds no lease, process or folder.
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-`internal/render/openRenderCheckpoint.ts:304-309` always defines `depth` and throws when the wrapped session has none, so with a checkpoint such a session fails instead of keeping the single-picture range that `packages/render/src/internal/video-rendering/measureControlDepth.ts:31` gives without one. Repair: define it only when the session does.
+`internal/render/openRenderCheckpoint.ts` records `depth` support in the checkpoint manifest and defines `depth` on the checkpoint session only when the wrapped session defines it, keeping `measureControlDepth`'s `"relative"` fallback across initial and resumed runs. Verified in `internal/render/openRenderCheckpoint.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
@@ -424,7 +424,7 @@ Options, root and environment come from the caller; the checkpoint identity cove
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/render/renderProduction.ts:204-219` closes the host and removes checkpoints inside `finally` without catching, so a browser close failure replaces the published result or the render's error; `renderVideo`'s report overwrite applies too, and no interrupt is handled. Repair: add close and removal failures to the result.
+`internal/render/renderProduction.ts` now catches `closeCaptureHost` and checkpoint removal failures in `finally`, attaching them as cleanup findings on the returned video result (or as an `AggregateError` with the render error as `cause`) without replacing a published result, and `renderVideoImplementation.ts` preserves a published `render-report.json` beside a kept film. No interrupt/abort signal is handled yet. Repair: accept and propagate an abort signal.
 
 - satisfied: false
 
@@ -436,7 +436,7 @@ Options, root and environment come from the caller; the checkpoint identity cove
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls `render` or `renderProduction`. Repair: add public tests for a film, a layer, a draft and a failing close.
+`src/render/AutoMovieHostRender.test.ts` calls `AutoMovieHostRender.render` for a published film with a failing host close and for a render+close dual failure; public tests for a layer and a draft remain. Repair: add public tests for a layer and a draft.
 
 - satisfied: false
 
@@ -450,7 +450,7 @@ Renders the given subject with the given delivery; other owners' findings come f
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-A failed attempt renames its failure report over the earlier one while the earlier film stays (`internal/render/renderVideoImplementation.ts:339-341`), so the film loses its report although `:76-79` says both come from one attempt; no interrupt is handled, leaving `.render-*` and `frames-*`. Repair: keep the published report and write the failure beside it, and accept an abort signal.
+`internal/render/renderVideoImplementation.ts` now keeps an existing published `render-report.json` untouched beside a kept published film and writes a failed follow-up attempt's report beside it as `render-report.failed.json` (cleaned on the next successful publish; verified on Windows in `internal/render/renderVideoImplementation.test.ts`). No interrupt/abort signal is handled yet, which can leave `.render-*` and `frames-*`. Repair: accept an abort signal.
 
 - satisfied: false
 

@@ -44,6 +44,8 @@ export async function capturePreparedSession(
     | IAutoMovieConstraintError
     | IAutoMovieInspectionViewError
   )[] = [];
+  let primary: unknown;
+  let hasPrimary: boolean = false;
   try {
     const root: string = resolveCaptureFolder(
       host.root,
@@ -103,7 +105,21 @@ export async function capturePreparedSession(
     completed?.();
     warnings.push(...(captured.warnings ?? []));
     return { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };
+  } catch (error) {
+    primary = error;
+    hasPrimary = true;
+    throw error;
   } finally {
-    await session.close();
+    try {
+      await session.close();
+    } catch (closeError) {
+      if (hasPrimary)
+        throw new AggregateError(
+          [primary, closeError],
+          "Capture session and cleanup failed.",
+          { cause: primary },
+        );
+      throw closeError;
+    }
   }
 }

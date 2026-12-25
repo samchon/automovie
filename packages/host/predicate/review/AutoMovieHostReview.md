@@ -34,21 +34,21 @@ Records any page that declares `window.__automoviePlayback`, with the given brow
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/review/recordReviewPlayback.ts:86-92` records straight into `out/playback.webm`, overwriting an earlier one and leaving a partial file on failure; the inspector default reuses one folder (`internal/review/runReviewCommand.ts:52-70`); `:101-103` lets a browser close error replace the recording's error. Repair: stage in a fresh folder and rename.
+`internal/review/recordReviewPlayback.ts` stages into a private sibling `.playback-*/playback.webm` folder and atomically renames over `out/playback.webm` only after recording stops cleanly, preserving any earlier `playback.webm` on failure or hang, and preserves the primary recording error as `cause` when `browser.close()` or staging cleanup also throws. Verified on Windows in `internal/review/recordReviewPlayback.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
 
-`seconds` and `timeout` are not admitted (`recordReviewPlayback.ts:28-30`, `:178`): `NaN` or `Infinity` ends the recording at once. `fitWindow` and `playFrames` (`:85-91`) run outside the silence limit, so a `play()` that never settles hangs, against the documented throw. Repair: admit both numbers and bound every page call.
+`internal/review/recordReviewPlayback.ts` admits finite nonnegative `seconds` and finite positive `timeout` before launching Chromium, and bounds `readFilm`, `fitWindow`, `screencast.start`, `playFrames` and `screencast.stop` under silence/timeout budgets so a hung page rejects instead of hanging. Verified on Windows in `internal/review/recordReviewPlayback.test.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-No test calls this public unit; `internal/review/recordReviewPlayback.test.ts` varies a startup error, an upright film and an incomplete playback. Repair: add a test through the public name that varies the same plus invalid seconds and a hung page.
+`internal/review/recordReviewPlayback.test.ts` calls `AutoMovieHostReview.recordPlayback` directly on Windows, varying invalid `seconds`/`timeout`, hung `play()`, failing `play()` combined with failing `browser.close()`, and preservation of an existing `playback.webm`, alongside startup error, upright film and incomplete playback cases.
 
-- satisfied: false
+- satisfied: true
 
 # src/review/AutoMovieHostReview.ts#AutoMovieHostReview.reviewFile
 
