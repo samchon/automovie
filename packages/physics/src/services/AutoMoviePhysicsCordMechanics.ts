@@ -1,0 +1,155 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { catenaryCurvatureBound } from "../internal/cord-mechanics/catenaryCurvatureBound";
+import { chordDeviationError } from "../internal/cord-mechanics/chordDeviationError";
+import { chordPieceForDeviation } from "../internal/cord-mechanics/chordPieceForDeviation";
+import { cordPieceLengthForBending } from "../internal/cord-mechanics/cordPieceLengthForBending";
+import { elastogravitationalLength } from "../internal/cord-mechanics/elastogravitationalLength";
+
+/** Catenary curvature bounds, Euler-Bernoulli bending length, and cord discretization error laws. */
+export namespace AutoMoviePhysicsCordMechanics {
+  /** Inputs for bounding the vertex curvature of a hanging inextensible catenary. */
+  export interface ICatenaryProps {
+    /** First anchor point, m. */
+    readonly from: IAutoMovieVector3;
+
+    /** Second anchor point, m. */
+    readonly to: IAutoMovieVector3;
+
+    /**
+     * Total cord length between the two anchor points, m.
+     *
+     * @minimum 0
+     */
+    readonly length: number;
+
+    /**
+     * Gravity vector defining the vertical axis, m/s² (only direction is read).
+     * Absent, vertical along the Y axis.
+     */
+    readonly gravity?: IAutoMovieVector3;
+  }
+
+  /** Inputs for the Euler-Bernoulli elastogravitational bending length `(B / (density * gravity))^(1/3)`. */
+  export interface IBendingLengthProps {
+    /**
+     * Flexural rigidity `B`, N·m².
+     *
+     * @minimum 0
+     */
+    readonly bend: number;
+
+    /**
+     * Linear mass density `λ`, kg/m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density: number;
+
+    /**
+     * Gravitational acceleration magnitude `g`, m/s².
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly gravity: number;
+  }
+
+  /** Inputs for choosing a cord segment length from its bending length and overall length. */
+  export interface IDiscretizationProps extends IBendingLengthProps {
+    /**
+     * Whole cord length, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly whole: number;
+
+    /**
+     * Segments per elastogravitational bending length. Absent, `2`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly piecesPerBend?: number;
+
+    /**
+     * Segment count cap for limp cords when no geometric deviation is stated.
+     * Absent, `32`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly maxPieces?: number;
+  }
+
+  /** Inputs for bounding polygonal chord-to-curve sagitta deviation. */
+  export interface IChordErrorProps {
+    /**
+     * Maximum curve curvature `κ`, 1/m (may be `0` or `Infinity`).
+     *
+     * @minimum 0
+     */
+    readonly curvature: number;
+
+    /**
+     * Segment length `p`, m.
+     *
+     * @minimum 0
+     */
+    readonly piece: number;
+  }
+
+  /** Inputs for finding the longest segment keeping sagitta deviation at or below a bound. */
+  export interface IChordPieceProps {
+    /**
+     * Maximum curve curvature `κ`, 1/m (may be `0` or `Infinity`).
+     *
+     * @minimum 0
+     */
+    readonly curvature: number;
+
+    /**
+     * Maximum permitted sagitta deviation `δ`, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly deviation: number;
+  }
+
+  /**
+   * Upper bound on the greatest curvature of a hanging inextensible catenary,
+   * 1/m: `0` on a taut cord, `Infinity` where it hangs folded.
+   */
+  export function catenaryCurvature(props: ICatenaryProps): number {
+    return catenaryCurvatureBound(props);
+  }
+
+  /**
+   * Euler-Bernoulli elastogravitational bending length `(B / (λ g))^(1/3)`, m.
+   */
+  export function bendingLength(props: IBendingLengthProps): number {
+    return elastogravitationalLength(props);
+  }
+
+  /**
+   * Target segment length of an elastic cord from its elastogravitational
+   * bending length and whole length, m.
+   */
+  export function pieceLengthForBending(props: IDiscretizationProps): number {
+    return cordPieceLengthForBending(props);
+  }
+
+  /**
+   * Upper bound `min(piece / 2, piece^2 * curvature / 8)` on how far polygonal
+   * segments deviate from a curve of maximum curvature `curvature`, m.
+   */
+  export function chordError(props: IChordErrorProps): number {
+    return chordDeviationError(props);
+  }
+
+  /**
+   * Longest chord length `max(2 * deviation, sqrt(8 * deviation / curvature))`
+   * keeping sagitta deviation at or below `deviation`, m (`Infinity` when
+   * `curvature <= 0`).
+   */
+  export function pieceLengthForDeviation(props: IChordPieceProps): number {
+    return chordPieceForDeviation(props);
+  }
+}

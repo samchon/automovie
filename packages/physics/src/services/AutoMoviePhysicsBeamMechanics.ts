@@ -1,0 +1,167 @@
+import type {
+  IAutoMovieRigMass,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { circularSecondMoment as computeCircularSecondMoment } from "../internal/beam-mechanics/circularSecondMoment";
+import { criticalHingeDamping } from "../internal/beam-mechanics/criticalHingeDamping";
+import { prepareBeamHinge } from "../internal/beam-mechanics/prepareBeamHinge";
+import { subtreeTurningInertia as computeSubtreeTurningInertia } from "../internal/beam-mechanics/subtreeTurningInertia";
+import { taperedBeamHingeStiffness } from "../internal/beam-mechanics/taperedBeamHingeStiffness";
+
+/** Tapered beam hinge elasticity, subtree turning inertia, and viscous critical damping. */
+export namespace AutoMoviePhysicsBeamMechanics {
+  /** Geometric and elastic inputs of a linearly tapered round cantilever. */
+  export interface ITaperedBeam {
+    /**
+     * Length of the beam, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+
+    /**
+     * Radius at the base of the beam, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius: number;
+
+    /**
+     * Radius at the tip of the beam, m.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tip: number;
+
+    /**
+     * Young's modulus, Pa.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stiffness: number;
+  }
+
+  /** Inputs for torsional viscous damping `c = 2 ζ √(k J)`. */
+  export interface ICriticalDampingProps {
+    /**
+     * Torsional stiffness `k`, N·m/rad.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stiffness: number;
+
+    /**
+     * Rotational inertia `J` about the hinge axis, kg·m².
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly inertia: number;
+
+    /**
+     * Dimensionless damping ratio `ζ`.
+     *
+     * @minimum 0
+     */
+    readonly damping: number;
+  }
+
+  /** Directed joint transform connecting a parent link to a child link. */
+  export interface IJointEdge {
+    /** Parent link identifier. */
+    readonly parent: string;
+
+    /** Child link identifier. */
+    readonly child: string;
+
+    /** Child link rest frame relative to the parent link. */
+    readonly frame: IAutoMovieRigidTransform;
+  }
+
+  /** Link identifier paired with its rest mass properties, or `null` when unknown. */
+  export interface ILinkMass {
+    /** Link identifier. */
+    readonly id: string;
+
+    /** Mass properties in the link's frame, or `null` when unstated. */
+    readonly mass: IAutoMovieRigMass | null;
+  }
+
+  /** Inputs for aggregating rotational inertia of a link and its carried subtree. */
+  export interface ISubtreeInertiaProps {
+    /** Identifier of the root link of the carried subtree. */
+    readonly link: string;
+
+    /** Hinge axis direction stated in `link`'s own frame. */
+    readonly axis: IAutoMovieVector3;
+
+    /** Directed joint edges of the rig tree. */
+    readonly joints: readonly IJointEdge[];
+
+    /** Mass records for links in the rig. */
+    readonly links: readonly ILinkMass[];
+  }
+
+  /** Inputs for computing equivalent hinge stiffness, inertia, and damping of a beam joint. */
+  export interface IBeamHingeProps extends ITaperedBeam, ISubtreeInertiaProps {
+    /**
+     * Dimensionless damping ratio `ζ`.
+     *
+     * @minimum 0
+     */
+    readonly damping: number;
+  }
+
+  /** Equivalent hinge spring and damping parameters for a tapered elastic beam. */
+  export interface IBeamHinge {
+    /** Equivalent base torsional stiffness, N·m/rad. */
+    readonly stiffness: number;
+
+    /** Carried subtree turning inertia about the hinge axis, kg·m², or `null` when any carried mass is unknown. */
+    readonly inertia: number | null;
+
+    /** Viscous torsional damping coefficient, N·m·s/rad, or `null` when inertia or stiffness is unavailable. */
+    readonly damping: number | null;
+
+    /** Internal beam bending introduces no Coulomb rubbing friction. */
+    readonly friction: 0;
+  }
+
+  /** Second moment of area `I = π r⁴ / 4` of a solid circular cross-section, m⁴. */
+  export function circularSecondMoment(radius: number): number {
+    return computeCircularSecondMoment(radius);
+  }
+
+  /** Equivalent base hinge torsional stiffness `k = 3 E I (t / r) / L`, N·m/rad. */
+  export function hingeStiffness(beam: ITaperedBeam): number {
+    return taperedBeamHingeStiffness(beam);
+  }
+
+  /** Viscous torsional damping coefficient `c = 2 ζ √(k J)`, N·m·s/rad. */
+  export function criticalDamping(props: ICriticalDampingProps): number {
+    return criticalHingeDamping(props);
+  }
+
+  /**
+   * Turning inertia of a link and all links carried by it about an axis through
+   * the link's origin, kg·m², or `null` when any carried link has no stated mass.
+   */
+  export function subtreeTurningInertia(
+    props: ISubtreeInertiaProps,
+  ): number | null {
+    return computeSubtreeTurningInertia(props);
+  }
+
+  /**
+   * Compute equivalent hinge stiffness, carried subtree turning inertia, and
+   * viscous damping for an elastic tapered beam joint, reporting findings for
+   * missing carried masses or out-of-range beam parameters.
+   */
+  export function beamHinge(
+    props: IBeamHingeProps,
+  ): IAutoMovieStagingResult<IBeamHinge, IBeamHinge> {
+    return prepareBeamHinge(props);
+  }
+}

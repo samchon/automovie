@@ -1,0 +1,122 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLinkInertia } from "../index";
+
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
+
+function bar(
+  pieces: number,
+  sL: number = 1,
+  sM: number = 1,
+): IAutoMovieRigMass {
+  const mass: number = (3 * sM) / pieces;
+  const length: number = (2 * sL) / pieces;
+  const h: number = 0.1 * sL;
+  const d: number = 0.2 * sL;
+  return AutoMoviePhysicsLinkInertia.combine({
+    parts: Array.from(
+      { length: pieces },
+      (_, index): IAutoMovieCombinePhysicalMassProperties.IPart => ({
+        mass,
+        centerOfMass: {
+          x: 5 * sL + (index + 0.5) * length,
+          y: 1 * sL,
+          z: 0,
+        },
+        inertia: {
+          x: (mass * (h * h + d * d)) / 12,
+          y: (mass * (length * length + d * d)) / 12,
+          z: (mass * (length * length + h * h)) / 12,
+        },
+        inertiaRotation: UPRIGHT,
+      }),
+    ),
+  });
+}
+
+describe("Composite link mass and inertia aggregation", (): void => {
+  test("does not depend on how a rigid bar is partitioned", (): void => {
+    for (const pieces of [1, 2, 7]) {
+      const { mass, centre, moments, products } = bar(pieces);
+      const actual: readonly number[] = [
+        mass,
+        centre.x,
+        centre.y,
+        centre.z,
+        moments.x,
+        moments.y,
+        moments.z,
+        products.x,
+        products.y,
+        products.z,
+      ];
+      const expected: readonly number[] = [
+        3,
+        6,
+        1,
+        0,
+        (3 * 0.05) / 12,
+        (3 * 4.04) / 12,
+        (3 * 4.01) / 12,
+        0,
+        0,
+        0,
+      ];
+      expected.forEach((value: number, index: number): void =>
+        assert.ok(nclose(actual[index]!, value, 0.00003)),
+      );
+    }
+  });
+
+  test("rotates part principal axes into the link frame", (): void => {
+    const half: number = Math.PI / 8;
+    const { moments, products } = AutoMoviePhysicsLinkInertia.combine({
+      parts: [
+        {
+          mass: 1,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: 1, y: 2, z: 3 },
+          inertiaRotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) },
+        },
+      ],
+    });
+    assert.ok(
+      nclose(moments.x, 1.5, 0.001) &&
+        nclose(moments.y, 1.5, 0.001) &&
+        nclose(moments.z, 3, 0.001),
+    );
+    assert.ok(
+      nclose(products.z, -0.5, 0.001) &&
+        nclose(products.x, 0, 0.001) &&
+        nclose(products.y, 0, 0.001),
+    );
+  });
+
+  test("returns zero mass and inertia for an empty part list", (): void => {
+    const { mass, centre, moments, products } =
+      AutoMoviePhysicsLinkInertia.combine({ parts: [] });
+    assert.deepEqual(
+      [mass, centre, moments, products],
+      [0, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }],
+    );
+  });
+
+  test("rescales mass, centre, moments, and products by mass and length units", (): void => {
+    const sL: number = 3;
+    const sM: number = 2.5;
+    const base = bar(4, 1, 1);
+    const scaled = bar(4, sL, sM);
+    assert.ok(nclose(scaled.mass / base.mass, sM, 1e-12));
+    assert.ok(nclose(scaled.centre.x / base.centre.x, sL, 1e-12));
+    assert.ok(nclose(scaled.centre.y / base.centre.y, sL, 1e-12));
+    assert.ok(nclose(scaled.moments.x / base.moments.x, sM * sL * sL, 1e-9));
+    assert.ok(nclose(scaled.moments.y / base.moments.y, sM * sL * sL, 1e-9));
+    assert.ok(nclose(scaled.moments.z / base.moments.z, sM * sL * sL, 1e-9));
+  });
+});
