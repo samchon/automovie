@@ -24,4 +24,17 @@ These changes add cases that a reader must handle:
 
 ## Compare the shots of a cut
 
-`cuts` of a prepared production tells for each hard cut between two plays of one scene how both cameras see the subjects that both shots declare by the same id: on which side of the line of two subjects the camera stands, which one is farther left in the picture, by how much a subject changes its size, and how far the camera turns about it. Two different sides mean that the cut crosses the line. Little change of size and turn makes a cut look like a jump. These are facts without a verdict, and a subject that a camera does not see whole is named.
+`cuts` of a prepared production tells for each hard cut between two plays of one scene how both cameras see the subjects that both shots declare by the same id: on which side of the line of two subjects the camera stands, which one is farther left in the picture, by how much a subject changes its size, and how far the camera turns about it. Two different sides mean that the cut crosses the line. Little change of size and turn makes a cut look like a jump. These are facts, and a subject that a camera does not see whole is named.
+
+`cut` of a play in the sequence states what the cut into it does:
+
+```ts
+cut: [
+  { type: "side", between: ["rider", "cart"], changes: true },
+  { type: "size", of: "rider", minimum: 0.5 },
+]
+```
+
+- `side` and `order` say of two subjects whether the cut changes them. A change without a statement is a warning, so a crossing of the line that is meant is stated.
+- `size` in doublings and `turn` in radians bound the change of one subject. Without a statement they are not compared, because no general bound is known.
+- A statement that does not hold, or whose subject cannot be measured, is a finding of the edit. The film plays as it is.

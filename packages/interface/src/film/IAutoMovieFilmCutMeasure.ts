@@ -3,7 +3,7 @@
  *
  * The outgoing shot is read at the left of its end and the incoming one at its
  * start. Every value is a fact and no verdict: a crossed line or an equal size may
- * be the choice of the author.
+ * be the choice of the author, who states it in `cut` of the play after the cut.
  */
 export interface IAutoMovieFilmCutMeasure {
   /** The play that ends at the cut. */

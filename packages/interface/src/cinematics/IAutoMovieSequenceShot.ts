@@ -37,9 +37,42 @@ export interface IAutoMovieSequenceShot extends IAutoMovieCompilerNode {
    * Omit or leave empty to skip channel checks.
    */
   readonly continuity?: readonly IAutoMovieSequenceShot.IContinuity[];
+  /**
+   * What the hard cut into this play does to the subjects that both shots declare.
+   *
+   * A statement that does not hold is a finding. Two subjects that change their
+   * side or their order without a statement are a warning, so state a crossing of
+   * the line that is meant. The edit plays as it is.
+   */
+  readonly cut?: readonly IAutoMovieSequenceShot.ICutRule[];
 }
 
 export namespace IAutoMovieSequenceShot {
+  /** One statement about a cut, over the measures of `IAutoMovieFilmCutMeasure`. */
+  export type ICutRule = ICutPairRule | ICutSubjectRule;
+
+  /** Whether the cut changes how two subjects stand to the camera. */
+  export interface ICutPairRule {
+    /** `side` of the line of both on which the camera stands, or their `order` across the picture. */
+    readonly type: "side" | "order";
+    /** Ids of two subjects, in any order. */
+    readonly between: readonly [string, string];
+    /** True where the cut has to change it, false where it has to stay. */
+    readonly changes: boolean;
+  }
+
+  /** How far the cut may change the picture of one subject. */
+  export interface ICutSubjectRule {
+    /** `size` in doublings of the height, negative where it shrinks, or `turn` of the camera about the subject in radians. */
+    readonly type: "size" | "turn";
+    /** Id of the subject. */
+    readonly of: string;
+    /** Inclusive least change. Absent, no limit. */
+    readonly minimum?: number;
+    /** Inclusive greatest change. Absent, no limit. */
+    readonly maximum?: number;
+  }
+
   /**
    * Compare the outgoing left limit and the incoming start.
    *

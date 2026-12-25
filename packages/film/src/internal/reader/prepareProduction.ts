@@ -20,6 +20,7 @@ import { continuity } from "./continuity";
 import { cutView } from "./cutView";
 import { filmInterval } from "./filmInterval";
 import { isDeclaredEvent } from "./isDeclaredEvent";
+import { judgeCut } from "./judgeCut";
 import { measureCut } from "./measureCut";
 import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
@@ -78,27 +79,37 @@ export function prepareProduction(
     const previous: IShotReader | undefined = prior?.index === span.index - 1
       ? plays.get(prior.entry.entryId)
       : undefined;
-    if (prior && previous && !prior.entry.play?.transition && sameScene(previous, play))
-      cuts.push({
-        outgoing: prior.entry.entryId,
-        incoming: input.id,
-        ...measureCut(
-          cutView(previous, filmInterval(prior)[1], "left"),
-          cutView(play, filmInterval(span)[0]),
-        ),
-      });
+    const joined: string | { readonly prior: ISpan; readonly previous: IShotReader } = !prior || !previous
+      ? "No play is drawn directly before this one."
+      : prior.entry.play?.transition
+        ? "The plays are joined by a transition, not by a hard cut."
+        : { prior, previous };
+    const cut: IAutoMovieFilmCutMeasure | string = typeof joined === "string"
+      ? joined
+      : sameScene(joined.previous, play)
+        ? {
+            outgoing: joined.prior.entry.entryId,
+            incoming: input.id,
+            ...measureCut(
+              cutView(joined.previous, filmInterval(joined.prior)[1], "left"),
+              cutView(play, filmInterval(span)[0]),
+            ),
+          }
+        : "The two plays show different scenes.";
+    if (typeof cut !== "string") cuts.push(cut);
+    const judged: IFindings = judgeCut(cut, input.cut ?? [], place);
+    found.errors.push(...judged.errors);
+    found.warnings.push(...judged.warnings);
     for (const [j, requirement] of (input.continuity ?? []).entries()) {
-      const compared: ReturnType<typeof continuity> = !prior || !previous
-        ? "No play is drawn directly before this one."
-        : prior.entry.play?.transition
-          ? "The plays are joined by a transition, not by a hard cut."
-          : continuity(
-              previous,
-              play,
-              filmInterval(prior)[1],
-              filmInterval(span)[0],
-              requirement,
-            );
+      const compared: ReturnType<typeof continuity> = typeof joined === "string"
+        ? joined
+        : continuity(
+            joined.previous,
+            play,
+            filmInterval(joined.prior)[1],
+            filmInterval(span)[0],
+            requirement,
+          );
       const { node, component, tolerance } = requirement;
       if (typeof compared !== "string")
         continued.push({ entryId: input.id, node, component, tolerance, ...compared });
