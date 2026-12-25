@@ -3,6 +3,8 @@ import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { shewchukTwoProduct } from "../binary64/shewchuk/shewchukTwoProduct";
 
+const DISCRIMINANT_UNDERFLOW_GUARD: number = powerOfTwo(-960);
+
 /**
  * The real roots of `a t^2 + b t + c`, by the cancellation-free formula with
  * exact power-of-two coefficient scaling and compensated discriminant, each
@@ -46,7 +48,7 @@ export function quadraticRoots(a: number, b: number, c: number): number[] {
   if (
     !Number.isFinite(discriminant) ||
     Math.abs(discriminant) <= 16 * Number.EPSILON * magSum ||
-    magSum < 2 ** -960
+    magSum < DISCRIMINANT_UNDERFLOW_GUARD
   ) {
     const exactSign: -1 | 0 | 1 | undefined = binary64SumProductsSign([
       [sb, sb],

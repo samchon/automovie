@@ -9,13 +9,13 @@ import { cutPresent } from "./cutPresent";
 import { draftPanel } from "./draftPanel";
 
 const MAX_FIT_ITERATIONS: number = 64;
-const FIT_TOLERANCE: number = 1e-10;
 
-// Use damped Newton steps with a finite-difference Jacobian for coupled length
-// constraints. Halve any step that achieves less than half of its linearized
-// reduction (Dennis and Schnabel 1983, section 6.3). The fit ends when every
-// length holds within garment fitting tolerance or when the iteration budget is
-// exhausted, leaving the unknowns at the least-residual iterate.
+// SciPy e29dcb65a204 scipy/optimize/_zeros_py.py:300-336. Use damped Newton steps
+// with a finite-difference Jacobian for coupled length constraints. Halve any
+// step that achieves less than half of its linearized reduction (Dennis and
+// Schnabel 1983, section 6.3). The fit ends when every length holds within its
+// own rounding (`weldDistance(2 * own)` <= `cutNear`) or when the iteration
+// budget is exhausted, leaving the unknowns at the least-residual iterate.
 /**
  * @reference [SciPy](https://github.com/scipy/scipy): Newton step with finite-difference Jacobian
  */
@@ -217,13 +217,10 @@ export function fitPanels(
     return length;
   }
 
-  /** Whether a length is met within garment fitting tolerance. */
+  /** Whether a length is met within the rounding of the lengths it adds. */
   function holds(length: IAutoMovieGarmentDeclaration.ILength): boolean {
     const own: number = sum(length.runs);
-    return (
-      Math.abs(residual(length)) <=
-      Math.max(weldDistance(2 * own), FIT_TOLERANCE * Math.max(1, own))
-    );
+    return Math.abs(residual(length)) <= weldDistance(2 * own);
   }
 
   function residual(length: IAutoMovieGarmentDeclaration.ILength): number {

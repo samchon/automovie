@@ -1,3 +1,4 @@
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
 import { binary64SumProductsSign } from "./binary64SumProductsSign";
 import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
 import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
@@ -11,10 +12,10 @@ const CCW_ERR_BOUND_C: number =
   (9 + 64 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
 
 /** Safe lower threshold for fast-filter products (strictly above subnormal underflow). */
-const DET_UNDERFLOW_GUARD: number = 2 ** -960;
+const DET_UNDERFLOW_GUARD: number = powerOfTwo(-960);
 /** Exponent range inside which Shewchuk two-products cannot overflow or underflow. */
-const SAFE_MAX_COORD: number = 2 ** 400;
-const SAFE_MIN_COORD: number = 2 ** -400;
+const SAFE_MAX_COORD: number = powerOfTwo(400);
+const SAFE_MIN_COORD: number = powerOfTwo(-400);
 
 /**
  * Exact adaptive-precision 2D orientation predicate (Shewchuk 1997), extended

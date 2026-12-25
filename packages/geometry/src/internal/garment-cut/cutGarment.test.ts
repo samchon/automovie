@@ -1107,3 +1107,71 @@ describe("darts of any outline", (): void => {
     assert.ok(cut({ innerDarts: [{ ...lens, legs: [{}, lens.legs[1]], ease: "spread" }] }).success);
   });
 });
+
+test("fitted nonlinear seam converges within cutStitch near tolerance without ease mismatch", (): void => {
+  const height: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { rise: 1 } };
+  const result = cutGarment({
+    sections: {},
+    garment: {
+      ...base,
+      unknowns: [{ id: "rise", from: 0.4, above: 0.05, below: 3 }],
+      solve: [
+        {
+          unknowns: ["rise"],
+          lengths: [
+            {
+              runs: [{ piece: "front", run: "side" }],
+              equals: { runs: [{ piece: "back", run: "side" }] },
+            },
+          ],
+        },
+      ],
+      pieces: [
+        {
+          id: "front",
+          grain: { x: 0, y: 1 },
+          runs: [
+            { id: "hem", from: { x: 0, y: 0 }, allowance: 0.01, opening: "hem" },
+            {
+              id: "side",
+              from: { x: 0.5, y: 0 },
+              segments: 12,
+              bend: [{ x: 0.72, y: 0.35 }, { x: 0.58, y: height }],
+              allowance: 0.01,
+            },
+            { id: "waist", from: { x: 0.5, y: height }, allowance: 0.01, opening: "waist" },
+            { id: "centre", from: { x: 0, y: height }, allowance: 0.01, opening: "centre" },
+          ],
+        },
+        {
+          id: "back",
+          grain: { x: 0, y: 1 },
+          runs: [
+            { id: "hem", from: { x: 0, y: 0 }, allowance: 0.01, opening: "hem" },
+            { id: "centre", from: { x: 0.5, y: 0 }, allowance: 0.01, opening: "centre" },
+            { id: "waist", from: { x: 0.5, y: 1.1 }, allowance: 0.01, opening: "waist" },
+            { id: "side", from: { x: 0, y: 1.1 }, allowance: 0.01 },
+          ],
+        },
+      ],
+      seams: [
+        {
+          id: "outseam",
+          a: [{ panel: "front", edge: "side", from: 0, to: 1 }],
+          b: [{ panel: "back", edge: "side", from: 1, to: 0 }],
+        },
+      ],
+    },
+  });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.topology!.seams.length, 1);
+  // Residual between fitted curved front side and straight back side stays at weld rounding.
+  const frontSide = result.value.pattern.panels[0]!.edges.find(({ id }) => id === "side")!.points;
+  let frontLength: number = 0;
+  for (let i: number = 1; i < frontSide.length; ++i)
+    frontLength += Math.hypot(
+      frontSide[i]!.x - frontSide[i - 1]!.x,
+      frontSide[i]!.y - frontSide[i - 1]!.y,
+    );
+  assert.ok(Math.abs(frontLength - 1.1) <= 1e-11, `${frontLength}`);
+});
