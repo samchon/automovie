@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanOralAnatomy,
@@ -102,7 +103,7 @@ export function prepareHumanLipOpening(
   const low: number = mouth.menton[1];
   const high: number = mouth.subnasale;
   function fade(t: number): number {
-    return 1 - t * t * (3 - 2 * t);
+    return 1 - AutoMovieGeometryUnitStepOperations.smoothstep(t);
   }
   for (let v: number = 0; v < sides.length; ++v) {
     if (lining[v]) continue;
@@ -135,7 +136,8 @@ export function prepareHumanLipOpening(
     // Cubic Hermite from 0 at the centre, level, to 1 at the corner.
     const s: number = Math.abs(t);
     const corner: number =
-      s * s * (3 - 2 * s + HUMAN_LIP_OPENING.slope * (s - 1));
+      AutoMovieGeometryUnitStepOperations.smoothstep(s) +
+      HUMAN_LIP_OPENING.slope * s * s * (s - 1);
     sampleSlot[v] = sampleWeightList.length;
     sampleUpperList.push(upper ? 1 : 0);
     sampleWeightList.push(fade(radial) * fade(extent));

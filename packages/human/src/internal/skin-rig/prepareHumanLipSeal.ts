@@ -1,4 +1,7 @@
-import { AutoMovieGeometryShortestPathOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryShortestPathOperations,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
@@ -120,7 +123,7 @@ export function prepareHumanLipSeal(input: {
         ? 0.5
         : 1
       : Math.min(1, other / (2 * own));
-    return t * t * (3 - 2 * t) * lip;
+    return AutoMovieGeometryUnitStepOperations.smoothstep(t) * lip;
   }
   const shares: [vertex: number, share: number, away: number][] = [];
   for (const v of links.keys()) {

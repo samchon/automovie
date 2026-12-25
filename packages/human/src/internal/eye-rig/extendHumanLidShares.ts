@@ -1,4 +1,7 @@
-import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHarmonicFieldOperations,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
@@ -53,7 +56,7 @@ export function extendHumanLidShares(
       1,
       (rig.upper[v]! + rig.lower[v]!) / SHARE_FADE,
     );
-    rig.influence.set(v, t * t * (3 - 2 * t));
+    rig.influence.set(v, AutoMovieGeometryUnitStepOperations.smoothstep(t));
   }
   if (!face.length) return;
   const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =

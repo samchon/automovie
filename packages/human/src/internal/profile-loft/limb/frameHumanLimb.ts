@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -55,7 +58,8 @@ export function frameHumanLimb(
       1];
     if (!bend) return frame(origin, bones[bone]!, fronts[bone]!);
     const t: number = place - joint + 0.5;
-    const angle: number = bend.angle * t * t * (3 - 2 * t);
+    const angle: number =
+      bend.angle * AutoMovieGeometryUnitStepOperations.smoothstep(t);
     const middle: AutoMovieVector3Tuple = V.combine([
       [(1 - t) ** 2 / 2, joints[joint - 1]!],
       [0.5 + t - t * t, joints[joint]!],

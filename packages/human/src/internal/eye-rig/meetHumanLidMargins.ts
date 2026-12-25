@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -117,7 +118,7 @@ export function meetHumanLidMargins(
       0,
       Math.min(1, (RELEASE - across(v)) / (RELEASE - 1)),
     );
-    const weight: number = held * held * (3 - 2 * held);
+    const weight: number = AutoMovieGeometryUnitStepOperations.smoothstep(held);
     result.set(
       v,
       closed.get(v)!.map((value: number, k: number): number => weight * (scale * met[k]! - value)) as AutoMovieVector3Tuple,

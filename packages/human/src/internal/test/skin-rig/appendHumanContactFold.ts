@@ -1,4 +1,7 @@
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -53,7 +56,7 @@ export function appendHumanContactFold(
   for (let ring: number = 0; ring < RINGS; ++ring) {
     const height: number = (2 * ring) / (RINGS - 1);
     const t: number = Math.min(1, Math.max(0, (height - 0.75) / 0.5));
-    const child: number = t * t * (3 - 2 * t);
+    const child: number = AutoMovieGeometryUnitStepOperations.smoothstep(t);
     for (let side: number = 0; side < SIDES; ++side) {
       const angle: number = (2 * Math.PI * side) / SIDES;
       mesh.positions.push(0.2 * Math.cos(angle), FOOT + height, 0.2 * Math.sin(angle));
