@@ -163,8 +163,8 @@ export function measureDeliveryReduction(
         dz += difference * (m[2]! * u + m[6]! * v0 + m[10]! * w + m[14]!);
       }
       // A zero displacement can only win the first observation. For every
-      // nonzero vector keep the host's hypot rounding, including subnormals
-      // and ties that decide which vertex witnesses the maximum.
+      // nonzero vector use deterministic hypot so subnormals and ties agree
+      // across hosts when deciding which vertex witnesses the maximum.
       if (dx === 0 && dy === 0 && dz === 0 && maximum >= 0) continue;
       const residual: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
       if (residual > maximum) {

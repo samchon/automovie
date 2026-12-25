@@ -10,6 +10,7 @@ import { test } from "vitest";
 import type { IBinding } from "../binding/IBinding";
 import type { filmQueries } from "../binding/filmQueries";
 import { exposure } from "../camera/exposure";
+import { placeCamera } from "../camera/placeCamera";
 import { projection } from "../camera/projection";
 import { pushPosition } from "../camera/pushPosition";
 import { exactSeconds } from "../edit-clock/exactSeconds";
@@ -179,7 +180,7 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
         placement: {
           type: "fixed",
           frame: {
-            position: { x: 0, y: 0.5, z },
+            position: { x: 0, y: 0, z },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },
@@ -200,6 +201,10 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
     exposure: (_req: unknown, input: Parameters<typeof exposure>[0]) => ({
       success: true,
       value: exposure(input),
+    }),
+    placement: (_req: unknown, key: Parameters<typeof placeCamera>[0]) => ({
+      success: true,
+      value: placeCamera(key),
     }),
   } as unknown as ReturnType<typeof filmQueries>;
 

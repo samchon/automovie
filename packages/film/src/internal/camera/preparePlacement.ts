@@ -58,7 +58,7 @@ export function preparePlacement(
   ) => IAutoMovieResolvedCamera | null;
   function composition(
     goal: Extract<IStation, { type: "single" | "pair" }>,
-    path: readonly string[],
+    path: readonly (string | number)[],
   ): IFilmResult<IComposition> {
     for (
       const [i, region] of
@@ -112,7 +112,7 @@ export function preparePlacement(
   /** Bind one placement. It follows its regions and its parent at each read. */
   function station(
     goal: IStation,
-    path: readonly string[],
+    path: readonly (string | number)[],
   ): IFilmResult<IRead> {
     if (goal.type === "single" || goal.type === "pair") {
       const fit: IFilmResult<IComposition> = composition(goal, path);
@@ -141,7 +141,7 @@ export function preparePlacement(
   /** One station for the whole shot. */
   function rest(
     goal: IStation,
-    path: readonly string[],
+    path: readonly (string | number)[],
   ): IFilmResult<IPlacementReader, IPlacementReader | null> {
     const only: IRead | null = gather(found, station(goal, path));
     return conclude<IPlacementReader | null>(only &&

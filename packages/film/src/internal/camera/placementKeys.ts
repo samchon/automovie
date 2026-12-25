@@ -21,10 +21,10 @@ export function placementKeys(
   readonly seconds: number;
   readonly easing?: IAutoMovieShotEasing;
   readonly around?: string;
-  readonly aroundPath?: readonly string[];
+  readonly aroundPath?: readonly (string | number)[];
   readonly goal: ReturnType<typeof placementStations>[number];
   /** Place of the station in the shot. */
-  readonly path: readonly string[];
+  readonly path: readonly (string | number)[];
 }[] {
   if (placement.type === "move") return [
     { declared: placement.start, seconds: origin + placement.start, goal: placement.from, path: ["placement", "from"],
@@ -36,10 +36,10 @@ export function placementKeys(
     declared: seconds,
     seconds: origin + seconds,
     goal,
-    path: ["placement", "keys", String(i), "placement"],
+    path: ["placement", "keys", i, "placement"],
     ...(easing === undefined ? {} : { easing }),
     ...(around === undefined || i === placement.keys.length - 1
       ? {}
-      : { around, aroundPath: ["placement", "keys", String(i), "around"] }),
+      : { around, aroundPath: ["placement", "keys", i, "around"] }),
   }));
 }
