@@ -9,15 +9,12 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Transport the observed transverse direction along an open anatomical path.
- *
- * The transport follows Blender's and three.js' curves. A missing phase or reversing
- * tangent has no unique anatomical frame.
+ * Transport the observed transverse direction along an open anatomical path by
+ * rotation-minimizing parallel transport between consecutive tangents. A missing phase
+ * or reversing tangent has no unique anatomical frame.
  *
  * @reference [three.js](https://github.com/mrdoob/three.js): the frame carried along a
  * curve
- * @reference [Blender](https://github.com/blender/blender): the frame carried along a
- * curve, its principle alone
  */
 export function humanCenterline(
   points: readonly IHumanStation[],
