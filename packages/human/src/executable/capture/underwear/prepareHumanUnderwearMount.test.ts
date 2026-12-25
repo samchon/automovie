@@ -88,7 +88,19 @@ describe("prepareHumanUnderwearMount", (): void => {
     assert.ok(!top.visible && !bottom.visible);
   }, 900_000);
   afterAll((): void => {
-    for (const release of releases.reverse()) release();
+    let firstError: unknown;
+    let hasError: boolean = false;
+    for (const release of releases.reverse()) {
+      try {
+        release();
+      } catch (error) {
+        if (!hasError) {
+          firstError = error;
+          hasError = true;
+        }
+      }
+    }
+    if (hasError) throw firstError;
   });
 
   function shown(): void {

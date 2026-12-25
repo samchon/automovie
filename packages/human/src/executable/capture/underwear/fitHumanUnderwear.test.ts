@@ -7,23 +7,20 @@ import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
-import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
 const { smallWoman, largeWoman, averageMan } = HUMAN_TEST_PEOPLE;
 
+const sharedStore = useHumanTestSharedStore();
 let compiler: AutoMovieCompiler;
 beforeAll((): void => {
-  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.acquire() });
+  compiler = new AutoMovieCompiler({ shared: sharedStore.store() });
 });
 afterAll((): void => {
-  try {
-    compiler?.close();
-  } finally {
-    humanTestSharedStore.release();
-  }
+  compiler?.close();
 });
 
 /**

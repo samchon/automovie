@@ -36,19 +36,21 @@ test("a body of a generator of the caller is dressed on the surface that this ge
 
 test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
   const shared = humanTestSharedStore.acquire();
-  const compiler = new AutoMovieCompiler({ shared });
-  function read(deviation?: number) {
-    const product = compiler.model.product({
-      type: "dressing", id: "fit", layers: [], ...(deviation !== undefined && { deviation }),
-      wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
-    } satisfies IAutoMovieDressing, { type: "wearerSkin" });
-    if (!product.success) assert.fail(JSON.stringify(product.errors));
-    return {
-      deviation: product.value.deviation, vertices: product.value.vertices.length,
-      told: (product.warnings ?? []).filter(({ segments }) => segments.at(-1) === "deviation").map(({ severity }) => severity),
-    };
-  }
+  let compiler: AutoMovieCompiler | undefined;
   try {
+    compiler = new AutoMovieCompiler({ shared });
+    const activeCompiler: AutoMovieCompiler = compiler;
+    function read(deviation?: number) {
+      const product = activeCompiler.model.product({
+        type: "dressing", id: "fit", layers: [], ...(deviation !== undefined && { deviation }),
+        wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+      } satisfies IAutoMovieDressing, { type: "wearerSkin" });
+      if (!product.success) assert.fail(JSON.stringify(product.errors));
+      return {
+        deviation: product.value.deviation, vertices: product.value.vertices.length,
+        told: (product.warnings ?? []).filter(({ segments }) => segments.at(-1) === "deviation").map(({ severity }) => severity),
+      };
+    }
     const usual = read();
     const wide = read(0.005);
     assert.deepEqual([usual.told, wide.told, wide.deviation], [[], [], 0.005]);
@@ -56,7 +58,7 @@ test("the skin that bears cloth on a moving person leaves the drawn one as far a
     assert.deepEqual(read(-0.001), { ...usual, told: ["warning"] });
   } finally {
     try {
-      compiler.close();
+      compiler?.close();
     } finally {
       humanTestSharedStore.release();
     }

@@ -145,10 +145,12 @@ test("a person whose garments cannot be mounted is drawn without them, and the r
 
 test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
   const shared = humanTestSharedStore.acquire();
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared });
+  let compiler: AutoMovieCompiler | undefined;
   let matrix: IHumanCaptureActionScene | undefined;
   let model: THREE.Object3D | undefined;
   try {
+    compiler = new AutoMovieCompiler({ shared });
+    const activeCompiler: AutoMovieCompiler = compiler;
     const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
     const { root, instance: { model: { object } } }: IHumanCaptureFigure = figure;
     model = object;
@@ -157,7 +159,7 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
       current: IAutoMovieRenderModelInstance,
       choice: IAutoMovieHumanUnderwear,
     ) => {
-      const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, compiler);
+      const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, activeCompiler);
       return {
         dispose,
         // The mount also draws a pose that it does not cover. No pose here may be one.
@@ -200,7 +202,7 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
       matrix?.dispose();
     } finally {
       try {
-        compiler.close();
+        compiler?.close();
       } finally {
         humanTestSharedStore.release();
       }

@@ -30,6 +30,7 @@ import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
@@ -51,6 +52,8 @@ const KEYED: readonly Record<string, number>[] = [
   { eyeSquintLeft: 1, eyeSquintRight: 1 }, { eyeBlinkRight: 0.5 },
   { eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 1, eyeSquintRight: 1 },
 ];
+
+useHumanTestSharedStore();
 
 /** The delivered master of one generated person, before and after its archive. */
 describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {

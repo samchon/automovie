@@ -8,9 +8,11 @@ import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanJawJoint } from "./humanJawJoint";
 
+useHumanTestSharedStore();
 const SURVEY: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params: F1_PARAMETERS });
 let surface: ReturnType<typeof prepareHumanMasterPackedSurface>;
 beforeAll((): void => {

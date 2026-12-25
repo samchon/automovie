@@ -4,11 +4,13 @@ import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
 import { HUMAN_CAPTURE_VISEMES } from "./HUMAN_CAPTURE_VISEMES";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
 import { prepareHumanVisemeInspection } from "./prepareHumanVisemeInspection";
 
 describe("the sounds of a prepared person", (): void => {
+  useHumanTestSharedStore();
   let inspection: IHumanVisemeInspection;
 
   beforeAll((): void => {

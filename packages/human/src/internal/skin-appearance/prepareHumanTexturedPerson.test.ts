@@ -13,6 +13,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -39,6 +40,8 @@ const AUTHOR: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> = {
     },
   } as IAutoMovieHumanParameters["appearance"],
 };
+
+useHumanTestSharedStore();
 
 /** The delivered master of one generated person, dressed in its own skin. */
 describe.each([

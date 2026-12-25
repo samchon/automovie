@@ -6,9 +6,11 @@ import { beforeAll, it, onTestFinished } from "vitest";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { poseGarmentWearer } from "./poseGarmentWearer";
 
+useHumanTestSharedStore();
 let skin: IAutoMovieHumanPreparedSkin;
 beforeAll((): void => {
   skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
