@@ -71,6 +71,7 @@ export function declareCelloBody(
     pegs: build.pegs.along.map((beyond) => scaled(beyond, neckLength)),
     high: 1,
     lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
+    out: { x: 0, y: 0, z: 1 },
   });
   const { face, bridgeTop, stringRadius } = body;
   const { screw } = build.endpin;
@@ -236,6 +237,7 @@ export function declareCelloBody(
         aperture: scaled(2, stringRadius),
         length: { part: id },
       })),
+      ...body.places,
     ]),
     rig: {
       symmetries: sidesAlike([["upperBoutLeft", "upperBoutRight"]]),

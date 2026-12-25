@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
+  IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -44,14 +45,14 @@ const STRINGS = [
  *
  * @param input The sizes, the build, the colors and how the instrument's axes lie in the
  *   model.
- * @returns The parts, what places them, the pegs' joints, and the heights the
- *   caller's contacts need.
+ * @returns The parts, what places them, the pegs' joints, the places along each
+ *   string, and the heights the caller's contacts need.
  */
 export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
   const {
     bodyLength, waist, depth, stop, neckLength, neckWidth, neckDepth,
     boardThickness, boardLength, bridgeHeight, projection, spacing, nutSpacing,
-    pegboxLength, soundHole, bridge, tailpiece, lay, facing,
+    pegboxLength, soundHole, bridge, tailpiece, stops, lay, out, facing,
   } = input;
   const share = (value: number): Bind<D> => scaled(value, bodyLength);
   const alongNeck = (value: number): Bind<D> =>
@@ -136,6 +137,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     side: string.side * input.high,
     beyond: input.pegs[index]!,
   }));
+  /** Where a string crosses the bridge and where it ends on the nut. */
+  const endsOf = (across: number) => ({
+    bridgeAt: lay(scaled(across, spacing), bridgeY, off(1)),
+    nutAt: lay(scaled(across, nutSpacing), nutEnd, nutTop),
+  });
   const pegAt = (beyond: Bind<D>, x: Bind<D>) =>
     lay(x, sum(alongNeck(1), beyond), pegboxZ(beyond));
   const put = (
@@ -236,8 +242,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       ...strings.flatMap(({ id, across: place, beyond, side }) => {
         const wide = scaled(place, spacing);
         const close = scaled(place, nutSpacing);
-        const nutAt = lay(close, nutEnd, nutTop);
-        const bridgeAt = lay(wide, bridgeY, off(1));
+        const { bridgeAt, nutAt } = endsOf(place);
         return [
           rodPart<D>(id, stringRadius, bridgeAt, nutAt, input.colors.string, false),
           rodPart<D>(
@@ -315,6 +320,44 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     relations: [
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
     ],
+    places: strings.flatMap(({ id, across: place }) => {
+      const { bridgeAt, nutAt } = endsOf(place);
+      const to = { part: null, offset: nutAt };
+      /** The string's middle this far along the instrument. */
+      const on = (y: Bind<D>) => ({
+        part: null,
+        cast: {
+          from: { part: null, offset: bridgeAt },
+          toward: { to },
+          stop: { plane: { part: null, offset: lay(0, y, 0), facing } },
+        },
+        axes: "model" as const,
+        facing: { out, along: { to } },
+      });
+      return [
+        ...Array.from({ length: stops }, (_, k) => ({
+          id: `${id}Stop${k + 1}` as const,
+          at: {
+            ...on(alongNeck(1)),
+            spread: {
+              index: k + 1,
+              count: stops + 1,
+              to: { part: null, offset: bridgeAt },
+              space: { octave: 12 },
+            },
+          },
+        })),
+        {
+          id: `${id}Bow` as const,
+          at: on(
+            sum(
+              bridgeY,
+              scaled(0.5, difference(sum(stop, neckLength), boardLength)),
+            ),
+          ),
+        },
+      ];
+    }),
     nutTop,
     nutY: alongNeck(1),
     bridgeY,
@@ -380,6 +423,9 @@ interface IBowed<D extends string>
     z: Bind<D>,
   ) => IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>;
 
+  /** The way out of the belly in the model's axes. */
+  out: IAutoMovieVector3;
+
   /** The instrument's axes in the model's: its `+Y` and `+X`. The same when absent. */
   facing?: IAutoMovieModelAnchor.IFacing;
 }
@@ -389,6 +435,19 @@ interface IBowedBody<D extends string> {
   connections: readonly Node<IAutoMovieModelConnection, D>[];
   joints: readonly Node<IAutoMovieModelJoint<`string${1 | 2 | 3 | 4}Peg`>, D>[];
   relations: readonly Node<IAutoMovieModelRelation<never>, D>[];
+
+  /**
+   * Where a finger stops each string for each semitone above the open one, and
+   * where the bow crosses it, midway between the bridge and the board's end.
+   * Each has `+Y` out of the belly and `+X` along the string toward the nut.
+   */
+  places: readonly Node<
+    IAutoMovieModelSite<
+      | `string${1 | 2 | 3 | 4}Stop${number}`
+      | `string${1 | 2 | 3 | 4}Bow`
+    >,
+    D
+  >[];
 
   /** The nut's upper edge off the ribs' middle and its place along the instrument. */
   nutTop: Bind<D>;

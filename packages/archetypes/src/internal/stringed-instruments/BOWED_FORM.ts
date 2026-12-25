@@ -31,4 +31,5 @@ export const BOWED_FORM: AutoMovieArchetypeCello.IBowedForm = {
   pegHead: [0.5, 0.45, 0.16],
   pegHeadBevel: 0.035,
   pegHeadAt: 1.4,
+  stops: 24,
 };

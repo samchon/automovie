@@ -133,8 +133,9 @@ export namespace AutoMovieArchetypeInstrument {
    *   `string1Fret1` to the last fret of `string6` (places on one string), `neck`
    *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks),
    *   `string1Peg` to `string6Peg` (knobs);
-   * - Violin: `string1` to `string4` (bars), `neck` (bar), `string1Peg` to
-   *   `string4Peg` (knobs);
+   * - Violin: `string1` to `string4` (bars), `string1Stop1` to the last stop of
+   *   `string4` and `string1Bow` to `string4Bow` (places on one string), `neck`
+   *   (bar), `string1Peg` to `string4Peg` (knobs);
    * - SideDrum: `head` (surface), `sling` (hook);
    * - Bugle: `grip` (handle), `mouthpiece` (socket).
    */
@@ -148,6 +149,8 @@ export namespace AutoMovieArchetypeInstrument {
     | `fret${number}`
     | `string${number}`
     | `string${number}Fret${number}`
+    | `string${number}Stop${number}`
+    | `string${number}Bow`
     | `string${number}Peg`
     | "neck"
     | "body"

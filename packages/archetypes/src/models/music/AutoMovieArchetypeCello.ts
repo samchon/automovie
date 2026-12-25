@@ -37,7 +37,10 @@ export namespace AutoMovieArchetypeCello {
   /**
    * - Cello: `endpin`, the knee contacts `upperBoutLeft` and `upperBoutRight`,
    *   `chestContact`, `neck`, `fingerboard`, `bridge` and `string1` (the highest)
-   *   to `string4`; the pegs `string1Peg` to `string4Peg`, turned either way, and
+   *   to `string4`; `string1Stop1` onward, where a finger stops each string for
+   *   each semitone above the open one, and `string1Bow` to `string4Bow`, where
+   *   the bow crosses it midway between the bridge and the fingerboard's end,
+   *   both out of the belly with `+X` along the string toward the nut; the pegs `string1Peg` to `string4Peg`, turned either way, and
    *   `endpinDraw`, the pin pushed up into the body, which its thumb screw
    *   `endpinScrew` holds until it is turned loose.
    * - Bow: `screwTurn`, the end screw; `grip`, `hair`, `tip`, and the ends of the hair's ribbon, `hairFrog`
@@ -59,6 +62,8 @@ export namespace AutoMovieArchetypeCello {
     | "string2Peg"
     | "string3Peg"
     | "string4Peg"
+    | `string${1 | 2 | 3 | 4}Stop${number}`
+    | `string${1 | 2 | 3 | 4}Bow`
     | "endpinDraw"
     | "endpinScrew"
     | "screwTurn"
@@ -205,6 +210,14 @@ export namespace AutoMovieArchetypeCello {
 
     /** Where a peg's head has its middle, in neck widths from the pegbox's. */
     pegHeadAt: number;
+
+    /**
+     * How many semitones above the open string have their place on each string. A
+     * place beyond the fingerboard's end has no board under it.
+     *
+     * @type uint32
+     */
+    stops: number;
   }
 
   /** How a cello is made. */

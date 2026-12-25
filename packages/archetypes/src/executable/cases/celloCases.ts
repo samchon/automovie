@@ -71,6 +71,11 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("bridge", "z", "min", FRONT),
       partReaches("nut", "y", "min", NUT_HEIGHT),
       ...STRINGS.map(ringsFreely),
+      // An octave up lies in the middle of the open string.
+      ...placedAt("string1Stop12", { y: NUT_HEIGHT - (C.bodyStop + C.neckLength) / 2 }),
+      ...placedAt("string4Bow", {
+        y: NUT_HEIGHT - (C.bodyStop + C.neckLength + C.boardLength) / 2,
+      }),
       {
         name: "the strings lie side by side",
         read: { type: "gap", from: ["string2"], to: ["string3"] },

@@ -239,6 +239,26 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.287,
         within: 1e-6,
       },
+      // A semitone shortens the sounding length by the twelfth root of two.
+      ...([["string1Stop7", 1 - 2 ** (-7 / 12)], ["string4Stop12", 0.5]] as const).map(
+        ([site, share]): IArchetypePromise => ({
+          name: `${site} lies its share of the string's length from the nut`,
+          read: { type: "distance", from: { site }, to: { parts: ["nut"], align: { x: "min" } }, along: "x" },
+          equals: 0.287 * share,
+          within: 1e-6,
+        }),
+      ),
+      {
+        name: "the bow crosses midway between the bridge and the fingerboard's end",
+        read: { type: "distance", from: { parts: ["bridge"] }, to: { site: "string1Bow" }, along: "x" },
+        equals: (0.287 * (1 - AutoMovieArchetypeViolin.BUILD.neck.length)) / 2,
+        within: 1e-6,
+      },
+      {
+        name: "the stops look out of the belly",
+        read: { type: "angle", from: { site: "string1Stop7", axis: "y" }, to: "y" },
+        most: 10,
+      },
       ...violinStrings,
     ],
   },

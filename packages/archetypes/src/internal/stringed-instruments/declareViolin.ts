@@ -73,6 +73,7 @@ export function declareViolin(
       y: sum(scaled(0.5, depth), z),
       z: x,
     }),
+    out: { x: 0, y: 1, z: 0 },
     facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
   });
   const height = (z: typeof body.nutTop) => sum(scaled(0.5, depth), z);
@@ -109,6 +110,7 @@ export function declareViolin(
         },
         params.handed,
       ),
+      ...body.places,
       {
         id: "neck",
         symmetry: "half",

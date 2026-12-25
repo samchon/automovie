@@ -67,9 +67,18 @@ export namespace AutoMovieArchetypeViolin {
    *   `string1` is the E on the `+Z` edge, on the `-Z` edge of a left-handed
    *   violin, and the strings are spaced as the luthiers' table gives at the
    *   nut and the bridge.
+   * - `string1Stop1` onward: where a finger stops each string for each semitone
+   *   above the open one, as many as the build's `stops`, framed as its string.
+   * - `string1Bow` to `string4Bow`: where the bow crosses each string, midway
+   *   between the bridge and the fingerboard's end, framed as its string.
    * - `string1Peg` to `string4Peg`: each string's peg, turned either way without a stop.
    */
-  export type Affordance = "neck" | `string${number}` | `string${number}Peg`;
+  export type Affordance =
+    | "neck"
+    | `string${number}`
+    | `string${number}Stop${number}`
+    | `string${number}Bow`
+    | `string${number}Peg`;
 
   /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
