@@ -85,8 +85,8 @@ export namespace IAutoMovieFilmShading {
 
     /**
      * Horizon steps on each side of a slice. More cost time and find narrower
-     * gaps. Absent, the renderer's default, 64, which no eye tells from traced
-     * rays; eight are enough for a preview.
+     * gaps. Absent, the renderer's default, eight. State 64 where the picture shows
+     * the floor of a narrow hole or the edge of a thin thing from near.
      *
      * @type int32
      * @minimum 1

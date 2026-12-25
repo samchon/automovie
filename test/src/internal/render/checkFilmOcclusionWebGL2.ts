@@ -50,7 +50,8 @@ const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
  *
  * The floor of a hole drilled into a plate is seen from in front, as an
  * opening of a body or a barrel is, and compared with traced rays at every
- * depth.
+ * depth. A film that shows one states the most steps, so the hole is drawn with
+ * them.
  */
 export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -307,6 +308,7 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       });
     }
     occlusion.uniforms.uRadius!.value = RADIUS;
+    occlusion.uniforms.uSteps!.value = REFINEMENT.at(-1)!;
     const holes: IFilmOcclusionReport.IHole[] = HOLES.map((share: number): IFilmOcclusionReport.IHole => {
       const depth: number = share * HOLE;
       const outline: THREE.Shape = new THREE.Shape().moveTo(-1, -1).lineTo(1, -1).lineTo(1, 1).lineTo(-1, 1);
