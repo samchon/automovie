@@ -37,11 +37,15 @@ import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
 import { HUMAN_PORE } from "../skin-relief/HUMAN_PORE";
 import { HUMAN_SKIN_GRAIN } from "../skin-relief/HUMAN_SKIN_GRAIN";
+import type { IHumanFaceCompression } from "../skin-relief/IHumanFaceCompression";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import type { IHumanMicroRelief } from "../skin-relief/IHumanMicroRelief";
+import { evaluateHumanCompressionWrinkles } from "../skin-relief/evaluateHumanCompressionWrinkles";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { measureHumanFaceCompression } from "../skin-relief/measureHumanFaceCompression";
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
+import { sampleHumanPores } from "../skin-relief/sampleHumanPores";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import { HUMAN_CANAL_OWNERS } from "../skin-rig/HUMAN_CANAL_OWNERS";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
@@ -669,15 +673,19 @@ function drawSkin(
   const wet: ReturnType<typeof across> = across(weighHumanLidMargins(prepared));
   const lined: ReturnType<typeof across> = across(weighHumanLidGrain(prepared));
 
+  const compression: IHumanFaceCompression = measureHumanFaceCompression(positions, corners, mesh.targets);
   let pores: IHumanPoreTexels | null = null;
   // Height of the lines, the grain and the pores of the face.
   let facial: ((
     point: readonly number[], normal: readonly number[], triangle: number, weights: readonly [number, number, number],
   ) => number) | null = null;
   if (face !== null) {
-    const height: ReturnType<typeof prepareHumanSkinRelief> =
-      prepareHumanSkinRelief(face, finish.wrinkles, seed, texel > PORE ? 0 : grown);
+    const poreScale: number = texel > PORE ? 0 : grown;
+    const height: ReturnType<typeof prepareHumanSkinRelief> | null = compression.active
+      ? null
+      : prepareHumanSkinRelief(face, finish.wrinkles, seed, poreScale);
     const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, seed);
+    const compAxis: [number, number, number] = [0, 0, 0];
     // The charts of the body share one density. The finer ones of the face hold
     // the grain themselves, and the tile shrinks below what is seen there.
     const coarse: number = unwrap.density.reduce(
@@ -752,9 +760,51 @@ function drawSkin(
       }
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
-      return furrow + lined(triangle, weights) * (height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+      const faceWeight: number = weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!);
+      let reliefHeight: number;
+      if (height !== null) {
+        reliefHeight = height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion);
+      } else {
+        const base: number = 3 * triangle;
+        const ia: number = corners[base]!;
+        const ib: number = corners[base + 1]!;
+        const ic: number = corners[base + 2]!;
+        const w0: number = weights[0];
+        const w1: number = weights[1];
+        const w2: number = weights[2];
+        const strain: number =
+          w0 * compression.strain[ia]! + w1 * compression.strain[ib]! + w2 * compression.strain[ic]!;
+        let crease: number = 0;
+        if (strain > 1e-4 && faceWeight > 0) {
+          const a3: number = 3 * ia;
+          const b3: number = 3 * ib;
+          const c3: number = 3 * ic;
+          const ax: number = compression.axis[a3]!;
+          const ay: number = compression.axis[a3 + 1]!;
+          const az: number = compression.axis[a3 + 2]!;
+          const bx: number = compression.axis[b3]!;
+          const by: number = compression.axis[b3 + 1]!;
+          const bz: number = compression.axis[b3 + 2]!;
+          const cx: number = compression.axis[c3]!;
+          const cy: number = compression.axis[c3 + 1]!;
+          const cz: number = compression.axis[c3 + 2]!;
+          // Align B and C axis signs to A so opposite unit eigenvectors do not cancel.
+          const sb: number = ax * bx + ay * by + az * bz < 0 ? -w1 : w1;
+          const sc: number = ax * cx + ay * cy + az * cz < 0 ? -w2 : w2;
+          compAxis[0] = w0 * ax + sb * bx + sc * cx;
+          compAxis[1] = w0 * ay + sb * by + sc * cy;
+          compAxis[2] = w0 * az + sb * bz + sc * cz;
+          crease = faceWeight * (1 - vermilion) *
+            evaluateHumanCompressionWrinkles(point, normal, strain, compAxis, finish.wrinkles, seed);
+        }
+        const poreDepth: number = poreScale === 0 || faceWeight <= 0
+          ? 0
+          : (poreScale * faceWeight * (1 - vermilion) * sampleHumanPores(point[0]!, point[1]!, point[2]!, seed)) / 1000;
+        reliefHeight = crease + poreDepth;
+      }
+      return furrow + lined(triangle, weights) * (reliefHeight +
         grain * (1 - vermilion) *
-          weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal));
+          faceWeight * micro.height(point, normal));
     };
   }
   const { raised }: IHumanSkinMarks = marks;
@@ -777,6 +827,7 @@ function drawSkin(
       },
     ), unwrap.size, "linear", [
       String(seed), String(finish.wrinkles),
+      ...(compression.active ? ["compressed"] : []),
       ...(grown === 1 ? [] : [`p:${grown}`]),
       ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
     ]);

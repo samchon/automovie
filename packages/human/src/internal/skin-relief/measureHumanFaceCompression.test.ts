@@ -1,0 +1,147 @@
+import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IHumanFaceCompression } from "./IHumanFaceCompression";
+import { evaluateHumanCompressionWrinkles } from "./evaluateHumanCompressionWrinkles";
+import { measureHumanFaceCompression } from "./measureHumanFaceCompression";
+
+/** A flat square patch in the XY plane facing +Z, edge `span` metres. */
+function makePatch(cells: number, span: number): {
+  positions: Float64Array;
+  indices: Uint32Array;
+} {
+  const n: number = cells + 1;
+  const positions: Float64Array = new Float64Array(3 * n * n);
+  const indices: Uint32Array = new Uint32Array(6 * cells * cells);
+  for (let j: number = 0; j < n; ++j)
+    for (let i: number = 0; i < n; ++i) {
+      const v: number = j * n + i;
+      positions[3 * v] = (i / cells - 0.5) * span;
+      positions[3 * v + 1] = (j / cells - 0.5) * span;
+      positions[3 * v + 2] = 0;
+    }
+  let k: number = 0;
+  for (let j: number = 0; j < cells; ++j)
+    for (let i: number = 0; i < cells; ++i) {
+      const a: number = j * n + i;
+      const b: number = a + 1;
+      const c: number = a + n;
+      const d: number = c + 1;
+      indices[k++] = a;
+      indices[k++] = b;
+      indices[k++] = d;
+      indices[k++] = a;
+      indices[k++] = d;
+      indices[k++] = c;
+    }
+  return { positions, indices };
+}
+
+/** Create a smooth localized compression target shortening the patch along unit angle `theta`. */
+function makeCompressionTarget(
+  positions: Float64Array,
+  theta: number,
+  amount: number,
+  center: readonly [number, number] = [0, 0],
+  radius: number = 0.03,
+): IAutoMovieMeshMorphTarget {
+  const cx: number = Math.cos(theta);
+  const cy: number = Math.sin(theta);
+  const count: number = positions.length / 3;
+  const deltas: Float32Array = new Float32Array(positions.length);
+  for (let v: number = 0; v < count; ++v) {
+    const x: number = positions[3 * v]! - center[0];
+    const y: number = positions[3 * v + 1]! - center[1];
+    const r2: number = (x * x + y * y) / (radius * radius);
+    const falloff: number = Math.exp(-r2);
+    const along: number = x * cx + y * cy;
+    const shift: number = -amount * along * falloff;
+    deltas[3 * v] = shift * cx;
+    deltas[3 * v + 1] = shift * cy;
+  }
+  return { name: "customAction", positions: deltas, normals: null };
+}
+
+describe("compression-driven facial wrinkles (#6065)", (): void => {
+  test("measures principal compressive strain and direction along arbitrary axes without zone names", (): void => {
+    const { positions, indices } = makePatch(20, 0.1);
+    for (const angleDeg of [0, 45, 90]) {
+      const theta: number = (angleDeg * Math.PI) / 180;
+      const target: IAutoMovieMeshMorphTarget = makeCompressionTarget(positions, theta, 0.12);
+      const field: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [target]);
+      assert.ok(field.active);
+      // Center vertex is strongly compressed; far corner stays uncompressed.
+      const center: number = 10 * 21 + 10;
+      const corner: number = 0;
+      assert.ok(field.strain[center]! > 0.7, `angle ${angleDeg}: center strain ${field.strain[center]}`);
+      assert.equal(field.strain[corner], 0, `angle ${angleDeg}: corner strain ${field.strain[corner]}`);
+      // Principal compression axis aligns with (cos theta, sin theta, 0) up to sign.
+      const dot: number = Math.abs(
+        field.axis[3 * center]! * Math.cos(theta) + field.axis[3 * center + 1]! * Math.sin(theta),
+      );
+      assert.ok(dot > 0.99, `angle ${angleDeg}: axis alignment ${dot}`);
+    }
+  });
+
+  test("forms wrinkles perpendicular to compression with higher variation across the compression axis than along it", (): void => {
+    const normal: readonly number[] = [0, 0, 1];
+    for (const angleDeg of [0, 45, 90]) {
+      const theta: number = (angleDeg * Math.PI) / 180;
+      const compAxis: readonly number[] = [Math.cos(theta), Math.sin(theta), 0];
+      const ridgeAxis: readonly number[] = [-Math.sin(theta), Math.cos(theta), 0];
+      // Measure variation moving along compression axis vs along perpendicular ridge axis.
+      const sample = (s: number, t: number): number =>
+        evaluateHumanCompressionWrinkles(
+          [s * compAxis[0]! + t * ridgeAxis[0]!, s * compAxis[1]! + t * ridgeAxis[1]!, 0],
+          normal,
+          1,
+          compAxis,
+          1,
+          42,
+        );
+      let acrossVar: number = 0;
+      let alongVar: number = 0;
+      for (let i: number = -20; i < 20; ++i) {
+        const a: number = i * 0.0005;
+        const b: number = (i + 1) * 0.0005;
+        acrossVar += Math.abs(sample(b, 0) - sample(a, 0));
+        alongVar += Math.abs(sample(0, b) - sample(0, a));
+      }
+      assert.ok(acrossVar > 3 * alongVar, `angle ${angleDeg}: across=${acrossVar}, along=${alongVar}`);
+    }
+  });
+
+  test("stays flat where uncompressed, deepens with wrinkles share, and ignores driven or unphysical targets", (): void => {
+    const { positions, indices } = makePatch(12, 0.08);
+    // Uncompressed point returns zero relief.
+    assert.equal(evaluateHumanCompressionWrinkles([0, 0, 0], [0, 0, 1], 0, [1, 0, 0], 1, 7), 0);
+    // Depth scales monotonically from young (wrinkles=0) to aged (wrinkles=1).
+    let youngPeak: number = 0;
+    let oldPeak: number = 0;
+    for (let i: number = 0; i < 40; ++i) {
+      const p: readonly number[] = [i * 0.0003, 0, 0];
+      youngPeak = Math.max(youngPeak, Math.abs(evaluateHumanCompressionWrinkles(p, [0, 0, 1], 1, [1, 0, 0], 0, 7)));
+      oldPeak = Math.max(oldPeak, Math.abs(evaluateHumanCompressionWrinkles(p, [0, 0, 1], 1, [1, 0, 0], 1, 7)));
+    }
+    assert.ok(youngPeak > 0 && oldPeak > 10 * youngPeak, `young=${youngPeak}, old=${oldPeak}`);
+    // Driven pose correctives (weight defined) and unphysical warps (> 0.08 m) are ignored.
+    const driven: IAutoMovieMeshMorphTarget = {
+      ...makeCompressionTarget(positions, 0, 0.12),
+      weight: {
+        factors: [
+          {
+            coordinate: { of: "driven" },
+            curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] },
+          },
+        ],
+      },
+    };
+    const huge: IAutoMovieMeshMorphTarget = {
+      name: "synthetic",
+      positions: Float32Array.from(positions, (v: number): number => 2 * v),
+      normals: null,
+    };
+    assert.equal(measureHumanFaceCompression(positions, indices, [driven, huge]).active, false);
+  });
+});
