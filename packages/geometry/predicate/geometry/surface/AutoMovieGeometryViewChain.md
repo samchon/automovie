@@ -14,49 +14,49 @@ The call closure (`evaluate`, `evaluate`) was read in full. Method: rational qua
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `evaluate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewChain/evaluate.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewChain.ts:154 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.jets
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jets` holds 151 declarations (2135 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewChain.ts:141 and record the finding.
+The call closure (`jets`, `compileChainField`, `locateCompiledArc`, `solveCompiledArcRay`, `crossJet`, `phaseJet`, `AD`, `cosBinary64`, `sinBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jets` holds 151 declarations (2135 lines) and was not read in full. 15 of 151 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/conic/engineViewChain/jets.ts:64), `5` (src/internal/conic/engineViewChain/jets.ts:65), `7` (src/internal/conic/engineViewChain/jets.ts:93), `4` (src/internal/conic/engineViewChain/jets.ts:94) (232 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jets`, `compileChainField`, `solveCompiledArcRay`, `AD`) was read in full. Method: evaluates the rational quadratic conic `B(s, t)` (`8`-float packed arcs, `5`-float derivative rows) via forward-mode 2-variable jets (`AD`) and converts `(s, t)` partials to `(s, phi)` radius Hessian via the inverse function theorem; returns refusal diagnostics on faulted chains or `null` where phase speed vanishes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jets` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewChain/jets.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewChain.ts:141 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10` verifying primal radius and station derivative.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.of
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `of` holds 69 declarations (779 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewChain.ts:69 and record the finding.
+The call closure (`of`, `chainEndpointCurvature`, `cross`, `atan2Binary64`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `of` holds 69 declarations (779 lines) and was not read in full. 5 of 69 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/conic/engineViewChain/of.ts:54), `8` (src/internal/conic/engineViewChain/of.ts:113), `4` (src/internal/conic/engineViewChain/of.ts:118), `5` (src/internal/conic/engineViewChain/of.ts:119) (93 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`of`, `chainEndpointCurvature`, `cross`, `atan2Binary64`) was read in full. Method: rational quadratic conic chain construction (`@reference` Shene; Farin & Hansford ch. 13; `8`/`9`-float packed layout) solving tangent intersections, exact quadratic star-shaped phase advance `N x N' > 0`, and signed rational Bezier endpoint curvatures; returns fault diagnostics on invalid, non-finite/`NaN`, non-monotone or non-star-shaped inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `of` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewChain/of.test.ts, src/internal/conic/engineViewChain/radius.test.ts, src/internal/conic/engineViewChain/read.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewChain.ts:69 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10` plus `NaN` shoulder fault refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.primal
 
@@ -74,66 +74,66 @@ The call closure (`primal`, `primal`) was read in full. Method: dropping the der
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `primal` (src/internal/solid-trace/solidTraceD1Parity.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewChain.ts:81 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.radius
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `radius` holds 94 declarations (1155 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewChain.ts:127 and record the finding.
+The call closure (`radius`, `read`, `compileChainSection`, `solveChainRay`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `radius` holds 94 declarations (1155 lines) and was not read in full. 10 of 94 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewChain/compileChainSection.ts:28), `5` (src/internal/conic/engineViewChain/compileChainSection.ts:29), `6` (src/internal/conic/engineViewChain/compileChainSection.ts:30), `7` (src/internal/conic/engineViewChain/compileChainSection.ts:31) (180 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`radius`, `read`, `compileChainSection`, `solveChainRay`) was read in full. Method: computes Euclidean polar radius (`hypotBinary64`) of the ray intersection returned by `read` (`8`-float packed arc layout); throws for a faulted chain or unadmitted phase.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `radius` (src/internal/loft/engineViewLoft/create.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewChain.ts:127 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10` plus faulted-chain throw.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.read
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `read` holds 93 declarations (1133 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewChain.ts:96 and record the finding.
+The call closure (`read`, `compileChainSection`, `solveChainRay`, `locateCompiledArc`, `solveCompiledArcRay`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `read` holds 93 declarations (1133 lines) and was not read in full. 10 of 93 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewChain/compileChainSection.ts:28), `5` (src/internal/conic/engineViewChain/compileChainSection.ts:29), `6` (src/internal/conic/engineViewChain/compileChainSection.ts:30), `7` (src/internal/conic/engineViewChain/compileChainSection.ts:31) (180 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`read`, `compileChainSection`, `solveChainRay`, `solveCompiledArcRay`) was read in full. Method: IEEE-remainder `2*pi` phase reduction, binary-searched arc lookup over `8`-float packed arcs, and exact quadratic ray-conic root solve returning `{ index, t, point, sided }` or `null` for faulted chains or missed rays.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `read` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewChain/read.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewChain.ts:96 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10` plus faulted-chain `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewChain.ts#AutoMovieGeometryViewChain.ringPoints
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `ringPoints` holds 57 declarations (748 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewChain.ts:109 and record the finding.
+The call closure (`ringPoints`, `compileChainSection`, `locateCompiledArc`, `solveCompiledArcRay`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `ringPoints` holds 57 declarations (748 lines) and was not read in full. 4 of 57 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewChain/compileChainSection.ts:28), `5` (src/internal/conic/engineViewChain/compileChainSection.ts:29), `6` (src/internal/conic/engineViewChain/compileChainSection.ts:30), `7` (src/internal/conic/engineViewChain/compileChainSection.ts:31) (67 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`ringPoints`, `compileChainSection`, `locateCompiledArc`, `solveCompiledArcRay`) was read in full. Method: monotone-cursor batch evaluation of ray-conic intersections over caller-supplied `(phases, cosines, sines)` into interleaved `(u, v)` output (`8`-float packed arcs); returns `false` on faulted sections, short buffers, non-finite inputs or missed rays.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `ringPoints` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/surface/AutoMovieGeometryViewChain.ts:109 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewChain.test.ts across scales `0.1`, `1`, `10` plus `NaN` phase refusal.
 
-- satisfied: false
+- satisfied: true

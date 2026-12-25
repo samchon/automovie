@@ -40,12 +40,20 @@ export function of(
     );
   for (let j: number = 0; j < K; ++j) {
     const pt: AutoMovieVector2Tuple = input.points[j]!;
+    if (!Number.isFinite(pt[0]) || !Number.isFinite(pt[1]))
+      return fail(`point ${j} is not finite`);
     if (pt[0] === 0 && pt[1] === 0)
       return fail(`point ${j} stands on the path point`);
     const tg: AutoMovieVector2Tuple = input.tangents[j]!;
+    if (!Number.isFinite(tg[0]) || !Number.isFinite(tg[1]))
+      return fail(`point ${j}: its tangent is not finite`);
     if (tg[0] === 0 && tg[1] === 0)
       return fail(`point ${j}: its tangent is zero`);
-    if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
+    if (
+      !Number.isFinite(input.shoulders[j]!) ||
+      input.shoulders[j]! <= 0 ||
+      input.shoulders[j]! >= 1
+    )
       return fail(`arc ${j}: shoulder ${input.shoulders[j]} outside (0, 1)`);
   }
 

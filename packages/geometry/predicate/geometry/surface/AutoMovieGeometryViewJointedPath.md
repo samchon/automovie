@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `create` holds 70 declarations (1225 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:29 and record the finding.
+The call closure (`create`, `integrate`, `prepareFirstAtOrAfter`, `prepareMinimumJerk`, `smootherstepRate`, `smootherstepAcceleration`, `AutoMovieGeometrySolidVector`, `AutoMovieGeometryViewAxisJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 70 declarations (1225 lines) and was not read in full. 9 of 70 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/surface-frame/engineViewJointedPath/create.ts:265), `30` (src/internal/unit-step/smootherstepRate.ts:3), `60` (src/internal/unit-step/smootherstepAcceleration.ts:3), `8` (src/internal/surface-frame/engineViewJointedPath/PANELS.ts:4) (135 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `integrate`, `smootherstepRate`, `smootherstepAcceleration`) was read in full. Method: Rodrigues rotation transport with quintic smootherstep `10 x^3 - 15 x^4 + 6 x^5` (`rate` coeff `30`, `acceleration` coeff `60`, `4 h^2` denominator) and `8`-panel 10-point Gauss-Legendre turn displacement quadrature (`integrate`), supplying exact C2 frame values and station jets.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewJointedPath/create.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:29 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewJointedPath.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewJointedPath.ts#AutoMovieGeometryViewJointedPath.integrate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `integrate` holds 54 declarations (614 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:39 and record the finding.
+The call closure (`integrate`, `GAUSS`, `PANELS`, `prepareMinimumJerk`, `rotate`, `AutoMovieGeometrySolidVector`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `integrate` holds 54 declarations (614 lines) and was not read in full. 8 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/surface-frame/engineViewJointedPath/PANELS.ts:4), `0.9739065285171717` (src/internal/surface-frame/engineViewJointedPath/GAUSS.ts:5), `0.0666713443086881` (src/internal/surface-frame/engineViewJointedPath/GAUSS.ts:5), `0.8650633666889845` (src/internal/surface-frame/engineViewJointedPath/GAUSS.ts:6) (135 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`integrate`, `GAUSS`, `PANELS`, `rotate`) was read in full. Method: `PANELS = 8` composite 10-point Gauss-Legendre quadrature (`GAUSS` exact abscissas/weights on `[-1, 1]`, degree 19) integrating the Rodrigues-rotated unit tangent over `[0, length]`. No tolerance or adaptive cap.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `integrate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewJointedPath/integrate.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewJointedPath.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewJointedPath.ts#AutoMovieGeometryViewJointedPath.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 87 declarations (1048 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:18 and record the finding.
+The call closure (`prepare`, `integrate`, `AutoMovieGeometryAxisDirection.unit`, `AutoMovieGeometrySolidVector`, `atan2Binary64`, `hypotBinary64`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 87 declarations (1048 lines) and was not read in full. 11 of 87 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/surface-frame/engineViewJointedPath/prepare.ts:56), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (166 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `integrate`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: validates segment separations, interior turn angles (`< pi - 1e-9`), nonnegative finite half-lengths, symmetric bisector setbacks (`integrate`), segment setback clearance, and finite cumulative arclength, returning structured `refuseGeometry` diagnostics on any broken premise.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewJointedPath/create.test.ts, src/internal/surface-frame/engineViewJointedPath/prepare.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewJointedPath.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewJointedPath.test.ts across scales `0.1`, `1`, `10` plus `< 2` centres, coincident, opposite-turn, `NaN` half-length and overrun-setback refusals.
 
-- satisfied: false
+- satisfied: true

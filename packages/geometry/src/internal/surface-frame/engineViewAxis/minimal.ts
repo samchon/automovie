@@ -35,6 +35,8 @@ export function minimal(
   u: AutoMovieVector3Tuple,
   step: number,
 ): IAutoMovieViewAxis.IAxis {
+  if (!Number.isFinite(step) || step <= 0)
+    throw new Error("minimal axis step must be positive and finite");
   const stations: number[] = knots.map(
     (k: IAutoMovieViewAxis.IAxisKnot): number => k.station,
   );

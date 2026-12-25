@@ -42,14 +42,19 @@ export function ringPoints(
   const spanStart: Float64Array = compiled.spanStart;
   let cursor: number = 0;
   for (let i: number = 0; i < n; ++i) {
-    let offset: number = (phis[i]! - first) % TWO_PI;
+    const phi: number = phis[i]!;
+    const c: number = cosPhi[i]!;
+    const s: number = sinPhi[i]!;
+    if (!Number.isFinite(phi) || !Number.isFinite(c) || !Number.isFinite(s))
+      return false;
+    let offset: number = (phi - first) % TWO_PI;
     if (offset < 0) offset += TWO_PI;
     const p: number = first + offset;
 
     const index: number = locateCompiledArc(spanStart, count, p, cursor);
     cursor = index;
 
-    if (!solveCompiledArcRay(compiled, index, p, cosPhi[i]!, sinPhi[i]!))
+    if (!solveCompiledArcRay(compiled, index, p, c, s))
       return false;
     const outOff: number = 2 * i;
     outUV[outOff] = CHAIN_RAY_HIT.x;

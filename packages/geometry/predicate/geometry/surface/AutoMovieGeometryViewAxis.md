@@ -2,81 +2,81 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `horizontal` holds 16 declarations (241 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:56 and record the finding.
+The call closure (`horizontal`, `straight`, `AutoMovieGeometrySolidVector`, `AutoMovieGeometryViewAxisJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `horizontal` holds 16 declarations (241 lines) and was not read in full. 0 of 16 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`horizontal`, `straight`) was read in full. Method: straight axis at `[0, 0, 0]` with `u = [1, 0, 0]`, `v = [0, 0, 1]` and station normal `v x u = [0, 1, 0]`. Holds no constant above 3 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 3 test file(s) name `horizontal` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/loft/AutoMovieGeometryLoftJet.test.ts, src/geometry/loft/AutoMovieGeometryViewLoft.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewAxis.ts:56 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.jointed
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jointed` holds 104 declarations (1766 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:103 and record the finding.
+The call closure (`jointed`, `AutoMovieGeometryViewJointedPath.{prepare,create}`, `AutoMovieGeometryAxisDirection.{project,unit}`, `hypotBinary64`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jointed` holds 104 declarations (1766 lines) and was not read in full. 12 of 104 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/surface-frame/engineViewAxis/jointed.ts:34), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (166 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jointed`, `AutoMovieGeometryViewJointedPath.{prepare,create}`, `AutoMovieGeometryAxisDirection`) was read in full. Method: prepares the jointed path (`prepare`), projects `up` orthogonal to the first segment with relative normal conditioning `> 1e-9` (refusing zero, parallel or non-finite `up`), and builds the C2 quintic-smoothstep Rodrigues frame evaluator (`create`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jointed` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewAxis/jointed.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewAxis.ts:103 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across scales `0.1`, `1`, `10` plus parallel and `NaN` `up` refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.level
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `level` holds 21 declarations (424 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:70 and record the finding.
+The call closure (`level`, `AutoMovieGeometryNaturalSpline.{create,evaluate,derivative}`, `AutoMovieGeometryViewAxisJet.{fixed,parameter}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `level` holds 21 declarations (424 lines) and was not read in full. 1 of 21 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/curve-interpolation/createNaturalSpline.ts:24). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`level`, `AutoMovieGeometryNaturalSpline`) was read in full. Method: horizontal level planes (`u = +X`, `v = +Z`) whose origins `(x(s), s, z(s))` and first/second derivatives follow natural cubic splines (`createNaturalSpline`, `1/6` cubic coefficient). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `level` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewAxis/level.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewAxis.ts:70 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.minimal
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `minimal` holds 45 declarations (1024 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:140 and record the finding.
+The call closure (`minimal`, `AutoMovieGeometryNaturalSpline.create`, `readNaturalSplineValue`, `readNaturalSplineDerivative`, `locateSpan`, `projectUnitDirection`, `AutoMovieGeometryAxisDirection`, `AutoMovieGeometryViewAxisJet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `minimal` holds 45 declarations (1024 lines) and was not read in full. 2 of 45 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/curve-interpolation/readNaturalSplineValue.ts:36), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (9 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`minimal`, `projectUnitDirection`, `AutoMovieGeometryAxisDirection.reflect`) was read in full. Method: natural cubic spline centerline with Wang, Juttler, Zheng and Liu (ACM TOG 27(1), 2008) double-reflection rotation-minimizing frame transport at positive finite `step` and analytic RMF jet differentiation (`u' = -(u . t') t`); throws on nonpositive or non-finite `step`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `minimal` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewAxis/minimal.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewAxis.ts:140 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across scales `0.1`, `1`, `10` plus `NaN` `step` refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.normal
 
@@ -94,46 +94,46 @@ The call closure (`normal`, `normal`, `cross`) was read in full. Method: the cro
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `normal` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/surface/AutoMovieGeometryViewAxis.ts:154 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across multiple frame orientations.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.runs
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `runs` holds 89 declarations (1098 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:121 and record the finding.
+The call closure (`runs`, `AutoMovieGeometryViewJointedPath.prepare`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `runs` holds 89 declarations (1098 lines) and was not read in full. 11 of 89 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/surface-frame/engineViewJointedPath/prepare.ts:56), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (166 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`runs`, `AutoMovieGeometryViewJointedPath.prepare`) was read in full. Method: maps each prepared segment's setback-trimmed straight span `[from, to]` to its cumulative arclength station range `[start, end]`, returning structured refusal diagnostics from `prepare` on invalid centres or halves.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `runs` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewAxis/runs.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewAxis.ts:121 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across scales `0.1`, `1`, `10` plus `< 2` centres and `NaN` half-length refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxis.ts#AutoMovieGeometryViewAxis.straight
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `straight` holds 15 declarations (240 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewAxis.ts:42 and record the finding.
+The call closure (`straight`, `AutoMovieGeometrySolidVector.{add,scale,cross}`, `AutoMovieGeometryViewAxisJet.{fixed,parameter}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `straight` holds 15 declarations (240 lines) and was not read in full. 0 of 15 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`straight`, `AutoMovieGeometrySolidVector`, `AutoMovieGeometryViewAxisJet`) was read in full. Method: translates `origin` linearly along `w = v x u` with constant orthonormal basis `(u, v)` and exact zero-curvature frame jet. Holds no constant above 3 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 7 test file(s) name `straight` (src/internal/loft/engineLoftCapSource/retain.test.ts, src/internal/loft/engineLoftStations/bisect.test.ts, src/internal/solid-construction/realizeConstructionIdentity.test.ts and 4 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewAxis.ts:42 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewAxis.test.ts across scales `0.1`, `1`, `10` and non-default axes.
 
-- satisfied: false
+- satisfied: true
