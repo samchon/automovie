@@ -31,10 +31,8 @@ export function fitPair(
 ): IAutoMovieResolvedCamera | null {
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const { rays, angle, theta, phi, up } = input.gate;
-  const [first, second] = [
-    regionCentre(input.points[0]),
-    regionCentre(input.points[1]),
-  ];
+  const first: IAutoMovieVector3 | null = regionCentre(input.points[0]);
+  const second: IAutoMovieVector3 | null = regionCentre(input.points[1]);
   if (!first || !second) return null;
   const line: IAutoMovieVector3 = v.subtract(second, first);
   const length: number = v.length(line);
@@ -42,28 +40,32 @@ export function fitPair(
   const along: IAutoMovieVector3 = v.normalize(line);
   const beside: IAutoMovieVector3 = v.cross(along, up);
   if (!(v.length(beside) > 0)) return null;
-  const normal: IAutoMovieVector3 = v.cross(rays[0], rays[1]);
-  const side: IAutoMovieVector3 = v.scale(
-    v.normalize(beside),
-    normal.y > 0 ? -1 : 1,
-  );
-  const above: IAutoMovieVector3 = v.cross(v.normalize(beside), along);
+  const besideUnit: IAutoMovieVector3 = v.normalize(beside);
+  const sideSign: 1 | -1 =
+    input.gate.sideSign ?? (v.cross(rays[0], rays[1]).y > 0 ? -1 : 1);
+  const side: IAutoMovieVector3 = v.scale(besideUnit, sideSign);
+  const above: IAutoMovieVector3 = v.cross(besideUnit, along);
+  const cosPhi: number = input.gate.cosPhi ?? AutoMovieGeometryMath.cos(phi);
+  const sinPhi: number = input.gate.sinPhi ?? AutoMovieGeometryMath.sin(phi);
   const away: IAutoMovieVector3 = v.add(
-    v.scale(side, AutoMovieGeometryMath.cos(phi)),
-    v.scale(above, AutoMovieGeometryMath.sin(phi)),
+    v.scale(side, cosPhi),
+    v.scale(above, sinPhi),
   );
 
   const inner: number = Math.PI - angle - theta / 2;
+  const cosInner: number =
+    input.gate.cosInner ?? AutoMovieGeometryMath.cos(inner);
+  const sinInner: number =
+    input.gate.sinInner ?? AutoMovieGeometryMath.sin(inner);
   const radius: number =
-    (length * AutoMovieGeometryMath.sin(theta / 2)) /
-    AutoMovieGeometryMath.sin(angle);
+    input.gate.radiusRatio !== undefined
+      ? length * input.gate.radiusRatio
+      : (length * AutoMovieGeometryMath.sin(theta / 2)) /
+        AutoMovieGeometryMath.sin(angle);
   const position: IAutoMovieVector3 = v.add(
     first,
     v.scale(
-      v.add(
-        v.scale(along, AutoMovieGeometryMath.cos(inner)),
-        v.scale(away, AutoMovieGeometryMath.sin(inner)),
-      ),
+      v.add(v.scale(along, cosInner), v.scale(away, sinInner)),
       radius,
     ),
   );
@@ -83,19 +85,23 @@ export function fitPair(
     const n: IAutoMovieVector3 = v.normalize(v.cross(a, b));
     return AutoMovieGeometryMath.quaternionFromBasis(a, v.cross(n, a), n);
   }
-  const directions: readonly IAutoMovieVector3[] = [first, second].map(
-    (point): IAutoMovieVector3 => v.normalize(v.subtract(point, position)),
-  );
+  const toFirst: IAutoMovieVector3 = v.subtract(first, position);
+  const toSecond: IAutoMovieVector3 = v.subtract(second, position);
+  const dirFirst: IAutoMovieVector3 = v.normalize(toFirst);
+  const dirSecond: IAutoMovieVector3 = v.normalize(toSecond);
+  const inverseRayFrame: IAutoMovieQuaternion =
+    input.gate.inverseRayFrame ??
+    AutoMovieGeometryQuaternion.inverse(frame(rays[0], rays[1]));
   const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
     AutoMovieGeometryQuaternion.multiply(
-      frame(directions[0]!, directions[1]!),
-      AutoMovieGeometryQuaternion.inverse(frame(rays[0], rays[1])),
+      frame(dirFirst, dirSecond),
+      inverseRayFrame,
     ),
   );
   const { near, far } = input.projection;
-  for (const [i, point] of [first, second].entries()) {
-    const depth: number = -rays[i]!.z * v.length(v.subtract(point, position));
-    if (!(depth >= near && depth <= far)) return null;
-  }
+  const depthFirst: number = -rays[0].z * v.length(toFirst);
+  if (!(depthFirst >= near && depthFirst <= far)) return null;
+  const depthSecond: number = -rays[1].z * v.length(toSecond);
+  if (!(depthSecond >= near && depthSecond <= far)) return null;
   return { position, rotation };
 }

@@ -39,4 +39,12 @@ export interface IShotReader {
     second: number,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
+  /**
+   * Lightweight validity check matching `read` errors and warnings without
+   * evaluating flames, lighting, materials, graphics or scene display views.
+   */
+  probe?(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IFilmResult<true, true | null>;
 }

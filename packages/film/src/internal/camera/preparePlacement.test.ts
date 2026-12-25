@@ -11,6 +11,7 @@ import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
 import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
+import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePlacement } from "./preparePlacement";
 
 const NO_PARENT: ReadonlyMap<object, IAutoMovieRigidTransform> = new Map();
@@ -306,4 +307,54 @@ test("around blends direction, log distance and picture place about a region", (
   const behindPlan = preparePlacement(behindMove, inputs, gate, 10, [10, 14]);
   assert.ok(behindPlan.success);
   assert.equal(behindPlan.value(sample(12, 0), NO_PARENT, placeCamera), null);
+});
+
+test("forProjection rebinds framing gates identically to fresh preparePlacement", (): void => {
+  const plan = preparePlacement(move, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const wideGate: IAutoMovieFilmView.IProjection = {
+    left: -2,
+    right: 2,
+    top: 1,
+    bottom: -1,
+    near: 1,
+    far: 20,
+  };
+  const rebound = plan.value.forProjection(wideGate);
+  const fresh = preparePlacement(move, inputs, wideGate, 10, [10, 14]);
+  assert.ok(rebound && fresh.success);
+  for (const [time, x] of [
+    [10, 0],
+    [11.5, 2],
+    [12, 3],
+    [13, 7],
+  ] as const) {
+    const a = rebound(sample(time, x), NO_PARENT, placeCamera)!;
+    const b = fresh.value(sample(time, x), NO_PARENT, placeCamera)!;
+    assert.ok(vclose(a.position, b.position, 1e-12));
+    assert.ok(
+      vclose(
+        AutoMovieGeometryQuaternion.rotateVector(a.rotation, { x: 0, y: 0, z: -1 }),
+        AutoMovieGeometryQuaternion.rotateVector(b.rotation, { x: 0, y: 0, z: -1 }),
+        1e-12,
+      ),
+    );
+  }
+  assert.equal(plan.value.forProjection(gate), plan.value);
+});
+
+test("prepareKeyTrack resolves left-side step limits via binary search without linear scan", (): void => {
+  const track = prepareKeyTrack([
+    { seconds: 1, easing: "step" },
+    { seconds: 3, easing: "linear" },
+    { seconds: 5, easing: "step" },
+    { seconds: 7 },
+  ]);
+  assert.ok(track);
+  assert.deepEqual(track(3, "left"), { from: 0, to: 0, share: 0 });
+  assert.deepEqual(track(3), { from: 1, to: 1, share: 0 });
+  assert.deepEqual(track(5, "left"), { from: 2, to: 2, share: 0 });
+  assert.deepEqual(track(7, "left"), { from: 2, to: 2, share: 0 });
+  assert.deepEqual(track(7), { from: 3, to: 3, share: 0 });
+  assert.deepEqual(track(1, "left"), { from: 0, to: 0, share: 0 });
 });

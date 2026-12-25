@@ -10,6 +10,11 @@ import type {
 
 import { linkFrame } from "./linkFrame";
 
+const LINK_MAPS: WeakMap<
+  readonly IAutoMovieRigLink[],
+  Map<string, IAutoMovieRigLink>
+> = new WeakMap();
+
 /**
  * Speed of a whole body, metres per second: the root of twice its kinetic energy
  * over its mass.
@@ -26,12 +31,18 @@ export function bodySpeed(
 ): number | null {
   const { velocities } = sample;
   if (!velocities) return null;
+  let linksById: Map<string, IAutoMovieRigLink> | undefined = LINK_MAPS.get(
+    rig.rig.links,
+  );
+  if (linksById === undefined) {
+    linksById = new Map();
+    for (const declared of rig.rig.links) linksById.set(declared.id, declared);
+    LINK_MAPS.set(rig.rig.links, linksById);
+  }
   let energy: number = 0;
   let total: number = 0;
   for (const [i, { id }] of rig.links.entries()) {
-    const link: IAutoMovieRigLink = rig.rig.links.find(
-      (declared): boolean => declared.id === id,
-    )!;
+    const link: IAutoMovieRigLink = linksById.get(id)!;
     const mass: IAutoMovieRigMass | null = link.mass;
     if (!mass) return null;
     const { rotation }: IAutoMovieRigidTransform = linkFrame(sample, i);

@@ -195,10 +195,10 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
     const { play, filmSecond, shotSecond, side } = at.value;
-    const view: IFilmResult<IAutoMovieFilmView> = publish(
-      play.read(filmSecond, side),
-    );
-    return view.success ? { ...view, value: shotSecond } : view;
+    const checked = play.probe
+      ? publish(play.probe(filmSecond, side))
+      : publish(play.read(filmSecond, side));
+    return checked.success ? { ...checked, value: shotSecond } : checked;
   }
 
   public layerClock(

@@ -56,15 +56,23 @@ export function limitTruePeak(
   const frames: number = pcm.length / channels;
 
   // One array holds each frame's peak, then its required gain.
-  const required: Float32Array = new Float32Array(frames);
+  const required: Float32Array =
+    props.scratch && props.scratch.required.length >= frames
+      ? props.scratch.required.subarray(0, frames)
+      : new Float32Array(frames);
   const before: number = measureTruePeakFrames(pcm, required, aim, channels);
   if (before <= ceiling) return { gainDb: 0, peak: before };
   for (let frame: number = 0; frame < frames; ++frame)
     required[frame] = Math.min(1, aim / required[frame]!);
+  const heldLength: number = frames + lookAhead;
+  const held: Float32Array =
+    props.scratch && props.scratch.held.length >= heldLength
+      ? props.scratch.held.subarray(0, heldLength)
+      : new Float32Array(heldLength);
   const deepest: number = applyTruePeakGain(
     pcm,
     required,
-    new Float32Array(frames + lookAhead),
+    held,
     lookAhead,
     release,
     channels,

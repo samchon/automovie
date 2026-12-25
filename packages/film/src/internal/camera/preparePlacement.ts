@@ -1,9 +1,10 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -33,12 +34,19 @@ import { prepareSingle } from "./prepareSingle";
 import { regionCentre } from "./regionCentre";
 import { regionPoints } from "./regionPoints";
 
+/** Shortest-arc dot threshold above which quaternion interpolation uses nlerp. */
+const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
+
 /**
  * Bind the placement of a shot, so that each frame only evaluates it.
  *
  * Keys that make no way hold the camera at the first of them, and a key without a
  * place takes that of the nearest key before it, or else after it. Null remains
  * where no key has a place.
+ *
+ * The returned reader also provides `forProjection(gate)` so animated-lens shots
+ * rebind only projection-dependent framing gates without rebuilding tracks or
+ * re-validating static regions.
  */
 export function preparePlacement(
   placement: IBinding["shot"]["placement"],
@@ -53,13 +61,17 @@ export function preparePlacement(
   type IRegions = (region: string) => IAutoMovieVector3[] | null;
   type IStation = ReturnType<typeof placementStations>[number];
   type IRead = (
-    sample: ICameraSample, parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
-    place: typeof placeCamera, regions: IRegions,
+    sample: ICameraSample,
+    parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
+    place: typeof placeCamera,
+    regions: IRegions,
+    activeProjection: IAutoMovieFilmView.IProjection,
   ) => IAutoMovieResolvedCamera | null;
-  function composition(
+
+  function checkRegions(
     goal: Extract<IStation, { type: "single" | "pair" }>,
     path: readonly (string | number)[],
-  ): IFilmResult<IComposition> {
+  ): IFilmResult<true> {
     for (
       const [i, region] of
       (goal.type === "pair" ? goal.regions : [goal.region]).entries()
@@ -67,24 +79,39 @@ export function preparePlacement(
       if (!inputs.regions.has(region))
         return refuse("film.frame", "framing", [...path, ...(goal.type === "pair" ? ["regions", i] : ["region"])], region,
           "A declared subject region", "The selected region is absent.", "Select a region declared on this shot.");
-    if (goal.type === "pair") {
-      const pair: IPairGate | null = preparePair(projection, goal);
-      return pair ? { success: true, value: { type: "pair", regions: goal.regions, gate: pair } } :
-        refuse("film.frame", "framing", path, { points: goal.points, theta: goal.theta },
-          "Two distinct picture points and an angle on the arc between the regions",
-          "No camera shows the regions at these points from this angle.",
-          "Separate the points inside the picture, and keep theta above 0 and below twice (pi minus the angle between their rays).");
-    }
-    const single: ISingleGate | null = prepareSingle(projection, goal);
-    if (!single)
-      return refuse("film.frame", "framing", path, goal.region, "A bearing and ordered vertical edges",
-        "The bearing or screen target cannot define a camera frame.",
-        "Choose a bearing off the up guide, a target inside the picture and a top edge above the bottom edge.");
-    return {
-      success: true,
-      value: { type: "single", region: goal.region, gate: single },
-    };
+    return { success: true, value: true };
   }
+
+  function compositionForGate(
+    goal: Extract<IStation, { type: "single" | "pair" }>,
+    gateProjection: IAutoMovieFilmView.IProjection,
+  ): IComposition | null {
+    if (goal.type === "pair") {
+      const pair: IPairGate | null = preparePair(gateProjection, goal);
+      return pair ? { type: "pair", regions: goal.regions, gate: pair } : null;
+    }
+    const single: ISingleGate | null = prepareSingle(gateProjection, goal);
+    return single ? { type: "single", region: goal.region, gate: single } : null;
+  }
+
+  function composition(
+    goal: Extract<IStation, { type: "single" | "pair" }>,
+    path: readonly (string | number)[],
+  ): IFilmResult<IComposition> {
+    const valid: IFilmResult<true> = checkRegions(goal, path);
+    if (!valid.success) return valid;
+    const fit: IComposition | null = compositionForGate(goal, projection);
+    if (fit) return { success: true, value: fit };
+    if (goal.type === "pair")
+      return refuse("film.frame", "framing", path, { points: goal.points, theta: goal.theta },
+        "Two distinct picture points and an angle on the arc between the regions",
+        "No camera shows the regions at these points from this angle.",
+        "Separate the points inside the picture, and keep theta above 0 and below twice (pi minus the angle between their rays).");
+    return refuse("film.frame", "framing", path, goal.region, "A bearing and ordered vertical edges",
+      "The bearing or screen target cannot define a camera frame.",
+      "Choose a bearing off the up guide, a target inside the picture and a top edge above the bottom edge.");
+  }
+
   function regionsAt(sample: ICameraSample): IRegions {
     const read: Map<string, IAutoMovieVector3[] | null> = new Map();
     return (region: string): IAutoMovieVector3[] | null => {
@@ -93,22 +120,45 @@ export function preparePlacement(
       return read.get(region)!;
     };
   }
-  function read(
+
+  function readComposition(
     fit: IComposition,
     regions: IRegions,
     place: typeof placeCamera,
+    activeProjection: IAutoMovieFilmView.IProjection,
   ): IAutoMovieResolvedCamera | null {
     if (fit.type === "single") {
       const points: IAutoMovieVector3[] | null = regions(fit.region);
       return points &&
-        place({ type: "single", gate: fit.gate, projection, points });
+        place({ type: "single", gate: fit.gate, projection: activeProjection, points });
     }
     const first: IAutoMovieVector3[] | null = regions(fit.regions[0]);
     const second: IAutoMovieVector3[] | null = regions(fit.regions[1]);
     return first &&
       second &&
-      place({ type: "pair", gate: fit.gate, projection, points: [first, second] });
+      place({ type: "pair", gate: fit.gate, projection: activeProjection, points: [first, second] });
   }
+
+  function makeNonGateRead(
+    goal: Exclude<IStation, { type: "single" | "pair" }>,
+  ): IRead {
+    return (sample, parents, place, _regions, activeProjection) => {
+      const key: IPlacement | null = placementInput(
+        goal,
+        inputs,
+        sample,
+        activeProjection,
+        parents.get(goal) ?? null,
+      );
+      return key && place(key);
+    };
+  }
+
+  function makeCompositionRead(fit: IComposition): IRead {
+    return (_sample, _parents, place, regions, activeProjection) =>
+      readComposition(fit, regions, place, activeProjection);
+  }
+
   /** Bind one placement. It follows its regions and its parent at each read. */
   function station(
     goal: IStation,
@@ -117,36 +167,54 @@ export function preparePlacement(
     if (goal.type === "single" || goal.type === "pair") {
       const fit: IFilmResult<IComposition> = composition(goal, path);
       if (!fit.success) return fit;
-      return {
-        success: true,
-        value: (_sample, _parents, place, regions) =>
-          read(fit.value, regions, place),
-      };
+      return { success: true, value: makeCompositionRead(fit.value) };
     }
-    return {
-      success: true,
-      value: (sample, parents, place) => {
-        const key: IPlacement | null = placementInput(
-          goal,
-          inputs,
-          sample,
-          projection,
-          parents.get(goal) ?? null,
-        );
-        return key && place(key);
-      },
-    };
+    return { success: true, value: makeNonGateRead(goal) };
   }
+
   const found: IFindings = { errors: [], warnings: [] };
+
   /** One station for the whole shot. */
   function rest(
     goal: IStation,
     path: readonly (string | number)[],
   ): IFilmResult<IPlacementReader, IPlacementReader | null> {
     const only: IRead | null = gather(found, station(goal, path));
-    return conclude<IPlacementReader | null>(only &&
-      ((sample, parents, place) => only(sample, parents, place, regionsAt(sample))), found);
+    if (!only) return conclude<IPlacementReader | null>(null, found);
+    function bindRest(
+      activeProjection: IAutoMovieFilmView.IProjection,
+      activeRead: IRead,
+    ): IPlacementReader {
+      const reader: IPlacementReader = Object.assign(
+        (
+          sample: ICameraSample,
+          parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
+          place: typeof placeCamera,
+        ): IAutoMovieResolvedCamera | null =>
+          activeRead(sample, parents, place, regionsAt(sample), activeProjection),
+        {
+          forProjection(
+            nextProjection: IAutoMovieFilmView.IProjection,
+          ): IPlacementReader | null {
+            if (nextProjection === activeProjection) return reader;
+            if (goal.type === "single" || goal.type === "pair") {
+              const fit: IComposition | null = compositionForGate(
+                goal,
+                nextProjection,
+              );
+              return fit
+                ? bindRest(nextProjection, makeCompositionRead(fit))
+                : null;
+            }
+            return bindRest(nextProjection, activeRead);
+          },
+        },
+      );
+      return reader;
+    }
+    return conclude<IPlacementReader | null>(bindRest(projection, only), found);
   }
+
   if (placement.type !== "move" && placement.type !== "keys")
     return rest(placement, ["placement"]);
 
@@ -169,15 +237,43 @@ export function preparePlacement(
   // A composition is needed only where the read interval meets one of its two sides.
   const needed: readonly boolean[] = keys.map((_, i): boolean =>
     (i === keys.length - 1 || interval[0] < keys[i + 1]!.seconds) && (i === 0 || interval[1] > keys[i - 1]!.seconds));
-  const own: readonly (IRead | null)[] = keys.map(({ goal, path }, i) =>
-    needed[i] ? gather(found, station(goal, path)) : null,
-  );
-  const reads: readonly (IRead | null)[] = own.map((read, i) => !needed[i] ? null :
-    (read ?? own.slice(0, i).reverse().find((other) => other !== null) ?? own.slice(i + 1).find((
-      other,
-    ) => other !== null) ?? null));
-  if (own.every((read): boolean => read === null))
+  const regionValid: boolean[] = new Array<boolean>(keys.length).fill(false);
+  const nonGateReads: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(null);
+  let hasGateStation: boolean = false;
+  const own: (IRead | null)[] = keys.map(({ goal, path }, i) => {
+    if (!needed[i]) return null;
+    if (goal.type === "single" || goal.type === "pair") {
+      const valid: IFilmResult<true> = checkRegions(goal, path);
+      if (!valid.success) {
+        gather(found, valid);
+        return null;
+      }
+      regionValid[i] = true;
+      hasGateStation = true;
+      return gather(found, station(goal, path));
+    }
+    const nonGate: IRead = makeNonGateRead(goal);
+    nonGateReads[i] = nonGate;
+    return nonGate;
+  });
+
+  function resolveFallbacks(
+    activeOwn: readonly (IRead | null)[],
+  ): readonly (IRead | null)[] {
+    return activeOwn.map((entry, i) => {
+      if (!needed[i]) return null;
+      if (entry !== null) return entry;
+      for (let j: number = i - 1; j >= 0; --j)
+        if (activeOwn[j] !== null) return activeOwn[j]!;
+      for (let j: number = i + 1; j < activeOwn.length; ++j)
+        if (activeOwn[j] !== null) return activeOwn[j]!;
+      return null;
+    });
+  }
+
+  if (own.every((entry): boolean => entry === null))
     return conclude<IPlacementReader | null>(null, found);
+  const initialReads: readonly (IRead | null)[] = resolveFallbacks(own);
   const arounds: readonly (string | null)[] = keys.map(({ around, aroundPath }, i): string | null => {
     if (around === undefined || i === keys.length - 1) return null;
     if (!(interval[0] < keys[i + 1]!.seconds && interval[1] > keys[i]!.seconds))
@@ -196,32 +292,129 @@ export function preparePlacement(
     }
     return around;
   });
+
+  function bindTrack(
+    activeProjection: IAutoMovieFilmView.IProjection,
+    activeReads: readonly (IRead | null)[],
+  ): IPlacementReader {
+    const reader: IPlacementReader = Object.assign(
+      (
+        sample: ICameraSample,
+        parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
+        place: typeof placeCamera,
+      ): IAutoMovieResolvedCamera | null => {
+        const regions: IRegions = regionsAt(sample);
+        const { from, to, share }: IKeySegment = track!(sample.filmSecond, sample.side);
+        const left: IAutoMovieResolvedCamera | null =
+          activeReads[from]?.(sample, parents, place, regions, activeProjection) ?? null;
+        if (from === to || !left) return left;
+        const right: IAutoMovieResolvedCamera | null =
+          activeReads[to]?.(sample, parents, place, regions, activeProjection) ?? null;
+        if (!right) return null;
+        const around: string | null = arounds[from] ?? null;
+        if (around !== null) {
+          const points: IAutoMovieVector3[] | null = regions(around);
+          const centre: IAutoMovieVector3 | null = points && regionCentre(points);
+          return centre && blendAround(left, right, centre, share);
+        }
+        const position: IAutoMovieVector3 = {
+          x: left.position.x + (right.position.x - left.position.x) * share,
+          y: left.position.y + (right.position.y - left.position.y) * share,
+          z: left.position.z + (right.position.z - left.position.z) * share,
+        };
+        // Own-arithmetic overflow check on interpolated camera position.
+        if (
+          Math.abs(position.x) === Infinity ||
+          Math.abs(position.y) === Infinity ||
+          Math.abs(position.z) === Infinity
+        )
+          return null;
+        return {
+          position,
+          rotation: slerpQuaternion(left.rotation, right.rotation, share),
+        };
+      },
+      {
+        forProjection(
+          nextProjection: IAutoMovieFilmView.IProjection,
+        ): IPlacementReader | null {
+          if (nextProjection === activeProjection) return reader;
+          if (!hasGateStation) return bindTrack(nextProjection, activeReads);
+          const nextOwn: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(null);
+          let anyValid: boolean = false;
+          for (let i: number = 0; i < keys.length; ++i) {
+            if (!needed[i]) continue;
+            const goal: IStation = keys[i]!.goal;
+            if (goal.type === "single" || goal.type === "pair") {
+              if (!regionValid[i]) continue;
+              const fit: IComposition | null = compositionForGate(
+                goal,
+                nextProjection,
+              );
+              if (fit) {
+                nextOwn[i] = makeCompositionRead(fit);
+                anyValid = true;
+              }
+            } else {
+              nextOwn[i] = nonGateReads[i]!;
+              anyValid = true;
+            }
+          }
+          if (!anyValid) return null;
+          return bindTrack(nextProjection, resolveFallbacks(nextOwn));
+        },
+      },
+    );
+    return reader;
+  }
+
   // Non-looping segment timing; world poses are evaluated at one instant and blended as rigid poses.
-  return conclude<IPlacementReader | null>((sample, parents, place) => {
-    const regions: IRegions = regionsAt(sample);
-    const { from, to, share }: IKeySegment = track(sample.filmSecond, sample.side);
-    const left: IAutoMovieResolvedCamera | null = reads[from]?.(sample, parents, place, regions) ?? null;
-    if (from === to || !left) return left;
-    const right: IAutoMovieResolvedCamera | null = reads[to]?.(sample, parents, place, regions) ?? null;
-    if (!right) return null;
-    const around: string | null = arounds[from] ?? null;
-    if (around !== null) {
-      const points: IAutoMovieVector3[] | null = regions(around);
-      const centre: IAutoMovieVector3 | null = points && regionCentre(points);
-      return centre && blendAround(left, right, centre, share);
-    }
-    const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(share);
-    // Own-arithmetic overflow check on interpolated camera position.
-    if (
-      Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
-    )
-      return null;
-    return { position, rotation: AutoMovieGeometryQuaternion.prepareSlerp(left.rotation, right.rotation)(share) };
-  }, found);
+  return conclude<IPlacementReader | null>(
+    bindTrack(projection, initialReads),
+    found,
+  );
 }
 
-type IPlacementReader = (
-  sample: ICameraSample,
-  parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
-  place: typeof placeCamera,
-) => IAutoMovieResolvedCamera | null;
+/** Direct shortest-arc quaternion slerp without per-call closure allocation. */
+function slerpQuaternion(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+  ratio: number,
+): IAutoMovieQuaternion {
+  const cosine: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  const sign: number = cosine < 0 ? -1 : 1;
+  const x: number = b.x * sign;
+  const y: number = b.y * sign;
+  const z: number = b.z * sign;
+  const w: number = b.w * sign;
+  const shortestCosine: number = cosine * sign;
+  if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
+    return AutoMovieGeometryQuaternion.normalize({
+      x: a.x + (x - a.x) * ratio,
+      y: a.y + (y - a.y) * ratio,
+      z: a.z + (z - a.z) * ratio,
+      w: a.w + (w - a.w) * ratio,
+    });
+  }
+  const theta: number = AutoMovieGeometryMath.acos(shortestCosine);
+  const sine: number = AutoMovieGeometryMath.sin(theta);
+  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * theta) / sine;
+  const wb: number = AutoMovieGeometryMath.sin(ratio * theta) / sine;
+  return AutoMovieGeometryQuaternion.normalize({
+    x: a.x * wa + x * wb,
+    y: a.y * wa + y * wb,
+    z: a.z * wa + z * wb,
+    w: a.w * wa + w * wb,
+  });
+}
+
+interface IPlacementReader {
+  (
+    sample: ICameraSample,
+    parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
+    place: typeof placeCamera,
+  ): IAutoMovieResolvedCamera | null;
+  readonly forProjection: (
+    gate: IAutoMovieFilmView.IProjection,
+  ) => IPlacementReader | null;
+}

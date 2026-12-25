@@ -146,19 +146,19 @@ export function prepareShot(
   const { placed } = played;
   const scene: ISceneReader = stagedScene(played);
 
-  function framing(gate: IAutoMovieFilmView.IProjection): ReturnType<typeof preparePlacement> {
-    return preparePlacement(
+  const plan: ReturnType<typeof preparePlacement>["value"] = gather(
+    found,
+    preparePlacement(
       placement,
       inputs,
-      gate,
+      projection,
       start,
       held === null ? interval : [held, held],
-    );
-  }
-  const plan: ReturnType<typeof preparePlacement>["value"] =
-    gather(found, framing(projection));
+    ),
+  );
   if (!plan) return conclude<IShotReader | null>(null, found);
-  const stated: ILens = { lens, projection, settings, optics, evaluate: plan, errors: [] };
+  const basePlan: NonNullable<typeof plan> = plan;
+  const stated: ILens = { lens, projection, settings, optics, evaluate: basePlan, errors: [] };
   const adjust: ReturnType<typeof prepareAdjustments>["value"] =
     gather(found, prepareAdjustments(shot, end - start));
   let last: { readonly second: number; readonly side: AutoMovieCompilerSide | undefined; readonly at: ILens | null } | null = null;
@@ -167,15 +167,59 @@ export function prepareShot(
     if (!adjust) return stated;
     if (last && last.second === second && last.side === side) return last.at;
     const turned: ReturnType<typeof adjust> = adjust(second - start, side);
-    const gate: IAutoMovieFilmView.IProjection | null = project(turned.lens);
-    const evaluate: ILens["evaluate"] | null = gate && framing(gate).value;
-    const exposed: ReturnType<typeof prepareOptics> = prepareOptics(request, {
-      exposure: (_request, input) => ({ success: true, value: exposure(input) }),
-    }, turned);
-    const at: ILens | null = gate && evaluate && {
-      lens: turned.lens, projection: gate, evaluate, ...exposed.value,
-      errors: exposed.success ? [] : exposed.errors,
-    };
+    const sameLens: boolean =
+      turned.lens === lens ||
+      (turned.lens.focalLength === lens.focalLength &&
+        turned.lens.sensorWidth === lens.sensorWidth &&
+        turned.lens.sensorHeight === lens.sensorHeight &&
+        turned.lens.shiftX === lens.shiftX &&
+        turned.lens.shiftY === lens.shiftY &&
+        turned.lens.near === lens.near &&
+        turned.lens.far === lens.far);
+    const gate: IAutoMovieFilmView.IProjection | null = sameLens
+      ? projection
+      : project(turned.lens);
+    const evaluate: ILens["evaluate"] | null =
+      gate && (sameLens ? basePlan : basePlan.forProjection(gate));
+    let at: ILens | null = null;
+    if (gate && evaluate) {
+      const exp = turned.exposure;
+      const directOptics =
+        exp.aperture > 0 &&
+        exp.shutter > 0 &&
+        exp.iso > 0 &&
+        exp.circleOfConfusion > 0
+          ? exposure({ settings: exp, focalLength: turned.lens.focalLength })
+          : null;
+      if (directOptics) {
+        at = {
+          lens: turned.lens,
+          projection: gate,
+          evaluate,
+          settings: exp,
+          optics: directOptics,
+          errors: [],
+        };
+      } else {
+        const exposed: ReturnType<typeof prepareOptics> = prepareOptics(
+          request,
+          {
+            exposure: (_request, input) => ({
+              success: true,
+              value: exposure(input),
+            }),
+          },
+          turned,
+        );
+        at = {
+          lens: turned.lens,
+          projection: gate,
+          evaluate,
+          ...exposed.value,
+          errors: exposed.success ? [] : exposed.errors,
+        };
+      }
+    }
     last = { second, side, at };
     return at;
   }
@@ -425,11 +469,43 @@ export function prepareShot(
     }, { errors: [...at.errors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
+  function probe(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IFilmResult<true, true | null> {
+    if (!covers(second))
+      return nothing("source", "The requested pose lies outside the source.");
+    const camSample: ICameraSample | null = scene.camera(second, side);
+    if (!camSample)
+      return nothing("source", "The requested pose or limit is unavailable.");
+    const at: ILens | null = through(second, side);
+    if (!at) return nothing("lens", BLIND);
+    const pose: IAutoMovieResolvedCamera | null = place(
+      camSample,
+      at,
+      second,
+      side,
+    );
+    if (!pose)
+      return nothing("placement", "The camera placement is unresolved at this time.");
+    const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
+      focusAt(camSample, pose, second - start);
+    const sharp: boolean = !focused || !(focused.depth > 0);
+    return conclude<true | null>(true, {
+      errors: [
+        ...at.errors,
+        ...(focusAt && sharp
+          ? [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")]
+          : []),
+      ],
+      warnings: [],
+    });
+  }
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed,
     played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
       .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
   return conclude<IShotReader | null>(
-    { binding, stage, staged: played, inputs, pushes, contacts, read, camera },
+    { binding, stage, staged: played, inputs, pushes, contacts, read, camera, probe },
     found,
   );
 }

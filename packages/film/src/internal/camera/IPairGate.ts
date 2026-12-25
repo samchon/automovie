@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** What a two-region placement fixes before the regions are measured. */
 export interface IPairGate {
@@ -9,4 +12,16 @@ export interface IPairGate {
   readonly theta: number;
   readonly phi: number;
   readonly up: IAutoMovieVector3;
+  /** Precomputed side sign from `cross(rays[0], rays[1]).y > 0 ? -1 : 1`. */
+  readonly sideSign?: 1 | -1;
+  /** Precomputed `cos(phi)` and `sin(phi)`. */
+  readonly cosPhi?: number;
+  readonly sinPhi?: number;
+  /** Precomputed `cos(pi - angle - theta / 2)` and `sin(pi - angle - theta / 2)`. */
+  readonly cosInner?: number;
+  readonly sinInner?: number;
+  /** Precomputed `sin(theta / 2) / sin(angle)`. */
+  readonly radiusRatio?: number;
+  /** Precomputed inverse of the camera-frame basis quaternion of `rays`. */
+  readonly inverseRayFrame?: IAutoMovieQuaternion;
 }

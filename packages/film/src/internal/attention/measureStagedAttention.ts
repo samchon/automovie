@@ -6,6 +6,9 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
   IAutoMovieStagedBound,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import {
@@ -23,6 +26,28 @@ import { stillSpans } from "../staged/stillSpans";
 
 /** Seconds between two samples: a frame at the 24 frames per second of the omitted `relativeSpeed`. */
 const PERIOD: number = 1 / 24;
+
+interface IAttentionFreeTask {
+  readonly free: IAutoMovieMotionInterval;
+  readonly staticStill: boolean;
+  readonly speeds: Float64Array | null;
+}
+
+interface IAttentionSubjectTask {
+  readonly index: number;
+  readonly subject: string;
+  readonly number: number;
+  readonly body: IAutoMovieStagedBody;
+  readonly size: number;
+  failed: string | null;
+  readonly freeTasks: IAttentionFreeTask[];
+}
+
+interface ISampleTarget {
+  readonly taskIndex: number;
+  readonly speeds: Float64Array;
+  readonly sampleIndex: number;
+}
 
 /**
  * Find the spans in which a body of a staging stays still outside its declared holds.
@@ -63,93 +88,224 @@ export function measureStagedAttention(
     prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
   const { value: player } = prepared;
 
+  const bodyIndexById: Map<string, number> = new Map();
+  for (let i: number = 0; i < motion.bodies.length; ++i)
+    bodyIndexById.set(motion.bodies[i]!.id, i);
+
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
-  for (const [index, subject] of subjects.entries()) {
-    if (subjects.indexOf(subject) !== index) continue;
-    function fault(expected: string, reason: string, fix: string): void {
-      errors.push({
-        ...filmFinding("film.attention", "service", ["subjects", index], subject, expected, reason, fix),
-        location: { subject, filmTime: start },
-      });
-    }
-    const number: number = motion.bodies.findIndex(
-      ({ id }): boolean => id === subject,
+
+  function pushSubjectFault(
+    index: number,
+    subject: string,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    errors.push({
+      ...filmFinding("film.attention", "service", ["subjects", index], subject, expected, reason, fix),
+      location: { subject, filmTime: start },
+    });
+  }
+
+  function volumeOf(
+    bodyNumber: number,
+    second: number,
+    onError: (reason: string) => void,
+  ): IAutoMovieStagedBound | undefined {
+    const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
+      { motion, interval: { start: second, end: second }, bodies: Int32Array.of(bodyNumber), links: false },
     );
-    const body: IAutoMovieStagedBody | undefined = motion.bodies[number];
-    const present: readonly IAutoMovieMotionInterval[] = (body?.exists ?? []).map((
-      part,
-    ): IAutoMovieMotionInterval =>
-      ({ start: Math.max(start, part.start), end: Math.min(end, part.end) })).filter((
-        part,
-      ): boolean => part.start < part.end);
-    if (!body || !present.length) {
-      fault(
-        "A body that exists in the interval",
-        body
+    if (found.success) return found.value.find(({ link }): boolean => link === -1);
+    onError(found.errors[0]!.reason);
+    return undefined;
+  }
+
+  // Phase 1: validate unique subjects in declared order and collect shared sample timestamps.
+  const entries: (
+    | { readonly kind: "error"; readonly index: number; readonly subject: string; readonly expected: string; readonly reason: string; readonly fix: string }
+    | { readonly kind: "task"; readonly taskIndex: number }
+  )[] = [];
+  const tasks: IAttentionSubjectTask[] = [];
+  const rightQueries: Map<number, ISampleTarget[]> = new Map();
+  const leftQueries: Map<number, ISampleTarget[]> = new Map();
+  const seenSubjects: Set<string> = new Set();
+
+  for (const [index, subject] of subjects.entries()) {
+    if (seenSubjects.has(subject)) continue;
+    seenSubjects.add(subject);
+    const number: number | undefined = bodyIndexById.get(subject);
+    const body: IAutoMovieStagedBody | undefined =
+      number !== undefined ? motion.bodies[number] : undefined;
+    const present: readonly IAutoMovieMotionInterval[] = (body?.exists ?? [])
+      .map((part): IAutoMovieMotionInterval => ({
+        start: Math.max(start, part.start),
+        end: Math.min(end, part.end),
+      }))
+      .filter((part): boolean => part.start < part.end);
+    if (!body || number === undefined || !present.length) {
+      entries.push({
+        kind: "error",
+        index,
+        subject,
+        expected: "A body that exists in the interval",
+        reason: body
           ? "This body does not exist at any second of the interval."
           : "The staging has no such body.",
-        "Name a body of the staging, and seconds in which it exists.",
-      );
+        fix: "Name a body of the staging, and seconds in which it exists.",
+      });
       continue;
     }
-    const { rig } = body;
     let failed: string | null = null;
-    function volume(second: number): IAutoMovieStagedBound | undefined {
-      const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
-        { motion, interval: { start: second, end: second }, bodies: Int32Array.of(number), links: false },
-      );
-      if (found.success) return found.value.find(({ link }): boolean => link === -1);
-      failed = found.errors[0]!.reason;
-      return undefined;
-    }
-    const size: number = Math.max(0, ...present.flatMap((part): number[] => [part.start, part.end].map((
-      second,
-    ): number => {
-      const whole: IAutoMovieStagedBound | undefined = volume(second);
-      return whole ? AutoMovieGeometryVector3.distance(whole.least, whole.most) : 0;
-    })));
+    const size: number = Math.max(
+      0,
+      ...present.flatMap((part): number[] =>
+        [part.start, part.end].map((second): number => {
+          const whole: IAutoMovieStagedBound | undefined = volumeOf(
+            number,
+            second,
+            (reason): void => {
+              failed = reason;
+            },
+          );
+          return whole ? AutoMovieGeometryVector3.distance(whole.least, whole.most) : 0;
+        }),
+      ),
+    );
     if (failed === null && (size === 0 || size === Infinity)) {
-      fault(
-        "A body with an extent",
-        size
+      entries.push({
+        kind: "error",
+        index,
+        subject,
+        expected: "A body with an extent",
+        reason: size
           ? "This body has no end, so no speed is small beside its size."
           : "This body has one link without a solid, so it has no size.",
-        "Give its rig the solids that it has, or leave it out.",
+        fix: "Give its rig the solids that it has, or leave it out.",
+      });
+      continue;
+    }
+
+    const taskIndex: number = tasks.length;
+    const subjectHolds: readonly IAutoMovieMotionInterval[] = holds.filter(
+      (hold): boolean => hold.subject === subject,
+    );
+    const freeTasks: IAttentionFreeTask[] = [];
+    for (const part of present) {
+      for (const free of outside(part, subjectHolds)) {
+        if (free.end - free.start < shortest) continue;
+        if (isBodyStillOn(motion, body, free.start, free.end)) {
+          freeTasks.push({ free, staticStill: true, speeds: null });
+          continue;
+        }
+        const count: number = Math.max(
+          1,
+          Math.ceil((free.end - free.start) / PERIOD - 1e-6),
+        );
+        const speeds: Float64Array = new Float64Array(count + 1);
+        for (let i: number = 0; i <= count; ++i) {
+          const second: number =
+            i === count
+              ? free.end
+              : free.start + ((free.end - free.start) * i) / count;
+          const last: boolean = present.some(
+            (intervalPart): boolean => intervalPart.end === second,
+          );
+          const bucketMap: Map<number, ISampleTarget[]> = last
+            ? leftQueries
+            : rightQueries;
+          let bucket: ISampleTarget[] | undefined = bucketMap.get(second);
+          if (bucket === undefined) {
+            bucket = [];
+            bucketMap.set(second, bucket);
+          }
+          bucket.push({ taskIndex, speeds, sampleIndex: i });
+        }
+        freeTasks.push({ free, staticStill: false, speeds });
+      }
+    }
+    tasks.push({ index, subject, number, body, size, failed, freeTasks });
+    entries.push({ kind: "task", taskIndex });
+  }
+
+  // Phase 2: evaluate each unique (second, side) once for all active subjects.
+  function runQueryBatch(
+    queries: ReadonlyMap<number, readonly ISampleTarget[]>,
+    left: boolean,
+  ): void {
+    for (const [second, targets] of queries) {
+      const sample: IAutoMovieStagedSample = player.read({
+        second,
+        rates: true,
+        ...(left ? { side: "left" } : {}),
+      });
+      for (let t: number = 0; t < targets.length; ++t) {
+        const target: ISampleTarget = targets[t]!;
+        const task: IAttentionSubjectTask = tasks[target.taskIndex]!;
+        const state: IAutoMovieStagedSampleBody = sample.bodies[task.number]!;
+        if (state.type !== "present") {
+          target.speeds[target.sampleIndex] = Infinity;
+        } else {
+          let speed: number =
+            bodySpeed(task.body.rig, state) ??
+            fastestLink(state.velocities!, task.size);
+          if (state.looseSpeeds !== undefined && state.looseSpeeds !== null) {
+            for (let l: number = 0; l < state.looseSpeeds.length; ++l) {
+              const ls: number = looseSpeed(state.looseSpeeds[l]!);
+              if (ls > speed) speed = ls;
+            }
+          }
+          target.speeds[target.sampleIndex] = speed;
+        }
+      }
+    }
+  }
+  runQueryBatch(rightQueries, false);
+  runQueryBatch(leftQueries, true);
+
+  // Phase 3: extract still spans and findings in exact subject order.
+  for (const entry of entries) {
+    if (entry.kind === "error") {
+      pushSubjectFault(
+        entry.index,
+        entry.subject,
+        entry.expected,
+        entry.reason,
+        entry.fix,
       );
       continue;
     }
-    function speed(second: number): number {
-      const last: boolean = present.some((part): boolean => part.end === second);
-      const state: IAutoMovieStagedSampleBody =
-        player.read({ second, rates: true, ...(last ? { side: "left" } : {}) }).bodies[number]!;
-      if (state.type !== "present") return Infinity;
-      return Math.max(bodySpeed(rig, state) ?? fastestLink(state.velocities!, size), ...(state.looseSpeeds ?? []).map(looseSpeed));
-    }
-
+    const task: IAttentionSubjectTask = tasks[entry.taskIndex]!;
     let open: boolean = false;
-    for (const part of present) for (
-      const free of
-      outside(part, holds.filter((
-      hold,
-    ): boolean => hold.subject === subject))
-    ) {
-      if (free.end - free.start < shortest) continue;
-      const still: readonly IAutoMovieMotionInterval[] = stillSpans(
-        free,
-        shortest,
-        PERIOD,
-        relativeSpeed * size,
-        speed,
-      );
+    for (const freeTask of task.freeTasks) {
+      const { free, staticStill, speeds } = freeTask;
+      let still: readonly IAutoMovieMotionInterval[];
+      if (staticStill) {
+        still = [{ start: free.start, end: free.end }];
+      } else {
+        let cursor: number = 0;
+        still = stillSpans(
+          free,
+          shortest,
+          PERIOD,
+          relativeSpeed * task.size,
+          (): number => speeds![cursor++]!,
+        );
+      }
       open ||=
-        still.length !== 1 || still[0]!.start > free.start || still[0]!.end < free.end;
+        still.length !== 1 ||
+        still[0]!.start > free.start ||
+        still[0]!.end < free.end;
       for (const span of still) {
-        const whole: IAutoMovieStagedBound = volume(
+        const whole: IAutoMovieStagedBound = volumeOf(
+          task.number,
           span.start + (span.end - span.start) / 2,
+          (reason): void => {
+            task.failed = reason;
+          },
         )!;
         spans.push({
-          subject,
+          subject: task.subject,
           start: span.start,
           end: span.end,
           duration: span.end - span.start,
@@ -161,16 +317,127 @@ export function measureStagedAttention(
         });
       }
     }
-    if (failed !== null)
-      fault("A body whose place is known", failed, "Compile the staging again.");
-    else if (open && rig.rig.links.some(({ mass }): boolean => mass === null))
-      fault("A body whose links state their masses",
+    if (task.failed !== null)
+      pushSubjectFault(
+        task.index,
+        task.subject,
+        "A body whose place is known",
+        task.failed,
+        "Compile the staging again.",
+      );
+    else if (
+      open &&
+      task.body.rig.rig.links.some(({ mass }): boolean => mass === null)
+    )
+      pushSubjectFault(
+        task.index,
+        task.subject,
+        "A body whose links state their masses",
         "Some part of this body moves, and without the masses nobody can tell whether the body as a whole does.",
-        "State the mass of every link of its rig.");
+        "State the mass of every link of its rig.",
+      );
   }
   return errors.length
     ? { success: false, value: null, errors }
     : { success: true, value: spans };
+}
+
+/**
+ * Prove whether a compiled body has identically zero link and loose-part
+ * velocity throughout `[start, end]` from its polynomial curve segments alone.
+ */
+function isBodyStillOn(
+  motion: IAutoMovieStagedMotion,
+  body: IAutoMovieStagedBody,
+  start: number,
+  end: number,
+): boolean {
+  if (body.placements.length === 0) return false;
+  for (let i: number = 0; i < body.loose.length; ++i) {
+    const loose = body.loose[i]!;
+    if (loose.interval.end >= start && loose.interval.start <= end) return false;
+  }
+  if (body.parted !== undefined) {
+    for (let i: number = 0; i < body.parted.length; ++i) {
+      const interval: IAutoMovieMotionInterval = body.parted[i]!.interval;
+      if (interval.end >= start && interval.start <= end) return false;
+    }
+  }
+  if (body.opened !== undefined) {
+    for (let i: number = 0; i < body.opened.length; ++i) {
+      const s: number = body.opened[i]!.second;
+      if (s >= start && s <= end) return false;
+    }
+  }
+  for (let i: number = 0; i < body.placements.length; ++i) {
+    const placement = body.placements[i]!;
+    if (placement.interval.end < start || placement.interval.start > end)
+      continue;
+    if (placement.type !== "free") return false;
+    const placeCurve: IAutoMovieStagedCurve | undefined =
+      motion.curves[placement.place];
+    const attitudeCurve: IAutoMovieStagedCurve | undefined =
+      motion.curves[placement.attitude];
+    if (
+      placeCurve === undefined ||
+      attitudeCurve === undefined ||
+      !isCurveStillOn(placeCurve, start, end) ||
+      !isCurveStillOn(attitudeCurve, start, end)
+    )
+      return false;
+  }
+  for (let i: number = 0; i < body.coordinates.length; ++i) {
+    const curveIndex: number = body.coordinates[i]!;
+    if (curveIndex < 0) continue;
+    const curve: IAutoMovieStagedCurve | undefined = motion.curves[curveIndex];
+    if (curve === undefined || !isCurveStillOn(curve, start, end)) return false;
+  }
+  return true;
+}
+
+/** True when every cubic piece of `curve` touching `[start, end]` has zero derivative. */
+function isCurveStillOn(
+  curve: IAutoMovieStagedCurve,
+  start: number,
+  end: number,
+): boolean {
+  const { times, coefficients, width, repeats } = curve;
+  const pieces: number = times.length - 1;
+  if (pieces <= 0) return true;
+  let firstPiece: number = 0;
+  let lastPiece: number = pieces - 1;
+  if (repeats === undefined) {
+    if (end < times[0]! || start > times[pieces]!) return true;
+    firstPiece = findCurvePiece(times, start);
+    if (firstPiece > 0 && times[firstPiece] === start) --firstPiece;
+    lastPiece = findCurvePiece(times, end);
+  }
+  for (let piece: number = firstPiece; piece <= lastPiece; ++piece) {
+    for (let c: number = 0; c < width; ++c) {
+      const base: number = 4 * (width * piece + c);
+      if (
+        coefficients[base + 1] !== 0 ||
+        coefficients[base + 2] !== 0 ||
+        coefficients[base + 3] !== 0
+      )
+        return false;
+    }
+  }
+  return true;
+}
+
+function findCurvePiece(times: Float64Array, second: number): number {
+  const pieces: number = times.length - 1;
+  if (second <= times[0]!) return 0;
+  if (second >= times[pieces]!) return pieces - 1;
+  let lo: number = 0;
+  let hi: number = pieces;
+  while (hi - lo > 1) {
+    const mid: number = (lo + hi) >> 1;
+    if (times[mid]! <= second) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
 /** The parts of an interval that no hold covers. */

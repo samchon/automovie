@@ -44,14 +44,24 @@ export function prepareLateTail(
   // channel its own signs at both ends.
   let count: number = 16;
   while (count < 2 * (channels + 1)) count *= 2;
-  const lengths: number[] = [];
+  const invSqrt: number = 1 / Math.sqrt(count);
+  const lengths: Int32Array = new Int32Array(count);
   for (let i: number = 0; i < count; ++i) {
     // From half to twice the mean, in equal ratios.
     const wanted: number = Math.round(free * powBinary64(4, i / (count - 1) - 0.5));
-    let length: number = Math.max(wanted, (lengths[i - 1] ?? 0) + 1);
-    while (lengths.some((other): boolean => divisor(other, length) > 1))
-      ++length;
-    lengths.push(length);
+    let length: number = Math.max(wanted, (i > 0 ? lengths[i - 1]! : 0) + 1);
+    let coprime: boolean = false;
+    while (!coprime) {
+      coprime = true;
+      for (let j: number = 0; j < i; ++j) {
+        if (divisor(lengths[j]!, length) > 1) {
+          ++length;
+          coprime = false;
+          break;
+        }
+      }
+    }
+    lengths[i] = length;
   }
   /** What one pass through a delay leaves of a tone that sounds for some seconds. */
   function left(length: number, seconds: number): number {
@@ -59,20 +69,25 @@ export function prepareLateTail(
   }
   const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
   const { hz = 0, reverberationTimeSeconds: high = low } = bands?.at(-1) ?? {};
-  const poles: readonly number[] = lengths.map((length): number =>
-    poleOf(
-      left(length, low),
-      left(length, high),
-      AutoMovieGeometryMath.cos(
-        (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
-      ),
-    ));
-  const gains: readonly number[] = lengths.map((length, i): number => left(length, low) * (1 - poles[i]!));
+  const cosBand: number = AutoMovieGeometryMath.cos(
+    (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
+  );
+  const poles: Float64Array = new Float64Array(count);
+  const gains: Float64Array = new Float64Array(count);
+  let kept: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const length: number = lengths[i]!;
+    const lowLeft: number = left(length, low);
+    const pole: number = poleOf(lowLeft, left(length, high), cosBand);
+    poles[i] = pole;
+    gains[i] = lowLeft * (1 - pole);
+    const revLeft: number = left(length, reverberationSeconds);
+    kept += revLeft * revLeft;
+  }
   const frames: number = Math.ceil(Math.max(low, high) * sampleRate) + lengths[0]!;
 
   // An impulse gives each delay the energy `e`, and each takes the mean of what
   // leaves them all: `P = sum(g²) (e + P / count)`. Every channel hears `P`.
-  const kept: number = lengths.reduce((sum, length): number => sum + left(length, reverberationSeconds) ** 2, 0);
   const entry: number = Math.sqrt((1 - kept / count) / (kept * channels));
   const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array =>
     signs(count, 1 + c).map((sign): number => sign * entry));
@@ -80,15 +95,19 @@ export function prepareLateTail(
   return {
     frames,
     add: (samples, first, last, output, gain): void => {
-      const lines: readonly Float64Array[] = lengths.map((length): Float64Array => new Float64Array(length));
+      const lines: Float64Array[] = new Array<Float64Array>(count);
+      for (let i: number = 0; i < count; ++i)
+        lines[i] = new Float64Array(lengths[i]!);
       const places: Int32Array = new Int32Array(count);
       const passed: Float64Array = new Float64Array(count);
       const state: Float64Array = new Float64Array(count);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       for (let frame: number = first; frame <= end; ++frame) {
         for (let i: number = 0; i < count; ++i) {
-          passed[i] = lines[i]![places[i]!]! * gains[i]! + passed[i]! * poles[i]!;
-          state[i] = passed[i]!;
+          const filtered: number =
+            lines[i]![places[i]!]! * gains[i]! + passed[i]! * poles[i]!;
+          passed[i] = filtered;
+          state[i] = filtered;
         }
         for (let c: number = 0; c < channels; ++c) {
           const exit: Float64Array = exits[c]!;
@@ -97,7 +116,7 @@ export function prepareLateTail(
           const at: number = frame * channels + c;
           output[at] = output[at]! + sum * gain;
         }
-        mix(state);
+        mix(state, invSqrt);
         if (frame <= last)
           for (let c: number = 0; c < channels; ++c) {
             const sample: number = samples[frame * channels + c]!;
@@ -108,7 +127,8 @@ export function prepareLateTail(
         for (let i: number = 0; i < count; ++i) {
           const place: number = places[i]!;
           lines[i]![place] = state[i]!;
-          places[i] = place + 1 === lengths[i] ? 0 : place + 1;
+          const nextPlace: number = place + 1;
+          places[i] = nextPlace === lengths[i]! ? 0 : nextPlace;
         }
       }
     },
@@ -143,7 +163,7 @@ function signs(count: number, row: number): Float64Array {
 }
 
 /** Multiply by the Hadamard matrix over its norm, in place. */
-function mix(state: Float64Array): void {
+function mix(state: Float64Array, invSqrt: number): void {
   const count: number = state.length;
   for (let half: number = 1; half < count; half *= 2)
     for (let start: number = 0; start < count; start += 2 * half)
@@ -154,7 +174,7 @@ function mix(state: Float64Array): void {
         state[i + half] = a - b;
       }
   for (let i: number = 0; i < count; ++i)
-    state[i] = state[i]! / Math.sqrt(count);
+    state[i] = state[i]! * invSqrt;
 }
 
 function divisor(a: number, b: number): number {

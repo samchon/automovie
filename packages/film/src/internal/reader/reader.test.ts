@@ -231,3 +231,49 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
   assert.ok(Math.abs(cut!.subjects[0]!.size! - 1) < 1e-12);
   assert.ok(Math.abs(cut!.subjects[0]!.turn!) < 1e-12);
 });
+
+test("ProductionReader.layerTime uses lightweight probe without invoking full read", (): void => {
+  const play = {
+    type: "play",
+    id: "a",
+    shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 1, duration: 2 },
+    playbackRate: 1,
+    transition: null,
+  } as const;
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film",
+    name: null,
+    type: "sequence",
+    rate: { numerator: 24, denominator: 1 },
+    entries: [play],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(4), events: [] };
+  const edit: ReturnType<typeof layoutEdit> = layoutEdit(
+    sequence,
+    new Map([["a", source]]),
+  );
+  assert.ok(edit.success);
+  let readCalls: number = 0;
+  let probeCalls: number = 0;
+  const stub = {
+    read: () => {
+      ++readCalls;
+      return { success: true, value: { shotId: "s" } };
+    },
+    probe: () => {
+      ++probeCalls;
+      return { success: true, value: true };
+    },
+  } as unknown as IShotReader;
+  const reader: ProductionReader = new ProductionReader(
+    { edit: edit.value, sequence, bindings: new Map() },
+    new Map([["a", stub]]),
+    [],
+  );
+  const result = reader.layerTime("a", 0.5);
+  assert.ok(result.success);
+  assert.equal(result.value, 1.5);
+  assert.equal(probeCalls, 1);
+  assert.equal(readCalls, 0);
+});
