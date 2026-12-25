@@ -33,7 +33,7 @@ test("every Human hair swatch maps back to the same author color", async () => {
 test("face and hair edits survive Human admission and JSON reload with and without survey predictions", async () => {
   const source = PHOTO_PEOPLE.f1;
   const head = { ...source.head, face: { ...source.head.face, intercanthalWidth: 32 } };
-  const baseline = { id: "portrait", head, sex: source.body.anatomy.sex };
+  const baseline = { head, sex: source.body.anatomy.sex };
   const appearance = source.appearance!;
   const edited = { ...appearance, hair: { ...appearance.hair, color: "auburn" as const } };
   const result = await readMeasurements([sheet("front", front)], 1600);
@@ -125,7 +125,7 @@ test("an unscaled view reports relative dimensions until another view supplies a
   assert.ok(Math.abs(depth.ratios[0]!.ratio - 0.125) < 1e-12);
   const { head, body } = PHOTO_PEOPLE.f1;
   const expected = await resolvePhotoParameters({
-    measurement: unscaled.measurement, baseline: { id: "f1", head, sex: body.anatomy.sex },
+    measurement: unscaled.measurement, baseline: { head, sex: body.anatomy.sex },
   });
   if (typeof expected === "string") assert.fail(expected);
   // The body keeps the proportion at a height that is told to be an estimate.

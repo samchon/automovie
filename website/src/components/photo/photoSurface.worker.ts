@@ -20,9 +20,8 @@ const compiler = new AutoMovieCompilerModel();
 
 /** Only the comparison rows leave this worker. */
 function compare({ parameters, views, stature }: IPhotoSurfaceRequest): PhotoSurfaceResult {
-  const { pose: _pose, ...clean } = parameters;
   const body = compiler.product(
-    { type: "human", id: "photo-subject", parameters: clean },
+    { type: "human", id: "photo-subject", parameters },
     { type: "bodySections" },
   );
   const fixes: string[] = body.success ? [] : body.errors.map((error) => error.fix);

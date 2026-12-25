@@ -34,8 +34,10 @@ export namespace GalleryCard {
       state: {},
       affordances: false,
     });
-    const built: GalleryArchetype.IBuilt | null = prepared.value;
-    if (built === null) return { ...prepared, value: null };
+    let built: GalleryArchetype.IBuilt;
+    if (prepared.success) built = prepared.value;
+    else if (prepared.value !== null) built = prepared.value;
+    else return { ...prepared, value: null };
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();
