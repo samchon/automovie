@@ -131,7 +131,13 @@ test("sew a held tube around a post and preserve its rest placement on display",
 test("one faulty garment of three leaves the two others on the person in their own fabric", () => {
   const stand = post(0.06);
   const flat: IAutoMovieGarmentDeclaration = {
-    ...declaration, pieces: declaration.pieces.slice(0, 1), seams: [], holds: [],
+    ...declaration,
+    pieces: declaration.pieces.slice(0, 1).map((piece) => ({
+      ...piece,
+      runs: piece.runs.map((run) => ({ ...run, opening: run.opening ?? run.id })),
+    })),
+    seams: [],
+    holds: [],
   };
   // Three flat pieces before the post, one behind the other.
   const layer = (id: string, color: string, z: number) => ({
