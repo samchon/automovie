@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -14,6 +15,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -248,16 +250,17 @@ describe("Things that are taken, used and put down", (): void => {
 
   test("takeFromCarrier covers closes and finite holds; drawFromCarrier covers carry: null", (): void => {
     const free: IAutoMovieVector3 = { x: LIES.x, y: 0.88, z: LIES.z };
+    const away: IAutoMovieVector3 = { x: LIES.x, y: 1.05, z: 0.45 };
     const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
-    const finger = placeReacher({ id: "finger", length: 0.45, at: { x: 0.15, y: 0, z: 1.2 }, facing: 180 });
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.75, y: 0, z: 0.78 }, facing: -90, values: { lift: 40, bend: -50 } });
     const played = playActs({
-      seconds: 2.2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.55, at: { x: 0, y: 0.4, z: 0 } }), table, cube(LIES), finger],
+      seconds: 2.3, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.55, at: { x: 0, y: 0.4, z: 0 } }), table, cube(LIES), finger],
       statements: [
         AutoMovieMotionContact.rest({ id: "inCarrier", from: STAGE_START, a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), lasts: { type: "instant", id: "draws/begin" }, stance: UNSTATED }),
         AutoMovieMotionHandling.takeFromCarrier({
-          id: "takes", from: STAGE_START, grip: { a: tip, b: topClear, hold: OPEN }, arrives: 0.8, loads: 0.2, holds: 0.7, stance: UNSTATED,
+          id: "takes", from: STAGE_START, grip: { a: tip, b: topClear, hold: OPEN }, arrives: { ...STAGE_START, offset: 0.8 }, loads: 0.2, holds: 0.7, stance: UNSTATED,
           closes: {
-            on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -80 }],
+            on: { bodies: ["table"] }, depth: 0.001, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
             members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
             parts: null,
           },
@@ -266,14 +269,21 @@ describe("Things that are taken, used and put down", (): void => {
           id: "draws", from: { type: "instant", id: "takes/end" }, free: brings(free, 0.7), carry: null,
           guide: { a: onTable(LIES.x, LIES.z - 0.65), b: { type: "offset", from: onPart("cube", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } }, hold: { y: { type: "bounded", least: 0 } } },
         }),
+        AutoMovieMotionReach.bring({
+          id: "retracts", from: { type: "instant", id: "draws/end" }, end: tip, target: worldAt(away), arrives: 0.4, stance: UNSTATED,
+        }),
       ],
     });
-    const taken: number = played.second("takes/end");
-    assertNear(taken, played.second("takes/contact") + 0.2, "taken after loads");
-    const drawn: number = played.second("draws/drawn");
-    assertNear(drawn, taken + 0.7, "drawn");
-    assertNear(played.second("draws/end"), drawn, "carry: null ends at drawn");
-    assertNear(distanceOf(played.frame("cube", "top", drawn, "left").position, free), 0, "free reached");
+    assertNear(played.second("takes/contact"), 0.8, "contact anchored at 0.8");
+    assertNear(played.second("takes/end"), 1.0, "taken at 1.0");
+    assertNear(played.second("draws/drawn"), 1.7, "drawn at 1.7");
+    assertNear(played.second("draws/end"), 1.7, "carry: null ends at drawn");
+    assertNear(distanceOf(played.frame("cube", "top", 1.7, "left").position, free), 0, "free reached");
+    // Closing finger moves from open (-50) toward the cube during takes.
+    assert.ok(played.value("finger", "bend", 1.0) < -55, `closing finger moved onto cube (bend=${played.value("finger", "bend", 1.0)})`);
+    // Release boundary on both sides: held before 1.7 s, separated after finite holds ends at 1.7 s.
+    assertNear(distanceOf(played.frame("arm", "tip", 1.65).position, played.frame("cube", "top", 1.65).position), 0.02, "held before finite holds release");
+    assert.ok(distanceOf(played.frame("arm", "tip", 2.1).position, played.frame("cube", "top", 2.1).position) > 0.12, "separated after finite holds release");
   });
 
   test("putDown covers opens and finite stays; putDownAperture covers multiple through places, opens, and returns", (): void => {

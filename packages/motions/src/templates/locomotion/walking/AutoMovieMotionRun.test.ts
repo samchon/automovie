@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -65,5 +66,18 @@ describe("Running and running to a stop through the SDK", (): void => {
     for (const side of ["left", "right"] as const) {
       assertNear(played.frame("a", `${side}Sole`, stands).position.y, 0, `${side} sole grounded at stands`, 0.03);
     }
+  });
+
+  test("runHelpers declares first-stride lean via aimed/aligned frame for sideward and zero-displacement strides", (): void => {
+    const sideward = runHelpers.parts({ body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0.9, z: 0, stands: 0.22, flies: 0.12 }] });
+    const sideLean = sideward.beats[0]!.root!;
+    assert.equal(sideLean.in.type, "aligned");
+    assert.equal(sideLean.in.place.type, "offset");
+    assert.equal(sideLean.in.place.from.type, "aimed");
+    const zero = runHelpers.parts({ body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0, z: 0, stands: 0.22, flies: 0.12 }] });
+    const zeroLean = zero.beats[0]!.root!;
+    assert.equal(zeroLean.in.type, "held");
+    assert.equal(zeroLean.place?.x, 0);
+    assert.equal(zeroLean.place?.z, 0);
   });
 });

@@ -132,7 +132,7 @@ export namespace walkHelpers {
     /** The foot that goes first. The right one when absent. */
     readonly first?: AutoMovieBodySide;
 
-    /** Degrees to which the person faces all the way. Along each leg when absent. */
+    /** Degrees to which the person faces when a leg states no `turn`. Previous heading (0 at the begin) when absent. */
     readonly faces?: number;
 
     /** Turn on the spot at the end: degrees to face and number of turning steps. Absent, none. */
@@ -385,8 +385,8 @@ export namespace walkHelpers {
     let here: Required<Omit<AutoMovieMotionWalk.IPlace, "y">> = { x: 0, z: 0, turn: 0 };
     const all: Required<Omit<AutoMovieMotionWalk.IPlace, "y">>[] = [];
     for (let legIndex = 0; legIndex < legs.length; ++legIndex) {
-      const { x = 0, z = 0, steps: count, turns: spot = 0 } = legs[legIndex]!;
-      const heading: number = faces ?? (Math.atan2(x - here.x, z - here.z) * 180) / Math.PI;
+      const { x = 0, z = 0, turn, steps: count, turns: spot = 0 } = legs[legIndex]!;
+      const heading: number = turn ?? faces ?? here.turn;
       if (spot > 0) {
         if (legIndex > 0 && !closes) all.push(here);
         all.push(...onTheSpot(here, heading, spot));

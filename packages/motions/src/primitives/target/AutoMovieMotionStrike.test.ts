@@ -211,12 +211,39 @@ describe("Something that is met with speed", (): void => {
         [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
         `${label}: outcomes reports only its promised moments outside the taken branch`,
       );
+      const unmet = run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
       assert.deepEqual(
-        run.report.statements.filter(({ statement: { path }, answers }) => path[0] === "hit" && answers.some(({ outcome }) => outcome.type !== "met")),
-        [],
-        `${label}: outcomes report has no unmet answers`,
+        unmet.map(({ statement: { path } }) => path),
+        [["goes", "way", "arrives"]],
+        `${label}: exact unmet statement paths across whole staging`,
       );
+      for (const entry of unmet) {
+        assert.ok(entry.answers.every(({ outcome }) => outcome.type === "untested"), `${label}: cut approach is untested, not missed`);
+      }
     }
+    // An uninterrupted miss (no until cutting goes at latest) leaves zero unmet statements across the whole staging.
+    const cleanMiss = playActs({
+      seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad"), placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
+        AutoMovieMotionStrike.outcomes({
+          id: "hit", after: STAGE_START, latest: { type: "instant", id: "goes/arrival" },
+          cases: [{ id: "touched", a: ARM, b: { bodies: ["pad"] }, statements: flag("up", -20) }], otherwise: flag("down", -140),
+        }),
+      ],
+    });
+    assert.deepEqual(
+      cleanMiss.report.statements
+        .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+        .map(({ statement: { path } }) => path),
+      [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+      "uninterrupted miss: outcomes reports only its promised moments",
+    );
+    assert.deepEqual(
+      cleanMiss.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      [],
+      "uninterrupted miss: zero unmet statements across whole staging",
+    );
   });
 
   test("strike covers hold and approach", (): void => {
@@ -451,11 +478,15 @@ describe("Something that is met with speed", (): void => {
         [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
         `${label}: outcomes reports only its promised moments outside the taken branch`,
       );
+      const unmet = run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
       assert.deepEqual(
-        run.report.statements.filter(({ statement: { path }, answers }) => path[0] === "hit" && answers.some(({ outcome }) => outcome.type !== "met")),
-        [],
-        `${label}: outcomes report has no unmet answers`,
+        unmet.map(({ statement: { path } }) => path),
+        [["goes", "way", "arrives"]],
+        `${label}: exact unmet statement paths across whole staging`,
       );
+      for (const entry of unmet) {
+        assert.ok(entry.answers.every(({ outcome }) => outcome.type === "untested"), `${label}: interrupted approach is untested, not missed`);
+      }
     }
   });
 });

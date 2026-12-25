@@ -3,6 +3,9 @@ import type {
   IAutoMovieFrameReference,
 } from "@automovie/interface";
 
+import { AHEAD } from "../statement/AHEAD";
+import { ORIGIN } from "../statement/ORIGIN";
+import { UP } from "../statement/UP";
 import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
@@ -62,11 +65,24 @@ export namespace runHelpers {
     const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
       frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
     });
+    const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const firstStep = placeOf(1);
-    const firstFar: number = Math.hypot(firstStep.x, firstStep.z) || 1;
+    const firstMoves: boolean = firstStep.x !== 0 || firstStep.z !== 0;
+    const firstCourse: IAutoMovieFrameReference = firstMoves
+      ? {
+          type: "aimed",
+          from: startRoot,
+          axis: AHEAD,
+          toward: wayFrom(startRoot, { x: firstStep.x, z: firstStep.z }),
+          upright: { axis: UP, toward: UP },
+        }
+      : startRoot;
     const firstLean: IAutoMovieMotionPlacing = {
-      frame: onPart(person), in: held(onPart(person), stood),
-      place: limbs.legs({ x: (0.1 * firstStep.x) / firstFar, y: -0.05, z: (0.1 * firstStep.z) / firstFar }),
+      frame: onPart(person),
+      in: firstMoves
+        ? { type: "aligned", place: shifted(firstCourse, limbs.legs({ x: 0, y: -0.05, z: 0.1 })), attitude: startRoot }
+        : startRoot,
+      place: firstMoves ? ORIGIN : { x: 0, y: limbs.leg(-0.05), z: 0 },
       facing: 0, spread: spreads.going,
     };
     /** The chest over a foot, turned to the left. */

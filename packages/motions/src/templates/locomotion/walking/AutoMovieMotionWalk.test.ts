@@ -152,9 +152,16 @@ test("walk parts declare arm swings as palm goals, hang arms on the final landin
 });
 
 test("along and turns follow the stated step counts and divide large turn angles without wrapping", (): void => {
-  const steps = walkHelpers.along({ legs: [{ z: 2, steps: 2 }, { x: 2, z: 2, steps: 2, turns: 2 }], ends: { degrees: 0, steps: 2 } });
+  const steps = walkHelpers.along({ legs: [{ z: 2, steps: 2 }, { x: 2, z: 2, turn: 90, steps: 2, turns: 2 }], ends: { degrees: 0, steps: 2 } });
   // 2 on leg 1 + 1 close + (2 + 1) turn + 2 on leg 2 + 1 close + (2 + 1) end turn = 12
   assert.equal(steps.length, 12);
+  assert.equal(steps[7]?.turn, 90);
+  // Zero displacement keeps the previous heading without degeneracy.
+  const inPlace = walkHelpers.along({ legs: [{ x: 0, z: 0, steps: 2 }] });
+  assert.deepEqual(inPlace.map(({ turn }) => turn), [0, 0, 0]);
+  // Sideward stride with authored facing keeps facing along the side step.
+  const sideward = walkHelpers.along({ legs: [{ x: 2, z: 0, steps: 2 }], faces: 0, closes: true });
+  assert.deepEqual(sideward.map(({ turn }) => turn), [0, 0, 0, 0]);
   assert.equal(walkHelpers.turns(90, 2).length, 3);
   assert.equal(walkHelpers.turns(90, 3).length, 4);
   assert.deepEqual(walkHelpers.turns(270, 4).map(({ turn }) => turn), [67.5, 135, 202.5, 270, 270]);
