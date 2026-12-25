@@ -142,6 +142,25 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
+test("the solver takes the gravity and the time of a layer only where they are stated", (): void => {
+  const given: Parameters<typeof AutoMoviePhysicsGarment.wear>[1][] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, support) {
+      given.push(support);
+      return { success: true, value: { positions: new Float64Array(9), extension: 0 } };
+    },
+  };
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  const stated = { gravity: { x: 0, y: -1.62, z: 0 }, moves: { stitches: 0.1, weight: 2 } };
+  const placed = placeDressingLayers(surface, [layer, { ...layer, ...stated, id: "outer" }], [folded, folded], {}, undefined, solver);
+  assert.deepEqual(given.map((one) => ["gravity" in one, "moves" in one]), [[false, false], [true, true]]);
+  assert.deepEqual([given[1]!.gravity, given[1]!.moves], [stated.gravity, stated.moves]);
+  // What the layer keeps of its support is the cloth, not how it was brought to rest.
+  assert.deepEqual(Object.keys(placed.value![1]!.support), ["fabric", "clearance", "stretch"]);
+});
+
 test("a layer without a place leaves the ones outside it on the person", (): void => {
   const outer = {
     ...layer, id: "outer", at: { x: 0, y: 0, z: 2 }, fabric: { ...layer.fabric, id: "felt", thickness: 0.02 }, color: "#00ff00",

@@ -688,8 +688,11 @@ export function installHumanModel(
                 neutral: neutral.value, cuts: cuts.value.map(({ cut }) => cut), centers, vertices,
                 stance: (surfaceOfLender || surface() ? undefined : member.field("stance")?.value) ?? [],
                 supports: cuts.value.map(({ layer: index }): IPlacement["supports"][number] => {
-                  const { id, at, clearance, fabric, stretch, fastened } = layers[index]!;
-                  return { index, id, at, clearance, fabric, stretch, ...(fastened && { fastened }) };
+                  const { id, at, clearance, fabric, stretch, fastened, gravity, moves } = layers[index]!;
+                  return {
+                    index, id, at, clearance, fabric, stretch,
+                    ...(fastened && { fastened }), ...(gravity && { gravity }), ...(moves && { moves }),
+                  };
                 }),
               } });
               return untold.length

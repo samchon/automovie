@@ -47,7 +47,7 @@ import { separated } from "./separated";
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
   layers: readonly (Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened"> & { readonly index?: number })[],
+    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened" | "gravity" | "moves"> & { readonly index?: number })[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
@@ -188,6 +188,8 @@ export function placeDressingLayers(
           wearer: bearing,
           at: origin,
           ...worn,
+          ...(layer.gravity && { gravity: layer.gravity }),
+          ...(layer.moves && { moves: layer.moves }),
           clearance: layer.clearance + WEARER_DEVIATION,
         },
         left,
