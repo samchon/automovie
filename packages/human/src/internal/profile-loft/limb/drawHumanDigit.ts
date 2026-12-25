@@ -25,9 +25,10 @@ const STEP: number = 2.2;
  * The skin rises to a bank round the nail and falls from it to the bed under
  * the plate. Heights count from the bare skin in halves of the plate's breadth,
  * and so do the distances from the nail's middle: where the bank begins, its
- * crest and where the bed is reached.
+ * crest and where the bed is reached. It rises over about a plate's half breadth. Over
+ * a shorter way its foot would show as a crease round the nail.
  */
-const BANK = { height: 0.06, from: 1.6, crest: 1.25 } as const;
+const BANK = { height: 0.06, from: 2.3, crest: 1.25 } as const;
 const BED = { depth: 0.28, from: 0.65 } as const;
 
 /**

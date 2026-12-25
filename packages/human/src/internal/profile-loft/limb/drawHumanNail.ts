@@ -23,8 +23,14 @@ import type { IHumanNail } from "./IHumanNail";
  */
 const PLATE: number = 0.04;
 const DROP: number = 0.22;
+/**
+ * The free edge stands over the skin of the tip by this much more. ESTIMATE: a plate
+ * is about half a millimetre thick, on a half breadth of six. An edge lower than a
+ * cell of the skin would break into teeth.
+ */
+const EDGE: number = 0.05;
 /** The plate falls from this distance on beside the banks, and from the second one at the corners of the free edge. Its sides end at the last. */
-const FALL = { bank: 0.7, edge: 0.92, end: 1.4 } as const;
+const FALL = { bank: 0.7, edge: 1, end: 1.4 } as const;
 
 /**
  * The plate is stiff: it is one section, carried straight along the digit
@@ -66,7 +72,7 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
     const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
     const lift: AutoMovieVector3Tuple = V.sub(V.add(skin(middle, x), V.scale(way, share - middle)), bare);
     const stiff: number = (1 - fall) * (1 - (1 - STIFF.tip) * free(share)) * Math.max(0, V.dot(lift, normal));
-    return { at: V.add(bare, V.scale(normal, wide * (PLATE - DROP * fall) + stiff)), out: normal };
+    return { at: V.add(bare, V.scale(normal, wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff)), out: normal };
   };
   const halfAt = (share: number): number => {
     const power: number = share < 0.5 ? HUMAN_NAIL_BLUNT.root : HUMAN_NAIL_BLUNT.edge;
