@@ -5,8 +5,18 @@ import { stripTypeScriptTypes } from "node:module";
 import { basename, resolve } from "node:path";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
-import type { IDialogue } from "../../../scaffold/production/src/examples/dialogueShot";
-import type { IStaged } from "../../../scaffold/production/src/examples/stage";
+import * as adult from "../../../scaffold/production/src/examples/adult";
+import * as dialogueShot from "../../../scaffold/production/src/examples/dialogueShot";
+import * as frame from "../../../scaffold/production/src/examples/frame";
+import * as grasps from "../../../scaffold/production/src/examples/grasps";
+import * as greetingBeat from "../../../scaffold/production/src/examples/greetingBeat";
+import * as livingBeat from "../../../scaffold/production/src/examples/livingBeat";
+import * as mugBeat from "../../../scaffold/production/src/examples/mugBeat";
+import * as shows from "../../../scaffold/production/src/examples/shows";
+import * as socialDuet from "../../../scaffold/production/src/examples/socialDuet";
+import * as speaks from "../../../scaffold/production/src/examples/speaks";
+import * as stage from "../../../scaffold/production/src/examples/stage";
+import * as walks from "../../../scaffold/production/src/examples/walks";
 
 /** The shipped folder of examples. */
 const EXAMPLES: string = resolve(
@@ -16,6 +26,25 @@ const EXAMPLES: string = resolve(
 
 /** The shipped folder of the starter's own sources. */
 const SOURCES: string = resolve(EXAMPLES, "..");
+
+/**
+ * Static module table so esbuild bundles every shipped example with the test
+ * instead of falling back to an unbundled dynamic import per test.
+ */
+const EXAMPLE_MODULES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  adult,
+  frame,
+  grasps,
+  shows,
+  speaks,
+  stage,
+  walks,
+  livingBeat,
+  mugBeat,
+  greetingBeat,
+  dialogueShot,
+  socialDuet,
+};
 
 /**
  * Every example a new production receives compiles through the installed compiler
@@ -30,16 +59,24 @@ describe("the examples of a new production", (): void => {
     compiler.close();
   });
 
-  for (const file of readdirSync(EXAMPLES)) {
-    const name: string = basename(file, ".ts");
-    test(`${name} reaches everything it declares`, async (): Promise<void> => {
-      const example: unknown = (
-        await import(`../../../scaffold/production/src/examples/${name}.ts`)
-      )[name];
+  const files: readonly string[] = readdirSync(EXAMPLES).sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  test("every shipped example file is wired into the static bundle table", (): void => {
+    assert.deepStrictEqual(
+      Object.keys(EXAMPLE_MODULES).sort(),
+      files.map((file: string): string => basename(file, ".ts")).sort(),
+    );
+  });
+
+  for (const name of Object.keys(EXAMPLE_MODULES)) {
+    const file: string = `${name}.ts`;
+    test(`${name} reaches everything it declares`, (): void => {
+      const example: unknown = EXAMPLE_MODULES[name]![name];
       assert.ok(typeof example === "function", `${file} exports ${name}`);
       // An example that takes an argument helps the others and declares no scene.
       if (example.length > 0) return;
-      const made: IStaged | IDialogue = example();
+      const made: stage.IStaged | dialogueShot.IDialogue = example();
       const declared = compiler.replace(made.declarations);
       assert.ok(declared.success, JSON.stringify(declared));
       // What a builder returns is plain data, as a stored module would hold it.
@@ -60,7 +97,10 @@ describe("the examples of a new production", (): void => {
 
   // The commands of a production load its modules through Node, which removes
   // types and compiles nothing. The transform of this test would hide the fault.
-  for (const file of readdirSync(SOURCES, { encoding: "utf8", recursive: true }))
+  for (const file of readdirSync(SOURCES, {
+    encoding: "utf8",
+    recursive: true,
+  }).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
     if (file.endsWith(".ts"))
       test(`Node loads ${file} by removing its types`, (): void => {
         assert.doesNotThrow((): void => {
@@ -69,9 +109,11 @@ describe("the examples of a new production", (): void => {
       });
 
   /** What an example plays: its staging, or those of the shots of its film. */
-  function stagingsOf(made: IStaged | IDialogue): IStaged["staging"][] {
+  function stagingsOf(
+    made: stage.IStaged | dialogueShot.IDialogue,
+  ): stage.IStaged["staging"][] {
     if ("staging" in made) return [made.staging];
-    return made.sequence.entries.flatMap((entry): IStaged["staging"][] => {
+    return made.sequence.entries.flatMap((entry): stage.IStaged["staging"][] => {
       assert.ok(entry.type === "play" && entry.shot.type === "shot");
       const { scene } = entry.shot;
       assert.ok(scene.type === "scene" && "staging" in scene);
