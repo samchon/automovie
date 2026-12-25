@@ -2,14 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { RACE_RAIL_REFERENCE } from "./RACE_RAIL_REFERENCE";
 import { RACE_RAIL_UNITS } from "./RACE_RAIL_UNITS";
 import { declareRaceRail } from "./declareRaceRail";
-
-/**
- * A lap of the rail, metres: one mile, the main track of Churchill Downs
- * (https://en.wikipedia.org/wiki/Churchill_Downs).
- */
-const RACE_RAIL_LAP: number = 1609.344;
 
 /** Declare a racecourse's inner rail. */
 export function createRaceRailArchetype(
@@ -20,7 +16,7 @@ export function createRaceRailArchetype(
   AutoMovieArchetypeRaceRail.Dimension
 > {
   return declareRaceRail(
-    {
+    withReference<AutoMovieArchetypeRaceRail.Dimension>({
       family: "raceRail",
       units: RACE_RAIL_UNITS,
       seed,
@@ -32,8 +28,8 @@ export function createRaceRailArchetype(
         post: "A post is a round bar.",
         spacing: "The posts stand apart.",
       }),
-      fixed: { ...params, lap: params.lap ?? RACE_RAIL_LAP },
-    },
+      fixed: params,
+    }, RACE_RAIL_REFERENCE),
     params,
   );
 }

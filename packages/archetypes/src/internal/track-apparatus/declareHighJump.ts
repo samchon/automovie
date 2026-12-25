@@ -19,9 +19,6 @@ type Dimension = AutoMovieArchetypeHighJump.Dimension;
 type Affordance = AutoMovieArchetypeHighJump.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Flat sides round an end piece's half circle. */
-const SIDES: number = 12;
-
 const HANDS = [
   { name: "left", side: 1 },
   { name: "right", side: -1 },
@@ -209,7 +206,6 @@ export function declareHighJump(
                 radii: { x: endHalf, y: endHalf },
                 from: 0,
                 to: 180,
-                segments: SIDES,
               },
             ],
             depth: endLength,
