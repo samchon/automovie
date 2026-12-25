@@ -3,6 +3,8 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareSketchSection } from "../mesh-sweep/prepareSketchSection";
@@ -154,12 +156,12 @@ export function collectSurfaceRigMetadata(props: {
             const sharpness: number = segment.startSharpness ?? 0;
             if (sharpness <= 0) continue;
             const start = segment.p0;
-            if (Math.hypot(start.x, start.y) === 0)
+            if (hypotBinary64(start.x, start.y) === 0)
               throw new Error(
                 `sketch sweep ${patch.sweep} has a sharp knot at its section origin`,
               );
             const id: number = quantize(
-              Math.atan2(start.y, start.x) / (2 * Math.PI),
+              atan2Binary64(start.y, start.x) / (2 * Math.PI),
             );
             knots.set(id, Math.max(knots.get(id) ?? 0, sharpness));
           }

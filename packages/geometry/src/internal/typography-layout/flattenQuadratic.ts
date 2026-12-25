@@ -1,5 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 export function flattenQuadratic(
   start: Readonly<AutoMovieVector2Tuple>,
   control: Readonly<AutoMovieVector2Tuple>,
@@ -10,7 +12,7 @@ export function flattenQuadratic(
     throw new Error(
       `Curve flattening tolerance must be positive, not ${tolerance}`,
     );
-  const bend: number = Math.hypot(
+  const bend: number = hypotBinary64(
     start[0] - 2 * control[0] + end[0],
     start[1] - 2 * control[1] + end[1],
   );

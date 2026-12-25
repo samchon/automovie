@@ -1,5 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPreparedSkinStrain } from "./IPreparedSkinStrain";
 import type { ISkinMiss } from "./ISkinMiss";
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
@@ -80,7 +81,7 @@ export function prepareSkinStrain(
     const u: number = rest[3 * c]! - rest[3 * a]!;
     const v: number = rest[3 * c + 1]! - rest[3 * a + 1]!;
     const w: number = rest[3 * c + 2]! - rest[3 * a + 2]!;
-    const area: number = Math.hypot(
+    const area: number = hypotBinary64(
       y * w - z * v,
       z * u - x * w,
       x * v - y * u,

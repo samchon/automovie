@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Turn the normal at `at` into its difference from another one, each taken at
  * unit length. A normal of no length counts as zero.
@@ -15,7 +17,7 @@ export function subtractUnitNormals(
 
 /** What brings a vector to unit length, or 0 for one of no length. */
 function unitOf(vectors: Float64Array, at: number): number {
-  const length: number = Math.hypot(
+  const length: number = hypotBinary64(
     vectors[at]!,
     vectors[at + 1]!,
     vectors[at + 2]!,

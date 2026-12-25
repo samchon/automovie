@@ -3,6 +3,7 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
@@ -225,7 +226,7 @@ export function holdSurfaceGirths(
           dy += d * q[i + 1]!;
           dz += d * q[i + 2]!;
         });
-        length += w * Math.hypot(dx, dy, dz);
+        length += w * hypotBinary64(dx, dy, dz);
       }
     return length;
   }

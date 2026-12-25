@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Measure a direction's elevation above the ground plane in degrees.
  *
@@ -10,5 +13,5 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * `src/math/Spherical.js`).
  */
 export function elevation(a: IAutoMovieVector3): number {
-  return (Math.atan2(a.y, Math.hypot(a.x, a.z)) * 180) / Math.PI;
+  return (atan2Binary64(a.y, hypotBinary64(a.x, a.z)) * 180) / Math.PI;
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
@@ -39,7 +40,7 @@ export function assembleSeparationCore(
   }
   let around: number = 0;
   for (let i: number = 0; i < count; ++i)
-    around = Math.max(around, Math.hypot(vertices[3 * i]! - centre[0]!,
+    around = Math.max(around, hypotBinary64(vertices[3 * i]! - centre[0]!,
       vertices[3 * i + 1]! - centre[1]!, vertices[3 * i + 2]! - centre[2]!));
 
   const faces: Float64Array = new Float64Array(4 * loops.length);
@@ -75,7 +76,7 @@ export function assembleSeparationCore(
     const ex: number = vertices[3 * to]! - vertices[3 * from]!;
     const ey: number = vertices[3 * to + 1]! - vertices[3 * from + 1]!;
     const ez: number = vertices[3 * to + 2]! - vertices[3 * from + 2]!;
-    const length: number = Math.hypot(ex, ey, ez);
+    const length: number = hypotBinary64(ex, ey, ez);
     // A box without thickness has edges without length.
     if (length === 0) return;
     const x: number = ex /

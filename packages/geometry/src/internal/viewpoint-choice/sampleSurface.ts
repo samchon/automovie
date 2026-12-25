@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISurfaceSample } from "./ISurfaceSample";
 
 /**
@@ -35,7 +36,7 @@ export function sampleSurface(
       u[2] * v[0] - u[0] * v[2],
       u[0] * v[1] - u[1] * v[0],
     ];
-    const doubled: number = Math.hypot(...cross);
+    const doubled: number = hypotBinary64(...cross);
     if (doubled === 0) continue;
     const normal: AutoMovieVector3Tuple = [
       cross[0] / doubled,
@@ -43,9 +44,9 @@ export function sampleSurface(
       cross[2] / doubled,
     ];
     const longest: number = Math.max(
-      Math.hypot(...u),
-      Math.hypot(...v),
-      Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]),
+      hypotBinary64(...u),
+      hypotBinary64(...v),
+      hypotBinary64(u[0] - v[0], u[1] - v[1], u[2] - v[2]),
     );
     const parts: number = Math.max(1, Math.ceil(longest / spacing));
     const area: number = doubled / 2 / parts ** 2;

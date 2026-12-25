@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
 import type { ISkinMiss } from "./ISkinMiss";
@@ -58,7 +59,7 @@ export function prepareStretchLimit(
       const r: number = inverse[t + 2]!;
       const x: number = free === t ? -h : free === t + 1 ? h : 0;
       const y: number = free === t ? -q - r : free === t + 1 ? q : r;
-      const length: number = Math.hypot(x, y);
+      const length: number = hypotBinary64(x, y);
       anchors.set(t / 3, {
         vertex: faces[free]!,
         x: x / length,

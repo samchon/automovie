@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import * as V from "../vectors/vector3";
 import type { IArcCell } from "./IArcCell";
 import type { IPathSpan } from "./IPathSpan";
@@ -53,7 +54,7 @@ export function spatialPathTable(
   }
   const last: IAutoMovieVector3 = transportNormal(tangent, initial, normal);
   const closure: number = path.closed
-    ? Math.atan2(V.dot(initial, V.cross(last, first)), V.dot(last, first))
+    ? atan2Binary64(V.dot(initial, V.cross(last, first)), V.dot(last, first))
     : 0;
   return { cells, length, closure, ends, closed: path.closed === true };
 }

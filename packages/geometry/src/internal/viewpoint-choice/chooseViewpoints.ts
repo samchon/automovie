@@ -9,6 +9,9 @@ import type {
   IAutoMovieViewpointChoice,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
@@ -88,8 +91,8 @@ export function chooseViewpoints(
   );
   const nearest: ReturnType<typeof prepareNearestSurfacePoint> =
     prepareNearestSurfacePoint(positions, indices);
-  const facing: number = Math.cos(incidence);
-  const shown: number = Math.cos(field);
+  const facing: number = cosBinary64(incidence);
+  const shown: number = cosBinary64(field);
   const unread: Set<number> = new Set(samples.keys());
 
   /** The unread points that an eye reads in any direction, with their directions. */
@@ -104,7 +107,7 @@ export function chooseViewpoints(
         point[1] - eye[1],
         point[2] - eye[2],
       ];
-      const distance: number = Math.hypot(...line);
+      const distance: number = hypotBinary64(...line);
       if (
         distance === 0 ||
         distance < reach.minimum ||
@@ -155,7 +158,7 @@ export function chooseViewpoints(
   }
 
   for (const { position, direction } of input.given ?? []) {
-    const length: number = Math.hypot(direction.x, direction.y, direction.z);
+    const length: number = hypotBinary64(direction.x, direction.y, direction.z);
     if (length === 0)
       return refuseGeometry("measurement", "A given view needs a direction.", { path: "$input.given", value: direction });
     const aim: AutoMovieVector3Tuple = [
@@ -184,7 +187,7 @@ export function chooseViewpoints(
       const flat: number = Math.sqrt(Math.max(0, 1 - rise * rise));
       const away: AutoMovieVector3Tuple = [0, 1, 2].map(
         (axis: number): number =>
-          rise * normal[axis]! + flat * (Math.cos(turn) * side[axis]! + Math.sin(turn) * up[axis]!),
+          rise * normal[axis]! + flat * (cosBinary64(turn) * side[axis]! + sinBinary64(turn) * up[axis]!),
       ) as AutoMovieVector3Tuple;
       const free: number = caster.nearest(point, away, reach.maximum + clearance, 0, {
         excludedTriangles: new Set([samples[seed]!.triangle]),
@@ -214,7 +217,7 @@ export function chooseViewpoints(
         for (const axis of [0, 1, 2] as const)
           middle[axis] +=
           direction[axis] * samples[index]!.area;
-      const length: number = Math.hypot(...middle);
+      const length: number = hypotBinary64(...middle);
       for (const aim of length === 0
         ? [straight]
         : [
@@ -280,10 +283,10 @@ function vectorOf([x, y, z]: AutoMovieVector3Tuple): IAutoMovieVector3 {
 function across(
   [x, y, z]: AutoMovieVector3Tuple,
 ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
-  const length: number = Math.hypot(x, z);
+  const length: number = hypotBinary64(x, z);
   const side: AutoMovieVector3Tuple = length > 0.5
     ? [z / length, 0, -x / length]
-    : [0, z / Math.hypot(y, z), -y / Math.hypot(y, z)];
+    : [0, z / hypotBinary64(y, z), -y / hypotBinary64(y, z)];
   return [
     side,
     [

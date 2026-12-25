@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISkinEnvelopeInput } from "./ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult } from "./ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
@@ -145,7 +146,7 @@ export function computePoseEnvelope(
   const envY: number = imageY[anchor]!;
   const envZ: number = imageZ[anchor]!;
   const baseRadius: number = localReach + spread / least;
-  const centerNorm: number = Math.hypot(envX, envY, envZ);
+  const centerNorm: number = hypotBinary64(envX, envY, envZ);
   const radius: number = baseRadius + (centerNorm + baseRadius) * relError;
 
   return {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
 import type { IAutoMovieRigSurfaceCurve } from "../../geometry/sweep/IAutoMovieRigSurfaceCurve";
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
@@ -34,7 +35,7 @@ export function rigSurfaceCurve(
   const moving: boolean = bone >= 0 && bones !== null;
 
   function normalize(): void {
-    const size: number = Math.hypot(turned[0]!, turned[1]!, turned[2]!);
+    const size: number = hypotBinary64(turned[0]!, turned[1]!, turned[2]!);
     for (let a: number = 0; a < 3; ++a) unit[a] = turned[a]! / size;
   }
   if (vector !== null) normalize();
@@ -56,7 +57,7 @@ export function rigSurfaceCurve(
     for (let a: number = 0; a < 3; ++a)
       target[a] = scratch[a]! - normal[p + a]! * dot;
     if (
-      Math.hypot(target[0]!, target[1]!, target[2]!) <= RIG_SURFACE_CURVE_FLAT
+      hypotBinary64(target[0]!, target[1]!, target[2]!) <= RIG_SURFACE_CURVE_FLAT
     )
       throw new Error(`curve ${name} meets a sweep along its normal`);
   }
@@ -107,7 +108,7 @@ export function rigSurfaceCurve(
         t < 0.5
           ? scratch[3 + a]! + (scratch[a]! - scratch[3 + a]!) * w
           : scratch[a]! + (scratch[3 + a]! - scratch[a]!) * w;
-    const length: number = Math.hypot(out[at]!, out[at + 1]!, out[at + 2]!);
+    const length: number = hypotBinary64(out[at]!, out[at + 1]!, out[at + 2]!);
     for (let a: number = 0; a < 3; ++a) out[at + a] = out[at + a]! / length;
   }
   function direction(out: Float64Array, at: number): void {

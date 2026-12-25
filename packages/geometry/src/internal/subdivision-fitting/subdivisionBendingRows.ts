@@ -1,5 +1,7 @@
 import type { IAutoMovieSubdivisionLevel } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Build sparse frozen-metric bending rows for a quad level.
  *
@@ -57,7 +59,7 @@ export function subdivisionBendingRows(
         ? 0
         : maxC > 1e-150 && maxC < 1e150
           ? Math.sqrt(cx * cx + cy * cy + cz * cz)
-          : Math.hypot(cx, cy, cz);
+          : hypotBinary64(cx, cy, cz);
     if (area2 <= 0) return;
     const vertexArea: number = area2 / 6;
     mass[v0] = mass[v0]! + vertexArea;

@@ -7,6 +7,7 @@ import type {
   IAutoMovieSkinTrack,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IFittedContact } from "../implicit-surface/IFittedContact";
 import type { IImplicitRegionIndex } from "../implicit-surface/IImplicitRegionIndex";
 import { carryFittedContact } from "../implicit-surface/carryFittedContact";
@@ -172,7 +173,7 @@ function listMoves(
     if (weight) return;
     let most: number = 0;
     for (let at: number = 0; at < positions.length; at += 3)
-      most = Math.max(most, Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!));
+      most = Math.max(most, hypotBinary64(positions[at]!, positions[at + 1]!, positions[at + 2]!));
     for (const { channel, factor } of shares[index]!)
       moves.set(channel, (moves.get(channel) ?? 0) + Math.abs(factor) * most);
   });

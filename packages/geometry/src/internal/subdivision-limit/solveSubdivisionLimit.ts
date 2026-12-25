@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieSolveSubdivisionLimit } from "../../geometry/sweep/IAutoMovieSolveSubdivisionLimit";
 import { SOLVE_SUBDIVISION_LIMIT_TOLERANCE } from "./SOLVE_SUBDIVISION_LIMIT_TOLERANCE";
 
@@ -55,7 +56,7 @@ export function solveSubdivisionLimit(
             axis]!;
         residuals[3 * i + axis] = targets[3 * i + axis]! - limit;
       }
-      const miss: number = Math.hypot(
+      const miss: number = hypotBinary64(
         residuals[3 * i]!,
         residuals[3 * i + 1]!,
         residuals[3 * i + 2]!,

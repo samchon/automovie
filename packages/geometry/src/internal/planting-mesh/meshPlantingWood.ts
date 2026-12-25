@@ -6,6 +6,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { AutoMovieGeometrySweep } from "../../geometry/sweep/AutoMovieGeometrySweep";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import * as AutoMovieGeometryMeshSweepOperations from "../../operations/AutoMovieGeometryMeshSweepOperations";
@@ -104,7 +106,7 @@ function circleOf(sides: number): IAutoMovieVector2[] {
     { length: sides },
     (_: unknown, side: number): IAutoMovieVector2 => {
       const angle: number = (2 * Math.PI * side) / sides;
-      return { x: Math.cos(angle), y: Math.sin(angle) };
+      return { x: cosBinary64(angle), y: sinBinary64(angle) };
     },
   );
 }

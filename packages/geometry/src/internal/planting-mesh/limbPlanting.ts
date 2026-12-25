@@ -5,6 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { taperAt } from "../planting-growth/taperAt";
 import { circleSides } from "../primitive-tessellation/circleSides";
 import type { IPlantingLimb } from "./IPlantingLimb";
@@ -31,7 +34,7 @@ export function limbPlanting(
     const x: number = branch.end.x - branch.start.x;
     const y: number = branch.end.y - branch.start.y;
     const z: number = branch.end.z - branch.start.z;
-    const length: number = Math.hypot(x, y, z);
+    const length: number = hypotBinary64(x, y, z);
     if (length === 0) continue;
     const span: ISpan = {
       branch,
@@ -96,7 +99,7 @@ function cosine(from: ISpan, to: ISpan): number {
 /** The child at a branch's tip that turns least, if it carries the branch on. */
 function follow(span: ISpan, joinDeg: number): ISpan | null {
   let best: ISpan | null = null;
-  let most: number = Math.cos((joinDeg * Math.PI) / 180);
+  let most: number = cosBinary64((joinDeg * Math.PI) / 180);
   for (const tip of span.tips) {
     const value: number = cosine(span, tip);
     if (best === null ? value >= most : value > most) {
@@ -161,8 +164,8 @@ function ringLimb(
       const angle: number = (Math.PI / 2) * (ring / rings);
       at(
         last,
-        last.length + last.branch.radiusEnd * Math.sin(angle),
-        last.branch.radiusEnd * Math.cos(angle),
+        last.length + last.branch.radiusEnd * sinBinary64(angle),
+        last.branch.radiusEnd * cosBinary64(angle),
       );
     }
   }

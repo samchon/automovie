@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot } from "./dot";
-import { normalizationScale } from "./normalizationScale";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 
 /**
  * Measure a vector's Euclidean length.
@@ -10,7 +9,5 @@ import { normalizationScale } from "./normalizationScale";
  * range is `Infinity`.
  */
 export function length(a: IAutoMovieVector3): number {
-  return normalizationScale(a) === 0
-    ? Math.sqrt(dot(a, a))
-    : Math.hypot(a.x, a.y, a.z);
+  return hypotBinary64(a.x, a.y, a.z);
 }

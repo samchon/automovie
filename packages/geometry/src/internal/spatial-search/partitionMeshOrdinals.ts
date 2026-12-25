@@ -1,3 +1,5 @@
+import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
+import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
 import { swapMeshOrdinals } from "./swapMeshOrdinals";
 
 /*
@@ -31,8 +33,8 @@ export function partitionMeshOrdinals(
     if (right - left > 600) {
       const count: number = right - left + 1;
       const rank: number = nth - left + 1;
-      const logCount: number = Math.log(count);
-      const sample: number = 0.5 * Math.exp((2 * logCount) / 3);
+      const logCount: number = logBinary64(count);
+      const sample: number = 0.5 * expBinary64((2 * logCount) / 3);
       const deviation: number =
         0.5 *
         Math.sqrt((logCount * sample * (count - sample)) / count) *

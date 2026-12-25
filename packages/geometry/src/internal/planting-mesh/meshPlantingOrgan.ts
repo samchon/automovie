@@ -1,5 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IKeptPlantingOrgan } from "./IKeptPlantingOrgan";
 
@@ -45,11 +46,11 @@ export function meshPlantingOrgan(kept: IKeptPlantingOrgan): IAutoMovieMesh {
       positions[3 * vertex]! += translation.x;
       positions[3 * vertex + 1]! += translation.y;
       positions[3 * vertex + 2]! += translation.z;
-      // Normals turn by the inverse of the scale.
+      // Normals turn by the inverse of the scale. One of no direction keeps none.
       const nx: number = mesh.normals![3 * from]! / scale.x;
       const ny: number = mesh.normals![3 * from + 1]! / scale.y;
       const nz: number = mesh.normals![3 * from + 2]! / scale.z;
-      const size: number = Math.hypot(nx, ny, nz);
+      const size: number = hypotBinary64(nx, ny, nz) || 1;
       write(normals, 3 * vertex, nx / size, ny / size, nz / size);
       uvs[2 * vertex] = mesh.uvs![2 * from]!;
       uvs[2 * vertex + 1] = mesh.uvs![2 * from + 1]!;

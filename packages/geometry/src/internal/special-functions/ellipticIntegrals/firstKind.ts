@@ -1,3 +1,4 @@
+import { logBinary64 } from "../../binary64/binary64Operations/logBinary64";
 import { ELLPK_C1 } from "./ELLPK_C1";
 import { ELLPK_P } from "./ELLPK_P";
 import { ELLPK_Q } from "./ELLPK_Q";
@@ -15,7 +16,7 @@ export function firstKind(m1: number): number {
     return firstKind(1 / m1) / Math.sqrt(m1);
   }
   if (m1 > MACHEP)
-    return polevl(m1, ELLPK_P) - Math.log(m1) * polevl(m1, ELLPK_Q);
+    return polevl(m1, ELLPK_P) - logBinary64(m1) * polevl(m1, ELLPK_Q);
   if (m1 === 0) return Infinity;
-  return ELLPK_C1 - 0.5 * Math.log(m1);
+  return ELLPK_C1 - 0.5 * logBinary64(m1);
 }

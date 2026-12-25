@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { AutoMovieGeometrySpectralField } from "../../random/AutoMovieGeometrySpectralField";
 import type { IPreparedSpectralWave } from "./IPreparedSpectralWave";
 
@@ -13,7 +16,7 @@ export function prepareSpectralFieldSample(
   const prepared: IPreparedSpectralWave[] = waves.map(
     (wave: AutoMovieGeometrySpectralField.IWave): IPreparedSpectralWave => ({
       ...wave,
-      length: Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z),
+      length: hypotBinary64(wave.vector.x, wave.vector.y, wave.vector.z),
     }),
   );
   return (
@@ -27,8 +30,8 @@ export function prepareSpectralFieldSample(
     for (const { vector: k, amplitude, frequency, phase, length } of prepared) {
       const angle: number =
         k.x * point.x + k.y * point.y + k.z * point.z - frequency * t + phase;
-      const sine: number = amplitude * Math.sin(angle);
-      value += amplitude * Math.cos(angle);
+      const sine: number = amplitude * sinBinary64(angle);
+      value += amplitude * cosBinary64(angle);
       rate += frequency * sine;
       gradient.x -= k.x * sine;
       gradient.y -= k.y * sine;

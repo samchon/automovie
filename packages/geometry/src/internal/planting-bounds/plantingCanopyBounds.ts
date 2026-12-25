@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { plantingOrganMesh } from "../planting-mesh/plantingOrganMesh";
 
@@ -47,7 +48,7 @@ export function plantingCanopyBounds(
     const dx: number = branch.end.x - branch.start.x;
     const dy: number = branch.end.y - branch.start.y;
     const dz: number = branch.end.z - branch.start.z;
-    const length: number = Math.hypot(dx, dy, dz);
+    const length: number = hypotBinary64(dx, dy, dz);
     const ux: number = length === 0 ? 0 : dx / length;
     const uy: number = length === 0 ? 1 : dy / length;
     const uz: number = length === 0 ? 0 : dz / length;

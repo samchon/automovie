@@ -1,3 +1,4 @@
+import { logBinary64 } from "../../binary64/binary64Operations/logBinary64";
 import { ELLPE_P } from "./ELLPE_P";
 import { ELLPE_Q } from "./ELLPE_Q";
 import { polevl } from "./polevl";
@@ -14,5 +15,5 @@ export function secondKind(m: number): number {
     throw new Error(`ellpe: m ${m} exceeds 1`);
   }
   if (x > 1) return secondKind(1 - 1 / x) * Math.sqrt(x);
-  return polevl(x, ELLPE_P) - Math.log(x) * (x * polevl(x, ELLPE_Q));
+  return polevl(x, ELLPE_P) - logBinary64(x) * (x * polevl(x, ELLPE_Q));
 }

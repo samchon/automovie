@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
+
 /**
  * Measure a direction's heading in degrees about +Y from +Z.
  *
@@ -10,5 +12,5 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * `src/math/Spherical.js`).
  */
 export function heading(a: IAutoMovieVector3): number {
-  return (Math.atan2(a.x, a.z) * 180) / Math.PI;
+  return (atan2Binary64(a.x, a.z) * 180) / Math.PI;
 }

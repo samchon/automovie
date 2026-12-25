@@ -1,5 +1,6 @@
 import type { IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IAutoMovieRigSurfaceBridge } from "../../geometry/surface/IAutoMovieRigSurfaceBridge";
 import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
@@ -34,7 +35,7 @@ export function rigSurfaceBridge(
       const b: number = 3 * index[k - 1]!;
       arc[k] =
         arc[k - 1]! +
-        Math.hypot(
+        hypotBinary64(
           targets[a]! - targets[b]!,
           targets[a + 1]! - targets[b + 1]!,
           targets[a + 2]! - targets[b + 2]!,
@@ -78,7 +79,7 @@ export function rigSurfaceBridge(
       const o: number = 6 * probe;
       if (rule === "forward" || rule === "backward") {
         const size: number =
-          Math.hypot(p[o + 3]!, p[o + 4]!, p[o + 5]!) *
+          hypotBinary64(p[o + 3]!, p[o + 4]!, p[o + 5]!) *
           (rule === "forward" ? 1 : -1);
         for (let c: number = 0; c < 3; ++c)
           scratch[at + c] = p[o + 3 + c]! / size;
@@ -103,7 +104,7 @@ export function rigSurfaceBridge(
     const x: number = ny * cz - nz * cy;
     const y: number = nz * cx - nx * cz;
     const z: number = nx * cy - ny * cx;
-    const size: number = Math.hypot(x, y, z);
+    const size: number = hypotBinary64(x, y, z);
     scratch[at] = x / size;
     scratch[at + 1] = y / size;
     scratch[at + 2] = z / size;
@@ -117,7 +118,7 @@ export function rigSurfaceBridge(
       const b: number = 3 * ib[k]!;
       const m: number =
         tension *
-        Math.hypot(
+        hypotBinary64(
           targets[b]! - targets[a]!,
           targets[b + 1]! - targets[a + 1]!,
           targets[b + 2]! - targets[a + 2]!,

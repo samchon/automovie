@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
@@ -71,7 +72,7 @@ export function separateFromHalfSpace(
 
   const steep: boolean = Math.abs(nz) > Math.abs(nx) &&
     Math.abs(nz) > Math.abs(ny);
-  const flat: number = steep ? Math.hypot(ny, nz) : Math.hypot(nx, ny);
+  const flat: number = steep ? hypotBinary64(ny, nz) : hypotBinary64(nx, ny);
   const ux: number = steep ? 0 : -ny / flat, uy: number = steep ? nz / flat : nx / flat, uz: number = steep ? -ny / flat : 0;
   const vx: number = ny * uz -
     nz * uy, vy: number = nz * ux -

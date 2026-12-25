@@ -1,5 +1,6 @@
 import type { IAutoMovieSubdivisionTopology } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { ISubdivisionStencilRows } from "../subdivision-fitting/ISubdivisionStencilRows";
 import { limitSubdivisionTopologyRows } from "./limitSubdivisionTopologyRows";
@@ -28,10 +29,10 @@ export function missSubdivisionLimit(
   for (let v: number = 0; v < topology.vertexCount; ++v)
     miss = Math.max(
       miss,
-      Math.hypot(
-        ...[0, 1, 2].map(
-          (axis: number): number => read(rows, v, axis) - read(limits, v, axis),
-        ),
+      hypotBinary64(
+        read(rows, v, 0) - read(limits, v, 0),
+        read(rows, v, 1) - read(limits, v, 1),
+        read(rows, v, 2) - read(limits, v, 2),
       ),
     );
   return miss <= rounding ? 0 : miss;

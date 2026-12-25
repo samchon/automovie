@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 
@@ -225,7 +226,7 @@ export function separateByFacets(
       bx = ey;
       by = -ex;
     }
-    const length: number = Math.hypot(bx, by, bz);
+    const length: number = hypotBinary64(bx, by, bz);
     bx /= length;
     by /= length;
     bz /= length;

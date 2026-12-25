@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IJointTransform } from "./IJointTransform";
 import type { IPostStrainMorph } from "./IPostStrainMorph";
 import { prepareJointTransforms } from "./prepareJointTransforms";
@@ -179,7 +180,7 @@ export function prepareSkinEvaluation(
             dz += weight * jRotDual[jOff + 6]!;
             dw += weight * jRotDual[jOff + 7]!;
           }
-          const inv: number = 1 / Math.hypot(rx, ry, rz, rw);
+          const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
           const nx: number = rx * inv;
           const ny: number = ry * inv;
           const nz: number = rz * inv;
@@ -386,7 +387,7 @@ export function prepareSkinEvaluation(
         dw += weight * jRotDual[jOff + 7]!;
       }
     }
-    const inv: number = 1 / Math.hypot(rx, ry, rz, rw);
+    const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
     writeRotation(map, 0, rx * inv, ry * inv, rz * inv, rw * inv);
     if (!point) return;
     const factor: number = 2 * inv * inv;

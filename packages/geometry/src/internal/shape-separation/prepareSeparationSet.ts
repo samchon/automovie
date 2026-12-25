@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
@@ -45,11 +46,11 @@ export function prepareSeparationSet(
       let reach: number = planes.length ? Infinity : 0;
       for (const { vertices, radius, disc } of cores)
         for (let o: number = 0; o < vertices.length; o += 3)
-          reach = Math.max(reach, Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + (disc === null ? 0 : disc.radius) + radius);
+          reach = Math.max(reach, hypotBinary64(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + (disc === null ? 0 : disc.radius) + radius);
       return {
         name: { body, bone, index, reach }, body, at: 7 * index, cores, planes, centre,
         around: planes.length ? Infinity : cores.reduce((most, core) => Math.max(most, core.reach +
-          Math.hypot(core.centre[0]! - centre[0]!, core.centre[1]! - centre[1]!, core.centre[2]! - centre[2]!)), 0),
+          hypotBinary64(core.centre[0]! - centre[0]!, core.centre[1]! - centre[1]!, core.centre[2]! - centre[2]!)), 0),
       };
     }));
   const apart: readonly ReadonlySet<string>[] = props.bodies.map((

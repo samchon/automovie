@@ -21,7 +21,7 @@ import { prepareClosestSegment } from "../prepareClosestSegment";
  * clipped stationary line is minimised by its residual segment directly.
  *
  * Local differences are scaled by their largest component before dot
- * products. Math.hypot retains tiny residual lengths without squaring them to
+ * products. hypotBinary64 retains tiny residual lengths without squaring them to
  * zero. Exact zero-length segments remain points. Overflowed differences, a
  * nonzero span whose scaled squared length underflows, or an unrepresentable
  * witness distance refuse rather than fabricate separation. Binary64

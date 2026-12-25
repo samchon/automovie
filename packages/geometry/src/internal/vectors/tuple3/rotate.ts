@@ -1,5 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
 import { cross } from "./cross";
 import { dot } from "./dot";
 
@@ -12,8 +14,8 @@ export function rotate(
   projection: number = dot(axis, a),
   out: AutoMovieVector3Tuple = [0, 0, 0],
 ): AutoMovieVector3Tuple {
-  const c: number = Math.cos(angle);
-  const s: number = Math.sin(angle);
+  const c: number = cosBinary64(angle);
+  const s: number = sinBinary64(angle);
   const parallel: number = projection * (1 - c);
   out[0] = a[0] * c + perpendicular[0] * s + axis[0] * parallel;
   out[1] = a[1] * c + perpendicular[1] * s + axis[1] * parallel;

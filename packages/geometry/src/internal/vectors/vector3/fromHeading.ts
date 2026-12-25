@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
+
 /**
  * Make the level unit direction of a heading in degrees.
  *
@@ -10,5 +13,5 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export function fromHeading(heading: number): IAutoMovieVector3 {
   const angle: number = (heading * Math.PI) / 180;
-  return { x: Math.sin(angle), y: 0, z: Math.cos(angle) };
+  return { x: sinBinary64(angle), y: 0, z: cosBinary64(angle) };
 }

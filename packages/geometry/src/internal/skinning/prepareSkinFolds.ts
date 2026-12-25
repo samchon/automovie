@@ -7,6 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { smoothstep } from "../unit-step/smoothstep";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
@@ -299,9 +301,9 @@ function bendOf(
 ): number {
   const angle: number =
     2 *
-    Math.atan2(
-      Math.hypot(now.x - rest.x, now.y - rest.y, now.z - rest.z),
-      Math.hypot(now.x + rest.x, now.y + rest.y, now.z + rest.z),
+    atan2Binary64(
+      hypotBinary64(now.x - rest.x, now.y - rest.y, now.z - rest.z),
+      hypotBinary64(now.x + rest.x, now.y + rest.y, now.z + rest.z),
     );
   const along: number = now.x * rest.x + now.y * rest.y + now.z * rest.z;
   const [x, y, z]: readonly [number, number, number] = [
@@ -309,7 +311,7 @@ function bendOf(
     now.y - along * rest.y,
     now.z - along * rest.z,
   ];
-  const across: number = Math.hypot(x, y, z);
+  const across: number = hypotBinary64(x, y, z);
   return across === 0
     ? 0
     : (angle * Math.max(0, x * toward.x + y * toward.y + z * toward.z)) /

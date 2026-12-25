@@ -3,6 +3,7 @@ import type {
   IAutoMovieSurfaceCage,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISurfaceDivisions } from "./ISurfaceDivisions";
 import { locateSurfaceCoordinate } from "./locateSurfaceCoordinate";
 
@@ -64,7 +65,7 @@ function measure(
           (sum, corner, i) => sum + weights[i]! * coarse.targets[3 * corner + axis]!,
           -fine.targets[3 * vertex + axis]!,
         );
-      largest = Math.max(largest, Math.hypot(gap(0), gap(1), gap(2)));
+      largest = Math.max(largest, hypotBinary64(gap(0), gap(1), gap(2)));
     });
   });
   return (4 / 3) * largest;

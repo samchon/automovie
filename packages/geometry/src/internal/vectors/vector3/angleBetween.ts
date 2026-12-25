@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
 import { cross } from "./cross";
 import { dot } from "./dot";
 import { length } from "./length";
@@ -19,5 +20,5 @@ export function angleBetween(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): number {
-  return Math.atan2(length(cross(a, b)), dot(a, b));
+  return atan2Binary64(length(cross(a, b)), dot(a, b));
 }
