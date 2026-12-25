@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { noiseHumanIris } from "./noiseHumanIris";
 
 /**
@@ -29,7 +31,7 @@ export function mottleHumanSkin(
     const depth: number = z / size;
     const layer: number = Math.floor(depth);
     const t: number = depth - layer;
-    const s: number = t * t * (3 - 2 * t);
+    const s: number = U.smoothstep(t);
     const own: number = seed + 7919 * i;
     sum += share * (
       (1 - s) * noiseHumanIris(x / size, y / size, own + LAYER * layer) +

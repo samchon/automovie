@@ -125,21 +125,33 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       for (let i: number = 0; i < skin.coordinates.length; i += 3)
         if (skin.coordinates[i] === owner)
           ear.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-      const [front, back, top]: number[] = [
-        Math.max(...ear.map(([x]) => x)), Math.min(...ear.map(([x]) => x)), Math.max(...ear.map(([, y]) => y)),
+      const [front, back, top, bottom]: number[] = [
+        Math.max(...ear.map(([x]) => x)),
+        Math.min(...ear.map(([x]) => x)),
+        Math.max(...ear.map(([, y]) => y)),
+        Math.min(...ear.map(([, y]) => y)),
       ];
+      const earHeight: number = top! - bottom!;
+      const earDepth: number = front! - back!;
       const beside: AutoMovieVector3Tuple[] = roots.filter(([, , z]) => Math.sign(z) === Math.sign(ear[0]![2]));
       // A sideburn falls before the ear, and the line falls again behind it.
       const label: string = `${name} ${hairline} ${side}`;
-      const sideburn: number = Math.min(...beside.filter(([x]) => x > front! - 0.005).map(([, y]) => y));
+      const sideburn: number = Math.min(...beside.filter(([x]) => x > front! - 0.15 * earDepth).map(([, y]) => y));
       const behind: number = Math.min(...beside.filter(([x]) => x < back!).map(([, y]) => y));
-      assert.ok(sideburn < top! - 0.01, `${label}: the sideburn ends ${1000 * (top! - sideburn)} mm under the ear's top`);
-      assert.ok(behind < top! - 0.02, `${label}: the nape ends ${1000 * (top! - behind)} mm under the ear's top`);
+      assert.ok(sideburn < top! - 0.16 * earHeight, `${label}: the sideburn ends ${1000 * (top! - sideburn)} mm under the ear's top`);
+      assert.ok(behind < top! - 0.32 * earHeight, `${label}: the nape ends ${1000 * (top! - behind)} mm under the ear's top`);
     }
     // The forehead stays bare well over the brows.
-    const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.015 && x > 0)
-      .filter(([x]) => x > Math.max(...roots.map(([far]) => far)) - 0.02).map(([, y]) => y));
-    assert.ok(forehead - eyes > 0.035 && forehead - eyes < 0.09, `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`);
+    const vertex: number = Math.max(...roots.map(([, y]) => y));
+    const upperHead: number = vertex - eyes;
+    const ahead: number = Math.max(...roots.map(([far]) => far));
+    const headDepth: number = ahead - Math.min(...roots.map(([far]) => far));
+    const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.08 * headDepth && x > 0)
+      .filter(([x]) => x > ahead - 0.1 * headDepth).map(([, y]) => y));
+    assert.ok(
+      forehead - eyes > 0.3 * upperHead && forehead - eyes < 0.8 * upperHead,
+      `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`,
+    );
   }, 300_000);
 
   test("shares no pattern of hair with another person unless both state one seed", (): void => {

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { hashHumanIris } from "./hashHumanIris";
 
 /**
@@ -8,8 +10,8 @@ import { hashHumanIris } from "./hashHumanIris";
 export function noiseHumanIris(px: number, py: number, seed: number): number {
   const x: number = Math.floor(px);
   const y: number = Math.floor(py);
-  const a: number = (px - x) * (px - x) * (3 - 2 * (px - x));
-  const b: number = (py - y) * (py - y) * (3 - 2 * (py - y));
+  const a: number = U.smoothstep(px - x);
+  const b: number = U.smoothstep(py - y);
   return mix(
     mix(hashHumanIris(x, y, seed), hashHumanIris(x + 1, y, seed), a),
     mix(hashHumanIris(x, y + 1, seed), hashHumanIris(x + 1, y + 1, seed), a),
