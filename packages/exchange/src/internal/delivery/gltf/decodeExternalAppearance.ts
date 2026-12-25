@@ -171,6 +171,7 @@ export function decodeExternalAppearance(
   );
 
   const parts: IAutoMovieModelPart[] = [];
+  const partMorphWeights: Map<string, readonly number[]> = new Map();
   let partCounter: number = 0;
 
   for (const [nodeIndex, world] of worldMatrices) {
@@ -179,12 +180,15 @@ export function decodeExternalAppearance(
       nodeIndex
     ] as Record<string, unknown>;
     if (typeof rawNode.mesh !== "number") continue;
+    const meshIndex: number = rawNode.mesh;
     const rawMesh: Record<string, unknown> | undefined = structure.meshes[
-      rawNode.mesh
+      meshIndex
     ] as Record<string, unknown> | undefined;
     if (!rawMesh || !Array.isArray(rawMesh.primitives)) continue;
     const nodeName: string = nodes[nodeIndex]!.name ?? `node_${nodeIndex}`;
     const targetNames: readonly string[] = readTargetNames(rawMesh);
+    const defaultMorphWeights: readonly number[] | undefined =
+      readMorphWeights(rawNode.weights) ?? readMorphWeights(rawMesh.weights);
     const skinIndex: number | undefined =
       typeof rawNode.skin === "number" ? rawNode.skin : undefined;
     const rawSkin: Record<string, unknown> | undefined =
@@ -273,6 +277,8 @@ export function decodeExternalAppearance(
         structure,
         attributes.COLOR_0,
         vertexCount,
+        meshIndex,
+        primitiveIndex,
         findings,
       );
       let indices: Uint32Array | null | undefined = readTriangleIndices(
@@ -283,8 +289,14 @@ export function decodeExternalAppearance(
         findings,
       );
       if (indices === undefined) continue;
-      let targets: IAutoMovieMeshMorphTarget[] | undefined =
-        readMorphTargets(structure, record.targets, targetNames, findings);
+      let targets: IAutoMovieMeshMorphTarget[] | undefined = readMorphTargets(
+        structure,
+        record.targets,
+        targetNames,
+        meshIndex,
+        primitiveIndex,
+        findings,
+      );
 
       let meshSkin: IAutoMovieMeshSkin | null = null;
       let transform: IAutoMovieTransform | null = null;
@@ -407,6 +419,8 @@ export function decodeExternalAppearance(
         attachedBone,
         transform,
       });
+      if (targets && targets.length > 0 && defaultMorphWeights !== undefined)
+        partMorphWeights.set(partId, defaultMorphWeights);
     }
   }
 
@@ -430,6 +444,7 @@ export function decodeExternalAppearance(
     materials,
     images: new Map(),
     imageBytes,
+    ...(partMorphWeights.size > 0 ? { partMorphWeights } : {}),
     ...(externalRig ? { externalRig } : {}),
   };
 }
@@ -1346,10 +1361,19 @@ function readTargetNames(rawMesh: Record<string, unknown>): readonly string[] {
   return [];
 }
 
+function readMorphWeights(raw: unknown): readonly number[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  return raw.map((value: unknown): number =>
+    typeof value === "number" ? value : Number.NaN,
+  );
+}
+
 function readVertexColors(
   structure: IGltfStructure,
   accessor: unknown,
   vertexCount: number,
+  meshIndex: number,
+  primitiveIndex: number,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): Float32Array | undefined {
   if (typeof accessor !== "number") return undefined;
@@ -1363,10 +1387,21 @@ function readVertexColors(
   const stride: number = raw.length / vertexCount;
   if (stride !== 3 && stride !== 4) return undefined;
   const rgb: Float32Array = new Float32Array(vertexCount * 3);
+  let minAlpha: number = 1;
   for (let i: number = 0; i < vertexCount; ++i) {
     rgb[i * 3] = Math.min(1, Math.max(0, raw[i * stride]!));
     rgb[i * 3 + 1] = Math.min(1, Math.max(0, raw[i * stride + 1]!));
     rgb[i * 3 + 2] = Math.min(1, Math.max(0, raw[i * stride + 2]!));
+    if (stride === 4) {
+      const alpha: number = Math.min(1, Math.max(0, raw[i * 4 + 3]!));
+      if (alpha < minAlpha) minAlpha = alpha;
+    }
+  }
+  if (stride === 4 && minAlpha < 1) {
+    findings.push({
+      path: `meshes[${meshIndex}].primitives[${primitiveIndex}].attributes.COLOR_0`,
+      reason: `COLOR_0 accessor accessors[${accessor}] supplies VEC4 RGBA vertex alpha (min alpha ${minAlpha}), which RGB vertex colors do not preserve.`,
+    });
   }
   return rgb;
 }
@@ -1511,21 +1546,97 @@ function tryReadSparseVec3(
   return { indices, values };
 }
 
+function zeroMorphTarget(name: string): IAutoMovieMeshMorphTarget {
+  return {
+    name,
+    indices: new Uint32Array(0),
+    positions: new Float32Array(0),
+    normals: null,
+  };
+}
+
 function readMorphTargets(
   structure: IGltfStructure,
   rawTargets: unknown,
   targetNames: readonly string[],
+  meshIndex: number,
+  primitiveIndex: number,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieMeshMorphTarget[] | undefined {
   if (!Array.isArray(rawTargets) || rawTargets.length === 0) return undefined;
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (let i: number = 0; i < rawTargets.length; ++i) {
     const entry: unknown = rawTargets[i];
-    if (typeof entry !== "object" || entry === null) continue;
-    const attrs: Record<string, unknown> = entry as Record<string, unknown>;
-    if (typeof attrs.POSITION !== "number") continue;
-    const posAccessor: number = attrs.POSITION;
     const name: string = targetNames[i] ?? `target_${i}`;
+    const targetPath: string = `meshes[${meshIndex}].primitives[${primitiveIndex}].targets[${i}]`;
+    if (typeof entry !== "object" || entry === null) {
+      findings.push({
+        path: targetPath,
+        reason: `Morph target ${i} is not an attribute map; kept as a zero slot to preserve weight indices.`,
+      });
+      targets.push(zeroMorphTarget(name));
+      continue;
+    }
+    const attrs: Record<string, unknown> = entry as Record<string, unknown>;
+    const unsupported: string[] = Object.keys(attrs).filter(
+      (key: string): boolean => key !== "POSITION" && key !== "NORMAL",
+    );
+    if (unsupported.length > 0) {
+      findings.push({
+        path: targetPath,
+        reason: `Morph target ${i} declares unsupported attribute semantics (${unsupported.join(", ")}) which were left out.`,
+      });
+    }
+    if (typeof attrs.POSITION !== "number") {
+      if (typeof attrs.NORMAL === "number") {
+        const normAccessor: number = attrs.NORMAL;
+        const normSparse = takePart(
+          findings,
+          () => tryReadSparseVec3(structure, normAccessor),
+          undefined,
+          `Normals of morph target ${i} were left out.`,
+        );
+        if (normSparse === undefined) {
+          targets.push(zeroMorphTarget(name));
+          continue;
+        }
+        if (normSparse !== null) {
+          targets.push({
+            name,
+            indices: normSparse.indices,
+            positions: new Float32Array(normSparse.values.length),
+            normals: normSparse.values,
+          });
+          continue;
+        }
+        const normals: Float32Array | null = takePart(
+          findings,
+          (): Float32Array =>
+            readAccessorFloat32(structure.source, normAccessor),
+          null,
+          `Normals of morph target ${i} were left out.`,
+        );
+        if (normals === null) {
+          targets.push(zeroMorphTarget(name));
+          continue;
+        }
+        targets.push({
+          name,
+          positions: new Float32Array(normals.length),
+          normals,
+        });
+        continue;
+      }
+      if (unsupported.length === 0) {
+        findings.push({
+          path: targetPath,
+          reason: `Morph target ${i} defines neither POSITION nor NORMAL deltas; kept as a zero slot to preserve weight indices.`,
+        });
+      }
+      targets.push(zeroMorphTarget(name));
+      continue;
+    }
+    const posAccessor: number = attrs.POSITION;
 
     // Preserve pure sparse glTF morph accessors without expanding to dense arrays.
     const posSparse = takePart(
@@ -1534,7 +1645,10 @@ function readMorphTargets(
       undefined,
       `Morph target ${i} was left out.`,
     );
-    if (posSparse === undefined) continue;
+    if (posSparse === undefined) {
+      targets.push(zeroMorphTarget(name));
+      continue;
+    }
     if (posSparse !== null) {
       if (typeof attrs.NORMAL !== "number") {
         targets.push({
@@ -1644,7 +1758,10 @@ function readMorphTargets(
       null,
       `Morph target ${i} was left out.`,
     );
-    if (positions === null) continue;
+    if (positions === null) {
+      targets.push(zeroMorphTarget(name));
+      continue;
+    }
     let normals: Float32Array | null = null;
     if (typeof attrs.NORMAL === "number") {
       const normAccessor: number = attrs.NORMAL;

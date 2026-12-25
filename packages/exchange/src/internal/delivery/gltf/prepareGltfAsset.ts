@@ -586,10 +586,16 @@ export function prepareGltfAsset(
       let index: number;
       if (streams.morphs) {
         const targets: NonNullable<IAutoMovieMesh["targets"]> = streams.source.targets!;
-        if (source.morphWeights) evaluation.defaults.push((): void => {
-          const defaults: ArrayLike<number> | null = source.morphWeights!(model.id, part.id, path[3] ?? null);
+        const fallbackWeights: readonly number[] | undefined =
+          appearance.partMorphWeights?.get(part.id);
+        if (source.morphWeights || fallbackWeights !== undefined) evaluation.defaults.push((): void => {
+          const explicit: ArrayLike<number> | null = source.morphWeights
+            ? source.morphWeights(model.id, part.id, path[3] ?? null)
+            : null;
           const stopped: IAutoMovieExportError | null = evaluation.interruption();
           if (stopped) return;
+          const defaults: ArrayLike<number> | null =
+            explicit ?? fallbackWeights ?? null;
           if (!defaults) return;
           if (defaults.length !== targets.length)
             tell(address, "The morph defaults have another length than the targets. A target without one rests at zero.");

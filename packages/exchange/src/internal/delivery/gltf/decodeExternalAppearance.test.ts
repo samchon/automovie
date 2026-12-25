@@ -1,13 +1,22 @@
-import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryPicture,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
+  IAutoMovieExportRequest,
+  IAutoMovieExportResource,
+  IAutoMovieExportSource,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieSceneDisplay,
 } from "@automovie/interface";
+import { type Document, type Node, WebIO } from "@gltf-transform/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../test/export/createExportModel";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 
@@ -903,5 +912,412 @@ describe("decodeExternalAppearance", (): void => {
       assert.equal(part.transform, null);
       assertVec3Close([x!, y!, z!], [1.5 * Math.SQRT1_2, 0.25 * Math.SQRT1_2, 0], 1e-5);
     }
+  });
+
+  test("preserves morph target slot order for sparse and dense NORMAL-only targets and reports unsupported semantics", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const normals: Float32Array = new Float32Array([
+      0, 0, 1,
+      0, 0, 1,
+      0, 0, 1,
+    ]);
+    const sparseIdx: Uint16Array = new Uint16Array([1]);
+    const sparseNormDelta: Float32Array = new Float32Array([0.25, 0, 0]);
+    const posDelta: Float32Array = new Float32Array([
+      0, 0.5, 0,
+      0, 0.5, 0,
+      0, 0.5, 0,
+    ]);
+    const denseNormDelta: Float32Array = new Float32Array([
+      0, 0.125, 0,
+      0, 0.125, 0,
+      0, 0.125, 0,
+    ]);
+    const tangentDelta: Float32Array = new Float32Array([
+      0.1, 0, 0,
+      0.1, 0, 0,
+      0.1, 0, 0,
+    ]);
+    const packed = packBuffer([
+      positions,
+      normals,
+      sparseIdx,
+      sparseNormDelta,
+      posDelta,
+      denseNormDelta,
+      tangentDelta,
+    ]);
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: "morph_card", mesh: 0 }],
+      meshes: [
+        {
+          name: "card",
+          extras: {
+            targetNames: ["sparse_normal_only", "pos_shift", "dense_normal_only", "tangent_only"],
+          },
+          primitives: [
+            {
+              attributes: { POSITION: 0, NORMAL: 1 },
+              targets: [
+                { NORMAL: 2 },
+                { POSITION: 3 },
+                { NORMAL: 4 },
+                { TANGENT: 5 },
+              ],
+            },
+          ],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: normals.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: sparseIdx.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[3], byteLength: sparseNormDelta.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[4], byteLength: posDelta.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[5], byteLength: denseNormDelta.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[6], byteLength: tangentDelta.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        { bufferView: 1, componentType: 5126, count: 3, type: "VEC3" },
+        {
+          componentType: 5126,
+          count: 3,
+          type: "VEC3",
+          sparse: {
+            count: 1,
+            indices: { bufferView: 2, componentType: 5123 },
+            values: { bufferView: 3 },
+          },
+        },
+        { bufferView: 4, componentType: 5126, count: 3, type: "VEC3" },
+        { bufferView: 5, componentType: 5126, count: 3, type: "VEC3" },
+        { bufferView: 6, componentType: 5126, count: 3, type: "VEC3" },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "normal-only-morphs.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    const targets = part.geometry.mesh.targets;
+    assert.ok(targets !== undefined && targets.length === 4);
+
+    // Slot 0: sparse NORMAL-only retains sparse indices and matching zero position deltas.
+    assert.equal(targets[0]!.name, "sparse_normal_only");
+    assert.deepEqual(Array.from(targets[0]!.indices ?? []), [1]);
+    assert.deepEqual(Array.from(targets[0]!.positions), [0, 0, 0]);
+    assert.deepEqual(Array.from(targets[0]!.normals ?? []), [0.25, 0, 0]);
+
+    // Slot 1: POSITION target stays at slot 1 (never shifted to slot 0).
+    assert.equal(targets[1]!.name, "pos_shift");
+    assert.deepEqual(Array.from(targets[1]!.positions), Array.from(posDelta));
+    assert.equal(targets[1]!.normals, null);
+
+    // Slot 2: dense NORMAL-only creates matching zero position deltas.
+    assert.equal(targets[2]!.name, "dense_normal_only");
+    assert.equal(targets[2]!.indices, undefined);
+    assert.deepEqual(Array.from(targets[2]!.positions), new Array<number>(9).fill(0));
+    assert.deepEqual(Array.from(targets[2]!.normals ?? []), Array.from(denseNormDelta));
+
+    // Slot 3: TANGENT-only keeps a zero slot and reports unsupported semantics.
+    assert.equal(targets[3]!.name, "tangent_only");
+    assert.deepEqual(Array.from(targets[3]!.indices ?? []), []);
+    assert.deepEqual(Array.from(targets[3]!.positions), []);
+    assert.ok(
+      errors.some(
+        (error: IAutoMovieExportError): boolean =>
+          error.path.includes("meshes[0].primitives[0].targets[3]") &&
+          error.reason.includes("TANGENT"),
+      ),
+    );
+  });
+
+  test.each(["gltf", "glb"] as const)(
+    "carries node.weights ahead of mesh.weights across shared-mesh instances in %s delivery",
+    async (format: "gltf" | "glb"): Promise<void> => {
+      const positions: Float32Array = new Float32Array([
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+      ]);
+      const normals: Float32Array = new Float32Array([
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+      ]);
+      const normDelta: Float32Array = new Float32Array([
+        0.25, 0, 0,
+        0.25, 0, 0,
+        0.25, 0, 0,
+      ]);
+      const posDelta: Float32Array = new Float32Array([
+        0, 0.5, 0,
+        0, 0.5, 0,
+        0, 0.5, 0,
+      ]);
+      const packed = packBuffer([positions, normals, normDelta, posDelta]);
+      const sourceDoc: Record<string, unknown> = {
+        asset: { version: "2.0" },
+        scene: 0,
+        scenes: [{ nodes: [0, 1] }],
+        nodes: [
+          { name: "inherits_mesh_weights", mesh: 0 },
+          { name: "overrides_node_weights", mesh: 0, weights: [0.125, 0.75] },
+        ],
+        meshes: [
+          {
+            name: "shared_card",
+            weights: [0.5, 0.25],
+            extras: { targetNames: ["normal_only", "lift"] },
+            primitives: [
+              {
+                attributes: { POSITION: 0, NORMAL: 1 },
+                targets: [{ NORMAL: 2 }, { POSITION: 3 }],
+              },
+            ],
+          },
+        ],
+        buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+        bufferViews: [
+          { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+          { buffer: 0, byteOffset: packed.offsets[1], byteLength: normals.byteLength },
+          { buffer: 0, byteOffset: packed.offsets[2], byteLength: normDelta.byteLength },
+          { buffer: 0, byteOffset: packed.offsets[3], byteLength: posDelta.byteLength },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+          { bufferView: 1, componentType: 5126, count: 3, type: "VEC3" },
+          { bufferView: 2, componentType: 5126, count: 3, type: "VEC3" },
+          { bufferView: 3, componentType: 5126, count: 3, type: "VEC3" },
+        ],
+      };
+
+      const extBytes: Uint8Array<ArrayBuffer> = toGltfBytes(sourceDoc);
+      const resource: IAutoMovieExportResource = {
+        id: "shared-weights.gltf",
+        mimeType: "model/gltf+json",
+        digest: AutoMovieGeometryPicture.digestAutoMovieBytes(extBytes),
+        bytes: extBytes.byteLength,
+        distributable: true,
+      };
+      const baseModel: IAutoMovieModel = createExportModel();
+      const model: IAutoMovieModel = {
+        ...baseModel,
+        origin: "imported",
+        asset: resource.id,
+        imported: {
+          lod: [{ level: "base", asset: resource.id, digest: resource.digest }],
+          assets: [{ path: resource.id, digest: resource.digest }],
+        },
+      };
+      const stage: IAutoMovieSceneDisplay = {
+        id: "stage",
+        name: null,
+        cameras: [],
+        lights: [],
+        nodes: [
+          {
+            id: "inst",
+            model: model.id,
+            transform: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            pose: null,
+            motion: null,
+          },
+        ],
+      };
+      const generation: IAutoMovieExportSource.IGeneration = {
+        revision: "r1",
+        basis: "right-handed-y-up",
+        metersPerUnit: 1,
+        captureBytes: extBytes.byteLength,
+        models: [model],
+        scenes: [stage],
+        clips: [],
+        resources: [resource],
+        production: null,
+        outcomes: [],
+        release(): void {},
+      };
+      const exportRequest: IAutoMovieExportRequest = {
+        type: "selection",
+        scene: "stage",
+        revision: "r1",
+        evaluation: { type: "rest" },
+        placements: [{ id: "inst", parts: null }],
+        target: {
+          format,
+          recipient: "glTF Transform 4.5",
+          extensions: [],
+          influences: 4,
+        },
+        allow: [{ feature: "geometry", loss: "approximated", source: null }],
+        required: ["geometry"],
+        budgets: [
+          {
+            feature: "geometry",
+            metric: "position-m",
+            maximum: 0.000001,
+            coverage: "sampled",
+          },
+        ],
+        limits: { captureBytes: 1_000_000, outputBytes: 1_000_000, samples: 100 },
+      };
+
+      const admitted = AutoMovieExport.admit({
+        source: { acquire: (): IAutoMovieExportSource.IGeneration => generation },
+        request: exportRequest,
+      });
+      assert.ok(admitted.success, admitted.success ? "" : JSON.stringify(admitted.errors));
+      const prepared = await admitted.value.prepare(
+        async (asked: IAutoMovieExportResource): Promise<Uint8Array | null> =>
+          asked.id === resource.id ? extBytes : null,
+      );
+      assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared.errors));
+      const written = prepared.value.write();
+      assert.ok(written.success, written.success ? "" : JSON.stringify(written.errors));
+
+      const io: WebIO = new WebIO();
+      let exportedDoc: Document;
+      if (format === "glb") {
+        exportedDoc = await io.readBinary(written.value.files[0]!.bytes);
+      } else {
+        const jsonFile = written.value.files.find((file): boolean =>
+          file.name.endsWith(".gltf"),
+        )!;
+        const resources: Record<string, Uint8Array<ArrayBuffer>> = {};
+        for (const file of written.value.files)
+          if (file !== jsonFile) resources[file.name] = file.bytes;
+        exportedDoc = await io.readJSON({
+          json: JSON.parse(new TextDecoder().decode(jsonFile.bytes)),
+          resources,
+        });
+      }
+      const meshNodes: Node[] = exportedDoc
+        .getRoot()
+        .listNodes()
+        .filter((node: Node): boolean => node.getMesh() !== null);
+      assert.equal(meshNodes.length, 2);
+      // Instance 0 inherits mesh.weights [0.5, 0.25]; instance 1 overrides via node.weights [0.125, 0.75].
+      assert.deepEqual(
+        meshNodes.map((node: Node): number[] => node.getWeights()),
+        [
+          [0.5, 0.25],
+          [0.125, 0.75],
+        ],
+      );
+      // Both instances preserve slot 0 (NORMAL-only with zero POSITION) and slot 1 (POSITION).
+      for (const node of meshNodes) {
+        const targets = node.getMesh()!.listPrimitives()[0]!.listTargets();
+        assert.equal(targets.length, 2);
+        assert.deepEqual(
+          Array.from(targets[0]!.getAttribute("POSITION")!.getArray()!),
+          new Array<number>(9).fill(0),
+        );
+        assert.equal(targets[0]!.getAttribute("NORMAL")!.getArray()![0], 0.25);
+        assert.equal(targets[1]!.getAttribute("POSITION")!.getArray()![1], 0.5);
+      }
+    },
+  );
+
+  test("records an explicit primitive and accessor finding when VEC4 COLOR_0 drops vertex alpha", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const zeroAlphaColors: Float32Array = new Float32Array([
+      0.8, 0.4, 0.2, 0,
+      0.8, 0.4, 0.2, 0,
+      0.8, 0.4, 0.2, 0,
+    ]);
+    const opaqueColors: Float32Array = new Float32Array([
+      0.8, 0.4, 0.2, 1,
+      0.8, 0.4, 0.2, 1,
+      0.8, 0.4, 0.2, 1,
+    ]);
+
+    const makeDoc = (colorValues: Float32Array): Uint8Array<ArrayBuffer> => {
+      const packed = packBuffer([positions, colorValues]);
+      return toGltfBytes({
+        asset: { version: "2.0" },
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ name: "masked_tri", mesh: 0 }],
+        materials: [{ name: "cutout", alphaMode: "MASK", alphaCutoff: 0.5 }],
+        meshes: [
+          {
+            name: "tri",
+            primitives: [
+              { attributes: { POSITION: 0, COLOR_0: 1 }, material: 0 },
+            ],
+          },
+        ],
+        buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+        bufferViews: [
+          { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+          { buffer: 0, byteOffset: packed.offsets[1], byteLength: colorValues.byteLength },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+          { bufferView: 1, componentType: 5126, count: 3, type: "VEC4" },
+        ],
+      });
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const maskErrors: IAutoMovieExportError[] = [];
+    const masked = decodeExternalAppearance(
+      model,
+      "masked-alpha.gltf",
+      makeDoc(zeroAlphaColors),
+      (): null => null,
+      maskErrors,
+      "models[0]",
+    );
+    assert.ok(masked !== null && masked.selectedParts !== undefined);
+    const part: IAutoMovieModelPart = masked.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    assert.equal(part.geometry.mesh.colors?.length, 9);
+    assert.ok(
+      maskErrors.some(
+        (error: IAutoMovieExportError): boolean =>
+          error.path === "models[0].meshes[0].primitives[0].attributes.COLOR_0" &&
+          error.reason.includes("accessors[1]"),
+      ),
+    );
+
+    const opaqueErrors: IAutoMovieExportError[] = [];
+    const opaque = decodeExternalAppearance(
+      model,
+      "opaque-alpha.gltf",
+      makeDoc(opaqueColors),
+      (): null => null,
+      opaqueErrors,
+      "models[0]",
+    );
+    assert.ok(opaque !== null);
+    assert.equal(opaqueErrors.length, 0);
   });
 });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieScore } from "@automovie/interface";
 
 import type { IScoreDraft } from "./IScoreDraft";
@@ -48,7 +49,8 @@ export function playOrnaments(
       if (length > 0) {
         let base: number = ticks;
         while (base > length) base /= 2;
-        const stroke: number = base / 2 ** (measured ? strokes : UNMEASURED);
+        const stroke: number =
+          base / AutoMovieGeometryMath.pow(2, measured ? strokes : UNMEASURED);
         count = Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
       }
       for (const [side, members] of [chord, other].entries())

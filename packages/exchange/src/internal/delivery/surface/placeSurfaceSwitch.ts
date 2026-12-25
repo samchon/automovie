@@ -20,9 +20,11 @@ export function placeSurfaceSwitch(
   const origin: number = starts[0] ?? 0;
   // The step of a binary32 number near the gap is the finest that can be stored.
   for (
-    let step: number =
-      2 ** Math.ceil(AutoMovieGeometryMath.log(until - after) / Math.LN2 + 1);
-    step >= (until - origin) * 2 ** -24;
+    let step: number = AutoMovieGeometryMath.pow(
+      2,
+      Math.ceil(AutoMovieGeometryMath.log(until - after) / Math.LN2 + 1),
+    );
+    step >= (until - origin) * AutoMovieGeometryMath.pow(2, -24);
     step /= 2
   ) {
     const second: number =

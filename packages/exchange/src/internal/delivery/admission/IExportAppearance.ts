@@ -37,4 +37,11 @@ export interface IExportAppearance {
     string,
     { readonly mimeType: string; readonly bytes: Uint8Array<ArrayBuffer> }
   >;
+
+  /**
+   * Default morph target weights decoded per part (`node.weights` ahead of
+   * `mesh.weights`), used as a fallback when no explicit compiler weights are
+   * supplied for that part.
+   */
+  readonly partMorphWeights?: ReadonlyMap<string, readonly number[]>;
 }
