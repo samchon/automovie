@@ -275,13 +275,24 @@ function solveTwoLinkChain(
 ): boolean {
   const { rig, columns } = own;
   const end = rig.ends[endIndex]!;
-  if (end.links.length < 2) return false;
+  // Restrict closed-form 2-link analytical IK strictly to 2-link chains with no unmodelled intermediate/distal movable joints.
+  if (end.links.length !== 2) return false;
   const hingeLink: number = end.bend >= 0 ? end.bend : end.links[1]!;
   if (!end.links.includes(hingeLink)) return false;
   const hingeInfo = rig.links[hingeLink]!;
   const upperLink: number =
     hingeInfo.parent >= 0 ? hingeInfo.parent : end.links[0]!;
   if (hingeLink <= upperLink || upperLink < 0) return false;
+  // Verify no unknown movable joint lies between `hingeLink` and `frame.link` (e.g., distal bucket/pastern hinge).
+  for (
+    let link: number = frame.link;
+    link > hingeLink;
+    link = rig.links[link]!.parent
+  ) {
+    const info = rig.links[link]!;
+    for (let offset: number = 0; offset < info.count; ++offset)
+      if (columns[info.first + offset]! >= 0) return false;
+  }
 
   const hingeJoint: IAutoMovieRigJoint = rig.rig.joints![hingeInfo.joint]!;
   if (hingeJoint.motion.type !== "axes") return false;
@@ -337,6 +348,36 @@ function solveTwoLinkChain(
   const toTarget: Vector = V.subtract(targetWorld, upperWorld.position);
   const rawDist: number = V.length(toTarget);
   const maxReach: number = l1 + l2;
+  // For a 1-DOF planar upper hinge, skip analytical 2-link IK when an unknown ancestor joint moves the plane
+  // or when the target lies significantly out of the hinge plane (otherwise law-of-cosines inflates targetDist).
+  const upperInfoCheck = rig.links[upperLink]!;
+  const upperJointCheck: IAutoMovieRigJoint | undefined =
+    upperInfoCheck.joint >= 0 ? rig.rig.joints![upperInfoCheck.joint] : undefined;
+  if (
+    upperJointCheck !== undefined &&
+    upperJointCheck.motion.type === "axes" &&
+    upperJointCheck.motion.axes.length === 1 &&
+    upperJointCheck.motion.axes[0]!.motion === "turn"
+  ) {
+    for (
+      let anc: number = upperInfoCheck.parent;
+      anc > 0;
+      anc = rig.links[anc]!.parent
+    ) {
+      const ancInfo = rig.links[anc]!;
+      for (let offset: number = 0; offset < ancInfo.count; ++offset)
+        if (columns[ancInfo.first + offset]! >= 0) return false;
+    }
+    const planeAxis: Vector = Q.rotateVector(
+      upperWorld.rotation,
+      upperJointCheck.motion.axes[0]!.direction,
+    );
+    const curPlaneOffset: number = V.dot(V.add(upperVec, lowerVec), planeAxis);
+    const targetPlaneOffset: number = V.dot(toTarget, planeAxis);
+    // Dimensionless 0.1 * maxReach out-of-plane cutoff guards planar projection against 3D targets.
+    if (Math.abs(targetPlaneOffset - curPlaneOffset) > 0.1 * maxReach)
+      return false;
+  }
   // Dimensionless 1e-4 * maxReach inner singularity buffer keeps law-of-cosines argument strictly inside (-1, 1).
   const minReach: number = Math.abs(l1 - l2) + 1e-4 * maxReach;
   const targetDist: number = Math.max(

@@ -209,6 +209,18 @@ export function solveSecond(
     },
   );
   if (!order.success) return order;
+  const resolvedOrder: IAutoMovieResolvedOrder =
+    rows.length === 0
+      ? order.value
+      : {
+          ...order.value,
+          parts: coupleCarriedParts(
+            order.value.parts,
+            carriedHolders,
+            rows,
+            openForOrder,
+          ),
+        };
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment(
     {
       passes,
@@ -219,10 +231,10 @@ export function solveSecond(
       side: arrives ? "left" : side,
       seconds,
       order: props.needed === undefined
-        ? order.value
+        ? resolvedOrder
         : {
-            ...order.value,
-            parts: neededParts(order.value.parts, props.needed),
+            ...resolvedOrder,
+            parts: neededParts(resolvedOrder.parts, props.needed),
           },
       near,
       guess: props.guess === undefined ? null : standLocked(props.guess, locked),
@@ -421,4 +433,138 @@ function carriedRows(
     }
   }
   return Int32Array.from(rows).sort((a, b) => a - b);
+}
+
+/**
+ * Couple each carried relation kept in `rows` with its bearer's open unknowns in the solve parts,
+ * merging connected parts and condensing any induced cycles to keep the part DAG topologically ordered.
+ */
+function coupleCarriedParts(
+  parts: readonly IAutoMovieResolvedPart[],
+  carried: ReadonlyMap<
+    number,
+    { readonly relation: number; readonly holder: IBodyHolder }
+  >,
+  rows: Int32Array,
+  open: readonly IAutoMovieResolvedPart.IUnknown[],
+): readonly IAutoMovieResolvedPart[] {
+  const n: number = parts.length;
+  if (n === 0 || rows.length === 0) return parts;
+  const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
+    open
+      .filter(({ root, coordinates }) => root || coordinates.length > 0)
+      .map((one) => [one.body, one]),
+  );
+  const adj: Set<number>[] = Array.from({ length: n }, (_, i) => new Set(parts[i]!.after));
+  const extraUnknowns: Map<number, IAutoMovieResolvedPart.IUnknown[]> = new Map();
+  let changed: boolean = false;
+
+  for (const [, { relation, holder }] of carried) {
+    if (!rows.includes(relation) || holder.holder < 0) continue;
+    const carriedPart: number = parts.findIndex((part) =>
+      part.statements.includes(relation),
+    );
+    if (carriedPart < 0) continue;
+    const bearerOpen: IAutoMovieResolvedPart.IUnknown | undefined =
+      openByBody.get(holder.holder);
+    if (bearerOpen === undefined) continue;
+    let bearerPartsFound: boolean = false;
+    for (let i: number = 0; i < n; ++i) {
+      const own = parts[i]!.unknowns.find((u) => u.body === holder.holder);
+      if (own === undefined) continue;
+      bearerPartsFound = true;
+      if (i !== carriedPart) {
+        adj[carriedPart]!.add(i);
+        adj[i]!.add(carriedPart);
+        changed = true;
+      }
+    }
+    const list = extraUnknowns.get(carriedPart) ?? [];
+    list.push(bearerOpen);
+    extraUnknowns.set(carriedPart, list);
+    if (!bearerPartsFound || bearerOpen.root || bearerOpen.coordinates.length > 0)
+      changed = true;
+  }
+  if (!changed) return parts;
+
+  // Condense strongly connected components (Tarjan) on the directed dependency graph so merging
+  // coupled parts always yields an acyclic, topologically ordered DAG.
+  let nextIndex: number = 0;
+  const indices: Int32Array = new Int32Array(n).fill(-1);
+  const lowlink: Int32Array = new Int32Array(n);
+  const onStack: Uint8Array = new Uint8Array(n);
+  const stack: number[] = [];
+  const compOf: Int32Array = new Int32Array(n).fill(-1);
+  const components: number[][] = [];
+  const visit = (v: number): void => {
+    indices[v] = nextIndex;
+    lowlink[v] = nextIndex;
+    ++nextIndex;
+    stack.push(v);
+    onStack[v] = 1;
+    for (const w of adj[v]!) {
+      if (indices[w] === -1) {
+        visit(w);
+        if (lowlink[w]! < lowlink[v]!) lowlink[v] = lowlink[w]!;
+      } else if (onStack[w] === 1) {
+        if (indices[w]! < lowlink[v]!) lowlink[v] = indices[w]!;
+      }
+    }
+    if (lowlink[v] === indices[v]) {
+      const id: number = components.length;
+      const members: number[] = [];
+      for (;;) {
+        const w: number = stack.pop()!;
+        onStack[w] = 0;
+        compOf[w] = id;
+        members.push(w);
+        if (w === v) break;
+      }
+      components.push(members.sort((a, b) => a - b));
+    }
+  };
+  for (let i: number = 0; i < n; ++i) if (indices[i] === -1) visit(i);
+
+  // Tarjan emits components in reverse topological order with respect to `after` edges (i.e. a
+  // component's dependencies are emitted BEFORE the component itself), which is already valid
+  // topological order where every `dep` in `after` satisfies `dep < index`.
+  return components.map((members, compId): IAutoMovieResolvedPart => {
+    const unknownMap: Map<number, { root: boolean; coords: Set<number> }> =
+      new Map();
+    const addUnknown = (u: IAutoMovieResolvedPart.IUnknown): void => {
+      let entry = unknownMap.get(u.body);
+      if (entry === undefined) {
+        entry = { root: false, coords: new Set() };
+        unknownMap.set(u.body, entry);
+      }
+      if (u.root) entry.root = true;
+      for (let k: number = 0; k < u.coordinates.length; ++k)
+        entry.coords.add(u.coordinates[k]!);
+    };
+    const stmtSet: Set<number> = new Set();
+    const afterSet: Set<number> = new Set();
+    for (const m of members) {
+      const part = parts[m]!;
+      for (const u of part.unknowns) addUnknown(u);
+      const extras = extraUnknowns.get(m);
+      if (extras !== undefined) for (const u of extras) addUnknown(u);
+      for (let k: number = 0; k < part.statements.length; ++k)
+        stmtSet.add(part.statements[k]!);
+      for (const dep of part.after) {
+        const depComp: number = compOf[dep]!;
+        if (depComp !== compId) afterSet.add(depComp);
+      }
+    }
+    return {
+      unknowns: [...unknownMap.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([body, { root, coords }]) => ({
+          body,
+          root,
+          coordinates: Int32Array.from([...coords].sort((a, b) => a - b)),
+        })),
+      statements: Int32Array.from([...stmtSet].sort((a, b) => a - b)),
+      after: Int32Array.from([...afterSet].sort((a, b) => a - b)),
+    };
+  });
 }
