@@ -1,5 +1,4 @@
-import { AutoMovieCompilerStaging } from "@automovie/compiler";
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import { type AutoMovieCompiler, AutoMovieCompilerStaging } from "@automovie/compiler";
 import type { IAutoMovieDeclaration, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { STAGE_GRAVITY } from "./STAGE_GRAVITY";
