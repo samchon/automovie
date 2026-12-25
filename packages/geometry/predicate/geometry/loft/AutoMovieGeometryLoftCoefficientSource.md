@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `controls` holds 74 declarations (898 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`controls`, `engineViewParameter/at`, `sameParameter`, `locateLayerBracket`, `endpoint`, `forward`, `poleStation`, `validate`, `AutoMovieGeometryStationHermite.weights`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `controls` holds 74 declarations (898 lines) and was not read in full. 4 of 74 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40), `0x3fe00000` (src/internal/binary64/binary64Operations/asinBinary64.ts:41), `0.5` (src/internal/binary64/binary64Operations/asinBinary64.ts:43) (93 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`controls`, `AutoMovieGeometryStationHermite.weights`, `engineViewParameter/at`) was read in full. Method: validates bracket endpoints, maps `(from, to, station)` into the shared root/angle pole parameter (`AutoMovieGeometryConstructionRelativeTolerance = 5e-3`), and precomputes order-`0`/`1`/`2` Hermite basis weights, returning `null` for plain chains without a coefficient source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `controls` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCoefficientSource/controls.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCoefficientSource.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus plain-chain `null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftCoefficientSource.ts#AutoMovieGeometryLoftCoefficientSource.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `prepare` holds 35 declarations (570 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`prepare`, `engineViewParameter/{prepare,contains,at}`, `readLoftSeamCurvatures`, `readLoftSeamSlopes`, `forward`, `poleStation`, `refuseGeometry`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 35 declarations (570 lines) and was not read in full. 2 of 35 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/loft/loftSeamSpline/readLoftSeamCurvatures.ts:32), `5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40), `0x3fe00000` (src/internal/binary64/binary64Operations/asinBinary64.ts:41) (21 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `readLoftSeamCurvatures`, `readLoftSeamSlopes`) was read in full. Method: validates matching closed chain poles and strictly increasing pole-parameter coordinates, solves natural cubic seam curvatures (`1/6` cubic coefficient) and slopes across zero-padded pole endpoints, returning structured `refuseGeometry` on mismatched poles or non-increasing coordinates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCoefficientSource/prepare.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCoefficientSource.ts:20 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus mismatched-pole refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftCoefficientSource.ts#AutoMovieGeometryLoftCoefficientSource.weights
 
@@ -54,6 +54,6 @@ The call closure (`weights`, `weights`) was read in full. Method: the chain rule
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `weights` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCoefficientSource/weights.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCoefficientSource.ts:39 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true

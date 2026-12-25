@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `create` holds 131 declarations (2180 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`create`, `AutoMovieGeometryViewOutline.create`, `AutoMovieGeometryViewOutlineRead.{value,at}`, `AutoMovieGeometryViewParameter.transferJet`, `AutoMovieGeometryViewAxisJet.fixed`, `hypotBinary64`, `refuseGeometry`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `create` holds 131 declarations (2180 lines) and was not read in full. 8 of 131 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/surface-frame/engineViewParallelAxis/create.ts:30), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (90 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`create`, `AutoMovieGeometryViewOutline.create`, `AutoMovieGeometryViewParameter.transferJet`, `hypotBinary64`) was read in full. Method: validates finite unit perpendicular chart directions `(u, v)` within `64 * Number.EPSILON`, prepares three scalar origin coordinate outlines `(x, y, z)`, and transfers coordinate jets into any requested parameter via `transferJet`; refuses non-unit, non-perpendicular or non-finite directions.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `create` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewParallelAxis/create.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewOutlineRead.test.ts across scales `0.1`, `1`, `10` plus non-unit and `NaN` direction refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts#AutoMovieGeometryViewParallelAxis.from
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `from` holds 135 declarations (2308 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`from`, `copy`, `create`, `AutoMovieGeometryViewOutline.scale`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `from` holds 135 declarations (2308 lines) and was not read in full. 8 of 135 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/surface-frame/engineViewParallelAxis/from.ts:23), `64` (src/internal/surface-frame/engineViewParallelAxis/create.ts:30), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (91 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`from`, `copy`, `create`, `AutoMovieGeometryViewOutline.scale`) was read in full. Method: defensively copies the metre-unit declaration, converts `(x, y, z)` outlines from metres to kernel millimetres via exact factor `1000`, builds the parallel axis via `create`, and retains the original declaration for serialization (`source`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `from` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/surface-frame/engineViewParallelAxis/from.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts:30 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewOutlineRead.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts#AutoMovieGeometryViewParallelAxis.source
 

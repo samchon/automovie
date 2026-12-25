@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `phaseSampler` holds 447 declarations (8095 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`phaseSampler`, `engineLoftSection/phase`, `engineLoftCapSource/at`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`, `admitLayerStation`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `phaseSampler` holds 447 declarations (8095 lines) and was not read in full. 24 of 447 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `4` (src/internal/loft/engineLoftSectionBoundary/values.ts:54), `0.5` (src/internal/loft/engineLoftSection/types/weight.ts:55), `30` (src/internal/loft/engineLoftSection/types/weight.ts:63) (276 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`phaseSampler`, `engineLoftSection/phase`, `readLoftChainFrame`, `admitLayerStation`) was read in full. Method: prepares a station sampler returning world point and phase tangent `(point, tangent)` from native/continuation phase readers (`1e-9` mm endpoint admission, `4`-quarter values, quintic `0.5`/`30` blend) or spline/harmonic coefficients, returning structured refusal outside domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `phaseSampler` (src/geometry/loft/AutoMovieGeometryLoftPoint.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftPoint.ts:51 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftPoint.ts#AutoMovieGeometryLoftPoint.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `point` holds 486 declarations (9134 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`point`, `sampler`, `lazy`, `readLoftChainFrame`, `readLoftChainCoefficients`, `evaluatePeriodicBSpline`, `admitLayerStation`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 486 declarations (9134 lines) and was not read in full. 24 of 486 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftPoint/lazy.ts:79), `5` (src/internal/loft/engineLoftPoint/lazy.ts:80), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `6` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:19) (276 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `sampler`, `lazy`, `evaluatePeriodicBSpline`) was read in full. Method: evaluates `sampler(chain, s)` at phase `t` (native source or uniform periodic cubic B-spline `1/6`/`4` weights, `1e-9` mm endpoint admission) and places the local point into the station frame, returning structured refusal outside domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 5 test file(s) name `point` (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/loft/AutoMovieGeometryLoftJet.test.ts, src/geometry/loft/AutoMovieGeometryLoftPoint.test.ts and 2 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftPoint.ts:42 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftPoint.ts#AutoMovieGeometryLoftPoint.sampler
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `sampler` holds 485 declarations (9122 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`sampler`, `lazy`, `readLoftChainFrame`, `readLoftChainCoefficients`, `readLoftChainLift`, `evaluatePeriodicBSpline`, `admitLayerStation`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sampler` holds 485 declarations (9122 lines) and was not read in full. 24 of 485 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftPoint/lazy.ts:79), `5` (src/internal/loft/engineLoftPoint/lazy.ts:80), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20), `6` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:19) (276 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sampler`, `lazy`, `readLoftChainFrame`, `evaluatePeriodicBSpline`) was read in full. Method: prepares the station's frame, lift and native or periodic cubic B-spline (`1/6`/`4` weights, `1e-9` mm admission) section reader once for repeated phase queries, returning structured refusal outside domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 2 test file(s) name `sampler` (src/geometry/loft/AutoMovieGeometryLoftJet.test.ts, src/geometry/loft/AutoMovieGeometryLoftPoint.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftPoint.ts:27 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true

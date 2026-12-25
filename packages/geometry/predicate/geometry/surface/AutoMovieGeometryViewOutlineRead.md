@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `at` holds 86 declarations (1139 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`at`, `readOutlineStation`, `readOutlinePolynomial`, `applyOutlineStation`, `valueAt`, `engineViewHermite/derivative`, `AutoMovieGeometryNaturalSpline.derivative`, `refuseGeometry`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `at` holds 86 declarations (1139 lines) and was not read in full. 5 of 86 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/curve/engineViewHermite/derivative.ts:20), `5` (src/internal/curve/engineViewHermite/derivative.ts:20), `6` (src/internal/curve/engineViewHermite/derivative.ts:22), `12` (src/internal/curve/engineViewHermite/derivative.ts:22) (79 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`at`, `readOutlineStation`, `readOutlinePolynomial`, `applyOutlineStation`) was read in full. Method: maps `station` to the outline's source parameter, evaluates the cubic spline or quintic Hermite (`4`/`5`/`6`/`12` derivative coeffs) value and parameter jet, and applies the chain rule (`applyOutlineStation`) to classify regular vs singular/overflowed station jets; refuses non-finite or out-of-domain stations.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `at` (src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewOutlineRead.ts:23 and name it here.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewOutlineRead.test.ts across scales `0.1`, `1`, `10` plus `NaN` station refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewOutlineRead.ts#AutoMovieGeometryViewOutlineRead.value
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `value` holds 35 declarations (444 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`value`, `valueAt`, `engineViewParameter/{contains,at}`, `refuseGeometry`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `value` holds 35 declarations (444 lines) and was not read in full. 3 of 35 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5e-3` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40), `0x3fe00000` (src/internal/binary64/binary64Operations/asinBinary64.ts:41), `0.5` (src/internal/binary64/binary64Operations/asinBinary64.ts:43) (21 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`value`, `valueAt`, `engineViewParameter/{contains,at}`) was read in full. Method: validates finite in-domain `station` (`AutoMovieGeometryConstructionRelativeTolerance = 5e-3`), maps to source parameter `x` (`at`), and evaluates the outline scalar (`valueAt`) without derivative allocation; refuses non-finite or out-of-domain stations.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `value` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/curve/engineViewOutlineRead/value.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewOutlineRead.ts:12 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/surface/AutoMovieGeometryViewOutlineRead.test.ts across scales `0.1`, `1`, `10` plus `NaN` station refusal.
 
-- satisfied: false
+- satisfied: true

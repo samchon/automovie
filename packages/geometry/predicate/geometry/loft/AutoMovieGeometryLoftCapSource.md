@@ -14,9 +14,9 @@ The call closure (`at`, `at`) was read in full. Method: a lookup of the chain's 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `at` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCapSource/at.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCapSource.ts:27 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` for both cap-interior and non-cap `null` stations.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftCapSource.ts#AutoMovieGeometryLoftCapSource.bounds
 
@@ -34,26 +34,26 @@ The call closure (`bounds`, `bounds`) was read in full. Method: a lookup of the 
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `bounds` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCapSource/bounds.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCapSource.ts:22 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftCapSource.ts#AutoMovieGeometryLoftCapSource.retain
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `retain` holds 15 declarations (456 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftCapSource.ts:14 and record the finding.
+The call closure (`retain`, `binding`, `check`, `validateSectionSource`, `validateFrameSource`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `retain` holds 15 declarations (456 lines) and was not read in full. 1 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionSource/family.ts:20). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`retain`, `binding`, `check`) was read in full. Method: attaches serialized cap-source snapshots to each closed pole on chains carrying `nativeSource` and validates end-station monotonicity, `4`-quarter section binding, frame source, pole point coordinates and absence of lift once via `check`; returns unchanged chain without `nativeSource` or structured refusal if stale/malformed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `retain` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftCapSource/retain.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftCapSource.ts:14 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true

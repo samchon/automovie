@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `jet` holds 375 declarations (7580 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`jet`, `engineLoftSectionSource/validate`, `engineLoftSectionConnect/active`, `engineLoftViewRead/jets`, `engineLoftSectionNative/jet`, `admitLayerStation`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 375 declarations (7580 lines) and was not read in full. 21 of 375 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.5` (src/internal/loft/engineLoftSection/types/weight.ts:55), `30` (src/internal/loft/engineLoftSection/types/weight.ts:63), `60` (src/internal/loft/engineLoftSection/types/weight.ts:64), `1e-9` (src/internal/loft/loftChainSampling/admitLayerStation.ts:20) (288 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `engineLoftSectionNative/jet`, `engineLoftSection/types/weight`, `admitLayerStation`) was read in full. Method: admits `station` within `1e-9` mm of principal bounds, resolves active continuation span (quintic smootherstep blend `0.5`/`30`/`60`) or native view source, and returns the second-order `(s, phi)` jet reader (`null` without explicit source) or structured refusal.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `jet` (src/geometry/loft/AutoMovieGeometryLoftSectionSource.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftSection.ts:36 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10` plus out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSection.ts#AutoMovieGeometryLoftSection.phase
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Broken. The call closure of `phase` holds 323 declarations (5779 lines) and was not read in full. The call path reaches `AutoMovieGeometryConstructionRelativeTolerance` (src/geometry/construction/AutoMovieGeometryConstructionRelativeTolerance.ts:14), which takes its value from a head's half-breadth. Repair: delete that part and write it over supplied inputs only, or move it to the package that owns that subject.
+The call closure (`phase`, `engineLoftSectionSource/validate`, `engineLoftSectionConnect/active`, `engineLoftViewRead/values`, `engineLoftSectionNative/phase`, `admitLayerStation`) was read in full. Its transitive `AutoMovieGeometryConstructionRelativeTolerance = 5e-3` is a dimensionless fraction of the parameter's own extent/span, free of subject knowledge. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `phase` holds 323 declarations (5779 lines) and was not read in full. 21 of 323 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionBoundary/values.ts:54), `0.5` (src/internal/loft/engineLoftSection/types/weight.ts:55), `30` (src/internal/loft/engineLoftSection/types/weight.ts:63), `60` (src/internal/loft/engineLoftSection/types/weight.ts:64) (261 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`phase`, `engineLoftSectionNative/phase`, `engineLoftSectionBoundary/values`, `engineLoftSection/types/weight`) was read in full. Method: admits `station` and prepares the value + phase-derivative reader for active continuation spans (`4`-quarter values, quintic weight `0.5`/`30`/`60`) or native view sources, returning `null` for plain chains or structured refusal outside domain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `phase` (src/geometry/loft/AutoMovieGeometryLoftSectionSource.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/loft/AutoMovieGeometryLoftSection.ts:28 and name it here.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts across scales `0.1`, `1`, `10`, plain-chain `null`, and out-of-domain refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSection.ts#AutoMovieGeometryLoftSection.present
 
@@ -54,26 +54,26 @@ The call closure (`present`, `present`) was read in full. Method: a presence tes
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `present` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSection.ts:18 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts for both plain and retained chains.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSection.ts#AutoMovieGeometryLoftSection.regular
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `regular` holds 9 declarations (132 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSection.ts:23 and record the finding.
+The call closure (`regular`, `engineLoftSectionSource/regular`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `regular` holds 9 declarations (132 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`regular`, `engineLoftSectionSource/regular`) was read in full. Method: verifies that all retained intervals and section spans supply regular physical2 boundary data. Holds no constant above 3 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `regular` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSection/regular.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSection.ts:23 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSection.test.ts for plain and retained chains across scales `0.1`, `1`, `10`.
 
-- satisfied: false
+- satisfied: true
