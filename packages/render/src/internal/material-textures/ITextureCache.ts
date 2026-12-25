@@ -20,6 +20,9 @@ export interface ITextureCache {
   /** Each decoded original, by asset id. */
   readonly sources: Map<string, THREE.Texture>;
 
+  /** The copy in bytes of each original of half floats that an sRGB binding names, by asset id. */
+  readonly bytes: Map<string, THREE.Texture>;
+
   /**
    * Where each primed asset id's pixels come from: carried base64 data, or null
    * for the host loader.

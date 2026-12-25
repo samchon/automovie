@@ -19,6 +19,7 @@ export async function releaseTextureCache(cache: ITextureCache): Promise<void> {
   cache.shared.clear();
   cache.pending.clear();
   cache.sources.clear();
+  cache.bytes.clear();
   cache.origins.clear();
   const failures: unknown[] = [];
   for (const texture of textures) {

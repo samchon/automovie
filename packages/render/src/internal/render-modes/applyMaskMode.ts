@@ -81,9 +81,6 @@ interface IMaskPalette {
   readonly colors: ReadonlyMap<string, THREE.Color>;
 }
 
-/** The palette of each scene, kept while its children answer to the same ids. */
-const PALETTES: WeakMap<THREE.Scene, IMaskPalette> = new WeakMap();
-
 function paletteOf(scene: THREE.Scene): IMaskPalette {
   const seen: Map<string, number> = new Map();
   const addresses: string[] = scene.children.map(
@@ -94,19 +91,5 @@ function paletteOf(scene: THREE.Scene): IMaskPalette {
       return count === 0 && id !== "" ? id : `${id}#${count}`;
     },
   );
-  const known: IMaskPalette | undefined = PALETTES.get(scene);
-  if (
-    known?.addresses.length === addresses.length &&
-    addresses.every((
-    address: string,
-    i: number,
-  ): boolean => address === known.addresses[i])
-  )
-    return known;
-  const palette: IMaskPalette = {
-    addresses,
-    colors: colorMaskAddresses(addresses),
-  };
-  PALETTES.set(scene, palette);
-  return palette;
+  return { addresses, colors: colorMaskAddresses(addresses) };
 }

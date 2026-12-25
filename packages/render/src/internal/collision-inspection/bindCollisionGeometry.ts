@@ -11,7 +11,8 @@ import { readTopologyInput } from "./readTopologyInput";
  * Attach a stock geometry's reader without extracting triangles until used.
  *
  * The reader compares its latest reading with the geometry in place, so an
- * unchanged geometry read every frame builds nothing.
+ * unchanged geometry read every frame builds nothing, and one whose vertices
+ * alone moved keeps what its index buffer fixes.
  */
 export function bindCollisionGeometry(geometry: IBoundGeometry): void {
   if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
@@ -20,7 +21,12 @@ export function bindCollisionGeometry(geometry: IBoundGeometry): void {
   function read(): ICollisionTopology | null {
     if (current === undefined || !matchesTopologyInput(current.input, geometry)) {
       const input: ITopologyInput | null = readTopologyInput(geometry);
-      current = { input, topology: input === null ? null : extract(input) };
+      current = {
+        input,
+        topology: input === null
+          ? null
+          : extract(input, current?.topology?.reading),
+      };
     }
     return current.topology;
   }

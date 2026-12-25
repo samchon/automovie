@@ -60,11 +60,15 @@ describe("applySceneEnvironment", (): void => {
       Uint16Array.from(encoded, (value: number): number => THREE.DataUtils.toHalfFloat(value)),
       1, 1, THREE.RGBAFormat, THREE.HalfFloatType,
     );
-    const copy: THREE.Texture = deep.clone();
+    const before: THREE.Texture = deep.clone();
     const stated: IAutoMovieSceneEnvironment = { ...environment, imageColorSpace: "srgb" };
     applySceneEnvironment(new THREE.Scene(), stated, deep);
+    const copy: THREE.Texture = deep.clone();
     applySceneEnvironment(new THREE.Scene(), stated, deep);
     applySceneEnvironment(new THREE.Scene(), stated, copy);
+    applySceneEnvironment(new THREE.Scene(), stated, before);
+    // A clone of the undecoded image is decoded for itself, to the same light.
+    assert.deepEqual((before as THREE.DataTexture).image.data, deep.image.data);
     assert.equal(copy.source, deep.source);
     assert.equal(deep.colorSpace, THREE.LinearSRGBColorSpace);
     const light: THREE.Color = new THREE.Color().setRGB(0.5, 0.02, 1, THREE.SRGBColorSpace);

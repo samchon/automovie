@@ -7,51 +7,41 @@ import { decodeSrgb } from "../raster-processing/decodeSrgb";
  * ones, at their own depth.
  *
  * The device decodes sRGB for bytes only and reads any other sample as it is.
- * The decoded image is made once for all textures over the same image, and a
- * texture that already shows it is left alone. Alpha is not encoded and stays.
+ * The decoded image takes the place of the texture's own, so a texture that is
+ * bound again, and a clone of it, are left alone. Alpha is not encoded and stays.
  *
  * @throws When the samples are not half or whole floats in memory.
  */
 export function decodeSrgbTexels(texture: THREE.Texture): void {
   const { source }: THREE.Texture = texture;
-  let linear: THREE.Texture["source"] | undefined = LINEAR_SOURCES.get(source);
-  if (linear === undefined) {
-    const { data, width, height } = source.data as {
-      data?: ArrayLike<number>;
-      width: number;
-      height: number;
-    };
-    if (data instanceof Uint16Array && texture.type === THREE.HalfFloatType)
-      linear = new THREE.TextureSource({
-        data: decode(
-          data,
-          data.length / (width * height),
-          THREE.DataUtils.fromHalfFloat,
-          THREE.DataUtils.toHalfFloat,
-        ),
-        width,
-        height,
-      });
-    else if (data instanceof Float32Array && texture.type === THREE.FloatType)
-      linear = new THREE.TextureSource({
-        data: decode(
-          data,
-          data.length / (width * height),
-          (value: number): number => value,
-          (value: number): number => value,
-        ),
-        width,
-        height,
-      });
-    else
-      throw new Error(
-        `The sRGB values of the environment image "${texture.name}" are neither bytes nor floats in memory.`,
-      );
-    linear.needsUpdate = true;
-    LINEAR_SOURCES.set(source, linear);
-    LINEAR_SOURCES.set(linear, linear);
-  }
-  texture.source = linear;
+  if (DECODED.has(source)) return;
+  const { data, width, height } = source.data as {
+    data?: ArrayLike<number>;
+    width: number;
+    height: number;
+  };
+  let linear: Uint16Array | Float32Array;
+  if (data instanceof Uint16Array && texture.type === THREE.HalfFloatType)
+    linear = decode(
+      data,
+      data.length / (width * height),
+      THREE.DataUtils.fromHalfFloat,
+      THREE.DataUtils.toHalfFloat,
+    );
+  else if (data instanceof Float32Array && texture.type === THREE.FloatType)
+    linear = decode(
+      data,
+      data.length / (width * height),
+      (value: number): number => value,
+      (value: number): number => value,
+    );
+  else
+    throw new Error(
+      `The sRGB values of the environment image "${texture.name}" are neither bytes nor floats in memory.`,
+    );
+  texture.source = new THREE.TextureSource({ data: linear, width, height });
+  texture.source.needsUpdate = true;
+  DECODED.add(texture.source);
 }
 
 /** Decode every sample of an image but its alpha. */
@@ -69,7 +59,5 @@ function decode<T extends Uint16Array | Float32Array>(
   return decoded;
 }
 
-const LINEAR_SOURCES: WeakMap<
-  THREE.Texture["source"],
-  THREE.Texture["source"]
-> = new WeakMap();
+/** The images that hold decoded values, whatever their scene states of the file. */
+const DECODED: WeakSet<THREE.Texture["source"]> = new WeakSet();

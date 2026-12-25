@@ -1,46 +1,31 @@
 import type * as THREE from "three";
 
-import type { ITriangleConnectivity } from "./ITriangleConnectivity";
+import type { ITriangleReading } from "./ITriangleReading";
 import { prepareTriangleConnectivity } from "./prepareTriangleConnectivity";
-
-/** The latest reading of an index buffer with what it was read from. */
-interface IRead {
-  readonly array: ArrayLike<number>;
-  readonly version: number;
-  readonly start: number;
-  readonly end: number;
-  readonly connectivity: ITriangleConnectivity;
-}
-
-const latest: WeakMap<THREE.BufferAttribute, IRead> = new WeakMap();
 
 /**
  * Read the triangles between two places of an index buffer, or consecutive
  * vertices without one.
  *
- * A deforming mesh keeps its index buffer, so its next pose reuses the reading.
+ * A deforming mesh keeps its index buffer, so its next pose takes the reading
+ * before, as long as the buffer and the places are the same.
+ *
+ * @param before The latest reading of the same geometry.
  */
 export function readTriangleConnectivity(
   index: THREE.BufferAttribute | null,
   start: number,
   end: number,
-): ITriangleConnectivity {
-  const known: IRead | undefined = index === null
-    ? undefined
-    : latest.get(index);
+  before?: ITriangleReading,
+): ITriangleReading {
+  const array: ITriangleReading["array"] = index?.array;
+  const version: ITriangleReading["version"] = index?.version;
   if (
-    known !== undefined && known.array === index!.array && known.version === index!.version &&
-    known.start === start && known.end === end
+    before !== undefined && before.index === index && before.array === array && before.version === version &&
+    before.start === start && before.end === end
   )
-    return known.connectivity;
+    return before;
   const triangles: Uint32Array = new Uint32Array(end - start);
-  for (let i: number = start; i < end; ++i)
-    triangles[i -
-    start] = index?.getX(i) ?? i;
-  const connectivity: ITriangleConnectivity = prepareTriangleConnectivity(
-    triangles,
-  );
-  if (index !== null)
-    latest.set(index, { array: index.array, version: index.version, start, end, connectivity });
-  return connectivity;
+  for (let i: number = start; i < end; ++i) triangles[i - start] = index?.getX(i) ?? i;
+  return { index, array, version, start, end, connectivity: prepareTriangleConnectivity(triangles) };
 }
