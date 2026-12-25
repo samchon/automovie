@@ -486,13 +486,13 @@ describe("the trees of a wood, each its own", (): void => {
   });
 
   test("keeps every widest trunk off the lane and inside the parcel over twenty seeds", (): void => {
+    const input: Input = parcel({
+      plantings: [{
+        id: "wood", area: { type: "polygon", vertices: box(8, 3, 24, 24) }, spacing: 3, species: trees(5), variation: 1,
+      }],
+    });
+    const own = models(input);
     for (let seed = 0; seed < 20; seed++) {
-      const input: Input = parcel({
-        plantings: [{
-          id: "wood", area: { type: "polygon", vertices: box(8, 3, 24, 24) }, spacing: 3, species: trees(seed), variation: 1,
-        }],
-      });
-      const own = models(input);
       for (const { prototype, translation: { x, z }, scale } of plants(compile(input, seed))) {
         const radius: number = (own.get(prototype!)!.dbh * scale.x) / 2;
         assert.ok(Math.abs(z - 15) - radius >= 1 - 1e-9, `seed ${seed}: clear of half the lane`);

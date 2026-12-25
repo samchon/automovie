@@ -125,7 +125,7 @@ describe("a car", (): void => {
         const drawn = sizes(readDimensions(declaration));
         const signature: string = drawn.join("/");
         if (!verified.has(signature)) {
-          const car = build({ kind, drive: "left" }, seed);
+          const car = requireArchetypeFixture(compiler.model.compile(declaration));
           const { model, tyre } = car.model.provenance.models;
           assert.ok(model);
           const selected = AutoMovieArchetypeCar.create({
