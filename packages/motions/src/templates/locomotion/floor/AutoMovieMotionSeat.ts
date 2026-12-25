@@ -5,18 +5,19 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { SPREADS } from "../../../internal/whole-body/SPREADS";
 import { beat } from "../../../internal/whole-body/beat";
+import { bendsOf } from "../../../internal/whole-body/bendsOf";
+import { limbsBent } from "../../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 /**
  * A person sits down on a seat behind them and rises from it, with both feet where they stand.
@@ -51,7 +52,7 @@ export namespace AutoMovieMotionSeat {
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
-        beat("lowers", 0.55 * seconds, { root: halfWay(body, on, start.from), named: [chestAt(legs({ z: 0.13 }))], sets: "begin" }),
+        beat("lowers", 0.55 * seconds, { root: { frame: onPart(body), in: on, facing: 0, spread: SPREADS.hips }, named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))], sets: "begin" }),
         beat("sits", 0.45 * seconds, { root: over(body, on), named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans) }, spread: SPREADS.chest }] }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "sits", to: null, sets: "lowers" }, ...feet(body, start.from)],
@@ -73,7 +74,7 @@ export namespace AutoMovieMotionSeat {
       beats: [
         beat("gathers", 0.35 * seconds, { named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans + 0.35) }, spread: SPREADS.chest }], sets: "begin" }),
         beat("rises", 0.3 * seconds, { named: [trunk(0.1)] }),
-        beat("stands", 0.35 * seconds, { root: { frame: onPart(body), in: feetUnder, place: { x: 0, y: leg(0.98), z: leg(-0.04) }, facing: 0, spread: SPREADS.hips }, named: [trunk(-0.04)] }),
+        beat("stands", 0.35 * seconds, { root: { frame: onPart(body), in: feetUnder, place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.hips }, named: [trunk(0)], bends: bendsOf(body, limbsBent({ knee: 0 })) }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "begin", to: "gathers", sets: null }, ...feet(body, from)],
     });
@@ -85,13 +86,12 @@ function over(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference): IAutoMo
   return { frame: onPart(body), in: on, place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.hips };
 }
 
-/** The hips on their way down, two thirds of the way back to the seat. */
+/** The seat skin on its way down, two thirds of the way to the seat. */
 function halfWay(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference, stood: IAutoMovieInstantReference): IAutoMovieMotionPlacing {
-  const { leg } = limbsOf(body);
+  const seat = onPart(body, "seat");
   return {
-    // The place over the seat has the height of the hips there: about a tenth of a leg over the skin that rests.
-    frame: onPart(body), in: { type: "between", members: [{ frame: held(onPart(body), stood), weight: 0.35 }, { frame: shifted(on, { y: leg(0.1) }), weight: 0.65 }] },
-    place: { x: 0, y: leg(0.1), z: 0 }, spread: SPREADS.going,
+    frame: seat, in: { type: "between", members: [{ frame: held(seat, stood), weight: 0.35 }, { frame: on, weight: 0.65 }] },
+    place: { x: 0, y: 0, z: 0 }, spread: SPREADS.going,
   };
 }
 

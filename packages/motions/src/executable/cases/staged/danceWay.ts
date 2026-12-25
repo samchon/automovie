@@ -10,7 +10,7 @@ export namespace danceWay {
   export type IPlace = AutoMovieMotionDance.IPlace;
   export type IStep = AutoMovieMotionDance.IStep;
 
-  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "lift" | "closes"> {
+  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "lift" | "air" | "closes"> {
     readonly person?: string;
     readonly id?: string;
     readonly from?: IAutoMovieInstantReference;
