@@ -227,7 +227,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     return {
       tempo: [0.8, 1.5, 0.8], start: setCase.STANDS,
       effort: {
-        hips: {}, arms: HANGING,
+        ...setCase.STANDS,
         hands: {
           [side]: { fingers: FINGERS.eased, at: { ...limbs.reach(0.103, 0.172, 0.655), fingers: { x: -0.85, y: 0.1, z: 0.5 }, palm: { x: -0.5, y: 0, z: -0.85 } } },
           [offered]: { fingers: FINGERS.cupped, at: { ...limbs.reach(1.034, 0.379, 0.483), fingers: { x: 0.6, y: 0.6, z: 0.4 }, palm: AHEAD } },
@@ -299,8 +299,8 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
   lowBlock: (side) => {
     const rests = restsOther(side);
     return {
-      tempo: [0.4, 0.4, 0.5], start: { hips: {}, arms: HANGING, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(-0.207, 0.379, 0.31), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: AXES.back } } } },
-      effort: { hips: {}, arms: HANGING, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(0.259, -0.466, 0.483), fingers: { x: -0.1, y: -0.8, z: 0.6 }, palm: { x: 0, y: -0.6, z: -0.8 } } } } },
+      tempo: [0.4, 0.4, 0.5], start: { ...setCase.STANDS, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(-0.207, 0.379, 0.31), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: AXES.back } } } },
+      effort: { ...setCase.STANDS, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(0.259, -0.466, 0.483), fingers: { x: -0.1, y: -0.8, z: 0.6 }, palm: { x: 0, y: -0.6, z: -0.8 } } } } },
       shows: ({ start, effort }) => [
         seen.apart(`${side}Hand`, `${otherOf(side)}UpperArm`, start, { most: limbs.arm(0.603) }), seen.moved(`${side}Hand`, start, effort, { most: limbs.arm(-0.518) }, UP), seen.past(`${side}Hand`, `${side}UpperLeg`, AHEAD, effort, { least: limbs.arm(0.207) }), seen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
       ],
@@ -314,8 +314,8 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
   risingBlock: (side) => {
     const rests = restsOther(side);
     return {
-      tempo: [0.4, 0.4, 0.5], start: { hips: {}, arms: HANGING, hands: { ...rests, [side]: { fingers: FIST, at: AT_HIP } } },
-      effort: { hips: {}, arms: HANGING, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(-0.034, 0.897, 0.466), fingers: { x: -0.9, y: 0.4, z: 0 }, palm: { x: 0.1, y: 0.2, z: 1 } } } } },
+      tempo: [0.4, 0.4, 0.5], start: { ...setCase.STANDS, hands: { ...rests, [side]: { fingers: FIST, at: AT_HIP } } },
+      effort: { ...setCase.STANDS, hands: { ...rests, [side]: { fingers: FIST, at: { ...limbs.reach(-0.034, 0.897, 0.466), fingers: { x: -0.9, y: 0.4, z: 0 }, palm: { x: 0.1, y: 0.2, z: 1 } } } } },
       shows: ({ start, effort }) => [
         seen.apart(`${side}Hand`, `${side}UpperLeg`, start, { most: limbs.arm(0.603) }), seen.past(`${side}Hand`, "forehead", UP, effort, { least: 0 }), seen.past(`${side}Hand`, "forehead", AHEAD, effort, { least: limbs.arm(0.087) }),
         seen.past(`${side}Hand`, `${side}LowerArm`, UP, effort, { least: limbs.arm(0.052) }), seen.apart(`${otherOf(side)}Hand`, `${otherOf(side)}UpperLeg`, effort, { most: limbs.arm(0.603) }),
@@ -354,7 +354,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
   tricepsStretch: (side) => ({
     tempo: [1, 1.5, 1], start: setCase.STANDS,
     effort: {
-      hips: {}, arms: HANGING, hands: { [side]: { fingers: FINGERS.flat }, [otherOf(side)]: { fingers: FINGERS.cupped } }, feet: [onChest(`${side}LowerArm`, side, 0.16, 0.45, -0.02)],
+      ...setCase.STANDS, hands: { [side]: { fingers: FINGERS.flat }, [otherOf(side)]: { fingers: FINGERS.cupped } }, feet: [onChest(`${side}LowerArm`, side, 0.16, 0.45, -0.02)],
       meets: [[`${side}Palm`, facing(shifted(onPart("a", "upperBack"), { x: 0.04 * outOf(side) })), tilted(35)], [`${otherOf(side)}Palm`, facing(onPart("a", `${side}Elbow`)), tilted(60)]],
     },
     shows: ({ effort }) => [seen.apart(`${side}Palm`, "upperBack", [effort, effort.replace("effort", "held")], { most: limbs.arm(0.172) }), seen.apart(`${otherOf(side)}Palm`, `${side}Elbow`, effort, { most: limbs.arm(0.137) }), seen.past(`${side}Elbow`, "nape", UP, effort, { least: limbs.arm(0.087) })],

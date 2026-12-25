@@ -23,6 +23,7 @@ import { propAct } from "./propAct";
 import { seatOf } from "./seatOf";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
+import { held } from "../../../internal/statement/held";
 
 /**
  * Three notes of the right hand on the keys of a piano, with and without the pedal, and on the
@@ -80,7 +81,7 @@ function pedalled(): IStagedCase {
       }),
       curved(), ...played(),
       propAct.drives({ id: "pedals", from: STAGE_START, join: { a: pedal, b: facing(ball), hold: propAct.nearly(35) }, joint: ["piano", "damperPedalHinge"], arrives: 0.5, values: [[TRAVEL, 0.2], [TRAVEL, 1.7], [0, 0.2]], lasts: 0.05 }),
-      propAct.passes("the foot comes back", at("pedals/end"), [propAct.comes(ball, { type: "held", frame: ball, at: STAGE_START }, 0.4)]),
+      propAct.passes("the foot comes back", at("pedals/end"), [propAct.comes(ball, held(ball, STAGE_START), 0.4)]),
     ],
   });
 }

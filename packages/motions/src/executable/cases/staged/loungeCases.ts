@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePillow, AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
@@ -41,14 +41,15 @@ import type { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
-import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ON_FACE } from "./ON_FACE";
+import { BEGIN } from "./BEGIN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
-const { beats, clasped, KEPT, lies, ON_THIGHS, stir } = idleCase;
+const { beats, clasped, KEPT, lies, ON_THIGHS, stir, turned } = idleCase;
 
 /**
  * Moods of somebody who sits, lies on the back, lounges on a sofa, hugs the knees on the ground or
@@ -98,7 +99,6 @@ function seatedMoods(): readonly IStagedCase[] {
   const joined = seen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: limbs.arm(0.206) });
   const dull: playRows.IShown = pair({ eyeDroop: 0.45, mouthPress: 0.2 });
   const low = clasped(limbs.arm(-0.35), limbs.arm(0.45));
-  const glance = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
   return [
     sits("idle-seated-neutral", DINING, { pose: ON_THIGHS, also: laid }),
     // Forward over the knees, with a nod.
@@ -110,7 +110,7 @@ function seatedMoods(): readonly IStagedCase[] {
     sits("idle-seated-nervous", DINING, {
       pose: low, legs: { sides: ["right"], through: [], on: [floorWay.tucked("right", 0, { from: "still", to: "home", sets: null })] },
       plays: [
-        { id: "rests", rest: { "chest.flexion": 6, ...FACES.worried } }, { id: "darts", rest: glance(0, 0), stirs: [...stir(glance(0, 0), glance(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(glance(0, 0), glance(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
+        { id: "rests", rest: { "chest.flexion": 6, ...FACES.worried } }, { id: "darts", rest: turned(0, 0), stirs: [...stir(turned(0, 0), turned(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(turned(0, 0), turned(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
         { id: "bounces", rest: { "rightFoot.flexion": 0 }, stirs: beats({ "rightFoot.flexion": 0 }, { "rightFoot.flexion": -12 }, { after: 0, count: 17, seconds: 60 / 215 }) },
       ],
       also: [joined, seen.moved("rightHeel", "bounces/key1", "bounces/key2", { least: limbs.leg(0.011) }, AXES.up), seen.moved("leftSole", "set/begin", "set/home", { most: limbs.leg(0.002) })],
@@ -178,7 +178,7 @@ function sprawls(legs: "stretched" | "crossed"): IStagedCase {
 function curls(): IStagedCase {
   const [settles, lasts] = [0.9, 6.7];
   const onSofa = (side: AutoMovieBodySide, x: number): IContact => ({ a: shifted(onPart(SEAT, "top"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
-  const corner = (side: AutoMovieBodySide) => ({ side, on: onPart("cushion", `${side}CornerGrip`), out: AXES.ahead, fingers: AXES.down });
+  const corner = { out: AXES.ahead, fingers: AXES.down } as const;
   const shown = sits("idle-curl-up-with-pillow", SOFA, {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
     beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion }, 1))],
@@ -188,9 +188,9 @@ function curls(): IStagedCase {
   return goesOn(shown.name, shown, {
     seconds: 0,
     does: () => [
-      inHand.pinched("cushion", { site: "leftCornerGrip", side: "left", out: AXES.ahead, fingers: AXES.down }),
+      inHand.pinched("cushion", { site: "leftCornerGrip", side: "left", ...corner }),
       propAct.keeps("hugs", BEGIN, propAct.comes(onPart("cushion", "centerHug"), facing(onPart("a", "sternum")), settles, propAct.nearly(30))),
-      ...propAct.steadies("helps", "right", BEGIN, propAct.worked(gripOf(corner("right"))), settles, null),
+      ...propAct.steadies("helps", "right", BEGIN, propAct.worked(gripOf({ side: "right", on: onPart("cushion", "rightCornerGrip"), ...corner })), settles, null),
     ],
   });
 }
@@ -198,7 +198,7 @@ function curls(): IStagedCase {
 /** From a seat on the ground with bent knees: the feet come in, each palm goes round the other shin, and the chin may come to a knee. */
 function hugsKnees(chin: boolean): IStagedCase {
   const inward = (side: AutoMovieBodySide) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
-  return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: { x: 0, y: 0, z: 0 }, ahead: 48 }, idleCase.setOf({
+  return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: ORIGIN, ahead: 48 }, idleCase.setOf({
     settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart("ground", "top"))],
     pose: {
       chest: limbs.legs({ z: chin ? 0.15 : 0.09 }), hands: onSides.EASED,
@@ -215,18 +215,17 @@ function hugsKnees(chin: boolean): IStagedCase {
 
 function lying(): readonly IStagedCase[] {
   const seconds = { settles: 0.5, between: 5, leaves: 0.5 } as const;
-  const rolled = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
-  const [rest, sleeps] = [rolled(0, 0), { ...pair({ eyeBlink: 1 }), jawOpen: 0.05 }];
+  const [rest, sleeps] = [turned(0, 0), { ...pair({ eyeBlink: 1 }), jawOpen: 0.05 }];
   const lain = (name: string, plays: readonly idleCase.IPlay[], also: readonly IAutoMovieStagingStatement[]): IStagedCase => companyCase(`idle-lying-${name}`, {
     seconds: 6.6, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })], does: () => [stays([]), ...plays.map((play) => idleCase.played(play, seconds)), ...also],
   });
   return [
     // The head rolls once to the side and back.
-    lain("asleep", [{ id: "rests", rest: sleeps }, { id: "rolls", rest, stirs: stir(rest, rolled(8, 10), [1.6, 0.8, 0.4, 0.8]) }], [seen.turned("head", "chest", "rolls/key3", { least: 10, most: 25 })]),
+    lain("asleep", [{ id: "rests", rest: sleeps }, { id: "rolls", rest, stirs: stir(rest, turned(8, 10), [1.6, 0.8, 0.4, 0.8]) }], [seen.turned("head", "chest", "rolls/key3", { least: 10, most: 25 })]),
     lain("awakeCalm", [{ id: "rests", rest: FACES.content }], [seen.moved("crown", "rests/key0", ["rests/key1", "rests/key2"], { most: limbs.leg(0.021) })]),
     // To both sides, and one deep breath.
     lain("awakeRestless", [
-      { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: chestLifted(0, 0), stirs: stir(chestLifted(0, 0), chestLifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
+      { id: "rolls", rest, stirs: [...stir(rest, turned(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, turned(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: chestLifted(0, 0), stirs: stir(chestLifted(0, 0), chestLifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
     ], [seen.turned("head", "chest", "rolls/key3", { least: 20, most: 40 }), seen.turned("head", "chest", "rolls/key7", { least: -40, most: -20 })]),
     lounges(),
   ];
@@ -235,7 +234,7 @@ function lying(): readonly IStagedCase[] {
 /** On the ground on the back. A head that rolls takes the place that bears it along, and a part that is left out may come up. */
 function stays(free: readonly string[]): IAutoMovieStagingGroup {
   const [first, ...others] = ["seat", "upperBack", "headBack", "leftHeel", "rightHeel"].filter((part) => !free.includes(part)).map((part) => ({
-    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...OPEN_TURNS, ...ON_FACE } : { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN },
+    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...OPEN_TURNS, ...ON_FACE } : LAIN,
   }));
   return AutoMovieMotionContact.bear({ id: "a lies", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first!, ...others] });
 }
@@ -248,18 +247,18 @@ function lounges(): IStagedCase {
     seconds: 6.8, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
     does: () => [
       stays(["leftHeel", "headBack"]),
-      propAct.brings("reclines", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.9, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.9, tilted(50))], 4.2),
+      propAct.brings("reclines", BEGIN, [behind("left", 0.9), behind("right", 0.9)], 4.2),
       ...SIDES.flatMap((side) => [propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, until), propAct.home(until, side, 0.8)]),
       AutoMovieMotionContact.rest({ id: "crosses", location: here(), from: BEGIN, a: shifted(onPart("a", "rightShin"), limbs.legs({ z: -0.15 })), b: ankle, hold: tilted(60), arrives: 0.9, lasts: until, stance: UNSTATED }),
-      AutoMovieMotionContact.rest({ id: "uncrosses", location: here(), from: until, a: ground, b: onPart("a", "leftHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN }, arrives: 0.8, lasts: null, stance: UNSTATED }),
+      AutoMovieMotionContact.rest({ id: "uncrosses", location: here(), from: until, a: ground, b: onPart("a", "leftHeel"), hold: LAIN, arrives: 0.8, lasts: null, stance: UNSTATED }),
       ...SIDES.map((side) => seen.apart(`${side}Palm`, "headBack", ["reclines/brought", "reclines/end"], { most: limbs.arm(0.206) })), seen.moved("leftHeel", "crosses/begin", "crosses/contact", { least: limbs.leg(0.033) }, AXES.up), seen.past("leftHeel", "leftKnee", AXES.right, "crosses/contact", { least: 0 }),
     ],
   });
 }
 
-/** The palms side by side on the back of the head. Its +X goes to the left. */
-function behind(side: AutoMovieBodySide) {
-  return facing(shifted(onPart("a", "headBack"), limbs.arms({ x: 0.09 * outOf(side) })));
+/** The palm comes on the back of the head, beside the other one. Its +X goes to the left. */
+function behind(side: AutoMovieBodySide, arrives: number) {
+  return propAct.comes(onPart("a", `${side}Palm`), facing(shifted(onPart("a", "headBack"), limbs.arms({ x: 0.09 * outOf(side) }))), arrives, tilted(50));
 }
 
 /** The seat of an office chair turns with its sitter while the balls of the feet stay, and its back gives way by some degrees. */
@@ -289,7 +288,7 @@ function swivels(): IStagedCase {
     recline: 15, swivel: [[0, 0], [1.3, 0], [0.8, 25], [0.1, 25], [1.6, -25], [0.1, -25], [0.8, 0]],
     does: () => [
       AutoMovieMotionContact.rest({ id: "leans back", location: here(), from: BEGIN, a: onPart(SEAT, "back"), b: onPart("a", "upperBack"), hold: { ...tilted(45), ...ON_FACE }, arrives: 0.5, lasts: at(STAGE_START.id, 5.7), stance: UNSTATED }),
-      propAct.brings("reaches back", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.6, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.6, tilted(50))], 4.8),
+      propAct.brings("reaches back", BEGIN, [behind("left", 0.6), behind("right", 0.6)], 4.8),
       ...SIDES.map((side) => propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, at("reaches back/end"))),
       ...SIDES.map((side) => propAct.home(at("reaches back/end"), side, 0.6)),
       seen.moved("sternum", "reaches back/begin", "reaches back/brought", { most: limbs.leg(-0.022) }, AXES.ahead),
@@ -311,4 +310,5 @@ function greets(): IStagedCase {
   });
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, setCase.BEGIN);
+/** What lies on the ground stays where it is and may roll. */
+const LAIN: IAutoMovieDirections = { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN };

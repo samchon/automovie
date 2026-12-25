@@ -28,6 +28,7 @@ import { propAct } from "./propAct";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { workBench } from "./workBench";
+import { inclined } from "./inclined";
 
 /**
  * A bundle that is put away, a dish that is washed, food that is cut and eaten, a medicine and a hot drink.
@@ -57,8 +58,7 @@ function taken(thing: string, grip: IAutoMovieMotionJoin, holds: string | null =
 
 /** The mouth looks along `+Y` of its site and up along `+Z`. The frame stands before it, its `+Y` up and leaning back to it by some degrees. */
 function atLips(before: number, below: number, leans: number = 0): IAutoMovieFrameReference {
-  const angle: number = (leans * Math.PI) / 180;
-  return outAt({ x: 0, y: before, z: -below }, { x: 0, y: -Math.sin(angle), z: Math.cos(angle) }, { x: 1, y: 0, z: 0 }, onPart("a", "mouth"));
+  return outAt({ x: 0, y: before, z: -below }, inclined(AXES.ahead, AXES.down, leans), AXES.left, onPart("a", "mouth"));
 }
 
 /** The bundle comes down from above on its place, straight or through an opening nearer to the person. */
@@ -174,7 +174,7 @@ function sips(cradled: boolean): IStagedCase {
 function eats(): IStagedCase {
   const [mouth, bite, face, lay] = [onPart("a", "mouth"), onPart("drumstick", "bite"), onPart("napkin", "face"), workBench.spot(0.24, 0.46)];
   // What faces the lips, before them and below them.
-  const before = (metres: number, below: number, x: number = 0): IAutoMovieFrameReference => outAt({ x, y: metres, z: -below }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: -1 }, mouth);
+  const before = (metres: number, below: number, x: number = 0): IAutoMovieFrameReference => outAt({ x, y: metres, z: -below }, AXES.down, AXES.back, mouth);
   const [open, shut, chewed] = [{ jawOpen: 0.45, "neck.flexion": 8, "head.flexion": 6 }, { jawOpen: 0, "neck.flexion": 0, "head.flexion": 0 }, { jawOpen: 0, cheekPuff: 0.1, mouthPressLeft: 0.25, mouthPressRight: 0.25 }];
   return companyCase("dining-eat-and-chew", {
     seconds: 9.4, tables: [workBench()],

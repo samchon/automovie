@@ -28,6 +28,7 @@ import { stick } from "./stick";
 import { takesMatter } from "./takesMatter";
 import { upright } from "./upright";
 import { workBench } from "./workBench";
+import { inclined } from "./inclined";
 
 /**
  * Hands that move cloth and cord: a towel is folded, a sheet is snapped, a flag is waved, a rope is drawn and a lace is crossed.
@@ -96,8 +97,8 @@ function wavesFlag(): IStagedCase {
   const [staff, chest] = [onPart("flag"), held(onPart("a", "chest"), STAGE_START)];
   const [bottom, top, fast] = [onPart("flag", "bottom"), onPart("flag", "top"), onPart("flag", "top hoist")];
   const leaning = (degrees: number): IAutoMovieFrameReference => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: -0.15 + 0.15 * Math.sin(angle), y: 0, z: 0.42 }, { x: Math.sin(angle), y: Math.cos(angle), z: 0 }, AXES.ahead, chest);
+    const up = inclined(AXES.up, AXES.left, degrees);
+    return outAt({ x: -0.15 + 0.15 * up.x, y: 0, z: 0.42 }, up, AXES.ahead, chest);
   };
   const [left, right] = [leaning(30), leaning(-30)];
   return companyCase("textile-wave-flag", {

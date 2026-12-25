@@ -20,6 +20,7 @@ import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
+import { secondsOf } from "./secondsOf";
 
 /**
  * Cartwheels of a small and of a tall person, round-offs, handsprings, one skill out of another
@@ -91,7 +92,7 @@ function vaults(): IStagedCase {
     over("inverted", 0.18, top, -0.02, 1.1, 178, "handsDown"), over("release", 0.12, top, 0.32, 1.16, 212, "inverted"), beat("feetDown", 0.48, { turns: tumbleWay.tips("release", "x", 348) }), beat("absorbed", 0.3, { ...upright(mat, -0.11, 0.74), sets: "feetDown" }),
     beat("stood", 0.5, upright(mat, 0, 0.99)),
   ];
-  const seconds: number = runWay.lasts({ steps }) + after.reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
+  const seconds: number = runWay.lasts({ steps }) + secondsOf(after);
   const aside = (side: AutoMovieBodySide, legs: number): sized.ILength => limbs.leg(outOf(side) * legs);
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,

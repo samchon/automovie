@@ -31,6 +31,7 @@ import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { withJoints } from "./withJoints";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPosition = setCase.IPosition;
@@ -61,7 +62,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
   const at = (place: IPlace): setCase.IPose => ({ ...body, feet: [handleAt(hands, place, { y: 0.5 })] });
   const [low, high]: readonly [setCase.IPose, setCase.IPose] = [at(start), at(effort)];
   return satCase(`machine-set-pulldown-${lean}`, { on: { x: 0, y: 0.5, z: 0 } }, {
-    positions: [{ hips: {}, arms: HANGING, hands: onSides.GRIPPED, name: "grips", arrives: 1 }, ...repeated(low, high)],
+    positions: [{ ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 1 }, ...repeated(low, high)],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
       height: 2.21, width: 1.067, depth: 0.75, mass: 230, selected: 45, ratio: 1, low: 2.05, high: 2.05, reach: 0.55, hang: 0.47, draw: 1, handleLength: 1.2, handleDiameter: SHAFT, hands, hand: 0.1,
@@ -79,7 +80,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
 
 /** From long arms to the abdomen over a trunk that stays upright, with the elbows close to it. */
 function seatedRow(): IStagedCase {
-  const at = (place: IPlace, elbow?: IPlace): setCase.IPose => ({ hips: {}, arms: HANGING, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
+  const at = (place: IPlace, elbow?: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
   return satCase("machine-set-seated-row", { on: { x: 0, y: 0.4, z: 0 } }, {
     // The handle hangs at the pulley beyond the knees, so the trunk goes to it first.
     positions: [{ hips: {}, chest: limbs.metres({ z: 0.26 }), arms: HANGING, hands: onSides.GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
@@ -102,9 +103,9 @@ function seatedRow(): IStagedCase {
 
 /** The upper arms stay beside the trunk, and the forearms alone press the handle down. */
 function pushdown(): IStagedCase {
-  const at = (place: IPlace): setCase.IPose => ({ hips: {}, arms: HANGING, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place)] });
+  const at = (place: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place)] });
   return setCase("machine-set-pushdown", {
-    positions: [{ hips: {}, arms: HANGING, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 }, ...repeated(at([1.21, 0.31]), at([0.875, 0.13]))],
+    positions: [{ ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 }, ...repeated(at([1.21, 0.31]), at([0.875, 0.13]))],
     contacts: [...stands("begin"), ...gripped("grips", "still")], balanced: ALWAYS, fingers: FINGERS.eased, beside: () => [column(2.05, 0.48)],
     also: [
       ...leaning(0),
@@ -123,7 +124,7 @@ function facePull(): IStagedCase {
   const behind = ({ hips }: IPosition): number => (typeof hips?.z === "number" ? hips.z : 0);
   return setCase("machine-set-face-pull", {
     positions: [
-      { hips: {}, arms: HANGING, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 },
+      { ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 },
       ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, 0.5], { z: behind(position) })] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
     ],
     contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
@@ -326,8 +327,7 @@ function cableMachine(form: Omit<AutoMovieArchetypeCableMachine.IParams, "locati
 }
 
 function lever(form: Pick<AutoMovieArchetypeLeverMachine.IParams, "seat" | "back" | "pivot" | "lever" | "lap" | "stack">, ahead: number, facing: number, values: readonly IAutoMovieStagingValue[] = []): IPlacedModel {
-  const { body, ...machine } = placed(AutoMovieArchetypeLeverMachine.create({ location: here(), id: "machine", tube: 0.06, mass: 170, end: { type: "roller", diameter: ROLLER }, ...form }), ahead, facing);
-  return { ...machine, body: { ...body, start: { ...body.start!, values } } };
+  return withJoints(placed(AutoMovieArchetypeLeverMachine.create({ location: here(), id: "machine", tube: 0.06, mass: 170, end: { type: "roller", diameter: ROLLER }, ...form }), ahead, facing), values);
 }
 
 /** A machine that stands some metres ahead of the person. */

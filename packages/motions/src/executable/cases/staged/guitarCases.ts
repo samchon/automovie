@@ -1,8 +1,6 @@
 import { AutoMovieArchetypeGuitar, AutoMovieArchetypeInstrumentAccessory } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
-import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -27,6 +25,9 @@ import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
+import { squareTo } from "../../../internal/whole-body/squareTo";
+import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
+import { bodySeen as seen } from "./bodySeen";
 
 /**
  * A guitar on the lap or on a strap whose strings one hand stops behind the frets while the other
@@ -80,7 +81,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports, voices: [first!, ...others], stance: UNSTATED }),
       handShown({ side: "left", shape: "rounded", from: STAGE_START, arrives: 0.3, lasts: null }), handShown({ shape: "eased", from: STAGE_START, arrives: 0.3, lasts: null }),
       strokes("strums", BEGIN, [[-1, 0.4], [1, 0.35]], "right"),
-      promised("the hand goes down over the strings", here(), at("strums/end"), { type: "distance", from: onPart("guitar", "body"), to: onPart("a", "rightIndexPad"), along: AXES.up }, { most: -0.02 }),
+      seen.past("rightIndexPad", onPart("guitar", "body"), AXES.up, "strums/end", { most: -0.02 }),
     ],
   });
   return on === "lap" ? seated(shown) : shown;
@@ -142,7 +143,6 @@ const LEAD: number = 1.2;
 
 /** The board looks ahead, with the neck to the left, or to the right for a left hand that plays. */
 const FLAT = turnedBy("x", 90);
-const FLAT_LEFT = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 } as const;
+const FLAT_LEFT = squareTo(AXES.up, AXES.ahead);
 
-const TEN = bounded(10);
-const ANYWHERE = { x: OPEN, y: OPEN, z: OPEN, turnX: TEN, turnY: TEN, turnZ: TEN } as const;
+const ANYWHERE = { ...propAct.within(10), ...OPEN_PLACE } as const;

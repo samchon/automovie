@@ -17,6 +17,8 @@ import { propAct } from "./propAct";
 import { softMatter } from "./softMatter";
 import { softThing } from "./softThing";
 import { takesMatter } from "./takesMatter";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * A handler has the end of a dog's lead in one hand, closes the other one on the lead, draws it up and lets it go.
@@ -30,7 +32,7 @@ export function leadCases(): readonly IStagedCase[] {
 /** The hand closes in the first seconds of the act and opens in as many at its end. */
 function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedCase {
   const right: boolean = side === "right";
-  const [other, own] = [right ? "left" as const : "right" as const, right ? -1 : 1];
+  const [other, own] = [otherOf(side), outOf(side)];
   const [ring, taken, end] = [onPart("dog", "lead"), onPart("cord", "taken"), onPart("cord", "end")];
   const { a: pads, b: ends } = gripOf({ side: other, on: worldAt({ x: -0.2 * own, y: 1, z: 0.3 }), fingers: AXES.ahead });
   const [from, raised] = [BEGIN, worldAt({ x: 0.1 * own, y: 0.95, z: 0.34 })];
@@ -57,4 +59,3 @@ function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedC
     ],
   });
 }
-

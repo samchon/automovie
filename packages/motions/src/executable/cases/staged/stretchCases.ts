@@ -56,7 +56,7 @@ function overheadSide(): IStagedCase {
 /** One arm lies across the chest, and the other hand draws it in at the elbow. */
 function crossBody(): IStagedCase {
   const pose: setCase.IPose = {
-    hips: {}, arms: HANGING, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.552, 0.345, 0.362), fingers: { x: -1, y: 0, z: 0.1 }, palm: AXES.back } } },
+    ...setCase.STANDS, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.552, 0.345, 0.362), fingers: { x: -1, y: 0, z: 0.1 }, palm: AXES.back } } },
   };
   return standing("crossBody", pose, 0.9, [seen.past("rightPalm", "leftUpperArm", AXES.left, HELD, { least: limbs.arm(0.035) }), seen.past("rightPalm", "leftUpperArm", AXES.up, HELD, { least: limbs.arm(-0.206), most: limbs.arm(0.206) })], [
     { a: onPart("a", "rightElbow"), b: onPart("a", "leftPalm"), hold: tilted(60), from: "posed", to: "released", sets: "still" },

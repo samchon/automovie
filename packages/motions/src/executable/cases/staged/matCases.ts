@@ -128,7 +128,7 @@ function sunSalutation(): IStagedCase {
       { hips: limbs.legs({ y: -0.14, z: -0.258 }), chest: limbs.legs({ z: -0.022 }), arms: HANGING, hands: onSides.FREE, feet: [floorWay.chestUp(limbs.leg(0.613))], name: "downward", arrives: 0.8 },
       { ...between, name: "rightIn", arrives: 0.3, feet: [footRaised("right", limbs.legs({ y: 0.108, z: BACK / 2 }))] }, { ...between, name: "rightBy", arrives: 0.3 },
       { ...between, name: "leftIn", arrives: 0.3, feet: [footRaised("left", limbs.legs({ y: 0.108, z: BACK / 2 }))] }, { ...folded, name: "folded", arrives: 0.4 },
-      { ...reach, name: "reached", arrives: 0.8 }, { name: "rest", arrives: 0.6, hips: {}, arms: HANGING },
+      { ...reach, name: "reached", arrives: 0.8 }, { name: "rest", arrives: 0.6, ...setCase.STANDS },
     ],
     contacts: [
       ...down.contacts, ...SIDES.map((side) => down.on(`${side}Palm`, "folded")), down.on("rightToePads", "downward"), down.on("leftToePads", "rightBy"),

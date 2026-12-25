@@ -2,10 +2,9 @@ import {
   AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
   AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
-import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -21,7 +20,6 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import { bounded } from "../../../internal/statement/bounded";
 import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import type { IStagedCase } from "./IStagedCase";
@@ -43,6 +41,9 @@ import { stepsTo } from "./stepsTo";
 import { takesMatter } from "./takesMatter";
 import { thingStays } from "./thingStays";
 import { workBench } from "./workBench";
+import { inclined } from "./inclined";
+import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * Work about the house: dishes, a bed, a garment on its hanger, an iron, plants, curtains, blinds, a
@@ -154,12 +155,9 @@ function makesBed(): IStagedCase {
     ],
     does: () => [
       thingStays("pillow", at("shakes/begin")),
-      ...SIDES.flatMap((side) => {
-        const hem = onPart("cover", `${side}Hem`);
-        return [
-          ...takesMatter({ id: `${side} draws`, side, site: hem, from: BEGIN, reaches: 0.9, closes: 0.2, places: [[worldAt({ x: 0.26 * outOf(side), y: BED + 0.015, z: 0.55 - drawn }), 0.7]], until: at(`${side} draws/arrival2`) }),
-        ];
-      }),
+      ...SIDES.flatMap((side) => takesMatter({
+        id: `${side} draws`, side, site: onPart("cover", `${side}Hem`), from: BEGIN, reaches: 0.9, closes: 0.2, places: [[worldAt({ x: 0.26 * outOf(side), y: BED + 0.015, z: 0.55 - drawn }), 0.7]], until: at(`${side} draws/arrival2`),
+      })),
       ...SIDES.map((side) => {
         const sign: number = outOf(side);
         const [inner, outer] = [sign * 0.14, sign * 0.34];
@@ -181,8 +179,8 @@ function tucksCorner(): IStagedCase {
   const [mattress, hem, palm] = [onPart("mattress"), onPart("sheet", "hem"), onPart("a", "rightPalm")];
   // It turns about the lower edge at its far side.
   const tilted = (angle: number): IAutoMovieFrameReference => {
-    const [sine, cosine] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
-    return outAt({ x: 0, y: BED + half.z * sine, z: near + 2 * half.z - half.z * cosine }, { x: 0, y: cosine, z: sine }, AXES.left);
+    const up = inclined(AXES.up, AXES.ahead, angle);
+    return outAt({ x: 0, y: BED + half.z * up.z, z: near + 2 * half.z - half.z * up.y }, up, AXES.left);
   };
   const below = (z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: BED + 0.03, z }, AXES.up, AXES.ahead);
   const lies = { x: 0, y: BED, z: near + half.z } as const;
@@ -289,10 +287,7 @@ const planter = () => placeBox({ id: "planter", half: { x: 0.32, y: SOIL / 2, z:
 function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [IPoured, ...IPoured[]]): readonly IAutoMovieStagingStatement[] {
   const [first, ...others] = stops;
   const rose = ([x, , when]: IPoured): propAct.IStop => [outAt({ x, y: SOIL + GAP, z: PLANTS }, AXES.up, AXES.ahead), when];
-  const tipped = ([, degrees, when]: IPoured): propAct.IStop => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return [outAt({ x: 0, y: 0, z: 0 }, { x: 0, y: Math.cos(angle), z: Math.sin(angle) }, { x: 0, y: -Math.sin(angle), z: Math.cos(angle) }), when];
-  };
+  const tipped = ([, degrees, when]: IPoured): propAct.IStop => [outAt(ORIGIN, inclined(AXES.up, AXES.ahead, degrees), inclined(AXES.ahead, AXES.down, degrees)), when];
   const water = others.flatMap(([, tipped, when], index): readonly letsOut.IShare[] => {
     const [before, now] = [at(`${id}/arrival${index}`), at(`${id}/arrival${index + 1}`)];
     const half = at(`${id}/arrival${index}`, when / 2);
@@ -300,9 +295,8 @@ function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [I
     if (wet === tipped > 0) return [];
     return wet ? [[1, before], [0, half]] : [[0, half], [1, now]];
   });
-  return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...ANYWHERE })];
+  return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...OPEN_PLACE })];
 }
-const ANYWHERE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN };
 const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE, stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } });
 
 /** Two plants are watered one after the other, and the can goes back to its place. */
@@ -360,10 +354,9 @@ function operates(name: string, { side = "right", join, joint: [thing, of], valu
 /** Both edges of a curtain are drawn apart. That of its own left side is at the right hand. */
 function drawsCurtains(): IStagedCase {
   const [way, right, left] = [0.42, onPart("curtain", "leftDrawEdge"), onPart("curtain", "rightDrawEdge")];
-  const give = bounded(40);
   /** The palm looks ahead at the edge from before it, with the fingers up. */
   const edge = (side: AutoMovieBodySide): IAutoMovieMotionJoin =>
-    worked(gripOf({ side, on: side === "right" ? right : left, out: side === "right" ? AXES.ahead : AXES.back, fingers: AXES.left, hold: { turnX: give, turnY: give, turnZ: give } }));
+    worked(gripOf({ side, on: side === "right" ? right : left, out: side === "right" ? AXES.ahead : AXES.back, fingers: AXES.left, hold: within(40) }));
   return operates("housework-curtains", {
     join: edge("right"), joint: ["curtain", "track"], values: [[way, 1.2]], things: () => [covering("curtain", 0, "track")],
     also: [grips("left", BEGIN, "moves/end"), ...steadies("left draws", "left", BEGIN, edge("left"), 0.8, "moves/end")],
@@ -442,7 +435,7 @@ function wipesColumns(): IStagedCase {
   const wipes = (id: string, from: IAutoMovieInstantReference, left: number, arrives: number): readonly IAutoMovieStagingStatement[] => [
     propAct.slides({ id, from, on: GLASS, end: palm, arrives, tilt: 10, points: [wiped(left, top), wiped(left, -top, 1.2)] }),
   ];
-  const strides = { seconds: 0.5, steps: SIDES.map((side) => ({ side, to: facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), { x: -step })) })) } as const;
+  const strides = { seconds: 0.5, steps: SIDES.map((side) => ({ side, to: stepped(side, { x: -step }) })) } as const;
   const [first, second] = strides.steps;
   return companyCase("housework-pane-columns", {
     seconds: 5.4, persons: [{ id: "a", moves: true }], things: () => [mirror(0.9, 0.5)],
@@ -453,16 +446,20 @@ function wipesColumns(): IStagedCase {
   });
 }
 
-/** Metres of each stroke along the floor and of each step, and seconds of the strokes out and back. */
+/** A foot some metres from where it stood at the begin. */
+function stepped(side: AutoMovieBodySide, by: Pick<Partial<IAutoMovieVector3>, "x" | "z">): IAutoMovieFrameReference {
+  return facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), by));
+}
+
+/** Metres of each stroke along the floor and of each step. */
 const [STROKE, STEP] = [0.3, 0.3] as const;
 
 /** The left foot goes ahead with the first stroke out and the right one with the second, while the feet stand for the strokes back. */
 function goesOut(from: IAutoMovieInstantReference, out: number, back: number): readonly IAutoMovieStagingStatement[] {
   const [seconds, swings] = [0.5, 0.39];
-  const ahead = (side: AutoMovieBodySide): IAutoMovieFrameReference => facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), { z: STEP }));
   const waits: number = 0.35;
   return [
-    standsUntil("a", at("strides/begin")), stepsTo({ id: "strides", from, seconds, steps: [{ side: "left", to: ahead("left"), waits }, { side: "right", to: ahead("right"), waits: out + back - swings }] }),
+    standsUntil("a", at("strides/begin")), stepsTo({ id: "strides", from, seconds, steps: [{ side: "left", to: stepped("left", { z: STEP }), waits }, { side: "right", to: stepped("right", { z: STEP }), waits: out + back - swings }] }),
   ];
 }
 

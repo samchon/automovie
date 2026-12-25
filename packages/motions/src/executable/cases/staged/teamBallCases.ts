@@ -34,7 +34,6 @@ import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { strideWay } from "./strideWay";
-import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Volleyball, handball, football and basketball: a serve, a spike, a block, a dig, a set, a throw
@@ -142,7 +141,7 @@ function authored(): IStagedCase {
     fingers: FINGERS.fist, balanced: ALWAYS,
     positions: [
       { ...low, name: "ready", arrives: 0.4 }, { ...low, name: "strokeStart", arrives: 0.05 }, { ...high, name: "stroke", arrives: 0.15 }, { ...high, name: "strokeEnd", arrives: 0.2 }, { ...high, name: "relax", arrives: 0.1 },
-      { name: "home", arrives: 0.6, hips: {}, arms: HANGING },
+      { name: "home", arrives: 0.6, ...setCase.STANDS },
     ],
     contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     also: SIDES.flatMap((side) => [seen.past(`${side}Hand`, "crown", AXES.up, "set/stroke", { least: 0 }), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "set/stroke", { least: 0 })]),

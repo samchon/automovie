@@ -102,7 +102,7 @@ function crosses(): IStagedCase {
       ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "footDown", to: null, sets: null })]),
     ],
     balanced: [],
-    also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), { x: -1, y: 0, z: 0 }, "set/ankleContact", { least: limbs.leg(0.11) })],
+    also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), AXES.right, "set/ankleContact", { least: limbs.leg(0.11) })],
   }));
 }
 

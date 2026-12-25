@@ -32,6 +32,7 @@ import { pulsed } from "./pulsed";
 import { softBlock } from "./softBlock";
 import { still } from "../../../internal/expression/still";
 import { workBench } from "./workBench";
+import { inclined } from "./inclined";
 
 /**
  * Work at a kitchen counter: food is cut, peeled, grated, kneaded, rolled, stirred, tossed, tasted and plated.
@@ -122,10 +123,7 @@ function apple(): IPlacedModel {
 /** The blade goes down over the skin and back over it, and the other hand turns the apple between. */
 function peels(): IStagedCase {
   const [skin, blade] = [onPart("apple", "bite"), onPart("peeler", "bladeEdge")];
-  const shown = (degrees: number): IAutoMovieFrameReference => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: 0.04, y: 1.08, z: 0.34 }, { x: -Math.cos(angle), y: 0, z: -Math.sin(angle) }, AXES.down);
-  };
+  const shown = (degrees: number): IAutoMovieFrameReference => outAt({ x: 0.04, y: 1.08, z: 0.34 }, inclined(AXES.right, AXES.back, degrees), AXES.down);
   // The skin falls away before and behind the middle of a stroke.
   const over = (y: number, z: number): IAutoMovieFrameReference => facing(shifted(skin, { y, z }));
   const round = (id: string, from: string) => rounds({
@@ -134,7 +132,7 @@ function peels(): IStagedCase {
   return companyCase("kitchen-peel", {
     seconds: 6.2, things: () => [loose(create({ location: here(), id: "peeler", kind: "peeler", ...REFERENCE.peeler }, 1)), apple()],
     does: () => [
-      ...wields("peeler", 0.009), inHand.holds("apple", barGrip.join("left", { on: onPart("apple", "grip"), radius: 0.035 })), propAct.shapes("holds round", STAGE_START, "left", FINGERS.rounded, 0.2, null),
+      ...wields("peeler", 0.009), inHand.round("left", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "left", FINGERS.rounded, 0.2, null),
       propAct.brings("shows", BEGIN, [propAct.comes(skin, shown(0), 0.7, nearly(15))], at("peels/end")), propAct.leads("comes", BEGIN, blade, [[over(-0.005, -0.02), 0.8]], nearly(35)),
       round("peels", "comes/arrival0"), propAct.brings("turns", at("peels/end"), [propAct.comes(skin, shown(40), 0.5, nearly(15))], at("peels on/end")), round("peels on", "turns/brought"),
       ...SIDES.map((side) => propAct.home(at("peels on/end"), side, 0.6)), seen.apart(blade, skin, ["comes/arrival0", "peels/end"], { most: 0.03 }),
@@ -148,7 +146,7 @@ function grates(): IStagedCase {
   return companyCase("kitchen-grate", {
     seconds: 5, tables: [workBench()], things: () => [lying(create({ location: here(), id: "grater", kind: "grater", ...REFERENCE.grater }, 1), { at: workBench.place(0.02, 0.5), facing: -90 }), apple()],
     does: () => [
-      inHand.holds("apple", barGrip.join("right", { on: onPart("apple", "grip"), radius: 0.035 })), propAct.shapes("holds round", STAGE_START, "right", FINGERS.rounded, 0.2, null),
+      inHand.round("right", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "right", FINGERS.rounded, 0.2, null),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("grater", "topGrip"), radius: 0.008 }), 0.7, "grates/end"), propAct.shapes("grips", BEGIN, "left", FINGERS.gripped, 0.7, at("grates/end")),
       propAct.slides({ id: "grates", from: BEGIN, on: face, end: bite, arrives: 0.8, tilt: 30, points: [[0, -0.05], [0, 0.05, half], ...Array.from({ length: 3 }).flatMap((): readonly propAct.IPoint[] => [[0, -0.05, half], [0, 0.05, half]]), [0, -0.05, half]] }),
       propAct.home(at("grates/end"), "right", 0.6), seen.moved(face, "grates/begin", "grates/end", { most: 0.003 }), seen.moved(bite, "grates/contact", "grates/end", { most: 0.01 }),
@@ -252,10 +250,7 @@ function swirls(): IStagedCase {
 
 /** The pan dips ahead, is snapped up and back, and twice catches the slice that it has thrown, turned over. */
 function flips(): IStagedCase {
-  const place = (ahead: number, up: number, pitch: number): IAutoMovieFrameReference => {
-    const [sine, cosine] = [Math.sin((pitch * Math.PI) / 180), Math.cos((pitch * Math.PI) / 180)];
-    return outAt({ x: HOB.x, y: TOP + up, z: HOB.z + ahead }, { x: 0, y: cosine, z: sine }, { x: 0, y: sine, z: -cosine });
-  };
+  const place = (ahead: number, up: number, pitch: number): IAutoMovieFrameReference => outAt({ x: HOB.x, y: TOP + up, z: HOB.z + ahead }, inclined(AXES.up, AXES.ahead, pitch), inclined(AXES.back, AXES.up, pitch));
   const toss: readonly [propAct.IStop, propAct.IStop, propAct.IStop] = [[place(0.08, 0.05, 12), 0.35], [place(-0.04, 0.14, -14), 0.18], [place(0, 0.07, 0), 0.35]];
   const [thing, bottom] = [onPart("pan"), onPart("pan", "inside")];
   const lies = { a: onPart("food", "rest"), b: bottom };
@@ -280,7 +275,7 @@ function tastes(): IStagedCase {
   const [bowl, mouth] = [onPart("spoon", "face"), onPart("a", "mouth")];
   // The bowl is up and the handle goes out to the right. Before the lips both are stated in their axes.
   const toHand = { x: -0.8, y: 0, z: 0.6 } as const;
-  const lips = (before: number, below: number): IAutoMovieFrameReference => outAt({ x: 0, y: before, z: -below }, { x: 0, y: 0, z: 1 }, { x: 0.8, y: 0.6, z: 0 }, mouth);
+  const lips = (before: number, below: number): IAutoMovieFrameReference => outAt({ x: 0, y: before, z: -below }, AXES.ahead, { x: 0.8, y: 0.6, z: 0 }, mouth);
   const blows = FACES.blowing;
   const judges = { "head.flexion": 12, mouthPucker: 0.15 };
   return companyCase("kitchen-taste", {

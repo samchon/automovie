@@ -23,6 +23,7 @@ import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
+import { bodySeen as seen } from "./bodySeen";
 
 /** A leap leaves one foot, rises to its height and lands with both on its mark. */
 export function jumpCases(): readonly IStagedCase[] {
@@ -78,9 +79,8 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
           promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
             { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: AXES.up }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
-          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
-            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: AXES.up }, { least: limbs.leg(0.022) })),
-          promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { least: ground + 0.92 * placed.height }),
+          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => seen.past(part, onPart("ground", "top"), AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
+          seen.past(onPart("a"), onPart("ground", "top"), AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
         ],
       };
     },

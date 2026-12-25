@@ -42,6 +42,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { withThings } from "./withThings";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { bodySeen as seen } from "./bodySeen";
 
 /**
  * Somebody helps another one down on a seat or up from a seat or the floor, offers an arm, and pats
@@ -54,7 +55,6 @@ export function helpCases(): readonly IStagedCase[] {
 }
 
 type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
-
 
 /** A helper who faces the person, holds them between two moments and leans back a little against the weight. */
 function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, lasts }: { readonly z: number; readonly holds: IHolds; readonly from: IAutoMovieInstantReference; readonly arrives: IAutoMovieInstantReference; readonly lasts: IAutoMovieInstantReference }): IStagedCase {
@@ -72,7 +72,7 @@ function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, las
 function sitsDown(): IStagedCase {
   const sat = seatWay.before(setCase("sits", {
     positions: [
-      { name: "steadied", arrives: 0.7, hips: {}, arms: HANGING }, { ...seatWay.lowering(), name: "lowers", arrives: 0.9 }, { ...seatWay.sitting(0.06), name: "seated", arrives: 0.7 },
+      { name: "steadied", arrives: 0.7, ...setCase.STANDS }, { ...seatWay.lowering(), name: "lowers", arrives: 0.9 }, { ...seatWay.sitting(0.06), name: "seated", arrives: 0.7 },
       { ...seatWay.sitting(), name: "settled", arrives: 0.6 }, { ...seatWay.sitting(), name: "sits", arrives: 0.6 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "seated", to: null, sets: "lowers" })], balanced: [{ bodies: ["a"], from: "begin", to: "lowers" }],
@@ -104,7 +104,7 @@ function risesFromFloor(): IStagedCase {
   const rose = setCase("rises", {
     positions: [
       ...down.positions, { ...floorWay.sitting(), hips: limbs.legs({ y: -0.882, z: -0.409 }), chest: limbs.legs({ z: -0.301 }), name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
-      { ...pulled, name: "halfway", arrives: 0.6, hips: limbs.legs({ y: -0.376, z: -0.194 }), chest: limbs.legs({ z: 0.108 }) }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, hips: {}, arms: HANGING },
+      { ...pulled, name: "halfway", arrives: 0.6, hips: limbs.legs({ y: -0.376, z: -0.194 }), chest: limbs.legs({ z: 0.108 }) }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, ...setCase.STANDS },
     ],
     contacts: [
       ...down.contacts, down.on("seat", "clasped"), ...["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => down.on(part, null)),
@@ -120,7 +120,7 @@ function offers(): IStagedCase {
     (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
       standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: BEGIN, frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
-      promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: limbs.arm(0.138) }),
+      seen.apart("rightElbow", "rightRibs", "touch0/contact", { least: limbs.arm(0.138) }),
     ]);
 }
 
@@ -156,7 +156,7 @@ function burped(): IStagedCase {
         taps: { places: [{ end: palm, target: facing(shifted(back, { y: 0.04 })), hold: tilted(40), share: 0.5, sets: 1 }], touches: [{ a: back, b: palm, hold: tilted(40), from: 0.85, to: 1, sets: null }], period: { least: cycle, most: cycle }, count },
       }],
     }),
-    promised("the mouth is over the shoulder", here(), at("comes/contact"), { type: "distance", from: onPart("a", "leftShoulderTop"), to: onPart("infant", "mouth") }, { most: limbs.metre(0.15) }),
+    seen.apart(onPart("infant", "mouth"), "leftShoulderTop", "comes/contact", { most: limbs.metre(0.15) }),
   ]);
 }
 

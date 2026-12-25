@@ -42,6 +42,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { ON_FACE } from "./ON_FACE";
+import { secondsOf } from "./secondsOf";
 
 /**
  * Somebody is examined and gets an injection, faints, comes round, and is dragged away.
@@ -169,7 +170,7 @@ function falls(holds: number): Pick<setCase.ISet, "positions" | "contacts" | "ba
     { ...floorWay.lying(), name: "supine", arrives: 0.4 }, { ...floorWay.lying(), name: "lies", arrives: holds },
   ];
   return {
-    positions, balanced: [{ bodies: ["a"], from: "begin", to: "still" }], lasts: setCase.BEGIN + positions.reduce((sum, { arrives }) => sum + arrives, 0),
+    positions, balanced: [{ bodies: ["a"], from: "begin", to: "still" }], lasts: setCase.BEGIN + secondsOf(positions),
     contacts: SIDES.map((side) => footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null })),
   };
 }

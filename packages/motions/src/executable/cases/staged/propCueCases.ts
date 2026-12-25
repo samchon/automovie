@@ -38,6 +38,7 @@ import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { still } from "../../../internal/expression/still";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { secondsOf } from "./secondsOf";
 
 /**
  * A cup that somebody holds up to show it, to whom another one answers at that moment, or from the
@@ -77,7 +78,7 @@ function shown(name: string, seconds: number, does: () => readonly IAutoMovieSta
 /** The knees give way, the seat comes down behind the hands, and the back follows. */
 function fell(): IStagedCase {
   const { positions, contacts, on, balanced } = floorWay.supine();
-  return shown("scene-prop-cue-fall", SHOWN + positions.reduce((sum, { arrives }) => sum + arrives, 0) + 0.8, () => [
+  return shown("scene-prop-cue-fall", SHOWN + secondsOf(positions) + 0.8, () => [
     AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, balanced,
       beats: [

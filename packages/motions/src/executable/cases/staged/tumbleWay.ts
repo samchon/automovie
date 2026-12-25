@@ -18,6 +18,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
+import { secondsOf } from "./secondsOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
@@ -85,7 +86,7 @@ export namespace tumbleWay {
 
   /** Seconds from the begin of the staging to the end of the stand. */
   export function lasts(skills: readonly ISkill[], rests: number = RESTS): number {
-    return rests + skills.flatMap(({ beats }) => beats).reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
+    return rests + secondsOf(skills.flatMap(({ beats }) => beats));
   }
 
   /** Over the side of the lead: hand, hand, foot, foot. It ends as it began, `ASIDE` legs aside. */

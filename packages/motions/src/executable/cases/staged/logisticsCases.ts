@@ -25,7 +25,6 @@ import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
-import { bounded } from "../../../internal/statement/bounded";
 import { upright } from "./upright";
 
 /**
@@ -72,14 +71,10 @@ function folds(fold: IFold, from: IAutoMovieInstantReference, value: number): re
     return [
       propAct.shapes(`${id} pinch`, from, side, FINGERS.pinched, 0.5, at(`${id}/end`)),
       // The pads follow the edge and turn less than the flap.
-      propAct.drives({ id, from, join: worked(gripOf({ side, on: edge, hold: { turnX: OPEN, turnY: tilt(40), turnZ: tilt(40) } })), joint: ["box", flap], arrives: 0.6, values: [[value, 0.8]], lasts: 0.1 }),
+      propAct.drives({ id, from, join: worked(gripOf({ side, on: edge, hold: { ...propAct.within(40), turnX: OPEN } })), joint: ["box", flap], arrives: 0.6, values: [[value, 0.8]], lasts: 0.1 }),
       seen.moved(edge, `${id}/contact`, `${id}/value0`, { least: 0.15 }),
     ];
   });
-}
-
-function tilt(degrees: number) {
-  return bounded(degrees);
 }
 
 /** The blade goes along the seam, the flaps are turned out, and a mug comes out of the carton. */

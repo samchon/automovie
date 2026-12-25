@@ -27,7 +27,7 @@ import { shoulders } from "../../../internal/expression/shoulders";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ON_FACE } from "./ON_FACE";
 
-const { beats, clasped, CROSSED, KEPT, lies, stir } = idleCase;
+const { beats, clasped, CROSSED, KEPT, lies, stir, turned } = idleCase;
 
 /**
  * Moods of somebody who stands and waits, who is cold, and who leans on a wall or a counter.
@@ -45,7 +45,6 @@ function moods(): readonly IStagedCase[] {
   const { Thumb: _, ...four } = FINGERS.clasped;
   const down: playRows.IShown = { "neck.flexion": 0, "neck.twist": 0, "head.flexion": 0, "head.twist": 0 };
   const watch: playRows.IShown = { "neck.flexion": 8, "neck.twist": 5, "head.flexion": 10, "head.twist": 8 };
-  const turned = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
   const bored = {
     settles: 0.7, leaves: 0.6, pose: { hips: limbs.legs({ x: 0.05 }), chest: limbs.legs({ x: 0.02 }) },
     plays: [

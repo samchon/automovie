@@ -35,6 +35,7 @@ import { tableAt } from "./tableAt";
 import { thingStays } from "./thingStays";
 import { triggerPulled } from "./triggerPulled";
 import { workBench } from "./workBench";
+import { inclined } from "./inclined";
 
 /**
  * Tools that are used once: scissors, chopsticks, a knife with a fork, a spoon, a lid and a cap, a
@@ -111,10 +112,7 @@ function cuts(): IStagedCase {
 /** The spoon goes ahead under a crumb with its bowl tipped down, and lifts it level. */
 function scoops(): IStagedCase {
   const [half, bowl, crumb] = [0.004, shifted(onPart("spoon"), { y: 0.13 }), { x: -0.1, z: 0.44 }];
-  const place = (y: number, z: number, tipped: number): IAutoMovieFrameReference => {
-    const angle: number = (tipped * Math.PI) / 180;
-    return outAt({ x: crumb.x, y: workBench.TOP + y, z: crumb.z + z }, { x: 0, y: -Math.sin(angle), z: Math.cos(angle) }, { x: 0, y: Math.cos(angle), z: Math.sin(angle) });
-  };
+  const place = (y: number, z: number, tipped: number): IAutoMovieFrameReference => outAt({ x: crumb.x, y: workBench.TOP + y, z: crumb.z + z }, inclined(AXES.ahead, AXES.down, tipped), inclined(AXES.up, AXES.ahead, tipped));
   return companyCase("utensil-scoop", {
     seconds: 2.7, tables: [workBench()], boxes: [placeBox({ id: "crumb", half: { x: half, y: half, z: half }, mass: 0.005, at: workBench.place(crumb.x, crumb.z, half) })],
     things: () => [inHand.loose(AutoMovieArchetypeSpoon.create({ location: here(), id: "spoon", length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 }))],
@@ -273,7 +271,7 @@ function drillBody(): IAutoMovieStagingBody {
       ],
       joints: [{
         id: "trigger", parent: "body", child: "trigger", frame: { position: { x: 0, y: 0.085, z: 0.03 }, rotation: level },
-        motion: { type: "axes", axes: [{ id: "draw", motion: "slide", direction: { x: 0, y: 0, z: -1 }, range: { least: 0, most: TRIGGER }, rest: 0 }] },
+        motion: { type: "axes", axes: [{ id: "draw", motion: "slide", direction: AXES.back, range: { least: 0, most: TRIGGER }, rest: 0 }] },
       }],
       sites: [
         { id: "tip", material: "plastic", on: { type: "link", id: "body", frame: { position: { x: 0, y: 0.13, z: 0.2 }, rotation: ahead } }, surface: { type: "point" } },

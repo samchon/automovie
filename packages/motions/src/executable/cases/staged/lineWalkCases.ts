@@ -1,7 +1,3 @@
-import type { IAutoMovieInstantNamed } from "@automovie/interface";
-
-import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -13,7 +9,7 @@ import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { promised } from "./promised";
+import { bodySeen as seen } from "./bodySeen";
 
 /** A walk on a line puts each foot down on it in turn, carries the body along and ends standing on both feet. */
 export function lineWalkCases(): readonly IStagedCase[] {
@@ -32,7 +28,6 @@ export function lineWalkCases(): readonly IStagedCase[] {
       });
       const stands = (foot: Foot, z: number, from: string, to: string | null) => ({ a: worldAt({ x: 0, y: 0, z }), b: onPart("a", foot), from, to, sets: null });
       const starts = (foot: Foot, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", foot), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
-      const moment = (name: string): IAutoMovieInstantNamed => at(`walk/${name}`);
       return {
         seconds: 4.6, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
@@ -50,11 +45,9 @@ export function lineWalkCases(): readonly IStagedCase[] {
             ],
           }),
           ...([["rightSole", "swing1"], ["leftSole", "swing2"], ["rightSole", "swing3"]] as const).map(([foot, swing]) =>
-            promised(`${swing} is lifted`, here(), moment(swing), { type: "distance", from: onPart("ground", "top"), to: onPart("a", foot), along: AXES.up }, { least: 0.75 * LIFT })),
-          promised("the body goes along", here(), moment("footfall3"), {
-            type: "distance", from: held(onPart("a"), moment("footfall1")), to: onPart("a"), along: AXES.ahead,
-          }, { least: 0.45 }),
-          promised("it ends standing", here(), moment("end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { least: 0.9 * height }),
+            seen.past(foot, onPart("ground", "top"), AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
+          seen.moved(onPart("a"), "walk/footfall1", "walk/footfall3", { least: 0.45 }, AXES.ahead),
+          seen.past(onPart("a"), onPart("ground", "top"), AXES.up, "walk/end", { least: 0.9 * height }),
         ],
       };
     },

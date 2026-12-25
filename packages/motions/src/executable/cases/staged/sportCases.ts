@@ -152,7 +152,7 @@ function crouches(): IStagedCase {
     hands: { left: { fingers: FINGERS.cupped, at: { out: limbs.metre(0), up: limbs.metre(0), ahead: limbs.metre(0.46), fingers: AXES.up, palm: AXES.ahead } }, right: { fingers: FINGERS.eased, at: { out: limbs.metre(0.24), up: limbs.metre(-0.25), ahead: limbs.metre(0.05), fingers: AXES.down, palm: AXES.right } } },
   } as const;
   return setCase("sport-baseball-catcherCrouch", {
-    positions: [{ ...low, name: "low", arrives: 0.8 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: {}, arms: HANGING }],
+    positions: [{ ...low, name: "low", arrives: 0.8 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, ...setCase.STANDS }],
     contacts: SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), loosened(footing(`${side}ToePads`, {}, { from: "begin", to: null, sets: null })), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "relax" })]),
     balanced: ALWAYS,
     also: [seen.moved(onPart("a"), "set/still", "set/ready", { most: limbs.metre(-0.34) }, AXES.up), seen.past("leftPalm", "chest", AXES.ahead, ["set/ready", "set/relax"], { least: limbs.metre(0.27) })],

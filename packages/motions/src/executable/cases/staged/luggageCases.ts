@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeOverheadBin } from "@automovie/archetypes";
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -28,13 +27,14 @@ import { goesWay } from "./goesWay";
 import { graspOf } from "./graspOf";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { thingStays } from "./thingStays";
 import { withJoints } from "./withJoints";
+import { bodySeen as seen } from "./bodySeen";
+import { squareTo } from "../../../internal/whole-body/squareTo";
 
 /**
  * A traveller with a cabin case: trailed on two wheels, rolled upright beside the body, its bar put
@@ -66,7 +66,7 @@ function trailed(): IStagedCase {
       ]),
       ...rollsOn("suitcase", ["leftWheel", "rightWheel"]),
       goesAlong({ id: "walks", from: at(STAGE_START.id, tipped), ...walk }),
-      promised("the case has come along", here(), at("walks/end"), { type: "distance", from: held(onPart("suitcase"), at("walks/begin")), to: onPart("suitcase"), along: AXES.ahead }, { least: 2 }),
+      seen.moved(onPart("suitcase"), "walks/begin", "walks/end", { least: 2 }, AXES.ahead),
     ],
   });
 }
@@ -126,10 +126,10 @@ function hoisted(): IStagedCase {
       propAct.passes("comes to the opening", at("lifts/end"), [comesTo(onPart("suitcase"), lying({ x: 0.275, y: shelf + 0.03, z: 0.5 }), 0.9)]),
       AutoMovieMotionCarrying.setDown({
         id: "sets in", location: here(), from: at("comes to the opening/arrival0"), grip: null, arrives: 0.8, releases: 0.3, opens: null, returns: goesHome({ arrives: 0.8 }), stays: null, stance: UNSTATED,
-        place: { a: shifted(onPart("bin"), { x: -0.275, y: shelf, z: (BIN.depth - CASE.width) / 2 }, turnedTo(AXES.up, AXES.left)), b: facing(onPart("suitcase")), clear: 0 },
+        place: { a: shifted(onPart("bin"), { x: -0.275, y: shelf, z: (BIN.depth - CASE.width) / 2 }, squareTo(AXES.up, AXES.left)), b: facing(onPart("suitcase")), clear: 0 },
         others: [{ grip: null, opens: null, returns: goesHome({ side: "left", arrives: 0.8 }) }],
       }),
-      promised("the case has come up", here(), at("sets in/end"), { type: "distance", from: held(onPart("suitcase", "grip"), STAGE_START), to: onPart("suitcase", "grip"), along: AXES.up }, { least: 1.2 }),
+      seen.moved(onPart("suitcase", "grip"), STAGE_START.id, "sets in/end", { least: 1.2 }, AXES.up),
     ],
   });
 }
@@ -162,11 +162,7 @@ function tilted(seconds: number, axle: number, degrees: number, speed?: number):
 
 /** A place of the case on its wide back, with its top to the right of the person. */
 function lying(place: IAutoMovieVector3): IAutoMovieFrameReference {
-  return shifted({ type: "world" }, place, turnedTo(AXES.up, AXES.right));
-}
-
-function turnedTo(ahead: IAutoMovieVector3, up: IAutoMovieVector3): IAutoMovieQuaternion {
-  return AutoMovieGeometryRotationOperations.aimPlane(AXES.ahead, AXES.up, ahead, up, 0);
+  return shifted({ type: "world" }, place, squareTo(AXES.up, AXES.right));
 }
 
 const CASE = { height: 0.55, width: 0.4, depth: 0.23 } as const;

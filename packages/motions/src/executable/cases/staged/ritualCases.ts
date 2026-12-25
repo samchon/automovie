@@ -54,6 +54,7 @@ import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { ON_FACE } from "./ON_FACE";
+import { secondsOf } from "./secondsOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -96,7 +97,7 @@ function crossed(name: string, positions: readonly setCase.IPosition[], also: re
 }
 
 /** Seconds until the shanks are crossed, counted from the begin. */
-const SAT: number = setCase.BEGIN + floorWay.seated().positions.reduce((sum, { arrives }) => sum + arrives, 0) + 1;
+const SAT: number = setCase.BEGIN + secondsOf(floorWay.seated().positions) + 1;
 
 function meditations(): readonly IStagedCase[] {
   const [settles, holds, releases] = [1.2, 4, 1];
@@ -148,10 +149,10 @@ function warrior(kind: "one" | "two", front: AutoMovieBodySide): IStagedCase {
     ];
   };
   const home = (side: AutoMovieBodySide): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `${side}Home`, to: null, sets: null }));
-  const spent: number = setCase.BEGIN + way.positions.reduce((sum, { arrives }) => sum + arrives, 0);
+  const spent: number = setCase.BEGIN + secondsOf(way.positions);
   const HELD = ["set/posed", "set/kept"] as const;
   return setCase(`ritual-warrior-${kind}`, {
-    positions: [...way.positions, { ...posed, name: "posed", arrives: 1.2 }, { ...posed, name: "kept", arrives: 2 }, { ...between, name: "rises", arrives: 1.2 }, ...back(front, stride), ...back(rear, 0), { name: "closed", arrives: 0.4, hips: {}, arms: HANGING }],
+    positions: [...way.positions, { ...posed, name: "posed", arrives: 1.2 }, { ...posed, name: "kept", arrives: 2 }, { ...between, name: "rises", arrives: 1.2 }, ...back(front, stride), ...back(rear, 0), { name: "closed", arrives: 0.4, ...setCase.STANDS }],
     contacts: [...way.contacts, ...way.on(`${front}Loads`, [front]), ...way.on(`${rear}Loads`, [rear]), ...SIDES.flatMap(home)],
     balanced: [...way.balanced, { bodies: ["a"], from: "posed", to: "kept" }, { bodies: ["a"], from: `${rear}Home`, to: null }],
     also: [
@@ -174,7 +175,7 @@ function tree(on: "thigh" | "shank"): IStagedCase {
   return setCase(`ritual-tree-${on}`, {
     positions: [
       { ...over, name: "loads", arrives: 0.5 }, { ...over, name: "lifts", arrives: 0.35, feet: [footRaised("left", limbs.legs({ y: on === "thigh" ? 0.44 : 0.16 }))] }, { ...braced, name: "braced", arrives: 0.35 }, { ...posed, name: "posed", arrives: 1.2 }, { ...posed, name: "kept", arrives: 3 },
-      { ...braced, name: "lowered", arrives: 1 }, { ...over, name: "drops", arrives: 0.3, feet: [footRaised("left", limbs.legs({ y: 0.11 }))] }, { ...over, name: "landed", arrives: 0.3 }, { name: "rests", arrives: 0.4, hips: {}, arms: HANGING },
+      { ...braced, name: "lowered", arrives: 1 }, { ...over, name: "drops", arrives: 0.3, feet: [footRaised("left", limbs.legs({ y: 0.11 }))] }, { ...over, name: "landed", arrives: 0.3 }, { name: "rests", arrives: 0.4, ...setCase.STANDS },
     ],
     contacts: [
       ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: null, sets: null }), footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "landed", to: null, sets: null })]),

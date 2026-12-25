@@ -32,7 +32,6 @@ import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { cupFilling } from "./cupFilling";
 import { goesAlong } from "./goesAlong";
-import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { jointKept } from "./jointKept";
@@ -43,6 +42,9 @@ import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { after } from "../../../internal/statement/after";
 
 /**
  * Things that are taken from a place, carried, set down and let go, two needles that are brought
@@ -64,7 +66,7 @@ function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
     does: () => [
       picks({ side, holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
       puts(side, turned),
-      promised("the hand is away", here(), at("puts/end"), { type: "distance", from: onPart("load", `${side}Grip`), to: onPart("a", `${side}Palm`) }, { least: limbs.metre(0.1) }),
+      seen.apart(`${side}Palm`, onPart("load", `${side}Grip`), "puts/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -78,9 +80,9 @@ function takes(): readonly IStagedCase[] {
       seconds: 1.8, tables: [TABLE], things: () => [carton()],
       does: () => [
         AutoMovieMotionContact.rest({ id: "lies", location: here(), from: STAGE_START, lasts: null, a: tableAt.spot(), b: facing(onPart("load")), stance: UNSTATED }),
-        { type: "instant", id: "way", location: here(), at: { type: "second", second: BEGIN + 0.2 } },
+        { ...after("way", BEGIN, 0.2), location: here() },
         AutoMovieMotionHandling.pickUp({
-          id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), until: at("way"), support: null, grip: round("right"), arrives: 0.4, loads: 0.2,
+          id: "picks", location: here(), from: BEGIN, until: at("way"), support: null, grip: round("right"), arrives: 0.4, loads: 0.2,
           closes: graspOf({ on: "load" }), holds: null, carry: null, stays: null, stance: UNSTATED,
         }),
         stays,
@@ -98,10 +100,7 @@ function takes(): readonly IStagedCase[] {
       seconds: 3.2, tables: [TABLE], things: () => [carton()],
       does: () => [
         picks({ side: "right", holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
-        AutoMovieMotionHandling.putDown({
-          id: "puts", location: here(), from: at("picks/end"), grip: null, place: { a: tableAt.spot(MARK), b: facing(onPart("load")), clear: 0.05 },
-          arrives: 0.45, releases: 0.18, opens: null, returns: null, stays: null, stance: UNSTATED,
-        }),
+        propAct.puts({ id: "puts", from: at("picks/end"), thing: "load", on: tableAt.spot(MARK), clear: 0.05, arrives: 0.45, releases: 0.18, returns: null }),
       ],
     }),
   ];
@@ -118,18 +117,14 @@ function bottle(): IStagedCase {
     things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.5 }, 1), at: { x: -0.42, y: 0.9, z: 0.4 } })],
     does: () => [
       standsUntil("a", at("walks/begin")),
-      AutoMovieMotionHandling.pickUp({
-        id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot(), b: facing(onPart("bottle")), clear: 0.05 },
-        grip: barGrip.join("right", { on: upright(shifted(onPart("bottle"), { y: 0.07 })), radius: 0.035, hold: "firm" }), arrives: 0.6, loads: 0.15,
-        closes: graspOf({ on: "bottle" }), holds: at("puts/leaves"), carry: comesTo(onPart("bottle"), shifted(onPart("a", "chest"), { ...place, y: -0.25, z: 0.35 }), 0.5), stays: at("walks/end"),
-        stance: UNSTATED,
+      propAct.takes({
+        id: "picks", from: BEGIN, thing: "bottle", lies: tableAt.spot(), clear: 0.05,
+        grip: barGrip.join("right", { on: upright(shifted(onPart("bottle"), { y: 0.07 })), radius: 0.035, hold: "firm" }), arrives: 0.6,
+        closes: propAct.WHOLE_HAND, holds: at("puts/leaves"), carry: comesTo(onPart("bottle"), shifted(onPart("a", "chest"), { ...place, y: -0.25, z: 0.35 }), 0.5), stays: at("walks/end"),
       }),
       goesAlong({ id: "walks", from: at("picks/end"), carries: ["bottle"], ...walk }),
-      AutoMovieMotionHandling.putDown({
-        id: "puts", location: here(), from: at("walks/end"), grip: null, place: { a: tableAt.spot({ z: -0.05 }, 0, "shelf"), b: facing(onPart("bottle")), clear: 0.04 },
-        arrives: 0.8, releases: 0.2, opens: null, returns: null, stays: null, stance: UNSTATED,
-      }),
-      promised("the body has gone on", here(), at("walks/end"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.ahead }, { least: 0.5 }),
+      propAct.puts({ id: "puts", from: at("walks/end"), thing: "bottle", on: tableAt.spot({ z: -0.05 }, 0, "shelf"), clear: 0.04, arrives: 0.8, returns: null }),
+      seen.moved(onPart("a"), STAGE_START.id, "walks/end", { least: 0.5 }, AXES.ahead),
     ],
   });
 }
@@ -141,22 +136,18 @@ function needles(): IStagedCase {
     : shifted(worldAt({ x: 0.03, y: 1.13, z: 0.44 }), undefined, turnedBy("y", 45));
   const takesUp = (side: AutoMovieBodySide, from: IAutoMovieInstantReference): IAutoMovieStagingGroup => {
     const place = NEEDLE[side];
-    return AutoMovieMotionHandling.pickUp({
-      id: `takes ${side}`, location: here(), from, support: { a: worldAt(place), b: facing(onPart(`${side} needle`)), clear: 0.03 },
+    return propAct.takes({
+      id: `takes ${side}`, from, thing: `${side} needle`, lies: worldAt(place),
       grip: gripOf({ side, on: onPart(`${side} needle`), at: { x: 0, y: 0, z: 0.05 }, out: AXES.up, fingers: AXES.ahead }), arrives: 0.45, loads: 0.12,
-      closes: graspOf({ side, on: `${side} needle`, digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: null,
-      carry: comesTo(onPart(`${side} needle`), worldAt({ ...place, y: place.y + 0.08 }), 0.35), stays: 0, stance: UNSTATED,
+      closes: { side }, carry: comesTo(onPart(`${side} needle`), worldAt({ ...place, y: place.y + 0.08 }), 0.35),
     });
   };
   return companyCase("handling-bring-needle-tips", {
     seconds: 3.6,
     things: () => SIDES.map((side) => placeModel({ declaration: AutoMovieArchetypeCraftTool.create({ location: here(), id: `${side} needle`, kind: "knittingNeedle" }), at: NEEDLE[side] })),
     does: () => [
-      takesUp("left", at(STAGE_START.id, BEGIN)), takesUp("right", at("takes left/end")),
-      AutoMovieMotionHandling.bring({
-        id: "brings", location: here(), from: at("takes right/end"), stays: 0.5,
-        brings: [comesTo(onPart("left needle", "tip"), crossing("left"), 0.45), comesTo(onPart("right needle", "tip"), crossing("right"), 0.45)],
-      }),
+      takesUp("left", BEGIN), takesUp("right", at("takes left/end")),
+      propAct.brings("brings", at("takes right/end"), [comesTo(onPart("left needle", "tip"), crossing("left"), 0.45), comesTo(onPart("right needle", "tip"), crossing("right"), 0.45)], 0.5),
     ],
   });
 }
@@ -171,10 +162,10 @@ function pours(): IStagedCase {
     ],
     does: () => [
       AutoMovieMotionContact.rest({ id: "stands", location: here(), from: STAGE_START, lasts: null, a: tableAt.spot({ x: 0.05 }), b: facing(onPart("cup")), stance: UNSTATED }),
-      AutoMovieMotionHandling.pickUp({
-        id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot({ x: -0.15, z: -0.07 }), b: facing(onPart("pitcher")), clear: 0.05 },
-        grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), arrives: 0.5, loads: 0.2, closes: graspOf({ on: "pitcher" }), holds: null,
-        carry: comesTo(onPart("pitcher"), worldAt({ x: -0.25, y: 0.98, z: 0.32 }), 0.4), stays: 0, stance: UNSTATED,
+      propAct.takes({
+        id: "picks", from: BEGIN, thing: "pitcher", lies: tableAt.spot({ x: -0.15, z: -0.07 }), clear: 0.05,
+        grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), arrives: 0.5, loads: 0.2, closes: propAct.WHOLE_HAND,
+        carry: comesTo(onPart("pitcher"), worldAt({ x: -0.25, y: 0.98, z: 0.32 }), 0.4),
       }),
       AutoMovieMotionHandling.pour({
         id: "pours", location: here(), from: at("picks/end"), lip: onPart("pitcher", "lip"), mouth: onPart("cup", "mouth"), gap: 0.06, stance: UNSTATED,
@@ -194,12 +185,12 @@ function lever(): IStagedCase {
     seconds: 4.6, tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
     things: () => [placeModel({ declaration: AutoMovieArchetypeFireExtinguisher.create({ location: here(), id: "extinguisher" }), at: place })],
     does: () => [
-      AutoMovieMotionHandling.pickUp({
-        id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot(), b: facing(onPart("extinguisher")), clear: 0.05 },
+      propAct.takes({
+        id: "picks", from: BEGIN, thing: "extinguisher", lies: tableAt.spot(), clear: 0.05,
         // The thumb is left to the lever.
-        grip: barGrip.join("right", { on: onPart("extinguisher", "grip"), radius: 0.0175, hold: "firm" }), arrives: 0.45, loads: 0.15,
-        closes: graspOf({ on: "extinguisher", digits: ["Index", "Middle", "Ring", "Little"] }), holds: null,
-        carry: comesTo(onPart("extinguisher"), worldAt({ ...place, y: 0.6 }), 0.5), stays: null, stance: UNSTATED,
+        grip: barGrip.join("right", { on: onPart("extinguisher", "grip"), radius: 0.0175, hold: "firm" }), arrives: 0.45,
+        closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" },
+        carry: comesTo(onPart("extinguisher"), worldAt({ ...place, y: 0.6 }), 0.5), stays: null,
       }),
       jointKept("extinguisher", "pin", 0, { until: at("draws/contact") }),
       propAct.drives({
@@ -227,16 +218,15 @@ function writes(): IStagedCase {
       placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: pen! }),
     ],
     does: () => [
-      AutoMovieMotionHandling.pickUp({
-        id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: worldAt(pen!), b: facing(onPart("pen")), clear: 0.03 },
-        grip: gripOf({ on: onPart("pen"), at: { x: 0, y: 0, z: 0.115 }, out: AXES.up, fingers: AXES.ahead }), arrives: 0.45, loads: 0.12,
-        closes: graspOf({ on: "pen", digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: null, carry: null, stays: null, stance: UNSTATED,
+      propAct.takes({
+        id: "picks", from: BEGIN, thing: "pen", lies: worldAt(pen!),
+        grip: gripOf({ on: onPart("pen"), at: { x: 0, y: 0, z: 0.115 }, out: AXES.up, fingers: AXES.ahead }), arrives: 0.45, loads: 0.12, stays: null,
       }),
-      AutoMovieMotionHandling.bring({ id: "brings", location: here(), from: at("picks/lifts"), stays: 0, brings: [{ end: point, target: over(-0.035, 0.025, 0.025), arrives: 0.6, hold: tilted(45), stance: UNSTATED }] }),
+      propAct.brings("brings", at("picks/lifts"), [propAct.comes(point, over(-0.035, 0.025, 0.025), 0.6, tilted(45))], 0),
       AutoMovieMotionHeldTool.write({
         id: "writes", location: here(), from: at("brings/end"), tip: point, surface: face, hold: tilted(45), first: { x: -0.035, z: 0.025, when: 0.2 },
         further: [{ x: -0.015, z: 0.02, when: 0.23, corner: true }, { x: 0.007, z: -0.018, when: 0.32 }], stance: UNSTATED,
-        lifts: { end: point, target: over(0.007, 0.018, -0.018), arrives: 0.25, hold: tilted(45), stance: UNSTATED },
+        lifts: propAct.comes(point, over(0.007, 0.018, -0.018), 0.25, tilted(45)),
       }),
     ],
   });
@@ -253,22 +243,15 @@ function round(side: AutoMovieBodySide) {
 }
 
 function picks({ side, holds, carried }: { readonly side: AutoMovieBodySide; readonly holds: IAutoMovieInstantReference | null; readonly carried: IAutoMovieVector3 | null }): IAutoMovieStagingGroup {
-  return AutoMovieMotionHandling.pickUp({
-    id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.08 },
-    grip: round(side), arrives: 0.4, loads: 0.2, closes: graspOf({ side, on: "load" }), holds,
-    carry: carried === null ? null : comesTo(onPart("load"), worldAt(carried), 0.55), stays: holds === null ? null : 0, stance: UNSTATED,
+  return propAct.takes({
+    id: "picks", from: BEGIN, thing: "load", lies: tableAt.spot(), clear: 0.08, grip: round(side), arrives: 0.4, loads: 0.2, closes: { ...propAct.WHOLE_HAND, side }, holds,
+    carry: carried === null ? null : comesTo(onPart("load"), worldAt(carried), 0.55), stays: holds === null ? null : 0,
   });
 }
 
 function puts(side: AutoMovieBodySide, turned: number): IAutoMovieStagingGroup {
-  return AutoMovieMotionHandling.putDown({
-    id: "puts", location: here(), from: at("picks/end"), grip: null, place: { a: tableAt.spot(MARK, turned), b: facing(onPart("load")), clear: 0.05 },
-    arrives: 0.45, releases: 0.2, opens: null, returns: goesHome({ side }), stays: null, stance: UNSTATED,
-  });
+  return propAct.puts({ id: "puts", from: at("picks/end"), thing: "load", on: tableAt.spot(MARK, turned), clear: 0.05, arrives: 0.45, returns: { side } });
 }
-
-/** Seconds of standing before the hand sets out. */
-const BEGIN: number = 0.3;
 
 /** Where the carton stands, and how far from there its mark is. */
 const PLACE: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.45 };

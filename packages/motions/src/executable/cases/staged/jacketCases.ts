@@ -188,6 +188,11 @@ function drawn({ thing, side, from, start, way, grip, seconds: [reach, draw, bac
   ];
 }
 
+/** The right hand draws a thing some metres to the left. The palm looks away from the body, and the thumb and the index hold the rim. */
+function across(thing: string, start: IAutoMovieVector3, left: number): readonly IAutoMovieStagingStatement[] {
+  return drawn({ thing, side: "right", from: BEGIN, start, way: { x: left, y: 0, z: 0 }, grip: { out: AXES.back, fingers: { x: 0.6, y: 0.8, z: 0 } }, seconds: [0.4, 0.45, 0.4] });
+}
+
 /** Where a button and the pull of a zip sit before the right side of the chest, and how far they go. */
 const CENTRE: IAutoMovieVector3 = { x: -0.1, y: 1.15, z: 0.3 };
 const STROKE: number = 0.026;
@@ -207,8 +212,7 @@ function button(way: "close" | "open"): IStagedCase {
   const lip = (id: string, up: number) => placeBox({ id, half: { x: 0.0005, y: 0.015, z: 0.012 }, mass: null, at: shiftedBy(CENTRE, { x: STROKE / 2, y: up * 0.021, z: 0.008 }) });
   return companyCase(`dress-button-${way}`, {
     seconds: 2.2, boxes: [piece("button", { x: 0.0015, y: 0.0045, z: 0.0045 }, start), lip("upper lip", 1), lip("lower lip", -1)],
-    // The palm looks away from the body, and the thumb and the index hold the rim.
-    does: () => drawn({ thing: "button", side: "right", from: BEGIN, start, way: { x: way === "close" ? STROKE : -STROKE, y: 0, z: 0 }, grip: { out: AXES.back, fingers: { x: 0.6, y: 0.8, z: 0 } }, seconds: [0.4, 0.45, 0.4] }),
+    does: () => across("button", start, way === "close" ? STROKE : -STROKE),
   });
 }
 
@@ -217,7 +221,7 @@ function zipPull(way: "close" | "open"): IStagedCase {
   const start: IAutoMovieVector3 = way === "open" ? CENTRE : shiftedBy(CENTRE, { x: STROKE });
   return companyCase(`dress-zip-${way}`, {
     seconds: 2.2, boxes: [piece("pull", { x: 0.003, y: 0.004, z: 0.003 }, start), placeBox({ id: "teeth", half: { x: 0.04, y: 0.003, z: 0.001 }, mass: null, at: shiftedBy(CENTRE, { x: STROKE / 2, z: 0.0045 }) })],
-    does: () => drawn({ thing: "pull", side: "right", from: BEGIN, start, way: { x: way === "open" ? STROKE : -STROKE, y: 0, z: 0 }, grip: { out: AXES.back, fingers: { x: 0.6, y: 0.8, z: 0 } }, seconds: [0.4, 0.45, 0.4] }),
+    does: () => across("pull", start, way === "open" ? STROKE : -STROKE),
   });
 }
 

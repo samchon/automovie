@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
-import type { IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { at } from "../../../internal/statement/at";
@@ -24,6 +24,7 @@ import { runWay } from "./runWay";
 import { tumbleWay } from "./tumbleWay";
 import { ON_FACE } from "./ON_FACE";
 import { propAct } from "./propAct";
+import { secondsOf } from "./secondsOf";
 
 /**
  * High jumps over a bar at a stated height: a run that curves along the bar, one foot that pushes
@@ -82,7 +83,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
     beat("rests", 0.5),
   ];
   return companyCase(name, {
-    seconds: runWay.lasts({ steps: RUN }) + 0.07 + 0.12 + rises + falls + 0.25 + 0.5 + 0.4,
+    seconds: runWay.lasts({ steps: RUN }) + secondsOf(after) + 0.4,
     persons: [{ id: "a", moves: true }],
     things: () => [
       placeModel({
@@ -107,8 +108,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
         ],
       }),
       seen.past("hips", level, AXES.up, "jumps/clears", { least: limbs.leg(0.1) }),
-      ...SIDES.map((side): IAutoMovieStagingStatement =>
-        promised(`the ${side} foot is in the air`, here(), at("jumps/clears"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Sole`), along: AXES.up }, { least: limbs.leg(0.3) })),
+      ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, "jumps/clears", { least: limbs.leg(0.3) })),
       // The back comes down first, with the breast up and the heels in the air.
       ...["clears", "lands"].map((when) => promised(`the breast looks up as it ${when}`, here(), at(`jumps/${when}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a"), axisB: AXES.ahead }, { most: 60 })),
       ...SIDES.map((side) => seen.past(`${side}Heel`, mat, AXES.up, "jumps/lands", { least: limbs.leg(0.2) })),

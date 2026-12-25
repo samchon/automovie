@@ -311,7 +311,7 @@ function wipes(): readonly IStagedCase[] {
         ...skinWay.through(back, [brow("leftTemple", 0.4), brow("forehead", 0.14), brow("rightTemple", 0.14)]),
         { arrives: 0.2, hands: { right: { fingers: FINGERS.five, at: { out: limbs.arm(0.73), up: limbs.arm(0.43), ahead: limbs.arm(0.35), fingers: { x: 0.8, y: -0.4, z: 0.4 }, palm: { x: -0.3, y: -1, z: 0 } } } } },
       ],
-      back: 0.45, wears: sweat, also: [seen.past("rightPalm", "rightShoulderTop", { x: -1, y: 0, z: 0 }, "gesture/stroke3", { least: limbs.arm(0.09) })],
+      back: 0.45, wears: sweat, also: [seen.past("rightPalm", "rightShoulderTop", AXES.right, "gesture/stroke3", { least: limbs.arm(0.09) })],
     }),
     cloth("habit-wipe-sweat-cloth", 0.8, sweat, [["leftTemple", 0, 0.5], ["forehead", 0, 0.15], ["rightTemple", 0, 0.15]]),
     handCase("habit-wipe-tears", {

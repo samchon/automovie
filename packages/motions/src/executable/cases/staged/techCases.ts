@@ -60,7 +60,7 @@ const VIEW: IAutoMovieFrameReference = outAt(limbs.arms({ x: 0.14, y: 0.43, z: 0
 
 /** At the right ear, whose `+X` looks back, `+Y` out of the head and `+Z` up. */
 function atEar({ up, ahead }: (typeof ALONG)[keyof typeof ALONG]): IAutoMovieFrameReference {
-  return outAt(limbs.arms({ x: 0, y: 0.01, z: 0 }), { x: 0, y: -1, z: 0 }, { x: -ahead, y: 0, z: up }, onPart("a", "rightEar"));
+  return outAt(limbs.arms({ x: 0, y: 0.01, z: 0 }), AXES.down, { x: -ahead, y: 0, z: up }, onPart("a", "rightEar"));
 }
 
 /** Seconds from the begin until the phone is at the ear, and from there until it has been hung up. */

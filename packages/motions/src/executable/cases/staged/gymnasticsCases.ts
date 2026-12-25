@@ -25,8 +25,8 @@ import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import type { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
+import { secondsOf } from "./secondsOf";
 
 /**
  * A handstand that is held, a somersault ahead and one back to a mark, and a dive from a platform
@@ -55,7 +55,7 @@ function handstand(): IStagedCase {
   ];
   const lead1 = aside(lead, 0.1, 0.5);
   return companyCase("gymnastics-handstand", {
-    seconds: [first!, ...others].reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0), persons: [{ id: "a", moves: true }],
+    seconds: secondsOf([first!, ...others]), persons: [{ id: "a", moves: true }],
     does: () => [
       AutoMovieMotionPassage.course({
         id: "tumbles", location: here(), from: STAGE_START, beats: [first!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: "inverted", to: "held" }, { bodies: ["a"], from: "stood", to: null }],
@@ -98,7 +98,6 @@ function dive(): IStagedCase {
   const enters: IAutoMovieStagingInstant = {
     type: "instant", id: "enters", location: here(), at: { type: "event", that: { type: "within", measure: { type: "distance", from: surface, to: onPart("a", "leftPalm"), along: AXES.up }, within: { most: 0 } } },
   };
-  const above = (id: string, from: string, to: string, when: string, least: sized.ILength) => promised(id, here(), at(when), { type: "distance", from: onPart("a", from), to: onPart("a", to), along: AXES.up }, { least });
   return companyCase("gymnastics-platform-dive", {
     seconds: still + sinks + pushes + turns + stops, persons: [{ id: "a", at: { x: 0, y: water + platform, z: 0 }, moves: true }],
     // Its edge is under the balls of the feet.
@@ -121,7 +120,7 @@ function dive(): IStagedCase {
       }),
       ...SIDES.map((side) => propAct.brings(`${side} arm goes up`, at(STAGE_START.id, still), [propAct.comes(onPart("a", `${side}Palm`), handAt(side, low), sinks, propAct.nearly(35))], 0)),
       ...SIDES.map((side) => propAct.keeps(`${side} arm stays up`, at("dives/low"), propAct.comes(onPart("a", `${side}Palm`), handAt(side, over), pushes + 0.3, propAct.nearly(35)))),
-      seen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), above("the hips are over the head", "crown", "hips", "enters", limbs.leg(0.43)), above("the feet are over the hips", "hips", "leftFoot", "enters", limbs.leg(0.54)), above("the head is over the hands", "leftPalm", "crown", "enters", limbs.arm(0.17)),
+      seen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), seen.past("hips", "crown", AXES.up, "enters", { least: limbs.leg(0.43) }), seen.past("leftFoot", "hips", AXES.up, "enters", { least: limbs.leg(0.54) }), seen.past("crown", "leftPalm", AXES.up, "enters", { least: limbs.arm(0.17) }),
       promised("the water stops it below the surface", here(), at(STAGE_START.id, still + sinks + pushes + turns + stops), { type: "distance", from: surface, to: onPart("a"), along: AXES.up }, { least: -water, most: 0 }),
     ],
   });

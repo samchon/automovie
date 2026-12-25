@@ -27,6 +27,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { stanceWay } from "./stanceWay";
+import { secondsOf } from "./secondsOf";
 
 /**
  * Turns of a hammer thrower toward the pivot foot, which turns on its heel and then on its ball
@@ -65,15 +66,15 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
     ? [beat("release", 0.12, { root: hips(count, 430, 0) }), beat("followed", 0.4, { root: hips(count, 400, 0) }), beat("recovers", 0.7, { root: { ...hips(count, 360, 0), place: limbs.metres({ ...gone(count), y: -0.03 }) } })]
     : [beat("recovers", 0.68, { root: { ...hips(count, 360, 0), place: limbs.metres({ ...gone(count), y: -0.03 }) } })];
   const finish: string = `set/turn${count}`;
-  const seconds: number = 0.3 + 0.62 + each.reduce((sum, n) => sum + 0.92 * 0.88 ** (n - 1), 0) + (throws ? 1.22 : 0.68) + 0.3;
+  // The trunk winds against the way first.
+  const [first, ...others] = [beat("still", 0.3), beat("heel1", 0.62, { root: hips(0, -20, 0.02), named: arms, sets: "still" }), ...rounds, ...after3];
   return companyCase(name, {
-    seconds, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "x", value: 75 })) } : {}) }],
+    seconds: secondsOf([first!, ...others]) + 0.3, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "x", value: 75 })) } : {}) }],
     things: () => (throws ? [inHand.loose(AutoMovieArchetypeHammerThrow.create({ location: here(), kind: "men", id: "hammer", handleDiameter: 2 * HANDLE, handleWidth: 0.11, wireDiameter: 0.003 }, 1))] : []),
     does: () => [
       AutoMovieMotionPassage.course({
         id: "set", location: here(), from: STAGE_START,
-        // The trunk winds against the way first.
-        beats: [beat("still", 0.3), beat("heel1", 0.62, { root: hips(0, -20, 0.02), named: arms, sets: "still" }), ...rounds, ...after3],
+        beats: [first!, ...others],
         contacts: [
           ...SIDES.map((side) => stanceWay.placed(side, {}, { from: "begin", to: "heel1", sets: null })),
           ...each.flatMap((n) => [

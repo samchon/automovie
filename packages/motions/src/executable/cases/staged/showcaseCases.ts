@@ -42,7 +42,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
 import { turnCase } from "./turnCase";
 import { withThings } from "./withThings";
-import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Poses for a lens at eye height three metres ahead: a model who turns the trunk out of the line,
@@ -118,7 +117,7 @@ function posed(name: string, { turn, back, hips, wears, meets = [], hands = {}, 
       ...(steps ? [{ name: "loads", arrives: 0.35, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms }, { name: "steps", arrives: 0.3, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms, feet: [lifted] }] : []),
       { ...shown, name: "posed", arrives: steps ? 0.35 : 0.8, feet: trunk(hips) }, { ...shown, name: "kept", arrives: 1.8, feet: trunk(hips) },
       ...(steps ? [{ name: "unloads", arrives: 0.35, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms }, { name: "returns", arrives: 0.3, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms, feet: [lifted] }] : []),
-      { name: "home", arrives: steps ? 0.35 : 0.8, hips: {}, arms: HANGING },
+      { name: "home", arrives: steps ? 0.35 : 0.8, ...setCase.STANDS },
     ],
     contacts: FOOT_PARTS.flatMap((part) => [
       footing(`right${part}`, {}, { from: "begin", to: null, sets: null }),

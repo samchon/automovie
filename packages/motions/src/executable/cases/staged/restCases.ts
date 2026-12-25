@@ -133,7 +133,7 @@ function akimbo(): readonly IStagedCase[] {
   const planted = (name: string, [arrives, lasts, back]: readonly [number, number, number | null], pose: Pick<setCase.IPosition, "hips" | "chest">, wears: playRows.IShown, { thumbs = "back", also = [] }: { readonly thumbs?: "back" | "ahead"; readonly also?: readonly IAutoMovieStagingStatement[] } = {}): IStagedCase => {
     const hipped = { ...pose, arms: HANGING, hands: onSides.EASED, meets: SIDES.map((side) => onHip(side, thumbs)) } as const;
     return setCase(`rest-hands-on-hips-${name}`, {
-      positions: [{ ...hipped, name: "stroke", arrives }, { ...hipped, name: "leaves", arrives: lasts }, ...(back === null ? [] : [{ name: "home", arrives: back, hips: {}, arms: HANGING }])],
+      positions: [{ ...hipped, name: "stroke", arrives }, { ...hipped, name: "leaves", arrives: lasts }, ...(back === null ? [] : [{ name: "home", arrives: back, ...setCase.STANDS }])],
       contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: ALWAYS,
       also: [worn(wears, arrives, lasts, back), ...hipsSeen(thumbs), ...also],
     });
@@ -223,7 +223,7 @@ function apart(name: string, { out, load, arrives, lasts, back }: IApart, shown:
   return setCase(name, {
     positions: [
       { ...over, name: "loaded", arrives: load }, { ...lifted, name: "lifts", arrives: arrives / 2 }, { ...stand, name: "stroke", arrives: arrives / 2 }, { ...stand, name: "leaves", arrives: lasts },
-      { ...over, name: "released", arrives: load }, { ...lifted, name: "returns", arrives: back / 2 }, { ...over, name: "back", arrives: back / 2 }, { name: "home", arrives: 0.3, hips: {}, arms: HANGING },
+      { ...over, name: "released", arrives: load }, { ...lifted, name: "returns", arrives: back / 2 }, { ...over, name: "back", arrives: back / 2 }, { name: "home", arrives: 0.3, ...setCase.STANDS },
     ],
     contacts: [
       ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "begin", to: null, sets: null })),

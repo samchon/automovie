@@ -48,4 +48,4 @@ function bows(): IAutoMovieStagingStatement {
 }
 
 /** Degrees by which the face looks below the horizon. */
-const FACE_DOWN = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: { x: 1, y: 0, z: 0 } } as const;
+const FACE_DOWN = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: AXES.left } as const;

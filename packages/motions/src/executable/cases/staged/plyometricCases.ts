@@ -54,8 +54,8 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
         // It stands before a foot leaves the box again.
         { name: `over${n}`, arrives: 0.3, over: { y: BOX, z: ON }, hips: limbs.legs({ x: -0.075 * out }), arms: HANGING },
         { name: `lowers${n}`, arrives: STEP / 2, over: { y: BOX, z: ON }, hips: limbs.legs({ x: -0.075 * out, y: -0.161, z: -0.108 }), arms: HANGING, feet: clears(side) }, { ...lowered, name: `down${n}`, arrives: STEP / 2 },
-        { name: `follows${n}`, arrives: STEP / 2, hips: limbs.legs({ x: 0.054 * out, z: 0.086 }), arms: HANGING, feet: clears(last) }, { name: `home${n}`, arrives: STEP / 2, hips: {}, arms: HANGING },
-        { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
+        { name: `follows${n}`, arrives: STEP / 2, hips: limbs.legs({ x: 0.054 * out, z: 0.086 }), arms: HANGING, feet: clears(last) }, { name: `home${n}`, arrives: STEP / 2, ...setCase.STANDS },
+        { name: `rest${n}`, arrives: PAUSE, ...setCase.STANDS },
       ]),
     ],
     contacts: [
@@ -104,7 +104,7 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
   const tucked: number = (STAGE_GRAVITY * flight ** 2) / 8 + 0.31;
   return setCase(`plyometric-${name}`, {
     positions: setCase.TWICE.flatMap((n): readonly setCase.IPosition[] => [
-      ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, hips: {}, arms: HANGING },
+      ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, ...setCase.STANDS },
     ]),
     contacts: SIDES.flatMap((foot) => [
       ...setCase.TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
@@ -122,7 +122,7 @@ function jumped(n: number, { from, flight, dips, feet, lands }: { readonly from:
     { name: `takeoff${n}`, arrives: 0.3, hips: null, arms: [150, 10] },
     { name: `air${n}`, arrives: flight / 2, hips: null, feet, arms: [115, 10], sets: `takeoff${n}` }, { name: `land${n}`, arrives: flight / 2, hips: null, arms: [80, 10] },
     { name: `absorbed${n}`, arrives: 0.3, over: lands, hips: limbs.legs({ y: -0.258, z: -0.194 }), chest: limbs.legs({ z: 0.022 }), arms: [80, 10], sets: `land${n}` },
-    { name: `stood${n}`, arrives: 0.6, over: lands, hips: {}, arms: HANGING },
+    { name: `stood${n}`, arrives: 0.6, over: lands, ...setCase.STANDS },
   ];
 }
 

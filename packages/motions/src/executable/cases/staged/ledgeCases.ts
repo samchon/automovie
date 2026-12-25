@@ -63,16 +63,20 @@ const WIDE: number = 0.3;
 /** Metres from the rim down to the soles of somebody of that size who hangs from it with long arms. */
 const LONG: number = 2.0355;
 
+/** Metres from the middle line of the pipe and of the branch to their surface. */
+const TUBE: number = 0.0155;
+const BOUGH: number = 0.07;
+
 const PIPE: IRim = {
-  on: onPart("rim", "bar"), radius: 0.0155,
-  thing: () => placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: "rim", kind: "gym", height: HIGH - 0.0155, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: AHEAD }, fixed: true }),
+  on: onPart("rim", "bar"), radius: TUBE,
+  thing: () => placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: "rim", kind: "gym", height: HIGH - TUBE, length: 1.15, diameter: 2 * TUBE, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: AHEAD }, fixed: true }),
 };
 
 /** The lowest branch of a tree that stands to the right, across the body. */
 const BRANCH: IRim = {
-  on: onPart("rim", "branch1"), radius: 0.07,
+  on: onPart("rim", "branch1"), radius: BOUGH,
   thing: () => placeModel({
-    declaration: AutoMovieArchetypeTree.create({ location: here(), id: "rim", kind: "whiteOak", dbh: 0.6, branches: 2, branchHeight: HIGH - 0.07, branchGap: 0.75, branchLength: 2, branchDiameter: 0.14, divergence: 137.5, seatOut: 0.45, rupture: 57e6 }, 1),
+    declaration: AutoMovieArchetypeTree.create({ location: here(), id: "rim", kind: "whiteOak", dbh: 0.6, branches: 2, branchHeight: HIGH - BOUGH, branchGap: 0.75, branchLength: 2, branchDiameter: 2 * BOUGH, divergence: 137.5, seatOut: 0.45, rupture: 57e6 }, 1),
     at: { x: -1.3, y: 0, z: AHEAD }, facing: 90, fixed: true,
   }),
 };
@@ -142,7 +146,7 @@ const SLAB = { thick: 0.2, deep: 1.2, gap: 0.06 } as const;
 /** Up over the rim onto straight arms, one foot and the other one onto the slab behind it, and only then the hands let go. */
 function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): IStagedCase {
   const other: AutoMovieBodySide = otherOf(lead);
-  const [feet, top] = [AHEAD + SLAB.gap + 0.28, HIGH - 0.0155] as const;
+  const [feet, top] = [AHEAD + SLAB.gap + 0.28, HIGH - TUBE] as const;
   // The hips stay behind the hands until both feet are up there.
   const [rim, slab] = [{ y: top }, { y: top, z: feet }] as const;
   const folded: setCase.IPose = { over: rim, hips: limbs.metres({ y: -0.7, z: -0.05 }), chest: limbs.metres({ z: 0.16 }), arms: HANGING, hands: onSides.GRIPPED };

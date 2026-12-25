@@ -21,7 +21,6 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
-import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IHands = Pick<setCase.IPosition, "hands" | "meets">;
@@ -86,8 +85,8 @@ export namespace idleCase {
 
   /** The positions, contacts and acts, for a person who stands or sits at the begin. */
   export function setOf({ settles = 0.5, leaves = 0.5, lasts = 6, pose = {}, moves = [], plays = [], legs, bears = [], balanced = ALWAYS, beside, also = [] }: IIdle): setCase.ISet {
-    const rests: setCase.IPose = { hips: {}, arms: HANGING, ...pose };
-    const upright: setCase.IPose = { hips: {}, arms: HANGING };
+    const rests: setCase.IPose = { ...setCase.STANDS, ...pose };
+    const upright: setCase.IPose = { ...setCase.STANDS };
     const between: number = lasts - settles - leaves;
     const kept: number = between - moves.reduce((sum, { arrives }) => sum + arrives, 0);
     const share: number = legs === undefined ? 1 : 0.5;
@@ -112,6 +111,11 @@ export namespace idleCase {
   export function played({ id, rest, stirs = [] }: IPlay, { settles, between, leaves }: Readonly<Record<"settles" | "between" | "leaves", number>>): IAutoMovieStagingGroup {
     const stirred: number = stirs.reduce((sum, [seconds]) => sum + seconds, 0);
     return playRows(id, setCase.BEGIN, [[0, still(rest)], [settles, rest], ...stirs, [between - stirred, rest], [leaves, still(rest)]]);
+  }
+
+  /** Degrees to the left of the neck and of the head over it. */
+  export function turned(neck: number, head: number): playRows.IShown {
+    return { "neck.twist": neck, "head.twist": head };
   }
 
   /** Nothing for some seconds, and then there, a while there and back. */

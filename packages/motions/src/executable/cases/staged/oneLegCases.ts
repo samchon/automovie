@@ -202,12 +202,12 @@ function stepUp(name: string, sides: readonly AutoMovieBodySide[]): IStagedCase 
           { name: `on${n}`, arrives: STEP / 2, hips: landed, arms: HANGING },
           { name: `drives${n}`, arrives: 0.3 * UP, over, hips: limbs.metres({ x: 0.04 * out, y: -0.29, z: -0.1 }), arms: HANGING },
           { name: `follows${n}`, arrives: 0.35 * UP, over, hips: limbs.metres({ x: 0.06 * out, y: -0.13, z: -0.01 }), arms: HANGING, feet: clears(trail, 0.28) },
-          { name: `high${n}`, arrives: 0.35 * UP, over, hips: {}, arms: HANGING },
+          { name: `high${n}`, arrives: 0.35 * UP, over, ...setCase.STANDS },
           { name: `turns${n}`, arrives: REST, over, hips: limbs.metres({ x: 0.07 * out }), arms: HANGING },
           { name: `lowers${n}`, arrives: 0.4 * DOWN, over, hips: limbs.metres({ x: 0.06 * out, y: -0.11, z: -0.07 }), arms: HANGING, feet: clears(trail, 0.22) },
           { name: `down${n}`, arrives: 0.6 * DOWN, hips: landed, arms: HANGING },
           { name: `leaves${n}`, arrives: STEP / 2, hips: limbs.metres({ x: -0.05 * out, z: 0.06 }), arms: HANGING, feet: clears(lead, 0.2) },
-          { name: `home${n}`, arrives: STEP / 2, hips: {}, arms: HANGING },
+          { name: `home${n}`, arrives: STEP / 2, ...setCase.STANDS },
         ];
       }),
       RESTS,
@@ -356,7 +356,7 @@ const DOWN: number = 1.4;
 const PAUSE: number = 0.3;
 const UP: number = 1;
 const REST: number = 0.4;
-const RESTS: setCase.IPosition = { name: "rest", arrives: 0.4, hips: {}, arms: HANGING };
+const RESTS: setCase.IPosition = { name: "rest", arrives: 0.4, ...setCase.STANDS };
 
 /** Legs of a step on which both knees of a lunge bend square. */
 const STRIDE: number = 0.925;
