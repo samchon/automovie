@@ -2,6 +2,7 @@ import type { IAutoMovieRig, IAutoMovieRigCoupling, IAutoMovieRigFreedom } from 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { numberRig } from "../rig-pose/numberRig";
 import { openReport } from "./openReport";
 import { readRigLaws } from "./readRigLaws";
 
@@ -42,6 +43,29 @@ test("a law is read alike whether it always binds, for a while or one way", (): 
   for (const law of [rod, table(0, 40)])
     for (const toward of ["greater", "smaller"] as const)
       assert.deepEqual(faults({ ...law, oneWay: { toward } } as IAutoMovieRigCoupling), []);
+});
+
+test("whoever draws a rig and whoever moves it read the same laws", (): void => {
+  const sum: IAutoMovieRigCoupling = {
+    type: "sum", id: "sum", range: { least: 0, most: 0 }, holds: { of: "flap" },
+    terms: [
+      { coordinate: { of: "flap" }, factor: -1 },
+      { coordinate: { of: "wheel" }, factor: 2, table: { rows: [{ at: 0, value: 0 }, { at: 360, value: 10 }], repeats: true } },
+      { coordinate: { of: "ball", axis: "twist" }, factor: 0.5, times: { of: "lever" } },
+    ],
+  };
+  const base: IAutoMovieRig = rigOf(rod, swing, table(0, 40), sum);
+  const rows = [{ at: 0, least: 0, most: 30 }, { at: 1, least: 0, most: 90 }];
+  const rig: IAutoMovieRig = {
+    ...base,
+    joints: base.joints!.map((joint) => (joint.id === "flap" && joint.motion.type === "axes"
+      ? { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, rangeBy: { coordinate: { of: "lever" }, rows } })) } }
+      : joint)),
+  };
+  const { layout, coordinates, couplings } = readRigLaws(rig, openReport());
+  assert.equal(couplings.length, 4);
+  assert.ok(coordinates.some(({ by }) => by !== null));
+  assert.deepEqual(numberRig(rig), { rig, links: layout.links, coordinates, couplings });
 });
 
 test("a law beyond its follower is refused, also while it binds for a while alone", (): void => {

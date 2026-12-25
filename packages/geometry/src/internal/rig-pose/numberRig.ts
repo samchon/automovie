@@ -9,8 +9,13 @@ import type {
 import type { IRigLayout } from "../rig-reading/IRigLayout";
 import type { IRigNames } from "../rig-reading/IRigNames";
 import { layRigOut } from "../rig-reading/layRigOut";
+import { narrowCoordinate } from "../rig-reading/narrowCoordinate";
 import { numberRigNames } from "../rig-reading/numberRigNames";
 import { openReport } from "../rig-reading/openReport";
+import { writeRigRod } from "../rig-reading/writeRigRod";
+import { writeRigSum } from "../rig-reading/writeRigSum";
+import { writeRigSwing } from "../rig-reading/writeRigSwing";
+import { writeRigTable } from "../rig-reading/writeRigTable";
 import type { INumberedRig } from "./INumberedRig";
 import { findRigNumber } from "./findRigNumber";
 
@@ -27,15 +32,9 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
   const layout: IRigLayout = layRigOut(rig, names, orderLinks(rig, names));
   const { links } = layout;
   const coordinates: readonly IAutoMovieResolvedCoordinate[] = layout.coordinates.map((one, number) => {
-    const { coordinate, rows } = layout.freedoms[number]?.rangeBy ?? {};
-    const other: number = coordinate ? findRigNumber(layout.coordinates, coordinate) : -1;
-    return other < 0 ? one : {
-      ...one,
-      by: {
-        coordinate: other,
-        rows: Float64Array.from(rows!.flatMap(({ at, least, most }) => [at, least, most])),
-      },
-    };
+    const freedom = layout.freedoms[number];
+    const by: IAutoMovieRigCoordinate | undefined = freedom?.rangeBy?.coordinate;
+    return narrowCoordinate(one, freedom, by ? findRigNumber(layout.coordinates, by) : -1);
   });
   return {
     rig,
@@ -63,31 +62,18 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
     if (coupling.while || coupling.at || ("oneWay" in coupling && coupling.oneWay))
       return null;
     if (coupling.type === "sum") {
-      const { terms, range } = coupling;
-      const read = terms.map(({ coordinate, factor, table, times }) => {
-        const by: readonly number[] = times ? find(times) : [-1];
-        const rows: IAutoMovieResolvedRig.IRows | null = table
-          ? {
-              rows: Float64Array.from(table.rows.flatMap(({ at, value }) => [at, value])),
-              repeats: table.repeats === true,
-            }
-          : null;
-        return find(coordinate).flatMap((number) =>
-          by.map((other) => ({ number, factor, rows, other })),
-        );
-      });
-      if (read.some((term) => term.length === 0)) return null;
-      const all = read.flat();
-      return {
-        type: "sum",
-        coordinates: Int32Array.from(all, ({ number }) => number),
-        factors: Float64Array.from(all, ({ factor }) => factor),
-        ...(all.some(({ rows }) => rows) && { tables: all.map(({ rows }) => rows) }),
-        ...(all.some(({ other }) => other >= 0) && {
-          times: Int32Array.from(all, ({ other }) => other),
-        }),
-        ...range,
-      };
+      const { terms, holds } = coupling;
+      const counted: readonly (readonly writeRigSum.ICounted[])[] = terms.map(
+        ({ coordinate, times }, term) => {
+          const by: readonly number[] = times ? find(times) : [-1];
+          return find(coordinate).flatMap((number) =>
+            by.map((other) => ({ number, term, times: other })),
+          );
+        },
+      );
+      if (counted.some((term) => term.length === 0)) return null;
+      const held: number = holds ? findRigNumber(coordinates, holds) : -1;
+      return writeRigSum(coupling, counted.flat(), held < 0 ? null : held);
     }
     const follower: number = findRigNumber(coordinates, coupling.follower);
     if (follower < 0) return null;
@@ -95,32 +81,13 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
       const ball: number = coordinates.findIndex(
         ({ of, motion }) => of === coupling.ball && motion === "swing-x",
       );
-      return ball < 0
-        ? null
-        : {
-            type: "swing",
-            ball,
-            from: coupling.from,
-            follower,
-            rows: Float64Array.from(
-              coupling.rows.flatMap((row) => [row.angle, row.follower]),
-            ),
-          };
+      return ball < 0 ? null : writeRigSwing(coupling, ball, follower);
     }
     const leader: number = findRigNumber(coordinates, coupling.leader);
     if (leader < 0) return null;
-    if (coupling.type === "table")
-      return {
-        type: "table",
-        leader,
-        follower,
-        rows: Float64Array.from(
-          coupling.rows.flatMap((row) => [row.leader, row.follower]),
-        ),
-        ...(coupling.repeats && { repeats: true as const }),
-      };
-    const { crank, rod, offset = 0, dead = 0 } = coupling;
-    return { type: "rod", leader, follower, crank, rod, offset, dead };
+    return coupling.type === "table"
+      ? writeRigTable(coupling, leader, follower)
+      : writeRigRod(coupling, leader, follower);
   }
 }
 

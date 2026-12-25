@@ -10,6 +10,7 @@ import type { IRigNames } from "./IRigNames";
 import { checkRigChannels } from "./checkRigChannels";
 import { checkRigJoints } from "./checkRigJoints";
 import { layRigOut } from "./layRigOut";
+import { narrowCoordinate } from "./narrowCoordinate";
 import { numberRigNames } from "./numberRigNames";
 import { orderRigLinks } from "./orderRigLinks";
 import { readRigCouplings } from "./readRigCouplings";
@@ -29,21 +30,8 @@ export function readRigLaws(rig: IAutoMovieRig, report: IReadingReport): IRigLaw
   const { coordinates, freedoms }: IRigLayout = layout;
   return {
     layout,
-    coordinates: coordinates.map((coordinate, number: number): IAutoMovieResolvedCoordinate => {
-      const other: number = narrowed[number] ?? -1;
-      const rows = freedoms[number]?.rangeBy?.rows;
-      return other < 0 || rows === undefined
-        ? coordinate
-        : {
-            ...coordinate,
-            by: {
-              coordinate: other,
-              rows: Float64Array.from(
-                rows.flatMap(({ at, least, most }): readonly number[] => [at, least, most]),
-              ),
-            },
-          };
-    }),
+    coordinates: coordinates.map((coordinate, number: number): IAutoMovieResolvedCoordinate =>
+      narrowCoordinate(coordinate, freedoms[number], narrowed[number] ?? -1)),
     couplings: readRigCouplings(layout, report),
     shares: readRigShares(layout, report),
   };
