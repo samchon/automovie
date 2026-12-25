@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { isRigidPairSeparatedOverSpan } from "./isRigidPairSeparatedOverSpan";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -329,6 +330,40 @@ describe("isRigidPairSeparatedOverSpan", (): void => {
       legB.dispose();
       lShape.dispose();
       probe.dispose();
+    }
+  });
+
+  test("areLocalRigidSurfacesSeparated returns a sound lower bound <= true distance on overlapping-AABB tilted meshes with default targetMargin", (): void => {
+    // Two thin slabs tilted 45 degrees in XY, offset along their shared normal
+    // by true surface gap `d = 0.08 m`. Their AABBs overlap completely, so
+    // leaf triangle pairs reach `triangleDistance` with default `targetMargin === margin`.
+    const slab: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 0.04, 1.0);
+    try {
+      const topo = readCollisionTopology(slab)!;
+      const rot: THREE.Matrix4 = new THREE.Matrix4().makeRotationZ(Math.PI / 4);
+      // Center-to-center distance along normal (-sin45, cos45, 0) is 0.04 + 0.08 = 0.12 m.
+      const normalShift: number = (0.04 + 0.08) * Math.SQRT1_2;
+      const worldA: THREE.Matrix4 = rot.clone();
+      const worldB: THREE.Matrix4 = new THREE.Matrix4()
+        .makeTranslation(-normalShift, normalShift, 0)
+        .multiply(rot);
+      const margin: number = 0.001;
+      const trueDistance: number = 0.08;
+      const proven: number | null = areLocalRigidSurfacesSeparated(
+        topo,
+        worldA,
+        topo,
+        worldB,
+        margin,
+      );
+      assert.ok(proven !== null);
+      assert.ok(proven > margin, `expected proven > ${margin}, got ${proven}`);
+      assert.ok(
+        proven <= trueDistance + 1e-6,
+        `proven gap ${proven} must never overstate true surface distance ${trueDistance}`,
+      );
+    } finally {
+      slab.dispose();
     }
   });
 });

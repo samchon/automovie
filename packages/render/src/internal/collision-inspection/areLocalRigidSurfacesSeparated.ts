@@ -76,8 +76,8 @@ export function areLocalRigidSurfacesSeparated(
   const rowX: number = Math.hypot(ie[0]!, ie[4]!, ie[8]!);
   const rowY: number = Math.hypot(ie[1]!, ie[5]!, ie[9]!);
   const rowZ: number = Math.hypot(ie[2]!, ie[6]!, ie[10]!);
-  const exactUpToTarget: boolean = targetMargin > worldMargin;
-  const pruneLimit: number = exactUpToTarget ? targetMargin : worldMargin;
+  const pruneLimit: number =
+    targetMargin > worldMargin ? targetMargin : worldMargin;
 
   // With orthogonal columns the squared gaps of the three axes add up to the
   // Euclidean lower bound `(dx*sx)^2 + (dy*sy)^2 + (dz*sz)^2`. A cosine within
@@ -300,14 +300,11 @@ export function areLocalRigidSurfacesSeparated(
             eb1 * vb2.x + eb5 * vb2.y + eb9 * vb2.z + eb13,
             eb2 * vb2.x + eb6 * vb2.y + eb10 * vb2.z + eb14,
           );
-          // When computing exact distance up to `targetMargin`, cull triangle
-          // plane checks only against `bestProvenGap` (never against a smaller
-          // margin that would return `Infinity` without recording a lower bound).
-          const triCull: number = exactUpToTarget
-            ? bestProvenGap < Number.MAX_VALUE
-              ? bestProvenGap
-              : -1
-            : worldMargin;
+          // Cull triangle separating-plane checks only against `bestProvenGap` so
+          // a leaf pair separated by `d > worldMargin` never returns `Infinity`
+          // and leaves `bestProvenGap` overstated (`Number.MAX_VALUE` or `> d`).
+          const triCull: number =
+            bestProvenGap < Number.MAX_VALUE ? bestProvenGap : -1;
           const dist: number = triangleDistance(
             scratchSa0,
             scratchSa1,
