@@ -1,6 +1,6 @@
 import {
   IAutoMovieSpace,
-  type IAutoMovieRenderSubject,
+  type IAutoMovieRenderContent,
 } from "@automovie/interface";
 
 import { AutoMovieFilmRenderNode } from "../../render/AutoMovieFilmRenderNode";
@@ -12,7 +12,7 @@ import { environmentClaims } from "./environmentClaims";
 /*
  * Every entity-level claim in the subject, without the members of populations.
  */
-export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
+export function collectClaims(subject: IAutoMovieRenderContent): IClaim[] {
   const claims: IClaim[] = [];
   const owned: Set<string> = new Set<string>();
   for (const environment of subject.environments ?? [])

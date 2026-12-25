@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type {
   IAutoMovieCompiledPopulation,
-  IAutoMovieRenderSubject,
+  IAutoMovieRenderContent,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSemanticMaskError,
@@ -20,13 +20,13 @@ interface ISemanticMaskVerificationCase {
 }
 
 /** The five-node tower scene. */
-function subject(): IAutoMovieRenderSubject {
+function subject(): IAutoMovieRenderContent {
   return {
     scene: sceneFixture(),
   };
 }
 
-function maskOf(input: IAutoMovieRenderSubject = subject()): IAutoMovieSemanticMask {
+function maskOf(input: IAutoMovieRenderContent = subject()): IAutoMovieSemanticMask {
   const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(input);
   assert.ok(result.success, JSON.stringify(result));
   return result.value;
@@ -83,7 +83,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
   test("a population has a colour of its own beside the nodes of the scene, and so has each member but its heroes", (): void => {
     const populations = [
       { id: "guard", count: 3, heroes: [{ slot: 1, actor: "captain" }] }, { id: "crowd", count: 0, heroes: [] },
-    ] as unknown as IAutoMovieRenderSubject["populations"];
+    ] as unknown as IAutoMovieRenderContent["populations"];
     const entries = maskOf({ ...subject(), populations }).entries;
     assert.deepEqual(entries.filter(({ kind }) => kind === "population").map(({ nodes }) => nodes), [["population:crowd"], ["population:guard"]]);
     assert.deepEqual(entries.filter(({ kind }) => kind === "population-slot").map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })), [
@@ -108,7 +108,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
   });
 
   test("a drawable of any kind has a colour of its own under its own id", (): void => {
-    const drawables: IAutoMovieRenderSubject["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
+    const drawables: IAutoMovieRenderContent["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
       owner: "node:house", nodes: ["smoke:chimney"] }];
     const entries = maskOf({ ...subject(), drawables }).entries;
     const entry = entries.find(({ id }) => id === "smoke:chimney");
@@ -130,7 +130,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.limit, limit);
   });
 
-  function forest(count: number): IAutoMovieRenderSubject {
+  function forest(count: number): IAutoMovieRenderContent {
     // The mask reads the identity, the size and the heroes of a population, and nothing of its layout.
     return { ...subject(), populations: [{ id: "forest", count, heroes: [] } as unknown as IAutoMovieCompiledPopulation] };
   }

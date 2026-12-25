@@ -10,7 +10,7 @@ import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
  * of a building that own each other, and the members of a population. All else is a drawable,
  * so a new kind of matter needs no change here.
  */
-export interface IAutoMovieRenderSubject {
+export interface IAutoMovieRenderContent {
   /** Staged scene: ordinary nodes, lights, and the render environment. */
   scene: IAutoMovieSceneDisplay;
 

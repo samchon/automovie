@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySemanticMaskOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieRenderSubject,
+  IAutoMovieRenderContent,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskCapacityError,
@@ -87,7 +87,7 @@ export namespace AutoMovieFilmRenderSemanticMask {
    * Duplicate identities and required claims above capacity refuse derivation.
    */
   export function deriveAutoMovieSemanticMask(
-    subject: IAutoMovieRenderSubject,
+    subject: IAutoMovieRenderContent,
   ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
     return deriveSemanticMaskInternal(subject);
   }

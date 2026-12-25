@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRenderSubject,
+  IAutoMovieRenderContent,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
@@ -16,7 +16,7 @@ import { collectSlotClaims } from "./collectSlotClaims";
 import { digestSemanticMask } from "./digestSemanticMask";
 
 export function deriveSemanticMask(
-  subject: IAutoMovieRenderSubject,
+  subject: IAutoMovieRenderContent,
 ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
   const claims: IClaim[] = collectClaims(subject);
   // Two claimants of one semantic id would take two colours under one name, and

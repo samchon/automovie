@@ -38,7 +38,7 @@ export type * from "./IAutoMovieRenderDrawable";
 export type * from "./IAutoMovieRenderModelCost";
 export type * from "./IAutoMovieRenderObservation";
 export type * from "./IAutoMovieRenderReassembly";
-export type * from "./IAutoMovieRenderSubject";
+export type * from "./IAutoMovieRenderContent";
 export type * from "./IAutoMovieRenderTarget";
 export type * from "./IAutoMovieRenderTargetAsset";
 export type * from "./IAutoMovieRenderTargetDrift";

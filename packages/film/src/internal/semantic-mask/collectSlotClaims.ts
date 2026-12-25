@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderSubject } from "@automovie/interface";
+import type { IAutoMovieRenderContent } from "@automovie/interface";
 
 import { AutoMovieFilmRenderNode } from "../../render/AutoMovieFilmRenderNode";
 import type { IClaim } from "./IClaim";
@@ -7,7 +7,7 @@ import type { IClaim } from "./IClaim";
  * One claim for each member of each population. A hero is a node of the scene,
  * whose colour it has.
  */
-export function collectSlotClaims(subject: IAutoMovieRenderSubject): IClaim[] {
+export function collectSlotClaims(subject: IAutoMovieRenderContent): IClaim[] {
   return (subject.populations ?? []).flatMap(({ id, count, heroes }): IClaim[] => {
     const nodes: ReadonlySet<number> = new Set(
       heroes.map(({ slot }): number => slot),
