@@ -93,12 +93,18 @@ export function readSurfaceDistance(
   if (!cut) out.far = Infinity;
   if (b.closed) {
     carryPoint(places, atA, corners.centre, 0, atB, point);
-    out.near = sign * readSurfaceSpot(b, point, work) - corners.reach;
+    const centreSigned: number = sign * readSurfaceSpot(b, point, work);
+    const centreWayX: number = sign * spot[4]!;
+    const centreWayY: number = sign * spot[5]!;
+    const centreWayZ: number = sign * spot[6]!;
+    out.near = centreSigned - corners.reach;
+    let witnessed: boolean = false;
     for (let at: number = 0; at < 3 * corners.count; at += 3) {
       carryPoint(places, atA, corners.vertices, at, atB, point);
       const distance: number = sign * readSurfaceSpot(b, point, work) - radius;
       if (distance + spread >= out.far) continue;
       out.far = distance + spread;
+      witnessed = true;
       placePoint(places, atA, corners.vertices, at, point);
       turnDirection(
         places,
@@ -110,6 +116,89 @@ export function readSurfaceDistance(
         way,
       );
       writeWitness(point, way, radius, distance, out);
+    }
+    if (!witnessed) {
+      // No corner of A lies inside B, so `out.normal` still holds the two-sided triangle
+      // separation direction from `searchSurface`, whose sign is arbitrary on a closed surface.
+      // Check interior points of a convex solid (centroid and, for a triangle, edge midpoints)
+      // and the cut witness `out.pointB` so `out.normal` always points into B (for `"apart"`)
+      // and `-out.normal` escapes B.
+      const centreDist: number = centreSigned - radius;
+      if (a.type === "convex" && centreDist + spread < out.far) {
+        out.far = centreDist + spread;
+        placePoint(places, atA, corners.centre, 0, point);
+        turnDirection(places, atB, 1, centreWayX, centreWayY, centreWayZ, way);
+        writeWitness(point, way, radius, centreDist, out);
+        witnessed = true;
+      }
+      if (a.type === "convex" && corners.count === 3) {
+        for (let k: number = 0; k < 3; ++k) {
+          const i0: number = 3 * k;
+          const i1: number = 3 * ((k + 1) % 3);
+          const mx: number = 0.5 * (corners.vertices[i0]! + corners.vertices[i1]!);
+          const my: number = 0.5 * (corners.vertices[i0 + 1]! + corners.vertices[i1 + 1]!);
+          const mz: number = 0.5 * (corners.vertices[i0 + 2]! + corners.vertices[i1 + 2]!);
+          point[0] = mx;
+          point[1] = my;
+          point[2] = mz;
+          carryPoint(places, atA, point, 0, atB, point);
+          const distance: number = sign * readSurfaceSpot(b, point, work) - radius;
+          if (distance + spread >= out.far) continue;
+          out.far = distance + spread;
+          witnessed = true;
+          point[0] = mx;
+          point[1] = my;
+          point[2] = mz;
+          placePoint(places, atA, point, 0, point);
+          turnDirection(
+            places,
+            atB,
+            1,
+            sign * spot[4]!,
+            sign * spot[5]!,
+            sign * spot[6]!,
+            way,
+          );
+          writeWitness(point, way, radius, distance, out);
+        }
+      }
+      if (!witnessed) {
+        turnDirection(
+          places,
+          atB,
+          -1,
+          out.pointB.x - places[atB]!,
+          out.pointB.y - places[atB + 1]!,
+          out.pointB.z - places[atB + 2]!,
+          point,
+        );
+        const hitDist: number = sign * readSurfaceSpot(b, point, work) - radius;
+        turnDirection(
+          places,
+          atB,
+          1,
+          sign * spot[4]!,
+          sign * spot[5]!,
+          sign * spot[6]!,
+          way,
+        );
+        const dot: number =
+          out.normal.x * way[0]! +
+          out.normal.y * way[1]! +
+          out.normal.z * way[2]!;
+        if (hitDist + spread < out.far) {
+          out.far = hitDist + spread;
+          point[0] = out.pointB.x;
+          point[1] = out.pointB.y;
+          point[2] = out.pointB.z;
+          writeWitness(point, way, radius, hitDist, out);
+        } else if (dot < 0) {
+          point[0] = out.pointB.x;
+          point[1] = out.pointB.y;
+          point[2] = out.pointB.z;
+          writeWitness(point, way, radius, out.far - spread, out);
+        }
+      }
     }
   }
   // The corners of B in the volume of A. A line or a triangle has none, with a radius no more than was read.

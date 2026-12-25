@@ -159,11 +159,17 @@ export function pressFacets(run: ILooseRun): void {
       const nearer: boolean = readSolidDistance("apart", { type: "convex", solid: TRIANGLE, corners: packTriangle(corners, 0), spread: 0 }, 7 * solids.length, shape, 7 * solid, poses, within, work);
       room.facets.set(own, Float64Array.of(nearer ? work.trial.near : within, ...lies));
       if (!nearer) continue;
-      const { near, normal, pointA, pointB } = work.trial;
+      const { normal, pointA, pointB } = work.trial;
       const up: readonly number[] = [-normal.x, -normal.y, -normal.z];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
-      const depth: number = radius - near + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
+      // Use the witnessed signed distance `(pointB - pointA) · normal` (matching readClearances)
+      // rather than the conservative `trial.near` lower bound, which can over-push grazing triangles.
+      const witnessed: number =
+        (pointB.x - pointA.x) * normal.x +
+        (pointB.y - pointA.y) * normal.y +
+        (pointB.z - pointA.z) * normal.z;
+      const depth: number = radius - witnessed + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
         deepest;
       if (!(depth > 0)) continue;
       closestPointOnTriangle(
