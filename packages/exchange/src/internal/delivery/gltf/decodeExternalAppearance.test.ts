@@ -812,4 +812,83 @@ describe("decodeExternalAppearance", (): void => {
       ),
     );
   });
+
+  test("preserves sparse glTF morph target indices and transforms only moved vertices", (): void => {
+    const positions: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+    ]);
+    const sparseIndices: Uint16Array = new Uint16Array([1]);
+    const sparseDeltas: Float32Array = new Float32Array([0.5, -0.25, 0]);
+    const packed = packBuffer([positions, sparseIndices, sparseDeltas]);
+    const gltf: Record<string, unknown> = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [
+        { name: "scaled", scale: [2, 1, 1], children: [1] },
+        {
+          name: "panel",
+          rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+          mesh: 0,
+        },
+      ],
+      meshes: [
+        {
+          name: "panel",
+          extras: { targetNames: ["nudge"] },
+          primitives: [
+            {
+              attributes: { POSITION: 0 },
+              targets: [{ POSITION: 1 }],
+            },
+          ],
+        },
+      ],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [
+        { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[1], byteLength: sparseIndices.byteLength },
+        { buffer: 0, byteOffset: packed.offsets[2], byteLength: sparseDeltas.byteLength },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+        {
+          componentType: 5126,
+          count: 3,
+          type: "VEC3",
+          sparse: {
+            count: 1,
+            indices: { bufferView: 1, componentType: 5123 },
+            values: { bufferView: 2 },
+          },
+        },
+      ],
+    };
+
+    const model: IAutoMovieModel = createExportModel();
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      model,
+      "sparse-morph.gltf",
+      toGltfBytes(gltf),
+      (): null => null,
+      errors,
+      "models[0]",
+    );
+    assert.ok(decoded !== null && decoded.selectedParts !== undefined);
+    const part: IAutoMovieModelPart = decoded.selectedParts[0]!;
+    assert.equal(part.geometry.type, "mesh");
+    const target = part.geometry.mesh.targets?.[0];
+    assert.ok(target !== undefined);
+    assert.deepEqual(Array.from(target.indices ?? []), [1]);
+    assert.equal(target.positions.length, 3);
+    // World linear matrix diag(2, 1, 1) * RotZ(90 deg) maps (dx, dy, dz) -> (-2*dy, dx, dz).
+    assertVec3Close(
+      [target.positions[0]!, target.positions[1]!, target.positions[2]!],
+      [0.5, 0.5, 0],
+      1e-5,
+    );
+  });
 });

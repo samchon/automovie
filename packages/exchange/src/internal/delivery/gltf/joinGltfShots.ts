@@ -46,6 +46,7 @@ export function joinGltfShots(
   };
   const animation: IGltfAnimation = { name: "film", channels: [], samplers: [] };
   const held: Map<ArrayLike<number>, { view: number; component: number }[]> = new Map();
+  const imagesByBytes: Map<Uint8Array, Map<string, number>> = new Map();
   const holders: IGltfNode[] = [];
   const places: ((pointer: string) => string)[] = [];
   let drift: IGltfJoin["drift"] = { seconds: 0, at: 0 };
@@ -74,9 +75,18 @@ export function joinGltfShots(
     const channels: number = animation.channels.length;
     const keys: number = animation.samplers.length;
     const pictures: number[] = asset.images.map((image): number => {
-      const known: number = file.images.findIndex((item): boolean =>
-        item.bytes === image.bytes && item.mimeType === image.mimeType);
-      return known >= 0 ? known : file.images.push(image) - 1;
+      let byMime: Map<string, number> | undefined = imagesByBytes.get(
+        image.bytes,
+      );
+      const known: number | undefined = byMime?.get(image.mimeType);
+      if (known !== undefined) return known;
+      const index: number = file.images.push(image) - 1;
+      if (byMime === undefined) {
+        byMime = new Map();
+        imagesByBytes.set(image.bytes, byMime);
+      }
+      byMime.set(image.mimeType, index);
+      return index;
     });
     const moved = (list: readonly number[], shift: number): number[] =>
       list.map((index): number => index + shift);

@@ -22,12 +22,18 @@ import type {
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
+import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../../gltf/IGltfStructure";
+import { ACCESSOR_COMPONENTS } from "../../gltf/accessor/ACCESSOR_COMPONENTS";
+import type { IAccessorComponent } from "../../gltf/accessor/IAccessorComponent";
 import { readAccessor } from "../../gltf/accessor/readAccessor";
+import { readAccessorFloat32 } from "../../gltf/accessor/readAccessorFloat32";
+import { readAccessorUint32 } from "../../gltf/accessor/readAccessorUint32";
 import { decodeDataUri } from "../../gltf/container/decodeDataUri";
 import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { readJointMappings } from "../../gltf/mapping/readJointMappings";
+import { object } from "../../gltf/properties/object";
 import { readGltfStructure } from "../../gltf/readGltfStructure";
 import { readGltfNodes } from "../../gltf/scene/readGltfNodes";
 import { splitNodeMatrix } from "../../gltf/scene/splitNodeMatrix";
@@ -214,27 +220,27 @@ export function decodeExternalAppearance(
       if (!attributes || typeof attributes.POSITION !== "number") continue;
 
       const posAccessor: number = attributes.POSITION;
-      const posRaw: Float64Array | null = takePart(
+      const posDecoded: Float32Array | null = takePart(
         findings,
-        (): Float64Array => readAccessor(structure.source, posAccessor),
+        (): Float32Array => readAccessorFloat32(structure.source, posAccessor),
         null,
         "The primitive was left out.",
       );
-      if (posRaw === null) continue;
-      const vertexCount: number = posRaw.length / 3;
+      if (posDecoded === null) continue;
+      const vertexCount: number = posDecoded.length / 3;
       if (vertexCount === 0) continue;
 
-      let positions: Float32Array = Float32Array.from(posRaw);
+      let positions: Float32Array = posDecoded;
       let normals: Float32Array | null = null;
       if (typeof attributes.NORMAL === "number") {
         const normalAccessor: number = attributes.NORMAL;
-        const rawNormals: Float64Array | null = takePart(
+        normals = takePart(
           findings,
-          (): Float64Array => readAccessor(structure.source, normalAccessor),
+          (): Float32Array =>
+            readAccessorFloat32(structure.source, normalAccessor),
           null,
           "Vertex normals were left out.",
         );
-        if (rawNormals !== null) normals = Float32Array.from(rawNormals);
       }
 
       // Collect present TEXCOORD_n sets in ascending order, compacting sparse slots and recording the remap.
@@ -250,14 +256,13 @@ export function decodeExternalAppearance(
       const uvByOriginalSlot: Map<number, Float32Array> = new Map();
       for (const set of presentUvSets) {
         const uvAccessor: number = attributes[`TEXCOORD_${set}`] as number;
-        const rawUv: Float64Array | null = takePart(
+        const uvArray: Float32Array | null = takePart(
           findings,
-          (): Float64Array => readAccessor(structure.source, uvAccessor),
+          (): Float32Array => readAccessorFloat32(structure.source, uvAccessor),
           null,
           `TEXCOORD_${set} was left out.`,
         );
-        if (rawUv === null) continue;
-        const uvArray: Float32Array = Float32Array.from(rawUv);
+        if (uvArray === null) continue;
         uvSlotMap.set(set, compactUvs.length);
         uvByOriginalSlot.set(set, uvArray);
         compactUvs.push(uvArray);
@@ -735,9 +740,13 @@ function decodePrimitiveSkin(
   const outNormals: Float32Array | null = normals
     ? new Float32Array(normals.length)
     : null;
+  const needsNormals: boolean =
+    outNormals !== null ||
+    (targets !== undefined && targets.some((target) => target.normals !== null));
   const outTargets:
     | {
         readonly name: string;
+        readonly indices?: Uint32Array | number[] | null;
         readonly positions: Float32Array;
         readonly normals: Float32Array | null;
       }[]
@@ -745,23 +754,28 @@ function decodePrimitiveSkin(
     targets && targets.length > 0
       ? targets.map((target) => ({
           name: target.name,
+          ...(target.indices ? { indices: target.indices } : {}),
           positions: new Float32Array(target.positions.length),
           normals: target.normals
             ? new Float32Array(target.normals.length)
             : null,
         }))
       : undefined;
-  const worldNormalMatrix: readonly number[] | null = inverseTranspose3x3(
-    meshWorld[0]!,
-    meshWorld[1]!,
-    meshWorld[2]!,
-    meshWorld[4]!,
-    meshWorld[5]!,
-    meshWorld[6]!,
-    meshWorld[8]!,
-    meshWorld[9]!,
-    meshWorld[10]!,
-  );
+  const targetCursors: Int32Array | null =
+    targets && targets.length > 0 ? new Int32Array(targets.length) : null;
+  const worldNormalMatrix: readonly number[] | null = needsNormals
+    ? inverseTranspose3x3(
+        meshWorld[0]!,
+        meshWorld[1]!,
+        meshWorld[2]!,
+        meshWorld[4]!,
+        meshWorld[5]!,
+        meshWorld[6]!,
+        meshWorld[8]!,
+        meshWorld[9]!,
+        meshWorld[10]!,
+      )
+    : null;
 
   for (let v: number = 0; v < vertexCount; ++v) {
     const base: number = v * influencesPerVertex;
@@ -833,30 +847,48 @@ function decodePrimitiveSkin(
       outPositions[v * 3] = m0 * px + m4 * py + m8 * pz + m12;
       outPositions[v * 3 + 1] = m1 * px + m5 * py + m9 * pz + m13;
       outPositions[v * 3 + 2] = m2 * px + m6 * py + m10 * pz + m14;
-      const normalMatrix: readonly number[] | null = inverseTranspose3x3(
-        m0,
-        m1,
-        m2,
-        m4,
-        m5,
-        m6,
-        m8,
-        m9,
-        m10,
-      );
+      let hasNm: boolean = false;
+      let nm0: number = 0,
+        nm1: number = 0,
+        nm2: number = 0;
+      let nm3: number = 0,
+        nm4: number = 0,
+        nm5: number = 0;
+      let nm6: number = 0,
+        nm7: number = 0,
+        nm8: number = 0;
+      if (needsNormals) {
+        const c00: number = m5 * m10 - m6 * m9;
+        const c01: number = m2 * m9 - m1 * m10;
+        const c02: number = m1 * m6 - m2 * m5;
+        const det: number = m0 * c00 + m4 * c01 + m8 * c02;
+        if (Math.abs(det) > 0 && Number.isFinite(det)) {
+          const invDet: number = 1 / det;
+          hasNm = true;
+          nm0 = c00 * invDet;
+          nm1 = c01 * invDet;
+          nm2 = c02 * invDet;
+          nm3 = (m6 * m8 - m4 * m10) * invDet;
+          nm4 = (m0 * m10 - m2 * m8) * invDet;
+          nm5 = (m2 * m4 - m0 * m6) * invDet;
+          nm6 = (m4 * m9 - m5 * m8) * invDet;
+          nm7 = (m1 * m8 - m0 * m9) * invDet;
+          nm8 = (m0 * m5 - m1 * m4) * invDet;
+        }
+      }
       let baseNormalScale: number = 0;
       if (normals && outNormals) {
         const nx: number = normals[v * 3]!;
         const ny: number = normals[v * 3 + 1]!;
         const nz: number = normals[v * 3 + 2]!;
-        const tx: number = normalMatrix
-          ? normalMatrix[0]! * nx + normalMatrix[1]! * ny + normalMatrix[2]! * nz
+        const tx: number = hasNm
+          ? nm0 * nx + nm1 * ny + nm2 * nz
           : m0 * nx + m4 * ny + m8 * nz;
-        const ty: number = normalMatrix
-          ? normalMatrix[3]! * nx + normalMatrix[4]! * ny + normalMatrix[5]! * nz
+        const ty: number = hasNm
+          ? nm3 * nx + nm4 * ny + nm5 * nz
           : m1 * nx + m5 * ny + m9 * nz;
-        const tz: number = normalMatrix
-          ? normalMatrix[6]! * nx + normalMatrix[7]! * ny + normalMatrix[8]! * nz
+        const tz: number = hasNm
+          ? nm6 * nx + nm7 * ny + nm8 * nz
           : m2 * nx + m6 * ny + m10 * nz;
         const len: number = Math.hypot(tx, ty, tz);
         baseNormalScale = len;
@@ -871,42 +903,49 @@ function decodePrimitiveSkin(
         }
       }
       if (targets && outTargets) {
-        const offset: number = v * 3;
         const normalInvScale: number =
           baseNormalScale > 0 ? 1 / baseNormalScale : 1;
         for (let t: number = 0; t < targets.length; ++t) {
           const src: IAutoMovieMeshMorphTarget = targets[t]!;
           const dst = outTargets[t]!;
+          let offset: number;
+          if (src.indices) {
+            const cursor: number = targetCursors![t]!;
+            if (cursor >= src.indices.length || src.indices[cursor] !== v)
+              continue;
+            offset = cursor * 3;
+            targetCursors![t] = cursor + 1;
+          } else {
+            offset = v * 3;
+          }
           if (offset + 2 < src.positions.length) {
             const dx: number = src.positions[offset]!;
             const dy: number = src.positions[offset + 1]!;
             const dz: number = src.positions[offset + 2]!;
-            dst.positions[offset] = m0 * dx + m4 * dy + m8 * dz;
-            dst.positions[offset + 1] = m1 * dx + m5 * dy + m9 * dz;
-            dst.positions[offset + 2] = m2 * dx + m6 * dy + m10 * dz;
+            if (dx !== 0 || dy !== 0 || dz !== 0) {
+              dst.positions[offset] = m0 * dx + m4 * dy + m8 * dz;
+              dst.positions[offset + 1] = m1 * dx + m5 * dy + m9 * dz;
+              dst.positions[offset + 2] = m2 * dx + m6 * dy + m10 * dz;
+            }
           }
           if (src.normals && dst.normals && offset + 2 < src.normals.length) {
             const dnx: number = src.normals[offset]!;
             const dny: number = src.normals[offset + 1]!;
             const dnz: number = src.normals[offset + 2]!;
-            const tnx: number = normalMatrix
-              ? normalMatrix[0]! * dnx +
-                normalMatrix[1]! * dny +
-                normalMatrix[2]! * dnz
-              : m0 * dnx + m4 * dny + m8 * dnz;
-            const tny: number = normalMatrix
-              ? normalMatrix[3]! * dnx +
-                normalMatrix[4]! * dny +
-                normalMatrix[5]! * dnz
-              : m1 * dnx + m5 * dny + m9 * dnz;
-            const tnz: number = normalMatrix
-              ? normalMatrix[6]! * dnx +
-                normalMatrix[7]! * dny +
-                normalMatrix[8]! * dnz
-              : m2 * dnx + m6 * dny + m10 * dnz;
-            dst.normals[offset] = tnx * normalInvScale;
-            dst.normals[offset + 1] = tny * normalInvScale;
-            dst.normals[offset + 2] = tnz * normalInvScale;
+            if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+              const tnx: number = hasNm
+                ? nm0 * dnx + nm1 * dny + nm2 * dnz
+                : m0 * dnx + m4 * dny + m8 * dnz;
+              const tny: number = hasNm
+                ? nm3 * dnx + nm4 * dny + nm5 * dnz
+                : m1 * dnx + m5 * dny + m9 * dnz;
+              const tnz: number = hasNm
+                ? nm6 * dnx + nm7 * dny + nm8 * dnz
+                : m2 * dnx + m6 * dny + m10 * dnz;
+              dst.normals[offset] = tnx * normalInvScale;
+              dst.normals[offset + 1] = tny * normalInvScale;
+              dst.normals[offset + 2] = tnz * normalInvScale;
+            }
           }
         }
       }
@@ -965,47 +1004,60 @@ function decodePrimitiveSkin(
         }
       }
       if (targets && outTargets) {
-        const offset: number = v * 3;
         const normalInvScale: number =
           baseNormalScale > 0 ? 1 / baseNormalScale : 1;
         for (let t: number = 0; t < targets.length; ++t) {
           const src: IAutoMovieMeshMorphTarget = targets[t]!;
           const dst = outTargets[t]!;
+          let offset: number;
+          if (src.indices) {
+            const cursor: number = targetCursors![t]!;
+            if (cursor >= src.indices.length || src.indices[cursor] !== v)
+              continue;
+            offset = cursor * 3;
+            targetCursors![t] = cursor + 1;
+          } else {
+            offset = v * 3;
+          }
           if (offset + 2 < src.positions.length) {
             const dx: number = src.positions[offset]!;
             const dy: number = src.positions[offset + 1]!;
             const dz: number = src.positions[offset + 2]!;
-            dst.positions[offset] =
-              meshWorld[0]! * dx + meshWorld[4]! * dy + meshWorld[8]! * dz;
-            dst.positions[offset + 1] =
-              meshWorld[1]! * dx + meshWorld[5]! * dy + meshWorld[9]! * dz;
-            dst.positions[offset + 2] =
-              meshWorld[2]! * dx + meshWorld[6]! * dy + meshWorld[10]! * dz;
+            if (dx !== 0 || dy !== 0 || dz !== 0) {
+              dst.positions[offset] =
+                meshWorld[0]! * dx + meshWorld[4]! * dy + meshWorld[8]! * dz;
+              dst.positions[offset + 1] =
+                meshWorld[1]! * dx + meshWorld[5]! * dy + meshWorld[9]! * dz;
+              dst.positions[offset + 2] =
+                meshWorld[2]! * dx + meshWorld[6]! * dy + meshWorld[10]! * dz;
+            }
           }
           if (src.normals && dst.normals && offset + 2 < src.normals.length) {
             const dnx: number = src.normals[offset]!;
             const dny: number = src.normals[offset + 1]!;
             const dnz: number = src.normals[offset + 2]!;
-            if (worldNormalMatrix) {
-              dst.normals[offset] =
-                (worldNormalMatrix[0]! * dnx +
-                  worldNormalMatrix[1]! * dny +
-                  worldNormalMatrix[2]! * dnz) *
-                normalInvScale;
-              dst.normals[offset + 1] =
-                (worldNormalMatrix[3]! * dnx +
-                  worldNormalMatrix[4]! * dny +
-                  worldNormalMatrix[5]! * dnz) *
-                normalInvScale;
-              dst.normals[offset + 2] =
-                (worldNormalMatrix[6]! * dnx +
-                  worldNormalMatrix[7]! * dny +
-                  worldNormalMatrix[8]! * dnz) *
-                normalInvScale;
-            } else {
-              dst.normals[offset] = dnx;
-              dst.normals[offset + 1] = dny;
-              dst.normals[offset + 2] = dnz;
+            if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+              if (worldNormalMatrix) {
+                dst.normals[offset] =
+                  (worldNormalMatrix[0]! * dnx +
+                    worldNormalMatrix[1]! * dny +
+                    worldNormalMatrix[2]! * dnz) *
+                  normalInvScale;
+                dst.normals[offset + 1] =
+                  (worldNormalMatrix[3]! * dnx +
+                    worldNormalMatrix[4]! * dny +
+                    worldNormalMatrix[5]! * dnz) *
+                  normalInvScale;
+                dst.normals[offset + 2] =
+                  (worldNormalMatrix[6]! * dnx +
+                    worldNormalMatrix[7]! * dny +
+                    worldNormalMatrix[8]! * dnz) *
+                  normalInvScale;
+              } else {
+                dst.normals[offset] = dnx;
+                dst.normals[offset + 1] = dny;
+                dst.normals[offset + 2] = dnz;
+              }
             }
           }
         }
@@ -1076,17 +1128,22 @@ function bakeMatrix(
     m[0]! * (m[5]! * m[10]! - m[6]! * m[9]!) +
     m[4]! * (m[2]! * m[9]! - m[1]! * m[10]!) +
     m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
-  const normalMatrix: readonly number[] | null = inverseTranspose3x3(
-    m[0]!,
-    m[1]!,
-    m[2]!,
-    m[4]!,
-    m[5]!,
-    m[6]!,
-    m[8]!,
-    m[9]!,
-    m[10]!,
-  );
+  const needsNormals: boolean =
+    normals !== null ||
+    (targets !== undefined && targets.some((target) => target.normals !== null));
+  const normalMatrix: readonly number[] | null = needsNormals
+    ? inverseTranspose3x3(
+        m[0]!,
+        m[1]!,
+        m[2]!,
+        m[4]!,
+        m[5]!,
+        m[6]!,
+        m[8]!,
+        m[9]!,
+        m[10]!,
+      )
+    : null;
   let outIndices: Uint32Array | null = indices;
   if (det3 < 0) {
     if (indices !== null) {
@@ -1148,9 +1205,11 @@ function bakeMatrix(
             const dx: number = target.positions[i]!;
             const dy: number = target.positions[i + 1]!;
             const dz: number = target.positions[i + 2]!;
-            dstPos[i] = m[0]! * dx + m[4]! * dy + m[8]! * dz;
-            dstPos[i + 1] = m[1]! * dx + m[5]! * dy + m[9]! * dz;
-            dstPos[i + 2] = m[2]! * dx + m[6]! * dy + m[10]! * dz;
+            if (dx !== 0 || dy !== 0 || dz !== 0) {
+              dstPos[i] = m[0]! * dx + m[4]! * dy + m[8]! * dz;
+              dstPos[i + 1] = m[1]! * dx + m[5]! * dy + m[9]! * dz;
+              dstPos[i + 2] = m[2]! * dx + m[6]! * dy + m[10]! * dz;
+            }
           }
           let dstNorm: Float32Array | null = null;
           if (target.normals) {
@@ -1159,6 +1218,7 @@ function bakeMatrix(
               const dnx: number = target.normals[i]!;
               const dny: number = target.normals[i + 1]!;
               const dnz: number = target.normals[i + 2]!;
+              if (dnx === 0 && dny === 0 && dnz === 0) continue;
               const tnx: number = normalMatrix
                 ? normalMatrix[0]! * dnx +
                   normalMatrix[1]! * dny +
@@ -1174,9 +1234,12 @@ function bakeMatrix(
                   normalMatrix[7]! * dny +
                   normalMatrix[8]! * dnz
                 : m[2]! * dnx + m[6]! * dny + m[10]! * dnz;
+              const vertIdx: number = target.indices
+                ? target.indices[i / 3]!
+                : i / 3;
               const scale: number =
-                baseNormalScales && baseNormalScales[i / 3]! > 0
-                  ? 1 / baseNormalScales[i / 3]!
+                baseNormalScales && baseNormalScales[vertIdx]! > 0
+                  ? 1 / baseNormalScales[vertIdx]!
                   : 1;
               dstNorm[i] = tnx * scale;
               dstNorm[i + 1] = tny * scale;
@@ -1185,6 +1248,7 @@ function bakeMatrix(
           }
           return {
             name: target.name,
+            ...(target.indices ? { indices: target.indices } : {}),
             positions: dstPos,
             normals: dstNorm,
           };
@@ -1315,27 +1379,24 @@ function readTriangleIndices(
 ): Uint32Array | null | undefined {
   if (mode === 4) {
     if (typeof accessor !== "number") return null;
-    const raw: Float64Array | null = takePart(
+    const raw: Uint32Array | null = takePart(
       findings,
-      (): Float64Array => readAccessor(structure.source, accessor),
+      (): Uint32Array => readAccessorUint32(structure.source, accessor),
       null,
       "The primitive was left out.",
     );
-    if (raw === null) return undefined;
-    const out: Uint32Array = new Uint32Array(raw.length);
-    for (let i: number = 0; i < raw.length; ++i) out[i] = raw[i]!;
-    return out;
+    return raw === null ? undefined : raw;
   }
   let source: Uint32Array;
   if (typeof accessor === "number") {
-    const raw: Float64Array | null = takePart(
+    const raw: Uint32Array | null = takePart(
       findings,
-      (): Float64Array => readAccessor(structure.source, accessor),
+      (): Uint32Array => readAccessorUint32(structure.source, accessor),
       null,
       "The primitive was left out.",
     );
     if (raw === null) return undefined;
-    source = Uint32Array.from(raw);
+    source = raw;
   } else {
     source = Uint32Array.from({ length: vertexCount }, (_, i) => i);
   }
@@ -1354,6 +1415,101 @@ function readTriangleIndices(
   return Uint32Array.from(triangles);
 }
 
+/**
+ * Read a pure sparse `VEC3` accessor directly into compact `(indices, values)`
+ * arrays without allocating a zero-filled dense vertex-count array. Returns
+ * `null` when the accessor has a `bufferView` or is not a sparse `VEC3`.
+ */
+function tryReadSparseVec3(
+  structure: IGltfStructure,
+  accessorIndex: number,
+): { readonly indices: Uint32Array; readonly values: Float32Array } | null {
+  const accessor: Record<string, unknown> = object(
+    structure.source.accessors[accessorIndex],
+    `accessors[${accessorIndex}]`,
+  );
+  if (
+    accessor.bufferView !== undefined ||
+    accessor.sparse === undefined ||
+    accessor.type !== "VEC3"
+  )
+    return null;
+  const type: number = accessor.componentType as number;
+  const component: IAccessorComponent | undefined =
+    ACCESSOR_COMPONENTS.get(type);
+  if (component === undefined) return null;
+  const count: number = accessor.count as number;
+  const maximum: number | null =
+    accessor.normalized === true ? component.maximum : null;
+  const sparse: Record<string, unknown> = object(
+    accessor.sparse,
+    `accessors[${accessorIndex}].sparse`,
+  );
+  const sparseCount: number = sparse.count as number;
+  const indicesMeta: Record<string, unknown> = object(
+    sparse.indices,
+    `accessors[${accessorIndex}].sparse.indices`,
+  );
+  const valuesMeta: Record<string, unknown> = object(
+    sparse.values,
+    `accessors[${accessorIndex}].sparse.values`,
+  );
+  const indexComp: IAccessorComponent | undefined = ACCESSOR_COMPONENTS.get(
+    indicesMeta.componentType as number,
+  );
+  if (indexComp === undefined) return null;
+  const indexView: Record<string, unknown> = object(
+    structure.source.bufferViews[indicesMeta.bufferView as number],
+    `bufferViews[${indicesMeta.bufferView as number}]`,
+  );
+  const valueView: Record<string, unknown> = object(
+    structure.source.bufferViews[valuesMeta.bufferView as number],
+    `bufferViews[${valuesMeta.bufferView as number}]`,
+  );
+  const indexPayload: Uint8Array =
+    structure.source.payloads[indexView.buffer as number]!;
+  const valuePayload: Uint8Array =
+    structure.source.payloads[valueView.buffer as number]!;
+  const indexStart: number =
+    ((indexView.byteOffset as number | undefined) ?? 0) +
+    ((indicesMeta.byteOffset as number | undefined) ?? 0);
+  const valueStart: number =
+    ((valueView.byteOffset as number | undefined) ?? 0) +
+    ((valuesMeta.byteOffset as number | undefined) ?? 0);
+  const places: DataView = new DataView(
+    indexPayload.buffer,
+    indexPayload.byteOffset + indexStart,
+    indexPayload.byteLength - indexStart,
+  );
+  const stored: DataView = new DataView(
+    valuePayload.buffer,
+    valuePayload.byteOffset + valueStart,
+    valuePayload.byteLength - valueStart,
+  );
+  const indices: Uint32Array = new Uint32Array(sparseCount);
+  const values: Float32Array = new Float32Array(sparseCount * 3);
+  const elemBytes: number = component.bytes * 3;
+  let previous: number = -1;
+  for (let entry: number = 0; entry < sparseCount; ++entry) {
+    const element: number = indexComp.read(places, entry * indexComp.bytes);
+    if (element <= previous || element >= count)
+      throw new ImportFault(
+        `accessors[${accessorIndex}].sparse.indices`,
+        `They must rise below ${count}, but entry ${entry} is ${element}.`,
+      );
+    previous = element;
+    indices[entry] = element;
+    const srcOffset: number = entry * elemBytes;
+    const dstOffset: number = entry * 3;
+    for (let c: number = 0; c < 3; ++c) {
+      const raw: number = component.read(stored, srcOffset + c * component.bytes);
+      values[dstOffset + c] =
+        maximum === null ? raw : Math.max(raw / maximum, -1);
+    }
+  }
+  return { indices, values };
+}
+
 function readMorphTargets(
   structure: IGltfStructure,
   rawTargets: unknown,
@@ -1368,27 +1524,138 @@ function readMorphTargets(
     const attrs: Record<string, unknown> = entry as Record<string, unknown>;
     if (typeof attrs.POSITION !== "number") continue;
     const posAccessor: number = attrs.POSITION;
-    const rawPos: Float64Array | null = takePart(
+    const name: string = targetNames[i] ?? `target_${i}`;
+
+    // Preserve pure sparse glTF morph accessors without expanding to dense arrays.
+    const posSparse = takePart(
       findings,
-      (): Float64Array => readAccessor(structure.source, posAccessor),
+      () => tryReadSparseVec3(structure, posAccessor),
+      undefined,
+      `Morph target ${i} was left out.`,
+    );
+    if (posSparse === undefined) continue;
+    if (posSparse !== null) {
+      if (typeof attrs.NORMAL !== "number") {
+        targets.push({
+          name,
+          indices: posSparse.indices,
+          positions: posSparse.values,
+          normals: null,
+        });
+        continue;
+      }
+      const normAccessor: number = attrs.NORMAL;
+      const normSparse = takePart(
+        findings,
+        () => tryReadSparseVec3(structure, normAccessor),
+        undefined,
+        `Normals of morph target ${i} were left out.`,
+      );
+      if (normSparse === undefined) {
+        targets.push({
+          name,
+          indices: posSparse.indices,
+          positions: posSparse.values,
+          normals: null,
+        });
+        continue;
+      }
+      if (normSparse !== null) {
+        let sameIndices: boolean =
+          posSparse.indices.length === normSparse.indices.length;
+        if (sameIndices) {
+          for (let k: number = 0; k < posSparse.indices.length; ++k) {
+            if (posSparse.indices[k] !== normSparse.indices[k]) {
+              sameIndices = false;
+              break;
+            }
+          }
+        }
+        if (sameIndices) {
+          targets.push({
+            name,
+            indices: posSparse.indices,
+            positions: posSparse.values,
+            normals: normSparse.values,
+          });
+          continue;
+        }
+        // Merge sorted sparse index lists for POSITION and NORMAL.
+        const pIdx: Uint32Array = posSparse.indices;
+        const nIdx: Uint32Array = normSparse.indices;
+        let pi: number = 0;
+        let ni: number = 0;
+        let mergedCount: number = 0;
+        while (pi < pIdx.length && ni < nIdx.length) {
+          if (pIdx[pi]! < nIdx[ni]!) ++pi;
+          else if (nIdx[ni]! < pIdx[pi]!) ++ni;
+          else {
+            ++pi;
+            ++ni;
+          }
+          ++mergedCount;
+        }
+        mergedCount += pIdx.length - pi + (nIdx.length - ni);
+        const mergedIndices: Uint32Array = new Uint32Array(mergedCount);
+        const mergedPos: Float32Array = new Float32Array(mergedCount * 3);
+        const mergedNorm: Float32Array = new Float32Array(mergedCount * 3);
+        pi = 0;
+        ni = 0;
+        let out: number = 0;
+        while (pi < pIdx.length || ni < nIdx.length) {
+          const takePos: boolean =
+            pi < pIdx.length &&
+            (ni >= nIdx.length || pIdx[pi]! <= nIdx[ni]!);
+          const takeNorm: boolean =
+            ni < nIdx.length &&
+            (pi >= pIdx.length || nIdx[ni]! <= pIdx[pi]!);
+          mergedIndices[out] = takePos ? pIdx[pi]! : nIdx[ni]!;
+          const dst: number = out * 3;
+          if (takePos) {
+            const src: number = pi * 3;
+            mergedPos[dst] = posSparse.values[src]!;
+            mergedPos[dst + 1] = posSparse.values[src + 1]!;
+            mergedPos[dst + 2] = posSparse.values[src + 2]!;
+            ++pi;
+          }
+          if (takeNorm) {
+            const src: number = ni * 3;
+            mergedNorm[dst] = normSparse.values[src]!;
+            mergedNorm[dst + 1] = normSparse.values[src + 1]!;
+            mergedNorm[dst + 2] = normSparse.values[src + 2]!;
+            ++ni;
+          }
+          ++out;
+        }
+        targets.push({
+          name,
+          indices: mergedIndices,
+          positions: mergedPos,
+          normals: mergedNorm,
+        });
+        continue;
+      }
+    }
+
+    const positions: Float32Array | null = takePart(
+      findings,
+      (): Float32Array => readAccessorFloat32(structure.source, posAccessor),
       null,
       `Morph target ${i} was left out.`,
     );
-    if (rawPos === null) continue;
-    const positions: Float32Array = Float32Array.from(rawPos);
+    if (positions === null) continue;
     let normals: Float32Array | null = null;
     if (typeof attrs.NORMAL === "number") {
       const normAccessor: number = attrs.NORMAL;
-      const rawNorm: Float64Array | null = takePart(
+      normals = takePart(
         findings,
-        (): Float64Array => readAccessor(structure.source, normAccessor),
+        (): Float32Array => readAccessorFloat32(structure.source, normAccessor),
         null,
         `Normals of morph target ${i} were left out.`,
       );
-      if (rawNorm !== null) normals = Float32Array.from(rawNorm);
     }
     targets.push({
-      name: targetNames[i] ?? `target_${i}`,
+      name,
       positions,
       normals,
     });
