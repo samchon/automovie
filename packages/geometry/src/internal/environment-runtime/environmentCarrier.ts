@@ -50,9 +50,11 @@ import { uprightFrame } from "./uprightFrame";
 /**
  * Lay the way of a carrier with its cars, stops, sections and walls.
  *
- * Cars, landings and doors that meet stand as stated and are told. The door pockets
- * keep clear of the resting panels as in Pascal Editor d1a23f1d
- * packages/nodes/src/elevator/renderer.tsx:1513,1764-1785.
+ * Cars, landings and doors that meet stand as stated and are told. The door
+ * pockets keep clear of the resting panels.
+ *
+ * @reference [Pascal Editor](https://github.com/pascalorg/editor): door pockets
+ *   clear of resting panels
  */
 export function environmentCarrier(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentCarrier, frame: IAutoMovieRigidTransform,
