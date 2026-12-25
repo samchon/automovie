@@ -1,11 +1,13 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { garmentRig } from "./garmentRig";
-import { layPieces } from "./layPieces";
+
+const layPieces = AutoMovieGeometrySheetMeshOperations.layPieces;
 
 /** A bag 0.3 m wide and 0.2 m deep, open at one side, sewn from two alike panels. */
 const bag: IAutoMovieGarmentDeclaration = {
@@ -72,8 +74,8 @@ describe("The rig of a garment that nobody wears", (): void => {
     const span = (axis: number): number => Math.max(...along(axis)) - Math.min(...along(axis));
     assert.ok(nclose(span(0), 0.3, 1e-9) && nclose(span(2), 0.2, 1e-9) && span(1) <= sheet.thickness + 1e-12);
     assert.ok(nclose(sheet.density, 0.3, 0.000001));
-    // Only the cloth is assumed. No seam is open.
-    assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing"]);
+    // Only the omitted cloth thickness and bending are warned. No seam is open.
+    assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing", "missing"]);
   });
 
   test("gives a piece of another cloth the weight and the stiffness of that", (): void => {

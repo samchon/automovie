@@ -1,7 +1,8 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryCordCourseOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { ICordCourse } from "./ICordCourse";
 
 /**
  * Read a course by the way along it, metres from its first corner.
@@ -10,7 +11,7 @@ import type { ICordCourse } from "./ICordCourse";
  * to the corner, as on the circle that touches both sides.
  */
 export function cordWay(
-  { corners, closed }: Pick<ICordCourse, "corners" | "closed">,
+  { corners, closed }: Pick<AutoMovieGeometryCordCourseOperations.ICordCourse, "corners" | "closed">,
 ): ICordWay {
   const sides: readonly ISide[] = corners.slice(closed ? 0 : 1).map((corner, index): ISide => {
     const [from, to] = closed

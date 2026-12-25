@@ -6,14 +6,16 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMovieGeometryGarment } from "@automovie/geometry";
-import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
+import {
+  AutoMoviePhysicsGarmentSheet,
+  AutoMoviePhysicsLinkInertia,
+} from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import { clothMaterials } from "./clothMaterials";
 import { garmentSites } from "./garmentSites";
 import { garmentSolids } from "./garmentSolids";
-import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
@@ -88,7 +90,7 @@ export function dressingRig(
   const rig: IMadeRig = {
     type: "rig",
     id,
-    links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
+    links: [{ id: ROOT, mass: AutoMoviePhysicsLinkInertia.combine({ parts: [] }), solids: [] }],
     sites,
     materials: clothMaterials(loose),
     ...(loose.length === 0 ? {} : { loose }),

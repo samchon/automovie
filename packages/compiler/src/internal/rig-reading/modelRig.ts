@@ -6,6 +6,8 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsFluidDrag } from "@automovie/physics";
+
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -17,7 +19,6 @@ import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
 import { modelCords } from "./modelCords";
-import { modelFlow } from "./modelFlow";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
 import { modelMaterials } from "./modelMaterials";
@@ -68,11 +69,11 @@ export function modelRig(
   );
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = modelFlow(
-    source,
-    modelLinks(source, tree),
-    tree,
-  );
+  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks({
+    drag: source.drag,
+    links: modelLinks(source, tree),
+    frames: tree.frames,
+  });
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);

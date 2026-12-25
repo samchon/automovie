@@ -1,9 +1,8 @@
+import type { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelYieldSheet,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { ISheetForm } from "./ISheetForm";
 
 /** A part of a model that was laid out as a sheet, in the frame of the root. */
 export interface ILaidSheet {
@@ -38,7 +37,7 @@ export namespace ILaidSheet {
   /** One flat piece of a sheet. */
   export interface IPiece {
     /** Its plane. */
-    readonly form: ISheetForm;
+    readonly form: AutoMovieGeometrySheetMeshOperations.ISheetForm;
 
     /** Three point numbers for each of its triangles. */
     readonly triangles: Uint32Array;

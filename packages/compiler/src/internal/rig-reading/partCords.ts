@@ -1,4 +1,6 @@
 import {
+  AutoMovieGeometryCordCourseOperations,
+  AutoMovieGeometryGravity,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -11,19 +13,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
-import type { ICordCourse } from "./ICordCourse";
 import type { ILimpPart } from "./ILimpPart";
 import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carriedParts } from "./carriedParts";
-import { cordCourse } from "./cordCourse";
-import { cordCurvature } from "./cordCurvature";
-import { cordError } from "./cordError";
-import { cordLength } from "./cordLength";
-import { cordPiece } from "./cordPiece";
 import { cordWay } from "./cordWay";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
@@ -89,11 +86,12 @@ export function partCords(
 
   /** Lay a part out, or say why it stays rigid. */
   function lay({ id, parts, give }: ILimpPart<"cord">): ILaidCord | string {
-    const course: ICordCourse | null = cordCourse(parts.flatMap((part) =>
-      (source.solids[part] ?? []).map((solid): IAutoMoviePhysicalShape => ({
-        ...solid,
-        transform: toRoot(solid.transform),
-      }))));
+    const course: AutoMovieGeometryCordCourseOperations.ICordCourse | null =
+      AutoMovieGeometryCordCourseOperations.cordCourse(parts.flatMap((part) =>
+        (source.solids[part] ?? []).map((solid): IAutoMoviePhysicalShape => ({
+          ...solid,
+          transform: toRoot(solid.transform),
+        }))));
     if (course === null)
       return "A limp part whose solids follow no line stays rigid.";
     const own: number = weigh(parts);
@@ -126,8 +124,18 @@ export function partCords(
     const curvature: number = Math.max(way.bend, ...hanging(holds.map((hold) => hold.way)));
     const longest: number = Math.min(
       // It bends under all that hangs on it, so what it carries makes its pieces shorter too.
-      cordLength(give.matter, (own + weigh(carried)) / way.length, way.length),
-      give.deviation === undefined ? Infinity : cordPiece(curvature, give.deviation),
+      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+        bend: give.matter.bend,
+        density: (own + weigh(carried)) / way.length,
+        gravity: AutoMovieGeometryGravity.STANDARD,
+        whole: way.length,
+      }),
+      give.deviation === undefined
+        ? Infinity
+        : AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+            curvature,
+            deviation: give.deviation,
+          }),
     );
     // A ring needs three points, and any other cord two pieces to bend.
     const least: number = Math.ceil((closed ? 3 : 2) / spans.length);
@@ -144,7 +152,7 @@ export function partCords(
     const widest: number = Math.max(...lengths);
     losses.push([
       id,
-      `${give.deviation === undefined ? "It states no deviation." : `Its deviation of ${give.deviation} m is kept at rest and for a limp part that hangs there.`} Its pieces are up to ${widest} m long and miss its own curve, and that in which a limp part would hang there, by up to ${cordError(curvature, widest)} m.`,
+      `${give.deviation === undefined ? "It states no deviation." : `Its deviation of ${give.deviation} m is kept at rest and for a limp part that hangs there.`} Its pieces are up to ${widest} m long and miss its own curve, and that in which a limp part would hang there, by up to ${AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: widest })} m.`,
     ]);
     if (course.radius - course.thinnest > ROUNDING * course.radius)
       losses.push([id, `Its radius goes from ${course.thinnest} m to ${course.radius} m. It touches with the greater one everywhere, and its weight and its resistance to bending are the same along the whole length.`]);
@@ -196,7 +204,10 @@ export function partCords(
     };
 
     /** The way out of the flat side in the middle of a piece, square to the piece. */
-    function outAt(flat: readonly ICordCourse.ISide[], index: number): IAutoMovieVector3 {
+    function outAt(
+      flat: readonly AutoMovieGeometryCordCourseOperations.ICordCourse.ISide[],
+      index: number,
+    ): IAutoMovieVector3 {
       const { out } = flat[way.side((ways[index]! + (ways[index + 1] ?? way.length)) / 2)]!;
       const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
         AutoMovieGeometryVector3.subtract(points[(index + 1) % points.length]!, points[index]!),
@@ -214,7 +225,13 @@ export function partCords(
         const to: number | undefined = next ?? (closed ? order[0]! + way.length : undefined);
         return to === undefined || to - from <= same
           ? []
-          : [cordCurvature(way.at(from), way.at(to % way.length), to - from)];
+          : [
+              AutoMoviePhysicsCordMechanics.catenaryCurvature({
+                from: way.at(from),
+                to: way.at(to % way.length),
+                length: to - from,
+              }),
+            ];
       });
     }
 

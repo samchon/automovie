@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigLooseMatter,
@@ -7,7 +8,6 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import { partPlace } from "./partPlace";
-import { thinnestFace } from "./thinnestFace";
 
 /**
  * Read the parts that lie on limp matter.
@@ -57,6 +57,6 @@ interface ICarriedParts {
 /** Half of the least thickness of a solid, metres. */
 function halfThickness(solid: IAutoMoviePhysicalShape): number {
   return solid.kind === "box" || solid.kind === "hull"
-    ? (thinnestFace(solid)?.thickness ?? 0) / 2
+    ? (AutoMovieGeometrySheetMeshOperations.thinnestFace(solid)?.thickness ?? 0) / 2
     : solid.radius;
 }

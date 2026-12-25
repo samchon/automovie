@@ -1,16 +1,21 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieCompiledModel, IAutoMovieRigLooseCord, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
-import { cordCurvature } from "./cordCurvature";
-import { cordError } from "./cordError";
-import { cordPiece } from "./cordPiece";
 import { modelRig } from "./modelRig";
+
+const cordCurvature = (from: IAutoMovieVector3, to: IAutoMovieVector3, length: number): number =>
+  AutoMoviePhysicsCordMechanics.catenaryCurvature({ from, to, length });
+const cordError = (curvature: number, piece: number): number =>
+  AutoMoviePhysicsCordMechanics.chordError({ curvature, piece });
+const cordPiece = (curvature: number, deviation: number): number =>
+  AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation });
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const frame = (x: number, y: number, z: number) => ({ translation: { x, y, z }, rotation: upright, scale: { x: 1, y: 1, z: 1 } });

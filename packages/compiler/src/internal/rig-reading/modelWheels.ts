@@ -1,15 +1,8 @@
-import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRollingTreadOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieRigLink,
   IAutoMovieRigSite,
   IAutoMovieRigSolidCylinder,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
@@ -20,11 +13,8 @@ import { rigFinding } from "./rigFinding";
 /**
  * Give each joint that rolls its round tread.
  *
- * The tread is a cylinder about the axis of the joint with the rolling radius that the
- * joint states. The solids that the joint carries give its width. The site
- * `<wheel>#tread` rolls about that axis.
- *
- * Wheels that one belt or chain turns state what they follow at their joints.
+ * Delegates cylindrical rolling-tread synthesis and axial span measurement to
+ * `@automovie/geometry`. The site `<wheel>#tread` rolls about that axis.
  */
 export function modelWheels(
   source: Pick<IModelSource, "affordances">,
@@ -43,44 +33,38 @@ export function modelWheels(
     const own: IAutoMovieRigLink | undefined = links.find(
       (link) => link.id === spin,
     );
-    if (axis === undefined || own === undefined || own.solids.length === 0) {
-      report.push(rigFinding({
-        kind: "missing",
-        severity: "warning",
-        segments: [],
-        value: spin,
-        expected: "A wheel that turns and has a solid",
-        reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,
-        fix: "State the solid of the wheel and the joint that it turns on.",
-      }));
+    const id: string = `${spin}#tread`;
+    const synthesized =
+      axis !== undefined && own !== undefined && own.solids.length > 0
+        ? AutoMovieGeometryRollingTreadOperations.synthesizeRollingTread({
+            id,
+            material: own.solids[0]!.material,
+            solids: own.solids,
+            axis,
+            radius,
+          })
+        : null;
+    if (synthesized === null || own === undefined) {
+      report.push(
+        rigFinding({
+          kind: "missing",
+          severity: "warning",
+          segments: [],
+          value: spin,
+          expected: "A wheel that turns and has a solid",
+          reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,
+          fix: "State the solid of the wheel and the joint that it turns on.",
+        }),
+      );
       continue;
     }
-    const [low, high] = widthOf(own, axis);
-    const id: string = `${spin}#tread`;
-    treads.set(spin, {
-      kind: "cylinder",
-      id,
-      material: own.solids[0]!.material,
-      transform: {
-        position: AutoMovieGeometryVector3.scale(axis, (low + high) / 2),
-        rotation: AutoMovieGeometryRotationOperations.shortestArcBetween(
-          { x: 0, y: 1, z: 0 },
-          axis,
-        ),
-      },
-      radius,
-      halfLength: (high - low) / 2,
-    });
-    const turned: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.shortestArcBetween(
-      { x: 1, y: 0, z: 0 },
-      axis,
-    );
+    treads.set(spin, synthesized.solid);
     sites.push({
       id,
       on: {
         type: "link",
         id: spin,
-        frame: { position: { x: 0, y: 0, z: 0 }, rotation: turned },
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: synthesized.siteRotation },
       },
       surface: { type: "solid", solid: id },
       material: own.solids[0]!.material,
@@ -102,32 +86,4 @@ export function modelWheels(
 interface IWheels {
   readonly links: readonly IAutoMovieRigLink[];
   readonly sites: readonly IAutoMovieRigSite[];
-}
-
-/** Least and greatest place of the solids of a link along an axis through its origin. */
-function widthOf(
-  link: IAutoMovieRigLink,
-  axis: IAutoMovieVector3,
-): readonly [number, number] {
-  const still: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  let low: number = Infinity;
-  let high: number = -Infinity;
-  for (const solid of link.solids) {
-    if (
-      solid.kind === "cylinder" ||
-      solid.kind === "mesh" ||
-      solid.kind === "terrain"
-    )
-      continue;
-    const span: readonly [number, number] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(solid)(
-      still,
-      axis,
-    );
-    low = Math.min(low, span[0]);
-    high = Math.max(high, span[1]);
-  }
-  return [low, high];
 }

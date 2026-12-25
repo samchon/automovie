@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -14,15 +15,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
-import { cordCurvature } from "./cordCurvature";
-import { cordError } from "./cordError";
-import { cordLength } from "./cordLength";
-import { cordPiece } from "./cordPiece";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
@@ -137,10 +135,24 @@ export function modelCords(
       }));
     if (free <= 0) return null;
     const density: number = mass / whole;
-    const curvature: number = cordCurvature(from.at, to.at, free);
+    const curvature: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+      from: from.at,
+      to: to.at,
+      length: free,
+    });
     const piece: number = Math.min(
-      cordLength(matter, density, whole),
-      deviation === undefined ? Infinity : cordPiece(curvature, deviation),
+      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+        bend: matter.bend,
+        density,
+        gravity: AutoMovieGeometryGravity.STANDARD,
+        whole,
+      }),
+      deviation === undefined
+        ? Infinity
+        : AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+            curvature,
+            deviation,
+          }),
     );
     const before: number = Math.ceil(from.beyond / piece);
     const inside: number = Math.max(2, Math.ceil(free / piece));
@@ -163,7 +175,7 @@ export function modelCords(
     });
     losses.push([
       line.id,
-      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`,
+      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: free / inside })} m, and one of the radius r by the square of that length over 8 r.`,
     ]);
     const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null
       ? null

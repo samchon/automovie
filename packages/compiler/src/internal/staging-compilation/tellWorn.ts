@@ -1,9 +1,9 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRigLoose,
   IAutoMovieStagedBody,
-  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
@@ -77,7 +77,7 @@ function leaves(
   wearer: number,
   dressing: IAutoMovieStagedBody,
 ): boolean {
-  if (Array.from(motion.bodies[wearer]!.coordinates).some((curve) => curve !== -1 && isMoving(motion.curves[curve]!)))
+  if (Array.from(motion.bodies[wearer]!.coordinates).some((curve) => curve !== -1 && AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[curve]!)))
     return true;
   const isHeld: boolean = dressing.placements.length > 0 &&
     dressing.placements.every((placement) => placement.type === "held" && placement.body === wearer);
@@ -93,26 +93,10 @@ function isCarried(
   if (open.includes(body)) return false;
   const { placements } = motion.bodies[body]!;
   return placements.some((placement) =>
-    isMoving(motion.curves[placement.place]!) ||
-    isMoving(motion.curves[placement.attitude]!) ||
+    AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[placement.place]!) ||
+    AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[placement.attitude]!) ||
     (placement.type === "held" && (
       isCarried(motion, placement.body, [...open, body]) ||
-      Array.from(motion.bodies[placement.body]!.coordinates).some((curve) => curve !== -1 && isMoving(motion.curves[curve]!))
+      Array.from(motion.bodies[placement.body]!.coordinates).some((curve) => curve !== -1 && AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[curve]!))
     )));
 }
-
-/** Whether a curve leaves its first value by more than rounding. */
-function isMoving({ width, times, coefficients }: IAutoMovieStagedCurve): boolean {
-  return coefficients.some((value, index) => {
-    const order: number = index % 4;
-    const piece: number = Math.floor(index / (4 * width));
-    const seconds: number = times[piece + 1]! - times[piece]!;
-    const change: number = order === 0
-      ? value - coefficients[index % (4 * width)]!
-      : value * [1, seconds, seconds * seconds, seconds * seconds * seconds][order]!;
-    return Math.abs(change) > ROUNDING;
-  });
-}
-
-/** What rounding may leave of a still curve, in the unit of its value. */
-const ROUNDING: number = 1e-9;
