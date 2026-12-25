@@ -20,6 +20,7 @@ import { isolateHullSegmentVertex } from "../../convex-hull/physical-hull/hullSe
 import { reduceHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/reduceHullSegmentSimplex";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { weldDistance } from "../../mesh-topology/weldDistance";
+import { writeRotationMatrix } from "../../rotation/writeRotationMatrix";
 import { segmentShare } from "../../segment-geometry/segmentShare";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
@@ -31,6 +32,9 @@ import { prepareConvexCore } from "./prepareConvexCore";
 import { readConvexCoreVertex } from "./readConvexCoreVertex";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
+
+/** The matrix that is read last. Every reader takes its numbers out before anything else is written. */
+const MATRIX: Float64Array = new Float64Array(9);
 
 /**
  * Prepare the signed distance of two placed shapes.
@@ -286,24 +290,16 @@ function solveConvexPairGjk(
   const ry: number = iaw * bq.y - iax * bq.z + iay * bq.w + iaz * bq.x;
   const rz: number = iaw * bq.z + iax * bq.y - iay * bq.x + iaz * bq.w;
   const rw: number = iaw * bq.w - iax * bq.x - iay * bq.y - iaz * bq.z;
-  const xx: number = 2 * rx * rx;
-  const yy: number = 2 * ry * ry;
-  const zz: number = 2 * rz * rz;
-  const xy: number = 2 * rx * ry;
-  const xz: number = 2 * rx * rz;
-  const yz: number = 2 * ry * rz;
-  const wx: number = 2 * rw * rx;
-  const wy: number = 2 * rw * ry;
-  const wz: number = 2 * rw * rz;
-  const r00: number = 1 - yy - zz;
-  const r01: number = xy - wz;
-  const r02: number = xz + wy;
-  const r10: number = xy + wz;
-  const r11: number = 1 - xx - zz;
-  const r12: number = yz - wx;
-  const r20: number = xz - wy;
-  const r21: number = yz + wx;
-  const r22: number = 1 - xx - yy;
+  writeRotationMatrix(MATRIX, rx, ry, rz, rw);
+  const r00: number = MATRIX[0]!;
+  const r01: number = MATRIX[1]!;
+  const r02: number = MATRIX[2]!;
+  const r10: number = MATRIX[3]!;
+  const r11: number = MATRIX[4]!;
+  const r12: number = MATRIX[5]!;
+  const r20: number = MATRIX[6]!;
+  const r21: number = MATRIX[7]!;
+  const r22: number = MATRIX[8]!;
 
   // Relative translation tRel = rotate(inv(qA), centreB - centreA).
   const dcx: number = frameB.centre.x - frameA.centre.x;
@@ -444,28 +440,16 @@ function readSide(
   let least: number = found;
   const around: number = other.boundRadius;
 
-  const qx: number = rotation.x;
-  const qy: number = rotation.y;
-  const qz: number = rotation.z;
-  const qw: number = rotation.w;
-  const xx: number = 2 * qx * qx;
-  const yy: number = 2 * qy * qy;
-  const zz: number = 2 * qz * qz;
-  const xy: number = 2 * qx * qy;
-  const xz: number = 2 * qx * qz;
-  const yz: number = 2 * qy * qz;
-  const wx: number = 2 * qw * qx;
-  const wy: number = 2 * qw * qy;
-  const wz: number = 2 * qw * qz;
-  const m00: number = 1 - yy - zz;
-  const m01: number = xy - wz;
-  const m02: number = xz + wy;
-  const m10: number = xy + wz;
-  const m11: number = 1 - xx - zz;
-  const m12: number = yz - wx;
-  const m20: number = xz - wy;
-  const m21: number = yz + wx;
-  const m22: number = 1 - xx - yy;
+  writeRotationMatrix(MATRIX, rotation.x, rotation.y, rotation.z, rotation.w);
+  const m00: number = MATRIX[0]!;
+  const m01: number = MATRIX[1]!;
+  const m02: number = MATRIX[2]!;
+  const m10: number = MATRIX[3]!;
+  const m11: number = MATRIX[4]!;
+  const m12: number = MATRIX[5]!;
+  const m20: number = MATRIX[6]!;
+  const m21: number = MATRIX[7]!;
+  const m22: number = MATRIX[8]!;
   const cx: number = centre.x;
   const cy: number = centre.y;
   const cz: number = centre.z;

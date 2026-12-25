@@ -30,6 +30,7 @@ import {
 import {
   placePhysicalShapeSupportFrame,
 } from "../physical-shape/support/placePhysicalShapeSupportFrame";
+import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { addScaled, scale, subtract } from "../vectors/vector3";
 import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
@@ -40,6 +41,9 @@ import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readRoundPair } from "./readRoundPair";
+
+/** The matrix that is read last. Every reader takes its numbers out before anything else is written. */
+const MATRIX: Float64Array = new Float64Array(9);
 
 /** Read where two placed shapes come nearest, or how they part by the shortest way when they overlap. */
 export function readShapePairContact(
@@ -135,28 +139,16 @@ export function readShapePairContact(
       else frameB = placed;
     }
 
-    const qx: number = rotation.x;
-    const qy: number = rotation.y;
-    const qz: number = rotation.z;
-    const qw: number = rotation.w;
-    const xx: number = 2 * qx * qx;
-    const yy: number = 2 * qy * qy;
-    const zz: number = 2 * qz * qz;
-    const xy: number = 2 * qx * qy;
-    const xz: number = 2 * qx * qz;
-    const yz: number = 2 * qy * qz;
-    const wx: number = 2 * qw * qx;
-    const wy: number = 2 * qw * qy;
-    const wz: number = 2 * qw * qz;
-    const m00: number = 1 - yy - zz;
-    const m01: number = xy - wz;
-    const m02: number = xz + wy;
-    const m10: number = xy + wz;
-    const m11: number = 1 - xx - zz;
-    const m12: number = yz - wx;
-    const m20: number = xz - wy;
-    const m21: number = yz + wx;
-    const m22: number = 1 - xx - yy;
+    writeRotationMatrix(MATRIX, rotation.x, rotation.y, rotation.z, rotation.w);
+    const m00: number = MATRIX[0]!;
+    const m01: number = MATRIX[1]!;
+    const m02: number = MATRIX[2]!;
+    const m10: number = MATRIX[3]!;
+    const m11: number = MATRIX[4]!;
+    const m12: number = MATRIX[5]!;
+    const m20: number = MATRIX[6]!;
+    const m21: number = MATRIX[7]!;
+    const m22: number = MATRIX[8]!;
     const cx: number = centre.x;
     const cy: number = centre.y;
     const cz: number = centre.z;
