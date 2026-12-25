@@ -13,8 +13,9 @@ import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 /**
  * Draw an opaque sports set on a private, single-instance figure.
  *
- * The set is refitted at each placement, and the figure stays hidden until every chosen garment
- * lies on it. The figure's template belongs to this scene alone and is disposed with it.
+ * The set is refitted at each placement, during which the figure is hidden. Where that fails the
+ * person is drawn without the set, and standard error names the reason. The figure's template
+ * belongs to this scene alone and is disposed with it.
  *
  * @param mannequin Whether every surface first becomes a matte clay, which keeps the
  *   deformation of its material. Otherwise the caller's paint stays.
@@ -54,17 +55,28 @@ export function buildHumanUnderwearMatrix(
   const garment: ReturnType<typeof mount> = names.length === 0
     ? { update: (): void => {}, dispose: (): void => {} }
     : mount(prepared, instance, choice);
+  const pieceOf = (name: string): THREE.Object3D | undefined => instance.model.object.getObjectByName(name);
   const onPlaced = (): void => {
-    if (!body.matrixWorld.equals(instance.model.object.matrixWorld))
-      throw new Error("The garment requires body vertices in model space.");
-    garment.update();
+    try {
+      if (!body.matrixWorld.equals(instance.model.object.matrixWorld))
+        throw new Error("The garment requires body vertices in model space.");
+      garment.update();
+    } catch (error) {
+      // The cloth would hang where the last pose had it.
+      for (const name of names) {
+        const piece: THREE.Object3D | undefined = pieceOf(name);
+        if (piece !== undefined) piece.visible = false;
+      }
+      console.error("The person is drawn without the garments, which could not be fitted to the pose:", error);
+      return;
+    }
     for (const name of names) {
-      const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(name);
+      const piece: THREE.Object3D | undefined = pieceOf(name);
       if (!(piece instanceof THREE.Mesh) || !piece.visible ||
           !(piece.material instanceof THREE.Material) ||
           !piece.material.visible || piece.material.transparent || piece.material.opacity !== 1 ||
           !piece.geometry.getAttribute("position")?.count)
-        throw new Error(`Missing opaque garment surface ${name}.`);
+        console.error(`The person is drawn without an opaque garment surface ${name}.`);
     }
   };
   try {
@@ -75,8 +87,11 @@ export function buildHumanUnderwearMatrix(
       async seek(seconds: number): Promise<void> {
         if (disposed) throw new Error("Disposed garment inspection.");
         root.visible = false;
-        await matrix.seek(seconds);
-        if (!disposed) root.visible = true;
+        try {
+          await matrix.seek(seconds);
+        } finally {
+          if (!disposed) root.visible = true;
+        }
       },
       dispose(): void {
         if (disposed) return;

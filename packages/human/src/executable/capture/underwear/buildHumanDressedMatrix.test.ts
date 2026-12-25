@@ -12,7 +12,7 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { beforeAll, test } from "vitest";
+import { beforeAll, test, vi, type MockInstance } from "vitest";
 
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
@@ -320,6 +320,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
   const before: ITemplateState = capture(instance);
   let released: boolean = false;
   let matrix: IHumanCaptureActionScene | undefined;
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
   try {
     matrix = buildHumanDressedMatrix(scene(subject, (): void => {
       // The dressing is released, in reverse, while the template still lives.
@@ -372,19 +373,26 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     const neutral: Float32Array = Float32Array.from(shells[1]!.geometry.getAttribute("position").array);
 
     // Each new pose refits the garment and poses the lashes while hidden. A
-    // failed lash pose or a missing piece keeps it hidden.
+    // failed lash pose or a missing piece is named, and the person is drawn.
     assert.equal(matrix.instants![1]!.label, "hip-abduction | body | front");
     await matrix.seek(1);
     assert.deepEqual(record.updates, placements(2));
     const abducted: ArrayLike<number> = shells[1]!.geometry.getAttribute("position").array;
     assert.ok(neutral.some((value: number, i: number): boolean => Math.abs(value - abducted[i]!) > 0.01));
+    told.mockClear();
     record.stale = true;
-    await assert.rejects(matrix.seek(0), /Stale lash skin generation/u);
-    assert.equal(root.visible, false);
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    assert.ok(shells.every(({ visible }) => visible));
+    assert.equal(told.mock.calls.length, 1);
+    assert.match(told.mock.calls[0]!.join(" "), /lashes.*Stale lash skin generation/u);
     record.stale = undefined;
     record.drop = "underwear.boxerBriefs";
-    await assert.rejects(matrix.seek(0), /opaque garment surface underwear\.boxerBriefs/u);
-    assert.equal(root.visible, false);
+    await matrix.seek(1);
+    assert.equal(root.visible, true);
+    assert.deepEqual(shells.map(({ visible }) => visible), [true, false]);
+    assert.equal(told.mock.calls.length, 2);
+    assert.match(String(told.mock.calls[1]![0]), /opaque garment surface underwear\.boxerBriefs/u);
     record.drop = undefined;
     await matrix.seek(0);
     assert.equal(root.visible, true);
@@ -394,6 +402,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     assert.ok(skin(instance).color.equals(material.color) && skin(instance).vertexColors);
     assert.deepEqual(record.covered, record.covered.map(() => true));
   } finally {
+    told.mockRestore();
     try {
       matrix?.dispose();
     } finally {

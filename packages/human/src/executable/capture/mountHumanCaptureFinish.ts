@@ -18,7 +18,9 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
  *
  * The brows and lashes stay hidden until the first `update`. Lashes with faults
  * are drawn as far as they grow, and standard error names each fault. A layer that
- * fails releases the layers before it. The caller still disposes the instance.
+ * fails to follow a placement stays as it last lay, and standard error names the
+ * reason. One that fails to mount releases the layers before it. The caller still
+ * disposes the instance.
  *
  * @param prepared Immutable prepared skin of the instance.
  * @param instance Live instance at its prepared rest shape.
@@ -62,8 +64,12 @@ export function mountHumanCaptureFinish(
     return {
       profile: { ...hair.profile, lashes: lashes.profile },
       update(): void {
-        hair.update();
-        lashes.update();
+        for (const [name, layer] of [["brows", hair], ["lashes", lashes]] as const)
+          try {
+            layer.update();
+          } catch (error) {
+            console.error(`The ${name} are drawn as they last lay:`, error);
+          }
       },
       dispose,
     };

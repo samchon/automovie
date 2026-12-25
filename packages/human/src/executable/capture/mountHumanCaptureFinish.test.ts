@@ -16,15 +16,18 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
 
 const LOOK: IAutoMovieHumanAppearance = F_FINISHED_PARAMETERS.appearance!;
 
-/** Whether the lids carry all lashes, name faults, or break the layer. */
-type ILids = "whole" | "faulty" | "broken";
+/** Whether the lids carry all lashes, name faults, break the layer, or break both layers at each placement. */
+type ILids = "whole" | "faulty" | "broken" | "stale";
 
 /** Layers that record each call and draw nothing. */
 function layers(calls: unknown[][], lids: ILids): Pick<IHumanDressedMounts, "appearance" | "lashes"> {
   return {
     appearance: (): IHumanAppearanceMount => ({
       apply: (choice): void => { calls.push(["hair", choice]); },
-      update: (): void => { calls.push(["hair.update"]); },
+      update: (): void => {
+        calls.push(["hair.update"]);
+        if (lids === "stale") throw new Error("stale brows");
+      },
       dispose: (): void => { calls.push(["hair.dispose"]); },
       findings: [],
       profile: {
@@ -43,7 +46,10 @@ function layers(calls: unknown[][], lids: ILids): Pick<IHumanDressedMounts, "app
             ] }
           : { success: true, value: [] };
       },
-      update: (): void => { calls.push(["lashes.update"]); },
+      update: (): void => {
+        calls.push(["lashes.update"]);
+        if (lids === "stale") throw new Error("stale lashes");
+      },
       dispose: (): void => { calls.push(["lashes.dispose"]); },
       read: (): undefined => undefined,
       positions: new Float64Array(0),
@@ -81,6 +87,21 @@ test("lashes with faults are drawn, and every fault is named", (): void => {
     assert.deepEqual(calls.slice(2), [["hair.update"], ["lashes.update"]]);
     assert.equal(told.mock.calls.length, 1);
     assert.match(String(told.mock.calls[0]![0]), /lashPair\.left: no margin; lashPair\.right: no lid/u);
+  } finally {
+    told.mockRestore();
+  }
+});
+
+test("a layer that cannot follow a placement is named and stops neither the other one nor the picture", (): void => {
+  const calls: unknown[][] = [];
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
+  try {
+    mount(calls, "stale").update();
+    assert.deepEqual(calls.slice(2), [["hair.update"], ["lashes.update"]]);
+    assert.deepEqual(told.mock.calls.map(([text, error]) => [text, String(error)]), [
+      ["The brows are drawn as they last lay:", "Error: stale brows"],
+      ["The lashes are drawn as they last lay:", "Error: stale lashes"],
+    ]);
   } finally {
     told.mockRestore();
   }

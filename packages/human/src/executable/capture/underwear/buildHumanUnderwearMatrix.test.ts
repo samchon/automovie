@@ -5,7 +5,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { test, vi, type MockInstance } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
@@ -33,11 +33,13 @@ function garmentShots(figure: IHumanCaptureFigure, poses: readonly string[]): Re
 
 const SET: IAutoMovieHumanUnderwear = { top: "bra", bottom: "boxerBriefs", color: "#145c78" };
 
-test("fitted layers follow posed knees once per pose and hide incomplete placements", async (): Promise<void> => {
+test("fitted layers follow posed knees once per pose, and a person whose garment fails is drawn without it", async (): Promise<void> => {
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false).skin);
   const { root }: IHumanCaptureFigure = figure;
   const knees: THREE.Vector3[] = [];
   let hideTop: boolean = false;
+  let fails: boolean = false;
+  const pieces: THREE.Mesh[] = [];
   let disposed: boolean = false;
   const shots: ReturnType<typeof garmentShots> = garmentShots(figure, ["neutral", "seated", "sprint"]);
   const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(figure, shots, (
@@ -57,9 +59,12 @@ test("fitted layers follow posed knees once per pose and hide incomplete placeme
     top.name = `underwear.${choice.top}`;
     bottom.name = `underwear.${choice.bottom}`;
     current.model.object.add(top, bottom);
+    pieces.push(top, bottom);
     return {
       update(): void {
+        if (fails) throw new Error("no place on this pose");
         top.visible = !hideTop;
+        bottom.visible = true;
         knees.push(current.model.bones.get("rightLowerLeg")!.getWorldPosition(new THREE.Vector3()));
       },
       dispose(): void {
@@ -71,6 +76,7 @@ test("fitted layers follow posed knees once per pose and hide incomplete placeme
     };
   }, SET, { mannequin: true });
   const show = (label: string): Promise<void> => matrix.seek(timeOf(matrix, label));
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
   try {
     assert.equal(root.visible, false);
     for (const view of ["front", "back", "front"]) await show(`neutral | body | ${view}`);
@@ -81,14 +87,27 @@ test("fitted layers follow posed knees once per pose and hide incomplete placeme
     assert.ok(knees[0]!.distanceTo(knees[1]!) > 0.01);
     assert.ok(knees[1]!.distanceTo(knees[2]!) > 0.01);
     hideTop = true;
-    await assert.rejects(show("seated | body | front"), /opaque garment surface underwear\.bra/u);
-    assert.equal(root.visible, false);
+    assert.equal(told.mock.calls.length, 0);
+    await show("seated | body | front");
+    assert.equal(root.visible, true);
+    assert.deepEqual(pieces.map(({ visible }) => visible), [false, true]);
+    assert.equal(told.mock.calls.length, 1);
+    assert.match(String(told.mock.calls[0]![0]), /opaque garment surface underwear\.bra/u);
     hideTop = false;
+    fails = true;
+    await show("neutral | body | front");
+    assert.equal(root.visible, true);
+    assert.deepEqual(pieces.map(({ visible }) => visible), [false, false]);
+    assert.equal(told.mock.calls.length, 2);
+    assert.match(String(told.mock.calls[1]![1]), /no place on this pose/u);
+    fails = false;
     await show("sprint | body | back");
     assert.equal(root.visible, true);
     assert.equal(knees.length, 5);
     assert.ok(knees[2]!.distanceTo(knees[4]!) < 1e-12);
+    assert.deepEqual(pieces.map(({ visible }) => visible), [true, true]);
   } finally {
+    told.mockRestore();
     matrix.dispose();
   }
   assert.ok(disposed);

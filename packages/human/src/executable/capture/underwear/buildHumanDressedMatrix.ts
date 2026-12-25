@@ -23,8 +23,10 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
  * every placement the garment inspection refits the garment, the brows and
  * lashes are reposed on the drawn skin, and the garment's pieces are looked
- * up before the figure shows; a failed update leaves it hidden. Disposal runs in reverse. A failure while
- * dressing releases the layers already mounted and leaves the figure hidden.
+ * up before the figure shows. Where an update fails the figure shows without the
+ * garment, or with the brows or lashes as they last lay, and standard error names the
+ * reason. Disposal runs in reverse. A failure while dressing releases the layers
+ * already mounted and leaves the figure hidden.
  * The caller still disposes the instance.
  */
 export function buildHumanDressedMatrix(
@@ -84,8 +86,11 @@ export function buildHumanDressedMatrix(
       );
       return {
         update(): void {
-          fitted.update();
-          finish.update();
+          try {
+            fitted.update();
+          } finally {
+            finish.update();
+          }
         },
         dispose(): void {
           fitted.dispose();

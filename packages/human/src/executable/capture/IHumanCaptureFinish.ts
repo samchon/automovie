@@ -6,7 +6,10 @@ export interface IHumanCaptureFinish {
   /** What the layers built. */
   readonly profile: IHumanAppearanceProfile & { readonly lashes: IHumanLashProfile };
 
-  /** Pose the brows and lashes on the drawn skin. Call it after every placement. */
+  /**
+   * Pose the brows and lashes on the drawn skin. Call it after every placement. Those
+   * that cannot follow stay as they last lay, and standard error names the reason.
+   */
   update(): void;
 
   /** Remove the layers, the last one first. Repeat calls do nothing. */
