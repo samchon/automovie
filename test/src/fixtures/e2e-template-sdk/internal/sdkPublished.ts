@@ -2,8 +2,8 @@ import * as archetypes from "@automovie/archetypes";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 /**
- * Every model that the installed archetypes publish, in every kind and by the example that its
- * producer publishes beside it.
+ * Every model that the installed archetypes publish, by each name that its producer lets an author
+ * choose and by the example that the producer publishes beside them.
  *
  * The published families are walked, so a producer or a kind that is added stands here without an
  * edit.
@@ -19,11 +19,10 @@ export function sdkPublished(): sdkPublished.IPublished {
   const unexampled: string[] = [];
   for (const { family, owners } of families)
     for (const { name, owner } of owners) {
-      const [key, kinds] = kindsOf(owner);
       const failed: string[] = [];
       let made: number = 0;
       let shown: boolean = false;
-      for (const kind of kinds) {
+      for (const [key, kind] of choicesOf(owner)) {
         const example: Example = { ...exampleOf(owner, kind), ...exampleOf(kind === null ? undefined : published.get(owner.PRODUCERS?.[kind]), kind) };
         shown ||= Object.keys(example).length > 0;
         const id: string = kind === null ? name : `${name} ${kind}`;
@@ -73,10 +72,7 @@ type Example = Readonly<Record<string, unknown>>;
 /** What a producer may publish beside its `create`. */
 interface IProducer {
   readonly create: (props: Example, seed: number) => IAutoMovieModelDeclaration;
-  readonly KINDS?: readonly string[];
-  readonly FRAMES?: readonly string[];
-  readonly FORMATS?: readonly string[];
-  readonly MODELS?: readonly string[];
+  readonly CHOICES?: Readonly<Record<string, readonly string[]>>;
   readonly REFERENCE?: Example | (() => Example);
   readonly PRODUCERS?: Readonly<Record<string, IProducer["create"]>>;
 }
@@ -85,12 +81,10 @@ function isProducer(owner: unknown): owner is IProducer {
   return typeof owner === "object" && owner !== null && "create" in owner && typeof owner.create === "function";
 }
 
-/** The input that chooses the kind, and all kinds. One without kinds has the kind `null`. */
-function kindsOf({ KINDS, FRAMES, FORMATS, MODELS }: IProducer): readonly [string, readonly (string | null)[]] {
-  if (KINDS !== undefined) return ["kind", KINDS];
-  if (FRAMES !== undefined) return ["frame", FRAMES];
-  if (FORMATS !== undefined) return ["format", FORMATS];
-  return MODELS === undefined ? ["", [null]] : ["model", MODELS];
+/** Each name that an author can choose, with its input. The example states the other inputs. A producer without a choice has the name `null`. */
+function choicesOf({ CHOICES = {} }: IProducer): readonly (readonly [key: string, kind: string | null])[] {
+  const choices = Object.entries(CHOICES).flatMap(([key, names]) => names.map((name) => [key, name] as const));
+  return choices.length === 0 ? [["", null]] : choices;
 }
 
 /** The published example: one for all kinds, or one under the name of each. */

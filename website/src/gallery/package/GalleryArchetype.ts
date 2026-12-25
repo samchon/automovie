@@ -4,6 +4,7 @@ import type {
   IAutoMovieError,
   IAutoMovieModelBand,
   IAutoMovieModelProducts,
+  IAutoMovieModelSource,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,13 +20,33 @@ import { GalleryCatalogue } from "./GalleryCatalogue";
  * moves through.
  */
 export namespace GalleryArchetype {
-  /** Read a reference recipe only when the gallery needs its subject. */
+  /** The example of a producer: one for all variants, or one under the name of each. It is read only when the gallery needs its subject. */
   function referenceOf(
     producer: GalleryCatalogue.IProducer | undefined,
+    variant: string,
   ): GalleryCatalogue.ReferenceParams | undefined {
-    const reference: GalleryCatalogue.Reference | undefined =
+    const published: GalleryCatalogue.Reference | undefined =
       producer?.reference;
-    return typeof reference === "function" ? reference() : reference;
+    const reference: GalleryCatalogue.ReferenceParams | undefined = typeof published === "function" ? published() : published;
+    const own: unknown = reference !== undefined && Object.hasOwn(reference, variant) ? reference[variant] : undefined;
+    return typeof own === "object" && own !== null ? { ...own } : reference;
+  }
+
+  /** A source as the page shows it: what it is, what it says and where to open it. */
+  function cited(source: string | IAutoMovieModelSource): string {
+    if (typeof source === "string") return source;
+    const read = (name: string, reads: string | undefined): string =>
+      reads === undefined ? name : `${name}: ${reads}`;
+    switch (source.type) {
+      case "web":
+        return `${read(source.title, source.reads)} (${source.address})`;
+      case "document":
+        return read(`${source.title}, ${source.place}`, source.reads);
+      case "estimate":
+        return `An estimate: ${source.reason}`;
+      case "several":
+        return read(source.sources.map(cited).join("; "), source.reads);
+    }
   }
 
   /** One built archetype. */
@@ -53,8 +74,8 @@ export namespace GalleryArchetype {
     // A dispatcher inherits the selected factory's reference only. A dog's
     // authored specimen mass therefore cannot override an equid's derived mass.
     const params: Record<string, unknown> = {
-      ...referenceOf(producer),
-      ...referenceOf(producer.producers[request.variant]),
+      ...referenceOf(producer, request.variant),
+      ...referenceOf(producer.producers[request.variant], request.variant),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
     const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined);
@@ -104,7 +125,7 @@ export namespace GalleryArchetype {
                   minimum: band.minimum,
                   maximum: band.maximum,
                   unit: band.unit,
-                  source: band.source,
+                  source: cited(band.source),
                 },
               ];
             const axis: string | undefined = provenance.figures[name];

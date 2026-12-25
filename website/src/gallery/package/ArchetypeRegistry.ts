@@ -35,9 +35,9 @@ export namespace ArchetypeRegistry {
     producerVariants?: Readonly<Record<string, string>>;
   }
 
-  /** A producer's selector. */
+  /** A producer's selector: the first parameter that it chooses by name. Its example states the others. */
   export interface IVariant {
-    /** `kind`, `frame`, `format`, `model`, or empty for one form. */
+    /** The name of the parameter, such as `kind`, or empty for one form. */
     key: string;
     /** Supported values, in package order. */
     values: readonly string[];
@@ -45,10 +45,7 @@ export namespace ArchetypeRegistry {
 
   /** Metadata a producer or its owning namespace publishes for dispatch. */
   interface IFactoryMetadata {
-    KINDS?: readonly string[];
-    FRAMES?: readonly string[];
-    FORMATS?: readonly string[];
-    MODELS?: readonly string[];
+    CHOICES?: Readonly<Record<string, readonly string[]>>;
     REFERENCE?: IFactory["reference"];
     PRODUCERS?: Readonly<Record<string, unknown>>;
     PRODUCER_VARIANTS?: Readonly<Record<string, string>>;
@@ -232,16 +229,7 @@ export namespace ArchetypeRegistry {
     const metadata: IFactoryMetadata = factoryMetadata(
       owner === undefined ? factory : Reflect.get(archetypes, owner),
     );
-    const variant: IVariant =
-      metadata.KINDS !== undefined
-        ? { key: "kind", values: metadata.KINDS }
-        : metadata.FRAMES !== undefined
-          ? { key: "frame", values: metadata.FRAMES }
-          : metadata.FORMATS !== undefined
-            ? { key: "format", values: metadata.FORMATS }
-            : metadata.MODELS !== undefined
-              ? { key: "model", values: metadata.MODELS }
-              : { key: "", values: [] };
+    const [key, values]: readonly [string, readonly string[]] = Object.entries(metadata.CHOICES ?? {})[0] ?? ["", []];
     const producers: Record<string, IFactory> = {};
     for (const [name, child] of Object.entries(metadata.PRODUCERS ?? {}))
       if (isFactory(child))
@@ -249,7 +237,7 @@ export namespace ArchetypeRegistry {
     return {
       id,
       call: factory,
-      variant,
+      variant: { key, values },
       ...(metadata.REFERENCE === undefined
         ? {}
         : { reference: metadata.REFERENCE }),
@@ -273,18 +261,12 @@ export namespace ArchetypeRegistry {
     )
       return {};
     const owner: object = value;
-    const kinds: unknown = Reflect.get(owner, "KINDS");
-    const frames: unknown = Reflect.get(owner, "FRAMES");
-    const formats: unknown = Reflect.get(owner, "FORMATS");
-    const models: unknown = Reflect.get(owner, "MODELS");
+    const choices: unknown = Reflect.get(owner, "CHOICES");
     const reference: unknown = Reflect.get(owner, "REFERENCE");
     const producers: unknown = Reflect.get(owner, "PRODUCERS");
     const producerVariants: unknown = Reflect.get(owner, "PRODUCER_VARIANTS");
     return {
-      ...(isStringArray(kinds) ? { KINDS: kinds } : {}),
-      ...(isStringArray(frames) ? { FRAMES: frames } : {}),
-      ...(isStringArray(formats) ? { FORMATS: formats } : {}),
-      ...(isStringArray(models) ? { MODELS: models } : {}),
+      ...(isChoices(choices) ? { CHOICES: choices } : {}),
       ...(isReference(reference) ? { REFERENCE: reference } : {}),
       ...(isRecord(producers) ? { PRODUCERS: producers } : {}),
       ...(isStringRecord(producerVariants)
@@ -298,12 +280,10 @@ export namespace ArchetypeRegistry {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
-  /** Whether a value contains only string values. */
-  function isStringArray(value: unknown): value is readonly string[] {
-    return (
-      Array.isArray(value) &&
-      value.every((item: unknown) => typeof item === "string")
-    );
+  /** Whether a value gives each of its parameters a list of names. */
+  function isChoices(value: unknown): value is Readonly<Record<string, readonly string[]>> {
+    return isRecord(value) && Object.values(value).every((names: unknown): boolean =>
+      Array.isArray(names) && names.every((item: unknown): boolean => typeof item === "string"));
   }
 
   /** Whether a value maps string keys to string values. */

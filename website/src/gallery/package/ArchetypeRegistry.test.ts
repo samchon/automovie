@@ -20,6 +20,18 @@ describe("ArchetypeRegistry", (): void => {
     assert.equal(ArchetypeRegistry.get(id)?.id, id);
   });
 
+  test("offers the names of the first parameter that a producer chooses by name", (): void => {
+    for (const [id, { CHOICES }] of [
+      ["createBarrel", archetypes.AutoMovieArchetypeBarrel],
+      ["createHat", archetypes.AutoMovieArchetypeHat],
+      ["createCue", archetypes.AutoMovieArchetypeCue],
+    ] as const) {
+      const [key, values] = Object.entries(CHOICES)[0]!;
+      assert.deepEqual(ArchetypeRegistry.get(id)?.variant, { key, values: [...values] }, id);
+    }
+    assert.deepEqual(ArchetypeRegistry.get("createBook")?.variant, { key: "", values: [] });
+  });
+
   test("refuses a form no dispatcher publishes with the forms it has", (): void => {
     for (const factory of ArchetypeRegistry.families().flatMap(({ factories }) => factories)) {
       const { key, values } = factory.variant;
