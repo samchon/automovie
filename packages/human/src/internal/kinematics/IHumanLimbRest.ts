@@ -68,8 +68,8 @@ export namespace IHumanLimbRest {
     /** Public sided foot inputs. */
     feet: IHumanFootConstruction.IInputs;
 
-    /** Heights of the hips and the knees, one for both legs. */
-    legs: IHumanLegHeights.IOutput;
+    /** Heights of the hip and the knee of each leg. */
+    legs: Readonly<Record<AutoMovieBodySide, IHumanLegHeights.IOutput>>;
 
     /** Resolved anatomical sex for the original hand law. */
     sex: AutoMovieHumanSex;

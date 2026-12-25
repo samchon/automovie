@@ -8,6 +8,8 @@ import type {
 
 import { HUMAN_HAND_PROPORTIONS } from "../../hand/hand-proportions/HUMAN_HAND_PROPORTIONS";
 import { humanPalmLengthOf } from "../../hand/hand-proportions/humanPalmLengthOf";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
+import { HUMAN_PART_MEASURES } from "../../measure-estimate/HUMAN_PART_MEASURES";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
@@ -18,22 +20,18 @@ import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
 import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
 import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
 import { humanMassOfFat } from "../body-fat/humanMassOfFat";
-import { HUMAN_BODY_ANATOMY_CERVICALE_FORWARD } from "./HUMAN_BODY_ANATOMY_CERVICALE_FORWARD";
-import { HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE } from "./HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE";
-import { HUMAN_BODY_ANATOMY_HIP_FORWARD } from "./HUMAN_BODY_ANATOMY_HIP_FORWARD";
-import { HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE } from "./HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE";
-import { HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE } from "./HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE";
-import { HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM } from "./HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM";
+import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
+import { HUMAN_STATED_MEASURES } from "./HUMAN_STATED_MEASURES";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
 
 /**
  * Every body measure of a person under its published name: the person's own, else the
  * most likely one for a person with all the measures that are known
- * (`estimateHumanMeasures`).
+ * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS`.
  *
  * @param params Public input.
- * @returns The shared measures and each hand's and foot's own dimensions in world mm.
+ * @returns The shared measures and each hand's, foot's and leg's own dimensions in world mm.
  */
 export function humanBodyAnatomyPrepare(
   params: IAutoMovieHumanParameters,
@@ -54,109 +52,38 @@ export function humanBodyAnatomyPrepare(
     return estimate[name].value;
   }
 
-  function box(level: IHumanBodyBox.Level): IHumanBodyBox.IPlaceResult {
-    const fields: IHumanBodyBox.IFields =
-      HUMAN_BODY_BOX_FIELDS[level];
-    return humanBodyBoxPlace(
-      { breadth: given[fields.breadth], depth: given[fields.depth], girth: given[fields.girth] },
-      { breadth: likely(fields.breadth), depth: likely(fields.depth), girth: likely(fields.girth) },
-    );
+  const measures: IAutoMovieHumanBodyMeasures = { sex } as IAutoMovieHumanBodyMeasures;
+  for (const name of BODY) measures[name] = likely(name);
+  for (const name of Object.keys(HUMAN_BODY_RELATIONS) as (keyof typeof HUMAN_BODY_RELATIONS)[]) {
+    const { of, value } = HUMAN_BODY_RELATIONS[name];
+    measures[name] = given[name] ?? (of === null ? value[k] : value[k] * measures[of]);
   }
-  const chest: IHumanBodyBox.IPlaceResult = box("chest");
-  const waist: IHumanBodyBox.IPlaceResult = box("waist");
-  const hip: IHumanBodyBox.IPlaceResult = box("hip");
-  const forearm: number = likely("forearmCircumference");
-  // The skin calipers of a wrist were published as shares of the forearm tape. The bony
-  // bistyloid breadth is a separate observation.
-  const wrist: IHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
-    {
-      breadth: given.wristSkinBreadth,
-      depth: given.wristDepth,
-      girth: given.wristCircumference,
-    },
-    {
-      breadth: HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM.breadth * forearm,
-      depth: HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM.depth * forearm,
-      girth: likely("wristCircumference"),
-    },
+  for (const name of HUMAN_STATED_MEASURES) {
+    const value: number | undefined = given[name];
+    if (value !== undefined) measures[name] = value;
+  }
+  for (const { breadth, depth, girth } of Object.values(HUMAN_BODY_BOX_FIELDS)) {
+    const placed: IHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
+      { breadth: given[breadth], depth: given[depth], girth: given[girth] },
+      { breadth: measures[breadth], depth: measures[depth], girth: measures[girth] },
+    );
+    measures[breadth] = placed.breadth;
+    measures[depth] = placed.depth;
+    measures[girth] = placed.girth;
+  }
+  measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
+    sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference,
   );
+  return { params, measures, mass: likely("mass"), foot, hand, leg };
 
-  const measures: IAutoMovieHumanBodyMeasures = {
-    sex,
-    stature: likely("stature"),
-    chestCircumference: chest.girth,
-    underbustCircumference: likely("underbustCircumference"),
-    waistCircumference: waist.girth,
-    // No survey takes it. Where it is not stated, the form of the trunk has the girth.
-    ...(given.highHipCircumference !== undefined && { highHipCircumference: given.highHipCircumference }),
-    hipCircumference: hip.girth,
-    neckBaseCircumference: likely("neckBaseCircumference"),
-    neckCircumference: likely("neckCircumference"),
-    bustPointWidth: likely("bustPointWidth"),
-    backNeckToWaist: likely("backNeckToWaist"),
-    // The bones of the shoulders have the width. A stated one is compared with the skin.
-    ...(given.acrossBackShoulderWidth !== undefined && { acrossBackShoulderWidth: given.acrossBackShoulderWidth }),
-    sideNeckToBustPoint: likely("sideNeckToBustPoint"),
-    upperArmLength: likely("upperArmLength"),
-    forearmLength: likely("forearmLength"),
-    upperArmCircumference: likely("upperArmCircumference"),
-    axillaryArmCircumference: likely("axillaryArmCircumference"),
-    elbowCircumference: likely("elbowCircumference"),
-    forearmCircumference: forearm,
-    wristCircumference: wrist.girth,
-    // Where neither is stated, the form of the arm has the section.
-    ...(given.forearmBreadth !== undefined && { forearmBreadth: given.forearmBreadth }),
-    ...(given.forearmDepth !== undefined && { forearmDepth: given.forearmDepth }),
-    wristSkinBreadth: wrist.breadth,
-    wristDepth: wrist.depth,
-    handCircumference: likely("handCircumference"),
-    inseam: likely("inseam"),
-    thighCircumference: likely("thighCircumference"),
-    lowerThighCircumference: likely("lowerThighCircumference"),
-    kneeCircumference: likely("kneeCircumference"),
-    calfCircumference: likely("calfCircumference"),
-    biacromialBreadth: likely("biacromialBreadth"),
-    acromialHeight: likely("acromialHeight"),
-    cervicaleHeight: likely("cervicaleHeight"),
-    sideNeckPointHeight: likely("sideNeckPointHeight"),
-    suprasternaleHeight: likely("suprasternaleHeight"),
-    axillaHeight: likely("axillaHeight"),
-    waistHeight: likely("waistHeight"),
-    chestBreadth: chest.breadth,
-    chestDepth: chest.depth,
-    waistBreadth: waist.breadth,
-    waistDepth: waist.depth,
-    hipBreadth: hip.breadth,
-    buttockDepth: hip.depth,
-    bideltoidBreadth: likely("bideltoidBreadth"),
-    bicristalBreadth: likely("bicristalBreadth"),
-    elbowBreadth: likely("elbowBreadth"),
-    wristBreadth: likely("wristBreadth"),
-    kneeBreadth: likely("kneeBreadth"),
-    bimalleolarBreadth: likely("bimalleolarBreadth"),
-    ankleCircumference: likely("ankleCircumference"),
-    heelBreadth: likely("heelBreadth"),
-    ballOfFootLength: likely("ballOfFootLength"),
-    ballOfFootCircumference: likely("ballOfFootCircumference"),
-    heelAnkleCircumference: likely("heelAnkleCircumference"),
-    instepLength: likely("instepLength"),
-    glutealFurrowHeight: likely("glutealFurrowHeight"),
-    midpatellaHeight: likely("midpatellaHeight"),
-    calfHeight: likely("calfHeight"),
-    crotchLength: likely("crotchLength"),
-    posteriorCrotchLength: likely("posteriorCrotchLength"),
-    kyphoticAngle: given.kyphoticAngle ?? HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE[k],
-    lordoticAngle: given.lordoticAngle ?? HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE[k],
-    craniovertebralAngle:
-      given.craniovertebralAngle ?? HUMAN_BODY_ANATOMY_CRANIOVERTEBRAL_ANGLE,
-    hipForward: given.hipForward ?? HUMAN_BODY_ANATOMY_HIP_FORWARD * likely("stature"),
-    cervicaleForward: given.cervicaleForward ?? HUMAN_BODY_ANATOMY_CERVICALE_FORWARD * likely("stature"),
-    thumbBreadth: likely("thumbBreadth"),
-    bodyFatPercentage:
-      given.bodyFatPercentage ??
-      humanBodyFatNavy(sex, likely("stature"), likely("neckCircumference"), waist.girth, hip.girth),
-  };
-  return { params, measures, mass: likely("mass"), foot, hand };
+  function leg(side: "left" | "right"): ReturnType<IHumanBodyDefinition["leg"]> {
+    const own: NonNullable<IAutoMovieHumanExtremityDimensions["legs"]>["left"] | undefined =
+      params.extremities?.legs?.[side];
+    return {
+      inseam: own?.inseam ?? likely("inseam"),
+      midpatellaHeight: own?.midpatellaHeight ?? likely("midpatellaHeight"),
+    };
+  }
 
   function foot(side: "left" | "right"): IHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =
@@ -183,3 +110,9 @@ export function humanBodyAnatomyPrepare(
     };
   }
 }
+
+/** The surveyed measures that are fields of the body. */
+const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]>[] =
+  (Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[]).filter(
+    (name): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
+      !(HUMAN_PART_MEASURES as readonly string[]).includes(name));

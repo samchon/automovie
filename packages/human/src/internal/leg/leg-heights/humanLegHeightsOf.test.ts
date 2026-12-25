@@ -43,10 +43,10 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("the legs of the %s", (_name, {
     });
   const { measures, limbs }: IHumanBodySources.IOriginal = prepare({});
   const stated = { inseam: measures.inseam, midpatellaHeight: measures.midpatellaHeight };
-  const heights = (anatomy: typeof stated): IHumanLegHeights.IOutput => prepare(anatomy).limbs.legs;
+  const heights = (anatomy: typeof stated): IHumanLegHeights.IOutput => prepare(anatomy).limbs.legs.left;
 
   test("stand the hip over the crotch and the knee over the ankle", () => {
-    const { hip, knee } = limbs.legs;
+    const { hip, knee } = limbs.legs.left;
     assert.ok(hip > limbs.crotch, `${hip} ${limbs.crotch}`);
     assert.ok(hip > knee && knee > Math.max(limbs.feet.left.ankle, limbs.feet.right.ankle));
   });
@@ -72,5 +72,32 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("the legs of the %s", (_name, {
       assert.ok(long!.leg(side).knee[1] > short!.leg(side).knee[1]);
       assert.equal(long!.leg(side).ankle[0], short!.leg(side).ankle[0]);
     }
+  });
+
+  test("a left leg that is 20 mm longer raises its own hip and knee by 20 mm", () => {
+    const own = { inseam: stated.inseam + 20, midpatellaHeight: stated.midpatellaHeight + 20 };
+    const [equal, unequal]: IHumanBodySources.IOriginal[] = [undefined, { left: own, right: {} }].map((legs) =>
+      humanBodyLawPrepareSources({
+        ...params,
+        body: { ...params.body, anatomy: { ...params.body.anatomy, ...stated } },
+        extremities: { ...params.extremities, ...(legs && { legs }) },
+      }));
+    const [before, after] = [equal!.limbRest(), unequal!.limbRest()];
+    assert.ok(nclose(after.leg("left").hip[1] - before.leg("left").hip[1], 20, TOLERANCE));
+    assert.ok(nclose(after.leg("left").knee[1] - before.leg("left").knee[1], 20, TOLERANCE));
+    assert.deepEqual(after.leg("right"), before.leg("right"));
+    assert.equal(unequal!.limbs.crotch, equal!.limbs.crotch);
+  });
+
+  test("a leg that was measured on one side alone counts for both", () => {
+    const anatomy = { ...params.body.anatomy };
+    delete anatomy.inseam;
+    delete anatomy.midpatellaHeight;
+    const { left, right } = humanBodyLawPrepareSources({
+      ...params,
+      body: { ...params.body, anatomy },
+      extremities: { ...params.extremities, legs: { left: stated, right: {} } },
+    }).limbs.legs;
+    assert.deepEqual(right, left);
   });
 });

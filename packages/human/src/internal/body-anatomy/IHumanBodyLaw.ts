@@ -1,3 +1,5 @@
+import type { AutoMovieBodySide } from "@automovie/interface";
+
 import type { IHumanArmConstruction } from "../kinematics/IHumanArmConstruction";
 import type { IHumanFootConstruction } from "../kinematics/IHumanFootConstruction";
 import type { IHumanLegHeights } from "../leg/IHumanLegHeights";
@@ -12,10 +14,10 @@ export namespace IHumanBodyLaw {
     /** Each foot's own dimensions. */
     feet: IHumanFootConstruction.IInputs;
 
-    /** Crotch height by the inseam definition. */
+    /** Crotch height of the trunk by the inseam definition. */
     crotch: number;
 
-    /** Heights of the hips and the knees, one for both legs. */
-    legs: IHumanLegHeights.IOutput;
+    /** Heights of the hip and the knee of each leg. */
+    legs: Readonly<Record<AutoMovieBodySide, IHumanLegHeights.IOutput>>;
   }
 }

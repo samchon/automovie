@@ -14,7 +14,7 @@ const PEOPLE: readonly (readonly [string, IHumanLegBones.IInput])[] = Object.ent
   .map(([name, { params }]) => {
     const { measures: { hipForward }, limbs: { feet, legs } } = humanBodyLawPrepareSources(params);
     const { hipAbduction } = HUMAN_POSTURE_A;
-    return [name, { hipHeight: legs.hip, kneeHeight: legs.knee, ankleHeight: feet.left.ankle, hipForward, hipAbduction }] as const;
+    return [name, { hipHeight: legs.left.hip, kneeHeight: legs.left.knee, ankleHeight: feet.left.ankle, hipForward, hipAbduction }] as const;
   });
 
 describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {

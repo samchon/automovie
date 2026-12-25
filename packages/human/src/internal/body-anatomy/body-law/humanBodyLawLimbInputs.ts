@@ -1,5 +1,6 @@
 import { humanLegCrotchHeightOf } from "../../leg/leg-crotch-height/humanLegCrotchHeightOf";
 import { humanLegHeightsOf } from "../../leg/leg-heights/humanLegHeightsOf";
+import type { IHumanLegHeights } from "../../leg/IHumanLegHeights";
 import type { IHumanBodyLaw } from "../IHumanBodyLaw";
 import type { IHumanFootFrame } from "../IHumanFootFrame";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
@@ -11,12 +12,21 @@ export function humanBodyLawLimbInputs(
   const { measures, mass } = definition;
   const left: IHumanFootFrame.IDimensions = definition.foot("left");
   const right: IHumanFootFrame.IDimensions = definition.foot("right");
-  // ISO 8559-1 5.7.6 defines inseam relative to the outer ankle. One crotch
-  // stands over both feet, so it takes the mean of the two ankles.
-  const crotch: number = humanLegCrotchHeightOf({
-    inseam: measures.inseam,
-    ankleHeight: (left.ankle + right.ankle) / 2,
-  });
+  // ISO 8559-1 5.7.6 defines inseam relative to the outer ankle. One trunk
+  // stands over both feet, so a crotch takes the mean of the two ankles.
+  function crotch(inseam: number): number {
+    return humanLegCrotchHeightOf({ inseam, ankleHeight: (left.ankle + right.ankle) / 2 });
+  }
+  function leg(side: "left" | "right"): IHumanLegHeights.IOutput {
+    const { inseam, midpatellaHeight }: ReturnType<IHumanBodyDefinition["leg"]> = definition.leg(side);
+    return humanLegHeightsOf({
+      sex: measures.sex,
+      stature: measures.stature,
+      mass,
+      crotch: crotch(inseam),
+      midpatella: midpatellaHeight,
+    });
+  }
   return {
     arms: {
       upper: measures.upperArmLength,
@@ -25,13 +35,7 @@ export function humanBodyLawLimbInputs(
       right: definition.hand("right"),
     },
     feet: { left, right },
-    crotch,
-    legs: humanLegHeightsOf({
-      sex: measures.sex,
-      stature: measures.stature,
-      mass,
-      crotch,
-      midpatella: measures.midpatellaHeight,
-    }),
+    crotch: crotch(measures.inseam),
+    legs: { left: leg("left"), right: leg("right") },
   };
 }

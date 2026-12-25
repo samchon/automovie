@@ -13,8 +13,8 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 
 /**
  * Head, hands and feet of a person with every measure that was left out, the likeliest
- * one given all the stated ones. A stated value stays as it is, also a faulty one, so
- * admission can name it.
+ * one given all the stated ones. The legs are completed where one of them is stated. A
+ * stated value stays as it is, also a faulty one, so admission can name it.
  */
 export function completeHumanMeasures(
   { body, head, extremities }: Pick<IAutoMovieHumanInput.IParameters, "body" | "head" | "extremities">,
@@ -35,6 +35,7 @@ export function completeHumanMeasures(
     extremities: fill(stated.extremities, {
       hands: { left: hand("left"), right: hand("right") },
       feet: { left: foot("left"), right: foot("right") },
+      ...(stated.extremities!.legs !== undefined && { legs: { left: definition.leg("left"), right: definition.leg("right") } }),
     }),
   };
 }

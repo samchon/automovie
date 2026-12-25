@@ -18,7 +18,8 @@ const BIACROMIAL_ON_BACK: number = 327.5 / 344.83;
  * can be no measure tells nothing.
  *
  * The distribution knows one side, so a hand or a foot enters as the mean of the two, or
- * as the one that was measured. Each side keeps its own measures where a body is built.
+ * as the one that was measured. A leg enters so where the body
+ * states no such measure. Each side keeps its own measures where a body is built.
  *
  * The width over the shoulders was surveyed with no other measure of them. It enters as the
  * breadth of the bones that hold the shoulder points, where that was not taken.
@@ -31,7 +32,7 @@ export function readHumanMeasures(
 ): Partial<Record<HumanMeasureName, number>> {
   const anatomy: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const head: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
-  const { hands, feet } = params.extremities ?? {};
+  const { hands, feet, legs } = params.extremities ?? {};
   const known: Partial<Record<HumanMeasureName, number>> = {};
   function state(name: HumanMeasureName, ...values: readonly unknown[]): void {
     const measures: readonly number[] = values.filter((value): value is number =>
@@ -53,5 +54,7 @@ export function readHumanMeasures(
   if (known.handLength === undefined) state("palmLength", hands?.left?.palmLength, hands?.right?.palmLength);
   for (const name of ["footLength", "footBreadth", "ankleHeight"] as const)
     state(name, feet?.left?.[name], feet?.right?.[name]);
+  for (const name of ["inseam", "midpatellaHeight"] as const)
+    if (known[name] === undefined) state(name, legs?.left?.[name], legs?.right?.[name]);
   return known;
 }

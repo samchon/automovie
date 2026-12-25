@@ -88,11 +88,14 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);
   });
 
-  test("stands the hips and the knees at the given heights", () => {
-    const legs = { hip: 1.05 * INPUT.legs.hip, knee: 0.95 * INPUT.legs.knee };
+  test("stands the hip and the knee of each leg at the given heights", () => {
+    const legs = {
+      left: { hip: 1.05 * INPUT.legs.left.hip, knee: 0.95 * INPUT.legs.left.knee },
+      right: { hip: 1.02 * INPUT.legs.right.hip, knee: 0.98 * INPUT.legs.right.knee },
+    };
     const other: IHumanLimbRest.IOutput = humanLimbRestCreate({ ...INPUT, legs });
     for (const side of ["left", "right"] as const)
-      assert.deepEqual([other.leg(side).hip[1], other.leg(side).knee[1]], [legs.hip, legs.knee]);
+      assert.deepEqual([other.leg(side).hip[1], other.leg(side).knee[1]], [legs[side].hip, legs[side].knee]);
   });
 
   test("turns the same bones in every posture and leaves the shoulders and hips where they are", () => {

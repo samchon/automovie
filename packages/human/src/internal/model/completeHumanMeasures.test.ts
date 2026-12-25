@@ -31,6 +31,15 @@ test("keeps every stated measure on its own side and lets it move the absent one
   assert.equal(measured.head.face.nose.height, plain.head.face.nose.height);
 });
 
+test("completes a leg that is stated on one side and leaves unstated legs absent", (): void => {
+  const body: IAutoMovieHumanParameters["body"] = { anatomy: { sex: "female", stature: 1690, inseam: 740 } };
+  assert.equal(completeHumanMeasures({ body }).extremities.legs, undefined);
+  const { legs } = completeHumanMeasures({ body, extremities: { legs: { left: { inseam: 760 } } } }).extremities;
+  assert.equal(legs!.left.inseam, 760);
+  assert.equal(legs!.right.inseam, 740);
+  assert.equal(legs!.left.midpatellaHeight, legs!.right.midpatellaHeight);
+});
+
 test("returns a complete person unchanged and leaves a faulty measure for admission to name", (): void => {
   const person: IAutoMovieHumanParameters = createHumanParameterExample();
   const complete: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures(person);

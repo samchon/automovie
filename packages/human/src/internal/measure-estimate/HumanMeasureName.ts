@@ -1,67 +1,17 @@
-/** A measure of the joint distribution: mm, and `mass` in kg. Those of the head, the hands and the feet are named after their fields. */
+import type { IAutoMovieHumanBodyAnatomy } from "@automovie/interface";
+
+import type { HUMAN_BODY_RELATIONS } from "../body-anatomy/body-anatomy/HUMAN_BODY_RELATIONS";
+import type { HUMAN_STATED_MEASURES } from "../body-anatomy/body-anatomy/HUMAN_STATED_MEASURES";
+import type { HUMAN_PART_MEASURES } from "./HUMAN_PART_MEASURES";
+
+/**
+ * A measure of the joint distribution: mm, and `mass` in kg. Those of the head, the hands
+ * and the feet are named after their fields. Every measure of the body is one of them,
+ * unless another table has it, so a new field asks for its row.
+ */
 export type HumanMeasureName =
-  | "mass"
-  | "stature"
-  | "chestCircumference"
-  | "underbustCircumference"
-  | "waistCircumference"
-  | "hipCircumference"
-  | "neckBaseCircumference"
-  | "bustPointWidth"
-  | "backNeckToWaist"
-  | "sideNeckToBustPoint"
-  | "upperArmLength"
-  | "forearmLength"
-  | "axillaryArmCircumference"
-  | "elbowCircumference"
-  | "wristCircumference"
-  | "handCircumference"
-  | "thighCircumference"
-  | "lowerThighCircumference"
-  | "kneeCircumference"
-  | "calfCircumference"
-  | "biacromialBreadth"
-  | "acromialHeight"
-  | "cervicaleHeight"
-  | "sideNeckPointHeight"
-  | "suprasternaleHeight"
-  | "axillaHeight"
-  | "chestBreadth"
-  | "chestDepth"
-  | "waistHeight"
-  | "hipBreadth"
-  | "buttockDepth"
-  | "bideltoidBreadth"
-  | "bimalleolarBreadth"
-  | "ankleCircumference"
-  | "heelBreadth"
-  | "ballOfFootCircumference"
-  | "heelAnkleCircumference"
-  | "instepLength"
-  | "glutealFurrowHeight"
-  | "midpatellaHeight"
-  | "calfHeight"
-  | "crotchLength"
-  | "posteriorCrotchLength"
-  | "thumbBreadth"
-  | "handLength"
-  | "handBreadth"
-  | "footLength"
-  | "footBreadth"
-  | "ankleHeight"
-  | "headLength"
-  | "headBreadth"
-  | "headCircumference"
-  | "faceWidth"
-  | "inseam"
-  | "neckCircumference"
-  | "bicristalBreadth"
-  | "ballOfFootLength"
-  | "palmLength"
-  | "upperArmCircumference"
-  | "forearmCircumference"
-  | "elbowBreadth"
-  | "wristBreadth"
-  | "kneeBreadth"
-  | "waistBreadth"
-  | "waistDepth";
+  | (typeof HUMAN_PART_MEASURES)[number]
+  | Exclude<
+    keyof IAutoMovieHumanBodyAnatomy,
+    "sex" | "bodyFatPercentage" | keyof typeof HUMAN_BODY_RELATIONS | (typeof HUMAN_STATED_MEASURES)[number]
+  >;

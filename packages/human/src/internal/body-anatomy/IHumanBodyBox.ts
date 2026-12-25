@@ -3,16 +3,19 @@ export namespace IHumanBodyBox {
   /** A trunk level whose breadth, depth and girth are all published. */
   export type Level = "chest" | "waist" | "hip";
 
-  /** One level's three measure names. */
+  /** A section whose three measures are placed together: the levels of the trunk and the wrist. */
+  export type Section = Level | "wrist";
+
+  /** One section's three measure names. */
   export interface IFields {
     /** Its breadth, the front view's outline. */
-    breadth: "chestBreadth" | "waistBreadth" | "hipBreadth";
+    breadth: "chestBreadth" | "waistBreadth" | "hipBreadth" | "wristSkinBreadth";
 
     /** Its depth, the side view's outline. */
-    depth: "chestDepth" | "waistDepth" | "buttockDepth";
+    depth: "chestDepth" | "waistDepth" | "buttockDepth" | "wristDepth";
 
     /** Its tape girth. */
-    girth: "chestCircumference" | "waistCircumference" | "hipCircumference";
+    girth: "chestCircumference" | "waistCircumference" | "hipCircumference" | "wristCircumference";
   }
 
   /** One level's box and the girth the section takes in it, mm. */

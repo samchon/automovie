@@ -103,8 +103,8 @@ function leg(
 ): IHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
   const joints: IHumanLegBones.IBones = humanLegBonesOf({
-    hipHeight: legs.hip,
-    kneeHeight: legs.knee,
+    hipHeight: legs[side].hip,
+    kneeHeight: legs[side].knee,
     ankleHeight,
     hipForward,
     hipAbduction: posture.hipAbduction,

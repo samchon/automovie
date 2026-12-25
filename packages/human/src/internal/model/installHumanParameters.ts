@@ -92,7 +92,8 @@ export function installHumanParameters(
       if (!anatomy.success) return anatomy;
       const ageYears: number | undefined = parameters.child("body")!.child("ageYears")?.value;
       const known: IParameters["body"] = {
-        anatomy: humanSkinMeasurements(anatomy.value), ...(ageYears === undefined ? {} : { ageYears }),
+        anatomy: humanSkinMeasurements(withoutEstimatedLegs(anatomy.value, parameters.child("extremities")?.value)),
+        ...(ageYears === undefined ? {} : { ageYears }),
       };
       const stated: IParameters = {
         body: known,
@@ -124,6 +125,21 @@ export function installHumanParameters(
   };
 }
 type IParameters = IAutoMovieHumanParameters;
+
+/** The body without the survey's guess of a leg that was measured on one side. */
+function withoutEstimatedLegs(
+  anatomy: IAutoMovieModelProducts.IAnthropometry,
+  extremities: IAutoMovieHumanInput.IParameters["extremities"],
+): IAutoMovieModelProducts.IAnthropometry {
+  const { left, right } = extremities?.legs ?? {};
+  const reason: string = "The legs state it.";
+  return {
+    ...anatomy,
+    ...Object.fromEntries((["inseam", "midpatellaHeight"] as const)
+      .filter((name) => anatomy[name].type === "estimated" && (left?.[name] ?? right?.[name]) !== undefined)
+      .map((name) => [name, { type: "missing", reason }])),
+  };
+}
 
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 
