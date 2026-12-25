@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
 import { projectAxisDirection } from "../../internal/axis-direction/projectAxisDirection";
 import { reflectAxisDirection } from "../../internal/axis-direction/reflectAxisDirection";
 import { unitAxisDirection } from "../../internal/axis-direction/unitAxisDirection";
@@ -24,7 +25,7 @@ export namespace AutoMovieGeometryAxisDirection {
   export function project(
     up: AutoMovieVector3Tuple,
     tangent: AutoMovieVector3Tuple,
-    targetNorm: number = Math.hypot(...up),
+    targetNorm: number = hypotBinary64(up[0], up[1], up[2]),
   ): IAutoMovieAxisDirection.IProjection {
     return projectAxisDirection(up, tangent, targetNorm);
   }
@@ -35,7 +36,7 @@ export namespace AutoMovieGeometryAxisDirection {
    */
   export function unit(
     vector: AutoMovieVector3Tuple,
-    norm: number = Math.hypot(...vector),
+    norm: number = hypotBinary64(vector[0], vector[1], vector[2]),
   ): AutoMovieVector3Tuple {
     return unitAxisDirection(vector, norm);
   }

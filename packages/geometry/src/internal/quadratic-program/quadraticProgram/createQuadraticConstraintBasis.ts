@@ -3,6 +3,7 @@ import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 import type {
   IAutoMovieQuadraticConstraintBasis,
 } from "../../../math/algebra/IAutoMovieQuadraticConstraintBasis";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Factor a working transpose by column-pivoted Householder QR.
@@ -77,7 +78,7 @@ export function createQuadraticConstraintBasis(
         singleton[row.indices[nonzero[0]]] = result.equivalentFreeRows.length;
         result.equivalentFreeRows.push([at]);
       } else {
-        for (const value of row.weights) divisor = Math.hypot(divisor, value);
+        for (const value of row.weights) divisor = hypotBinary64(divisor, value);
         for (let corner: number = 0; corner < row.indices.length; corner++)
           column[row.indices[corner]] = row.weights[corner] / divisor;
         if (
@@ -104,7 +105,7 @@ export function createQuadraticConstraintBasis(
     function norm(values: readonly number[], start: number): number {
       let value: number = 0;
       for (let at: number = start; at < values.length; at++)
-        value = Math.hypot(value, values[at]);
+        value = hypotBinary64(value, values[at]);
       return value;
     }
     let originalMaximum: number = 0;

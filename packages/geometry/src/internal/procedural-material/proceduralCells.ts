@@ -1,4 +1,5 @@
 import { proceduralHash } from "./proceduralHash";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function proceduralCells(
   seed: number,
@@ -22,7 +23,7 @@ export function proceduralCells(
           j + dj,
           k + dk,
         );
-        const d: number = Math.hypot(
+        const d: number = hypotBinary64(
           i + di + h[0] / 4294967296 - x,
           j + dj + h[1] / 4294967296 - y,
           k + dk + h[2] / 4294967296 - z,

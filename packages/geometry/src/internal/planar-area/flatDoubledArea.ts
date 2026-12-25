@@ -1,4 +1,5 @@
 import { planarRounding } from "./planarRounding";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Twice the area that rounding can give a ring without area, in square units.
@@ -20,7 +21,7 @@ export function flatDoubledArea<
     const from: Readonly<Record<X | Y, number>> = points[index]!;
     const to: Readonly<Record<X | Y, number>> =
       points[index + 1 < points.length ? index + 1 : 0]!;
-    perimeter += Math.hypot(to[x] - from[x], to[y] - from[y]);
+    perimeter += hypotBinary64(to[x] - from[x], to[y] - from[y]);
   }
   return 2 * planarRounding(points, x, y) * perimeter;
 }

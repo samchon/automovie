@@ -1,4 +1,5 @@
 import { harmonicWidth } from "./harmonicWidth";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Evaluate a closed Fourier-series curve and its phase derivative at phase t,
@@ -19,8 +20,8 @@ export function evaluateHarmonicCurve(
   let dz: number = 0;
 
   for (let k: number = 1; k <= order; k++) {
-    const c: number = Math.cos(k * t);
-    const s: number = Math.sin(k * t);
+    const c: number = cosBinary64(k * t);
+    const s: number = sinBinary64(k * t);
 
     const xc: number = coefficients[2 * k - 1]!;
     const xs: number = coefficients[2 * k]!;

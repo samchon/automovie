@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { cutMeet } from "./cutMeet";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The control point of a curve with a stated direction at its ends, solved directly. Where
@@ -39,8 +40,8 @@ export function cutTangent(
   function unit(degrees: number): IAutoMovieVector2 {
     const theta: number = (degrees % 360) * Math.PI / 180;
     return {
-      x: degrees % 180 === 90 || degrees % 180 === -90 ? 0 : Math.cos(theta),
-      y: degrees % 180 === 0 ? 0 : Math.sin(theta),
+      x: degrees % 180 === 90 || degrees % 180 === -90 ? 0 : cosBinary64(theta),
+      y: degrees % 180 === 0 ? 0 : sinBinary64(theta),
     };
   }
 

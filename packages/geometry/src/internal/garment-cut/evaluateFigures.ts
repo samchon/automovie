@@ -8,6 +8,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
+import { tanBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Read the figures of a garment in their order, each by the ones before it. One that cannot
@@ -116,7 +117,7 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         ]);
         if (evaluated === null) return null;
         const angle: number = evaluated % 180;
-        return Math.abs(angle) === 90 ? null : Math.tan(angle * Math.PI / 180);
+        return Math.abs(angle) === 90 ? null : tanBinary64(angle * Math.PI / 180);
       }
       case "leastBy": {
         let least: number = Infinity;

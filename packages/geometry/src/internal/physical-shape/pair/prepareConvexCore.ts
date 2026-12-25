@@ -7,6 +7,7 @@ import type {
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { CONVEX_CORE_REACH } from "./CONVEX_CORE_REACH";
 import type { IConvexCore } from "./IConvexCore";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Lay out a shape's convex core for the searches that read its support vertices. */
 export function prepareConvexCore(shape: IAutoMoviePhysicalShape): IConvexCore {
@@ -26,7 +27,7 @@ export function prepareConvexCore(shape: IAutoMoviePhysicalShape): IConvexCore {
       hz,
       gjkReady:
         Math.max(hx, hy, hz) < CONVEX_CORE_REACH &&
-        Math.hypot(hx, hy, hz) > 1 / CONVEX_CORE_REACH,
+        hypotBinary64(hx, hy, hz) > 1 / CONVEX_CORE_REACH,
     };
   }
   const hull: IAutoMoviePhysicalHullFaces.IHull = readPhysicalShapeHull(shape);

@@ -9,7 +9,10 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import {
+  decomposeFiniteBinary64,
+  hypotBinary64,
+} from "../binary64/binary64Operations";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -33,10 +36,14 @@ export function castRayHierarchy(
 ): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
   const { box, leftChild, rightChild, first, span, order, corner } = tree;
-  const initialCapacity: number = Math.max(
-    64,
-    1 + Math.ceil(Math.log2(Math.max(1, count))),
-  );
+  let treeDepth: number = 0;
+  for (
+    let remaining: number = Math.max(1, count) - 1;
+    remaining > 0;
+    remaining = Math.floor(remaining / 2)
+  )
+    ++treeDepth;
+  const initialCapacity: number = Math.max(64, 1 + treeDepth);
   // Instance-owned traversal stacks reused across sequential ray casts on this
   // caster; re-entrant calls (from options.acceptTriangle) fall back to local
   // buffers. Zero module-level mutable state.
@@ -152,7 +159,7 @@ export function castRayHierarchy(
     // Unit camera rays already have a dominant component in [1/sqrt(3), 1].
     const scale: number = magnitude >= 0.5 && magnitude <= 1
       ? 1
-      : powBinary64(2, Math.min(1023, -Math.floor(Math.log2(magnitude))));
+      : powBinary64(2, Math.min(1023, -floorLog2Positive(magnitude)));
     const sx: number = (x === 0 ? vx : x === 1 ? vy : vz) * scale;
     const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
@@ -466,4 +473,10 @@ function slabBoxEntry(
   const scaledNear: number = near * SLAB_NEAR_SCALE;
   const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
   return start <= far * SLAB_FAR_SCALE ? start : -1;
+}
+
+function floorLog2Positive(value: number): number {
+  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
+  const { significand, exponent } = decomposeFiniteBinary64(value);
+  return exponent + significand.toString(2).length - 1;
 }

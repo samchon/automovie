@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Return independent gradient and normal buffers for a full field query. */
 export function sampleMetaball(
@@ -15,7 +16,7 @@ export function sampleMetaball(
   const gradient: AutoMovieVector3Tuple = [0, 0, 0];
   const density: number = evaluateMetaball(root, point, gradient);
   const [gx, gy, gz]: AutoMovieVector3Tuple = gradient;
-  const length: number = Math.hypot(gx, gy, gz);
+  const length: number = hypotBinary64(gx, gy, gz);
   return {
     density,
     gradient,

@@ -12,6 +12,7 @@ import { UNIT_TOLERANCE } from "../internal/rig-reading/UNIT_TOLERANCE";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { violation } from "../internal/validation-diagnostics/violation";
 import { toValidation } from "../internal/validation-shared/toValidation";
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /**
  * Mutable insertion-ordered finding storage shared by validation predicates.
@@ -151,7 +152,7 @@ export class AutoMovieGeometryViolationCollector
     value: IAutoMovieQuaternion,
     label: string,
   ): void {
-    const norm: number = Math.hypot(value.x, value.y, value.z, value.w);
+    const norm: number = hypotBinary64(value.x, value.y, value.z, value.w);
     if (Math.abs(norm - 1) > UNIT_TOLERANCE)
       this.push(
         "range",

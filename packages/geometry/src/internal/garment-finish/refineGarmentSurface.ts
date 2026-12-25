@@ -1,6 +1,7 @@
 import type { IGarmentStencil } from "./IGarmentStencil";
 import type { IGarmentSurface } from "./IGarmentSurface";
 import { garmentLineKey } from "./garmentLineKey";
+import { cosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Divide every face of a cloth into four and bend the new points to the curve around them.
@@ -199,7 +200,7 @@ function turn(at: number, ring: readonly number[]): [number, number][] {
     : count === 4
       ? [3 / 8, 0, -1 / 8, 0]
       : ring.map(
-          (_, i) => (1 / 4 + Math.cos(2 * Math.PI * i / count) + Math.cos(4 * Math.PI * i / count) / 2) / count,
+          (_, i) => (1 / 4 + cosBinary64(2 * Math.PI * i / count) + cosBinary64(4 * Math.PI * i / count) / 2) / count,
         );
   return [
     [at, 3 / 4],

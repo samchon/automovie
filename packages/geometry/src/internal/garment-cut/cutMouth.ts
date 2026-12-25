@@ -6,6 +6,7 @@ import type {
 
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** The ring of cloth that a dart takes up: its stretch of the run, then its legs. */
 export function cutMouth(
@@ -21,7 +22,7 @@ export function cutMouth(
   let distance: number = 0;
   for (let i: number = 1; i + 1 < points.length; ++i) {
     distance +=
-      Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y);
+      hypotBinary64(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y);
     if (distance > dart.from * length && distance < dart.to * length)
       ring.push(points[i]!);
   }

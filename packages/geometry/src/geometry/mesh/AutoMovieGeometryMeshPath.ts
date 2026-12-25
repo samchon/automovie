@@ -11,6 +11,7 @@ import { placeInRing } from "../../internal/planar-outline/placeInRing";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
 import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
+import { atan2Binary64, hypotBinary64 } from "../../internal/binary64/binary64Operations";
 
 /**
  * Sections of a dense mesh on the planes of a path: one exact plane cut per
@@ -92,7 +93,7 @@ export namespace AutoMovieGeometryMeshPath {
             ),
         );
         const vector: AutoMovieVector3Tuple = newell(world);
-        const length: number = Math.hypot(...vector);
+        const length: number = hypotBinary64(vector[0], vector[1], vector[2]);
         return {
           plane,
           pieces: cut.outer.length,
@@ -106,7 +107,7 @@ export namespace AutoMovieGeometryMeshPath {
           area: length / 2,
           reach: Math.max(
             ...held.points.map(([a, b]: [number, number]): number =>
-              Math.hypot(a, b),
+              hypotBinary64(a, b),
             ),
           ),
           flags: cut.flags,
@@ -205,7 +206,7 @@ export namespace AutoMovieGeometryMeshPath {
         ];
         return {
           rho: crossing(all, M, A)?.t ?? null,
-          reach: Math.hypot(A[0] - M[0], A[1] - M[1]),
+          reach: hypotBinary64(A[0] - M[0], A[1] - M[1]),
         };
       }),
     };
@@ -327,7 +328,7 @@ export namespace AutoMovieGeometryMeshPath {
       );
       return {
         split: S,
-        angle: Math.atan2(T[1], T[0]),
+        angle: atan2Binary64(T[1], T[0]),
         shoulders: [first[0], second[0]],
         reach: [first[1], second[1]],
       };
@@ -401,7 +402,7 @@ export namespace AutoMovieGeometryMeshPath {
     points: readonly AutoMovieVector3Tuple[],
   ): AutoMovieVector3Tuple | null {
     const n: AutoMovieVector3Tuple = newell(points);
-    const length: number = Math.hypot(...n);
+    const length: number = hypotBinary64(n[0], n[1], n[2]);
     if (length === 0 || points.length < 3) return null;
     const unit: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
       n,
@@ -489,7 +490,7 @@ export namespace AutoMovieGeometryMeshPath {
     if (a <= 0 || b <= 0) return [null, null];
     const A: AutoMovieVector2Tuple = [P0[0] + a * T0[0], P0[1] + a * T0[1]];
     const M: AutoMovieVector2Tuple = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2];
-    const reach: number = Math.hypot(A[0] - M[0], A[1] - M[1]);
+    const reach: number = hypotBinary64(A[0] - M[0], A[1] - M[1]);
     return [crossing(segments, M, A)?.t ?? null, reach];
   }
 
@@ -548,7 +549,7 @@ export namespace AutoMovieGeometryMeshPath {
         x: IAutoMovieMeshPath.IFeature,
         y: IAutoMovieMeshPath.IFeature,
       ): number =>
-        Math.atan2(x.point[1], x.point[0]) - Math.atan2(y.point[1], y.point[0]),
+        atan2Binary64(x.point[1], x.point[0]) - atan2Binary64(y.point[1], y.point[0]),
     );
   }
 

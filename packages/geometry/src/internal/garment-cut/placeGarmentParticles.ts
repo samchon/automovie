@@ -6,6 +6,7 @@ import type {
 
 import { segmentShare } from "../segment-geometry/segmentShare";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find where each particle of one mesh of a garment lies on another mesh of the same cut.
@@ -86,7 +87,7 @@ function besides(
       dx * (x - a.x) + dy * (y - a.y),
       dx * dx + dy * dy,
     );
-    const distance: number = Math.hypot(
+    const distance: number = hypotBinary64(
       a.x + share * dx - x,
       a.y + share * dy - y,
     );

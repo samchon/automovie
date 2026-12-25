@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function cutStation(
   points: readonly IAutoMovieVector2[],
@@ -10,7 +11,7 @@ export function cutStation(
     const b: IAutoMovieVector2 = points[i]!;
     const dx: number = b.x - a.x;
     const dy: number = b.y - a.y;
-    const length: number = Math.hypot(dx, dy);
+    const length: number = hypotBinary64(dx, dy);
     if (distance < length)
       return { x: a.x + dx * (distance / length), y: a.y + dy * (distance / length) };
     distance -= length;

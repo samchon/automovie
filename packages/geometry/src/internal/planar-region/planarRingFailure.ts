@@ -5,6 +5,7 @@ import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarAre
 import { planarRounding } from "../planar-area/planarRounding";
 import { planarSide } from "../planar-outline/planarSide";
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Name a ring's first defect: too few corners, a repeated corner, no area, a
@@ -20,7 +21,7 @@ export function planarRingFailure(
   for (let index: number = 0; index < size; ++index) {
     const point: IAutoMovieVector2 = ring[index]!;
     const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
-    if (Math.hypot(next.x - point.x, next.y - point.y) <= rounding)
+    if (hypotBinary64(next.x - point.x, next.y - point.y) <= rounding)
       return `${label}[${index}] repeats the point beside it`;
   }
   // Preserve the established procedural diagnostic order: an area-free ring

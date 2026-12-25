@@ -5,6 +5,7 @@ import type {
 
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the place of a panel's stitch loop that is nearest to a point.
@@ -27,12 +28,12 @@ export function cutNearest(
       const b: IAutoMovieVector2 = edge.points[i]!;
       const x: number = b.x - a.x;
       const y: number = b.y - a.y;
-      const chord: number = Math.hypot(x, y);
+      const chord: number = hypotBinary64(x, y);
       const t: number = Math.max(
         0,
         Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (chord * chord)),
       );
-      const gap: number = Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t);
+      const gap: number = hypotBinary64(p.x - a.x - x * t, p.y - a.y - y * t);
       if (gap < nearest.gap) {
         const at: number = distance + chord * t;
         const share: number = at <= 2 * near

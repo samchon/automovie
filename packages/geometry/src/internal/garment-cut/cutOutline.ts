@@ -9,6 +9,7 @@ import { planarRingFailure } from "../planar-region/planarRingFailure";
 import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
 import { cutMeet } from "./cutMeet";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The line a panel is cut along: each edge offset to its right by its allowance, and two
@@ -28,7 +29,7 @@ export function cutOutline(
       const q: IAutoMovieVector2 = edge.points[i]!;
       ring.push(p);
       allowances.push(edge.allowance);
-      const scale: number = edge.allowance / Math.hypot(q.x - p.x, q.y - p.y);
+      const scale: number = edge.allowance / hypotBinary64(q.x - p.x, q.y - p.y);
       const x: number = scale * (q.y - p.y);
       const y: number = scale * (p.x - q.x);
       offsets.push([
@@ -54,7 +55,7 @@ export function cutOutline(
       // denominator is at least one even on a subdivided straight hem.
       const x = q.x - p.x, y = q.y - p.y;
       const s = r.x - q.x, t = r.y - q.y;
-      const first = Math.hypot(x, y), second = Math.hypot(s, t);
+      const first = hypotBinary64(x, y), second = hypotBinary64(s, t);
       const factor = allowances[i]! / (1 + (x * s + y * t) / (first * second));
       points.push({
         x: q.x + factor * (y / first + t / second),

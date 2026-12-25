@@ -5,6 +5,7 @@ import type {
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cutAmount } from "./cutAmount";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 export function cutCoordinates(
   values: ReadonlyMap<string, number>,
@@ -34,8 +35,8 @@ export function cutCoordinates(
       const y: number = b.y - a.y;
       if (term.measure === "angle" && !x && !y)
         throw new RangeError("Coincident points have no direction");
-      total += term.times * (term.measure === "distance" ? Math.hypot(x, y)
-        : term.measure === "angle" ? (y === 0 && x < 0 ? 180 : Math.atan2(y, x) * 180 / Math.PI)
+      total += term.times * (term.measure === "distance" ? hypotBinary64(x, y)
+        : term.measure === "angle" ? (y === 0 && x < 0 ? 180 : atan2Binary64(y, x) * 180 / Math.PI)
         : term.measure === "x" ? x : y);
     }
     // Own coordinate accumulation can overflow binary64.

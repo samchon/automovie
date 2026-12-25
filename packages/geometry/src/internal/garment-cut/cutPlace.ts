@@ -15,6 +15,7 @@ import { cutHoles } from "./cutHoles";
 import { cutMiddle } from "./cutMiddle";
 import { cutNearest } from "./cutNearest";
 import { cutTouch } from "./cutTouch";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the place of a drawn site on the sewn cloth, so that a reader needs no
@@ -115,7 +116,7 @@ function placeLine(
       return -Infinity;
     const x: number = (ring[0]!.x + ring[1]!.x + ring[2]!.x) / 3 - point.x;
     const y: number = (ring[0]!.y + ring[1]!.y + ring[2]!.y) / 3 - point.y;
-    return (along.x * y - along.y * x) / Math.hypot(x, y);
+    return (along.x * y - along.y * x) / hypotBinary64(x, y);
   };
   const cloth = (): boolean => {
     const panel: IAutoMovieGarmentPanel = pieces.find(

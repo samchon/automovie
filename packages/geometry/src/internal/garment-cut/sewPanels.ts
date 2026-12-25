@@ -31,6 +31,7 @@ import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
 import { cutTriangles } from "./cutTriangles";
 import { splitSharedChords } from "./splitSharedChords";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Sew the drawn pieces together and divide their cloth into faces.
@@ -204,7 +205,7 @@ export function sewPanels(
   const shut: IAutoMovieGarmentTopology.IClosure[] = closures.map((closure) => {
     const find = (site: IAutoMovieGarmentClosure.ISite): number => {
       const index: number = flat.findIndex((p, i) =>
-        panels[i] === site.panel && Math.hypot(p.x - site.point.x, p.y - site.point.y) <= 2 * near);
+        panels[i] === site.panel && hypotBinary64(p.x - site.point.x, p.y - site.point.y) <= 2 * near);
       if (index < 0)
         throw new CutFault(closure, `Missing material site for closure ${closure.id}`);
       return index;

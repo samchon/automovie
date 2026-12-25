@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { cutEdges } from "./cutEdges";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Count the cloths that lie on each other at each draw vertex.
@@ -88,6 +89,6 @@ function lies(
       0,
       Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y)),
     );
-    return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y) <= reach;
+    return hypotBinary64(p.x - a.x - t * x, p.y - a.y - t * y) <= reach;
   });
 }

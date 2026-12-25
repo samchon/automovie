@@ -150,7 +150,8 @@ export function prepareRegionContactDepth(
       if (mask === 0) return plane;
       const region: number = triangleRegions[t]!;
       const edge: boolean = (mask & (mask - 1)) === 0;
-      const corner: number = 3 * t + Math.log2(edge ? mask : 7 ^ mask);
+      const bit: number = edge ? mask : 7 ^ mask;
+      const corner: number = 3 * t + (bit === 1 ? 0 : bit === 2 ? 1 : 2);
       const a: number = edge
         ? neighbour(corner, 1)
         : representatives[indices[corner]!]!;

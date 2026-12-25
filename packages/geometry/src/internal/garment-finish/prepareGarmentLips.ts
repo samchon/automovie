@@ -1,5 +1,11 @@
 import type { IGarmentDrawing } from "./IGarmentDrawing";
 import { garmentLineKey } from "./garmentLineKey";
+import {
+  acosBinary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Give every free edge of a drawn cloth a round lip.
@@ -46,7 +52,7 @@ export function prepareGarmentLips(
     0,
   );
   const turns: number = tolerance < widest
-    ? Math.ceil(Math.PI / 2 / Math.acos(1 - tolerance / widest))
+    ? Math.ceil(Math.PI / 2 / acosBinary64(1 - tolerance / widest))
     : 1;
   const round: readonly number[] = Array.from(
     { length: turns },
@@ -110,7 +116,7 @@ export function prepareGarmentLips(
       for (const [i, half] of round.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           positions[3 * (first + i) + axis] = xyz[p + axis]! + radius(point) * (
-            Math.sin(half * Math.PI) * out[axis]! - (1 - Math.cos(half * Math.PI)) * n[axis]!);
+            sinBinary64(half * Math.PI) * out[axis]! - (1 - cosBinary64(half * Math.PI)) * n[axis]!);
     }
     return positions;
   } };
@@ -118,6 +124,6 @@ export function prepareGarmentLips(
 
 /** The direction of a way, or none where there is no way. */
 function unit(x: number, y: number, z: number): [number, number, number] {
-  const length: number = Math.hypot(x, y, z);
+  const length: number = hypotBinary64(x, y, z);
   return length > 0 ? [x / length, y / length, z / length] : [0, 0, 0];
 }

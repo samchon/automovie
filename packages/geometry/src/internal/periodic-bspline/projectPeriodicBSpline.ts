@@ -3,6 +3,7 @@ import type { IPeriodicBSplineTurns } from "./IPeriodicBSplineTurns";
 import { periodicBSplineWeights } from "./periodicBSplineWeights";
 import { preparePeriodicBSplineTurns } from "./preparePeriodicBSplineTurns";
 import { transformPeriodicBSplineValues } from "./transformPeriodicBSplineValues";
+import { cosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Least-squares control points of samples at uniform phases, optionally
@@ -51,8 +52,8 @@ export function projectPeriodicBSpline(
       );
     const omega: number = (2 * Math.PI * cutoff) / count;
     let data: number = 0;
-    for (let k: number = 0; k < count; k++) data += g[k]! * Math.cos(omega * k);
-    const lambda: number = data / (2 - 2 * Math.cos(omega)) ** 2;
+    for (let k: number = 0; k < count; k++) data += g[k]! * cosBinary64(omega * k);
+    const lambda: number = data / (2 - 2 * cosBinary64(omega)) ** 2;
     const stencil: [number, number][] = [
       [0, 6],
       [1, -4],

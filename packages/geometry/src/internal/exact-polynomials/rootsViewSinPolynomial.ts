@@ -8,6 +8,7 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Zero candidates of `P(t) + amplitude sin(offset + span t)` inside a closed
@@ -44,7 +45,7 @@ export function rootsViewSinPolynomial(
     return {
       success: true,
       value: rootsViewPolynomial([
-        coefficients[0]! + amplitude * Math.sin(offset),
+        coefficients[0]! + amplitude * sinBinary64(offset),
         ...coefficients.slice(1),
       ]).filter(
         (root: number): boolean => root > interval[0] && root < interval[1],
@@ -85,7 +86,7 @@ export function rootsViewSinPolynomial(
     for (let i: number = row.length - 1; i >= 0; i--)
       result = result * t + row[i]!;
     const angle: number = offset + span * t;
-    const wave: number = order % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
+    const wave: number = order % 2 === 0 ? sinBinary64(angle) : cosBinary64(angle);
     return result + (order % 4 < 2 ? 1 : -1) * amplitudes[order]! * wave;
   }
   function roots(order: number): number[] {

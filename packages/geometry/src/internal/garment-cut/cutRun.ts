@@ -8,6 +8,7 @@ import type {
 import type { ICutRun } from "./ICutRun";
 import { cutLength } from "./cutLength";
 import { cutMark } from "./cutMark";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * @param near Metres within which two stations share one vertex.
@@ -33,7 +34,7 @@ export function cutRun(
     for (let i: number = 1; i + 1 < edge.points.length; ++i) {
       const a: IAutoMovieVector2 = edge.points[i - 1]!;
       const b: IAutoMovieVector2 = edge.points[i]!;
-      distance += Math.hypot(b.x - a.x, b.y - a.y);
+      distance += hypotBinary64(b.x - a.x, b.y - a.y);
       stations.set(distance / length, { index: -1 });
     }
   }

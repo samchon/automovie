@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { cutLength } from "./cutLength";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the middle of a line by arc length and its unit direction there. At a
@@ -16,7 +17,7 @@ export function cutMiddle(
   for (let i: number = 1; i < points.length; ++i) {
     const from: IAutoMovieVector2 = points[i - 1]!;
     const to: IAutoMovieVector2 = points[i]!;
-    const length: number = Math.hypot(to.x - from.x, to.y - from.y);
+    const length: number = hypotBinary64(to.x - from.x, to.y - from.y);
     if (length > 0)
       chords.push({ from, length, along: { x: (to.x - from.x) / length, y: (to.y - from.y) / length } });
   }
@@ -30,7 +31,7 @@ export function cutMiddle(
     return { point: { x: from.x + along.x * rest, y: from.y + along.y * rest }, along };
   const x: number = along.x + next.along.x;
   const y: number = along.y + next.along.y;
-  const size: number = Math.hypot(x, y);
+  const size: number = hypotBinary64(x, y);
   return {
     point: next.from,
     along: size > 0 ? { x: x / size, y: y / size } : along,
