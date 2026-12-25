@@ -10,6 +10,7 @@ import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGe
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_GRID } from "./CONSTRUCTION_SEEDS_GRID";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -109,7 +110,7 @@ export function createConstructionSeedsNearest(
     bestIndex = -1;
     let distance: number = Infinity;
     for (let k: number = 0; k < count; k++) {
-      const d: number = Math.hypot(px[k]! - qx, py[k]! - qy, pz[k]! - qz);
+      const d: number = hypotBinary64(px[k]! - qx, py[k]! - qy, pz[k]! - qz);
       if (d < distance) {
         distance = d;
         bestIndex = k;

@@ -18,6 +18,7 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 import type { IPreparedConstructionSkinCut } from "./IPreparedConstructionSkinCut";
+import { expBinary64, logBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Prepare a skin cut with both the public second-order station-jet reader and
@@ -108,12 +109,12 @@ export function prepareConstructionSkinCut(
       return least;
     }
     for (let i: number = 0; i < count; ++i)
-      eRow[i] = Math.exp(-(gRow[i]! - least) / round);
+      eRow[i] = expBinary64(-(gRow[i]! - least) / round);
     let sum: number = 0;
     for (let i: number = 0; i < count; ++i) sum += eRow[i]!;
     if (weights !== undefined)
       for (let i: number = 0; i < count; ++i) weights[i] = eRow[i]! / sum;
-    return least - round * Math.log(sum);
+    return least - round * logBinary64(sum);
   }
 
   /** Read the residual on the skin at a station and phase using the point-only path. */

@@ -8,6 +8,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionPortField";
 import { constructionPortAddress } from "./constructionPortAddress";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 export function chartConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
@@ -71,8 +72,8 @@ export function chartConstructionPortCurve(
   const inward: [number, number][] = Array.from(
     { length: count },
     (_: unknown, k: number): [number, number] => [
-      -a * Math.cos(clock(k)),
-      -loop.sense * b * Math.sin(clock(k)),
+      -a * cosBinary64(clock(k)),
+      -loop.sense * b * sinBinary64(clock(k)),
     ],
   );
   return { addresses, inward };

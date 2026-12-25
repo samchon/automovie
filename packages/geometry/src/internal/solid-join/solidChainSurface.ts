@@ -15,6 +15,7 @@ import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSoli
 import * as AutoMovieGeometryLoftChainSamplingOperations from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { center } from "../loft/engineLoftChain/center";
 import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
 import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";
@@ -60,7 +61,7 @@ export function solidChainSurface(
     j.s,
     j.t,
   );
-  const size: number = Math.hypot(...normal);
+  const size: number = hypotBinary64(normal[0], normal[1], normal[2]);
   if (size <= 0)
     return refuseGeometry("surface", "The chain has no regular tangent plane at its middle station.");
   let sign: 1 | -1;

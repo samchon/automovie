@@ -8,6 +8,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";
@@ -52,6 +53,10 @@ export function prepareSplitForkSkinFork(
     V.dot(x, p),
     V.dot(y, p),
   ];
+  const planeLength = (p: PrepareSplitForkSkinVec): number => {
+    const [px, py]: PrepareSplitForkSkinPair = plane(p);
+    return hypotBinary64(px, py);
+  };
 
   function read(
     target: PrepareSplitForkSkinJet,
@@ -65,7 +70,7 @@ export function prepareSplitForkSkinFork(
     if (exactPhase === undefined) {
       for (let i: number = 0; i < 20; ++i) {
         const offset: PrepareSplitForkSkinVec = V.sub(target.p, base.p);
-        const gap: number = Math.hypot(...plane(offset));
+        const gap: number = planeLength(offset);
         if (gap <= 1e-10) break;
         const projection = project(base, offset);
         if (!projection.success) return projection;
@@ -87,7 +92,7 @@ export function prepareSplitForkSkinFork(
           );
           if (!trial.success) return trial;
           const next = trial.value;
-          if (Math.hypot(...plane(V.sub(target.p, next.p))) < gap) {
+          if (planeLength(V.sub(target.p, next.p)) < gap) {
             s = ns;
             c = nc;
             base = next;
@@ -96,7 +101,7 @@ export function prepareSplitForkSkinFork(
           share /= 2;
         }
       }
-      if (Math.hypot(...plane(V.sub(target.p, base.p))) > 1e-7)
+      if (planeLength(V.sub(target.p, base.p)) > 1e-7)
         return prepareSplitForkSkinInvalid("does not cover the requested band point");
     }
     const firstAlong = project(base, target.u);

@@ -3,6 +3,7 @@ import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJo
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import type { ISolidBlendChainOfPublished } from "./ISolidBlendChainOfPublished";
 import { solidBlendChainStrip } from "./solidBlendChainStrip";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const solidCycleReadPolyline = AutoMovieGeometrySolidCycleOperations.solidCycleReadPolyline;
 
@@ -23,7 +24,8 @@ export function solidBlendChainOf(
 
     // A column with a vanishing outward source (a solve that failed
     // silently) is refused, never published into a chain.
-    if (Math.hypot(...c.outward) <= 0) return null;
+    if (hypotBinary64(c.outward[0], c.outward[1], c.outward[2]) <= 0)
+      return null;
     columns.push(c);
   }
 
@@ -51,11 +53,11 @@ export function solidBlendChainOf(
   /** Whether a step along `partAcross` from the rail enters its region. */
   function island(): boolean {
     const a: [number, number] = r0.rail.partAcross;
-    const l: number = Math.hypot(a[0], a[1]);
+    const l: number = hypotBinary64(a[0], a[1]);
     if (l <= 0) return false;
     const span: number = Math.max(
       ...partChart.map((p: [number, number]): number =>
-        Math.hypot(p[0] - r0.rail.s, p[1] - r0.rail.phi),
+        hypotBinary64(p[0] - r0.rail.s, p[1] - r0.rail.phi),
       ),
     );
     const step: number = (1e-3 * span) / l;

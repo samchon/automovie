@@ -10,6 +10,7 @@ import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/Aut
 import * as AutoMovieGeometrySortedSearchOperations from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
@@ -40,7 +41,7 @@ export function probeSolidMeshCorridor(
     AutoMovieGeometrySolidMeshConstraints.midpoint(first, end);
   const dx: number = end[0] - first[0];
   const dy: number = end[1] - first[1];
-  const length: number = Math.hypot(dx, dy);
+  const length: number = hypotBinary64(dx, dy);
   let clearance: number = length / 2;
   const edgeA: number = edge.a;
   const edgeB: number = edge.b;
@@ -177,12 +178,12 @@ function segmentDistance(
 ): number {
   const dx: number = bx - ax;
   const dy: number = by - ay;
-  const length: number = Math.hypot(dx, dy);
+  const length: number = hypotBinary64(dx, dy);
   const x: number = px - ax;
   const y: number = py - ay;
-  if (length === 0) return Math.hypot(x, y);
+  if (length === 0) return hypotBinary64(x, y);
   const u: number = dx / length;
   const v: number = dy / length;
   const at: number = Math.max(0, Math.min(length, x * u + y * v));
-  return Math.hypot(x - at * u, y - at * v);
+  return hypotBinary64(x - at * u, y - at * v);
 }

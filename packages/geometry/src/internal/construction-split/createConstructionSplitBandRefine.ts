@@ -9,6 +9,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { acosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Read the strip columns per mesh column for a curved seam, at most 16.
@@ -68,7 +69,7 @@ export function createConstructionSplitBandRefine(
     );
     return u === null || v === null
       ? 0
-      : (Math.acos(Math.max(-1, Math.min(1, AutoMovieGeometrySolidVector.dot(u, v)))) * 180) / Math.PI;
+      : (acosBinary64(Math.max(-1, Math.min(1, AutoMovieGeometrySolidVector.dot(u, v)))) * 180) / Math.PI;
   }
   const turns: number[] = [
     turn(start, points.get(1)!, points.get(2)!),

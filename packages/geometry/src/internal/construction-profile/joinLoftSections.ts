@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionLoft } from "@automovie/interface";
 
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IJoinedLoftSections } from "./IJoinedLoftSections";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Give the knots of all sections one common phase in `[0, 1)`.
@@ -64,7 +65,7 @@ export function joinLoftSections(
     const ways: number[] = [0];
     for (let i: number = 0; i < count; i++) {
       const [a, b] = [knots[i]!.point, knots[(i + 1) % count]!.point];
-      const length: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const length: number = hypotBinary64(b[0] - a[0], b[1] - a[1]);
       if (length === 0) return "neighbouring knots of an outline differ";
       ways.push(ways[i]! + length);
     }

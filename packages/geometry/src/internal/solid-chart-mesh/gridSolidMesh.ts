@@ -29,6 +29,7 @@ import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidCyclePreparePolyline = AutoMovieGeometrySolidCycleOperations.solidCyclePreparePolyline;
@@ -154,8 +155,8 @@ export function gridSolidMesh(
         gridSolidMeshRegular(jet);
       if (error) return error;
       row[j] = [jet.p[0], jet.p[1], jet.p[2]];
-      const speedU: number = Math.hypot(jet.u[0], jet.u[1], jet.u[2]);
-      const speedV: number = Math.hypot(jet.v[0], jet.v[1], jet.v[2]);
+      const speedU: number = hypotBinary64(jet.u[0], jet.u[1], jet.u[2]);
+      const speedV: number = hypotBinary64(jet.v[0], jet.v[1], jet.v[2]);
       first += speedU * speedU;
       second += speedV * speedV;
       if (accepted !== undefined && classify !== undefined) {
@@ -422,8 +423,8 @@ export function gridSolidMesh(
             : first < GRID_SOLID_MESH_BEND * other
               ? "first"
               : "tie",
-        first: Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]),
-        other: Math.hypot(pd[0] - pb[0], pd[1] - pb[1], pd[2] - pb[2]),
+        first: hypotBinary64(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]),
+        other: hypotBinary64(pd[0] - pb[0], pd[1] - pb[1], pd[2] - pb[2]),
       });
       const k0: number | string = a < b ? keyed(a, b, 0) : keyed(b, a, 0);
       if (boundary.has(k0)) boundary.delete(k0);

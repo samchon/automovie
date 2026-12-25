@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import { acosBinary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /*
  * The angle between the unit normals of the two triangles a quadrilateral is
@@ -29,9 +30,9 @@ export function gridSolidMeshBend(
   const n2x: number = ry * sz - rz * sy;
   const n2y: number = rz * sx - rx * sz;
   const n2z: number = rx * sy - ry * sx;
-  const l1: number = Math.hypot(n1x, n1y, n1z);
-  const l2: number = Math.hypot(n2x, n2y, n2z);
+  const l1: number = hypotBinary64(n1x, n1y, n1z);
+  const l2: number = hypotBinary64(n2x, n2y, n2z);
   if (l1 <= 0 || l2 <= 0) return 0;
   const cosine: number = (n1x * n2x + n1y * n2y + n1z * n2z) / (l1 * l2);
-  return Math.acos(Math.max(-1, Math.min(1, cosine)));
+  return acosBinary64(Math.max(-1, Math.min(1, cosine)));
 }

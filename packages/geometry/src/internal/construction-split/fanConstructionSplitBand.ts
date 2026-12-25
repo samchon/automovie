@@ -24,6 +24,7 @@ import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovie
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
@@ -203,8 +204,8 @@ export function fanConstructionSplitBand(
           point: loop[k]!,
           first: AutoMovieGeometrySolidVector.scale(
             AutoMovieGeometrySolidVector.add(
-              AutoMovieGeometrySolidVector.scale(ruling[i]!, Math.cos(angle)),
-              AutoMovieGeometrySolidVector.scale(away, Math.sin(angle)),
+              AutoMovieGeometrySolidVector.scale(ruling[i]!, cosBinary64(angle)),
+              AutoMovieGeometrySolidVector.scale(away, sinBinary64(angle)),
             ),
             L,
           ),
@@ -277,8 +278,8 @@ export function fanConstructionSplitBand(
         point: own.point,
         first: AutoMovieGeometrySolidVector.scale(
           AutoMovieGeometrySolidVector.add(
-            AutoMovieGeometrySolidVector.scale(ahead, Math.cos(angle)),
-            AutoMovieGeometrySolidVector.scale(side, Math.sin(angle)),
+            AutoMovieGeometrySolidVector.scale(ahead, cosBinary64(angle)),
+            AutoMovieGeometrySolidVector.scale(side, sinBinary64(angle)),
           ),
           L,
         ),

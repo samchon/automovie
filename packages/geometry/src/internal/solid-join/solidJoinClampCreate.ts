@@ -8,6 +8,7 @@ import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { SOLID_JOIN_CLAMP_SPREAD } from "./SOLID_JOIN_CLAMP_SPREAD";
 import { SOLID_JOIN_CLAMP_STEPS } from "./SOLID_JOIN_CLAMP_STEPS";
+import { cosBinary64 } from "../binary64/binary64Operations";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
@@ -88,7 +89,7 @@ export function solidJoinClampCreate(
         for (let k: number = -reach; k <= reach; ++k) {
           const at: number = positiveModulo(f + k, n);
           const weight: number =
-            (1 + Math.cos((Math.PI * k) / (reach + 1))) / 2;
+            (1 + cosBinary64((Math.PI * k) / (reach + 1))) / 2;
           cut[at] = Math.min(
             cut[at]!,
             1 - (1 - SOLID_JOIN_CLAMP_SHRINK) * weight,

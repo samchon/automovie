@@ -1,6 +1,7 @@
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import { solidCycleShift } from "./solidCycleShift";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function solidCycleFoot(
   cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
@@ -25,7 +26,7 @@ export function solidCycleFoot(
       (u - a[0]) * dx + (w - a[1]) * dy,
       dx * dx + dy * dy,
     );
-    const d: number = Math.hypot(u - a[0] - s * dx, w - a[1] - s * dy);
+    const d: number = hypotBinary64(u - a[0] - s * dx, w - a[1] - s * dy);
     if (d < best.distance) best = { segment: k, share: s, distance: d };
   }
   return best;

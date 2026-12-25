@@ -7,6 +7,7 @@ import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSol
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function solidTraceSolveAdvance(
   part: IAutoMovieSolidSurface,
@@ -68,7 +69,7 @@ export function solidTraceSolveAdvance(
       tolerance,
       observation,
     );
-    const length: number = Math.hypot(pred0 - cp0, pred1 - cp1, pred2 - cp2);
+    const length: number = hypotBinary64(pred0 - cp0, pred1 - cp1, pred2 - cp2);
 
     /*
      * The unchanged world-space predictor allowance, in mm.
@@ -82,7 +83,7 @@ export function solidTraceSolveAdvance(
     const defect: number =
       next === null
         ? Infinity
-        : Math.hypot(
+        : hypotBinary64(
             next.point[0] - pred0,
             next.point[1] - pred1,
             next.point[2] - pred2,

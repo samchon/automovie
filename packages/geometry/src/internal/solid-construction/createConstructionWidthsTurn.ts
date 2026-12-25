@@ -9,6 +9,7 @@ import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeom
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { acosBinary64 } from "../binary64/binary64Operations";
 
 /*
  * The turn between the outward normals of the result's two faces at a traced
@@ -57,5 +58,5 @@ export function createConstructionWidthsTurn(
   const c: number = AutoMovieGeometrySolidVector.dot(nh, np) /
     (AutoMovieGeometrySolidVector.norm(nh) *
     AutoMovieGeometrySolidVector.norm(np));
-  return { success: true, value: Math.acos(Math.max(-1, Math.min(1, c))) };
+  return { success: true, value: acosBinary64(Math.max(-1, Math.min(1, c))) };
 }

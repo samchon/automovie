@@ -15,6 +15,12 @@ import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2"
 import { constructionContactPortChartPole } from "./constructionContactPortChartPole";
 import { constructionContactPortChildRail } from "./constructionContactPortChildRail";
 import { radialDistance } from "./radialDistance";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
@@ -56,8 +62,10 @@ export function constructionContactPort(
         : host.jet(p.y, p.theta);
     if (!sampled.success) return sampled;
     const jet: ISolidSurfaceJet1 = sampled.value;
-    const along: number = Math.hypot(...jet.u);
-    speeds.push(along === 0 ? Infinity : Math.hypot(...jet.v) / along);
+    const along: number = hypotBinary64(jet.u[0], jet.u[1], jet.u[2]);
+    speeds.push(
+      along === 0 ? Infinity : hypotBinary64(jet.v[0], jet.v[1], jet.v[2]) / along,
+    );
   }
   speeds.sort((a: number, b: number): number => a - b);
   const metric: number = speeds[Math.floor(speeds.length / 2)]!;
@@ -80,7 +88,7 @@ export function constructionContactPort(
   const radius: number[] = outline.map(
     (_p: ConstructionContactPortVec2, j: number): number => {
       const clock: number = (CONSTRUCTION_CONTACT_PORT_TURN * j) / outline.length;
-      return radialDistance(outline, [Math.cos(clock), Math.sin(clock)]);
+      return radialDistance(outline, [cosBinary64(clock), sinBinary64(clock)]);
     },
   );
   if (radius.some((value: number): boolean => value <= 0))
@@ -92,7 +100,7 @@ export function constructionContactPort(
   if (
     outline.some(
       ([x, y]): boolean =>
-        boundary.at(Math.atan2(y, x))[0] <= Math.hypot(x, y),
+        boundary.at(atan2Binary64(y, x))[0] <= hypotBinary64(x, y),
     ) ||
     boundary.bounds[1] >= Math.PI * metric
   )

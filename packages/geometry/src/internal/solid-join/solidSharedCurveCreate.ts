@@ -21,6 +21,7 @@ import { SOLID_SHARED_CURVE_GRID } from "./SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "./SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "./SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
+import { acosBinary64 } from "../binary64/binary64Operations";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -204,7 +205,7 @@ export function solidSharedCurveCreate(
           second,
           rate: [rate[0], rate[1], c.first[0], c.first[1]],
           rate2: [rate2[0], rate2[1], c.second[0], c.second[1]],
-          angle: Math.acos(
+          angle: acosBinary64(
             Math.min(1, Math.abs(AutoMovieGeometrySolidVector.dot(nA, nB))),
           ),
         },

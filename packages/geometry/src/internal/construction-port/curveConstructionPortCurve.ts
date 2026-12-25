@@ -18,6 +18,12 @@ import type { ICurveConstructionPortCurveDirectionResult } from "./ICurveConstru
 import { chartConstructionPortCurve } from "./chartConstructionPortCurve";
 import { constantConstructionPortField } from "./constantConstructionPortField";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
@@ -80,8 +86,8 @@ export function curveConstructionPortCurve(
     share,
     at: (psi: number): ICurveConstructionPortCurveAtResult => {
       const [r, r1, r2]: [number, number, number] = share.at(psi);
-      const cos: number = Math.cos(psi);
-      const sin: number = Math.sin(psi);
+      const cos: number = cosBinary64(psi);
+      const sin: number = sinBinary64(psi);
       return {
         point: [y0 + r * a * cos, p0 + r * s * b * sin],
         first: [a * (r1 * cos - r * sin), s * b * (r1 * sin + r * cos)],
@@ -92,8 +98,8 @@ export function curveConstructionPortCurve(
       };
     },
     direction: (psi: number): ICurveConstructionPortCurveDirectionResult => {
-      const cos: number = Math.cos(psi);
-      const sin: number = Math.sin(psi);
+      const cos: number = cosBinary64(psi);
+      const sin: number = sinBinary64(psi);
       return {
         d: [-a * cos, -s * b * sin],
         first: [a * sin, -s * b * cos],
@@ -102,13 +108,13 @@ export function curveConstructionPortCurve(
     },
     clock: (u: number, v: number): number => {
       const [X, Y]: [number, number] = normal(u, v);
-      const psi: number = Math.atan2(Y, X);
+      const psi: number = atan2Binary64(Y, X);
       return psi < 0 ? psi + turn : psi;
     },
     inside: (u: number, v: number): boolean => {
       const [X, Y]: [number, number] = normal(u, v);
-      const rho: number = Math.hypot(X, Y);
-      return rho === 0 || rho < share.at(Math.atan2(Y, X))[0];
+      const rho: number = hypotBinary64(X, Y);
+      return rho === 0 || rho < share.at(atan2Binary64(Y, X))[0];
     },
   };
   return { success: true, value };
