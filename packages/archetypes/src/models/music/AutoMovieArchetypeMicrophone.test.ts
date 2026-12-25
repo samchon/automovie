@@ -7,6 +7,7 @@ import { MICROPHONE_INPUTS } from "../../executable/cases/internal/MICROPHONE_IN
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
@@ -39,9 +40,12 @@ function clipAt(stand: Microphone, state: IAutoMovieModelReader.IState): IAutoMo
   return pose.affordances.find(({ id }) => id === "mount")!.frame.translation;
 }
 
-test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, reporting a length beyond them", (): void => {
-  const { length, head, tail, mass } = AutoMovieArchetypeMicrophone.BANDS.handheld;
-  assert.ok(length !== undefined && head !== undefined && tail !== undefined && mass !== undefined);
+test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, reporting a negative length", (): void => {
+  const published = AutoMovieArchetypeMicrophone.BANDS.handheld;
+  const length = archetypeRange(published.length!);
+  const head = archetypeRange(published.head!);
+  const tail = archetypeRange(published.tail!);
+  const mass = archetypeRange(published.mass!);
   assert.deepEqual(
     archetypeBandSweep.measure(
       [
@@ -55,15 +59,18 @@ test("draws the handheld's measured length, head, tail and weight across their s
     [],
   );
   const result = compiler.model.compile(
-    AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: length.maximum + 0.02 }, 1),
+    AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: -length.maximum }, 1),
   );
   const faults = requireDrawnFaults(result);
   assert.ok(faults.some(({ segments }) => segments.includes("length")));
 });
 
 test("draws the stand's measured lowest and highest clip, boom and weight across their stated bands over 200 seeds", (): void => {
-  const { minHeight, maxHeight, boom, mass } = AutoMovieArchetypeMicrophone.BANDS.boomStand;
-  assert.ok(minHeight !== undefined && maxHeight !== undefined && boom !== undefined && mass !== undefined);
+  const published = AutoMovieArchetypeMicrophone.BANDS.boomStand;
+  const minHeight = archetypeRange(published.minHeight!);
+  const maxHeight = archetypeRange(published.maxHeight!);
+  const boom = archetypeRange(published.boom!);
+  const mass = archetypeRange(published.mass!);
   assert.deepEqual(
     archetypeBandSweep.measure(
       [
@@ -126,7 +133,7 @@ test("stands the tripod on three feet on the spread's circle, one straight under
 });
 
 test("keeps its balance on the leg under the boom with a microphone in the clip, level or tilted", (): void => {
-  const load: number = AutoMovieArchetypeMicrophone.BANDS.handheld.mass!.maximum;
+  const load: number = archetypeRange(AutoMovieArchetypeMicrophone.BANDS.handheld.mass!).maximum;
   for (const seed of [1, 2, 3]) {
     const stand = sample("boomStand", seed);
     const { mass, spread, tilt } = stand.model.dimensions;

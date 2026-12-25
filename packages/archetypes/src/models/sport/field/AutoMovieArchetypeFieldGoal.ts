@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
@@ -167,7 +167,7 @@ export namespace AutoMovieArchetypeFieldGoal {
 
   /** The mouth and the bars that each sport's rules give. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = FIELD_GOAL_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

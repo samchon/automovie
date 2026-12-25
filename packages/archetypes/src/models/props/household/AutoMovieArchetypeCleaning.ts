@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
@@ -126,7 +127,7 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CLEANING_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

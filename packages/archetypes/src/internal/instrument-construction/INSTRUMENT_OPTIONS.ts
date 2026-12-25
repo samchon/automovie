@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -29,7 +29,7 @@ const massLimit: IAutoMovieModelLimit<never> = {
 type Dimension = AutoMovieArchetypeInstrument.Dimension;
 
 interface IInstrumentOption {
-  bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>;
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<never>>>>;
   laws?: IAutoMovieModelOption<Dimension>["laws"];
 }

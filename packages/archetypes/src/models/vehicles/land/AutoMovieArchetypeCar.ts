@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
@@ -495,7 +496,7 @@ export namespace AutoMovieArchetypeCar {
    * ranges take precedence over them.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CAR_BANDS;
 
   /**

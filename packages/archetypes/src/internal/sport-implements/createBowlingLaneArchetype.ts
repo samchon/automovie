@@ -28,7 +28,12 @@ export function createBowlingLaneArchetype(
           width: AutoMovieArchetypeBand.metres(
             41 * AutoMovieArchetypeUnits.INCH,
             42 * AutoMovieArchetypeUnits.INCH,
-            "USBC Equipment Specifications, lane width 41.5 ± 0.5 in",
+            {
+              type: "document",
+              title: "USBC Equipment Specifications",
+              place: "the width of a lane",
+              reads: "41.5 ± 0.5 in",
+            },
           ),
         },
         limits: authoredLimits<Dimension>(BOWLING_LANE_UNITS, {

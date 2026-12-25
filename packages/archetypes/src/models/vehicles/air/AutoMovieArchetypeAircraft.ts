@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
@@ -370,6 +371,6 @@ export namespace AutoMovieArchetypeAircraft {
     AIRCRAFT_UNITS;
 
   /** The Cessna 172S's dimensions and mass band, with their sources. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     AIRCRAFT_BANDS;
 }

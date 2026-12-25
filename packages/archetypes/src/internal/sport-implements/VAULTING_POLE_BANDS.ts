@@ -12,6 +12,11 @@ export const VAULTING_POLE_BANDS: Readonly<
     "kg",
     55 * AutoMovieArchetypeUnits.POUND,
     220 * AutoMovieArchetypeUnits.POUND,
-    "UCS Spirit rates its poles from 55 to 220 lb (https://ucsspirit.com/products/ucs-spirit-vaulting-poles)",
+    {
+      type: "web",
+      title: "UCS Spirit vaulting poles",
+      address: "https://ucsspirit.com/products/ucs-spirit-vaulting-poles",
+      reads: "poles rated from 55 to 220 lb",
+    },
   ),
 };

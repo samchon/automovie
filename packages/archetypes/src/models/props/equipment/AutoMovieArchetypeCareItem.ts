@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
@@ -113,7 +114,7 @@ export namespace AutoMovieArchetypeCareItem {
 
   /** Allowed length bands in metres for each Alltub diameter. */
   export const TUBE_LENGTHS: Readonly<
-    Partial<Record<Model, IAutoMovieModelBand>>
+    Partial<Record<Model, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = GROOMING_PROP_DRAW_TUBE_LENGTHS;
 
   /**
@@ -121,7 +122,7 @@ export namespace AutoMovieArchetypeCareItem {
    * length band.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = GROOMING_PROP_DRAW_BANDS;
 
   /**

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
@@ -22,7 +23,7 @@ export function createKerb(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeKerb.Affordance, Dimension> {
   const form: AutoMovieArchetypeKerb.IForm = params.form ?? KERB_FORMS[params.kind];
-  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.form === undefined ? KERB_BANDS[params.kind] : {};
   const { name, bedded } = form;
   const color: string = params.color ?? form.color ?? KERB_COLOR;

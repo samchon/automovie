@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -199,7 +199,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = MIRROR_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

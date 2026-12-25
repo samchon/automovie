@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -205,7 +206,7 @@ export namespace AutoMovieArchetypeMicrophone {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = MICROPHONE_BANDS;
 
   /** One layout of each kind. Its sizes are estimates. */

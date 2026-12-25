@@ -1,8 +1,12 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { noted } from "../authored-measures/noted";
 import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 
@@ -11,7 +15,7 @@ export const CLEANING_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCleaning.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
@@ -19,28 +23,28 @@ export const CLEANING_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.15875,
       0.16,
-      `${CLEANING_CLOTH_SOURCE}: folded in four`,
+      noted(CLEANING_CLOTH_SOURCE, "folded in four"),
     ),
     length: AutoMovieArchetypeBand.metres(
       0.15875,
       0.16,
-      `${CLEANING_CLOTH_SOURCE}: folded in four`,
+      noted(CLEANING_CLOTH_SOURCE, "folded in four"),
     ),
-    thickness: AutoMovieArchetypeBand.metres(
+    thickness: AutoMovieArchetypeBand.value(
+      "m",
       0.012,
-      0.012,
-      `${CLEANING_CLOTH_SOURCE}: four layers`,
+      noted(CLEANING_CLOTH_SOURCE, "four layers"),
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.019, 0.019, CLEANING_CLOTH_SOURCE),
+    mass: AutoMovieArchetypeBand.value("kg", 0.019, CLEANING_CLOTH_SOURCE),
   },
   sponge: {
-    width: AutoMovieArchetypeBand.metres(
-      2.6 * AutoMovieArchetypeUnits.INCH,
+    width: AutoMovieArchetypeBand.value(
+      "m",
       2.6 * AutoMovieArchetypeUnits.INCH,
       CLEANING_SPONGE_SOURCE,
     ),
-    length: AutoMovieArchetypeBand.metres(
-      4.4 * AutoMovieArchetypeUnits.INCH,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       4.4 * AutoMovieArchetypeUnits.INCH,
       CLEANING_SPONGE_SOURCE,
     ),

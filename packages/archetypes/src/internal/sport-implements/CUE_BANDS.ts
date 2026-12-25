@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -7,7 +10,23 @@ import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMov
 /**
  * The weight read.
  */
-const CUE_WEIGHT_SOURCE: string = 'Viking support: "The standard weight range is 18 to 21oz." (https://www.vikingcue.com/support/); McDermott FAQ: 18 to 21 oz (https://www.mcdermottcue.com/faq.php)';
+const CUE_WEIGHT_SOURCE: IAutoMovieModelSource = {
+  type: "several",
+  sources: [
+    {
+      type: "web",
+      title: "Viking support",
+      address: "https://www.vikingcue.com/support/",
+      reads: '"The standard weight range is 18 to 21oz."',
+    },
+    {
+      type: "web",
+      title: "McDermott FAQ",
+      address: "https://www.mcdermottcue.com/faq.php",
+      reads: "18 to 21 oz",
+    },
+  ],
+};
 
 /** The band of each cue dimension no butt or shaft gives. */
 export const CUE_BANDS: Readonly<

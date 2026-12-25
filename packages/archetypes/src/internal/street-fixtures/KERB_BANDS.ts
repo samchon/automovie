@@ -1,7 +1,11 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { noted } from "../authored-measures/noted";
 import { KERB_HB2 } from "./KERB_HB2";
 import { KERB_IRC } from "./KERB_IRC";
 import { KERB_UPSTAND } from "./KERB_UPSTAND";
@@ -11,36 +15,35 @@ export const KERB_BANDS: Readonly<
   Record<
     AutoMovieArchetypeKerb.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
   kerb: {
     height: AutoMovieArchetypeBand.metres(0.1, 0.15, KERB_UPSTAND),
-    unitHeight: AutoMovieArchetypeBand.metres(
+    unitHeight: AutoMovieArchetypeBand.value(
+      "m",
       0.255,
-      0.255,
-      `${KERB_HB2}: the bedded part included`,
+      noted(KERB_HB2, "the bedded part included"),
     ),
-    depth: AutoMovieArchetypeBand.metres(0.125, 0.125, KERB_HB2),
-    length: AutoMovieArchetypeBand.metres(0.915, 0.915, KERB_HB2),
-    mass: AutoMovieArchetypeBand.of(
+    depth: AutoMovieArchetypeBand.value("m", 0.125, KERB_HB2),
+    length: AutoMovieArchetypeBand.value("m", 0.915, KERB_HB2),
+    mass: AutoMovieArchetypeBand.value(
       "kg",
       72,
-      72,
-      `${KERB_HB2}: whole unit including the bedded part`,
+      noted(KERB_HB2, "whole unit including the bedded part"),
     ),
   },
   step: {
-    height: AutoMovieArchetypeBand.metres(
+    height: AutoMovieArchetypeBand.value(
+      "m",
       0.196,
-      0.196,
-      `${KERB_IRC}: the riser's limit, which the model takes`,
+      noted(KERB_IRC, "the riser's limit, which the model takes"),
     ),
-    depth: AutoMovieArchetypeBand.metres(
+    depth: AutoMovieArchetypeBand.value(
+      "m",
       0.254,
-      0.254,
-      `${KERB_IRC}: the tread's limit, which the model takes`,
+      noted(KERB_IRC, "the tread's limit, which the model takes"),
     ),
   },
 };

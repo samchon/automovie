@@ -2,6 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { noted } from "../authored-measures/noted";
 import { TENT_DRAWING } from "./TENT_DRAWING";
 import { TENT_UNHCR } from "./TENT_UNHCR";
 
@@ -38,7 +39,7 @@ export const TENT_BANDS: Readonly<
     innerHeight: AutoMovieArchetypeBand.metres(
       0.97 * 1.75,
       1.75,
-      `${TENT_DRAWING}; the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height`,
+      noted(TENT_DRAWING, "the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height"),
     ),
     mass: AutoMovieArchetypeBand.of("kg", 49, 53, TENT_UNHCR),
   },

@@ -1,3 +1,5 @@
+import type { IAutoMovieModelSource } from "@automovie/interface";
+
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
@@ -15,13 +17,16 @@ type Sizes = Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
  * - `tyres`: 215/65 R16C on its standard wheels, 215/60 R17C on its optional ones (p. 2).
  */
 export const CAR_TRANSIT: {
-  readonly source: string;
+  readonly source: IAutoMovieModelSource;
   readonly l1: Sizes;
   readonly l2: Sizes;
   readonly tyres: Readonly<Partial<Record<AutoMovieArchetypeCar.Tyre, Sizes>>>;
 } = {
-  source:
-    "Ford Transit Custom 2023 technical specification, L1H1 van, p. 3 (https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf)",
+  source: {
+    type: "web",
+    title: "Ford Transit Custom 2023 technical specification, L1H1 van, p. 3",
+    address: "https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf",
+  },
   l1: {
     length: 5.05,
     width: 2.032,

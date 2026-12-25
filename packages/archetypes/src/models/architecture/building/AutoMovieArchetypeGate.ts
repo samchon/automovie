@@ -1,9 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypeGate {
    * selection.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = GATE_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

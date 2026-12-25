@@ -1,9 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * leaves.
    */
   export const BANDS: Readonly<
-    Record<"height" | "thickness", IAutoMovieModelBand>
+    Record<"height" | "thickness", IAutoMovieModelValue>
   > = SALOON_DOOR_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

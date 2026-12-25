@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
@@ -132,6 +133,6 @@ export namespace AutoMovieArchetypeKayakPaddle {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_PADDLE_UNITS;
   /** The read paddle's length, which its maker sells in a range, and its blade and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     KAYAK_PADDLE_BANDS;
 }

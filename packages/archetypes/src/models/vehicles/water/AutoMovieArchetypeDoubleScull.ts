@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeDoubleScull {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DOUBLE_SCULL_UNITS;
   /** The read shell's length and beam and the read scull's length and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     DOUBLE_SCULL_BANDS;
 
   /** How a double scull is made. A share is of the size that its text names. */

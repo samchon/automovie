@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
@@ -169,6 +170,6 @@ export namespace AutoMovieArchetypeBasketballHoop {
     BASKETBALL_HOOP_UNITS;
 
   /** The sizes the rules give. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     BASKETBALL_HOOP_BANDS;
 }

@@ -71,14 +71,14 @@ test("only the named cargo pod adds the lower mount", () => {
   }
 });
 
-test("reports each unsupported measurement and each dimension outside its band", () => {
+test("reports each unsupported measurement and each dimension on the wrong side of zero", () => {
   for (const kind of AutoMovieArchetypeScenicContainer.KINDS) {
     for (const dimension of ["height", "width", "depth", "mass"] as const) {
       const band = AutoMovieArchetypeScenicContainer.BANDS[kind][dimension];
       const request = AutoMovieArchetypeScenicContainer.create({
         ...(kind === "moldedCrate" ? {} : specimen),
         kind,
-        [dimension]: band === undefined ? 0 : 2 * band.maximum,
+        [dimension]: band === undefined ? 0 : -band.value,
       }, 1);
       const result = compiler.model.compile(request);
       const faults = requireDrawnFaults(result);

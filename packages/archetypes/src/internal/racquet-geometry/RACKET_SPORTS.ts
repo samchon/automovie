@@ -1,6 +1,7 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { noted } from "../authored-measures/noted";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
 
 type Dimension = AutoMovieArchetypeRacket.Dimension;
@@ -35,12 +36,12 @@ export const RACKET_SPORTS: Readonly<
       {
         terms: { headWidth: 1, rimWidth: -2 },
         maximum: 0.292,
-        reason: `${RACKET_ITF_SOURCE}: the hitting surface at most 29.2 cm wide`,
+        reason: noted(RACKET_ITF_SOURCE, "the hitting surface at most 29.2 cm wide"),
       },
       {
         terms: { headLength: 1, rimWidth: -2 },
         maximum: 0.394,
-        reason: `${RACKET_ITF_SOURCE}: the hitting surface at most 39.4 cm long`,
+        reason: noted(RACKET_ITF_SOURCE, "the hitting surface at most 39.4 cm long"),
       },
     ],
   },

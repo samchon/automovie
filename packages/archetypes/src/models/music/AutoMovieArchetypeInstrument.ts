@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -234,9 +235,9 @@ export namespace AutoMovieArchetypeInstrument {
     | (AutoMovieArchetypeBugle.IParams & { kind: "bugle" })
     | (AutoMovieArchetypeSideDrum.IParams & { kind: "sideDrum" });
 
-  /** The band of each free dimension, by kind. */
+  /** The published range or single size of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = INSTRUMENT_BANDS;
 
   /** Each saved selector's named producer. */

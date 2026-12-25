@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelFigures,
+  IAutoMovieModelSource,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
@@ -922,7 +924,7 @@ export namespace AutoMovieArchetypeCart {
       | "limber"
       | "wagon"
       | "brougham",
-      string
+      IAutoMovieModelSource
     >
   > = CART_SOURCES;
 
@@ -931,7 +933,7 @@ export namespace AutoMovieArchetypeCart {
    * read at, a read model's own figures being `MODELS`'s and not bands. The horse and harness are measured separately.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>>
   > = CART_BANDS;
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */

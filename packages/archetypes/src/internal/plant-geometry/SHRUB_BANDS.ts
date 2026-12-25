@@ -1,11 +1,18 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { noted } from "../authored-measures/noted";
 
 /** NC State Extension's Plant Toolbox entry for common boxwood. */
-const NC_STATE: string =
-  "NC State Extension Gardener Plant Toolbox, Buxus sempervirens (https://plants.ces.ncsu.edu/plants/buxus-sempervirens/)";
+const NC_STATE: IAutoMovieModelSource = {
+  type: "web",
+  title: "NC State Extension Gardener Plant Toolbox, Buxus sempervirens",
+  address: "https://plants.ces.ncsu.edu/plants/buxus-sempervirens/",
+};
 
 /** A common boxwood's (Buxus sempervirens) height, width and mass. */
 export const SHRUB_BANDS: Readonly<
@@ -14,17 +21,22 @@ export const SHRUB_BANDS: Readonly<
   height: AutoMovieArchetypeBand.metres(
     1.524,
     6.096,
-    `${NC_STATE}: height 5 ft to 20 ft`,
+    noted(NC_STATE, "height 5 ft to 20 ft"),
   ),
   width: AutoMovieArchetypeBand.metres(
     1.524,
     4.572,
-    `${NC_STATE}: width 5 ft to 15 ft`,
+    noted(NC_STATE, "width 5 ft to 15 ft"),
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     0.06,
     14.74,
-    "De Cáceres et al. (2019), Annals of Forest Science 76:87, Table 5 (doi:10.1007/s13595-019-0873-4): dry aboveground biomass 0.06 to 14.74 kg in 50 common boxwoods",
+    {
+      type: "web",
+      title: "De Cáceres et al. (2019), Annals of Forest Science 76:87",
+      address: "https://doi.org/10.1007/s13595-019-0873-4",
+      reads: "Table 5, dry aboveground biomass 0.06 to 14.74 kg in 50 common boxwoods",
+    },
   ),
 };

@@ -2,9 +2,9 @@ import type {
   AutoMovieAcousticMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
@@ -646,7 +646,7 @@ export namespace AutoMovieArchetypeBag {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = BAG_BANDS;
 
   /** A carry handle's least length and clearance, the shape of `HANDLE`. */

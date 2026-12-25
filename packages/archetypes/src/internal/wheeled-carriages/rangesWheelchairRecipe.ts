@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { noted } from "../authored-measures/noted";
 import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 import { WHEELCHAIR_SHEET_SOURCE } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_SOURCE";
 
@@ -33,7 +34,7 @@ export function rangesWheelchairRecipe(
         footDrop: AutoMovieArchetypeBand.metres(
           r.foot[0] * AutoMovieArchetypeUnits.MILLIMETRE,
           r.foot[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-          `${WHEELCHAIR_SHEET_SOURCE}: footrest to seat distance, ${model}`,
+          noted(WHEELCHAIR_SHEET_SOURCE, `footrest to seat distance, ${model}`),
         ),
         ...(r.length[0] === r.length[1]
           ? {}
@@ -41,7 +42,10 @@ export function rangesWheelchairRecipe(
               length: AutoMovieArchetypeBand.metres(
                 r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE,
                 r.length[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-                `${WHEELCHAIR_SHEET_SOURCE}: overall length with legrest, ${model}`,
+                noted(
+                  WHEELCHAIR_SHEET_SOURCE,
+                  `overall length with legrest, ${model}`,
+                ),
               ),
             }),
       };

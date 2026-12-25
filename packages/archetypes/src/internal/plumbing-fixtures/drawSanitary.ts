@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { noted } from "../authored-measures/noted";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -171,7 +172,7 @@ const STALL: Limits = {
     maximum: 0.013,
     open: "minimum",
     required: true,
-    source: `${SANITARY_ADA} 608.7, a transfer shower's threshold at most 1/2 in (13 mm) high`,
+    source: noted(SANITARY_ADA, "608.7, a transfer shower's threshold at most 1/2 in (13 mm) high"),
   },
   seatGap: {
     unit: "m",
@@ -179,7 +180,7 @@ const STALL: Limits = {
     maximum: 0.075,
     open: "minimum",
     required: true,
-    source: `${SANITARY_ADA} 610.3, the seat ends at most 3 in (75 mm) from the compartment entry`,
+    source: noted(SANITARY_ADA, "610.3, the seat ends at most 3 in (75 mm) from the compartment entry"),
   },
 };
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
@@ -302,7 +303,7 @@ export namespace AutoMovieArchetypeBow {
     Partial<
       Record<
         Model,
-        Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
+        Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>
       >
     >
   > = BOW_BRACES;
@@ -389,7 +390,7 @@ export namespace AutoMovieArchetypeBow {
    * kind; a recurve's brace is its model's (`BRACES`).
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = BOW_BANDS;
 
   /**

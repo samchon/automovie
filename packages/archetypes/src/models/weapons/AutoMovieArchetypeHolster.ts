@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -304,7 +305,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The range of a scabbard's length for a blade whose source gives a range. */
   export const BLADE_BANDS: Readonly<
-    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand>>>
+    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>>
   > = HOLSTER_BLADE_BANDS;
 
   /**
@@ -554,7 +555,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = HOLSTER_BANDS;
 
   /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */

@@ -142,7 +142,12 @@ export const CART_MODELS: Readonly<ICartModels> = {
       withersHeight: AutoMovieArchetypeBand.metres(
         58 * AutoMovieArchetypeUnits.INCH,
         67 * AutoMovieArchetypeUnits.INCH,
-        "the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm)",
+        {
+          type: "web",
+          title: "Gypsy Horses, multi-use cart",
+          address: "https://www.gypsyhorses.com/sales/cart.htm",
+          reads: "horses of 14.2 to 16.3 hh, 58 to 67 in at four inches to the hand",
+        },
       ),
     },
   },

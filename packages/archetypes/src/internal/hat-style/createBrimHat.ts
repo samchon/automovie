@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
@@ -26,7 +27,7 @@ export function createBrimHat(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
   const build = { ...HAT_BUILD.brimHat, ...params.build };
-  const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.sizes === "specimen" ? {} : WORN_PROP_DRAW_BANDS.hat;
   const head = roundSize<Dimension>(
     "depth",
@@ -121,8 +122,8 @@ export function createBrimHat(
           : [
               {
                 terms: terms(0.5, -0.5),
-                minimum: bands.brim.minimum,
-                maximum: bands.brim.maximum,
+                minimum: "value" in bands.brim ? bands.brim.value : bands.brim.minimum,
+                maximum: "value" in bands.brim ? bands.brim.value : bands.brim.maximum,
                 reason: bands.brim.source,
               },
             ]),

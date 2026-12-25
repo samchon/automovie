@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
@@ -84,7 +85,7 @@ export namespace AutoMovieArchetypeWearable {
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */

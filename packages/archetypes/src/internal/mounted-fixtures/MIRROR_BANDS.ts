@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
@@ -11,35 +11,35 @@ export const MIRROR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeMirror.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeMirror.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeMirror.Dimension, IAutoMovieModelValue>>
     >
   >
 > = {
   wall: {
-    frame: AutoMovieArchetypeBand.metres(
-      0.75 * AutoMovieArchetypeUnits.INCH,
+    frame: AutoMovieArchetypeBand.value(
+      "m",
       0.75 * AutoMovieArchetypeUnits.INCH,
       MIRROR_BOBRICK,
     ),
-    offset: AutoMovieArchetypeBand.metres(
-      0.75 * AutoMovieArchetypeUnits.INCH,
+    offset: AutoMovieArchetypeBand.value(
+      "m",
       0.75 * AutoMovieArchetypeUnits.INCH,
       MIRROR_BOBRICK,
     ),
   },
   cheval: {
-    width: AutoMovieArchetypeBand.metres(
-      52 * AutoMovieArchetypeUnits.CENTIMETRE,
+    width: AutoMovieArchetypeBand.value(
+      "m",
       52 * AutoMovieArchetypeUnits.CENTIMETRE,
       MIRROR_IKORNNES,
     ),
-    height: AutoMovieArchetypeBand.metres(
-      167 * AutoMovieArchetypeUnits.CENTIMETRE,
+    height: AutoMovieArchetypeBand.value(
+      "m",
       167 * AutoMovieArchetypeUnits.CENTIMETRE,
       MIRROR_IKORNNES,
     ),
-    depth: AutoMovieArchetypeBand.metres(
-      52 * AutoMovieArchetypeUnits.CENTIMETRE,
+    depth: AutoMovieArchetypeBand.value(
+      "m",
       52 * AutoMovieArchetypeUnits.CENTIMETRE,
       MIRROR_IKORNNES,
     ),

@@ -1,8 +1,12 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { noted } from "../authored-measures/noted";
 import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
 import { PROJECTILE_CARTRIDGE_SOURCE } from "./PROJECTILE_CARTRIDGE_SOURCE";
@@ -19,7 +23,7 @@ export const PROJECTILE_BANDS: Readonly<
     AutoMovieArchetypeProjectile.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieModelBand>
+        Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>
       >
     >
   >
@@ -31,34 +35,32 @@ export const PROJECTILE_BANDS: Readonly<
   bolt: {},
   roundShot: {},
   grenade: {
-    diameter: AutoMovieArchetypeBand.metres(
-      2.5 * AutoMovieArchetypeUnits.INCH,
+    diameter: AutoMovieArchetypeBand.value(
+      "m",
       2.5 * AutoMovieArchetypeUnits.INCH,
       PROJECTILE_M67_SOURCE,
     ),
-    length: AutoMovieArchetypeBand.metres(
-      3.53 * AutoMovieArchetypeUnits.INCH,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       3.53 * AutoMovieArchetypeUnits.INCH,
       PROJECTILE_M67_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      14 * AutoMovieArchetypeUnits.OUNCE,
       14 * AutoMovieArchetypeUnits.OUNCE,
       PROJECTILE_M67_SOURCE,
     ),
   },
   cartridge: {
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       2.6 * AutoMovieArchetypeUnits.INCH,
-      2.6 * AutoMovieArchetypeUnits.INCH,
-      `${PROJECTILE_CARTRIDGE_SOURCE}: the bundle of ten 2.6 in long, the bundling box's "length that of the cartridge"`,
+      noted(PROJECTILE_CARTRIDGE_SOURCE, "the bundle of ten 2.6 in long, the bundling box's \"length that of the cartridge\""),
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
       (13.2 * AutoMovieArchetypeUnits.OUNCE) / 10,
-      (13.2 * AutoMovieArchetypeUnits.OUNCE) / 10,
-      `${PROJECTILE_CARTRIDGE_SOURCE}: "Weight of 10 cartridges" 13.2 oz`,
+      noted(PROJECTILE_CARTRIDGE_SOURCE, '"Weight of 10 cartridges" 13.2 oz'),
     ),
   },
   stone: {

@@ -1,10 +1,18 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 
 /** The norm's measures with the tolerance each has. */
-const PARALLEL_BARS_FIG_SOURCE: string = "FIG Apparatus Norms II MAG 5, 2.1.1–2.1.5: length 350 cm and height 200 cm within 1 cm, profile 5 by 4 cm within 1 mm, attachments 230 cm apart within 1 cm. https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=40";
+const PARALLEL_BARS_FIG_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "FIG Apparatus Norms II MAG 5, 2.1.1–2.1.5",
+  address: "https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=40",
+  reads: "length 350 cm and height 200 cm within 1 cm, profile 5 by 4 cm within 1 mm, attachments 230 cm apart within 1 cm",
+};
 
 /** The band of each free parallel bars dimension, by kind. */
 export const PARALLEL_BARS_BANDS: Readonly<
@@ -29,7 +37,12 @@ export const PARALLEL_BARS_BANDS: Readonly<
     sag: AutoMovieArchetypeBand.metres(
       0.05,
       0.07,
-      "FIG Apparatus Norms IV, MAG 5, 5.1 and 9.2.2: the middle of a rail goes down 50 to 70 mm under a static load of 1350 N (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms%20IV%20.pdf#page=22)",
+      {
+        type: "web",
+        title: "FIG Apparatus Norms IV, MAG 5, 5.1 and 9.2.2",
+        address: "https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms%20IV%20.pdf#page=22",
+        reads: "the middle of a rail goes down 50 to 70 mm under a static load of 1350 N",
+      },
     ),
   },
 };

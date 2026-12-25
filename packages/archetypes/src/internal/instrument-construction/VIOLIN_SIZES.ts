@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -6,7 +6,7 @@ import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_VIOLIN_SIZES_SOURCE } from "./INSTRUMENT_VIOLIN_SIZES_SOURCE";
 
 type Bands = Readonly<
-  Partial<Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelBand>>
+  Partial<Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelValue>>
 >;
 
 /** One column of the luthier's table, metres. */
@@ -15,8 +15,8 @@ const column = (
   rib: number, neck: number, neckThickness: number, fingerboard: number,
   nutSpacing: number, bridgeSpacing: number, bridgeHeight: number, scale: number,
 ): Bands => {
-  const read = (value: number): IAutoMovieModelBand =>
-    AutoMovieArchetypeBand.metres(value, value, INSTRUMENT_VIOLIN_SIZES_SOURCE);
+  const read = (value: number): IAutoMovieModelValue =>
+    AutoMovieArchetypeBand.value("m", value, INSTRUMENT_VIOLIN_SIZES_SOURCE);
   return {
     bodyLength: read(bodyLength),
     upperBout: read(upperBout),

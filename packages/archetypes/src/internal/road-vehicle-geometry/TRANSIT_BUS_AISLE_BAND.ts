@@ -9,5 +9,9 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 export const TRANSIT_BUS_AISLE_BAND: IAutoMovieModelBand = AutoMovieArchetypeBand.metres(
   0.559,
   0.61,
-  "New Flyer Xcelsior brochure, p. 3, 40-foot Aisle Width (varies with seat model): https://www.newflyer.com/site-content/uploads/2025/12/New-Flyer-Xcelsior-Brochure.pdf",
+  {
+    type: "web",
+    title: "New Flyer Xcelsior brochure, p. 3, 40-foot Aisle Width (varies with seat model)",
+    address: "https://www.newflyer.com/site-content/uploads/2025/12/New-Flyer-Xcelsior-Brochure.pdf",
+  },
 );

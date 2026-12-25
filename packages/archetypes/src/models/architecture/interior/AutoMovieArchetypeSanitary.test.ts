@@ -32,9 +32,8 @@ test("builds each kind as that kind's own family builds it from the same seed", 
     }
 });
 
-test("reports a washbasin wider than the published one, naming the width", (): void => {
-  const { maximum } = AutoMovieArchetypeSanitary.BANDS.washbasin.width!;
-  const built = compiler.model.compile(AutoMovieArchetypeSanitary.create({ ...SANITARY_INPUTS.washbasin, width: maximum * 2 }, 1));
+test("reports a washbasin of a negative width, naming the width", (): void => {
+  const built = compiler.model.compile(AutoMovieArchetypeSanitary.create({ ...SANITARY_INPUTS.washbasin, width: -0.5 }, 1));
   requireDrawnFaults(built);
   assert.match(JSON.stringify(built), /width/);
 });

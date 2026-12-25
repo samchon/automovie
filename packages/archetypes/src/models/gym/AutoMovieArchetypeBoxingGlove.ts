@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<"length" | "height" | "cuff", IAutoMovieModelBand>
+    Record<"length" | "height" | "cuff", IAutoMovieModelBand | IAutoMovieModelValue>
   > = BOXING_GLOVE_BANDS;
 
   /**

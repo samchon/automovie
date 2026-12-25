@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -115,7 +116,7 @@ export function drawCareItem(
                 GROOMING_PROP_DRAW_UNITS,
                 { length: span, width: span },
                 Object.fromEntries(
-                  Object.entries<IAutoMovieModelBand>(
+                  Object.entries<IAutoMovieModelBand | IAutoMovieModelValue>(
                     GROOMING_PROP_DRAW_TUBE_LENGTHS,
                   ).map(([model, length]) => [model, { bands: { length } }]),
                 ),

@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeKayak {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_UNITS;
   /** The Pungo 120's envelope, cockpit opening and bare hull mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     KAYAK_BANDS;
 
   /** How a kayak is made. A share is of the size that its text names. */

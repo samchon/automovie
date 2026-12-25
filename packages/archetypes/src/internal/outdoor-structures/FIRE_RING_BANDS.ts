@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -9,28 +9,27 @@ import { FIRE_RING_RING } from "./FIRE_RING_RING";
 export const FIRE_RING_BANDS: Readonly<
   Record<
     AutoMovieArchetypeFireRing.Kind,
-    Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieModelBand>>
+    Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieModelValue>>
   >
 > = {
   campground: {
-    diameter: AutoMovieArchetypeBand.metres(
+    diameter: AutoMovieArchetypeBand.value(
+      "m",
       30 * AutoMovieArchetypeUnits.INCH,
-      30 * AutoMovieArchetypeUnits.INCH,
       FIRE_RING_RING,
     ),
-    height: AutoMovieArchetypeBand.metres(
+    height: AutoMovieArchetypeBand.value(
+      "m",
       8 * AutoMovieArchetypeUnits.INCH,
-      8 * AutoMovieArchetypeUnits.INCH,
       FIRE_RING_RING,
     ),
-    wall: AutoMovieArchetypeBand.metres(
-      (3 / 16) * AutoMovieArchetypeUnits.INCH,
+    wall: AutoMovieArchetypeBand.value(
+      "m",
       (3 / 16) * AutoMovieArchetypeUnits.INCH,
       FIRE_RING_RING,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      42 * AutoMovieArchetypeUnits.POUND,
       42 * AutoMovieArchetypeUnits.POUND,
       FIRE_RING_RING,
     ),

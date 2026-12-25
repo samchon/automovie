@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
 import { HURDLE_BANDS } from "./HURDLE_BANDS";
@@ -20,20 +21,20 @@ type Dimension = AutoMovieArchetypeHurdle.Dimension;
 const RULE: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>> = {
   mass: ruleLimit("kg", 10, null, "World Athletics TR22 hurdle minimum mass"),
   footLength: {
-    ...authoredLimit<Dimension>("m", `${HURDLE_RULE_SOURCE}: a base 0.70 m long at most`),
+    ...authoredLimit<Dimension>("m", noted(HURDLE_RULE_SOURCE, "a base 0.70 m long at most")),
     maximum: 0.7,
   },
   barHeight: ruleLimit(
     "m",
     0.065,
     0.075,
-    `${HURDLE_RULE_SOURCE}: the top bar 70 mm high, within 5 mm`,
+    noted(HURDLE_RULE_SOURCE, "the top bar 70 mm high, within 5 mm"),
   ),
   barDepth: ruleLimit(
     "m",
     0.01,
     0.025,
-    `${HURDLE_RULE_SOURCE}: the top bar 10 to 25 mm thick`,
+    noted(HURDLE_RULE_SOURCE, "the top bar 10 to 25 mm thick"),
   ),
 };
 

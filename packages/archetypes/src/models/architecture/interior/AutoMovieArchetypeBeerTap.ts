@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
@@ -132,6 +132,6 @@ export namespace AutoMovieArchetypeBeerTap {
   }
 
   /** The published figure of each dimension that the drawings give. */
-  export const BANDS: Readonly<Record<Published, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<Published, IAutoMovieModelValue>> =
     BEER_TAP_BANDS;
 }

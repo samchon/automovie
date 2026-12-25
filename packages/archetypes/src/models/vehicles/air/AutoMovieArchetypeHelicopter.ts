@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { HELICOPTER_BANDS } from "../../../internal/helicopter-geometry/HELICOPTER_BANDS";
@@ -335,6 +336,6 @@ export namespace AutoMovieArchetypeHelicopter {
     HELICOPTER_UNITS;
 
   /** The R44 II's dimensions and mass band, with their sources. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     HELICOPTER_BANDS;
 }

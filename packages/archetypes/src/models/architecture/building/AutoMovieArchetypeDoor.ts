@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
@@ -394,7 +395,7 @@ export namespace AutoMovieArchetypeDoor {
   export const BANDS: Readonly<
     Record<
       Hardware | "sliding",
-      Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
+      Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>
     >
   > = DOOR_BANDS;
 

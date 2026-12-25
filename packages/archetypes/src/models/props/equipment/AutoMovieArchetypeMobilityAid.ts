@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -198,12 +199,12 @@ export namespace AutoMovieArchetypeMobilityAid {
    * in for the adult and 25 to 32.25 in for the junior.
    */
   export const HANDLE_HEIGHTS: Readonly<
-    Partial<Record<Model, IAutoMovieModelBand>>
+    Partial<Record<Model, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = WALKER_HANDLE_HEIGHTS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = MOBILITY_AID_BANDS;
 
   /** The infusion stand's measured construction, the shape of `STAND`. */

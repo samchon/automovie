@@ -2,6 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import { noted } from "../authored-measures/noted";
 import { HURDLE_RULE_SOURCE } from "./HURDLE_RULE_SOURCE";
 
 type Bands = Readonly<
@@ -13,12 +14,15 @@ const race = (metres: number, name: string): Bands => ({
   height: AutoMovieArchetypeBand.metres(
     metres - 0.003,
     metres + 0.003,
-    `${HURDLE_RULE_SOURCE}: the ${name} ${metres.toFixed(3)} m, with a 3 mm tolerance above and below`,
+    noted(
+      HURDLE_RULE_SOURCE,
+      `the ${name} ${metres.toFixed(3)} m, with a 3 mm tolerance above and below`,
+    ),
   ),
   width: AutoMovieArchetypeBand.metres(
     1.18,
     1.2,
-    `${HURDLE_RULE_SOURCE}: 1.18 to 1.20 m wide`,
+    noted(HURDLE_RULE_SOURCE, "1.18 to 1.20 m wide"),
   ),
 });
 

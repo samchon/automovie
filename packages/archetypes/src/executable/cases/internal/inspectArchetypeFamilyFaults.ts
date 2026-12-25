@@ -8,6 +8,7 @@ import { inspectArchetypeFault } from "./inspectArchetypeFault";
 /**
  * A family draws each dimension fixed outside its band (or its active authored
  * limit), or a count fixed to a fraction, and names that dimension as the fault.
+ * A single published size gives way to any other of its sign.
  *
  * @returns One line per finding; empty when the family holds.
  */
@@ -35,7 +36,9 @@ export function inspectArchetypeFamilyFaults(
             Number.NaN,
             Number.POSITIVE_INFINITY,
           ]
-        : [
+        : band.minimum === band.maximum
+          ? [-band.maximum || -1, Number.NaN, Number.POSITIVE_INFINITY]
+          : [
             band.minimum > 0 ? band.minimum / 2 : band.minimum - 1,
             band.maximum > 0 ? band.maximum * 2 : band.maximum + 1,
             Number.NaN,

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
@@ -22,7 +23,7 @@ export function createBarArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
   const form: AutoMovieArchetypeBar.IForm = params.form ?? BAR_FORMS[params.kind];
-  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.form === undefined ? BAR_BANDS[params.kind] : {};
   const walls: Walls | undefined =
     params.form === undefined ? BAR_WALLS[params.kind] : undefined;

@@ -575,7 +575,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "container-vase-height-outside-band": {
+  "container-vase-of-another-height": {
     create: () =>
       AutoMovieArchetypeVase.create(
         {
@@ -585,7 +585,19 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    faults: "Value outside IKEA BERÄKNA vase, 30 cm high",
+    promises: [
+      {
+        name: "the vase stands the height it was given",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { y: "min" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.25,
+        within: 1e-9,
+      },
+    ],
   },
   "container-vase-negative-diameter": {
     create: () =>

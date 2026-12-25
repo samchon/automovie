@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -167,7 +168,7 @@ export namespace AutoMovieArchetypeObstacle {
   export const LOWER_FACE: number = AutoMovieArchetypeJerseyBarrier.LOWER_FACE;
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = OBSTACLE_BANDS;
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {

@@ -1,5 +1,8 @@
+import type { IAutoMovieModelSource } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { noted } from "../authored-measures/noted";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";
 import { CAR_RANGER_TYRES } from "./CAR_RANGER_TYRES";
@@ -7,8 +10,21 @@ import { CAR_TRANSIT } from "./CAR_TRANSIT";
 import type { ICarModels } from "./ICarModels";
 
 /** The hatchbacks, read at their maker's specification pages. */
-const HONDA: string =
-  "Honda UK specifications (https://www.honda.co.uk/cars/new/jazz-hybrid/specifications.html, https://www.honda.co.uk/cars/new/civic-hybrid/specifications.html)";
+const HONDA: IAutoMovieModelSource = {
+  type: "several",
+  sources: [
+    {
+      type: "web",
+      title: "Honda UK, Jazz Hybrid specifications",
+      address: "https://www.honda.co.uk/cars/new/jazz-hybrid/specifications.html",
+    },
+    {
+      type: "web",
+      title: "Honda UK, Civic Hybrid specifications",
+      address: "https://www.honda.co.uk/cars/new/civic-hybrid/specifications.html",
+    },
+  ],
+};
 
 /**
  * The read car models by class: each model's figures whole, the ranges a single
@@ -107,7 +123,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1230,
         1247,
-        `${HONDA}: Jazz Elegance kerb weight 1230-1247 kg`,
+        noted(HONDA, "Jazz Elegance kerb weight 1230-1247 kg"),
       ),
     },
     jazzAdvance: {
@@ -115,7 +131,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1230,
         1247,
-        `${HONDA}: Jazz Advance kerb weight 1230-1247 kg`,
+        noted(HONDA, "Jazz Advance kerb weight 1230-1247 kg"),
       ),
     },
     jazzCrosstarAdvance: {
@@ -123,7 +139,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1248,
         1253,
-        `${HONDA}: Jazz Crosstar Advance kerb weight 1248-1253 kg`,
+        noted(HONDA, "Jazz Crosstar Advance kerb weight 1248-1253 kg"),
       ),
     },
     jazzAdvanceSport: {
@@ -131,7 +147,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1242,
         1244,
-        `${HONDA}: Jazz Advance Sport kerb weight 1242-1244 kg`,
+        noted(HONDA, "Jazz Advance Sport kerb weight 1242-1244 kg"),
       ),
     },
     civicElegance: {
@@ -139,7 +155,7 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1445,
         1503,
-        `${HONDA}: Civic Elegance kerb weight 1445-1503 kg`,
+        noted(HONDA, "Civic Elegance kerb weight 1445-1503 kg"),
       ),
     },
     civicAdvance: {
@@ -147,17 +163,17 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         "kg",
         1461,
         1503,
-        `${HONDA}: Civic Advance kerb weight 1461-1503 kg`,
+        noted(HONDA, "Civic Advance kerb weight 1461-1503 kg"),
       ),
     },
     transitL1: {
-      sideDoorHeight: AutoMovieArchetypeBand.metres(1.301, 1.301, CAR_TRANSIT.source),
+      sideDoorHeight: AutoMovieArchetypeBand.value("m", 1.301, CAR_TRANSIT.source),
       sideStep: AutoMovieArchetypeBand.metres(0.393, 0.435, CAR_TRANSIT.source),
       cargoFloor: AutoMovieArchetypeBand.metres(0.575, 0.593, CAR_TRANSIT.source),
       height: AutoMovieArchetypeBand.metres(
         1.968,
         1.983,
-        `${CAR_TRANSIT.source}: overall height 1,968-1,983 mm`,
+        noted(CAR_TRANSIT.source, "overall height 1,968-1,983 mm"),
       ),
     },
   },

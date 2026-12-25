@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -92,7 +93,7 @@ export namespace AutoMovieArchetypeSpectacles {
 
   /** Measured temple depth and front height, in metres. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = WORN_PROP_DRAW_BANDS.spectacles;
 
   /**

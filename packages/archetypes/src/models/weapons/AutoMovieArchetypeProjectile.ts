@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -415,7 +416,7 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = PROJECTILE_BANDS;
 
   /** Cited drag and restitution data, the shape of `FLIGHT`. */

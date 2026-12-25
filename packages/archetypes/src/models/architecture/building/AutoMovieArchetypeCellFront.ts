@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_BANDS";
@@ -123,6 +123,6 @@ export namespace AutoMovieArchetypeCellFront {
 
   /** The published figure of each free dimension. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
+    Partial<Record<Dimension, IAutoMovieModelValue>>
   > = CELL_FRONT_BANDS;
 }

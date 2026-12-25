@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
@@ -10,7 +13,7 @@ export const POLEARM_BANDS: Readonly<
   Record<
     AutoMovieArchetypePolearm.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypePolearm.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypePolearm.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
@@ -24,9 +27,8 @@ export const POLEARM_BANDS: Readonly<
     ),
   },
   lance: {
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      POLEARM_LANCE.mass,
       POLEARM_LANCE.mass,
       POLEARM_LANCE.source,
     ),

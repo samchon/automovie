@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
@@ -199,7 +199,7 @@ export namespace AutoMovieArchetypeDinghy {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DINGHY_UNITS;
   /** The hull envelope and mainsail area of the RS Feva Mk2 specifications, for a boat that states none. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     DINGHY_BANDS;
 
   /** How a dinghy is made. A share is of the size that its text names. */

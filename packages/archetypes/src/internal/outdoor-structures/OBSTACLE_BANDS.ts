@@ -1,8 +1,12 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { noted } from "../authored-measures/noted";
 import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
 import { OBSTACLE_SANDBAG } from "./OBSTACLE_SANDBAG";
@@ -15,15 +19,15 @@ export const OBSTACLE_BANDS: Readonly<
     AutoMovieArchetypeObstacle.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeObstacle.Dimension, IAutoMovieModelBand>
+        Record<AutoMovieArchetypeObstacle.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>
       >
     >
   >
 > = {
   crosstie: {},
   sandbag: {
-    length: AutoMovieArchetypeBand.metres(
-      AutoMovieArchetypeUnits.FOOT,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       AutoMovieArchetypeUnits.FOOT,
       OBSTACLE_SANDBAG,
     ),
@@ -34,34 +38,33 @@ export const OBSTACLE_BANDS: Readonly<
       30 * AutoMovieArchetypeUnits.FOOT,
       OBSTACLE_JERSEY,
     ),
-    height: AutoMovieArchetypeBand.metres(
+    height: AutoMovieArchetypeBand.value(
+      "m",
       32 * AutoMovieArchetypeUnits.INCH,
-      32 * AutoMovieArchetypeUnits.INCH,
       OBSTACLE_JERSEY,
     ),
-    width: AutoMovieArchetypeBand.metres(
+    width: AutoMovieArchetypeBand.value(
+      "m",
       24 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
       OBSTACLE_JERSEY,
     ),
-    top: AutoMovieArchetypeBand.metres(
+    top: AutoMovieArchetypeBand.value(
+      "m",
       6 * AutoMovieArchetypeUnits.INCH,
-      6 * AutoMovieArchetypeUnits.INCH,
       OBSTACLE_JERSEY,
     ),
-    curb: AutoMovieArchetypeBand.metres(
+    curb: AutoMovieArchetypeBand.value(
+      "m",
       3 * AutoMovieArchetypeUnits.INCH,
-      3 * AutoMovieArchetypeUnits.INCH,
       OBSTACLE_JERSEY,
     ),
-    lowerFace: AutoMovieArchetypeBand.metres(
-      10 * AutoMovieArchetypeUnits.INCH,
+    lowerFace: AutoMovieArchetypeBand.value(
+      "m",
       10 * AutoMovieArchetypeUnits.INCH,
       OBSTACLE_JERSEY,
     ),
-    lowerAngle: AutoMovieArchetypeBand.of(
+    lowerAngle: AutoMovieArchetypeBand.value(
       "degrees",
-      JERSEY_BARRIER_LOWER_FACE,
       JERSEY_BARRIER_LOWER_FACE,
       OBSTACLE_JERSEY,
     ),
@@ -69,7 +72,7 @@ export const OBSTACLE_BANDS: Readonly<
       "kg/m",
       (450 * AutoMovieArchetypeUnits.POUND) / AutoMovieArchetypeUnits.FOOT,
       (550 * AutoMovieArchetypeUnits.POUND) / AutoMovieArchetypeUnits.FOOT,
-      `${OBSTACLE_JERSEY}, per metre`,
+      noted(OBSTACLE_JERSEY, "per metre"),
     ),
   },
   crowdBarrier: {},

@@ -14,13 +14,13 @@ export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
   tube: {},
   razor: {},
   lipstick: {
-    caseLength: AutoMovieArchetypeBand.metres(
-      0.074,
+    caseLength: AutoMovieArchetypeBand.value(
+      "m",
       0.074,
       CARE_ITEM_LIPSTICK_SOURCE,
     ),
-    width: AutoMovieArchetypeBand.metres(
-      0.021,
+    width: AutoMovieArchetypeBand.value(
+      "m",
       0.021,
       CARE_ITEM_LIPSTICK_SOURCE,
     ),

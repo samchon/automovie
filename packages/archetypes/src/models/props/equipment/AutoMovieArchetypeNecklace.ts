@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -179,7 +180,7 @@ export namespace AutoMovieArchetypeNecklace {
 
   /** Per-kind bands for the nominal perimeter, breadth, disc diameter and mass. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand | IAutoMovieModelValue>>>
   > = NECKLACE_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

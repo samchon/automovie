@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -12,30 +12,29 @@ const mass = 3.2 * AutoMovieArchetypeUnits.POUND;
 /** Only the crate has documented dimensions and tare for a complete article. */
 export const SCENIC_CONTAINER_BANDS: Readonly<
   Record<AutoMovieArchetypeScenicContainer.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeScenicContainer.Dimension, IAutoMovieModelBand>>>>
+    Readonly<Partial<Record<AutoMovieArchetypeScenicContainer.Dimension, IAutoMovieModelValue>>>>
 > = {
   coilBasket: {},
   woodenFishBasket: {},
   plankCoffer: {},
   moldedCrate: {
-    width: AutoMovieArchetypeBand.metres(
-      span,
-      span,
-      SCENIC_CONTAINER_CRATE_SOURCE,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      span,
+    width: AutoMovieArchetypeBand.value(
+      "m",
       span,
       SCENIC_CONTAINER_CRATE_SOURCE,
     ),
-    height: AutoMovieArchetypeBand.metres(
+    depth: AutoMovieArchetypeBand.value(
+      "m",
+      span,
+      SCENIC_CONTAINER_CRATE_SOURCE,
+    ),
+    height: AutoMovieArchetypeBand.value(
+      "m",
       height,
-      height,
       SCENIC_CONTAINER_CRATE_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      mass,
       mass,
       SCENIC_CONTAINER_CRATE_SOURCE,
     ),

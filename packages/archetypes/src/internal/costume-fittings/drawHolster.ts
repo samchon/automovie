@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
@@ -84,7 +85,7 @@ export function drawHolster(
   // The author states the size of the blade's carrier, or its source does.
   const made = (
     fit: AutoMovieArchetypeHolster.Fitted,
-    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
+    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>> = {},
   ): IAutoMovieModelOption<Dimension> => ({
     limits: { length: POSITIVE_LENGTH, width: POSITIVE_LENGTH },
     bands,

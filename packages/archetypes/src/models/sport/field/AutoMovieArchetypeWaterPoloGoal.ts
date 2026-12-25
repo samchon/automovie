@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
@@ -143,6 +143,6 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_GOAL_UNITS;
   /** The opening and the bar section the rules fix. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     WATER_POLO_GOAL_BANDS;
 }

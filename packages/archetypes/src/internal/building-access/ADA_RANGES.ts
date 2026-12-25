@@ -16,13 +16,19 @@ export const ADA_RANGES: Readonly<Record<"reach" | "hardware", IAdaRange>> = {
   reach: {
     low: 0.38,
     high: 1.22,
-    source:
-      "2010 ADA Standards 309.3 and 308.2.1, operable parts within a forward reach range 15 in (380 mm) minimum and 48 in (1220 mm) maximum above the floor (https://www.access-board.gov/ada/chapter/ch03/)",
+    source: {
+      type: "web",
+      title: "2010 ADA Standards 309.3 and 308.2.1, operable parts within a forward reach range 15 in (380 mm) minimum and 48 in (1220 mm) maximum above the floor",
+      address: "https://www.access-board.gov/ada/chapter/ch03/",
+    },
   },
   hardware: {
     low: 0.865,
     high: 1.22,
-    source:
-      "2010 ADA Standards 404.2.7, door hardware 34 in (865 mm) minimum and 48 in (1220 mm) maximum above the floor (https://www.access-board.gov/ada/chapter/ch04/)",
+    source: {
+      type: "web",
+      title: "2010 ADA Standards 404.2.7, door hardware 34 in (865 mm) minimum and 48 in (1220 mm) maximum above the floor",
+      address: "https://www.access-board.gov/ada/chapter/ch04/",
+    },
   },
 };

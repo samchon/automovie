@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
@@ -128,6 +128,6 @@ export namespace AutoMovieArchetypeTennisNet {
     TENNIS_NET_UNITS;
 
   /** The sizes the rules give. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     TENNIS_NET_BANDS;
 }

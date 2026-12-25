@@ -12,14 +12,24 @@ export const HOLSTER_BLADE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       32.5 * AutoMovieArchetypeUnits.INCH + HOLSTER_BLADE_FIT.length,
       33 * AutoMovieArchetypeUnits.INCH + HOLSTER_BLADE_FIT.length,
-      "The 1796 light cavalry sabre's blade of 32.5 to 33 in (https://en.wikipedia.org/wiki/Pattern_1796_light_cavalry_sabre) and the fit of its scabbard",
+      {
+        type: "web",
+        title: "Wikipedia, Pattern 1796 light cavalry sabre",
+        address: "https://en.wikipedia.org/wiki/Pattern_1796_light_cavalry_sabre",
+        reads: "a blade of 32.5 to 33 in, and the fit of its scabbard",
+      },
     ),
   },
   katana: {
     length: AutoMovieArchetypeBand.metres(
       0.6 + HOLSTER_BLADE_FIT.length,
       0.8 + HOLSTER_BLADE_FIT.length,
-      "A katana's blade of approx. 60 to 80 cm (https://en.wikipedia.org/wiki/Katana) and the fit of its scabbard",
+      {
+        type: "web",
+        title: "Wikipedia, Katana",
+        address: "https://en.wikipedia.org/wiki/Katana",
+        reads: "a blade of approx. 60 to 80 cm, and the fit of its scabbard",
+      },
     ),
   },
 };

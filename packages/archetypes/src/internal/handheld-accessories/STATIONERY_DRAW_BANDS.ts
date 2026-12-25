@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { STATIONERY_MAP_SOURCE } from "./STATIONERY_MAP_SOURCE";
@@ -10,14 +10,14 @@ import type { StationeryDrawKind } from "./StationeryDrawKind";
  * catalogue.
  */
 export const STATIONERY_DRAW_BANDS: Readonly<
-  Record<StationeryDrawKind, Readonly<Partial<Record<StationeryDrawDimension, IAutoMovieModelBand>>>>
+  Record<StationeryDrawKind, Readonly<Partial<Record<StationeryDrawDimension, IAutoMovieModelValue>>>>
 > = {
   book: {},
   paper: {},
   pen: {},
   clipboard: {},
   map: {
-    width: AutoMovieArchetypeBand.metres(0.11, 0.11, STATIONERY_MAP_SOURCE),
-    length: AutoMovieArchetypeBand.metres(0.25, 0.25, STATIONERY_MAP_SOURCE),
+    width: AutoMovieArchetypeBand.value("m", 0.11, STATIONERY_MAP_SOURCE),
+    length: AutoMovieArchetypeBand.value("m", 0.25, STATIONERY_MAP_SOURCE),
   },
 };

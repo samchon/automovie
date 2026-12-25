@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -14,7 +17,7 @@ export const NECKLACE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeNecklace.Kind,
     Readonly<
-      Record<AutoMovieArchetypeNecklace.MeasuredDimension, IAutoMovieModelBand>
+      Record<AutoMovieArchetypeNecklace.MeasuredDimension, IAutoMovieModelBand | IAutoMovieModelValue>
     >
   >
 > = {
@@ -25,8 +28,8 @@ export const NECKLACE_BANDS: Readonly<
       NECKLACE_CHAIN_SOURCE,
     ),
     breadth: AutoMovieArchetypeBand.metres(0.2, 0.22, NECKLACE_BREADTH_SOURCE),
-    disc: AutoMovieArchetypeBand.metres(
-      0.012,
+    disc: AutoMovieArchetypeBand.value(
+      "m",
       0.012,
       NECKLACE_CHAIN_MASS_SOURCE,
     ),

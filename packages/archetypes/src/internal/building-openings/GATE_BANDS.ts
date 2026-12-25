@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
@@ -9,22 +9,22 @@ export const GATE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeGate.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeGate.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeGate.Dimension, IAutoMovieModelValue>>
     >
   >
 > = {
   turnstile: {
-    width: AutoMovieArchetypeBand.metres(0.178, 0.178, GATE_TRILOCK),
-    height: AutoMovieArchetypeBand.metres(0.965, 0.965, GATE_TRILOCK),
-    length: AutoMovieArchetypeBand.metres(0.686, 0.686, GATE_TRILOCK),
-    barrier: AutoMovieArchetypeBand.metres(0.838, 0.838, GATE_TRILOCK),
-    reach: AutoMovieArchetypeBand.metres(0.416, 0.416, GATE_TRILOCK),
-    arm: AutoMovieArchetypeBand.metres(0.032, 0.032, GATE_TRILOCK),
+    width: AutoMovieArchetypeBand.value("m", 0.178, GATE_TRILOCK),
+    height: AutoMovieArchetypeBand.value("m", 0.965, GATE_TRILOCK),
+    length: AutoMovieArchetypeBand.value("m", 0.686, GATE_TRILOCK),
+    barrier: AutoMovieArchetypeBand.value("m", 0.838, GATE_TRILOCK),
+    reach: AutoMovieArchetypeBand.value("m", 0.416, GATE_TRILOCK),
+    arm: AutoMovieArchetypeBand.value("m", 0.032, GATE_TRILOCK),
   },
   speedGate: {
-    width: AutoMovieArchetypeBand.metres(0.106, 0.106, GATE_SPEEDLANE),
-    height: AutoMovieArchetypeBand.metres(1.035, 1.035, GATE_SPEEDLANE),
-    length: AutoMovieArchetypeBand.metres(1.776, 1.776, GATE_SPEEDLANE),
-    barrier: AutoMovieArchetypeBand.metres(0.94, 0.94, GATE_SPEEDLANE),
+    width: AutoMovieArchetypeBand.value("m", 0.106, GATE_SPEEDLANE),
+    height: AutoMovieArchetypeBand.value("m", 1.035, GATE_SPEEDLANE),
+    length: AutoMovieArchetypeBand.value("m", 1.776, GATE_SPEEDLANE),
+    barrier: AutoMovieArchetypeBand.value("m", 0.94, GATE_SPEEDLANE),
   },
 };

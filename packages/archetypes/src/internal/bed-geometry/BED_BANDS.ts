@@ -1,8 +1,12 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { noted } from "../authored-measures/noted";
 import { BED_CRIB } from "./BED_CRIB";
 import { BED_CRIB_TOP } from "./BED_CRIB_TOP";
 import { BED_GOBED } from "./BED_GOBED";
@@ -20,13 +24,13 @@ export const BED_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBed.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
   single: {
-    width: AutoMovieArchetypeBand.metres(0.9, 0.9, BED_SIZES),
-    length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
+    width: AutoMovieArchetypeBand.value("m", 0.9, BED_SIZES),
+    length: AutoMovieArchetypeBand.value("m", 1.9, BED_SIZES),
     height: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       36 * AutoMovieArchetypeUnits.INCH,
@@ -34,8 +38,8 @@ export const BED_BANDS: Readonly<
     ),
   },
   double: {
-    width: AutoMovieArchetypeBand.metres(1.35, 1.35, BED_SIZES),
-    length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
+    width: AutoMovieArchetypeBand.value("m", 1.35, BED_SIZES),
+    length: AutoMovieArchetypeBand.value("m", 1.9, BED_SIZES),
     height: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       36 * AutoMovieArchetypeUnits.INCH,
@@ -45,87 +49,87 @@ export const BED_BANDS: Readonly<
   mattress: {
   },
   hospital: {
-    width: AutoMovieArchetypeBand.metres(
+    width: AutoMovieArchetypeBand.value(
+      "m",
       0.91,
-      0.91,
-      `${BED_GOBED}: the patient surface`,
+      noted(BED_GOBED, "the patient surface"),
     ),
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       2.13,
-      2.13,
-      `${BED_GOBED}: the patient surface`,
+      noted(BED_GOBED, "the patient surface"),
     ),
-    overallLength: AutoMovieArchetypeBand.metres(2.394, 2.394, BED_GOBED),
-    overallWidth: AutoMovieArchetypeBand.metres(1.016, 1.016, BED_GOBED),
+    overallLength: AutoMovieArchetypeBand.value("m", 2.394, BED_GOBED),
+    overallWidth: AutoMovieArchetypeBand.value("m", 1.016, BED_GOBED),
     litter: AutoMovieArchetypeBand.metres(
       0.368,
       0.737,
-      `${BED_GOBED}: the litter top's range`,
+      noted(BED_GOBED, "the litter top's range"),
     ),
-    rail: AutoMovieArchetypeBand.metres(0.22, 0.22, BED_SIDERAIL),
+    rail: AutoMovieArchetypeBand.value("m", 0.22, BED_SIDERAIL),
   },
   gurney: {
-    width: AutoMovieArchetypeBand.metres(
+    width: AutoMovieArchetypeBand.value(
+      "m",
       26 * AutoMovieArchetypeUnits.INCH,
-      26 * AutoMovieArchetypeUnits.INCH,
-      `${BED_PRIME}: the patient surface`,
+      noted(BED_PRIME, "the patient surface"),
     ),
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       75.25 * AutoMovieArchetypeUnits.INCH,
-      75.25 * AutoMovieArchetypeUnits.INCH,
-      `${BED_PRIME}: the patient surface`,
+      noted(BED_PRIME, "the patient surface"),
     ),
-    overallLength: AutoMovieArchetypeBand.metres(
-      85 * AutoMovieArchetypeUnits.INCH,
+    overallLength: AutoMovieArchetypeBand.value(
+      "m",
       85 * AutoMovieArchetypeUnits.INCH,
       BED_PRIME,
     ),
-    overallWidth: AutoMovieArchetypeBand.metres(
+    overallWidth: AutoMovieArchetypeBand.value(
+      "m",
       26 * AutoMovieArchetypeUnits.INCH,
-      26 * AutoMovieArchetypeUnits.INCH,
-      `${BED_PRIME}: with the siderails down`,
+      noted(BED_PRIME, "with the siderails down"),
     ),
     litter: AutoMovieArchetypeBand.metres(
       0.527,
       0.864,
-      `${BED_PRIME}: the height range`,
+      noted(BED_PRIME, "the height range"),
     ),
-    thickness: AutoMovieArchetypeBand.metres(0.14, 0.14, BED_PRIME),
+    thickness: AutoMovieArchetypeBand.value("m", 0.14, BED_PRIME),
   },
   crib: {
     width: AutoMovieArchetypeBand.metres(
       (28 - 5 / 8) * AutoMovieArchetypeUnits.INCH,
       (28 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
-      `${BED_CRIB}: the interior's width`,
+      noted(BED_CRIB, "the interior's width"),
     ),
     length: AutoMovieArchetypeBand.metres(
       (52 + 3 / 8 - 5 / 8) * AutoMovieArchetypeUnits.INCH,
       (52 + 3 / 8 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
-      `${BED_CRIB}: the interior's length`,
+      noted(BED_CRIB, "the interior's length"),
     ),
-    rail: AutoMovieArchetypeBand.metres(
+    rail: AutoMovieArchetypeBand.value(
+      "m",
       26 * AutoMovieArchetypeUnits.INCH,
-      26 * AutoMovieArchetypeUnits.INCH,
-      `${BED_CRIB}: the rail's top above the support at its lowest; the model takes the least`,
+      noted(BED_CRIB, "the rail's top above the support at its lowest; the model takes the least"),
     ),
-    height: AutoMovieArchetypeBand.metres(
-      35 * AutoMovieArchetypeUnits.INCH,
+    height: AutoMovieArchetypeBand.value(
+      "m",
       35 * AutoMovieArchetypeUnits.INCH,
       BED_CRIB_TOP,
     ),
-    thickness: AutoMovieArchetypeBand.metres(
+    thickness: AutoMovieArchetypeBand.value(
+      "m",
       6 * AutoMovieArchetypeUnits.INCH,
-      6 * AutoMovieArchetypeUnits.INCH,
-      `${BED_CRIB}: the mattress's greatest thickness, which the model takes`,
+      noted(BED_CRIB, "the mattress's greatest thickness, which the model takes"),
     ),
   },
   bunk: {
-    width: AutoMovieArchetypeBand.metres(0.9, 0.9, `${BED_MYDAL}: the mattress`),
-    length: AutoMovieArchetypeBand.metres(2, 2, `${BED_MYDAL}: the mattress`),
-    overallLength: AutoMovieArchetypeBand.metres(2.06, 2.06, BED_MYDAL),
-    overallWidth: AutoMovieArchetypeBand.metres(0.97, 0.97, BED_MYDAL),
-    height: AutoMovieArchetypeBand.metres(1.57, 1.57, BED_MYDAL),
-    gap: AutoMovieArchetypeBand.metres(0.91, 0.91, BED_MYDAL),
-    clearance: AutoMovieArchetypeBand.metres(0.2, 0.2, BED_MYDAL),
+    width: AutoMovieArchetypeBand.value("m", 0.9, noted(BED_MYDAL, "the mattress")),
+    length: AutoMovieArchetypeBand.value("m", 2, noted(BED_MYDAL, "the mattress")),
+    overallLength: AutoMovieArchetypeBand.value("m", 2.06, BED_MYDAL),
+    overallWidth: AutoMovieArchetypeBand.value("m", 0.97, BED_MYDAL),
+    height: AutoMovieArchetypeBand.value("m", 1.57, BED_MYDAL),
+    gap: AutoMovieArchetypeBand.value("m", 0.91, BED_MYDAL),
+    clearance: AutoMovieArchetypeBand.value("m", 0.2, BED_MYDAL),
   },
 };

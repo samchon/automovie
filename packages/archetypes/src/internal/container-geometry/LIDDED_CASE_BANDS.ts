@@ -1,11 +1,35 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 
 /** Plywood accessory cases, by their inside size, board and weight. */
-const SOURCE: string =
-  "Thomann plywood accessory cases: 60 x 40 x 40 cm inside, 7 mm board, 10.5 kg (https://www.thomann.ie/thon_zubehoercase_60x40x40.htm); 100 x 40 x 40 cm inside, 14.4 kg (https://www.thomann.co.uk/thon_zubehoercase_1004040.htm); 120 x 40 x 40 cm inside, 10 mm board, 25.6 kg (https://ae.thomann.de/flyht_pro_accessory_case_120x40x40_wheel.htm)";
+const SOURCE: IAutoMovieModelSource = {
+  type: "several",
+  sources: [
+    {
+      type: "web",
+      title: "Thomann, Thon accessory case 60 x 40 x 40",
+      address: "https://www.thomann.ie/thon_zubehoercase_60x40x40.htm",
+      reads: "60 x 40 x 40 cm inside, 7 mm board, 10.5 kg",
+    },
+    {
+      type: "web",
+      title: "Thomann, Thon accessory case 100 x 40 x 40",
+      address: "https://www.thomann.co.uk/thon_zubehoercase_1004040.htm",
+      reads: "100 x 40 x 40 cm inside, 14.4 kg",
+    },
+    {
+      type: "web",
+      title: "Thomann, Flyht Pro accessory case 120 x 40 x 40",
+      address: "https://ae.thomann.de/flyht_pro_accessory_case_120x40x40_wheel.htm",
+      reads: "120 x 40 x 40 cm inside, 10 mm board, 25.6 kg",
+    },
+  ],
+};
 
 /**
  * The band of each lidded case dimension. An outside size is the inside size

@@ -39,9 +39,8 @@ test("names each kind's own family in the producer table", (): void => {
   assert.equal(PRODUCERS.washingMachine, AutoMovieArchetypeWashingMachine.create);
 });
 
-test("reports a cooker taller than its band, naming the height", (): void => {
-  const { maximum } = AutoMovieArchetypeAppliance.BANDS.cooker.height!;
-  const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ kind: "cooker", height: maximum * 2 }, 1));
+test("reports a cooker of a negative height, naming the height", (): void => {
+  const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ kind: "cooker", height: -0.9 }, 1));
   requireDrawnFaults(built);
   assert.match(JSON.stringify(built), /height/);
 });

@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
@@ -33,7 +33,7 @@ export function createBoardArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoard.Affordance, Dimension> {
   const form: AutoMovieArchetypeBoard.IForm =
     params.form ?? BOARD_FORMS[params.kind];
-  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     params.form === undefined ? BOARD_BANDS[params.kind] : {};
   const sheet: readonly Dimension[] =
     params.form === undefined ? ["width", "height"] : [];

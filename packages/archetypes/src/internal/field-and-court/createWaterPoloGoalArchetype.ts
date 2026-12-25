@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { difference } from "../authored-measures/difference";
+import { noted } from "../authored-measures/noted";
 import { quantity } from "../authored-measures/quantity";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WATER_POLO_GOAL_BANDS } from "./WATER_POLO_GOAL_BANDS";
@@ -30,7 +31,7 @@ export function createWaterPoloGoalArchetype(
           minimum: 0.3,
           maximum: null,
           required: true,
-          source: `${WATER_POLO_GOAL_RULES_SOURCE}: at least 0.30 m of clear pocket behind the mouth`,
+          source: noted(WATER_POLO_GOAL_RULES_SOURCE, "at least 0.30 m of clear pocket behind the mouth"),
         },
         mass: {
           unit: "kg",

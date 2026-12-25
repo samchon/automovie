@@ -1,11 +1,13 @@
 import type {
   IAutoMovieModelBand,
   IAutoMovieModelFigures,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { noted } from "../authored-measures/noted";
 import { CART_READINGS } from "./CART_READINGS";
 import { CART_MODELS } from "./CART_MODELS";
 import { CART_SOURCES } from "./CART_SOURCES";
@@ -15,55 +17,60 @@ import { CART_SOURCES } from "./CART_SOURCES";
  * read at, a read model's own figures being `MODELS`'s and not bands. The horse and harness are measured separately.
  */
 export const CART_BANDS: Readonly<
-  Record<AutoMovieArchetypeCart.Kind, Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<AutoMovieArchetypeCart.Dimension>>>>>
+  Record<AutoMovieArchetypeCart.Kind, Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<AutoMovieArchetypeCart.Dimension>>>>>
 > = {
   trolley: {},
   wheelbarrow: {
-    length: AutoMovieArchetypeBand.metres(1.45, 1.45, CART_SOURCES.barrow),
-    width: AutoMovieArchetypeBand.metres(0.59, 0.59, CART_SOURCES.barrow),
-    wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, CART_SOURCES.barrow),
-    mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, CART_SOURCES.barrow),
-    handleHeight: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value("m", 1.45, CART_SOURCES.barrow),
+    width: AutoMovieArchetypeBand.value("m", 0.59, CART_SOURCES.barrow),
+    wheelDiameter: AutoMovieArchetypeBand.value("m", 0.4, CART_SOURCES.barrow),
+    mass: AutoMovieArchetypeBand.value("kg", 18.6, CART_SOURCES.barrow),
+    handleHeight: AutoMovieArchetypeBand.value(
+      "m",
       0.62,
-      0.62,
-      `${CART_SOURCES.barrow}: its overall height`,
+      noted(CART_SOURCES.barrow, "its overall height"),
     ),
-    gripDiameter: AutoMovieArchetypeBand.metres(
+    gripDiameter: AutoMovieArchetypeBand.value(
+      "m",
       0.038,
-      0.038,
-      `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`,
+      noted(CART_SOURCES.barrow, "the handgrip M-970-Z RUB"),
     ),
-    gripLength: AutoMovieArchetypeBand.metres(
+    gripLength: AutoMovieArchetypeBand.value(
+      "m",
       CART_READINGS.grip,
-      CART_READINGS.grip,
-      `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`,
+      noted(CART_SOURCES.barrow, "the handgrip M-970-Z RUB"),
     ),
-    trayLength: AutoMovieArchetypeBand.metres(
+    trayLength: AutoMovieArchetypeBand.value(
+      "m",
       0.88,
-      0.88,
-      `${CART_SOURCES.barrow}: its tray`,
+      noted(CART_SOURCES.barrow, "its tray"),
     ),
-    trayDepth: AutoMovieArchetypeBand.metres(
+    trayDepth: AutoMovieArchetypeBand.value(
+      "m",
       0.3,
-      0.3,
-      `${CART_SOURCES.barrow}: its tray`,
+      noted(CART_SOURCES.barrow, "its tray"),
     ),
-    sheet: AutoMovieArchetypeBand.metres(
+    sheet: AutoMovieArchetypeBand.value(
+      "m",
       0.0012,
-      0.0012,
-      `${CART_SOURCES.barrow}: its tray`,
+      noted(CART_SOURCES.barrow, "its tray"),
     ),
-    wheelWidth: AutoMovieArchetypeBand.metres(
+    wheelWidth: AutoMovieArchetypeBand.value(
+      "m",
       0.1,
-      0.1,
-      `${CART_SOURCES.barrow}: the wheel M-800-L4`,
+      noted(CART_SOURCES.barrow, "the wheel M-800-L4"),
     ),
   },
   cart: {
     clearance: AutoMovieArchetypeBand.metres(
       8 * AutoMovieArchetypeUnits.INCH,
       20 * AutoMovieArchetypeUnits.INCH,
-      'IVC Carriage, Types of Horse Carriage Shafts: "there should be 8-20" of clearance from the horse to the closest part of the vehicle" (https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts)',
+      {
+        type: "web",
+        title: "IVC Carriage, Types of Horse Carriage Shafts",
+        address: "https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts",
+        reads: '"there should be 8-20" of clearance from the horse to the closest part of the vehicle"',
+      },
     ),
   },
   rickshaw: {},
@@ -85,7 +92,7 @@ export const CART_BANDS: Readonly<
     railHeight: AutoMovieArchetypeBand.across(
       CART_MODELS.figures.chariot,
       "railHeight",
-      `${CART_SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
+      noted(CART_SOURCES.chariot, "Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none"),
     ),
     poleLength: AutoMovieArchetypeBand.across(
       CART_MODELS.figures.chariot,
@@ -96,83 +103,86 @@ export const CART_BANDS: Readonly<
       "kg",
       24,
       30,
-      "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg, H. Koepp-Junk in Chasing Chariots (Sidestone 2013) (https://www.sidestone.com/openaccess/9789088902093.pdf)",
+      {
+        type: "web",
+        title: "H. Koepp-Junk in Chasing Chariots (Sidestone 2013)",
+        address: "https://www.sidestone.com/openaccess/9789088902093.pdf",
+        reads: "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg",
+      },
     ),
   },
   limber: {
-    wheelDiameter: AutoMovieArchetypeBand.metres(
+    wheelDiameter: AutoMovieArchetypeBand.value(
+      "m",
       57 * AutoMovieArchetypeUnits.INCH,
-      57 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.limber}: height of wheel 57 in, every field carriage's`,
+      noted(CART_SOURCES.limber, "height of wheel 57 in, every field carriage's"),
     ),
-    track: AutoMovieArchetypeBand.metres(
+    track: AutoMovieArchetypeBand.value(
+      "m",
       60 * AutoMovieArchetypeUnits.INCH,
-      60 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.limber}: track 60 in`,
+      noted(CART_SOURCES.limber, "track 60 in"),
     ),
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       52.85 * AutoMovieArchetypeUnits.INCH,
-      52.85 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.limber}: the limber's length without wheels or pole, 52.85 in`,
+      noted(CART_SOURCES.limber, "the limber's length without wheels or pole, 52.85 in"),
     ),
-    poleLength: AutoMovieArchetypeBand.metres(
+    poleLength: AutoMovieArchetypeBand.value(
+      "m",
       (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
-      (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.limber}: the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole`,
+      noted(CART_SOURCES.limber, "the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole"),
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
       860 * AutoMovieArchetypeUnits.POUND,
-      860 * AutoMovieArchetypeUnits.POUND,
-      `${CART_SOURCES.limber}: the limber complete without implements, 860 lb`,
+      noted(CART_SOURCES.limber, "the limber complete without implements, 860 lb"),
     ),
   },
   wagon: {
-    frontWheelDiameter: AutoMovieArchetypeBand.metres(
+    frontWheelDiameter: AutoMovieArchetypeBand.value(
+      "m",
       46 * AutoMovieArchetypeUnits.INCH,
-      46 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: front wheels 3 ft 10 in high`,
+      noted(CART_SOURCES.wagon, "front wheels 3 ft 10 in high"),
     ),
-    wheelDiameter: AutoMovieArchetypeBand.metres(
+    wheelDiameter: AutoMovieArchetypeBand.value(
+      "m",
       58 * AutoMovieArchetypeUnits.INCH,
-      58 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: hind wheels 4 ft 10 in high`,
+      noted(CART_SOURCES.wagon, "hind wheels 4 ft 10 in high"),
     ),
-    track: AutoMovieArchetypeBand.metres(
+    track: AutoMovieArchetypeBand.value(
+      "m",
       60 * AutoMovieArchetypeUnits.INCH,
-      60 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: to track 5 ft from centre to centre of the wheels`,
+      noted(CART_SOURCES.wagon, "to track 5 ft from centre to centre of the wheels"),
     ),
-    wheelbase: AutoMovieArchetypeBand.metres(
+    wheelbase: AutoMovieArchetypeBand.value(
+      "m",
       73 * AutoMovieArchetypeUnits.INCH,
-      73 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle`,
+      noted(CART_SOURCES.wagon, "the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle"),
     ),
-    poleLength: AutoMovieArchetypeBand.metres(
+    poleLength: AutoMovieArchetypeBand.value(
+      "m",
       128 * AutoMovieArchetypeUnits.INCH,
-      128 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: the tongue, 10 ft 8 in long`,
+      noted(CART_SOURCES.wagon, "the tongue, 10 ft 8 in long"),
     ),
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       120 * AutoMovieArchetypeUnits.INCH,
-      120 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: the body 10 ft long at the bottom, inside`,
+      noted(CART_SOURCES.wagon, "the body 10 ft long at the bottom, inside"),
     ),
-    width: AutoMovieArchetypeBand.metres(
+    width: AutoMovieArchetypeBand.value(
+      "m",
       42 * AutoMovieArchetypeUnits.INCH,
-      42 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: the body 3 ft 6 in wide, inside`,
+      noted(CART_SOURCES.wagon, "the body 3 ft 6 in wide, inside"),
     ),
-    bedDepth: AutoMovieArchetypeBand.metres(
+    bedDepth: AutoMovieArchetypeBand.value(
+      "m",
       24 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      `${CART_SOURCES.wagon}: the body 2 ft deep, inside`,
+      noted(CART_SOURCES.wagon, "the body 2 ft deep, inside"),
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
       1950 * AutoMovieArchetypeUnits.POUND,
-      1950 * AutoMovieArchetypeUnits.POUND,
-      `${CART_SOURCES.wagon}: weight of wagon about 1,950 pounds`,
+      noted(CART_SOURCES.wagon, "weight of wagon about 1,950 pounds"),
     ),
   },
   carriage: {},

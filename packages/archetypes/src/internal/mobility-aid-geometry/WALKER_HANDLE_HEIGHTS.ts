@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
+import { noted } from "../authored-measures/noted";
 import { WALKER_SOURCE } from "./WALKER_SOURCE";
 
 /**
@@ -15,11 +16,11 @@ export const WALKER_HANDLE_HEIGHTS: Readonly<
   adult: AutoMovieArchetypeBand.metres(
     32 * AutoMovieArchetypeUnits.INCH,
     39 * AutoMovieArchetypeUnits.INCH,
-    `${WALKER_SOURCE}: the adult handle heights`,
+    noted(WALKER_SOURCE, "the adult handle heights"),
   ),
   junior: AutoMovieArchetypeBand.metres(
     25 * AutoMovieArchetypeUnits.INCH,
     32.25 * AutoMovieArchetypeUnits.INCH,
-    `${WALKER_SOURCE}: the junior handle heights`,
+    noted(WALKER_SOURCE, "the junior handle heights"),
   ),
 };

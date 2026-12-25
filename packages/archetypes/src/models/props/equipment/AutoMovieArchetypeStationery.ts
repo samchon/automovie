@@ -1,7 +1,7 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { IStationeryDrawKindModels } from "../../../internal/handheld-accessories/IStationeryDrawKindModels";
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeStationery {
    * its selected model.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = STATIONERY_DRAW_BANDS;
 
   /**

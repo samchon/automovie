@@ -33,6 +33,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelFigures,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -528,11 +529,14 @@ function modelFormsOf(
   );
 }
 
-function isBand(value: unknown): value is IAutoMovieModelBand | IAutoMovieModelFigures {
+function isBand(
+  value: unknown,
+): value is IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures {
   return (
     typeof value === "object" &&
     value !== null &&
     (typeof (value as Partial<IAutoMovieModelBand>).minimum === "number" ||
+      typeof (value as Partial<IAutoMovieModelValue>).value === "number" ||
       typeof (value as Partial<IAutoMovieModelFigures>).rows === "object")
   );
 }
@@ -544,6 +548,11 @@ function normalizeBands(
   for (const [key, value] of Object.entries(raw)) {
     if (typeof (value as Partial<IAutoMovieModelBand>).minimum === "number") {
       out[key] = value as IAutoMovieModelBand;
+      continue;
+    }
+    if (typeof (value as Partial<IAutoMovieModelValue>).value === "number") {
+      const { value: figure, ...rest } = value as IAutoMovieModelValue;
+      out[key] = { minimum: figure, maximum: figure, ...rest };
       continue;
     }
     const figures = value as IAutoMovieModelFigures;

@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
 import { JUMP_PIT_BANDS } from "./JUMP_PIT_BANDS";
@@ -17,7 +18,7 @@ import { declareJumpPit } from "./declareJumpPit";
 type Dimension = AutoMovieArchetypeJumpPit.Dimension;
 
 const BOARD_DEPTH: IAutoMovieModelLimit<Dimension> = {
-  ...authoredLimit<Dimension>("m", `${JUMP_PIT_RULES_SOURCE}: board depth`),
+  ...authoredLimit<Dimension>("m", noted(JUMP_PIT_RULES_SOURCE, "board depth")),
   maximum: 0.1,
 };
 

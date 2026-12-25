@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
@@ -21,7 +22,7 @@ import { RACKET_UNITS } from "./RACKET_UNITS";
 import { declareRacket } from "./declareRacket";
 
 type Dimension = AutoMovieArchetypeRacket.Dimension;
-type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>;
 type Figures = Readonly<Partial<Record<Dimension, number>>>;
 type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 

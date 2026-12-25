@@ -1,6 +1,7 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { noted } from "../authored-measures/noted";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
 
 /**
@@ -18,7 +19,7 @@ type Row = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>
 
 const most = (
   maximum: number,
-  source: string,
+  source: IAutoMovieModelLimit["source"],
 ): IAutoMovieModelLimit<Dimension> => ({
   required: true,
   minimum: 0,
@@ -32,7 +33,7 @@ const most = (
 export const RACKET_RULES: Readonly<Record<AutoMovieArchetypeRacket.Kind, Row>> =
   {
     tennis: {
-      length: most(0.737, `${RACKET_ITF_SOURCE}: at most 73.7 cm long`),
+      length: most(0.737, noted(RACKET_ITF_SOURCE, "at most 73.7 cm long")),
     },
     badminton: {
       length: most(0.68, `${RACKET_BWF_SOURCE}: at most 680 mm long`),

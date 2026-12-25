@@ -56,13 +56,12 @@ test("reports each missing or nonpositive measured span independently", () => {
   }
 });
 
-test("reports a case twice the recorded lipstick maximum", () => {
+test("reports a lipstick case of a negative size", () => {
   for (const field of ["width", "caseLength"] as const) {
     const declaration = OWN.lipstick(1);
-    const maximum = AutoMovieArchetypeCareItem.BANDS.lipstick[field]!.maximum;
     const invalid = compiler.model.compile({
       ...declaration,
-      draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, [field]: maximum * 2 } },
+      draw: { ...declaration.draw, fixed: { ...declaration.draw.fixed, [field]: -0.02 } },
     });
     assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)), field);
   }

@@ -2,6 +2,7 @@ import type { IAutoMovieModelLimit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { HIGH_JUMP_RULES_SOURCE } from "./HIGH_JUMP_RULES_SOURCE";
 import { HIGH_JUMP_WA_SOURCE } from "./HIGH_JUMP_WA_SOURCE";
@@ -12,7 +13,7 @@ const ABOVE = ruleLimit<Dimension>(
   "m",
   0.1,
   null,
-  `${HIGH_JUMP_WA_SOURCE}, Technical Rule 27.6: the uprights at least 0.10 m above the bar`,
+  noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 27.6: the uprights at least 0.10 m above the bar"),
 );
 
 /** What the name of an apparatus says of it. */
@@ -56,18 +57,18 @@ export const HIGH_JUMP_APPARATUS: Readonly<
     limits: {
       above: ABOVE,
       pegDiameter: {
-        ...authoredLimit<Dimension>("m", `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: pegs 13 mm through at most`),
+        ...authoredLimit<Dimension>("m", noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 28.10: pegs 13 mm through at most")),
         maximum: 0.013,
       },
       pegLength: {
-        ...authoredLimit<Dimension>("m", `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: pegs 55 mm long at most`),
+        ...authoredLimit<Dimension>("m", noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 28.10: pegs 55 mm long at most")),
         maximum: 0.055,
       },
       pegBacking: ruleLimit(
         "m",
         0.035,
         0.04,
-        `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: backings 35 to 40 mm above the pegs`,
+        noted(HIGH_JUMP_WA_SOURCE, "Technical Rule 28.10: backings 35 to 40 mm above the pegs"),
       ),
     },
   },

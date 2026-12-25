@@ -30,16 +30,18 @@ const CASES = Object.entries(listArchetypeFamilies()).flatMap(
 
 /**
  * The end of what a figure may be. A published range ends at its own end, a
- * declared limit where it says, or nowhere.
+ * single published figure at zero, and a declared limit where it says, or
+ * nowhere.
  */
 function endOf(
   bound: number | string | null | undefined,
   published: number,
   excluded: boolean,
   outward: number,
+  single: boolean,
 ): { taken: number; reported: number | null } {
   if (bound === undefined)
-    return { taken: published, reported: published + outward };
+    return { taken: published, reported: single ? -published : published + outward };
   if (bound === null) return { taken: published + outward, reported: null };
   if (typeof bound === "string") return { taken: published, reported: null };
   return excluded
@@ -58,8 +60,8 @@ describe("a model records a stated figure and reports one past its end", (): voi
     const margin = (maximum - minimum || Math.abs(maximum)) / 1000;
     const { open } = limit ?? {};
     const ends = [
-      endOf(limit?.minimum, minimum, open === "minimum" || open === "both", -margin),
-      endOf(limit?.maximum, maximum, open === "maximum" || open === "both", margin),
+      endOf(limit?.minimum, minimum, open === "minimum" || open === "both", -margin, minimum === maximum),
+      endOf(limit?.maximum, maximum, open === "maximum" || open === "both", margin, minimum === maximum),
     ];
     for (const { taken: figure } of ends) {
       const made = compiler.model.compile(

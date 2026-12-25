@@ -6,5 +6,10 @@ export const BOWLING_PIN_MASS = AutoMovieArchetypeBand.of(
   "kg",
   54 * AutoMovieArchetypeUnits.OUNCE,
   58 * AutoMovieArchetypeUnits.OUNCE,
-  "USBC Bowling Pin Measurements, 3 lb 6 oz to 3 lb 10 oz",
+  {
+    type: "document",
+    title: "USBC Equipment Specifications and Certifications Manual",
+    place: "bowling pin measurements",
+    reads: "3 lb 6 oz to 3 lb 10 oz",
+  },
 );

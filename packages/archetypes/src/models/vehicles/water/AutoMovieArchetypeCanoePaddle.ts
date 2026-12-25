@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
@@ -108,6 +108,6 @@ export namespace AutoMovieArchetypeCanoePaddle {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CANOE_PADDLE_UNITS;
   /** The read 56-inch paddle's length, blade and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     CANOE_PADDLE_BANDS;
 }

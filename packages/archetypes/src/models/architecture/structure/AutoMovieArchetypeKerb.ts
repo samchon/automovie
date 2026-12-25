@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { KERB_FORMS } from "../../../internal/street-fixtures/KERB_FORMS";
@@ -145,7 +146,7 @@ export namespace AutoMovieArchetypeKerb {
 
   /** The published range of each dimension the author leaves out, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = KERB_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

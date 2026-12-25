@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
@@ -36,7 +36,7 @@ export function createStandingLampArchetype(
   > = { ...LIGHT_COLORS.standing, ...params.colors };
   const { name }: AutoMovieArchetypeStandingLamp.IForm =
     params.form ?? STANDING_LAMP_FORMS[params.kind];
-  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     params.form === undefined ? LIGHT_BANDS[params.kind] : {};
   const stem: Bind = quantity("stem");
   const shade: Bind = scaled(0.5, quantity("shade"));

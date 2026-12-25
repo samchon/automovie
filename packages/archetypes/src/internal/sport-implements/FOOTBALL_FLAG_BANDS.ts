@@ -13,16 +13,25 @@ export const FOOTBALL_FLAG_BANDS: Readonly<
   length: AutoMovieArchetypeBand.metres(
     15 * INCH,
     16 * INCH,
-    "IFAF Flag Football Rules, a flag 15 to 16 in long",
+    {
+      type: "estimate",
+      reason: "15 to 16 in long, after the IFAF Flag Football Rules, whose clause was not kept",
+    },
   ),
   width: AutoMovieArchetypeBand.metres(
     1.8 * INCH,
     2 * INCH,
-    "IFAF Flag Football Rules, a flag 1.8 to 2.0 in wide",
+    {
+      type: "estimate",
+      reason: "1.8 to 2.0 in wide, after the IFAF Flag Football Rules, whose clause was not kept",
+    },
   ),
   thickness: AutoMovieArchetypeBand.metres(
     0.02 * INCH,
     0.1 * INCH,
-    "IFAF Flag Football Rules, a flag 0.02 to 0.10 in thick",
+    {
+      type: "estimate",
+      reason: "0.02 to 0.10 in thick, after the IFAF Flag Football Rules, whose clause was not kept",
+    },
   ),
 };

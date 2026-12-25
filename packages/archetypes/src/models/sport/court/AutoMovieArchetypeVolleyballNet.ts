@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -133,7 +134,7 @@ export namespace AutoMovieArchetypeVolleyballNet {
     VOLLEYBALL_NET_UNITS;
 
   /** The sizes the rules give. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     VOLLEYBALL_NET_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

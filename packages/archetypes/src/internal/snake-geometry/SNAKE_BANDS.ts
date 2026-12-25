@@ -10,6 +10,11 @@ export const SNAKE_BANDS: Readonly<
   length: AutoMovieArchetypeBand.metres(
     0.76,
     1.22,
-    "Florida Museum of Natural History, Florida Snake ID, Red Cornsnake: most adults 30 to 48 in (76 to 122 cm) in total length (https://www.floridamuseum.ufl.edu/florida-snake-id/snake/red-cornsnake/)",
+    {
+      type: "web",
+      title: "Florida Museum of Natural History, Florida Snake ID, Red Cornsnake",
+      address: "https://www.floridamuseum.ufl.edu/florida-snake-id/snake/red-cornsnake/",
+      reads: "most adults 30 to 48 in (76 to 122 cm) in total length",
+    },
   ),
 };

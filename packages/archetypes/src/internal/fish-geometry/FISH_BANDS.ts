@@ -10,6 +10,11 @@ export const FISH_BANDS: Readonly<
   length: AutoMovieArchetypeBand.metres(
     0.254,
     0.381,
-    "Missouri Department of Conservation, Field Guide, Rainbow Trout: total length 10 to 15 in (254 to 381 mm) (https://mdc.mo.gov/discover-nature/field-guide/rainbow-trout)",
+    {
+      type: "web",
+      title: "Missouri Department of Conservation, Field Guide, Rainbow Trout",
+      address: "https://mdc.mo.gov/discover-nature/field-guide/rainbow-trout",
+      reads: "total length 10 to 15 in (254 to 381 mm)",
+    },
   ),
 };

@@ -1,22 +1,38 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { noted } from "../authored-measures/noted";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
 
 /** A panel van and a crew-cab pickup, read at their maker's technical specifications. */
-const TRANSIT: string =
-  "Ford Transit Custom 2023 technical specification, L1H1 van (https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf)";
-const RANGER: string =
-  "2025 Ford Ranger technical specifications, SuperCrew 4x2 and 4x4 (https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2025/specs/2025_Ford_Ranger_Technical_Specifications.pdf)";
+const TRANSIT: IAutoMovieModelSource = {
+  type: "web",
+  title: "Ford Transit Custom 2023 technical specification, L1H1 van",
+  address: "https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf",
+};
+const RANGER: IAutoMovieModelSource = {
+  type: "web",
+  title: "2025 Ford Ranger technical specifications, SuperCrew 4x2 and 4x4",
+  address: "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2025/specs/2025_Ford_Ranger_Technical_Specifications.pdf",
+};
 
 /** The bands of the classes that are passenger cars. */
-const PASSENGER: Readonly<Record<"seatHeight", IAutoMovieModelBand>> = {
+const PASSENGER: Readonly<Record<"seatHeight", IAutoMovieModelBand | IAutoMovieModelValue>> = {
   seatHeight: AutoMovieArchetypeBand.metres(
     0.127,
     0.405,
-    "SAE J1100 (2001) (https://archive.org/stream/gov.law.sae.j1100.2001/sae.j1100.2001_djvu.txt): class A seat height H30, 127 to 405 mm",
+    {
+      type: "web",
+      title: "SAE J1100 (2001)",
+      address: "https://archive.org/stream/gov.law.sae.j1100.2001/sae.j1100.2001_djvu.txt",
+      reads: "class A seat height H30, 127 to 405 mm",
+    },
   ),
 };
 
@@ -31,7 +47,7 @@ export const CAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCar.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeCar.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeCar.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
@@ -45,44 +61,43 @@ export const CAR_BANDS: Readonly<
   },
   van: {
     ...CAR_BANDS_DATA_SHARED,
-    steeringRatio: AutoMovieArchetypeBand.of(
+    steeringRatio: AutoMovieArchetypeBand.value(
       "",
       15.7,
-      15.7,
-      `${TRANSIT}: ratio 15.7:1`,
+      noted(TRANSIT, "ratio 15.7:1"),
     ),
-    sideDoorWidth: AutoMovieArchetypeBand.metres(
+    sideDoorWidth: AutoMovieArchetypeBand.value(
+      "m",
       1.03,
-      1.03,
-      `${TRANSIT}: side door aperture width`,
+      noted(TRANSIT, "side door aperture width"),
     ),
   },
   pickup: {
     ...CAR_BANDS_DATA_SHARED,
-    length: AutoMovieArchetypeBand.metres(
-      210.6 * AutoMovieArchetypeUnits.INCH,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       210.6 * AutoMovieArchetypeUnits.INCH,
       RANGER,
     ),
-    width: AutoMovieArchetypeBand.metres(
+    width: AutoMovieArchetypeBand.value(
+      "m",
       75.5 * AutoMovieArchetypeUnits.INCH,
-      75.5 * AutoMovieArchetypeUnits.INCH,
-      `${RANGER}: width excluding mirrors`,
+      noted(RANGER, "width excluding mirrors"),
     ),
-    wheelbase: AutoMovieArchetypeBand.metres(
-      128.7 * AutoMovieArchetypeUnits.INCH,
+    wheelbase: AutoMovieArchetypeBand.value(
+      "m",
       128.7 * AutoMovieArchetypeUnits.INCH,
       RANGER,
     ),
-    bedLength: AutoMovieArchetypeBand.metres(
+    bedLength: AutoMovieArchetypeBand.value(
+      "m",
       59.6 * AutoMovieArchetypeUnits.INCH,
-      59.6 * AutoMovieArchetypeUnits.INCH,
-      `${RANGER}: cargo bed length at floor`,
+      noted(RANGER, "cargo bed length at floor"),
     ),
-    bedWidth: AutoMovieArchetypeBand.metres(
+    bedWidth: AutoMovieArchetypeBand.value(
+      "m",
       62.4 * AutoMovieArchetypeUnits.INCH,
-      62.4 * AutoMovieArchetypeUnits.INCH,
-      `${RANGER}: maximum width inside the box`,
+      noted(RANGER, "maximum width inside the box"),
     ),
   },
 };

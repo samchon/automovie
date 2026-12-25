@@ -6,12 +6,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
-import { DINGHY_HULL_SOURCE } from "./DINGHY_HULL_SOURCE";
 import { DINGHY_REFERENCE } from "./DINGHY_REFERENCE";
-import { DINGHY_RIG_SOURCE } from "./DINGHY_RIG_SOURCE";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";
 
-/** The dinghy's sizes: the published boat's or its author's, and the authored rest. */
+/**
+ * The dinghy's sizes: the published boat's or its author's, and the authored rest.
+ *
+ * @reference [RS Sailing Feva Mk2 rigging guide, 3.14 to 3.18](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf)
+ */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
   { boardHead, flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
@@ -27,7 +29,7 @@ export function drawDinghy(
       limits: {
         mass: authoredLimit<Dimension>(
           "kg",
-          `Supply the complete rigged dinghy mass in kilograms (${DINGHY_HULL_SOURCE}; ${DINGHY_RIG_SOURCE}).`,
+          "Supply the complete rigged dinghy mass in kilograms, which neither the maker's specifications nor its rigging guide gives.",
         ),
         ...(params.boom === undefined
           ? {}

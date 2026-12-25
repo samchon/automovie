@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { PRAM_BANDS } from "../../../internal/vehicle-structures/PRAM_BANDS";
@@ -291,7 +292,7 @@ export namespace AutoMovieArchetypePram {
   }
 
   /** The Bugaboo Fox 5 bands. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     PRAM_BANDS;
 
   /** The front and rear wheel radii, the shape of `WHEEL`. */
