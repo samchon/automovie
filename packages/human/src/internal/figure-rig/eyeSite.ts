@@ -5,6 +5,9 @@ import {
 import type { IAutoMovieRigSite, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { HUMAN_EYE_GLOBE_MEAN } from "../head/eye-globe/HUMAN_EYE_GLOBE_MEAN";
+import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
+import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
 import type { IHumanFigure } from "./IHumanFigure";
 import { eyeCentres } from "./eyeCentres";
 import { figurePart } from "./figurePart";
@@ -13,12 +16,19 @@ import { figurePart } from "./figurePart";
  * Elevation of the upper lash line and upper eyelid above the eyeball centre,
  * as shares of the distance from globe centre to corneal apex.
  *
- * ESTIMATE: 0.35 places the lash line near the midpoint of an open upper
- * palpebral fissure (~4.3 mm above centre on a 12.4 mm apex); 0.70 places the
- * eyelid midway over the upper globe dome toward the brow ridge.
+ * Derived from the published adult means: half the palpebral fissure height
+ * (`HUMAN_HEAD_ANATOMY_FACE.palpebralFissureHeight`, Gao 2025) over the mean
+ * corneal apex (`HUMAN_EYE_GLOBE_MEAN`, Bekerman 2014 & Chen 2016) sets the
+ * upper lash margin; midway between that margin and the top of the globe sets
+ * the upper eyelid dome.
  */
-const LASH_ELEVATION: number = 0.35;
-const LID_ELEVATION: number = 0.7;
+const MEAN_APEX: number = humanEyeGlobeDerive(HUMAN_EYE_GLOBE_MEAN).apex;
+const MEAN_HALF_FISSURE: number =
+  (HUMAN_HEAD_ANATOMY_FACE.palpebralFissureHeight.mean[0] +
+    HUMAN_HEAD_ANATOMY_FACE.palpebralFissureHeight.mean[1]) / 4;
+const LASH_ELEVATION: number = MEAN_HALF_FISSURE / MEAN_APEX;
+const LID_ELEVATION: number =
+  (MEAN_HALF_FISSURE + HUMAN_EYE_GLOBE_MEAN.radial) / 2 / MEAN_APEX;
 const LID_FORWARD: number = Math.sqrt(1 - LID_ELEVATION * LID_ELEVATION);
 
 /**
