@@ -7,6 +7,7 @@ import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBon
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
 import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
+import type { ISkinBone as internalISkinBone } from "../internal/skinning/ISkinBone";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
@@ -17,6 +18,7 @@ import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/ski
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
+import { prepareSkinHold as prepareSkinHoldOwner } from "../internal/skinning/prepareSkinHold";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
@@ -154,6 +156,25 @@ export namespace AutoMovieGeometrySkinning {
     return prepareSkinSlopesOwner(mesh);
   }
 
+  /**
+   * Prepare how far a pose has to bring each rest vertex back, so that it lies no farther from
+   * its bones than at rest. It serves to make shapes for a skin once. No draw reads it.
+   *
+   * @param mesh A skinned mesh.
+   * @param bones The bones of its joints at rest.
+   * @param rest The links at rest.
+   * @returns The evaluator. It adds the ways back at one pose, before the blend and in metres, to
+   *   displacements `[x, y, z, ...]` that are zero.
+   */
+  export function prepareSkinHold(
+    mesh: IAutoMovieMesh,
+    bones: readonly ISkinBone[],
+    rest: readonly IAutoMovieResolvedBone[],
+  ): (posed: readonly IAutoMovieResolvedBone[], offsets: Float64Array) => void {
+    return prepareSkinHoldOwner(mesh, bones, rest);
+  }
+
+  export type ISkinBone = internalISkinBone;
   export type ISkinSlopeLayout = internalISkinSlopeLayout;
   export type ISkinRestSphere = internalISkinRestSphere;
   export type ISkinEnvelopeWorkspace = internalISkinEnvelopeWorkspace;
