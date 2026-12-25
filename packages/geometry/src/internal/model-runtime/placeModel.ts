@@ -66,7 +66,6 @@ export function placeModel(
     index: number,
   ) => readonly IModelForm[],
   issues: ModelIssues,
-  _options?: { readonly structural?: boolean },
 ): {
   input: IModelInput;
   placed: Map<string, IModelPlacement>;

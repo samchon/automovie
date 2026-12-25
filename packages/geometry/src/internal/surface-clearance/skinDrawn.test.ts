@@ -425,26 +425,34 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
     };
     assert.equal(Clearance.partOutside(exactPart, STILL, solids), 0);
 
-    // Slightly tilted cylinder (1e-4 rad about Z -> ~1e-4 m protrusion at end caps) must be > 0.
+    // Slightly tilted cylinder (5e-5 rad about Z -> 1 - cos(2.5e-5) = 3.125e-10 < 1e-9,
+    // strictly inside the old quadratic dot slack, yet protruding ~5e-5 m at end caps) must be > 0.
     const tinyTilt: IAutoMovieQuaternion =
-      AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0, z: 1e-4 });
+      AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0, z: 5e-5 });
     const tiltedPart: IAutoMovieModelPart = {
       ...exactPart,
       id: "tilted",
       transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
     };
     const tiltedDist: number = Clearance.partOutside(tiltedPart, STILL, solids);
-    assert.ok(tiltedDist > 5e-5, `expected positive protrusion for 1e-4 rad tilt, got ${tiltedDist}`);
+    assert.ok(tiltedDist > 2e-5, `expected positive protrusion for 5e-5 rad tilt, got ${tiltedDist}`);
 
-    // Slightly oversized cylinder (+1e-6 m radius) must be > 0.
+    // Sub-nanometre radial oversize (+5e-10 m < 1e-9) and translation shift (+5e-10 m < 1e-9) must be > 0.
     const widePart: IAutoMovieModelPart = {
       ...exactPart,
       id: "wide",
-      geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5 + 1e-6, height: 2 } },
+      geometry: { type: "primitive", shape: { type: "cylinder", radius: 0.5 + 5e-10, height: 2 } },
     };
-    assert.ok(Clearance.partOutside(widePart, STILL, solids) > 5e-7);
+    assert.ok(Clearance.partOutside(widePart, STILL, solids) > 0);
 
-    // Slightly tilted capsule against identical capsule solid must also report > 0.
+    const shiftedPart: IAutoMovieModelPart = {
+      ...exactPart,
+      id: "shifted",
+      transform: { translation: { x: 5e-10, y: 0, z: 0 }, rotation: STILL.rotation, scale: { x: 1, y: 1, z: 1 } },
+    };
+    assert.ok(Clearance.partOutside(shiftedPart, STILL, solids) > 0);
+
+    // Slightly tilted capsule (5e-5 rad) against identical capsule solid must also report > 0.
     const capSolid = {
       kind: "capsule",
       id: "cap",
@@ -462,6 +470,6 @@ describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
       transform: { translation: { x: 0, y: 0, z: 0 }, rotation: tinyTilt, scale: { x: 1, y: 1, z: 1 } },
       geometry: { type: "primitive", shape: { type: "capsule", radius: 0.2, height: 2 } },
     };
-    assert.ok(Clearance.partOutside(tiltedCapsule, STILL, capSolids) > 5e-5);
+    assert.ok(Clearance.partOutside(tiltedCapsule, STILL, capSolids) > 2e-5);
   });
 });

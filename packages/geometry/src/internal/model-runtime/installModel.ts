@@ -373,7 +373,6 @@ export function installModel(
       [ENVIRONMENT_MODEL]: (
         source: Source,
         seed?: number,
-        structural?: boolean,
       ) => Result<IAutoMovieModelPublication>;
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),

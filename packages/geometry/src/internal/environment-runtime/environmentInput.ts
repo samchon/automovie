@@ -39,7 +39,6 @@ export function environmentInput(
     [ENVIRONMENT_MODEL]: (
       selection: IAutoMovieCompilerModel.ISource,
       seed?: number,
-      structural?: boolean,
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];

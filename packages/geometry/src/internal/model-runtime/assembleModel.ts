@@ -75,13 +75,11 @@ export function assembleModel(
   ) => readonly IModelForm[],
   digest: (value: unknown) => string,
   issues: ModelIssues,
-  options?: { readonly structural?: boolean },
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(
     source,
     build,
     issues,
-    options,
   );
   const input = layout.input;
   const assets = modelAssetNames(input, issues);

@@ -41,12 +41,15 @@ export function prepareRigPoser(
   const coordinateReaders: readonly ((posed: IPosedRig) => number)[] = rig.coordinates.map(
     (_, index) => ({ values }: IPosedRig): number => values[index]!,
   );
-  const jointById: ReadonlyMap<string, IAutoMovieRigJoint> = new Map(
-    (declared.joints ?? []).map((joint) => [joint.id, joint]),
-  );
-  const linkIndexById: ReadonlyMap<string, number> = new Map(
-    rig.links.map(({ id }, index) => [id, index]),
-  );
+  const jointById: Map<string, IAutoMovieRigJoint> = new Map();
+  for (const joint of declared.joints ?? []) {
+    if (!jointById.has(joint.id)) jointById.set(joint.id, joint);
+  }
+  const linkIndexById: Map<string, number> = new Map();
+  for (let index: number = 0; index < rig.links.length; ++index) {
+    const id: string = rig.links[index]!.id;
+    if (!linkIndexById.has(id)) linkIndexById.set(id, index);
+  }
   const readingReaders: Map<string, (posed: IPosedRig) => number> = new Map();
   const seenReadings: Set<string> = new Set();
   for (const reading of readings) {

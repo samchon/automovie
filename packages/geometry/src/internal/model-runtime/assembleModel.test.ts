@@ -20,7 +20,6 @@ import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
 import { suppliedJoint } from "./suppliedJoint";
 import { suppliedModel } from "./suppliedModel";
-import { unreferencedVisualParts } from "./unreferencedVisualParts";
 
 const panel: IModelInput = {
   id: "panel", family: "door", name: "door", stands: false, dimensions: {},
@@ -2079,7 +2078,7 @@ test("a shared nock can leave its orientation free or give it to just one string
   assert.throws(() => compile({ ...bow, lines: [{ ...imposed[0]!, from: { part: null, overhang: 0 } }] }));
 });
 
-test("structural assembly preserves lights, outputs, and finding parity", (): void => {
+test("assembleModel preserves lights, outputs, and finding parity", (): void => {
   const lit: IModelInput = {
     ...panel,
     lights: [{
@@ -2099,41 +2098,9 @@ test("structural assembly preserves lights, outputs, and finding parity", (): vo
       (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
       digestTestContent,
       issues,
-      { structural: true },
     ),
   );
   assert.ok(result.success);
   assert.equal(result.value.scene.lights?.length, 1);
   assert.equal(result.value.scene.outputs?.length, 1);
-});
-
-test("unreferencedVisualParts preserves rig, physics, multi-form, and vanished-strut parts", (): void => {
-  const input: IModelInput = {
-    ...panel,
-    joints: [],
-    sites: [],
-    connections: [],
-    parts: [
-      { id: "pureBadge", drawn: true, shape: { type: "sphere", radius: 0.05 } },
-      { id: "rigRoot", drawn: true, shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
-      { id: "rigSiteHost", drawn: true, shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
-      { id: "massHost", drawn: true, shape: { type: "box", width: 1, height: 0.1, depth: 0.1 } },
-      { id: "shareHost", drawn: true, shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
-      { id: "balHost", drawn: true, shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
-      { id: "balRef", drawn: true, shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
-      { id: "vanishStrut", drawn: true, shape: { type: "strut", from: { part: null, offset: { x: 0, y: 0, z: 0 } }, to: { part: null, offset: { x: 0, y: 0, z: 0 } }, radius: 0.01, vanish: true } },
-    ],
-    rig: { root: "rigRoot", sites: [{ id: "tip", at: { part: "rigSiteHost" } }] },
-    physics: {
-      material: "wood",
-      massPer: { metre: 2, part: "massHost", along: "x" },
-      shares: [{ parts: ["shareHost"], mass: 1 }],
-      balance: { at: { part: "balRef" }, against: ["balHost"] },
-    },
-  };
-  const skipped = unreferencedVisualParts(input);
-  assert.equal(skipped.has("pureBadge"), true);
-  for (const kept of ["rigRoot", "rigSiteHost", "massHost", "shareHost", "balHost", "balRef", "vanishStrut"]) {
-    assert.equal(skipped.has(kept), false, kept);
-  }
 });
