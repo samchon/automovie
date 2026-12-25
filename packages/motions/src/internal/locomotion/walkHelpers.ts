@@ -61,7 +61,7 @@ export namespace walkHelpers {
   }
 
   /** Even steps ahead or back, for an act that takes the steps of whoever carries, pushes or leads something. */
-  export interface ICycle extends AutoMovieMotionWalk.IStood, Pick<AutoMovieMotionWalk.IWalk, "body" | "by" | "seconds" | "shared" | "on" | "hold"> {
+  export interface ICycle extends AutoMovieMotionWalk.IStood, Pick<AutoMovieMotionWalk.IWalk, "body" | "by" | "seconds" | "hold">, Partial<Pick<AutoMovieMotionWalk.IWalk, "shared" | "on">> {
     /** How far ahead of the other foot each one lands, negative for a way back. */
     readonly step: number;
 
@@ -146,7 +146,7 @@ export namespace walkHelpers {
   export const SHARED: number = 0.22;
 
   /** The beats and the contacts of a walk. */
-  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts = 0.055, passes = 0, loads = LOAD, shared = SHARED, lowers, bobs = 0.02, sinks = 0, leans = 0, arms = { swings: 0.28 }, trunk = null, carries = [] }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood): IParts {
+  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, settles, on, hold: holds, toes = 0, lifts, passes = 0, loads, shared, lowers, bobs = 0.02, sinks = 0, leans = 0, arms, trunk = null, carries = [] }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
     const { massOver } = standsOn({ body: person, stood: stoodAt });
@@ -157,8 +157,8 @@ export namespace walkHelpers {
       attitude: held(onPart(person), stoodAt),
     };
     const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
-    const treadsOf = (value: AutoMovieMotionWalk.IWalk["on"]): readonly AutoMovieMotionWalk.ITread[] | undefined => (typeof value === "string" ? [{ part: value }] : value);
-    const stated: readonly AutoMovieMotionWalk.ITread[] | undefined = treadsOf(on);
+    const treadsOf = (value: AutoMovieMotionWalk.IWalk["on"] | undefined): readonly AutoMovieMotionWalk.ITread[] | undefined => (typeof value === "string" ? [{ part: value }] : value);
+    const stated: readonly AutoMovieMotionWalk.ITread[] = treadsOf(on)!;
     /** What of a foot is led through the air: the one part that bears, or the whole sole. */
     const led: AutoMovieMotionWalk.ISolePart = stated?.length === 1 ? stated[0]!.part : "Sole";
     /** The moments at which the first step begins and the person stands again. */
@@ -181,7 +181,7 @@ export namespace walkHelpers {
     /** The parts of a sole that bear after so many steps. Before the first one both feet stand as it asks for. */
     const treadsOn = (after: number): readonly AutoMovieMotionWalk.ITread[] => {
       const step: AutoMovieMotionWalk.IStep | undefined = steps[Math.max(after, 1) - 1];
-      return treadsOf(step?.on) ?? stated ?? ROLLS;
+      return treadsOf(step?.on) ?? stated;
     };
     /** The hips over a place, with a share of what they sink and turned to the left. Without a height the feet decide it. */
     const root = (place: Required<AutoMovieMotionWalk.IPlace>, lower: number | undefined, sunk: number, left: number = 0): IAutoMovieMotionPlacing => ({
@@ -201,7 +201,7 @@ export namespace walkHelpers {
     const middle = (after: number): Required<AutoMovieMotionWalk.IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
     const hanging: readonly IAutoMovieMotionBend[] = arms === null ? [] : SIDES.flatMap((side) => armBends({ body: person, side }, HANGING));
     const hands = (landed: AutoMovieBodySide, last: boolean): readonly IAutoMovieMotionPlacing[] => (arms === null || last ? [] : SIDES.map((side) => {
-      const { swings, out = 0.41 } = arms;
+      const { swings, out } = arms;
       const z: number = 0.07 + (side === landed ? -0.8 * swings : swings);
       // The arm hangs as low as it likes.
       return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: out * outOf(side), z }), spread: spreads.hand };
@@ -360,7 +360,7 @@ export namespace walkHelpers {
   }
 
   /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, seconds, still = 0.3, loads = LOAD, shared = SHARED }: Pick<AutoMovieMotionWalk.IWalk, "steps" | "seconds" | "still" | "loads" | "shared">): number {
+  export function lasts({ steps, seconds, still = 0.3, loads = LOAD, shared = SHARED }: Pick<AutoMovieMotionWalk.IWalk, "steps" | "seconds" | "still"> & Partial<Pick<AutoMovieMotionWalk.IWalk, "loads" | "shared">>): number {
     return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - shared) * own : own), still);
   }
 

@@ -6,7 +6,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
-const walk = { by: "leg", seconds: 0.6, steps: walkHelpers.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
+const DEFAULTS = { loads: 0.35, shared: 0.22, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: { swings: 0.28, out: 0.41 } } as const;
+const walk = { by: "leg", seconds: 0.6, ...DEFAULTS, steps: walkHelpers.along({ legs: [{ z: 2, steps: 3 }] }) } as const;
 
 /** Seconds from one beat to the next, by the name of the later one. */
 const secondsOf = (shared?: number): Readonly<Record<string, unknown>> =>
@@ -16,7 +17,7 @@ const secondsOf = (shared?: number): Readonly<Record<string, unknown>> =>
     ),
   );
 
-test("both feet bear for the stated share of a step, and for 0.22 of it where none is stated", (): void => {
+test("both feet bear for the stated share of a step", (): void => {
   assert.deepEqual(secondsOf(), secondsOf(0.22));
   const { off2, mid2, land2 } = secondsOf(0.4);
   assert.ok(Math.abs((off2 as number) - 0.24) <= 1e-12);
@@ -26,7 +27,7 @@ test("both feet bear for the stated share of a step, and for 0.22 of it where no
 test("the parts of a sole come down and leave one after the other, and a foot that stays keeps both", (): void => {
   const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
   const on = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
-  const { beats, contacts, balanced } = walkHelpers.parts({ steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on, still: 0, settles: 0.5 });
+  const { beats, contacts, balanced } = walkHelpers.parts({ ...DEFAULTS, steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on, still: 0, settles: 0.5 });
   assert.deepEqual(beats.map(({ name }) => name), ["off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3", "settled"]);
   assert.deepEqual(balanced.map(({ from, to }) => [from, to]), [["begin", "off1"], ["settled", null]]);
   assert.deepEqual(contacts(null).map(({ from, to, sets }) => [from, to, sets]), [
@@ -37,12 +38,12 @@ test("the parts of a sole come down and leave one after the other, and a foot th
 
 test("a part of a sole that bears while the person stands is up on the way", (): void => {
   const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }] as const;
-  const { contacts } = walkHelpers.parts({ steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on: [{ part: "Heel", bears: "still" }] });
+  const { contacts } = walkHelpers.parts({ ...DEFAULTS, steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on: [{ part: "Heel", bears: "still" }] });
   assert.deepEqual(contacts(null).map(({ from, to }) => [from, to]), [["begin", "off1"], ["begin", "off1"], ["land2", null], ["land2", null]]);
 });
 
 const contactsOf = (way: Partial<AutoMovieMotionWalk.IWalk> & Pick<AutoMovieMotionWalk.IWalk, "steps">) =>
-  walkHelpers.parts({ by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).contacts(null);
+  walkHelpers.parts({ ...DEFAULTS, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).contacts(null);
 const [HEEL, PADS] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
 
 test("a foot rolls heel-to-toes where nothing is stated, and follows a stated roll on the walk or a step", (): void => {
@@ -68,7 +69,7 @@ test("a stated hold is that of every part, and stairs are walked on the whole so
 /** The turn to the left that the beats state for a frame, by the name of the beat. */
 const facings = (way: Partial<AutoMovieMotionWalk.IWalk>, frame?: "chest"): Readonly<Record<string, unknown>> =>
   Object.fromEntries(
-    walkHelpers.parts({ steps: walk.steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).beats.map(({ name, root, named }) => [
+    walkHelpers.parts({ ...DEFAULTS, steps: walk.steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).beats.map(({ name, root, named }) => [
       name, (frame === undefined ? root : named.find((one) => JSON.stringify(one.frame) === JSON.stringify(onPart("a", frame))))?.facing,
     ]),
   );

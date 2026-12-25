@@ -8,9 +8,9 @@ One course declares the still, every off, passing and landing with the passing o
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Its parts decide a swing clearance, an arm swing, the share of both feet and the lift when the author states none (`AutoMovieMotionWalk.ts:224`, `287`, `689-690`). State these as authored values or leave them to the compiler.
+`loads`, `shared`, `lifts`, `on`, and `arms` (`{ swings, out } | null`) are required authored inputs of `IWalk` (`AutoMovieMotionWalk.ts:116-184`, `internal/locomotion/walkHelpers.ts:147-215`); the builder supplies no default arm swing, sole roll, double-support share, load wait, or swing lift.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -63,6 +63,7 @@ describe("Follow-through along coordinate chains", (): void => {
       body: "a",
       toward: onPart("b", "head"),
       arrives: 0.3,
+      follows: 0.2,
       lasts: 1,
     });
     const plainWay = findStatement(plain, "way");
@@ -76,8 +77,9 @@ describe("Follow-through along coordinate chains", (): void => {
       body,
       toward: onPart("target"),
       arrives: 0.3,
+      follows: 0.2,
       lasts: 1,
-      carrier: { delay: 0.15, factor: 0.4, ramp: 0.08 },
+      carrier: { delay: 0.15, factor: 0.4, ramp: 0.08, part: "chest" },
     });
     for (const axis of ["twist", "flexion"] as const) {
       const addition = findStatement(withCarrier, "way", `carrier_${axis}`, "way", "lag0", "way", "lies");

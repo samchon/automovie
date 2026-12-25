@@ -43,8 +43,8 @@ export namespace AutoMovieMotionAttention {
 
   /** Eyes, head, and optionally an upper carrier (such as the chest) on a place. */
   export interface IAttend extends IEyes {
-    /** When the head has followed, counted from the arrival of the eyes. A fifth of a second when absent. */
-    readonly follows?: AutoMovieMotionWhen;
+    /** When the head has followed, counted from the arrival of the eyes. */
+    readonly follows: AutoMovieMotionWhen;
 
     /**
      * Optional upper-carrier follow-through behind the head turn via `type: "lag"`, cascading
@@ -57,37 +57,37 @@ export namespace AutoMovieMotionAttention {
     /** How an upper carrier trails the head turn. */
     export interface ICarrier {
       /**
-       * Seconds behind the head turn. 0.12 when absent.
+       * Seconds behind the head turn.
        *
        * @minimum 0
        */
-      readonly delay?: number;
+      readonly delay: number;
 
-      /** Share of the head lag carried into the upper carrier. 0.35 when absent. */
-      readonly factor?: number;
+      /** Share of the head lag carried into the upper carrier. */
+      readonly factor: number;
 
       /**
-       * Seconds over which the follow-through grows and fades. 0.1 when absent.
+       * Seconds over which the follow-through grows and fades.
        *
        * @minimum 0
        */
-      readonly ramp?: number;
+      readonly ramp: number;
 
-      /** Part of the body that trails the head, such as `chest`. `"chest"` when absent. */
-      readonly part?: string;
+      /** Part of the body that trails the head, such as `chest`. */
+      readonly part: string;
     }
   }
 
   /**
    * Turn the eyes to a place, let the head follow until they reach it with ease, and stay on it.
-   * When `carrier` is stated, an upper carrier (default `chest`) trails the head via `type: "lag"`.
+   * When `carrier` is stated, the named upper carrier trails the head via `type: "lag"`.
    *
    * @returns The act with the moments `begin`, `arrival`, at which the eyes are there, `turned`, at
    *   which the head has followed, and `end`.
    */
   export function attend(props: IAttend): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, toward, arrives, lasts, approach, rank, follows = 0.2, carrier }) => {
+    return act(props, ({ body, toward, arrives, lasts, approach, rank, follows, carrier }) => {
       const { moments, end } = staying("turned", lasts);
       const on = { ...stated({ approach, rank }), location, from: at("begin"), lasts: stays(lasts, end) };
       const followLasts = lasts === 0 ? at("turned") : end;
@@ -100,10 +100,10 @@ export namespace AutoMovieMotionAttention {
             id: `carrier_${axis}`,
             location,
             from: at("begin"),
-            chain: [bodyOf.joint(body, "head", axis), bodyOf.joint(body, carrier.part ?? "chest", axis)],
-            delay: carrier.delay ?? 0.12,
-            factor: carrier.factor ?? 0.35,
-            ramp: carrier.ramp ?? 0.1,
+            chain: [bodyOf.joint(body, "head", axis), bodyOf.joint(body, carrier.part, axis)],
+            delay: carrier.delay,
+            factor: carrier.factor,
+            ramp: carrier.ramp,
             lasts: followLasts,
           }))),
         ],

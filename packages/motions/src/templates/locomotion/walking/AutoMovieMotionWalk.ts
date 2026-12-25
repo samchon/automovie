@@ -122,12 +122,11 @@ export namespace AutoMovieMotionWalk {
     readonly seconds: number;
 
     /**
-     * Seconds of standing before, and seconds in which the weight then leaves the first foot. About
-     * a third of a second when absent. 0 seconds of standing leave out the moment `still`, for a
-     * person whom something else has borne until then.
+     * Seconds of standing before (0.3 when absent; 0 omits `still`), and seconds in which weight
+     * leaves the first foot.
      */
     readonly still?: number;
-    readonly loads?: number;
+    readonly loads: number;
 
     /**
      * Seconds after the last landing in which the hips rise over both feet and all parts of the
@@ -137,18 +136,17 @@ export namespace AutoMovieMotionWalk {
 
     /**
      * Share of a step for which both feet bear: more in a slow, old or careful walk, less in a
-     * brisk one. 0.22 when absent.
+     * brisk one.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    readonly shared?: number;
+    readonly shared: number;
 
     /**
-     * What of a sole bears, or its parts one by one. When absent a foot rolls from the heel to the
-     * pads of the toes ({@link ROLLS}); pass {@link BACK} on a walk or step that goes back.
+     * What of a sole bears, or its parts one by one (e.g. {@link ROLLS} or {@link BACK}).
      */
-    readonly on?: ISolePart | readonly [ITread, ...ITread[]];
+    readonly on: ISolePart | readonly [ITread, ...ITread[]];
 
     /** What each part of a sole holds on the ground that states nothing of its own. */
     readonly hold?: IAutoMovieDirections;
@@ -157,7 +155,7 @@ export namespace AutoMovieMotionWalk {
     readonly toes?: number;
 
     /** Legs by which a foot is up as it passes the other one, and by which it passes farther out. 0 aside when absent. */
-    readonly lifts?: number;
+    readonly lifts: number;
     readonly passes?: number;
 
     /** Legs by which the hips are higher on the way, negative when lower. The feet alone decide when absent. */
@@ -173,7 +171,7 @@ export namespace AutoMovieMotionWalk {
     readonly leans?: number;
 
     /** Arms by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
-    readonly arms?: { readonly swings: number; readonly out?: number } | null;
+    readonly arms: { readonly swings: number; readonly out: number } | null;
 
     /**
      * How far the trunk turns against the legs. At a landing the pelvis is ahead on the side of the

@@ -14,12 +14,21 @@ export namespace walkWay {
   export type IWay = walkHelpers.IWay;
   export type IParts = walkHelpers.IParts;
 
-  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body"> {
+  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | "loads" | "shared" | "lifts" | "on" | "arms"> {
     readonly person?: string;
+    readonly loads?: number;
+    readonly shared?: number;
+    readonly lifts?: number;
+    readonly on?: AutoMovieMotionWalk.IWalk["on"];
+    readonly arms?: { readonly swings: number; readonly out?: number } | null;
+  }
+
+  function resolved({ loads = walkHelpers.LOAD, shared = walkHelpers.SHARED, lifts = 0.055, on = AutoMovieMotionWalk.ROLLS, arms = { swings: 0.28, out: 0.41 }, ...walk }: Omit<IWalk, "person">): Omit<AutoMovieMotionWalk.IWalk, "body"> {
+    return { ...walk, loads, shared, lifts, on, arms: arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41 } };
   }
 
   export function parts({ person = "a", ...walk }: IWalk): IParts {
-    return walkHelpers.parts({ ...walk, body: person, stood: STAGE_START });
+    return walkHelpers.parts({ ...resolved(walk), body: person, stood: STAGE_START });
   }
 
   export function foothold(
@@ -30,7 +39,7 @@ export namespace walkWay {
 
   /** The act `goes` from the begin of the staging where nothing else is stated. */
   export function walks({ id = "goes", from = STAGE_START, person = "a", ...walk }: IWalk & { readonly id?: string; readonly from?: IAutoMovieInstantReference }): IAutoMovieStagingGroup {
-    return AutoMovieMotionWalk.walk({ ...walk, id, location: here(), from, body: person, stood: STAGE_START });
+    return AutoMovieMotionWalk.walk({ ...resolved(walk), id, location: here(), from, body: person, stood: STAGE_START });
   }
 
   export const { ROLLS, BACK } = AutoMovieMotionWalk;

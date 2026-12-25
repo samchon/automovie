@@ -28,9 +28,9 @@ One group declares the eyes, then the head after them, and an optional trailing 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-An absent `follows` becomes 0.2 s and the carrier takes `delay` 0.12 s, `factor` 0.35 and `ramp` 0.1 s (`AutoMovieMotionAttention.ts:92`, `106-108`), physical durations and a share chosen by the builder. Require them, or give them as sourced inputs.
+`follows` and every field of `carrier` (`delay`, `factor`, `ramp`, `part`) are required authored inputs of `IAttend` (`AutoMovieMotionAttention.ts:44-112`); no default lag durations, factors, or carrier parts remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
