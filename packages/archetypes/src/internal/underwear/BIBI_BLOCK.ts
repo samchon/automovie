@@ -26,6 +26,21 @@ export const BIBI_BLOCK: Underwear.IBraBlock = {
   bend: 0.5,
 
   /**
+   * How long the handles of the curves are (`shared.mjs` 180-187, 452, 206-209 with
+   * `curvatureAdjustment` at one half, 616-637 and 608-614, and `front.mjs` 122-135). A
+   * side that tapers to its hem is this pattern's own, and its handle lies halfway.
+   */
+  handles: {
+    bust: 0.2,
+    taper: 0.5,
+    waist: 0.2,
+    hem: 0.5,
+    underarm: 0.75,
+    strap: 0.2,
+    neck: 0.2,
+  },
+
+  /**
    * What the armhole's handles move toward their corner, and how far that corner
    * drops (`front.mjs` 44 and 243, `cuff.mjs` 41-52).
    */

@@ -97,6 +97,12 @@ export function declareBra(
     limits: [
       ...garmentLimits("block.bra", block, ["collar", "pitch"], { above: 0, reason: "a piece has a width" }),
       ...garmentLimits("block.bra", block, ["underbust", "hem", "bend"], { reason: "a share is a finite number" }),
+      ...garmentLimits(
+        "block.bra.handles",
+        block.handles,
+        ["bust", "taper", "waist", "hem", "underarm", "strap", "neck"],
+        { reason: "a share is a finite number" },
+      ),
       ...FACES.flatMap((face) =>
         garmentLimits(`block.bra.armhole.${face}`, block.armhole[face], ["curve", "drop"], { reason: "a share is a finite number" }),
       ),
@@ -290,9 +296,9 @@ function figures(
           },
         }]
       : []),
-    // 180-187: a fifth of the bust level, or the whole way to the underarm
-    // where that is longer. A side that tapers to the hem ends there, so its handle
-    // lies halfway to it.
+    // 180-187: a share of the bust level, or the whole way to the underarm where that is
+    // longer. A side that tapers to the hem ends there, so its handle is a share of
+    // the way to it.
     {
       id: "bustDrop",
       value: cut.taper !== "block"
@@ -300,12 +306,12 @@ function figures(
             type: "product",
             values: [
               { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
-              0.5,
+              block.handles.taper,
             ],
           }
         : {
             type: "most", values: [
-              { type: "product", values: [hpsToBust, 0.2] },
+              { type: "product", values: [hpsToBust, block.handles.bust] },
               { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "underarm"] }] },
             ],
           },
@@ -316,11 +322,11 @@ function figures(
       value: {
         type: "product", values: [
           { type: "sum", values: [hpsToWaistBack, { type: "product", values: [-1, "underarm"] }] },
-          0.2,
+          block.handles.waist,
         ],
       },
     },
-    // 206-209, with `curvatureAdjustment` at one half.
+    // 206-209.
     {
       id: "hemHandle",
       value: {
@@ -329,13 +335,13 @@ function figures(
           {
             type: "product", values: [
               { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
-              0.5,
+              block.handles.hem,
             ],
           },
         ],
       },
     },
-    // 616-637: three quarters of the way in from the underarm to the pitch.
+    // 616-637: in from the underarm to the pitch.
     {
       id: "underarmIn",
       value: {
@@ -345,7 +351,7 @@ function figures(
             type: "product", values: [
               -1,
               { type: "sum", values: ["chestWidth", { type: "product", values: [-1, "pitch"] }] },
-              0.75,
+              block.handles.underarm,
             ],
           },
         ],
@@ -499,7 +505,8 @@ function topPoints(
   const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
   const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
   const depth: number = face === "front" ? cut.neckFront : cut.neckBack;
-  const { curve, drop } = block.armhole[face];
+  const { armhole, handles } = block;
+  const { curve, drop } = armhole[face];
   return [
     // `brian/src/base.mjs` 82-93.
     { type: "point", id: "high", x: of({ high: 1 }), y: 0 },
@@ -547,7 +554,7 @@ function topPoints(
       id: "neckAim",
       from: "neck",
       to: "tip",
-      length: share("y", "centre", "neck", 0.2 + block.bend),
+      length: share("y", "centre", "neck", handles.neck + block.bend),
     },
     {
       type: "rotate",
@@ -570,7 +577,7 @@ function topPoints(
       id: "strapAim",
       from: "strap",
       to: "high",
-      length: share("y", "underarm", "strap", 0.2),
+      length: share("y", "underarm", "strap", handles.strap),
     },
     {
       type: "rotate",

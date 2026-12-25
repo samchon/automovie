@@ -187,6 +187,24 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly bend: number;
 
     /**
+     * How long the handles of the curves are, each a share:
+     *
+     * - `bust`: the side's below the bust line, of that line's level; at least as long
+     *   as the way up to the underarm.
+     * - `taper`: the same with a stated `taper`, of the way down to the underbust line.
+     * - `waist`: the side's above the waist, of the way up to the underarm.
+     * - `hem`: the side's above the hem, of the way up to the bust line.
+     * - `underarm`: the armhole's in from the underarm, of the way to its narrowest place.
+     * - `strap`: the armhole's down from the strap, of the height of the strap over the
+     *   underarm.
+     * - `neck`: the neckline's down from the shoulder, of its depth, to which `bend` is
+     *   added.
+     */
+    readonly handles: Readonly<
+      Record<"bust" | "taper" | "waist" | "hem" | "underarm" | "strap" | "neck", number>
+    >;
+
+    /**
      * How far each armhole bows toward its corner, and how far that corner drops, of the
      * way down from the strap.
      */
