@@ -207,8 +207,9 @@ export function createWornScarf(
       },
       constraints: [
         {
-          terms: { rightTailLength: 1, thickness: -1 },
+          terms: { rightTailLength: 1 },
           minimum: 0,
+          open: "minimum",
           reason: "What the neck and the left end leave hangs below the roll.",
         },
         {

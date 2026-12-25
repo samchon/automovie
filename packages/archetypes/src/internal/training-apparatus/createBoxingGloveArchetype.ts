@@ -45,7 +45,6 @@ export function createBoxingGloveArchetype(
       thumbLength: scaled(BOXING_GLOVE_FORM.thumbLength, quantity<Dimension>("length")),
     },
     constraints: [
-      { terms: { thumbLength: 1, length: -1 }, maximum: 0, reason: "The thumb lies along the fist." },
       { terms: { thumbLength: 1, thumb: -1 }, minimum: 0, reason: "The thumb is longer than it is thick." },
     ],
     choices: {

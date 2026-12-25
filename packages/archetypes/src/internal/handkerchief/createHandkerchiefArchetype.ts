@@ -132,14 +132,6 @@ export function createHandkerchiefArchetype(
         thickness: "The cloth has a positive thickness.",
         arealMass: "The cloth has a positive mass per area.",
       }),
-      constraints: [
-        // The packet is a quarter of the side wide and no thicker than that.
-        {
-          terms: { width: 1, thickness: -4 * LAYERS.length },
-          minimum: 0,
-          reason: "The folds are thin beside the cloth.",
-        },
-      ],
     },
     parts: cloth.parts,
     connections: cloth.connections,

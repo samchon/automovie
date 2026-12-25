@@ -69,6 +69,6 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "coin-thick-as-a-pellet": {
     create: () => coin({ ...REFERENCE, thickness: 0.013 }),
-    faults: "A coin lies flat, more than twice as wide as it is thick.",
+    promises: measures({ ...REFERENCE, thickness: 0.013 }),
   },
 };

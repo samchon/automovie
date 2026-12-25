@@ -111,7 +111,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hair-care-nozzle-wider-than-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
-    faults: "The nozzle narrows from the housing.",
+    promises: [MASS_PROMISE],
   },
   "hair-care-switch-into-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
@@ -119,7 +119,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hair-care-head-narrower-than-handle": {
     create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
-    faults: "The handle runs into a wider head.",
+    promises: [MASS_PROMISE],
   },
   "hair-care-dryer-handle-deeper-than-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),

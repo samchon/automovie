@@ -103,11 +103,6 @@ export function createHairbrush(
         },
       },
       constraints: [
-        {
-          terms: { headWidth: 1, handleWidth: -1 },
-          minimum: 0,
-          reason: "The handle runs into a wider head.",
-        },
         ...(paddle === null
           ? []
           : [

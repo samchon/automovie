@@ -27,13 +27,7 @@ export function createCoinArchetype(
     location: params.location,
     id: params.id ?? "coin",
     name: "coin",
-    draw: authoredDraw<Dimension>("coin", COIN_UNITS, params, seed, [
-      {
-        terms: { diameter: 0.5, thickness: -1 },
-        minimum: 0,
-        reason: "A coin lies flat, more than twice as wide as it is thick.",
-      },
-    ]),
+    draw: authoredDraw<Dimension>("coin", COIN_UNITS, params, seed),
     stands: true,
     parts: [
       {

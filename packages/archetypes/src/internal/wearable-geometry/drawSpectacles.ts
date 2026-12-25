@@ -51,7 +51,9 @@ export function drawSpectacles(
     },
     constraints: [
       {
-        terms: { width: 1, bridge: -1, thickness: -6 },
+        // A rim's half width is a quarter of these; the lens takes one
+        // thickness off it and cuts its corners by another.
+        terms: { width: 1, bridge: -1, thickness: -8 },
         minimum: 0,
         reason: "A rim and a lens fit on either side of the bridge.",
       },

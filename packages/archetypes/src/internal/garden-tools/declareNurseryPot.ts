@@ -99,9 +99,9 @@ export function declareNurseryPot(
         reason: "The pot's walls leave room inside its bottom.",
       },
       {
-        terms: { potTopDiameter: 1, potWall: -2, potBottomDiameter: -1 },
+        terms: { potTopDiameter: 1, potWall: -4 },
         minimum: 0,
-        reason: "A nursery pot flares upward.",
+        reason: "The pot's walls leave room inside its rim.",
       },
       {
         terms: { potHeight: rim, potWall: -1 },

@@ -164,7 +164,11 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pet-bowl-rim-wider-than-base": {
     create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
-    faults: "The base is wider than the outer rim of the bowl.",
+    promises: [RESTING_PROMISE],
+  },
+  "pet-bowl-floor-wider-than-rim": {
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, floorDiameter: 0.2 }, 1),
+    promises: [RESTING_PROMISE],
   },
   "pet-bowl-food-bag": {
     create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG }, 1),
@@ -233,7 +237,6 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
       "The rubber foot ring is open in its middle.",
     ],
     "pet-bowl-floor-wider-than-base": [{ floorDiameter: 0.25 }, "The inner floor is narrower than the base."],
-    "pet-bowl-floor-wider-than-rim": [{ floorDiameter: 0.2 }, "The inner wall narrows from the rim opening down to the flat floor."],
     "pet-bowl-without-wall": [{ height: 0.02 }, "The wall rises above the floor between the foot ring and the rim."],
     "pet-bowl-foot-ring-thicker-than-base": [{ footHeight: 0.3, height: 0.5 }, "The rubber foot ring is open in its middle."],
   }),

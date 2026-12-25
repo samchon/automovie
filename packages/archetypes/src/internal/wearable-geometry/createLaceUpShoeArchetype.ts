@@ -15,6 +15,7 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { LACE_UP_SHOE_COLORS } from "./LACE_UP_SHOE_COLORS";
+import { LACE_UP_SHOE_TOE } from "./LACE_UP_SHOE_TOE";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
 type Affordance = AutoMovieArchetypeLaceUpShoe.Affordance;
@@ -30,15 +31,6 @@ const SIDES = [
   { side: "left", sign: 1, outer: "max", lace: "leftLaceMouth" },
   { side: "right", sign: -1, outer: "min", lace: "rightLaceMouth" },
 ] as const;
-
-/**
- * Where the toe's sections stand, as shares of the toe's depth ahead of the
- * ball, with the share of the ball's width that the sole's ellipse has there.
- */
-const TOE = [0, 0.5, 0.8, 0.95].map((ahead) => ({
-  ahead,
-  wide: Math.sqrt(1 - ahead * ahead),
-}));
 
 /**
  * A lace-up shoe with a hollow upper and open eyelets on each side of its
@@ -127,7 +119,7 @@ export function createLaceUpShoeArchetype(
   const toward = (ahead: number): Bind =>
     sum<Dimension>(ball, scaled<Dimension>(ahead, toeDepth));
   const vault = (inner: boolean): Node<IAutoMovieModelRoundSection>[] =>
-    TOE.map(({ ahead, wide }) => arch(toward(ahead), scaled<Dimension>(wide, halfWidth), ahead, inner)).reverse();
+    LACE_UP_SHOE_TOE.map(({ ahead, wide }) => arch(toward(ahead), scaled<Dimension>(wide, halfWidth), ahead, inner)).reverse();
   /** The upper over the ball, behind the toe's. */
   const cover = (inner: boolean): Node<IAutoMovieModelRoundSection>[] => [
     arch(ball, halfWidth, 0, inner),

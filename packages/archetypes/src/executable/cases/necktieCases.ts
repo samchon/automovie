@@ -110,15 +110,21 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "knotHeight", ["knot"]),
     ],
   },
+  "necktie-knot-wider-at-the-blades": {
+    create: () => necktie({ knotBase: 0.06 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "necktie-tail-wider-than-its-blade": {
+    create: () => necktie({ bladeWidth: 0.04 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   ...faultyCases(necktie, {
-    "necktie-knot-wider-at-the-blades": [{ knotBase: 0.06 }, "The knot narrows toward the blades."],
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
     "necktie-tail-inside-its-knot": [{ tailRise: 0.51 }, "The tail ends below the knot."],
-    "necktie-tail-wider-than-its-blade": [{ bladeWidth: 0.04 }, "The front blade is the wide one."],
   }),
   ...faultyCases(bowtie, {
     "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
-    "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "The bow lies on its wings and not on its knot."],
+    "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "below what carries the model"],
     "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.02 }, "The wings reach past the knot."],
   }),
 };

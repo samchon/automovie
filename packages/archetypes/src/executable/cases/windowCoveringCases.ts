@@ -266,11 +266,11 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
       { wandLength: 2.1 },
       "The wand ends above the bottom of the hem.",
     ],
-    "window-covering-curtain-wide-wand": [
-      { wandDiameter: 0.05 },
-      "The wand hangs in front of the leading hem.",
-    ],
   }),
+  "window-covering-curtain-wide-wand": {
+    create: () => curtain({ wandDiameter: 0.05 }),
+    promises: [MASS_PROMISE],
+  },
   "window-covering-curtain-blinds-dimension": {
     create: () => curtain({ slatDepth: 0.05 }),
     faults: true,
@@ -458,8 +458,8 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
       "The tassel hangs in front of the slats.",
     ],
     "window-covering-blinds-thick-cord": [
-      { cordDiameter: 0.02 },
-      "The tassel holds the end of the cord.",
+      { cordDiameter: 0.03 },
+      "The cord hangs in front of the slats.",
     ],
     "window-covering-blinds-long-cord": [
       { cordLength: 1.2 },

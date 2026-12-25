@@ -159,11 +159,6 @@ function curtainConstraints(
       minimum: 0,
       reason: "The wand ends above the bottom of the hem.",
     },
-    {
-      terms: { hemWidth: 1, wandDiameter: -1 },
-      minimum: 0,
-      reason: "The wand hangs in front of the leading hem.",
-    },
   ];
 }
 
@@ -214,9 +209,9 @@ function blindsConstraints(
       reason: "The tassel hangs in front of the slats.",
     },
     {
-      terms: { tasselDiameter: 1, cordDiameter: -1 },
+      terms: { headHeight: fitting, cordDiameter: -1 },
       minimum: 0,
-      reason: "The tassel holds the end of the cord.",
+      reason: "The cord hangs in front of the slats.",
     },
   ];
 }

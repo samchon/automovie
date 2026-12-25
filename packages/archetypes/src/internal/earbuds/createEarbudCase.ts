@@ -66,9 +66,9 @@ export function createEarbudCase(
       choices: { kind: { value: "chargingCase", options: EARBUDS_LIMITS } },
       constraints: [
         {
-          terms: { caseHeight: 1, lidHeight: -2 },
+          terms: { caseHeight: 1, lidHeight: -(1 + 2 * build.wall) },
           minimum: 0,
-          reason: "The base is at least as tall as the lid.",
+          reason: "The deck lies above the case's floor.",
         },
         {
           terms: {

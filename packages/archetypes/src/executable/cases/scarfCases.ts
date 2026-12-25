@@ -182,8 +182,12 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
     "scarf-knot-inside-its-roll": [{ knotSize: 0.05 }, "The knot closes round the roll."],
     "scarf-knot-all-corner": [{ knotCut: 0.04 }, "The knot keeps a face between its corners."],
   }),
-  ...faultyCases(scarf, {
-    "scarf-wider-than-long": [{ width: 1.7 }, "A scarf is a long strip."],
-    "scarf-as-thick-as-wide": [{ thickness: 0.3 }, "The strip is wider than it is thick."],
-  }),
+  "scarf-wider-than-long": {
+    create: () => scarf({ width: 1.7 }),
+    promises: [RESTING_PROMISE, spanPromise("x", "width", ["panel"])],
+  },
+  "scarf-as-thick-as-wide": {
+    create: () => scarf({ thickness: 0.3 }),
+    promises: [RESTING_PROMISE, spanPromise("y", "thickness", ["panel"])],
+  },
 };

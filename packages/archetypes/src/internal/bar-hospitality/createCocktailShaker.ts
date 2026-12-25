@@ -100,11 +100,6 @@ export function createCocktailShaker(
       // Each row bounds one shell by its own sizes; no two parts are compared.
       constraints: [
         {
-          terms: { tinDiameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The strainer narrows to its neck.",
-        },
-        {
           terms: { baseDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The tin is hollow down to its floor.",

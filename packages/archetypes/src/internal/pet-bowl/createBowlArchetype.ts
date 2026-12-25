@@ -216,19 +216,9 @@ export function createBowlArchetype(
       },
       constraints: [
         {
-          terms: { baseDiameter: 1, rimDiameter: -1, wallThickness: -2 },
-          minimum: 0,
-          reason: "The base is wider than the outer rim of the bowl.",
-        },
-        {
           terms: { floorDiameter: 1, baseDiameter: -1 },
           maximum: 0,
           reason: "The inner floor is narrower than the base.",
-        },
-        {
-          terms: { rimDiameter: 1, floorDiameter: -1 },
-          minimum: 0,
-          reason: "The inner wall narrows from the rim opening down to the flat floor.",
         },
         {
           terms: {

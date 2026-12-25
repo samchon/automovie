@@ -120,16 +120,6 @@ export function createFoldingFan(
       }),
       constraints: [
         {
-          terms: { leafWidth: 1, ribWidth: -1 },
-          minimum: 0,
-          reason: "A blade is wider at its tip than at its foot.",
-        },
-        {
-          terms: { stickLength: 1, ribWidth: -1 },
-          minimum: 0,
-          reason: "The narrow stick is longer than it is wide.",
-        },
-        {
           terms: { radius: shoulder, stickLength: -1 },
           minimum: 0,
           reason: "A blade widens before its shoulder.",

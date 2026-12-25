@@ -56,18 +56,6 @@ export function createFlatScarf(
         thickness: "The weave has a thickness.",
         arealMass: "The cloth has a weight.",
       }),
-      constraints: [
-        {
-          terms: { length: 1, width: -1 },
-          minimum: 0,
-          reason: "A scarf is a long strip.",
-        },
-        {
-          terms: { width: 1, thickness: -1 },
-          minimum: 0,
-          reason: "The strip is wider than it is thick.",
-        },
-      ],
     },
     parts: [
       {

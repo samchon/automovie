@@ -61,7 +61,11 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "compact-mirror-as-tall-as-wide": {
     create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.03 }, 1),
-    faults: "The shut case is flatter than it is wide.",
+    promises: [MASS_PROMISE],
+  },
+  "compact-mirror-all-rim": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.012 }, 1),
+    faults: "The rim leaves a mirror inside it.",
   },
   "compact-mirror-frame-wider-than-mirror": {
     create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, frameWidth: 0.1 }, 1),

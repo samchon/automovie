@@ -178,11 +178,6 @@ export function createClothesIron(
           reason: "The button stands on the level part of the bar.",
         },
         {
-          terms: { soleWidth: 1, heelWidth: -1 },
-          minimum: 0,
-          reason: "The heel plate is no wider than the sole it stands on.",
-        },
-        {
           terms: { handleDiameter: 1, buttonDiameter: -1 },
           minimum: 0,
           reason: "The button stands in the handle's bar.",

@@ -127,9 +127,10 @@ export function createSelfieStickArchetype(
           reason: "The tubes slide inside the grip.",
         },
         {
-          terms: { shaftDiameter: 0.5, tubeWall: -tubes, tubePlay: -moving },
+          terms: { shaftDiameter: 0.5, tubeWall: -moving, tubePlay: -moving },
           minimum: 0,
-          reason: "The innermost tube is thicker than a wall.",
+          open: "minimum",
+          reason: "The innermost tube has a thickness.",
         },
         {
           terms: { sectionLength: 1, gripFloor: 1, gripLength: -1 },

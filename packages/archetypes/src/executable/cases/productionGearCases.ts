@@ -364,11 +364,6 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   ...focused("travel"),
   ...focused("reverse"),
-  "productionGear-stubby-stick": fault(
-    "clapperboard",
-    { stickHeight: 0.3 },
-    "The clap stick is longer than it is high.",
-  ),
   "productionGear-thick-inner": fault(
     "boomPole",
     { innerDiameter: 0.036 },
@@ -388,16 +383,6 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
     "boomPole",
     { build: { sleeve: { length: 0.6, diameter: 1.4, upper: 0.25 } } },
     "upperSleeve enters",
-  ),
-  "productionGear-tall-lens": fault(
-    "tripodCameraRig",
-    { cameraHeight: 0.1 },
-    "The lens is no taller than the camera.",
-  ),
-  "productionGear-wide-lens": fault(
-    "tripodCameraRig",
-    { cameraWidth: 0.1 },
-    "The lens is no wider than the camera.",
   ),
   "productionGear-feet-within-the-hub": fault(
     "tripodCameraRig",

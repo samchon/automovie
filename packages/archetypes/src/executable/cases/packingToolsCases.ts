@@ -221,7 +221,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     cutter({ rollDiameter: packingTapeDispenser.rollDiameter }),
   ),
   "packing-tools-box-cutter-overlong-travel": faulty(() =>
-    cutter({ sliderTravel: 0.12, bladeLength: 0.155 }),
+    cutter({ sliderTravel: 0.14, bladeLength: 0.155 }),
   ),
   "packing-tools-box-cutter-overlong-blade": faulty(() =>
     cutter({ bladeLength: 0.17 }),
@@ -322,7 +322,8 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
   "packing-tools-dispenser-low-roller": faulty(() =>
     dispenser({ rollerDrop: 0.07 }),
   ),
-  "packing-tools-dispenser-wide-handle": faulty(() =>
-    dispenser({ handleWidth: 0.06 }),
-  ),
+  "packing-tools-dispenser-wide-handle": {
+    create: () => dispenser({ handleWidth: 0.06 }),
+    promises: [RESTING_PROMISE],
+  },
 };

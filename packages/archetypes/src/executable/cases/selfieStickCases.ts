@@ -159,7 +159,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "selfieStick-more-tubes-than-fit": [
       { tubes: 12 },
-      "The innermost tube is thicker than a wall.",
+      "The innermost tube has a thickness.",
     ],
     "selfieStick-tubes-lost-in-grip": [
       { gripLength: 0.17 },

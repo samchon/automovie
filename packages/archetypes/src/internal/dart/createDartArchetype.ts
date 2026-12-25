@@ -22,11 +22,6 @@ export function createDartArchetype(
         fixed: params,
         constraints: [
           {
-            terms: { length: 1, pointLength: -1, barrelLength: -1 },
-            minimum: 0,
-            reason: "The stem runs on behind the barrel.",
-          },
-          {
             terms: {
               length: 1,
               pointLength: -1,

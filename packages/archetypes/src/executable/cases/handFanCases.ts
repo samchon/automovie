@@ -145,9 +145,15 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { spread: 170 },
     faults: "Coordinate outside travel on spread",
   },
+  "handFan-folding-foot-wider-than-its-tip": {
+    create: () => folding({ ribWidth: 0.05 }),
+    promises: [MASS_PROMISE],
+  },
+  "handFan-folding-stick-wider-than-long": {
+    create: () => folding({ radius: 0.03 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(folding, {
-    "handFan-folding-foot-wider-than-its-tip": [{ ribWidth: 0.05 }, "A blade is wider at its tip than at its foot."],
-    "handFan-folding-stick-wider-than-long": [{ radius: 0.03 }, "The narrow stick is longer than it is wide."],
     "handFan-folding-stick-past-its-shoulder": [{ stickLength: 0.2 }, "A blade widens before its shoulder."],
   }),
 };

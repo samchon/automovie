@@ -210,10 +210,6 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(sawhorse, {
-    "wood-stock-sawhorse-narrow": [
-      { spread: 0.08 },
-      "The legs lean out from under the beam.",
-    ],
     "wood-stock-sawhorse-legs-past-the-beam": [
       { legSpan: 0.8 },
       "leg-left-front",

@@ -263,6 +263,10 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       { toeHeight: 0.026 },
       "The toes fit under the upper.",
     ],
+    "craft-lace-up-shoe-without-room-for-the-instep": [
+      { instepHeight: 0.026 },
+      "The instep fits under the upper.",
+    ],
     "craft-lace-up-shoe-with-eyelets-over-its-toes": [
       { eyeletPitch: 0.03 },
       "The eyelets end behind the ball.",

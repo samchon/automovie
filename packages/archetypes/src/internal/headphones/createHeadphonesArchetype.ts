@@ -347,14 +347,10 @@ export function createHeadphonesArchetype(
           reason: "A pad lies round within its cup's edge.",
         },
         {
-          terms: { cupDepth: 1, bandThickness: -2 },
+          terms: { bandHeight: 1, stretch: -2 },
           minimum: 0,
-          reason: "The band is no thicker than a cup is deep.",
-        },
-        {
-          terms: { bandHeight: 1, stretch: -2, crownPad: -2 },
-          minimum: 0,
-          reason: "The arch rises above the arms by more than its padding.",
+          open: "minimum",
+          reason: "The arch rises above the arms.",
         },
       ],
     },

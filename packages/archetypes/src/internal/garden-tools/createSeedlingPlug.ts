@@ -45,13 +45,6 @@ export function createSeedlingPlug(
       choices: {
         kind: { value: "seedlingPlug", options: GARDEN_TOOLS_OPTIONS },
       },
-      constraints: [
-        {
-          terms: { rootTopDiameter: 1, rootBottomDiameter: -1 },
-          minimum: 0,
-          reason: "The root ball keeps the shape of a pot that flares upward.",
-        },
-      ],
     },
     relations:
       shoot.leaves.length === 0

@@ -87,11 +87,11 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sculpting-stand-narrow-disc": {
+    create: () => stand({ discDiameter: 0.04 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(stand, {
-    "sculpting-stand-narrow-disc": [
-      { discDiameter: 0.04 },
-      "The disc's edge lies clear of the column.",
-    ],
     "sculpting-stand-without-a-column": [
       { height: 0.05 },
       "The column rises between the base and the disc.",

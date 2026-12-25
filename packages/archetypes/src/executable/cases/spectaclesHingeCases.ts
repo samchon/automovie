@@ -199,6 +199,7 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(pair, {
     "spectacles-narrower-than-its-temples-run": [{ width: 0.1 }, "rightTempleEnd"],
     "spectacles-without-room-for-two-lenses": [{ width: 0.035 }, "A rim and a lens fit on either side of the bridge."],
+    "spectacles-lenses-of-crossed-corners": [{ width: 0.039, bridge: 0.018, thickness: 0.003 }, "A rim and a lens fit on either side of the bridge."],
     "spectacles-hinged-over-the-front": [{ templeHeight: 0.045 }, "The hinge stands within the front."],
     "spectacles-bent-past-the-tip": [{ templeBend: 0.16 }, "The temple bends before its tip."],
     "spectacles-without-pads": [{ padHeight: 0 }, "A pad rests against the nose."],

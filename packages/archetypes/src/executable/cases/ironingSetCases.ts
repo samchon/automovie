@@ -186,11 +186,11 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ironing-set-heel-wider-than-sole": {
     create: () => AutoMovieArchetypeIroningSet.create({ kind: "clothesIron", ...R.clothesIron, heelWidth: 0.13 }, 1),
-    faults: "The heel plate is no wider than the sole it stands on.",
+    promises: [MASS_PROMISE],
   },
   "ironing-set-nose-wider-than-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ kind: "ironingBoard", ...R.ironingBoard, noseWidth: 0.4 }, 1),
-    faults: "The nose is no wider than the board.",
+    promises: [MASS_PROMISE],
   },
   "ironing-set-feet-beyond-the-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ kind: "ironingBoard", ...R.ironingBoard, rearFoot: 0.65 }, 1),

@@ -136,11 +136,11 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clay-workpiece-wide-base": {
     create: () => clay("vessel", { baseDiameter: 0.16 }),
-    faults: "The clay leans out from its base to its belly.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "clay-workpiece-wide-rim": {
     create: () => clay("vessel", { rimDiameter: 0.16 }),
-    faults: "The clay is widest at its belly, not at its rim.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "clay-workpiece-thick-floor": {
     create: () => clay("vessel", { floorThickness: 0.14 }),

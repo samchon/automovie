@@ -72,9 +72,6 @@ export function createRowingMachineArchetype(
       { terms: { plateGap: 1, plateWidth: 2, width: -1 }, maximum: 0, reason: "Both stretchers fit within the machine width." },
       { terms: { caseWidth: 1, width: -1 }, maximum: 0, reason: "Housing fits inside the footprint." },
       ...(fan === undefined ? [] : [
-        { terms: { fanDiameter: 1, caseDepth: -1 }, maximum: 0, reason: "The fan turns inside the length of its housing." },
-        { terms: { fanDiameter: 1, caseHeight: -1 }, maximum: 0, reason: "The fan turns inside the height of its housing." },
-        { terms: { fanThickness: 1, caseWidth: -1 }, maximum: 0, reason: "The fan turns inside the width of its housing." },
         { terms: { fanDiameter: 1, fanOpening: -1 }, maximum: 0, reason: "The fan turns inside the opening of its housing." },
         { terms: { fanOpening: 1, caseDepth: -1 }, maximum: 0, reason: "The opening is cut within the length of the housing." },
         { terms: { fanOpening: 1, caseHeight: -1 }, maximum: 0, reason: "The opening is cut within the height of the housing." },

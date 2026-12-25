@@ -85,11 +85,6 @@ export function createHairdryer(
       },
       constraints: [
         {
-          terms: { bodyDiameter: 1, nozzleDiameter: -1 },
-          minimum: 0,
-          reason: "The nozzle narrows from the housing.",
-        },
-        {
           terms: {
             handleSetback: 1,
             bodyLength: -form.shoulder,

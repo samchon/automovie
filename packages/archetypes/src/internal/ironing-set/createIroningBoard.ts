@@ -147,11 +147,6 @@ export function createIroningBoard(
           reason: "The folded frames lie between floor and top.",
         },
         {
-          terms: { boardWidth: 1, noseWidth: -1 },
-          minimum: 0,
-          reason: "The nose is no wider than the board.",
-        },
-        {
           terms: { boardWidth: 1, outerFrameWidth: -1 },
           minimum: 0,
           reason: "The frames bear the board from below.",

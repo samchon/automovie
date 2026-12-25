@@ -244,11 +244,6 @@ export function createPackingTapeDispenser(
           minimum: 0,
           reason: "The roller hangs no lower than the frame that holds it.",
         },
-        {
-          terms: { rollWidth: 1, handleWidth: -1 },
-          minimum: 0,
-          reason: "The handle stands under the roll.",
-        },
       ],
     },
     relations: [

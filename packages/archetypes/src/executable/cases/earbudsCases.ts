@@ -163,7 +163,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     "earbuds-stem-past-its-head": [{ stemDiameter: 0.01 }, "The stem's end lies inside the round head."],
   }),
   ...faultyCases(charging, {
-    "earbuds-chargingCase-lid-taller-than-base": [{ lidHeight: 0.025 }, "The base is at least as tall as the lid."],
+    "earbuds-chargingCase-all-lid": [{ caseHeight: 0.017 }, "The deck lies above the case's floor."],
     "earbuds-chargingCase-pockets-that-meet": [{ caseWidth: 0.05 }, "Both pockets lie apart and inside the case's walls."],
     "earbuds-chargingCase-pocket-through-its-wall": [{ caseDepth: 0.02 }, "A pocket lies between the front and back walls."],
   }),

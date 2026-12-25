@@ -365,9 +365,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-foreign-dimension": faulty(() =>
     plug({ potHeight: nurseryPot.potHeight }),
   ),
-  "garden-tools-seedling-plug-undercut": faulty(() =>
-    plug({ rootTopDiameter: 0.05 }),
-  ),
+  "garden-tools-seedling-plug-undercut": {
+    create: () => plug({ rootTopDiameter: 0.05 }),
+    promises: [RESTING_PROMISE],
+  },
   "garden-tools-nursery-pot-rest": {
     create: () => pot(),
     promises: [
@@ -413,8 +414,9 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-nursery-pot-foreign-dimension": faulty(() =>
     pot({ stemHeight: seedling.stemHeight }),
   ),
-  "garden-tools-nursery-pot-narrow-top": faulty(() =>
-    pot({ potTopDiameter: 0.06 }),
-  ),
+  "garden-tools-nursery-pot-narrow-top": {
+    create: () => pot({ potTopDiameter: 0.06 }),
+    promises: [RESTING_PROMISE, spanPromise("x", "potTopDiameter", ["rim"])],
+  },
   "garden-tools-nursery-pot-flat": faulty(() => pot({ potHeight: 0.0016 })),
 };

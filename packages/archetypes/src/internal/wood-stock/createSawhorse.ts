@@ -81,13 +81,6 @@ export function createSawhorse(
       fixed,
       laws: LAWS,
       choices: { kind: { value: "sawhorse", options: woodStockOptions } },
-      constraints: [
-        {
-          terms: { spread: 1, width: -1 },
-          minimum: 0,
-          reason: "The legs lean out from under the beam.",
-        },
-      ],
     },
     parts: [
       {

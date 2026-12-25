@@ -157,7 +157,10 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   "ritual-props-prayer-mat-foreign-dimension": faulty(() =>
     mat({ diameter: meditationCushion.diameter }),
   ),
-  "ritual-props-prayer-mat-square": faulty(() => mat({ width: 1.2 })),
+  "ritual-props-prayer-mat-square": {
+    create: () => mat({ width: 1.2 }),
+    promises: [RESTING_PROMISE, spanPromise("x", "width", ["mat"])],
+  },
   "ritual-props-prayer-mat-knees-off-the-mat": faulty(() =>
     mat({ kneeDistance: 0.05 }),
   ),

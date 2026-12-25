@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { LACE_UP_SHOE_REFERENCE } from "./LACE_UP_SHOE_REFERENCE";
+import { LACE_UP_SHOE_TOE } from "./LACE_UP_SHOE_TOE";
 import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
 
 /**
@@ -77,11 +78,6 @@ export function drawLaceUpShoe(
       },
       constraints: [
         {
-          terms: { width: 1, heelWidth: -1 },
-          minimum: 0,
-          reason: "The heel is no wider than the ball.",
-        },
-        {
           terms: { heelWidth: 0.5, wall: -1 },
           minimum: 0,
           reason: "A heel fits between the walls.",
@@ -107,17 +103,20 @@ export function drawLaceUpShoe(
           reason: "The foot goes in behind the tongue.",
         },
         {
-          terms: { instepHeight: 1, toeHeight: -1 },
-          minimum: 0,
-          reason: "The upper falls toward the toe.",
-        },
-        {
           terms: { toeHeight: 1, soleThickness: -1, wall: -1 },
           minimum: 0,
           reason: "The toes fit under the upper.",
         },
         {
-          terms: { width: 0.15, wall: -1 },
+          terms: { instepHeight: 1, soleThickness: -1, wall: -1 },
+          minimum: 0,
+          reason: "The instep fits under the upper.",
+        },
+        {
+          terms: {
+            width: 0.5 * Math.min(...LACE_UP_SHOE_TOE.map(({ wide }) => wide)),
+            wall: -1,
+          },
           minimum: 0,
           reason: "The toes fit between the walls.",
         },

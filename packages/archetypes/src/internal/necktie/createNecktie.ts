@@ -72,13 +72,8 @@ export function createNecktie(
           },
         },
       },
-      // Every row orders the lengths and widths along the one tie.
+      // Every row orders the lengths along the one tie.
       constraints: [
-        {
-          terms: { knotSize: 1, knotBase: -1 },
-          minimum: 0,
-          reason: "The knot narrows toward the blades.",
-        },
         {
           terms: { length: 1, knotSize: -1, bladeWidth: -0.5 },
           minimum: 0,
@@ -88,11 +83,6 @@ export function createNecktie(
           terms: { length: 1, knotSize: -1, tailRise: -1 },
           minimum: 0,
           reason: "The tail ends below the knot.",
-        },
-        {
-          terms: { bladeWidth: 1, tailWidth: -1 },
-          minimum: 0,
-          reason: "The front blade is the wide one.",
         },
       ],
     },

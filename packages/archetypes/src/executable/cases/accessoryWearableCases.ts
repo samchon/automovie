@@ -143,15 +143,21 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     create: () => belt({ waist: 0.85 }),
     promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "length"), facingPromise("tongueTip", "x", 180)],
   },
+  "accessoryWearable-belt-as-thick-as-wide": {
+    create: () => belt({ width: 0.003 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "accessoryWearable-fastenedBelt-as-thick-as-wide": {
+    create: () => fastened({ width: 0.003 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(belt, {
     "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
     "accessoryWearable-belt-without-strap": [{ length: 0.14 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.003 }, "A strap is wider than it is thick."],
     "accessoryWearable-belt-pin-into-strap": [{ pinTravel: 200 }, "A pin turned half round lies on the strap behind it."],
   }),
   ...faultyCases(fastened, {
     "accessoryWearable-fastenedBelt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.003 }, "A strap is wider than it is thick."],
   }),
 };

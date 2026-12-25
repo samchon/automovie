@@ -124,7 +124,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-neck-wider-than-tin": {
     create: () => AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...R.cocktailShaker, neckDiameter: 0.1 }, 1),
-    faults: "The strainer narrows to its neck.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "bar-hospitality-no-room-for-a-cup": {
     create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),

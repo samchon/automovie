@@ -121,11 +121,6 @@ export function createBoxCutter(
           reason: "The slider covers the slit.",
         },
         {
-          terms: { bodyLength: 1, sliderTravel: -1, sliderLength: -2 },
-          minimum: 0,
-          reason: "The slider stops on the body and leaves room for the hand.",
-        },
-        {
           terms: { bodyLength: 1, bladeLength: -1 },
           minimum: 0,
           reason: "The retracted blade lies inside the body.",

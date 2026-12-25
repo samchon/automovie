@@ -122,11 +122,6 @@ export function createBowtie(
           reason: "The knot gathers the wings.",
         },
         {
-          terms: { wingHeight: 1, knotHeight: -1 },
-          minimum: 0,
-          reason: "The bow lies on its wings and not on its knot.",
-        },
-        {
           terms: { wingSpan: 1, knotSize: -1 },
           minimum: 0,
           reason: "The wings reach past the knot.",
@@ -160,6 +155,7 @@ export function createBowtie(
         ...cordOf(matter, ["knot"]),
       },
     ],
+    relations: [{ type: "above", things: ["knot"] }],
     // The band passes through the back of the knot.
     fits: [{ parts: ["knot", "band"], depth: scaled(0.5, thickness) }],
     connections: [

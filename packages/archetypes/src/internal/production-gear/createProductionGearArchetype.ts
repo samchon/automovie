@@ -68,11 +68,6 @@ export function createProductionGearArchetype(
     seed,
     [
       {
-        terms: { width: 1, stickHeight: -1 },
-        minimum: 0,
-        reason: "The clap stick is longer than it is high.",
-      },
-      {
         terms: { diameter: 1, innerDiameter: -1 },
         minimum: 0,
         reason: "The inner tube runs inside the outer one.",
@@ -86,16 +81,6 @@ export function createProductionGearArchetype(
         terms: { outerLength: 1, innerLength: -1 },
         minimum: 0,
         reason: "The inner tube is no longer than the outer one.",
-      },
-      {
-        terms: { cameraHeight: 1, lensDiameter: -1 },
-        minimum: 0,
-        reason: "The lens is no taller than the camera.",
-      },
-      {
-        terms: { cameraWidth: 1, lensDiameter: -1 },
-        minimum: 0,
-        reason: "The lens is no wider than the camera.",
       },
       {
         terms: { spread: 0.5, columnDiameter: -build.leg.pivot },

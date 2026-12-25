@@ -63,11 +63,6 @@ export function createSculptingStandArchetype(
           reason: "The column rises between the base and the disc.",
         },
         {
-          terms: { discDiameter: 1, columnDiameter: -1 },
-          minimum: 0,
-          reason: "The disc's edge lies clear of the column.",
-        },
-        {
           terms: { discDiameter: 1, rimLength: -1 },
           minimum: 0,
           reason: "The run for the fingers is no longer than the disc is wide.",

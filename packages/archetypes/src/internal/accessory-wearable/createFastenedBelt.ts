@@ -97,17 +97,12 @@ export function createFastenedBelt(
       seed,
       fixed: authored,
       choices: { kind: { value: "fastenedBelt", options: ACCESSORY_LIMITS } },
-      // The first row keeps the strap within the buckle's opening.
+      // The strap stays within the buckle's opening.
       constraints: [
         {
           terms: { buckleWidth: 1, width: -1, thickness: -2 * buckle.bar },
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
-        },
-        {
-          terms: { width: 1, thickness: -1 },
-          minimum: 0,
-          reason: "A strap is wider than it is thick.",
         },
       ],
     },

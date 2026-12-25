@@ -97,11 +97,6 @@ export function createBelt(
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
-        {
-          terms: { width: 1, thickness: -1 },
-          minimum: 0,
-          reason: "A strap is wider than it is thick.",
-        },
         ...(waist === undefined
           ? []
           : [

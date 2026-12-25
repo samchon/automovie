@@ -169,11 +169,6 @@ export function createPrayerMat(
         },
       },
       constraints: [
-        {
-          terms: { length: 1, width: -1 },
-          minimum: 0,
-          reason: "The mat runs longer than it is wide.",
-        },
         ...zones.flatMap(({ distance, reason }) => [
           { terms: { [distance]: 1, zoneDepth: -0.5 }, minimum: 0, reason },
           { terms: { length: 1, [distance]: -1, zoneDepth: -0.5 }, minimum: 0, reason },

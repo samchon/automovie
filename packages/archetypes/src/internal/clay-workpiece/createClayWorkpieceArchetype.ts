@@ -108,16 +108,6 @@ export function createClayWorkpieceArchetype(
           reason: "The rim runs round the mouth.",
         },
         {
-          terms: { bellyDiameter: 1, baseDiameter: -1 },
-          minimum: 0,
-          reason: "The clay leans out from its base to its belly.",
-        },
-        {
-          terms: { bellyDiameter: 1, rimDiameter: -1 },
-          minimum: 0,
-          reason: "The clay is widest at its belly, not at its rim.",
-        },
-        {
           terms: { height: 1, floorThickness: -1 },
           minimum: 0,
           reason: "The wall rises from the floor to the rim.",

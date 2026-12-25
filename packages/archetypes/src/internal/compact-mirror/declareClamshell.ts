@@ -91,9 +91,9 @@ export function declareClamshell<Id extends string>(
       reason: "The case's wall holds the hinge.",
     },
     {
-      terms: { diameter: 0.5, thickness: -1 },
+      terms: { diameter: 0.5, thickness: -3 * build.chamfer },
       minimum: 0,
-      reason: "The shut case is flatter than it is wide.",
+      reason: "The rim leaves a mirror inside it.",
     },
   ];
   const parts: Node<IAutoMovieModelElement>[] = [

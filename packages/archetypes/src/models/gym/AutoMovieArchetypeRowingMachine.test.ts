@@ -103,7 +103,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assertArchetypeFault(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
     assertArchetypeFault(create({ handleInset: 0.4 }), /handle enters .* into fan/);
     assertArchetypeFault(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
-    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
-    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /within the length of the housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /stays stand in the housing beside the fan/);
   });
 });

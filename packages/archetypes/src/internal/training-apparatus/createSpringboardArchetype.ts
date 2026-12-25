@@ -36,7 +36,6 @@ export function createSpringboardArchetype(
     },
     constraints: [
       { terms: { crest: 1, length: -1 }, maximum: 0, reason: "The deck reaches its height within its length." },
-      { terms: { height: 1, front: -1 }, minimum: 0, reason: "The deck rises along the run-up." },
       { terms: { baseLength: 1, length: -1 }, maximum: 0, reason: "The base ends under the deck." },
     ],
   }, { base: SPRINGBOARD_SHARES.thickness, spring: SPRINGBOARD_SHARES.spring }), { location, id, colors, springs, rows, press });
