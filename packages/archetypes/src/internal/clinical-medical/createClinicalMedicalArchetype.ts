@@ -169,7 +169,7 @@ export function createClinicalMedicalArchetype(
     },
     {
       terms: { footHeight: 1, poleDiameter: 1 },
-      minimum: params.kind === "stretcher" ? (params.sag ?? 0) : 0,
+      minimum: "sag" in params ? (params.sag ?? 0) : 0,
       reason: "The loaded canvas stays off the ground.",
     },
   ]);
