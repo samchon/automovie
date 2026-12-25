@@ -18,8 +18,9 @@ export namespace AutoMovieRenderGroundImprint {
    * changes, so a seek and sequential playback draw the same ground and a
    * second without a new print uploads nothing.
    *
-   * A spacing that is not positive, or a rectangle off the grid or without a
-   * cell, throws.
+   * A rectangle off the grid is drawn out to the next samples, and the mesh names
+   * its moved sides as a fault, which `AutoMovieRenderInspection.observePlacedScene`
+   * reports. A spacing that is not positive, or a rectangle without a cell, throws.
    */
   export function prepare(
     props: IAutoMovieRenderPrepareGroundImprintProps,

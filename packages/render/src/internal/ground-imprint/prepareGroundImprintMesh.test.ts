@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderGroundImprintObject } from "../../scene/mesh/IAutoMovieRenderGroundImprintObject";
 import { AutoMovieRenderGroundImprint } from "../../index";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 
 describe("AutoMovieRenderGroundImprint", (): void => {
   /** Level ground one metre up, as the core's own imprint test stands it. */
@@ -100,13 +101,29 @@ describe("AutoMovieRenderGroundImprint", (): void => {
       assert.equal((rigid.mesh.geometry.attributes.position as THREE.BufferAttribute).getY(at), 1);
   });
 
-  test("refuses a rectangle off the grid or without a cell, and detaches on dispose", (): void => {
+  test("draws a rectangle off the grid out to the next samples, and names the sides", (): void => {
+    const material: THREE.Material = new THREE.MeshStandardMaterial();
+    const { mesh } = AutoMovieRenderGroundImprint.prepare({
+      imprint: prepared(0.01), spacing: 1, bounds: { ...BOUNDS, minX: 0.5, maxZ: 5.5 }, material,
+    });
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox!;
+    assert.deepEqual([min.x, max.x, min.z, max.z], [0, 6, 0, 6]);
+    const [fault, ...others] = listDrawFaults(mesh).findings;
+    assert.deepEqual([fault?.code, others.length], ["ground-imprint-bounds", 0]);
+    assert.match(fault!.message, /minX 0\.5 to 0, maxZ 5\.5 to 6/u);
+
+    // Three spacings of 0.1 are not 0.3 in doubles, and are the same place as drawn.
+    const fine: IAutoMovieRenderGroundImprintObject = AutoMovieRenderGroundImprint.prepare({
+      imprint: prepared(0.01), spacing: 0.1, bounds: { minX: 0, maxX: 0.3, minZ: 0, maxZ: 0.3 }, material,
+    });
+    assert.equal(fine.mesh.geometry.getAttribute("position").count, 16);
+    assert.deepEqual(listDrawFaults(fine.mesh).findings, []);
+  });
+
+  test("refuses a rectangle without a cell or a spacing, and detaches on dispose", (): void => {
     const imprint: AutoMovieGeometryGroundImprint.IPrepared = prepared(0.01);
     const material: THREE.Material = new THREE.MeshStandardMaterial();
-    assert.throws(
-      () => AutoMovieRenderGroundImprint.prepare({ imprint, spacing: 1, bounds: { ...BOUNDS, minX: 0.5 }, material }),
-      /minX 0.5 is not a whole number/u,
-    );
     assert.throws(
       () => AutoMovieRenderGroundImprint.prepare({ imprint, spacing: 1, bounds: { ...BOUNDS, maxZ: 0 }, material }),
       /span no cell/u,

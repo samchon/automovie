@@ -4,36 +4,44 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderGroundImprintObject } from "../../scene/mesh/IAutoMovieRenderGroundImprintObject";
 import type { IAutoMovieRenderPrepareGroundImprintProps } from "../../scene/mesh/IAutoMovieRenderPrepareGroundImprintProps";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 
 /**
  * Build the ground mesh over a rectangle of an imprint's sample grid and the
  * reader that shows it at a film second.
  *
- * A side is `round(side / spacing)` columns from world zero only when that many
- * spacings give the side back exactly, and each vertex stands at its column
- * times the spacing, the plan point the imprint lowers.
+ * Each vertex stands at a whole number of spacings from world zero, the plan
+ * point the imprint lowers. A side between two of them is drawn out to the next
+ * one, and the mesh names it as a fault. A side is on the grid when both are
+ * the same place as drawn, in single precision.
  */
 export function prepareGroundImprintMesh(
   props: IAutoMovieRenderPrepareGroundImprintProps,
 ): IAutoMovieRenderGroundImprintObject {
   const { imprint, spacing, bounds, material } = props;
-  const validSpacing: boolean = spacing > 0;
-  if (!validSpacing)
+  if (spacing <= 0)
     throw new Error(`Ground imprint spacing ${spacing} is not a positive length`);
-  const column = (side: number, name: keyof typeof bounds): number => {
-    const index: number = Math.round(side / spacing);
-    if (!Number.isSafeInteger(index) || index * spacing !== side)
-      throw new Error(
-        `Ground imprint bound ${name} ${side} is not a whole number of the spacing ${spacing} from world zero`,
-      );
-    return index;
-  };
-  const left: number = column(bounds.minX, "minX");
-  const right: number = column(bounds.maxX, "maxX");
-  const near: number = column(bounds.minZ, "minZ");
-  const far: number = column(bounds.maxZ, "maxZ");
-  if (right <= left || far <= near)
+  if (
+    Math.fround(bounds.maxX) <= Math.fround(bounds.minX) ||
+    Math.fround(bounds.maxZ) <= Math.fround(bounds.minZ)
+  )
     throw new Error("Ground imprint bounds span no cell");
+  const moved: string[] = [];
+  function column(
+    name: keyof typeof bounds,
+    outward: (value: number) => number,
+  ): number {
+    const side: number = bounds[name];
+    const nearest: number = Math.round(side / spacing);
+    if (Math.fround(nearest * spacing) === Math.fround(side)) return nearest;
+    const index: number = outward(side / spacing);
+    moved.push(`${name} ${side} to ${index * spacing}`);
+    return index;
+  }
+  const left: number = column("minX", Math.floor);
+  const right: number = column("maxX", Math.ceil);
+  const near: number = column("minZ", Math.floor);
+  const far: number = column("maxZ", Math.ceil);
 
   const columns: number = right - left + 1;
   const rows: number = far - near + 1;
@@ -67,6 +75,12 @@ export function prepareGroundImprintMesh(
   const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
   mesh.name = "ground-imprint";
   mesh.receiveShadow = true;
+  if (moved.length !== 0)
+    setDrawFault(mesh, {
+      code: "ground-imprint-bounds",
+      category: "warning",
+      message: `The pressed ground is drawn to whole spacings of ${spacing} m from world zero: ${moved.join(", ")}.`,
+    });
 
   // Print start seconds, ascending, for counting the prints shown at a second.
   const starts: number[] = imprint.prints
