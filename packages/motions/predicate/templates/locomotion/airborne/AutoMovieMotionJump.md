@@ -8,9 +8,9 @@ One course declares the still, the optional step, the sinking, the push, the fli
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder shapes balance by hand from the dip: the hips go back by `0.8 * dips` and the chest ahead by `0.11 - 0.3 * dips` (`AutoMovieMotionJump.ts:69`, also the fixed landing places at `:73`). Declare the balance over the feet, which the compiler solves, or make those places authored inputs.
+`still`, `sinks`, `pushes`, `low` (crouch hips/chest), and `absorbed` (landing hips/chest) are required authored inputs of `IJump` (`AutoMovieMotionJump.ts:24-44,62-84`); the builder shapes no crouch or landing counterbalance from a dip scalar.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

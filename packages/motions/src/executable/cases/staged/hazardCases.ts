@@ -3,6 +3,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { SIGNS } from "../../../internal/sign/SIGNS";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -81,7 +82,10 @@ interface IRetreat {
 /** Both hands fly up before the chest, and the face is shocked. */
 function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
-    AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff", stood: STAGE_START }),
+    AutoMovieMotionSign.give({
+      id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff",
+      times: { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
+    }),
     ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", AXES.up, "wards/shown", { least: limbs.arm(0.09) })),
   ];
 }

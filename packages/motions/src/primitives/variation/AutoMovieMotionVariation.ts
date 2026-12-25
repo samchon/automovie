@@ -25,11 +25,11 @@ export namespace AutoMovieMotionVariation {
     readonly key: string;
 
     /**
-     * Standard deviations at which each draw is cut off. 2 when absent.
+     * Standard deviations at which each draw is cut off.
      *
      * @exclusiveMinimum 0
      */
-    readonly cut?: number;
+    readonly cut: number;
   }
 
   /** A place that is missed. */

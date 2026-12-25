@@ -1,16 +1,34 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ZERO } from "../../internal/statement/ZERO";
+import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { limbsOf } from "../../internal/whole-body/limbsOf";
+import { tilted } from "../../internal/whole-body/tilted";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
 import { AutoMovieMotionMount } from "./AutoMovieMotionMount";
 
 const SEAT: IAutoMovieFrameReference = onPart("horse", "seat");
 const STEP: IAutoMovieMotionJoin = { a: onPart("horse", "leftStirrup"), b: onPart("a", "leftToePads") };
 const RESTS: IAutoMovieMotionJoin = { a: onPart("horse", "rightStirrup"), b: onPart("a", "rightToePads") };
 const HOLDS: readonly IAutoMovieMotionJoin[] = [{ a: onPart("horse", "mane"), b: onPart("a", "leftPalm") }];
+
+const seatHoldOf = (body: IAutoMovieMotionBody): IAutoMovieDirections => {
+  const play = bounded(limbsOf(body).leg(0.054));
+  return { ...tilted(50), x: play, y: ZERO, z: play, turnY: bounded(20) };
+};
+const footHoldOf = (body: IAutoMovieMotionBody): IAutoMovieDirections => {
+  const play = bounded(limbsOf(body).leg(0.054));
+  return { ...tilted(15), x: play, y: ZERO, z: play, turnY: bounded(30) };
+};
+const STEP_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.416, over: 0.32, planted: 0.416, seated: 0.448 };
+const PLAIN_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 1.092, behind: 0.44408, over: 0.3416, planted: 0.44408, seated: 0.47824 };
+const DISMOUNT_TIMES: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
+const LANDING: AutoMovieMotionMount.ILanding = { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 };
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
@@ -35,6 +53,10 @@ describe("Mounting and dismounting astride", (): void => {
       holds: HOLDS,
       step: STEP,
       rests: RESTS,
+      clears: 0.1,
+      mount: "horse",
+      seatHold: seatHoldOf("a"),
+      times: STEP_MOUNT_TIMES,
     });
     const mountRoot = findStatement(mounted, "way", "goes", "way", "rootAt2");
     assert.ok(mountRoot.type === "goal" && mountRoot.aim.type === "frame");
@@ -57,7 +79,13 @@ describe("Mounting and dismounting astride", (): void => {
       holds: HOLDS,
       step: STEP,
       rests: RESTS,
+      clears: 0.1,
+      mount: "horse",
+      seatHold: seatHoldOf("a"),
+      footHold: footHoldOf("a"),
       onto: ["ground"],
+      times: DISMOUNT_TIMES,
+      landing: LANDING,
     });
     const dismountRoot = findStatement(dismounted, "way", "goes", "way", "rootAt0");
     assert.ok(dismountRoot.type === "goal" && dismountRoot.aim.type === "frame");
@@ -86,6 +114,10 @@ describe("Mounting and dismounting astride", (): void => {
       holds: HOLDS,
       step: STEP,
       rests: RESTS,
+      clears: 0.1,
+      mount: "horse",
+      seatHold: seatHoldOf("a"),
+      times: STEP_MOUNT_TIMES,
     });
     const mountWay = findStatement(mounted, "way", "goes", "way");
     assert.ok(mountWay.type === "group");
@@ -104,7 +136,13 @@ describe("Mounting and dismounting astride", (): void => {
       holds: HOLDS,
       step: STEP,
       rests: RESTS,
+      clears: 0.1,
+      mount: "horse",
+      seatHold: seatHoldOf("a"),
+      footHold: footHoldOf("a"),
       onto: ["ground"],
+      times: DISMOUNT_TIMES,
+      landing: LANDING,
     });
     const dismountWay = findStatement(dismounted, "way", "goes", "way");
     assert.ok(dismountWay.type === "group");
@@ -126,6 +164,9 @@ describe("Mounting and dismounting astride", (): void => {
       step: null,
       rests: { a: onPart("horse", "rightStirrup"), b: onPart(body, "rightToePads") },
       clears: 0.14,
+      mount: "horse",
+      seatHold: seatHoldOf(body),
+      times: PLAIN_MOUNT_TIMES,
     });
     const clear = findStatement(mounted, "way", "clears", "way", "clear");
     assert.ok(clear.type === "meeting");

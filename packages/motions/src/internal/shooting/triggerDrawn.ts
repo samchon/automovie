@@ -7,10 +7,10 @@ import { onPart } from "../statement/onPart";
 import { tilted } from "../whole-body/tilted";
 
 /** The pad of an index finger comes to the trigger of a held weapon, draws it until the shot breaks and lets it go forward. */
-export function triggerDrawn({ thing, travel, body, side, meets = 0.1 }: triggerDrawn.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
+export function triggerDrawn({ thing, travel, body, side, meets = 0.1, releases = 0.15 }: triggerDrawn.ITrigger): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
     by: { a: onPart(thing, "trigger#contact"), b: facing(onPart(body, `${side}IndexPad`)), hold: tilted(45) },
-    meets, coordinate: { body: thing, of: "trigger" }, pulled: travel, released: 0, releases: 0.15, pace: { type: "eased" },
+    meets, coordinate: { body: thing, of: "trigger" }, pulled: travel, released: 0, releases, pace: { type: "eased" },
   };
 }
 export namespace triggerDrawn {
@@ -26,5 +26,8 @@ export namespace triggerDrawn {
 
     /** Seconds until the finger is there. A tenth of a second when absent. */
     readonly meets?: number;
+
+    /** Seconds in which the trigger returns. 0.15 when absent. */
+    readonly releases?: number;
   }
 }

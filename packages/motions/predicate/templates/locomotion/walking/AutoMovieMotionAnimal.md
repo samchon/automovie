@@ -8,9 +8,9 @@ One group declares the beats of the act with the way of the trunk, the feet that
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Absent `feet` become the four feet of the archetype quadrupeds (`AutoMovieMotionAnimal.ts:99`, `227`), a default policy that fits one family of bodies. Require `feet`, or let a named row state them as its own data.
+`feet` is a required authored input of `IAct` (`AutoMovieMotionAnimal.ts:62,82`); the builder supplies no quadruped foot default and scales the authored/named row directly by `size`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

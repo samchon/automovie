@@ -1,6 +1,8 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import type { sized } from "../../../internal/whole-body/sized";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
@@ -8,7 +10,11 @@ import { GROUND_TOP } from "./GROUND_TOP";
 
 /** `AutoMovieMotionWalk.onMarks` for the person `a`, who has stood since the begin of the staging. */
 export function stepsTo({ steps, ground = GROUND_TOP, ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
-  return AutoMovieMotionWalk.onMarks({ ...way, marks: steps, ground, location: here(), body: "a", stood: STAGE_START });
+  const defaultLift = limbsOf("a").leg(0.055);
+  const [first, ...rest] = steps.map(({ lift = defaultLift, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift }));
+  return AutoMovieMotionWalk.onMarks({
+    ...way, marks: [first!, ...rest], shared: walkHelpers.SHARED, loads: walkHelpers.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
+  });
 }
 export namespace stepsTo {
   /** A way over places. */
@@ -35,10 +41,10 @@ export namespace stepsTo {
     /** Where each sole is at the begin, on something that moves. Where it was in the world when absent. */
     readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
-  export type IStep = AutoMovieMotionWalk.IMark;
+  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift"> & { readonly lift?: sized.ILength };
 
   /** Seconds from the begin to a landing, the last one when no number is stated. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">, count?: number): number {
-    return walkHelpers.marksLast({ marks: steps, seconds }, count);
+    return walkHelpers.marksLast({ marks: steps, seconds, shared: walkHelpers.SHARED }, count);
   }
 }

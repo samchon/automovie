@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses the left foot ahead when none is stated (`AutoMovieMotionFight.ts:75`) and fixes the beats, the hips and the fists' seconds in the function and in `fightCourse.ts:70` and `:84-95`, `fistRaised.ts:14` and `AutoMovieMotionFight.ts:191`. Required: take the foot, the places and the times as inputs.
+`lead`, `ground`, and `stance` (beat durations, stance offsets, hand-close arrival, and fist raise timing/offsets) are required authored inputs of `IGuard` (`AutoMovieMotionFight.ts:53-94`); no default lead foot, places, or durations remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,9 +28,9 @@ It chooses the left foot ahead when none is stated (`AutoMovieMotionFight.ts:75`
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses the left foot, the ground and the default part of the partner and the table of speeds, distances, degrees and seconds of `BLOWS` (`AutoMovieMotionFight.ts:119-162`, `internal/fight/BLOWS.ts:10-45`), and the fixed `spread: 3` and `FINISH` (`AutoMovieMotionFight.ts:161`, `206`). Required: take these as inputs or let the compiler decide what is derived.
+`lead`, `ground`, `stance`, `blow`, `timing` (`winds`, `finish`, `settles`, `elbowSpread`, `push`, `sinks`, `hopTimes`, `kickTimes`), `against` (with explicit `on`), and `speed` are required authored inputs of `IStrike` (`AutoMovieMotionFight.ts:99-192`); no hidden table lookup, default partner part, or hardcoded spread/finish durations remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

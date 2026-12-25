@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It fills `count`, `cycle`, `keep` and `back` when the sign states none, rounds half cycles and chooses between cycles and strokes itself (`AutoMovieMotionSign.ts:245-246`, `356-361`). Required: state these in the sign or take them from the author.
+`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive` (`AutoMovieMotionSign.ts:55-86,368-378`); the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a lossless structural lowering locked by `AutoMovieMotionSign.test.ts:105-212`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,9 +28,9 @@ It fills `count`, `cycle`, `keep` and `back` when the sign states none, rounds h
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It applies the same default times and the same choice between cycles and strokes (`AutoMovieMotionSign.ts:245-246`, `356-361`). Required: state them in the signs.
+Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) (`AutoMovieMotionSign.ts:55-115,368-378`), with no hidden timing defaults.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -48,9 +48,9 @@ No test calls `phrase`; only the staged cases use it. Required: play it through 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses the index, 0.5 s to arrive, stay and go back and the tolerances of 3 and 45 degrees (`AutoMovieMotionSign.ts:149-158`). Required: take them from the author.
+`with`, `arrives`, `lasts`, `back`, and `within` (`aim` and `palmUp` tolerances) are required authored inputs of `IPoint` (`AutoMovieMotionSign.ts:127-166`); no default pointing part, durations, or angular tolerances remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -68,9 +68,9 @@ It chooses the index, 0.5 s to arrive, stay and go back and the tolerances of 3 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses flat hands, 0.5 s for each part, 0.4 s between two sizes and the place of the palms before the chest (`AutoMovieMotionSign.ts:179-190`). Required: take these from the author.
+`fingers`, `arrives`, `lasts`, `back`, `place` (`up` and `ahead` arm shares), and `to.arrives` (when changing size) are required authored inputs of `ISize` (`AutoMovieMotionSign.ts:169-203`); no default hand shape, durations, or palm placement remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

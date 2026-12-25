@@ -25,9 +25,9 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
 }
 
 /** Seconds for which the foot waits on the floor before its second step, a second after the first one. */
-const waits = (air?: number, stepAir?: number): number => {
+const waits = (air: number, stepAir?: number): number => {
   const { statements } = AutoMovieMotionDance.steps({
-    id: "dances", from: STAGE_START, body: "a", by: "leg", ...(air === undefined ? {} : { air }),
+    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air,
     steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 }, ...(stepAir === undefined ? {} : { air: stepAir }) }],
   });
   const off = statements.find(({ id }) => id === "off two");
@@ -39,7 +39,7 @@ const waits = (air?: number, stepAir?: number): number => {
 
 test("a foot is in the air for the stated seconds, for the whole dance or for one step", (): void => {
   const near = (value: number, wanted: number): void => assert.ok(Math.abs(value - wanted) <= 1e-9, `${value} is not ${wanted}`);
-  near(waits(), 0.75);
+  near(waits(0.25), 0.75);
   near(waits(0.2), 0.8);
   near(waits(0.2, 0.4), 0.6);
 });

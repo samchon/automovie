@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It states 0.3 s of standing when none is given and a chosen lean tolerance of 4 degrees (`AutoMovieMotionBow.ts:55`, `127`). Required: take the time and the tolerance from the author.
+`still` and `tolerance` are required authored inputs of `IBow` (`AutoMovieMotionBow.ts:34,46,59`); the centre of mass stays over its base so the compiler solves the hip counterbalance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,9 +28,9 @@ No test calls `bow`; only the staged cases use it. Required: play it through the
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses 0.3 s of standing, 0.3 and 0.15 legs of the foot's way and 0.3 s of settling when none are stated (`AutoMovieMotionBow.ts:98`, `110`). Required: take these from the author.
+`still`, `back`, `across`, and `settles` are required authored inputs of `ICurtsy` (`AutoMovieMotionBow.ts:34,92-96,105-119`); the builder supplies no default durations or foot offsets.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

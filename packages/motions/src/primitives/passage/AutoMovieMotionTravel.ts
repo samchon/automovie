@@ -136,8 +136,8 @@ export namespace AutoMovieMotionTravel {
     /** Share of a period by which it is ahead. 0 when absent. */
     readonly ahead?: number;
 
-    /** Seconds in which it swells and dies away. Half a period when absent. */
-    readonly ramp?: number;
+    /** Seconds in which it swells and dies away. */
+    readonly ramp: number;
 
     /** Seconds since the begin between which it beats. The whole time when absent. */
     readonly from?: number;
@@ -180,7 +180,7 @@ export namespace AutoMovieMotionTravel {
             type: "keys", id: `keys${index}`, body, pace,
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
-          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp = period / 2, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
+          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
             id: `beats${index}`, location, from: second(from), lasts: to - from, ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
             on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: order * trails })),
           })),

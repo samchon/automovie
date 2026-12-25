@@ -100,11 +100,16 @@ function holstered(): IStagedCase {
 }
 
 /** Both hands bring the pistol up, keep it there while the eyes are on the mark, and it stays so. */
-function presented(how: AutoMovieMotionPistol.Carriage, rise: number, side: AutoMovieBodySide = "right"): IStagedCase {
+function presented(how: "aim" | keyof typeof AutoMovieMotionPistol.READY_CARRIAGES, rise: number, side: AutoMovieBodySide = "right"): IStagedCase {
+  const carriage: AutoMovieMotionPistol.Carriage = how === "aim" ? "aim" : AutoMovieMotionPistol.READY_CARRIAGES[how];
   return companyCase(`firearm-present-${how}${side === "left" ? "-left" : ""}`, {
     seconds: 2.2, things: () => [pistol()],
     does: () => [
-      AutoMovieMotionPistol.carry({ id: "raises", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side, how }), jointKept("gun", "slide", 0), ...along("raises/shown", rise),
+      AutoMovieMotionPistol.carry({
+        id: "raises", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side, how: carriage,
+        reach: limbs.arm(0.75), arrives: 0.6, tolerance: 2, closing: PISTOL_CLOSING,
+      }),
+      jointKept("gun", "slide", 0), ...along("raises/shown", rise),
       seen.apart(`${side}Palm`, GRIP, "raises/shown", { most: 0.08 }), seen.apart(`${otherOf(side)}Palm`, GRIP, "raises/shown", { most: 0.1 }),
     ],
   });
@@ -118,7 +123,12 @@ function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"):
     seconds: 2.4, things: () => [pistol(), cartridge("spent"), cartridge("next"), ...(shown ? [round()] : [])],
     does: () => [
       jointKept("gun", "slide", 0, { until: launch }),
-      AutoMovieMotionPistol.fire({ id: "fires", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side, travel: TRIGGER, lock: PISTOL_LOCK, kick: PISTOL_KICK, ...(shown ? { shots: [{ grip: null, thing: onPart("round", "body"), leaves: null }] } : {}) }),
+      AutoMovieMotionPistol.fire({
+        id: "fires", location: here(), from: STAGE_START, body: "a", gun: "gun", grips: PISTOL_GRIPS, side,
+        reach: limbs.arm(0.75), arrives: 0.6, tolerance: 2, closing: PISTOL_CLOSING,
+        travel: TRIGGER, lock: PISTOL_LOCK, breaks: 0.3, recovers: 0.32, stays: 0.1, trigger: { meets: 0.1, releases: 0.15 },
+        kick: PISTOL_KICK, shots: shown ? [{ grip: null, thing: onPart("round", "body"), leaves: null }] : [],
+      }),
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),
       AutoMovieMotionPosture.play({
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
@@ -366,6 +376,7 @@ const TRIGGER: number = 0.012;
 const PISTOL_LOCK: number = 0.01;
 const PISTOL_GRIPS = { primary: { radius: 0.019, round: 65 }, support: { radius: 0.036, round: 100, x: -0.012 } } as const;
 const PISTOL_KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, turn: { x: -8, y: 0, z: 0 }, rises: 0.05, returns: 0.25 };
+const PISTOL_CLOSING: AutoMovieMotionPistol.IClosing = { handArrives: 0.1, handCloses: 0.2, supportCloses: 0.2, looksArrives: 0.5, indexArrives: 0.2 };
 
 /** Where the rear sight is as the pistol is aimed, metres to the side of the hand that shoots, up from the ground and ahead. */
 const AIM: IAutoMovieVector3 = { x: 0.03, y: 1.63, z: 0.5 };

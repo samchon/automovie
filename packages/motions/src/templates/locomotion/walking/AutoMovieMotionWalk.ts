@@ -16,7 +16,6 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold as treads } from "../../../internal/whole-body/foothold";
-import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
@@ -219,12 +218,15 @@ export namespace AutoMovieMotionWalk {
     readonly seconds: number;
 
     /**
-     * Share of such a step for which both feet bear. 0.22 when absent.
+     * Share of such a step for which both feet bear.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    readonly shared?: number;
+    readonly shared: number;
+
+    /** Seconds in which weight shifts off the first foot when the first mark states no `waits`. */
+    readonly loads: number;
 
     /** What bears both feet at the begin. The ground on which they stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
@@ -243,8 +245,8 @@ export namespace AutoMovieMotionWalk {
     /** Seconds for which both feet stand before it. */
     readonly waits?: number;
 
-    /** How far the foot is above the middle of both places as it passes. About a twentieth of a leg when absent. */
-    readonly lift?: sized.ILength;
+    /** How far the foot is above the middle of both places as it passes. */
+    readonly lift: sized.ILength;
 
     /** Share of the way from the other foot to this one at which the hips are when it lands. A half when absent. */
     readonly leans?: number;
@@ -255,7 +257,7 @@ export namespace AutoMovieMotionWalk {
    *
    * @returns The act with the moments `begin`, `off1`, `mid1` and `land1` and so on for each step, and `end`.
    */
-  export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, shared = walkHelpers.SHARED, ground, rests }: IMarks): IAutoMovieStagingGroup {
+  export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, shared, loads, ground, rests }: IMarks): IAutoMovieStagingGroup {
     const spreads = spreadsOf(body);
     const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(body, `${side}Sole`);
     /** Where a foot stands before a step. */
@@ -270,8 +272,8 @@ export namespace AutoMovieMotionWalk {
       id, location, from, ...(until === undefined ? {} : { until }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
-        beat("off1", marks[0].waits ?? walkHelpers.LOAD),
-        ...marks.flatMap(({ side, to, waits = shared * seconds, lift = limbsOf(body).leg(0.055), leans }, index) => [
+        beat("off1", marks[0].waits ?? loads),
+        ...marks.flatMap(({ side, to, waits = shared * seconds, lift, leans }, index) => [
           ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
           beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: spreads.over } }),

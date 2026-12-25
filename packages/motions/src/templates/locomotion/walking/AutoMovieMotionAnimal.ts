@@ -59,8 +59,8 @@ export namespace AutoMovieMotionAnimal {
     /** Metres of a share of 1, such as the height of its trunk. */
     readonly size: number;
 
-    /** Sites of its feet. {@link FEET} when absent. */
-    readonly feet?: readonly string[];
+    /** Sites of its feet. */
+    readonly feet: readonly string[];
 
     /** The act, by its name or as a row. */
     readonly what: IActName | IRow;
@@ -80,7 +80,7 @@ export namespace AutoMovieMotionAnimal {
    */
   export function does(props: IAct): IAutoMovieStagingGroup {
     const { location, body, size } = props;
-    return act(props, ({ trunk: rides, ground, feet = FEET, what, mirrored = false }) => {
+    return act(props, ({ trunk: rides, ground, feet, what, mirrored = false }) => {
       const { over, beats, stands, rests = [] } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */

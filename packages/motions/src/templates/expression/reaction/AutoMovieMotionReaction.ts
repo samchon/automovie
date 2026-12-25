@@ -59,8 +59,8 @@ export namespace AutoMovieMotionReaction {
     /** When it stood where its places are counted from. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
 
-    /** Seconds from the begin until the body answers. A sixth of a second when absent. */
-    readonly notices?: number;
+    /** Seconds from the begin until the body answers. */
+    readonly notices: number;
   }
 
   /** Who gives way, and to where. */
@@ -74,8 +74,14 @@ export namespace AutoMovieMotionReaction {
     /** Where the trunk leans: away from what frightens, after what pulls, and toward what is braced for. */
     readonly way: IWay;
 
-    /** How strongly, as a share of the degrees, lengths and weights. 1 when absent. */
-    readonly share?: number;
+    /** How strongly, as a share of the degrees, lengths and weights. */
+    readonly share: number;
+
+    /** Angular spread of the chest lean goal, in degrees. */
+    readonly chestAngle: number;
+
+    /** Side for any paired hand sign triggered by `how`. */
+    readonly side: AutoMovieBodySide;
 
     /** Until it has given way, how long it stays, and until it stands again, each counted from the one before. Those of its kind when absent. */
     readonly rises?: AutoMovieMotionWhen;
@@ -90,7 +96,7 @@ export namespace AutoMovieMotionReaction {
    */
   export function give(props: IGive): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, how, way, share = 1, stood = at("begin"), notices = NOTICES, rises, holds, recovers }) => {
+    return act(props, ({ body, how, way, share, chestAngle, side, stood = at("begin"), notices, rises, holds, recovers }) => {
       const { lean, goes, sinks = 0, bends = {}, hands, face = {}, times }: IGiving = typeof how === "string" ? GIVINGS[how] : how;
       const who = { body, stood };
       const { trunkAt } = standsOn(who);
@@ -98,7 +104,7 @@ export namespace AutoMovieMotionReaction {
       // A positive tip leans to the right (-X); `way.x` goes to the left (+X).
       const leans = (factor: number): IAutoMovieMotionPlacing => ({
         ...trunkAt(factor * lean * way.z, -factor * lean * way.x),
-        spread: { ...spreadsOf(body).chest, angle: 3 },
+        spread: { ...spreadsOf(body).chest, angle: chestAngle },
       });
       const shown: IShown = Object.fromEntries(Object.entries({ ...bends, ...face }).map(([key, value]) => [key, share * value]));
       const back: AutoMovieMotionWhen = recovers ?? times[2];
@@ -117,9 +123,9 @@ export namespace AutoMovieMotionReaction {
             id: "leans", location, from: at("goes/still"), body: bodyOf.id(body), pace: { type: "keyed" },
             keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: at("goes/given"), values: valuesOf(body, shown) }, { when: at("goes/leaves"), values: valuesOf(body, shown) }, { when: at("goes/stands"), values: valuesOf(body, still(shown)) }],
           })]),
-          // Both hands do the same, so either side says it.
           ...(hands === undefined ? [] : [AutoMovieMotionSign.give({
-            id: "hands", location, from: at("goes/still"), body, side: "left", sign: hands, face: null, stood, times: { arrives: at("goes/given"), lasts: at("goes/leaves"), back: typeof back === "number" ? back : times[2] },
+            id: "hands", location, from: at("goes/still"), body, side, sign: hands, face: null, stood,
+            times: { arrives: at("goes/given"), count: 0, cycle: 0, keep: 1, lasts: at("goes/leaves"), back: typeof back === "number" ? back : times[2] },
           })]),
         ],
       };
@@ -140,16 +146,22 @@ export namespace AutoMovieMotionReaction {
     readonly way: IWay;
 
     /**
-     * The steps in order. The right foot and then the left one a third of a leg along when absent.
+     * The steps in order.
      *
      * @minItems 1
      */
-    readonly steps?: readonly [IStep, ...IStep[]];
+    readonly steps: readonly [IStep, ...IStep[]];
 
     /** Seconds until the first foot leaves, of half a step, and until the body stands quietly. */
-    readonly tips?: number;
-    readonly swings?: number;
-    readonly settles?: number;
+    readonly tips: number;
+    readonly swings: number;
+    readonly settles: number;
+
+    /** Share of the first step by which the centre of mass tips before the foot leaves. */
+    readonly tipShare: number;
+
+    /** Legs by which a swinging foot is lifted above the ground. */
+    readonly lift: number;
   }
 
   /**
@@ -158,7 +170,7 @@ export namespace AutoMovieMotionReaction {
    * @returns The act with the moments `begin`, `still`, `tipped`, `lifts0` and `caught0` and so on
    *   for each step, `stands` and `end`.
    */
-  export function stagger({ body, way, steps = STEPS, tips = 0.18, swings = 0.13, settles = 0.6, stood, notices = NOTICES, ...start }: IStagger): IAutoMovieStagingGroup {
+  export function stagger({ body, way, steps, tips, swings, settles, tipShare, lift, stood, notices, ...start }: IStagger): IAutoMovieStagingGroup {
     const who = { body, stood: stood ?? start.from };
     const { legs } = limbsOf(body);
     const { footing, footRaised, massOver, trunkAt } = standsOn(who);
@@ -172,9 +184,9 @@ export namespace AutoMovieMotionReaction {
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
-        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(0.25 * steps[0].goes)), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
+        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(tipShare * steps[0].goes)), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
         ...steps.flatMap(({ side, goes }, index) => [
-          { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along((gone(side, index) + goes) / 2, 0.05))] },
+          { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along((gone(side, index) + goes) / 2, lift))] },
           { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 })] },
         ]),
         { name: "stands", arrives: settles, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 }), trunkAt(0)] },
@@ -191,14 +203,35 @@ export namespace AutoMovieMotionReaction {
     });
   }
 
-  /** Who falls. */
-  export interface IFall extends IStands {
-    /** `back`, onto the seat behind the feet and then onto the back. `front`, over both knees and both palms onto the front. */
-    readonly onto: "back" | "front";
+  /** Authored beat durations and leans of a fall onto the back. */
+  export interface IBackFall {
+    readonly onto: "back";
+    readonly seated: number;
+    readonly rolls: number;
+    readonly supine: number;
+    readonly rollLean: number;
+  }
 
+  /** Authored beat durations, leans, bends, and knee/palm places of a fall onto the front. */
+  export interface IFrontFall {
+    readonly onto: "front";
+    readonly kneels: number;
+    readonly braced: number;
+    readonly prone: number;
+    readonly kneelLean: number;
+    readonly kneelHip: number;
+    readonly braceLean: number;
+    readonly braceElbow: number;
+    readonly kneeAhead: number;
+    readonly palmOut: number;
+    readonly palmAhead: number;
+  }
+
+  /** Who falls. */
+  export type IFall = IStands & (IBackFall | IFrontFall) & {
     /** The level ground below the body, with `+Y` up and `+Z` ahead of it. Between both soles as they stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
-  }
+  };
 
   /**
    * Fall and stay on the ground.
@@ -206,14 +239,16 @@ export namespace AutoMovieMotionReaction {
    * @returns The act with the moments `begin`, `still`, `seated`, `rolls` and `supine`, or `kneels`,
    *   `braced` and `prone`, and `end`.
    */
-  export function fall({ body, onto, ground, stood, notices = NOTICES, ...start }: IFall): IAutoMovieStagingGroup {
+  export function fall(props: IFall): IAutoMovieStagingGroup {
+    const { body, ground, stood, notices, id, location, from, until } = props;
+    const start: IAutoMovieMotionStart = { id, ...(location === undefined ? {} : { location }), from, ...(until === undefined ? {} : { until }) };
     const who = { body, stood: stood ?? start.from };
     const { leg, legs } = limbsOf(body);
     const { footing } = standsOn(who);
     const ways = floorWays({ ...who, act: start.id, ground: ground ?? underFeet(body, who.stood) });
-    const falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] } = onto === "back" ? {
+    const falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] } = props.onto === "back" ? {
       positions: [
-        { ...ways.sitting(), name: "seated", arrives: 0.45 }, { name: "rolls", arrives: 0.2, hips: ways.lying().hips, leans: -45 }, { ...ways.lying(), name: "supine", arrives: 0.2 },
+        { ...ways.sitting(), name: "seated", arrives: props.seated }, { name: "rolls", arrives: props.rolls, hips: ways.lying().hips, leans: props.rollLean }, { ...ways.lying(), name: "supine", arrives: props.supine },
       ],
       contacts: [
         ...stands(who, null), ways.lain("seat", { from: "seated", to: null, sets: "still" }), ways.lain("lowerBack", { from: "rolls", to: null, sets: "seated" }),
@@ -221,13 +256,14 @@ export namespace AutoMovieMotionReaction {
       ],
     } : {
       positions: [
-        { name: "kneels", arrives: 0.4, hips: null, leans: 35, bends: limbsBent({ hip: 35 }) }, { name: "braced", arrives: 0.2, hips: null, leans: 65, bends: limbsBent({ elbow: 15 }) },
-        { ...ways.flat(), name: "prone", arrives: 0.2 },
+        { name: "kneels", arrives: props.kneels, hips: null, leans: props.kneelLean, bends: limbsBent({ hip: props.kneelHip }) },
+        { name: "braced", arrives: props.braced, hips: null, leans: props.braceLean, bends: limbsBent({ elbow: props.braceElbow }) },
+        { ...ways.flat(), name: "prone", arrives: props.prone },
       ],
       contacts: [
         ...SIDES.flatMap((side) => [
-          footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, leg(0.51), { from: "kneels", to: "braced", sets: "still" }),
-          ways.palm(side, legs({ x: 0.24, z: 1.15 }), { from: "braced", to: null, sets: "kneels" }),
+          footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, leg(props.kneeAhead), { from: "kneels", to: "braced", sets: "still" }),
+          ways.palm(side, legs({ x: props.palmOut, z: props.palmAhead }), { from: "braced", to: null, sets: "kneels" }),
         ]),
         ...["abdomen", "sternum"].map((part) => ways.lain(part, { from: "prone", to: null, sets: "braced" })),
       ],
@@ -243,9 +279,3 @@ function stands(who: standsOn.IStanding, to: string | null): readonly IContact[]
   const { footing } = standsOn(who);
   return SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null })));
 }
-
-/** Seconds until somebody answers what they did not expect. */
-const NOTICES: number = 0.16;
-
-/** The usual steps. */
-const STEPS: readonly [AutoMovieMotionReaction.IStep, ...AutoMovieMotionReaction.IStep[]] = [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.35 }];

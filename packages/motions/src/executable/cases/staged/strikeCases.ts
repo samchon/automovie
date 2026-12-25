@@ -44,6 +44,14 @@ export function strikeCases(): readonly IStagedCase[] {
 
 const KINDS = Object.keys(BLOWS) as readonly AutoMovieMotionFight.Kind[];
 const STRAIGHT = v(0, 0.05, 1);
+const FIGHT_STANCE: AutoMovieMotionFight.IStance = {
+  still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064, handArrives: 0.4,
+  fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
+};
+const FIGHT_TIMING: AutoMovieMotionFight.ITiming = {
+  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, push: 0.107, sinks: 0.075,
+  hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
+};
 
 /** A blow of a case. */
 interface IStruck {
@@ -66,7 +74,7 @@ function struck(name: string, { kind, lead = "left", on, distance = BLOWS[kind].
   return companyCase(name, {
     seconds: 3.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: distance }, facing: 180 }],
     does: () => [
-      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", kind, lead, against: { body: "b", ...(on === undefined ? {} : { on }) }, ground: GROUND_TOP }),
+      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS[kind], timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead, against: { body: "b", on: met }, speed: null, ground: GROUND_TOP }),
       // It comes the way its name says, and touches.
       seen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), seen.apart(end, onPart("b", met), "strikes/contact", { most: low ? 0.12 : 0.05 }),
       ...(elbow === undefined ? [] : [seen.bent(`${side}LowerArm`, "strikes/contact", ...ELBOWS[elbow]!)]),
@@ -93,7 +101,7 @@ function shadowed(kind: AutoMovieMotionFight.Kind, lead: AutoMovieBodySide): ISt
   return companyCase(`strike-shadow-${kind}-${lead}`, {
     seconds: 3.4, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", kind, lead, ground: GROUND_TOP }),
+      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS[kind], timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead, against: null, speed: null, ground: GROUND_TOP }),
       seen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), seen.past(end, "hips", AXES.ahead, "strikes/contact", { least: limbs.metre(0.4) }),
     ],
   });
@@ -140,7 +148,7 @@ function kneeInTheAir(): IStagedCase {
   return companyCase("strike-knee-shadow", {
     seconds: 3.4, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", kind: "rearKnee", against: { body: "ground", on: worldAt(v(0, 1.05, 0.85)) }, speed: { value: 5, tolerance: 0.5 }, ground: GROUND_TOP }),
+      AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS.rearKnee, timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead: "left", against: { body: "ground", on: worldAt(v(0, 1.05, 0.85)) }, speed: { value: 5, tolerance: 0.5 }, ground: GROUND_TOP }),
       liftedAt("right", "strikes/contact"), seen.past("rightKnee", "hips", AXES.up, "strikes/contact", { least: 0 }),
     ],
   });

@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses the right hand, `aim`, 0.6 s of arrival and three quarters of an arm of reach when none are stated, and fixes the closing times and the ready carriages (`AutoMovieMotionPistol.ts:129`, `208-216`, `229`, `248-251`). Required: take these as inputs or cite them as inputs of the body.
+`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:78-126,204-236`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,9 +28,9 @@ It chooses the right hand, `aim`, 0.6 s of arrival and three quarters of an arm 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It adds 0.3 s before the break, a recovery of 0.32 s, a stay after 0.1 s, a 2 degree hold, no shot by default and the trigger timing of `triggerDrawn` (`AutoMovieMotionPistol.ts:178-196`, `internal/shooting/triggerDrawn.ts:9-12`). Required: take these from the author and the pistol's declaration.
+`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:151-200`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -28,9 +28,9 @@ One course declares each leaving, passing and landing on a stated mark with the 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-An absent `lift` becomes 0.055 legs, a clearance over the two places chosen by the builder (`AutoMovieMotionWalk.ts:537`), and `shared` and the first wait default likewise. Require them or leave the clearance to the compiler.
+`shared`, `loads`, and each mark's `lift` are required authored inputs of `IMarks` and `IMark` (`AutoMovieMotionWalk.ts:212-238,248-262`); the builder chooses no default clearance or wait durations.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

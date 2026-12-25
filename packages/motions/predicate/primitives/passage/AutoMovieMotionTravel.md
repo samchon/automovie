@@ -8,9 +8,9 @@ States the way, attitude, rolling treads, turning rates, keyed joints with their
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`ramp = period / 2` (`AutoMovieMotionTravel.ts:179`) derives a physical duration from the period as a default. Make `ramp` a required input of `IBeat`, or leave its absence to the compiler instead of deciding it here.
+`ramp` is a required authored input of `IBeat` (`AutoMovieMotionTravel.ts:132,179`), and all marks, rates, keys, paces, and wave parameters pass directly into declarations without hidden defaults or derived durations.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

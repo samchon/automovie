@@ -57,6 +57,16 @@ export namespace AutoMovieMotionSign {
   /** A sign that has a name. */
   export type Name = keyof typeof SIGNS;
 
+  /** Complete authored timing of a sign. */
+  export interface IResolvedTimes {
+    readonly arrives: AutoMovieMotionWhen;
+    readonly count: number;
+    readonly cycle: number;
+    readonly keep: number;
+    readonly lasts: AutoMovieMotionWhen;
+    readonly back: number | null;
+  }
+
   /** Who gives which sign, and when. */
   export interface IGive extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
@@ -70,8 +80,8 @@ export namespace AutoMovieMotionSign {
     /** Whether the other hand does the same. As the sign has it when absent. */
     readonly both?: boolean;
 
-    /** Times that replace those of the sign, such as how often a hand waves. */
-    readonly times?: Partial<ISign.ITimes>;
+    /** Complete authored times of the sign. */
+    readonly times: IResolvedTimes;
 
     /** Weights of the face that replace those of the sign. `null`, further statements or nobody say them. */
     readonly face?: IShown | null;
@@ -89,7 +99,7 @@ export namespace AutoMovieMotionSign {
    * @returns The act with the moments `begin`, `shown`, `leaves` and `end`.
    */
   export function give({ sign, both, times, face, ...given }: IGive): IAutoMovieStagingGroup {
-    return shown({ ...given, names: { shown: () => "shown", leaves: () => "leaves" }, signs: [{ sign, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }) }] });
+    return shown({ ...given, names: { shown: () => "shown", leaves: () => "leaves" }, signs: [{ sign, ...(both === undefined ? {} : { both }), times, ...(face === undefined ? {} : { face }) }] });
   }
 
   /** Signs that follow each other. */
@@ -127,15 +137,18 @@ export namespace AutoMovieMotionSign {
     /** The hand that points. */
     readonly side: AutoMovieBodySide;
 
-    /** With what. The index when absent. */
-    readonly with?: "index" | "palm" | "gun" | "thumb";
+    /** With what. */
+    readonly with: "index" | "palm" | "gun" | "thumb";
 
-    /** When it points there, counted from the begin, and how long. Half a second each when absent. */
-    readonly arrives?: AutoMovieMotionWhen;
-    readonly lasts?: AutoMovieMotionWhen;
+    /** When it points there, counted from the begin, and how long. */
+    readonly arrives: AutoMovieMotionWhen;
+    readonly lasts: AutoMovieMotionWhen;
 
-    /** Seconds in which the hand goes back. Half a second when absent, and `null`, it stays. */
-    readonly back?: number | null;
+    /** Seconds in which the hand goes back, or `null` to stay. */
+    readonly back: number | null;
+
+    /** Angular tolerances in degrees for the pointing aim and (when pointing with the palm) its upward roll. */
+    readonly within: { readonly aim: number; readonly palmUp?: number };
 
     /** When the hand was where it goes back to. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
@@ -146,29 +159,32 @@ export namespace AutoMovieMotionSign {
    *
    * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`.
    */
-  export function point({ body, toward, side, with: by = "index", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: IPoint): IAutoMovieStagingGroup {
+  export function point({ body, toward, side, with: by, arrives, lasts: stays, back, within, stood, ...start }: IPoint): IAutoMovieStagingGroup {
     const palm: boolean = by === "palm";
     return AutoMovieMotionGesture.gesture({
       ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: grip.shape({ body, side }, POINTED[by]) }],
       aims: [
-        { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: 3, arrives },
+        { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives },
         // An open palm is turned up, as far as the arm allows.
-        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, { y: 1 }), within: 45, arrives }] : []),
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, { y: 1 }), within: within.palmUp!, arrives }] : []),
       ],
       returns: back === null ? [] : [grip.home({ body, side, stood: stood ?? start.from, arrives: back })],
     });
   }
 
   /** A length between both palms. */
-  export interface ISize extends Omit<IPoint, "toward" | "side" | "with"> {
+  export interface ISize extends Omit<IPoint, "toward" | "side" | "with" | "within"> {
     /** Metres between the palms, true to what is meant. */
     readonly metres: number;
 
-    /** Metres to which they go then, such as those of something that grows. They stay as they are when absent. */
-    readonly to?: number;
+    /** Second length and transition time when the shown size changes. */
+    readonly to?: { readonly metres: number; readonly arrives: AutoMovieMotionWhen };
 
-    /** The hands: flat beside a length, or cupped round a ball. Flat when absent. */
-    readonly fingers?: grip.Shape;
+    /** The hands: flat beside a length, or cupped round a ball. */
+    readonly fingers: grip.Shape;
+
+    /** Where the palms are held before the chest, in arm shares. */
+    readonly place: { readonly up: number; readonly ahead: number };
   }
 
   /**
@@ -176,17 +192,17 @@ export namespace AutoMovieMotionSign {
    *
    * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`, and `stroke1` and `left1` where the size changes.
    */
-  export function size({ body, metres, to, fingers = "flat", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: ISize): IAutoMovieStagingGroup {
+  export function size({ body, metres, to, fingers, place, arrives, lasts: stays, back, stood, ...start }: ISize): IAutoMovieStagingGroup {
     const { arm } = limbsOf(body);
     const apart = (width: number, when: AutoMovieMotionWhen, stands: AutoMovieMotionWhen): AutoMovieMotionGesture.IStroke => ({
       arrives: when, lasts: stands, shakes: [], shape: SIDES.flatMap((side) => grip.shape({ body, side }, fingers)),
       places: SIDES.map((side) => ({
         end: onPart(body, `${side}Palm`), hold: NEARLY, stance: UNSTATED,
-        target: grip.placeFor({ body, side, out: width / 2, up: arm(-0.09), ahead: arm(0.5), fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } }),
+        target: grip.placeFor({ body, side, out: width / 2, up: arm(place.up), ahead: arm(place.ahead), fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } }),
       })),
     });
     return AutoMovieMotionGesture.gesture({
-      ...start, aims: [], stance: UNSTATED, strokes: to === undefined ? [apart(metres, arrives, stays)] : [apart(metres, arrives, 0), apart(to, 0.4, stays)],
+      ...start, aims: [], stance: UNSTATED, strokes: to === undefined ? [apart(metres, arrives, stays)] : [apart(metres, arrives, 0), apart(to.metres, to.arrives, stays)],
       returns: back === null ? [] : SIDES.map((side) => grip.home({ body, side, stood: stood ?? start.from, arrives: back })),
     });
   }
@@ -199,7 +215,7 @@ interface IShow extends AutoMovieMotionSign.IPhrase {
 
 /** One sign with its poses in order. */
 interface ISaid {
-  readonly times: Required<Omit<Sign.ITimes, "back">> & Pick<Sign.ITimes, "back">;
+  readonly times: AutoMovieMotionSign.IResolvedTimes;
   readonly near: Sign.IPose;
   readonly far: Sign.IPose | null;
   readonly wholeCycles: number;
@@ -350,10 +366,9 @@ function periodicHand({
 }
 
 /** A sign with the poses that it goes through. The other hand does what the leading one does, where it is one of both. */
-function posed({ sign, both, times: changed, face }: AutoMovieMotionSign.IPhrase.ISaid): ISaid {
+function posed({ sign, both, times, face }: AutoMovieMotionSign.IPhrase.ISaid): ISaid {
   const given: Sign = typeof sign === "string" ? SIGNS[sign] : sign;
   const mirrored = (pose: Sign.IPose): Sign.IPose => ((both ?? given.both) && pose.lead !== undefined && pose.other === undefined ? { ...pose, other: pose.lead } : pose);
-  const times: ISaid["times"] = { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...changed };
   const [near, far] = [mirrored(given.near), given.far === undefined ? null : mirrored(given.far)];
   const halves: number = far === null ? 0 : Math.round(2 * times.count);
   return {

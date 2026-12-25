@@ -88,9 +88,9 @@ States the couplings of the place, the member of each joint and the duration, an
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-A joint that `members` does not list is silently given a body named by joining its thing path with `/` (`src/internal/statement/followed.ts:22`). This is a local fallback that guesses a body the author never stated. Require every joint of a coupling in `members`, or return the omission as a finding, instead of inventing a member.
+Every joint referenced by a coupling must be explicitly listed in `members` (`src/internal/statement/followed.ts:22` throws on any omitted joint instead of guessing a body name); the builder computes nothing from the bodies.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

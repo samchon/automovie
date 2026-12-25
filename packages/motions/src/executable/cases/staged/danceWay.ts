@@ -11,15 +11,17 @@ export namespace danceWay {
   export type IPlace = AutoMovieMotionDance.IPlace;
   export type IStep = AutoMovieMotionDance.IStep;
 
-  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "lift" | "air" | "closes"> {
+  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "closes"> {
+    readonly lift?: number;
+    readonly air?: number;
     readonly person?: string;
     readonly id?: string;
     readonly from?: IAutoMovieInstantReference;
   }
 
   /** The act `dances` from the begin of the staging where nothing else is stated. */
-  export function steps({ person = "a", id = "dances", from = STAGE_START, ...dance }: ISteps): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.steps({ ...dance, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
+  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, ...dance }: ISteps): IAutoMovieStagingGroup {
+    return AutoMovieMotionDance.steps({ ...dance, lift, air, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
   }
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */

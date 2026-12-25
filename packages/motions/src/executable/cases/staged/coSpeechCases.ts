@@ -43,7 +43,10 @@ function beats(): readonly IStagedCase[] {
 function pointing(): readonly IStagedCase[] {
   return [
     ...(["right", "left"] as const).flatMap((side) => ([["index", "index"], ["openPalm", "palm"]] as const).map(([form, by]) => standingCase(`co-speech-deictic-${form}-${side}`, 2.1, () => [
-      AutoMovieMotionSign.point({ id: "gesture", location: here(), from: BEGIN, body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }), stood: STAGE_START }),
+      AutoMovieMotionSign.point({
+        id: "gesture", location: here(), from: BEGIN, body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }),
+        arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3, ...(by === "palm" ? { palmUp: 45 } : {}) }, stood: STAGE_START,
+      }),
       seen.past(`${side}Palm`, onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
@@ -56,8 +59,13 @@ function pointing(): readonly IStagedCase[] {
 }
 
 /** Both palms show how large something is. */
-function sized(name: string, size: Pick<AutoMovieMotionSign.ISize, "metres" | "to" | "fingers">): IStagedCase {
-  return standingCase(`co-speech-${name}`, size.to === undefined ? 2.1 : 2.5, () => [AutoMovieMotionSign.size({ ...size, id: "gesture", location: here(), from: BEGIN, body: "a", stood: STAGE_START })]);
+function sized(name: string, { metres, to, fingers = "flat" }: { readonly metres: number; readonly to?: number; readonly fingers?: AutoMovieMotionSign.ISize["fingers"] }): IStagedCase {
+  return standingCase(`co-speech-${name}`, to === undefined ? 2.1 : 2.5, () => [
+    AutoMovieMotionSign.size({
+      metres, ...(to === undefined ? {} : { to: { metres: to, arrives: 0.4 } }), fingers,
+      place: { up: -0.09, ahead: 0.5 }, arrives: 0.5, lasts: 0.5, back: 0.5, id: "gesture", location: here(), from: BEGIN, body: "a", stood: STAGE_START,
+    }),
+  ]);
 }
 
 function shapes(): readonly IStagedCase[] {

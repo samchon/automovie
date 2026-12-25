@@ -19,7 +19,8 @@ export function followed(
         && listed.thing.length === joint.thing.length
         && listed.thing.every((part, index) => part === joint.thing[index]),
     );
-    return found?.as ?? { type: "coordinate", coordinate: { body: joint.thing.join("/"), of: joint.joint } };
+    if (found === undefined) throw new Error(`The coupling joint "${joint.thing.join("/")}.${joint.joint}" is missing from members.`);
+    return found.as;
   };
   if (coupling.type === "table") {
     const { type, leader, follower, rows } = coupling;

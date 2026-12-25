@@ -40,7 +40,7 @@ describe("Exercises by their names", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
     const does = (side: AutoMovieBodySide) => playActs({
       bodies: [body], declarations: [declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side })],
+      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side, still: 0.3 })],
     });
     // Where the foot that works stays, and where the other one has stepped back to.
     assertMirrored({ left: does("left"), right: does("right") }, [
@@ -49,7 +49,7 @@ describe("Exercises by their names", (): void => {
   });
 
   test("uniform standing repetitions lower into a passage repeat cycle while lifts.since === effort stays flat", (): void => {
-    const curl = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", count: 3 });
+    const curl = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, count: 3 });
     const cycle = findStatement(curl, "way", "reps", "way", "pass");
     assert.ok(cycle.type === "cycle");
     assert.deepEqual(cycle.until, { type: "passes", count: 3 });
@@ -58,7 +58,7 @@ describe("Exercises by their names", (): void => {
     }
 
     // Per-rep heel lifts (`lifts.since === "effort"`) must keep their continuous `[back<last>, null]` contact on the flat course.
-    const calf = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "calfRaise", count: 2 });
+    const calf = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "calfRaise", side: "right", still: 0.3, count: 2 });
     const calfWay = findStatement(calf, "way");
     assert.ok(calfWay.type === "group");
     assert.equal(calfWay.statements.some((statement) => statement.id === "reps"), false);
@@ -70,7 +70,7 @@ describe("Exercises by their names", (): void => {
       && statement.during.from.id === "../back2"
       && statement.during.to === null));
 
-    const overridden = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", seconds: { effort1: 1.5 } });
+    const overridden = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, seconds: { effort1: 1.5 } });
     const overriddenWay = findStatement(overridden, "way");
     assert.ok(overriddenWay.type === "group");
     assert.equal(overriddenWay.statements.some((statement) => statement.id === "reps"), false);
@@ -80,7 +80,7 @@ describe("Exercises by their names", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
     const played = playActs({
       bodies: [body], declarations: [declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", count: 2 })],
+      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, count: 2 })],
     });
     const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
     assert.deepEqual(missed, []);

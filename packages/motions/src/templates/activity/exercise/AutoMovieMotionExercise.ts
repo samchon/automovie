@@ -25,6 +25,7 @@ import { standsOn } from "../../../internal/whole-body/standsOn";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -53,8 +54,11 @@ export namespace AutoMovieMotionExercise {
   interface IWho extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
 
-    /** The side that works, or that begins where both take turns. The other one is its mirror image. The right one when absent. */
-    readonly side?: AutoMovieBodySide;
+    /** The side that works, or that begins where both take turns. The other one is its mirror image. */
+    readonly side: AutoMovieBodySide;
+
+    /** Seconds of standing before the first position sets out. */
+    readonly still: number;
 
     /**
      * Repetitions. Those of the exercise, two or three, when absent. One that is held is done once.
@@ -68,11 +72,15 @@ export namespace AutoMovieMotionExercise {
     readonly alternates?: boolean;
 
     /**
-     * Ids of what each hand holds, the same one twice for a bar in both. The digits close on it
-     * until they touch it, and its weight counts for the balance. The hold itself is an act of its own, such as
-     * `AutoMovieMotionContact.hold` with `grip.bar`.
+     * Ids of what each hand holds (the same one twice for a bar in both) together with the
+     * authored grip arrival and closing durations. The digits close on it until they touch it, and
+     * its weight counts for the balance.
      */
-    readonly loads?: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
+    readonly loads?: {
+      readonly hands: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
+      readonly arrives: AutoMovieMotionWhen;
+      readonly closes: AutoMovieMotionWhen;
+    };
 
     /** Seconds from the position before to single ones, instead of those of the exercise: by the name of a position, such as `effort1`, or without its number for every repetition, such as `effort` and `back`. The way down to the ground has names of its own, such as `folds`. */
     readonly seconds?: timed.ISeconds;
@@ -110,13 +118,14 @@ export namespace AutoMovieMotionExercise {
    */
   export function exercise(props: IOnGround | IOnThing): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, kind, side = "right", count, alternates = false, loads = {}, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
+    return act(props, ({ body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds }) => {
+      const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { contacts, balanced, repeat, ...course } = does(exerciseBody({
         body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
       }));
-      const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => loads[hand] ?? []))];
-      const closes = SIDES.flatMap((hand) => (loads[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: loads[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: STILL / 3, closes: (2 * STILL) / 3, lasts: null })]));
+      const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
+      const closes = loads === undefined ? [] : SIDES.flatMap((hand) => (hands[hand] === undefined ? [] : [AutoMovieMotionClosing.close({ ...grip.closes({ body, side: hand, on: hands[hand] }), id: `${hand}Grips`, location, from: at("begin"), arrives: loads.arrives, closes: loads.closes, lasts: null })]));
       if (repeat !== undefined && seconds === undefined) {
         const who = { body, stood };
         const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
@@ -137,7 +146,7 @@ export namespace AutoMovieMotionExercise {
           ...Array.from({ length: passes }, (_, index) => pass.map((one) => [one.at(index + 1), `reps/way/${one.name}${index}`, one] as const)).flat(),
           ...tail.map(({ name, arrives: _a, ...pose }) => [name, `closes/${name}`, pose] as const),
         ];
-        const [first, ...others] = strokesOf(body, entries.map(([, inner, pose]) => ({ pose, arrives: at(inner) })), loads);
+        const [first, ...others] = strokesOf(body, entries.map(([, inner, pose]) => ({ pose, arrives: at(inner) })), hands);
         const [firstTail, ...otherTail] = beatsOf(who, tail, "begin", weights);
         return {
           moments: [
@@ -147,7 +156,7 @@ export namespace AutoMovieMotionExercise {
           ],
           way: [
             AutoMovieMotionPassage.course({
-              id: "goes", location, from: at("begin"), beats: [beat("still", STILL), ...beatsOf(who, before, "still", weights)],
+              id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf(who, before, "still", weights)],
               contacts: beforeContacts.filter(({ from, to }) => from !== to), balanced: beforeBalanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
             }),
             AutoMovieMotionPassage.repeat({
@@ -164,12 +173,12 @@ export namespace AutoMovieMotionExercise {
         };
       }
       const positions = timed(course.positions, seconds);
-      const [first, ...others] = strokesOf(body, positions.map(({ name, arrives: _a, ...pose }) => ({ pose, arrives: at(`goes/${name}`) })), loads);
+      const [first, ...others] = strokesOf(body, positions.map(({ name, arrives: _a, ...pose }) => ({ pose, arrives: at(`goes/${name}`) })), hands);
       return {
         moments: [...["still", ...positions.map(({ name }) => name)].map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), beats: [beat("still", STILL), ...beatsOf({ body, stood }, positions, "still", weights)],
+            id: "goes", location, from: at("begin"), beats: [beat("still", still), ...beatsOf({ body, stood }, positions, "still", weights)],
             // What ends where it begins is none, as where no way lies between two repetitions.
             contacts: contacts.filter(({ from, to }) => from !== to), balanced: balanced.map((span) => ({ ...span, bodies: [bodyOf.id(body), ...weights] })),
           }),
@@ -185,7 +194,7 @@ export namespace AutoMovieMotionExercise {
 function strokesOf(
   body: IAutoMovieMotionBody,
   positions: readonly { readonly pose: IExerciseCourse.IPose; readonly arrives: IAutoMovieInstantReference }[],
-  loads: NonNullable<AutoMovieMotionExercise.IOnGround["loads"]>,
+  loads: Readonly<Partial<Record<AutoMovieBodySide, string>>>,
 ): readonly AutoMovieMotionGesture.IStroke[] {
   const kept: Record<AutoMovieBodySide, IFingers> = { left: {}, right: {} };
   return positions.map(({ pose: { arms, hands = {}, meets = [] }, arrives }) => {
@@ -213,9 +222,6 @@ const KINDS: Readonly<Record<AutoMovieMotionExercise.Kind | AutoMovieMotionExerc
   ...(Object.fromEntries(Object.entries(STANDING_EXERCISES).map(([name, row]) => [name, (p: exerciseBody.IBody) => repeatedExercise(p, row(p))])) as Record<keyof typeof STANDING_EXERCISES, (p: exerciseBody.IBody) => IExerciseCourse>),
   ...LEG_EXERCISES, ...ONE_LEG_EXERCISES, ...FLOOR_EXERCISES, ...THING_EXERCISES,
 };
-
-/** Seconds of standing before the first position sets out. */
-const STILL: number = 0.3;
 
 /** Hips that face ahead, wherever they are. */
 const OPEN_HIPS = { x: null, y: null, z: null } as const;

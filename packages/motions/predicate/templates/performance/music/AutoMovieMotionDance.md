@@ -8,9 +8,9 @@ One course declares each leaving, passing and footfall by name with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-An absent `lift` becomes 0.03 legs and an absent `air` 0.25 s (`AutoMovieMotionDance.ts:110`, `300`), a clearance and a physical duration chosen by the builder. Require them as authored values.
+`lift` and `air` are required authored inputs of `ISteps` (`AutoMovieMotionDance.ts:95,103,110`); step timings, swing clearance, and closing stands follow directly from the authored inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

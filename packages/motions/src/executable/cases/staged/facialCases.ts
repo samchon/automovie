@@ -183,8 +183,14 @@ function face(name: Named, { spares = [], looks = false }: { readonly spares?: r
 
 /** A face as an act that begins so many seconds after the person has stood. */
 function wear(worn: Named | AutoMovieMotionExpression.IExpression, start: number = 0, id: string = "face", looks: boolean = false): IAutoMovieStagingGroup {
+  const row: AutoMovieMotionExpression.IExpression = typeof worn === "string" ? expressionHelpers.named(worn) : worn;
+  const [rises, hold, falls] = row.times;
+  const lag: number = row.follow?.lag ?? 0;
   return AutoMovieMotionExpression.show({
-    id, location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", face: worn, ...(looks ? { toward: worldAt({ x: 0, y: 1.6, z: 2 }) } : {}),
+    id, location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", face: row,
+    intensity: row.intensity, rises, holds: lag + hold + expressionHelpers.blinksLast(row.blinks), falls,
+    ...(row.blinks === undefined ? {} : { blinks: { at: lag + hold / 2, blinks: row.blinks } }),
+    ...(looks ? { toward: worldAt({ x: 0, y: 1.6, z: 2 }) } : {}),
   });
 }
 

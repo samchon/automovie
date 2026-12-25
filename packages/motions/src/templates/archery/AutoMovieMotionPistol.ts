@@ -55,6 +55,32 @@ export namespace AutoMovieMotionPistol {
     readonly x?: number;
   }
 
+  /** Closing, gaze, and finger-shape arrival times for raising a pistol. */
+  export interface IClosing {
+    readonly handArrives: AutoMovieMotionWhen;
+    readonly handCloses: AutoMovieMotionWhen;
+    readonly supportCloses: AutoMovieMotionWhen;
+    readonly looksArrives: AutoMovieMotionWhen;
+    readonly indexArrives: AutoMovieMotionWhen;
+  }
+
+  /** A ready carriage of the rear sight from the hips, in legs and muzzle pitch degrees. */
+  export interface IReadyCarriage {
+    readonly out: number;
+    readonly up: number;
+    readonly ahead: number;
+    readonly rise: number;
+  }
+
+  /** Where the pistol is carried: aimed along the line of sight, or at an authored ready carriage. */
+  export type Carriage = "aim" | IReadyCarriage;
+
+  /** Standard authored ready-carriage offsets (legs from hips, muzzle rise in degrees). */
+  export const READY_CARRIAGES = {
+    highReady: { out: 0.064, up: 0.396, ahead: 0.342, rise: 45 },
+    lowReady: { out: 0.053, up: 0.096, ahead: 0.342, rise: -45 },
+  } as const satisfies Readonly<Record<string, IReadyCarriage>>;
+
   /** What every act with a pistol takes. */
   export interface IHeld extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
@@ -68,17 +94,23 @@ export namespace AutoMovieMotionPistol {
       readonly support: IHandGrip;
     };
 
-    /** The hand that shoots. The right one when absent. */
-    readonly side?: AutoMovieBodySide;
+    /** The hand that shoots. */
+    readonly side: AutoMovieBodySide;
 
     /** What the eyes are on, and the pistol where it is aimed. Straight ahead of the shooting eye when absent. */
     readonly toward?: IAutoMovieFrameReference;
 
-    /** Distance from the shooting eye to the rear sight along the line of aim. Three quarters of an arm when absent. */
-    readonly reach?: sized.ILength;
+    /** Distance from the shooting eye to the rear sight along the line of aim. */
+    readonly reach: sized.ILength;
 
-    /** When it is there, counted from the begin. 0.6 seconds when absent. */
-    readonly arrives?: AutoMovieMotionWhen;
+    /** When it is there, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** Angular tolerance on the rear sight hold, in degrees. */
+    readonly tolerance: number;
+
+    /** Authored hand-closing, look, and trigger-finger timings. */
+    readonly closing: IClosing;
 
     /** When it stood where its places are counted from, looking the way it shoots. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
@@ -86,12 +118,9 @@ export namespace AutoMovieMotionPistol {
 
   /** A pistol that is brought up and kept there. */
   export interface ICarry extends IHeld {
-    /** Where it is: with the sights on the line from the eye to the mark, before the chest with the muzzle up, or below it with the muzzle down. `aim` when absent. */
-    readonly how?: Carriage;
+    /** Where it is: `"aim"` or an authored ready carriage. */
+    readonly how: Carriage;
   }
-
-  /** The usual places of a pistol. */
-  export type Carriage = "aim" | keyof typeof READY_CARRIAGES;
 
   /**
    * Bring a pistol up in both hands, the eyes on the mark and the finger off the trigger, and keep it
@@ -103,7 +132,7 @@ export namespace AutoMovieMotionPistol {
    */
   export function carry(props: ICarry): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ how = "aim", ...given }) => ({
+    return act(props, ({ how, ...given }) => ({
       moments: [after("shown", at("way/sights/arrival"), 0), after("end", at("shown"), 0)],
       way: [
         ...raised({ ...given, location }, how, null), shapes({ ...given, location }, "index", ALONG, null),
@@ -133,11 +162,26 @@ export namespace AutoMovieMotionPistol {
     /** Seconds from the break of the trigger to the shot, as the pistol's lock time states it. */
     readonly lock: AutoMovieMotionWhen;
 
+    /** Seconds until the trigger breaks after the sights arrive. */
+    readonly breaks: AutoMovieMotionWhen;
+
+    /** Seconds in which the sights recover to the mark after recoil. */
+    readonly recovers: AutoMovieMotionWhen;
+
+    /** Seconds for the post-recovery hold arrival on the mark. */
+    readonly stays: AutoMovieMotionWhen;
+
+    /** Trigger contact approach and release durations, in seconds. */
+    readonly trigger: {
+      readonly meets: number;
+      readonly releases: number;
+    };
+
     /** How the pistol moves and pitches under the shot. */
     readonly kick: IKick;
 
-    /** What leaves the barrel at `launch`. None when absent, as where the shot is only heard. */
-    readonly shots?: AutoMovieMotionShooting.IShoot["shots"];
+    /** What leaves the barrel at `launch`. Empty where the shot is only heard. */
+    readonly shots: AutoMovieMotionShooting.IShoot["shots"];
   }
 
   /**
@@ -152,11 +196,11 @@ export namespace AutoMovieMotionPistol {
    */
   export function fire(props: IFire): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ travel, lock, kick, shots = [], ...given }) => {
-      const { body, gun, side = "right" } = given;
+    return act(props, ({ travel, lock, breaks, recovers, stays, trigger, kick, shots, ...given }) => {
+      const { body, gun, side, tolerance } = given;
       const [begin, pulls]: readonly IAutoMovieInstantReference[] = [at("begin"), at("fires/way/pulls/contact")];
       const aimed: IAutoMovieFrameReference = placeOf(given, "aim");
-      const back = { end: onPart(gun, "sight"), target: aimed, hold: within(2), stance: UNSTATED };
+      const back = { end: onPart(gun, "sight"), target: aimed, hold: within(tolerance), stance: UNSTATED };
       const still = [{ of: "trigger", value: 0 }] as const;
       return {
         moments: [
@@ -166,11 +210,11 @@ export namespace AutoMovieMotionPistol {
           ...raised({ ...given, location }, "aim", at("fires/launch")), shapes({ ...given, location }, "index", ALONG, at("fires/begin")),
           AutoMovieMotionPosture.play({ id: "trigger", location, from: begin!, body: gun, pace: { type: "keyed" }, keys: [{ when: 0, values: still }, { when: pulls!, values: still }] }),
           AutoMovieMotionShooting.shoot({
-            id: "fires", location, from: at("sights/arrival"), keeps: [], trigger: triggerDrawn({ thing: gun, travel, body, side }), breaks: 0.3, lock, drives: [], shots,
+            id: "fires", location, from: at("sights/arrival"), keeps: [], trigger: triggerDrawn({ thing: gun, travel, body, side, meets: trigger.meets, releases: trigger.releases }), breaks, lock, drives: [], shots,
             kicks: [{ on: [{ type: "frame", frame: onPart(gun, "sight"), in: aimed, move: kick.move, turn: kick.turn }], rises: kick.rises, holds: null, returns: kick.returns }],
-            springs: [], recovers: [{ ...back, arrives: 0.32 }], stance: UNSTATED,
+            springs: [], recovers: [{ ...back, arrives: recovers }], stance: UNSTATED,
           }),
-          AutoMovieMotionReach.bring({ ...back, id: "stays", location, from: at("fires/end"), arrives: 0.1, stays: null }),
+          AutoMovieMotionReach.bring({ ...back, id: "stays", location, from: at("fires/end"), arrives: stays, stays: null }),
         ],
       };
     });
@@ -182,28 +226,28 @@ type IRaised = Omit<AutoMovieMotionPistol.IHeld, "id" | "from" | "until">;
 
 /** The pistol in the hand, the other hand at it, the sights at their place until a moment, and head and eyes on the mark when stated. */
 function raised(given: IRaised, how: AutoMovieMotionPistol.Carriage, until: IAutoMovieInstantReference | null): readonly StatementDraft[] {
-  const { body, gun, grips, side = "right", arrives = 0.6, toward, location } = given;
+  const { body, gun, grips, side, arrives, tolerance, closing, toward, location } = given;
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
   const other: AutoMovieBodySide = otherOf(side);
   return [
     AutoMovieMotionContact.hold({ ...pistolGrip({ body, gun, side, ...grips.primary }), ...hands, id: "held", lead: 0 }),
-    AutoMovieMotionClosing.close({ ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS }), id: "hand", location, from: at("begin"), arrives: 0.1, closes: 0.2, lasts: null }),
+    AutoMovieMotionClosing.close({ ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS }), id: "hand", location, from: at("begin"), arrives: closing.handArrives, closes: closing.handCloses, lasts: null }),
     AutoMovieMotionContact.hold({ ...pistolGrip({ body, gun, side, hand: other, ...grips.support }), ...hands, id: "helped", arrives, lead: 1 }),
-    AutoMovieMotionClosing.close({ ...grip.closes({ body, side: other, on: gun }), id: "supportHand", location, from: at("begin"), arrives, closes: 0.2, lasts: null }),
-    AutoMovieMotionReach.bring({ id: "sights", location, from: at("begin"), end: onPart(gun, "sight"), target: placeOf(given, how), hold: within(2), arrives, stays: until, stance: UNSTATED }),
-    ...(toward === undefined ? [] : attentionParts(body, toward).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: 0.5, lasts: null }))),
+    AutoMovieMotionClosing.close({ ...grip.closes({ body, side: other, on: gun }), id: "supportHand", location, from: at("begin"), arrives, closes: closing.supportCloses, lasts: null }),
+    AutoMovieMotionReach.bring({ id: "sights", location, from: at("begin"), end: onPart(gun, "sight"), target: placeOf(given, how), hold: within(tolerance), arrives, stays: until, stance: UNSTATED }),
+    ...(toward === undefined ? [] : attentionParts(body, toward).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: closing.looksArrives, lasts: null }))),
   ];
 }
 
 /** Digits of the hand that shoots take a shape and keep it. */
-function shapes({ body, side = "right", location }: IRaised, id: string, fingers: IFingers, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+function shapes({ body, side, closing, location }: IRaised, id: string, fingers: IFingers, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
   const [first, ...others] = grip.bends({ body, side }, fingers);
-  return AutoMovieMotionPosture.show({ id, location, from: at("begin"), bends: [first!, ...others], arrives: 0.2, lasts });
+  return AutoMovieMotionPosture.show({ id, location, from: at("begin"), bends: [first!, ...others], arrives: closing.indexArrives, lasts });
 }
 
 /** Where the rear sight is, with `+Y` up from the pistol and `+Z` along the barrel. */
 function placeOf(given: IRaised, how: AutoMovieMotionPistol.Carriage): IAutoMovieFrameReference {
-  const { body, side = "right", stood = at("begin"), reach = limbsOf(body).arm(0.75) } = given;
+  const { body, side, stood = at("begin"), reach } = given;
   if (how === "aim") {
     const eye: IAutoMovieFrameReference = { type: "aligned", place: held(onPart(body, `${side}Eye`), stood), attitude: held(onPart(body), stood) };
     const line: IAutoMovieFrameReference = given.toward === undefined
@@ -211,7 +255,7 @@ function placeOf(given: IRaised, how: AutoMovieMotionPistol.Carriage): IAutoMovi
       : { type: "aimed", from: eye, axis: AHEAD, toward: given.toward, upright: { axis: UP, toward: UP } };
     return shifted(line, { z: reach });
   }
-  const { out, up, ahead, rise } = READY_CARRIAGES[how];
+  const { out, up, ahead, rise } = how;
   return shifted(held(onPart(body), stood), limbsOf(body).legs({ x: out * outOf(side), y: up, z: ahead }), turnedBy("x", 0 - rise));
 }
 
@@ -220,12 +264,6 @@ function within(degrees: number): IAutoMovieDirections {
   const turn = bounded(degrees);
   return { turnX: turn, turnY: turn, turnZ: turn };
 }
-
-/** The ready carriages of the rear sight from the hips, as shares of the leg to the side of the shooting hand, up and ahead, and degrees by which the muzzle is raised. */
-const READY_CARRIAGES = {
-  highReady: { out: 0.064, up: 0.396, ahead: 0.342, rise: 45 },
-  lowReady: { out: 0.053, up: 0.096, ahead: 0.342, rise: -45 },
-} as const;
 
 /** Digits of the shooting hand that close on the grip, leaving the index for the trigger. */
 const GRIP_DIGITS = ["Thumb", "Middle", "Ring", "Little"] as const;

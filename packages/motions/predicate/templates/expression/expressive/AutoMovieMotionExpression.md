@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It takes times and intensity from the face's table and places the blinks at `lag + hold / 2` (`AutoMovieMotionExpression.ts:76-88`). Required: take the moment of the blinks and the times from the author.
+`intensity`, `rises`, `holds`, `falls`, and any `blinks` moment (`blinks.at`) are required authored inputs of `IShow` (`AutoMovieMotionExpression.ts:44-55,70-89`); the builder reads no table times or default blink midpoints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

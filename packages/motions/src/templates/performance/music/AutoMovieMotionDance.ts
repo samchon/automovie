@@ -91,23 +91,22 @@ export namespace AutoMovieMotionDance {
      */
     readonly steps: readonly [IStep, ...IStep[]];
 
-    /** Legs by which a foot is lifted on its way. 0.03 when absent. */
-    readonly lift?: number;
+    /** Legs by which a foot is lifted on its way. */
+    readonly lift: number;
 
     /**
-     * Seconds for which a foot is in the air before it comes down, where a step states none. 0.25
-     * when absent.
+     * Seconds for which a foot is in the air before it comes down, where a step states none.
      *
      * @exclusiveMinimum 0
      */
-    readonly air?: number;
+    readonly air: number;
 
     /** Seconds from the last footfall to a quiet stand, the moment `stood`. `null`, the body stays as the last step leaves it. */
     readonly closes?: number | null;
   }
 
   /** Step by step. Each foot stays where it came down until its next step. */
-  export function steps({ body, by, stood: stoodAt, steps: falls, lift = 0.03, air = AIR, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
+  export function steps({ body, by, stood: stoodAt, steps: falls, lift, air, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
     const { leg, placed, touches, wayFrom } = floorOf(body, by, stood);
     const { massOver } = standsOn({ body, stood });
@@ -285,6 +284,3 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
 function between(a: number = 0, b: number = 0): number {
   return (a + b) / 2;
 }
-
-/** Seconds for which a foot is in the air before a footfall, where the author states none. */
-const AIR: number = 0.25;

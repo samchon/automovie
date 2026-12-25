@@ -26,6 +26,15 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
   return current;
 }
 
+const timesOf = (
+  sign: AutoMovieMotionSign.Name | AutoMovieMotionSign.ISign,
+  override: Partial<AutoMovieMotionSign.ISign.ITimes> = {},
+): AutoMovieMotionSign.IResolvedTimes => ({
+  count: 0, cycle: 0.5, keep: 1, back: 0.5,
+  ...(typeof sign === "string" ? SIGNS[sign].times : sign.times),
+  ...override,
+});
+
 describe("Signs by their names", (): void => {
   let compiler: AutoMovieCompiler | undefined;
 
@@ -46,6 +55,10 @@ describe("Signs by their names", (): void => {
       side: "right",
       with: "palm",
       toward: { type: "body", body: "target" },
+      arrives: 0.5,
+      lasts: 0.5,
+      back: 0.5,
+      within: { aim: 3, palmUp: 45 },
     });
     const goal = findStatement(group, "way", "aims1", "way", "points");
     assert.ok(goal.type === "goal");
@@ -72,6 +85,7 @@ describe("Signs by their names", (): void => {
       body: "a",
       side: "right",
       sign: "crossFingers",
+      times: timesOf("crossFingers"),
     });
     const contact = findStatement(group, "way", "meetsx0", "way", "holds");
     assert.ok(contact.type === "relation");
@@ -89,7 +103,7 @@ describe("Signs by their names", (): void => {
       body: "a",
       side: "right",
       sign: "thumbUp",
-      times: { lasts: at("cue") },
+      times: timesOf("thumbUp", { lasts: at("cue") }),
     });
     const leaves = findStatement(group, "leaves");
     assert.ok(leaves.type === "instant");
@@ -103,7 +117,7 @@ describe("Signs by their names", (): void => {
   });
 
   test("lowers periodic signs (count > 1) into verified goal cycles, keeps interval holds, and synchronizes fractional counts", (): void => {
-    const wave = AutoMovieMotionSign.give({ id: "waves", from: STAGE_START, body: "a", side: "right", sign: "wave" });
+    const wave = AutoMovieMotionSign.give({ id: "waves", from: STAGE_START, body: "a", side: "right", sign: "wave", times: timesOf("wave") });
     const waveCycle = findStatement(wave, "way", "sways", "way", "pass");
     assert.ok(waveCycle.type === "cycle");
     assert.deepEqual(waveCycle.until, { type: "passes", count: 3 });
@@ -114,7 +128,7 @@ describe("Signs by their names", (): void => {
     assert.equal(holdGoal.when.type, "interval");
 
     // Fractional count `1.8` rounds to 4 half-cycles = 2 full cycles, matching `leaves`.
-    const fractional = AutoMovieMotionSign.give({ id: "frac", from: STAGE_START, body: "a", side: "right", sign: "wave", times: { count: 1.8 } });
+    const fractional = AutoMovieMotionSign.give({ id: "frac", from: STAGE_START, body: "a", side: "right", sign: "wave", times: timesOf("wave", { count: 1.8 }) });
     const fracCycle = findStatement(fractional, "way", "sways", "way", "pass");
     assert.ok(fracCycle.type === "cycle");
     assert.deepEqual(fracCycle.until, { type: "passes", count: 2 });
@@ -123,7 +137,7 @@ describe("Signs by their names", (): void => {
     assert.equal(fracWay.statements.some((statement) => statement.id === "tail"), false);
 
     // Oscillating fingers and bends must emit verified `goal`s inside `cycle` (never downgraded to `base`).
-    const beckon = AutoMovieMotionSign.give({ id: "beckons", from: STAGE_START, body: "a", side: "right", sign: "beckon" });
+    const beckon = AutoMovieMotionSign.give({ id: "beckons", from: STAGE_START, body: "a", side: "right", sign: "beckon", times: timesOf("beckon") });
     const beckonReach = findStatement(beckon, "way", "sways", "way", "pass");
     const beckonFingers = findStatement(beckon, "way", "fingers", "way", "pass");
     assert.ok(beckonReach.type === "cycle");
@@ -134,7 +148,7 @@ describe("Signs by their names", (): void => {
 
     const nodSteady = AutoMovieMotionSign.give({
       id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
-      times: { count: 2, keep: 1, lasts: 0, back: 0.3 }, face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+      times: timesOf("nod", { count: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
     });
     const nodCycle = findStatement(nodSteady, "way", "bends", "way", "pass");
     assert.ok(nodCycle.type === "cycle");
@@ -147,7 +161,7 @@ describe("Signs by their names", (): void => {
     const key2 = steadyPlay.statements.find((statement) => statement.id === "key2");
     assert.ok(key2?.type === "instant" && key2.bounds?.some((bound) => bound.after.type === "instant" && bound.after.id === "../../leaves"));
 
-    const cut = AutoMovieMotionSign.give({ id: "cuts", from: STAGE_START, body: "a", side: "right", sign: "cutTake" });
+    const cut = AutoMovieMotionSign.give({ id: "cuts", from: STAGE_START, body: "a", side: "right", sign: "cutTake", times: timesOf("cutTake") });
     const cutCycle = findStatement(cut, "way", "sways", "way", "pass");
     assert.ok(cutCycle.type === "cycle");
     assert.deepEqual(cutCycle.until, { type: "passes", count: 2 });
@@ -164,7 +178,7 @@ describe("Signs by their names", (): void => {
       statements: [
         AutoMovieMotionSign.give({
           id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
-          times: { count: 2, keep: 1, lasts: 0, back: 0.3 }, face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+          times: timesOf("nod", { count: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
         }),
       ],
     });
@@ -185,7 +199,7 @@ describe("Signs by their names", (): void => {
       far: { lead: { fingers: { Index: [70, 70, 40] } } },
       times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0.2, back: 0.3 },
     };
-    const group = AutoMovieMotionSign.give({ id: "taps", from: STAGE_START, body: "a", side: "right", sign: fingerOnly });
+    const group = AutoMovieMotionSign.give({ id: "taps", from: STAGE_START, body: "a", side: "right", sign: fingerOnly, times: timesOf(fingerOnly) });
     const way = findStatement(group, "way");
     assert.ok(way.type === "group");
     assert.equal(way.statements.some((statement) => statement.id === "sways"), false);
@@ -202,7 +216,7 @@ describe("Signs by their names", (): void => {
       far: { lead: { fingers: { Index: [70, 70, 40] } } },
       times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0, back: 0.3 },
     };
-    const group = AutoMovieMotionSign.give({ id: "curls", from: STAGE_START, body: "a", side: "right", sign: farOnlyFingers });
+    const group = AutoMovieMotionSign.give({ id: "curls", from: STAGE_START, body: "a", side: "right", sign: farOnlyFingers, times: timesOf(farOnlyFingers) });
     const way = findStatement(group, "way");
     assert.ok(way.type === "group");
     assert.equal(way.statements.some((statement) => statement.id === "sways" || statement.id === "fingers"), false);

@@ -8,9 +8,9 @@ States the meant frame, the deviations along its axes, the share that is habit, 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-An absent `cut` becomes 2 (`src/internal/variation/drawnOff.ts:24`). This is a default policy chosen by motion code, which the rules forbid: a value of a study is an input with its source, never a default. Make `cut` a required input of `IMiss`.
+`cut` is a required authored input of `IMiss` (`AutoMovieMotionVariation.ts:31`, `src/internal/variation/drawnOff.ts:23`); the builder chooses no default policy and emits drawn numbers strictly from the authored deviation, share, key, and cut.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -28,9 +28,9 @@ States the planned moment, the deviation in seconds, the habit share and the key
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-An absent `cut` becomes 2 (`src/internal/variation/drawnOff.ts:24`). Make `cut` a required input of `IMiss`.
+`cut` is a required authored input of `IMiss` (`AutoMovieMotionVariation.ts:31`, `src/internal/variation/drawnOff.ts:23`); both habit and occurrence draws use the authored deviation, share, key, and cut with no default policy.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

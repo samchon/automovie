@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import type { IExpression as Expression } from "../../../internal/expression/IExpression";
@@ -42,13 +42,16 @@ export namespace AutoMovieMotionExpression {
     /** Its name, or a face of the author's own. */
     readonly face: Name | IExpression;
 
-    /** Share of the weights that shows, from 0 to 1. That of the face when absent. */
-    readonly intensity?: number;
+    /** Share of the weights that shows, from 0 to 1. */
+    readonly intensity: number;
 
-    /** When it is there, how long it stays and when it is gone, each counted from the one before. Those of the face when absent. */
-    readonly rises?: AutoMovieMotionWhen;
-    readonly holds?: AutoMovieMotionWhen;
-    readonly falls?: AutoMovieMotionWhen;
+    /** When it is there, how long it stays and when it is gone, each counted from the one before. */
+    readonly rises: AutoMovieMotionWhen;
+    readonly holds: AutoMovieMotionWhen;
+    readonly falls: AutoMovieMotionWhen;
+
+    /** Blinks within the hold, with their start offset (seconds after `shown`) or instant. */
+    readonly blinks?: { readonly at: number | IAutoMovieInstantReference; readonly blinks: IBlinks };
 
     /** What the eyes are on while it is there. Absent, further statements or nobody say it. */
     readonly toward?: IAutoMovieFrameReference;
@@ -58,28 +61,28 @@ export namespace AutoMovieMotionExpression {
    * Let a face come, stay and go.
    *
    * What follows it, such as the cheeks after the corners of the mouth, comes and goes a little
-   * later, and the lids blink within it.
+   * later, and any authored blinks run at their stated moment.
    *
    * @returns The act with the moments `begin`, `shown`, `leaves`, `gone` and `end`, at which what
    *   follows it has gone too.
    */
   export function show(props: IShow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, face, intensity, rises, holds, falls, toward }) => {
+    return act(props, ({ body, face, intensity, rises, holds, falls, blinks, toward }) => {
       const worn: IExpression = typeof face === "string" ? expressionHelpers.named(face) : face;
-      const { times: [rise, hold, leave], shows, turns = {}, follow, blinks } = worn;
+      const { shows, turns = {}, follow } = worn;
       const { lag, linger } = follow ?? { lag: 0, linger: 0 };
-      const sized = (weights: IShown): IShown => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, (intensity ?? worn.intensity) * weight]));
+      const sized = (weights: IShown): IShown => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, intensity * weight]));
       const envelope = (id: string, waits: number, shown: IShown, there: AutoMovieMotionWhen, gone: AutoMovieMotionWhen): readonly IAutoMovieStagingGroup[] => Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({
         id, location, from: at("begin", waits), body: bodyOf.id(body), pace: { type: "keyed" },
         keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: there, values: valuesOf(body, shown) }, { when: at("leaves"), values: valuesOf(body, shown) }, { when: gone, values: valuesOf(body, still(shown)) }],
       })];
       return {
-        moments: [comes("shown", at("begin"), rises ?? rise), comes("leaves", at("shown"), holds ?? lag + hold + expressionHelpers.blinksLast(blinks)), comes("gone", at("leaves"), falls ?? leave), after("end", at("gone"), linger)],
+        moments: [comes("shown", at("begin"), rises), comes("leaves", at("shown"), holds), comes("gone", at("leaves"), falls), after("end", at("gone"), linger)],
         way: [
           ...envelope("face", 0, { ...sized(shows), ...turns }, at("shown"), at("gone")),
           ...(follow === undefined ? [] : envelope("trail", lag, sized(follow.shows), at("shown", lag), at("gone", linger))),
-          ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: at("shown", lag + hold / 2), body, blinks })]),
+          ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: typeof blinks.at === "number" ? at("shown", blinks.at) : blinks.at, body, blinks: blinks.blinks })]),
           ...(toward === undefined ? [] : [AutoMovieMotionAttention.eyes({ id: "eyes", location, from: at("begin"), body, toward, arrives: at("shown"), lasts: at("leaves") })]),
         ],
       };

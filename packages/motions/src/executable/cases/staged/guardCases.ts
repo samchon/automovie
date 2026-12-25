@@ -46,12 +46,17 @@ interface ISteps {
   readonly hands?: boolean;
 }
 
+const GUARD_STANCE: AutoMovieMotionFight.IStance = {
+  still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064, handArrives: 0.4,
+  fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
+};
+
 /** The stance alone, with the one foot ahead or the other. */
 function guarded(lead: AutoMovieBodySide): IStagedCase {
   return companyCase(`strike-guard-${lead}`, {
     seconds: 1.8, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFight.guard({ id: "guards", location: here(), from: STAGE_START, body: "a", lead, ground: GROUND_TOP }), ...stands(lead, "guards/arrival"), ...raised("guards/arrival", "guards/arrival"),
+      AutoMovieMotionFight.guard({ id: "guards", location: here(), from: STAGE_START, body: "a", lead, ground: GROUND_TOP, stance: GUARD_STANCE }), ...stands(lead, "guards/arrival"), ...raised("guards/arrival", "guards/arrival"),
     ],
   });
 }

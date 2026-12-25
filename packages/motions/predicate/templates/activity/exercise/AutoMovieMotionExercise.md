@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It chooses the right side when none is stated, sets 0.3 s of standing and derives the grip times `STILL / 3` and `2 * STILL / 3` (`AutoMovieMotionExercise.ts:113`, `119`, `218`), and picks a cycle or a course by whether `seconds` is stated (`AutoMovieMotionExercise.ts:120`). Required: take the side and the times from the author and keep one form of the way.
+`side`, `still`, and the grip closing durations (`loads.arrives`, `loads.closes`) are required authored inputs (`AutoMovieMotionExercise.ts:56-79,120-127`). Lowering uniform repetitions without per-beat `seconds` overrides into `AutoMovieMotionPassage.repeat` is a lossless structural lowering locked by `AutoMovieMotionExercise.test.ts:51-92`, computing no hidden physical values.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
