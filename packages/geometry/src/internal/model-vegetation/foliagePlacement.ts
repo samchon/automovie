@@ -17,6 +17,7 @@ export function foliagePlacement(
     id: string,
   ) => IModelPlacement,
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  tell?: (reason: string) => void,
 ): {
   frame: IAutoMovieTransform; count: number; unit: number;
   read: (index: number, u: number, v: number) => {
@@ -58,7 +59,7 @@ export function foliagePlacement(
   const frame = support.frame;
   const common = { pitch: place.pitch, radius: 0, size: 1 };
   if (place.type === "cover") {
-    const cover = foliageCover(support, place.index, area);
+    const cover = foliageCover(support, place.index, area, tell);
     return {
       frame,
       count: cover.count,

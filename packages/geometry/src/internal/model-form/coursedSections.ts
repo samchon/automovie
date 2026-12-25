@@ -17,6 +17,7 @@ export function coursedSections(
   shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "wall">,
   course: IAutoMovieModelShapeExtrusion.ICourse,
   cuts?: readonly number[],
+  tell?: (field: string, reason: string) => void,
 ): ICoursedSections {
   const line: ICourseLine = readCourse(course);
   const { pieces } = line;
@@ -42,7 +43,7 @@ export function coursedSections(
     x: Math.max(...sizes.map(({ by }) => by.x)),
     y: Math.max(...sizes.map(({ by }) => by.y)),
   };
-  const layout: ReturnType<typeof sectionLayout> = sectionLayout(shape, most);
+  const layout: ReturnType<typeof sectionLayout> = sectionLayout(shape, most, tell);
   const lengths: readonly number[] = cuts ?? line.cuts(layout.corners(most));
   const places: ICoursedSections.ISection[] = [];
   const put = (piece: number, share: number, begins: boolean = false): void => {

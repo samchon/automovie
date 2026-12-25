@@ -701,7 +701,21 @@ export function placeModel(
     const { element, rule } = shape;
     return rule.type === "scatter"
       ? () =>
-          scatteredForm(name, rule, build(element, false, index), place, anchor)
+          scatteredForm(
+            name,
+            rule,
+            build(element, false, index),
+            place,
+            anchor,
+            (reason) =>
+              issues.tell(
+                "model.pattern",
+                "range",
+                ["parts", index, "shape", "rule"],
+                reason,
+                name,
+              ),
+          )
       : undefined;
   }
 

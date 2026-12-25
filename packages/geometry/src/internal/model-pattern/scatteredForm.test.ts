@@ -103,3 +103,22 @@ test("a copy bends further along its own height and takes the light of what stan
   assert.ok(Array.from(scatter(strip, flat).colors!).every((c) => c === 1));
   assert.throws(() => scatter(strip, { ...flat, shade: { cell: Number.MIN_VALUE } }), /shade cell/);
 });
+
+test("a cover over a non-convex support keeps its copies and forwards the finding", (): void => {
+  const sheet = forms({
+    type: "sheet",
+    outline: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 0, y: 1 }],
+  });
+  const told: string[] = [];
+  const form = scatteredForm(
+    "moss",
+    { type: "scatter", seed: 3, place: { type: "cover", part: "panel", index: 1, pitch: 0 } },
+    forms(petal),
+    () => ({ element: { id: "panel", shape: { type: "sheet", outline: [] } }, frame: identity(), forms: sheet }),
+    identity,
+    (reason) => told.push(reason),
+  );
+  assert.ok(form.geometry.type === "mesh" && form.geometry.mesh.positions.length > 0);
+  assert.equal(told.length, 1);
+  assert.match(told[0]!, /without convex cells/);
+});

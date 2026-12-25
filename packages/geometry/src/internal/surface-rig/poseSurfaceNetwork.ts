@@ -23,6 +23,7 @@ export function poseSurfaceNetwork(
 ): IAutoMovieResult<IAutoMovieSurfaceNetwork, IAutoMovieGeometryError> {
   const { network, bindings } = props;
   const errors: IAutoMovieGeometryError[] = [];
+  const warnings: IAutoMovieGeometryError[] = [];
   const motion = createBoneMotion({
     rest: props.rest,
     posed: props.posed,
@@ -62,6 +63,8 @@ export function poseSurfaceNetwork(
         );
         if (!made.success)
           errors.push(...made.errors.map((error) => ({ ...error, path: `network.sweeps.${name}` })));
+        if (made.warnings !== undefined)
+          warnings.push(...made.warnings.map((warning) => ({ ...warning, path: `network.sweeps.${name}` })));
         return [name, made.value];
       },
     ),
@@ -138,7 +141,8 @@ export function poseSurfaceNetwork(
     ...(curves === undefined ? {} : { curves }),
     ...(rings === undefined ? {} : { rings }),
   };
+  const extra = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
-    ? { success: true, value }
-    : { success: false, value, errors };
+    ? { success: true, value, ...extra }
+    : { success: false, value, errors, ...extra };
 }

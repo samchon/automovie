@@ -4,13 +4,16 @@ import type {
   IAutoMovieModelShapeRing,
   IAutoMovieModelShapeTorus,
   IAutoMovieModelShapeTube,
+  IAutoMoviePlanarRegion,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { planarCross } from "../planar-intersection/planarCross";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
+import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
 import { convexCell } from "./convexCell";
@@ -36,7 +39,7 @@ export function radialForms(
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
   const around: number = shape.arc ? shape.arc.to - shape.arc.from : 360;
   const start: number = shape.arc?.from ?? 0;
-  const segments: number = shape.type === "torus"
+  let segments: number = shape.type === "torus"
     ? plan!.count
     : shape.type === "tube"
       ? (shape.segments ?? roundSegments(Math.max(...shape.stations.map((
@@ -47,6 +50,10 @@ export function radialForms(
           { x },
         ) => x)), around, { from: start, touch: shape.radii }))
         : (shape.longitudes ?? bands(around, start));
+  if (shape.type === "tube" && segments < 3) {
+    tell("segments", "A tube needs at least three sectors; drawn with three");
+    segments = 3;
+  }
   const directions: IAutoMovieVector2[] = radialDirections(
     segments,
     shape.arc,
@@ -55,19 +62,39 @@ export function radialForms(
   const full: boolean = directions.length === segments;
   switch (shape.type) {
     case "tube": {
-      if (segments < 3 || shape.stations.length < 2)
+      if (shape.stations.length < 2)
         throw new RangeError("A tube needs stations and three sectors");
-      for (const station of shape.stations)
-        if ((station.inner ?? 0) < 0 || station.outer < (station.inner ?? 0))
-          throw new RangeError("Inner radius exceeds tube wall");
-      for (let i: number = 1; i < shape.stations.length; ++i)
-        if (shape.stations[i -
-          1]!.y >= shape.stations[i]!.y)
-          throw new RangeError("Tube station heights must increase");
-      const stations = roundTube(shape.stations);
+      let wallClamped: boolean = false;
+      const sanitized: IAutoMovieModelShapeTube.IStation[] = shape.stations.map(
+        (station): IAutoMovieModelShapeTube.IStation => {
+          const rawInner: number = station.inner ?? 0;
+          if (rawInner < 0 || station.outer < rawInner) {
+            wallClamped = true;
+            const outer: number = Math.max(0, station.outer);
+            const inner: number = Math.min(outer, Math.max(0, rawInner));
+            return { ...station, outer, ...(station.inner === undefined ? {} : { inner }) };
+          }
+          return station;
+        },
+      );
+      if (wallClamped)
+        tell("stations", "Inner radius exceeds tube wall; clamped to the tube wall");
+      let outOfOrder: boolean = false;
+      for (let i: number = 1; i < sanitized.length; ++i)
+        if (sanitized[i - 1]!.y >= sanitized[i]!.y) {
+          outOfOrder = true;
+          break;
+        }
+      const ordered: IAutoMovieModelShapeTube.IStation[] = outOfOrder
+        ? [...sanitized].sort((a, b) => a.y - b.y)
+        : sanitized;
+      if (outOfOrder)
+        tell("stations", "Tube station heights must increase; stations are ordered by height");
+      const stations = roundTube(ordered);
       for (let i: number = 1; i < stations.length; ++i) {
         const a = stations[i - 1]!;
         const b = stations[i]!;
+        if (a.y >= b.y) continue;
         const before: number = result.length;
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
@@ -86,33 +113,58 @@ export function radialForms(
       break;
     }
     case "ring": {
-      const error: string | null = planarRingFailure(shape.profile, "ring");
-      if (error) throw new RangeError(error);
-      let sign: number = 0;
-      for (const [i, p] of shape.profile.entries()) {
-        const n: number = shape.profile.length;
-        const corner: number = Math.sign(
-          planarCross(
-            p,
-            shape.profile[(i + 1) % n]!,
-            shape.profile[(i + 2) % n]!,
-          ),
-        );
-        if (p.x < 0 || corner * sign < 0)
-          throw new RangeError("A ring needs a convex nonnegative radial profile");
-        if (corner) sign = corner;
+      let profiles: readonly (readonly IAutoMovieVector2[])[] = [shape.profile];
+      const crossesAxis: boolean = shape.profile.some((p: IAutoMovieVector2): boolean => p.x < 0);
+      if (crossesAxis) {
+        tell("profile", "A ring profile extends past its axis (x < 0); only the side at x >= 0 is revolved");
+        const maxX: number = Math.max(0, ...shape.profile.map(({ x }) => x)) + 1;
+        const minY: number = Math.min(...shape.profile.map(({ y }) => y)) - 1;
+        const maxY: number = Math.max(...shape.profile.map(({ y }) => y)) + 1;
+        const halfPlane: IAutoMoviePlanarRegion = {
+          outer: [
+            { x: 0, y: minY },
+            { x: maxX, y: minY },
+            { x: maxX, y: maxY },
+            { x: 0, y: maxY },
+          ],
+        };
+        const clipped = combinePlanarRegions([{ outer: shape.profile }], [halfPlane], "intersection");
+        if (!clipped.value?.length)
+          throw new RangeError("A ring needs a nonnegative radial profile with area");
+        profiles = clipped.value.map(({ outer }) => outer);
       }
-      sectors(shape.profile);
+      const single: readonly IAutoMovieVector2[] | undefined =
+        profiles.length === 1 && !crossesAxis ? profiles[0] : undefined;
+      if (single !== undefined && planarRingFailure(single, "ring") === null && isConvexRing(single)) {
+        sectors(single);
+      } else {
+        let toldCrossing: boolean = false;
+        let builtAny: boolean = false;
+        for (const ring of profiles) {
+          const region = triangulatePlanarParts(ring, [], "ring");
+          if (!region.success && !toldCrossing) {
+            if (!region.value.length && profiles.length === 1)
+              throw new RangeError(region.errors[0]!.reason);
+            toldCrossing = true;
+            tell("profile", region.errors[0]!.reason);
+          }
+          for (const { points, triangles } of region.value) {
+            builtAny = true;
+            for (let i: number = 0; i < triangles.length; i += 3)
+              sectors([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!]);
+          }
+        }
+        if (!builtAny)
+          throw new RangeError("A ring needs a radial profile that encloses an area");
+      }
       if (!result.length) tell("profile", "The ring has no volume");
       break;
     }
     case "torus": {
-      if (
-        shape.winds &&
-        (shape.winds.after?.length ||
-        plan!.length > shape.winds.length)
-      )
+      if (shape.winds?.after?.length)
         throw new RangeError("Resolve remaining rope length before winding the coil");
+      if (shape.winds && plan!.length > shape.winds.length)
+        tell("winds", "The coil turns use more rope than stated; wound as declared");
       const turns: number = plan!.turns;
       const profile: IAutoMovieVector2[] | undefined = shape.sides === undefined
         ? undefined
@@ -148,13 +200,6 @@ export function radialForms(
         !Number.isSafeInteger(rows) || rows < (shape.type === "dome" ? 1 : 2) ||
         (rows + 1) * directions.length * 3 > 0xffffffff)
         throw new RangeError("Invalid ellipsoid dimensions or latitudes");
-      if (
-        shape.type === "ellipsoid" &&
-        shape.arc &&
-        !full &&
-        shape.arc.to - shape.arc.from > 180
-      )
-        throw new RangeError("A partial ellipsoid cannot be more than half a turn");
       const rowsOfPoints: IAutoMovieVector3[][] = [];
       for (let j: number = 0; j <= rows; ++j) {
         const angle: number = from + (to - from) * (j / rows);
@@ -172,7 +217,24 @@ export function radialForms(
           ),
         );
       }
-      if (shape.type === "ellipsoid") return [convexForm(rowsOfPoints.flat())];
+      if (shape.type === "ellipsoid") {
+        if (!shape.arc || full || shape.arc.to - shape.arc.from <= 180)
+          return [convexForm(rowsOfPoints.flat())];
+        const axisPoints: IAutoMovieVector3[] = rowsOfPoints.map(
+          (row: readonly IAutoMovieVector3[]): IAutoMovieVector3 => ({
+            x: 0,
+            y: row[0]!.y,
+            z: 0,
+          }),
+        );
+        for (let i: number = 0; i < directions.length - 1; ++i) {
+          const wedge: IAutoMovieVector3[] = [...axisPoints];
+          for (const row of rowsOfPoints)
+            wedge.push(row[i]!, row[i + 1]!);
+          keep(wedge);
+        }
+        return result;
+      }
       const half: number = (to - from) * Math.PI / (360 * rows);
       const sector: number = ((shape.arc?.to ??
         360) -
@@ -182,9 +244,13 @@ export function radialForms(
         segments);
       const apothem: number = Math.cos(half) * Math.cos(sector);
       const outer: number = shape.touch === "face" ? 1 / apothem : 1;
-      const inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
-      if (inner <= 0 || inner >= outer)
+      let inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
+      if (inner >= outer)
         throw new RangeError("Dome wall exceeds the inner clearance");
+      if (inner <= 0) {
+        tell("wall", "Dome wall exceeds the inner clearance; drawn solid");
+        inner = 0;
+      }
       for (let j: number = 0; j < rows; ++j)
         for (let i: number = 0; i < segments; ++i) {
           const corners: IAutoMovieVector3[] = [];
@@ -201,6 +267,19 @@ export function radialForms(
     }
   }
   return result;
+
+  function isConvexRing(profile: readonly IAutoMovieVector2[]): boolean {
+    let sign: number = 0;
+    const n: number = profile.length;
+    for (let i: number = 0; i < n; ++i) {
+      const corner: number = Math.sign(
+        planarCross(profile[i]!, profile[(i + 1) % n]!, profile[(i + 2) % n]!),
+      );
+      if (corner * sign < 0) return false;
+      if (corner) sign = corner;
+    }
+    return true;
+  }
 
   /** A facet leaves a surface curved both ways by the sum of its two errors. */
   function bands(degrees: number, least: number): number {

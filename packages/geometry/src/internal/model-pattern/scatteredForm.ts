@@ -31,6 +31,7 @@ export function scatteredForm(
   part: (name: string) => IModelPlacement, anchor: (
     a: IAutoMovieModelAnchor,
   ) => IAutoMovieTransform,
+  tell?: (reason: string) => void,
 ): IModelForm {
   const { place, vary, shade, stem } = rule;
   if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ??
@@ -39,9 +40,16 @@ export function scatteredForm(
     throw new RangeError("Invalid stem of a scattered copy");
   const element: IAutoMovieMesh = formsMesh(forms);
   const area: number = place.type === "cover" || shade || stem
-    ? oneSidedArea(forms)
+    ? oneSidedArea(forms, tell)
     : 0;
-  const { frame, count, unit, read } = scatterCopies(id, rule, area, part, anchor);
+  const { frame, count, unit, read } = scatterCopies(
+    id,
+    rule,
+    area,
+    part,
+    anchor,
+    tell,
+  );
   const corners: IAutoMovieVector3[] = [];
   let height: number = 0;
   for (let k: number = 0; k < element.positions.length; k += 3) {

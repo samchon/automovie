@@ -3,8 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { add, cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexRing } from "./convexRing";
@@ -15,8 +16,9 @@ import { stretchForms } from "./stretchForms";
  * where every section is convex and the hull of two neighbours holds no more than the loft.
  *
  * All sections share one set of triangles. The triangles of a section are taken that turn one
- * way through every stretch. Where those of none do, the stretches that pass through
- * themselves are told.
+ * way through every stretch. Where no section is simple, a section that crosses itself or a
+ * hole is parted by the even-odd rule and told. Where those of none turn one way, the
+ * stretches that pass through themselves are told.
  */
 export function openLoftForms(
   outer: readonly (readonly IAutoMovieVector3[])[],
@@ -28,7 +30,11 @@ export function openLoftForms(
     return null;
   const sections: readonly (readonly IAutoMovieVector3[])[] = outer.map((row, i) =>
     [...row, ...holes.flatMap((rows) => rows[i]!)]);
-  let best: { readonly forms: readonly IModelForm[]; readonly crossed: readonly number[] } | undefined;
+  let best: {
+    readonly forms: readonly IModelForm[];
+    readonly crossed: readonly number[];
+    readonly defect?: { readonly field: string; readonly reason: string };
+  } | undefined;
   let failure: FormFailure | undefined;
   for (const [i, plane] of flat.entries()) {
     if (!plane) continue;
@@ -54,11 +60,111 @@ export function openLoftForms(
     if (!best || crossed.length < best.crossed.length) best = { forms, crossed };
     if (!crossed.length) break;
   }
+  if (!best) {
+    for (const [i, plane] of flat.entries()) {
+      if (!plane) continue;
+      const flatOuter: IAutoMovieVector2[] = outer[i]!.map(plane);
+      const flatHoles: IAutoMovieVector2[][] = holes.map((rows) => rows[i]!.map(plane));
+      const parted = triangulatePlanarParts(
+        flatOuter,
+        flatHoles,
+        `section ${i} of the loft`,
+      );
+      if (!parted.value.length) continue;
+      const loops: readonly (readonly IAutoMovieVector2[])[] = [flatOuter, ...flatHoles];
+      const edges: readonly IEdgeRef[] = collectEdges(loops);
+      const flatCorners: readonly IAutoMovieVector2[] = loops.flat();
+      const merged: IAutoMovieVector2[] = [];
+      const faces: number[][] = [];
+      for (const { points, triangles } of parted.value) {
+        const base: number = merged.length;
+        merged.push(...points);
+        for (let k: number = 0; k < triangles.length; k += 3)
+          faces.push([base + triangles[k]!, base + triangles[k + 1]!, base + triangles[k + 2]!]);
+      }
+      const refs: readonly ICornerRef[] = merged.map((point) => locateOnEdges(point, flatCorners, edges));
+      const lifted: readonly (readonly IAutoMovieVector3[])[] = sections.map((row) =>
+        refs.map(({ a, b, t }) =>
+          t === 0 ? row[a]! : add(row[a]!, scale(subtract(row[b]!, row[a]!), t)),
+        ),
+      );
+      const crossed: number[] = [];
+      const forms: IModelForm[] = [];
+      for (let k: number = 1; k < lifted.length; ++k) {
+        const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces);
+        if (stretch.crossed) crossed.push(k);
+        forms.push(...stretch.forms);
+      }
+      const defect = parted.success
+        ? undefined
+        : {
+            field: parted.errors[0]!.path.includes("holes") ? "holes" : "outer",
+            reason: parted.errors[0]!.reason,
+          };
+      if (!best || crossed.length < best.crossed.length)
+        best = { forms, crossed, ...(defect ? { defect } : {}) };
+      if (!crossed.length) break;
+    }
+  }
   if (!best) throw failure ?? new RangeError("Every section of the loft is flat");
+  if (best.defect) tell(best.defect.field, best.defect.reason);
   for (const row of best.crossed)
     tell("outer", `The loft passes through itself between sections ${row - 1} and ${row}`);
-  if (!best.forms.length) throw new RangeError("The loft has no volume");
+  if (!best.forms.length) {
+    tell("outer", "The loft has no volume");
+    return [];
+  }
   return [...best.forms];
+}
+
+interface IEdgeRef {
+  readonly a: number;
+  readonly b: number;
+}
+
+interface ICornerRef {
+  readonly a: number;
+  readonly b: number;
+  readonly t: number;
+}
+
+function collectEdges(loops: readonly (readonly IAutoMovieVector2[])[]): IEdgeRef[] {
+  const result: IEdgeRef[] = [];
+  let base: number = 0;
+  for (const loop of loops) {
+    for (let i: number = 0; i < loop.length; ++i)
+      result.push({ a: base + i, b: base + ((i + 1) % loop.length) });
+    base += loop.length;
+  }
+  return result;
+}
+
+/** Express a parted 2D vertex along its nearest original section edge for lifting to other sections. */
+function locateOnEdges(
+  point: IAutoMovieVector2,
+  corners: readonly IAutoMovieVector2[],
+  edges: readonly IEdgeRef[],
+): ICornerRef {
+  let bestDist2: number = Infinity;
+  let bestRef: ICornerRef = { a: 0, b: 0, t: 0 };
+  for (const { a, b } of edges) {
+    const pa: IAutoMovieVector2 = corners[a]!;
+    const pb: IAutoMovieVector2 = corners[b]!;
+    const dx: number = pb.x - pa.x;
+    const dy: number = pb.y - pa.y;
+    const len2: number = dx * dx + dy * dy;
+    const t: number = len2 === 0
+      ? 0
+      : Math.min(1, Math.max(0, ((point.x - pa.x) * dx + (point.y - pa.y) * dy) / len2));
+    const px: number = pa.x + t * dx - point.x;
+    const py: number = pa.y + t * dy - point.y;
+    const d2: number = px * px + py * py;
+    if (d2 < bestDist2) {
+      bestDist2 = d2;
+      bestRef = { a, b, t };
+    }
+  }
+  return bestRef;
 }
 
 /**

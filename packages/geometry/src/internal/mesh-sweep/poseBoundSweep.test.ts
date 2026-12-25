@@ -119,11 +119,68 @@ describe("poseBoundSweep", (): void => {
     for (const knot of result.value.scale!) assert.ok(knot.value > 0, JSON.stringify(knot));
   });
 
-  test("refuses a binding that does not match the spine or stations", (): void => {
-    assert.throws(
-      () => poseBoundSweep({ ...props(binding([["chassis"], ["mast"]])), binding: { ...binding([["chassis"], ["mast"]]), points: ["chassis"] } }, still),
-      /sweep binding needs one joint per spine point/,
+  test("returns findings for a mismatched binding and keeps the last station frame", (): void => {
+    const quarter: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const turned = (bone: string): IBoneMotion =>
+      bone === "chassis"
+        ? { rotation: quarter, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, x: p.x + 1 }) }
+        : { rotation: IDENTITY, apply: (p: IAutoMovieVector3): IAutoMovieVector3 => p };
+    const shortPoints = poseBoundSweep(
+      { ...props(binding([["chassis"], ["mast"]])), binding: { ...binding([["chassis"], ["mast"]]), points: ["chassis"] } },
+      turned,
     );
-    assert.throws(() => poseBoundSweep(props(binding([["chassis"]])), still), /sweep binding needs the joints of every station/);
+    assert.ok(!shortPoints.success);
+    assert.match(shortPoints.errors[0]!.reason, /sweep binding needs one joint per spine point/);
+    assert.deepEqual(shortPoints.value.spine.points, [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }]);
+
+    const shortStations = poseBoundSweep(props(binding([["chassis"]])), turned);
+    assert.ok(!shortStations.success);
+    assert.match(shortStations.errors[0]!.reason, /sweep binding needs the joints of every station/);
+    assert.deepEqual(shortStations.value.stations[1]!.rotation, shortStations.value.stations[0]!.rotation);
+  });
+
+  test("returns findings from compileSweepResult instead of throwing on collapsed spines or warnings", (): void => {
+    const collapsedRest: IAutoMovieSweep = {
+      ...SWEEP,
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
+    };
+    const restFailed = poseBoundSweep(
+      { sweep: collapsedRest, binding: binding([["chassis"], ["mast"]]), rest: [], posed: [] },
+      still,
+    );
+    assert.ok(!restFailed.success);
+    assert.match(restFailed.errors[0]!.reason, /coincide/);
+
+    const collapseToOrigin = (): IBoneMotion => ({
+      rotation: IDENTITY,
+      apply: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }),
+    });
+    const posedFailed = poseBoundSweep(
+      props(binding([["chassis"], ["chassis", "mast"]]), 1e-6),
+      collapseToOrigin,
+    );
+    assert.ok(!posedFailed.success);
+    assert.match(posedFailed.errors[0]!.reason, /coincide/);
+    assert.deepEqual(posedFailed.value.spine.points, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]);
+
+    const foldedSweep: IAutoMovieSweep = {
+      ...SWEEP,
+      spine: {
+        points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 0 }],
+        normal: { x: 1, y: 0, z: 0 },
+      },
+    };
+    const folded = poseBoundSweep(
+      {
+        sweep: foldedSweep,
+        binding: { points: ["chassis", "mast", "chassis"], stations: [[{ joint: "chassis", weight: 1 }], [{ joint: "mast", weight: 1 }]] },
+        rest: [],
+        posed: [],
+      },
+      still,
+    );
+    assert.ok(folded.success);
+    assert.ok((folded.warnings?.length ?? 0) > 0);
+    assert.match(folded.warnings![0]!.reason, /doubles back/);
   });
 });

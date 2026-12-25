@@ -23,7 +23,12 @@ export function coursedForms(
   course: IAutoMovieModelShapeExtrusion.ICourse,
   tell: (field: string, reason: string) => void,
 ): IModelForm[] {
-  const { sections, faces, line }: ICoursedSections = coursedSections(shape, course);
+  const { sections, faces, line }: ICoursedSections = coursedSections(
+    shape,
+    course,
+    undefined,
+    tell,
+  );
   const forms: IModelForm[] = [];
   let tight: { way: number; fits: number } | undefined;
   for (let i: number = 1; i < sections.length; ++i) {

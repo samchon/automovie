@@ -172,4 +172,27 @@ describe("a loft with a recess or an opening", () => {
       { holes: [[at(square(3), 0), at(square(3), 3)]] },
     ]) assert.ok(!modelForms({ physical: true, shape: { type: "loft", outer, ...refused } }).success);
   });
+
+  test("parts a self-crossing loft or coursed outline and builds what has volume with a finding", () => {
+    const bowtie: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }];
+    const loft = modelForms({ physical: true, shape: { type: "loft", outer: [at(bowtie, 0), at(bowtie, 2)] } });
+    assert.ok(!loft.success && loft.value && loft.value.length > 0);
+    assert.match(loft.errors[0]!.reason, /crosses itself/);
+    assertVolume(loft.value, 4);
+
+    const coursed = modelForms({
+      physical: true,
+      shape: { type: "extrusion", outer: bowtie, course: { along: { pieces: [{ length: 2 }] } } },
+    });
+    assert.ok(!coursed.success && coursed.value && coursed.value.length > 0);
+    assert.match(coursed.errors[0]!.reason, /crosses itself/);
+    assertVolume(coursed.value, 4);
+
+    const thickWall = modelForms({
+      physical: true,
+      shape: { type: "extrusion", outer: square(1), wall: { thickness: 0.5 }, course: { along: { pieces: [{ length: 1 }] } } },
+    });
+    assert.ok(!thickWall.success && thickWall.value && thickWall.value.length > 0);
+    assert.match(thickWall.errors[0]!.reason, /leaves no room/);
+  });
 });
