@@ -248,7 +248,7 @@ function bears(part: string): ReturnType<typeof staysOn> {
 /**
  * Two take a rope from a narrow counter between them. `b` gains a little and then loses two steps, and both let go.
  *
- * The rope draws `b` along, since it keeps its length.
+ * The rope draws `b` along, since it keeps its length. Its ends hang over the counter from the beginning.
  */
 function tugged(): IStagedCase {
   const [apart, high, reach] = [0.75, 1.05, 0.6];
@@ -265,10 +265,12 @@ function tugged(): IStagedCase {
   const drawn = (toward: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => comesTo(hips, shifted(held(hips, STAGE_START), { y: -0.03, z: toward }), arrives);
   return companyCase("collaboration-tug-of-war", {
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: 0, z: -apart }, moves: true }, { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180, moves: true }],
-    tables: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1, kind: "counter" })], boxes: [softThing.cord({
-        id: "rope", matter: "hawser", from: { x: 0, y: high + radius, z: -reach }, to: { x: 0, y: high + radius, z: reach },
-        sites: { "a left": 0.05, "a right": 0.2, middle: 0.5, "b right": 0.8, "b left": 0.95 },
-      })],
+    tables: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1, kind: "counter" })], boxes: [{
+        ...softThing.cord({
+          id: "rope", matter: "hawser", from: { x: 0, y: high + radius, z: -reach }, to: { x: 0, y: high + radius, z: reach },
+          sites: { "a left": 0.05, "a right": 0.2, middle: 0.5, "b right": 0.8, "b left": 0.95 },
+        }), settles: true,
+      }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("pulls/closed"))),
       AutoMovieMotionCollaboration.tugOfWar({

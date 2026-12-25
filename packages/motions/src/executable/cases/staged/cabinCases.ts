@@ -60,16 +60,18 @@ const DRAWN = {
   latched: { slot: between(LOW, BUCKLE, 1.1), guide: between(GUIDE, BUCKLE, 1.9) },
 } as const;
 
-/** The webbing before the tongue is taken. The first axis of the lower anchor runs back, the second one into the car and the last one up. */
+/** The webbing before the tongue is taken, at rest between what holds it. The first axis of the lower anchor runs back, the second one into the car and the last one up. */
 function webbing(tongue: keyof typeof DRAWN): IAutoMovieStagingBody {
   const [length, up] = [1.7, 0.75];
   const down = { x: 0.02, y: -0.01, z: 0.05 } as const;
-  return softThing.cord({
-    id: "webbing", in: LOW, matter: "seatWebbing", from: ORIGIN, to: { x: 0, y: 0, z: length }, sites: { low: 0, slot: 0.3, guide: 0.5 },
-    begins: tongue === "hangs"
-      ? [[0, ORIGIN], [up / length, { x: 0, y: 0, z: up }], [1, down]]
-      : [[0, ORIGIN], [0.3, { x: -0.1, y: 0.45, z: 0.1 }], [0.6, { x: -0.25, y: 0.2, z: 0.5 }], [0.8, { x: 0, y: 0, z: up }], [1, { ...down, z: 0.4 }]],
-  });
+  return {
+    ...softThing.cord({
+      id: "webbing", in: LOW, matter: "seatWebbing", from: ORIGIN, to: { x: 0, y: 0, z: length }, sites: { low: 0, slot: 0.3, guide: 0.5 },
+      begins: tongue === "hangs"
+        ? [[0, ORIGIN], [up / length, { x: 0, y: 0, z: up }], [1, down]]
+        : [[0, ORIGIN], [0.3, { x: -0.1, y: 0.45, z: 0.1 }], [0.6, { x: -0.25, y: 0.2, z: 0.5 }], [0.8, { x: 0, y: 0, z: up }], [1, { ...down, z: 0.4 }]],
+    }), settles: true,
+  };
 }
 
 /** It is fast at the lower anchor and runs through the slot and over the guide, while the act `puts` draws it out or lets it back. */

@@ -98,10 +98,12 @@ function wakes(): IStagedCase {
   };
 }
 
-/** A blanket over the legs of who lies in the bed. Its hem is at the hips, and it settles from above the toes. */
+/** A blanket over the legs of who lies in the bed. Its hem is at the hips, and from above the toes it has come to rest before the case begins. */
 function blanket(): IAutoMovieStagingBody {
   const length: number = 1.2;
-  return softThing.cloth({ id: "blanket", width: 0.72, length, matter: "blanket", in: SURFACE, at: { x: 0, y: 0.3, z: 0.15 + length / 2 }, sites: { leftHem: [6, 0], rightHem: [2, 0] } });
+  return {
+    ...softThing.cloth({ id: "blanket", width: 0.72, length, matter: "blanket", in: SURFACE, at: { x: 0, y: 0.3, z: 0.15 + length / 2 }, sites: { leftHem: [6, 0], rightHem: [2, 0] } }), settles: true,
+  };
 }
 
 /** Both hands take the hem, draw it over the body and leave it there. Fingers and places are stated in the axes of the mattress. */
