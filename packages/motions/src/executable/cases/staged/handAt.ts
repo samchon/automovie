@@ -24,6 +24,9 @@ export namespace handAt {
   /** The palm looks to the other side of the body. */
   export const INWARD = { x: -1, y: 0, z: 0 } as const;
 
+  /** To the own side of the body. */
+  export const OUTWARD = { x: 1, y: 0, z: 0 } as const;
+
   /** An arm long beside the head. */
   export const OVERHEAD: IPlace = { ...limbs.reach(0.259, 1.31, 0.086), fingers: AXES.up, palm: INWARD };
 }

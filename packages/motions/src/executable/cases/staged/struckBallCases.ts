@@ -7,6 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -52,7 +53,7 @@ function kick(): IStagedCase {
       bodyWish.looks("the instep looks ahead", "a", "rightFootTop", { at: at("hit/contact"), from: at("hit/turn") }, v(0, 0.4, 0.9), 35),
       // The arm of the other side balances the leg.
       bodyWish.goes("the left hand goes ahead", "a", "leftPalm", { at: at("hit/turn"), from: at("goes/loads") }, { x: 0.45, y: 1.05, z: 0.25 }), bodyWish.goes("the left hand comes back", "a", "leftPalm", { at: at("hit/finish"), from: at("hit/turn") }, { x: 0.35, y: 0.9, z: -0.15 }),
-      seen.past(instep, "rightUpperLeg", AXES.ahead, "hit/turn", { most: limbs.metre(-0.35) }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, onPart("ground", "top"), AXES.up, ["hit/turn", "hit/finish"], { least: limbs.metre(0.02) }), ballAct.LANDS,
+      seen.past(instep, "rightUpperLeg", AXES.ahead, "hit/turn", { most: limbs.metre(-0.35) }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, GROUND_TOP, AXES.up, ["hit/turn", "hit/finish"], { least: limbs.metre(0.02) }), ballAct.LANDS,
     ],
   });
 }
@@ -80,7 +81,7 @@ function thighTrap(): IStagedCase {
         back: v(-0.09, 0.95, 0.36), through: v(-0.09, 0.82, 0.3), leaves: 0.6, preparation: 0.35, delivery: at("chest/arrival"), finish: 0.2,
       }),
       bodyWish.looks("the thigh looks up", "a", "rightThighFront", { at: at("thigh/contact"), from: at("thigh/turn") }, normal, 30), bodyWish.bends("the shank hangs", "a", "rightLowerLeg", { at: at("thigh/contact"), from: at("thigh/turn") }, 75),
-      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: limbs.metre(-0.2) }, AXES.up), seen.past("rightSole", onPart("ground", "top"), AXES.up, "thigh/contact", { least: limbs.leg(0.108) }), ballAct.LANDS,
+      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: limbs.metre(-0.2) }, AXES.up), seen.past("rightSole", GROUND_TOP, AXES.up, "thigh/contact", { least: limbs.leg(0.108) }), ballAct.LANDS,
     ],
   });
 }

@@ -7,6 +7,7 @@ import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { standsStill } from "./standsStill";
 import { tableAt } from "./tableAt";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * One or more persons do something with each other and with things.
@@ -18,7 +19,7 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
     name,
     stage: (unnamed) => {
       const placed: readonly IPlacedModel[] = [
-        ...persons.map(({ id, person = unnamed, at = { x: 0, y: 0, z: 0 }, facing = 0, values = [], layers = [] }): IPlacedModel => {
+        ...persons.map(({ id, person = unnamed, at = ORIGIN, facing = 0, values = [], layers = [] }): IPlacedModel => {
           const { body, ...model } = placePerson({ id, person, at, facing, values });
           return { ...model, body: { ...body, layers } };
         }),

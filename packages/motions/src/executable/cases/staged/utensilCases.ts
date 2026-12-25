@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetypeScissors, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -136,7 +137,7 @@ function opens(name: "jar" | "bottle", vessel: IRound, lid: Omit<IRound, "length
   return companyCase(`utensil-open-${name}`, {
     seconds: 0.3 + 0.7 + 0.25 + 0.6 + 0.35 + 0.4, boxes: [stick.loose(stick({ id: name, ...vessel })), stick.loose(stick({ id: "lid", length: 0.02, ...lid }))],
     does: () => [
-      inHand.holds(name, barGrip.join("left", { on: outAt({ x: 0, y: 0, z: 0 }, AXES.left, AXES.back, onPart(name, "middle")), radius: vessel.radius })), propAct.shapes("left holds", STAGE_START, "left", FINGERS.cupped, 0.2, null),
+      inHand.holds(name, barGrip.join("left", { on: outAt(ORIGIN, AXES.left, AXES.back, onPart(name, "middle")), radius: vessel.radius })), propAct.shapes("left holds", STAGE_START, "left", FINGERS.cupped, 0.2, null),
       // The fingers are round a lid with the palm over it, and three pads are on a cap.
       inHand.holds("lid", worked(gripOf({ on: onPart("lid", "top"), ...(wide ? { before: { y: 0.035, z: 0.05 } } : {}) }))), propAct.shapes("right holds", STAGE_START, "right", wide ? FINGERS.rounded : FINGERS.pinched, 0.2, null),
       propAct.keeps("comes", BEGIN, propAct.comes(mouth, before(0.04, -0.12, 0.32), 0.7, nearly(10))),
@@ -253,7 +254,7 @@ function drillBody(): IAutoMovieStagingBody {
   const ahead = turnedBy("x", 90);
   const mass = (kilograms: number, centre: IAutoMovieVector3, radius: number) => {
     const moment: number = kilograms * radius ** 2;
-    return { mass: kilograms, centre, products: { x: 0, y: 0, z: 0 }, moments: { x: moment, y: moment, z: moment } };
+    return { mass: kilograms, centre, products: ORIGIN, moments: { x: moment, y: moment, z: moment } };
   };
   return {
     id: "drill", location: STAGE_LOCATION,
@@ -267,7 +268,7 @@ function drillBody(): IAutoMovieStagingBody {
             { kind: "capsule", id: "barrel", material: "plastic", radius: 0.03, halfLength: 0.08, transform: { position: { x: 0, y: 0.13, z: 0.06 }, rotation: ahead } },
           ],
         },
-        { id: "trigger", mass: mass(0.01, { x: 0, y: 0, z: 0 }, 0.005), solids: [{ kind: "box", id: "pad", material: "plastic", halfExtents: { x: 0.005, y: 0.01, z: 0.004 }, transform: { position: { x: 0, y: 0, z: -0.004 }, rotation: level } }] },
+        { id: "trigger", mass: mass(0.01, ORIGIN, 0.005), solids: [{ kind: "box", id: "pad", material: "plastic", halfExtents: { x: 0.005, y: 0.01, z: 0.004 }, transform: { position: { x: 0, y: 0, z: -0.004 }, rotation: level } }] },
       ],
       joints: [{
         id: "trigger", parent: "body", child: "trigger", frame: { position: { x: 0, y: 0.085, z: 0.03 }, rotation: level },
@@ -275,7 +276,7 @@ function drillBody(): IAutoMovieStagingBody {
       }],
       sites: [
         { id: "tip", material: "plastic", on: { type: "link", id: "body", frame: { position: { x: 0, y: 0.13, z: 0.2 }, rotation: ahead } }, surface: { type: "point" } },
-        { id: "triggerPad", material: "plastic", on: { type: "link", id: "trigger", frame: { position: { x: 0, y: 0, z: 0 }, rotation: ahead } }, surface: { type: "point" } },
+        { id: "triggerPad", material: "plastic", on: { type: "link", id: "trigger", frame: { position: ORIGIN, rotation: ahead } }, surface: { type: "point" } },
       ],
     },
   };

@@ -3,6 +3,7 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -44,7 +45,7 @@ function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedC
       at: right ? { x: -0.75, y: 0, z: 0.05 } : { x: 0.75, y: 0, z: 0.65 }, facing: right ? 0 : 180, fixed: true,
     })],
     // Its `+X` leaves the dog to the side of the handler.
-    boxes: [softThing.cord({ id: "cord", in: ring, matter: "lead", from: { x: 0, y: 0, z: 0 }, to: { x: 1.2, y: 0, z: 0 }, sites: { ring: 0, taken: 0.75, end: 1 } })],
+    boxes: [softThing.cord({ id: "cord", in: ring, matter: "lead", from: ORIGIN, to: { x: 1.2, y: 0, z: 0 }, sites: { ring: 0, taken: 0.75, end: 1 } })],
     does: () => [
       propAct.joins("ring holds", STAGE_START, { a: onPart("cord", "ring"), b: ring, hold: propAct.ANYHOW }, null),
       propAct.leads("other hand", STAGE_START, pads, [[ends, 0.3], [ends, seconds + 0.3]], propAct.within(35)), propAct.shapes("other hand holds", STAGE_START, other, FINGERS.pinched, 0.1, null),

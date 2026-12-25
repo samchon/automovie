@@ -16,6 +16,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { secondsOf } from "./secondsOf";
@@ -77,7 +78,7 @@ export namespace tumbleWay {
       id: "tumbles", location: here(), from: STAGE_START,
       beats: [begin, ...beats, ...others.flatMap((skill) => skill.beats), beat("stood", rests, { root: standsOver(ends, 1, ends.turn) })],
       contacts: [
-        ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(40), turnY: bounded(20), turnZ: bounded(20) }, from: "begin", to: first.leaves[side], sets: null })),
+        ...SIDES.map((side): IContact => ({ a: GROUND_TOP, b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(40), turnY: bounded(20), turnZ: bounded(20) }, from: "begin", to: first.leaves[side], sets: null })),
         ...skills.flatMap(({ contacts, stands }, index) => [...contacts, ...SIDES.map((side) => stands(side, skills[index + 1]?.leaves[side] ?? null))]),
       ],
       balanced: [{ bodies: ["a"], from: "begin", to: begin.name }, { bodies: ["a"], from: "stood", to: null }],
@@ -192,12 +193,12 @@ export namespace tumbleWay {
   }
 
   /** A palm that bears on the ground, or on another level site, with the fingers some degrees to the left of ahead, or anywhere when absent. */
-  export function palm(side: AutoMovieBodySide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
+  export function palm(side: AutoMovieBodySide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = GROUND_TOP): IContact {
     return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? OPEN : bounded(35), turnZ: bounded(25) }, ...span };
   }
 
   /** A sole on the ground, or on another level site, with the toes some degrees to the left of ahead. */
-  export function sole(side: AutoMovieBodySide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
+  export function sole(side: AutoMovieBodySide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = GROUND_TOP): IContact {
     return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: bounded(30), turnY: bounded(35), turnZ: bounded(15) }, ...span };
   }
 

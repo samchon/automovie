@@ -6,6 +6,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
@@ -39,11 +40,11 @@ export function signalCases(): readonly IStagedCase[] {
     once("raiseHand", right(place(0.31, 0.655, 0.207, AXES.ahead, AXES.up, "head"))),
     often("cheer", cheers(0.552), cheers(0.379), 1, 0.35),
     once("stopPalm", right(place(0.276, 0.138, 0.517, AXES.ahead))),
-    once("thumbsDown", right(place(0.276, 0, 0.397, { x: 1, y: 0, z: 0 }, AXES.ahead), FINGERS.thumbUp)),
+    once("thumbsDown", right(place(0.276, 0, 0.397, AXES.left, AXES.ahead), FINGERS.thumbUp)),
     handCase("gesture-point", {
       strokes: [{ arrives: 0.35, lasts: 0.35, hands: { right: { fingers: FINGERS.one } } }], back: 0.35,
       aims: [{ frame: onPart("a", "rightIndexTip"), axis: AXES.up, toward: worldAt({ x: 1.5, y: 2.2, z: 3 }), within: 3, arrives: 0.35 }],
-      also: [promised("the hand is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.345) })],
+      also: [seen.past("rightPalm", onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) })],
     }),
     once("palmsUp", { hands: onSides({ fingers: FINGERS.eased, at: place(0.345, -0.379, 0.397, AXES.up, AXES.ahead) }) }),
     often("beckon", right(place(0.276, 0.034, 0.448, AXES.back)), right(place(0.276, 0.103, 0.328, AXES.back)), 2, 0.32),

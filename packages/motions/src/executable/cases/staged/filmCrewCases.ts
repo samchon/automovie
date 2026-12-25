@@ -2,10 +2,10 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeProductionGear as Gear } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -19,6 +19,7 @@ import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -32,7 +33,6 @@ import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
@@ -75,7 +75,7 @@ function clapped(): IStagedCase {
       jointKept("slate", "hinge", 0, { from: at("claps/end") }), propAct.home(at("claps/end"), "left"),
       propAct.keeps("lowers", at("claps/end"), comesTo(onPart("slate"), shifted(onPart("a", "chest"), { x: -0.12, y: -0.4, z: 0.32 }), 0.5)),
       stepsTo({ id: "goes out", from: at(STAGE_START.id, lowered), ...goes }), playRows("bends", lowered - 0.3, [[0, upright], [0.5, bends], [lasts - 0.7, bends], [0.7, upright]]),
-      promised("the stick opens", here(), at("claps/value0"), { type: "distance", from: held(stickOf, at("claps/contact")), to: stickOf, along: AXES.up }, { least: 0.15 }),
+      seen.moved(stickOf, "claps/contact", "claps/value0", { least: 0.15 }, AXES.up),
       seen.moved("sternum", "goes out/begin", "goes out/end", { least: limbs.leg(1.398) }, AXES.left), seen.moved("crown", "goes out/begin", "goes out/land3", { most: limbs.leg(-0.054) }, AXES.up),
     ],
   });
@@ -112,7 +112,7 @@ const SPEAKERS: readonly IAutoMovieVector3[] = [{ x: 0.5, y: 1.5, z: 2.3 }, { x:
 /** The capsule stays over what the lens sees, and is near who speaks. */
 function heard(name: string, mouth: IAutoMovieVector3) {
   const capsule = onPart("boom", "micCapsule");
-  return [seen.past(capsule, onPart("ground", "top"), AXES.up, name, { least: 1.75 }), seen.apart(capsule, worldAt(mouth), name, { most: 1.8 })];
+  return [seen.past(capsule, GROUND_TOP, AXES.up, name, { least: 1.75 }), seen.apart(capsule, worldAt(mouth), name, { most: 1.8 })];
 }
 
 /** The pole is taken off a bench, raised over the head, and goes over to the second speaker. */
@@ -131,7 +131,7 @@ function boomed(): IStagedCase {
       }),
       propAct.brings("first", at("takes/end"), [comesTo(boom, aimed(middle, near), 0.9)], 1.4), propAct.brings("second", at("first/end"), [comesTo(boom, aimed(middle, far), 0.8)], 1.6),
       ...heard("first/brought", near), ...heard("second/brought", far),
-      promised("it goes over", here(), at("second/brought"), { type: "distance", from: held(onPart("boom", "micCapsule"), at("first/end")), to: onPart("boom", "micCapsule"), along: AXES.right }, { least: 0.25 }),
+      seen.moved(onPart("boom", "micCapsule"), "first/end", "second/brought", { least: 0.25 }, AXES.right),
     ],
   });
 }
@@ -142,7 +142,7 @@ function boomedOnWay(): IStagedCase {
   const walk = { step: 0.4, steps: 5, seconds: 0.6 } as const;
   const gone = (metres: number): IAutoMovieVector3 => ({ x: 0.7 - metres, y: 2, z: 0.24 });
   return companyCase("film-crew-boom-walk", {
-    seconds: 0.6 + goesAlong.lasts(walk) + 0.8, persons: [{ id: "a", at: { x: 0.7, y: 0, z: 0 }, facing: -90, moves: true }], things: () => [inHand.placed(pole({ x: 0, y: 0, z: 0 }))],
+    seconds: 0.6 + goesAlong.lasts(walk) + 0.8, persons: [{ id: "a", at: { x: 0.7, y: 0, z: 0 }, facing: -90, moves: true }], things: () => [inHand.placed(pole(ORIGIN))],
     does: () => [
       inHand.holds("boom", has("right")), AutoMovieMotionContact.hold({ ...has("left"), id: "left holds", location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED }),
       ...SIDES.map((side) => handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })),
@@ -160,7 +160,7 @@ function filmed(): IStagedCase {
   const over = at("focuses/end");
   const [bar, finder] = [onPart("rig", "panGrip"), onPart("rig", "viewfinder")];
   const turned = (pan: number, tilt: number) => [{ of: "pan", value: pan }, { of: "tilt", value: tilt }] as const;
-  const swings = (from: string, to: string, along: IAutoMovieVector3, least: number) => promised(`the bar goes along ${along.x} ${along.y} until ${to.split("/")[1]}`, here(), at(to), { type: "distance", from: held(bar, at(from)), to: bar, along }, { least });
+  const swings = (from: string, to: string, along: IAutoMovieVector3, least: number) => seen.moved(bar, from, to, { least }, along);
   return companyCase("film-crew-tripod-camera", {
     seconds: 0.3 + comes + works + 0.8 + 0.4,
     things: () => [placeModel({

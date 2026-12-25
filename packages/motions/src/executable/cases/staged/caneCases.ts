@@ -13,14 +13,17 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { inclined } from "./inclined";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { longCane } from "./longCane";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -69,7 +72,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
       // The hand is before the waist and gives way a little as the tip goes from side to side.
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),
-      ...STEPS.map((step) => promised(`the tip is beside the rear foot at ${step}`, here(), at(`walks/land${step}`), { type: "distance", from: onPart("a", "sternum"), to: TIP, along: outward(walk, step) }, { least: limbs.metre(0.15) })),
+      ...STEPS.map((step) => seen.past(TIP, "sternum", outward(walk, step), `walks/land${step}`, { least: limbs.metre(0.15) })),
     ],
   });
 }
@@ -82,7 +85,7 @@ function swept(walk: IWalk): IAutoMovieStagingGroup {
   };
   const [first, ...others] = STEPS;
   return propAct.slides({
-    id: "sweeps", from: BEGIN, on: onPart("ground", "top"), end: TIP, arrives: WALKS, tilt: 75,
+    id: "sweeps", from: BEGIN, on: GROUND_TOP, end: TIP, arrives: WALKS, tilt: 75,
     points: [[-side(1), AHEAD, 0], point(first, goesAlong.lasts({ ...walk, steps: 1 })), ...others.map((step) => point(step, paceOf(walk, step)))],
   });
 }
@@ -118,8 +121,8 @@ function tipAt(walk: IWalk, step: number): IAutoMovieVector3 {
 
 /** Straight away from the way to the side of the tip. */
 function outward(walk: IWalk, step: number): IAutoMovieVector3 {
-  const [angle, sign] = [(middleOf(walk, step).turn * Math.PI) / 180, Math.sign(side(step))];
-  return { x: sign * Math.cos(angle), y: 0, z: -sign * Math.sin(angle) };
+  const { turn } = middleOf(walk, step);
+  return side(step) > 0 ? inclined(AXES.left, AXES.back, turn) : inclined(AXES.right, AXES.ahead, turn);
 }
 
 /** Round a circle of 3 m to the left. */

@@ -5,6 +5,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -138,7 +139,7 @@ function pad(): IPlacedModel {
 }
 
 function hardware(kind: "key" | "keycard", id: string = kind): IPlacedModel {
-  return placeModel({ declaration: kind === "key" ? create({ location: here(), id, kind, ...REFERENCE.key }) : create({ location: here(), id, kind, ...REFERENCE.keycard }), at: { x: 0, y: 0, z: 0 } });
+  return placeModel({ declaration: kind === "key" ? create({ location: here(), id, kind, ...REFERENCE.key }) : create({ location: here(), id, kind, ...REFERENCE.keycard }), at: ORIGIN });
 }
 
 /** The index points out of the hand. */

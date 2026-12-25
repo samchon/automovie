@@ -1,12 +1,12 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
+import { GROUND_TOP } from "./GROUND_TOP";
 
 /** `AutoMovieMotionWalk.onMarks` for the person `a`, who has stood since the begin of the staging. */
-export function stepsTo({ steps, ground = onPart("ground", "top"), ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
+export function stepsTo({ steps, ground = GROUND_TOP, ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.onMarks({ ...way, marks: steps, ground, location: here(), body: "a", stood: STAGE_START });
 }
 export namespace stepsTo {

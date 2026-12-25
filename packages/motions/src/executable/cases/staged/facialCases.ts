@@ -13,6 +13,7 @@ import type { IShown } from "../../../internal/expression/IShown";
 import { eyesTurned } from "../../../internal/expression/eyesTurned";
 import { AutoMovieMotionExpression } from "../../../templates/expression/expressive/AutoMovieMotionExpression";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { chestLifted } from "./chestLifted";
 import type { IStagedCase } from "./IStagedCase";
 import { gulpRows } from "./gulpRows";
 import { handCase } from "./handCase";
@@ -23,7 +24,6 @@ import { standingCase } from "./standingCase";
 import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
-import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * A face comes, stays and goes. A part of it may come after the rest and leave after it, such
@@ -114,8 +114,8 @@ export function facialCases(): readonly IStagedCase[] {
         [0.15, { cheekPuff: 0.1, mouthClose: 0, ...pair({ mouthPress: 0.1 }), jawOpen: 0.1 }], [0.4, { cheekPuff: 0, ...pair({ mouthPress: 0 }), jawOpen: 0 }],
       ]),
       playRows("slouches", BEGIN, [
-        [0, slouch(0, 0)], [0.8, slouch(3, 0)], [1.5 + blinking(BORED.blinks), slouch(3, 0)], [0.5, slouch(-1, 6)],
-        [0.3, slouch(-1, 6)], [0.55, slouch(3, 0)], [1.5, slouch(3, 0)], [0.8, slouch(0, 0)],
+        [0, chestLifted(0, 0)], [0.8, chestLifted(3, 0)], [1.5 + blinking(BORED.blinks), chestLifted(3, 0)], [0.5, chestLifted(-1, 6)],
+        [0.3, chestLifted(-1, 6)], [0.55, chestLifted(3, 0)], [1.5, chestLifted(3, 0)], [0.8, chestLifted(0, 0)],
       ]),
     ]),
     // The chin trembles with uneven strokes, the lids blink, and a swallow catches in the throat.
@@ -150,11 +150,6 @@ export function facialCases(): readonly IStagedCase[] {
   ];
 }
 
-/** Degrees of the chest ahead and of the shoulders up. */
-function slouch(chest: number, up: number): IShown {
-  return { "chest.flexion": chest, ...shoulders({ up }) };
-}
-
 /** A tense breath in, a breath out behind closed lids, and a smile. */
 function relieved(): readonly IAutoMovieStagingGroup[] {
   return [
@@ -167,7 +162,7 @@ function relieved(): readonly IAutoMovieStagingGroup[] {
 
 /** A chest that is lifted by a share of a deep breath, and the shoulders with it. */
 function breath(share: number): IShown {
-  return { "chest.flexion": -4 * share, ...shoulders({ up: 8 * share }) };
+  return chestLifted(-4 * share, 8 * share);
 }
 
 /** The left palm on the back of the neck, some metres to the left of its middle. The skin falls away to the sides. */

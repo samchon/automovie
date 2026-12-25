@@ -1,7 +1,6 @@
 import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -12,11 +11,12 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
-import { promised } from "./promised";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 import { setCase } from "./setCase";
@@ -71,8 +71,8 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
       declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
     })],
     also: setCase.TWICE.flatMap((n) => [
-      ...seen(n, [50, 95]),
-      ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${foot}ToePads`), along: AXES.up }, { least: 0 })),
+      ...flown(n, [50, 95]),
+      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("box", "top"), AXES.up, `set/air${n}`, { least: 0 })),
     ]),
   });
 }
@@ -92,8 +92,8 @@ function broadJump(): IStagedCase {
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "rest1" }, { bodies: ["a"], from: "stood2", to: null }],
     also: setCase.TWICE.flatMap((n) => [
-      ...seen(n, [50, 100]),
-      ...SIDES.map((foot) => promised(`the ${foot} foot lands ahead of the hips at ${n}`, here(), at(`set/land${n}`), { type: "distance", from: onPart("a"), to: onPart("a", `${foot}Sole`), along: AXES.ahead }, { least: 0 })),
+      ...flown(n, [50, 100]),
+      ...SIDES.map((foot) => seen.past(`${foot}Sole`, onPart("a"), AXES.ahead, `set/land${n}`, { least: 0 })),
     ]),
   });
 }
@@ -110,7 +110,7 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
       ...setCase.TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "low2" }, { bodies: ["a"], from: "stood2", to: null }],
-    also: setCase.TWICE.flatMap((n) => [...seen(n, knee), ...SIDES.map((foot) => legSeen.levelThigh(foot, `set/air${n}`, 25))]),
+    also: setCase.TWICE.flatMap((n) => [...flown(n, knee), ...SIDES.map((foot) => legSeen.levelThigh(foot, `set/air${n}`, 25))]),
   });
 }
 
@@ -148,11 +148,11 @@ interface ISince {
 }
 
 /** The knees bend in the dip and at the landing, and the hands go from behind the hips to over the head. */
-function seen(n: number, [least, most]: readonly [number, number]): readonly IAutoMovieStagingStatement[] {
+function flown(n: number, [least, most]: readonly [number, number]): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     legSeen.bent(side, `set/low${n}`, least, most), legSeen.bent(side, `set/takeoff${n}`, -2, 30), legSeen.bent(side, `set/absorbed${n}`, 50, 105),
-    promised(`the ${side} hand is over the head at ${n}`, here(), at(`set/takeoff${n}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.173) }),
-    promised(`the ${side} foot is in the air at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: limbs.leg(0.054) }),
+    seen.past(`${side}Palm`, "head", AXES.up, `set/takeoff${n}`, { least: limbs.arm(0.173) }),
+    seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, `set/air${n}`, { least: limbs.leg(0.054) }),
   ]);
 }
 

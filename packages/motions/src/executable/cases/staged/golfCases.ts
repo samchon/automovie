@@ -11,6 +11,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { v } from "../../../internal/statement/v";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -68,7 +69,7 @@ function putt(): IStagedCase {
         stands: { part: GRIP, turns: [held(v(0.93, -0.35, 0), v(-0.35, -0.93, 0.1)), held(v(1, 0, 0), v(0, -0.995, 0.1)), held(v(0.93, 0.35, 0), v(0.35, -0.93, 0.1))] },
         chest: [-8, 0, 8], leaves: 1.4, preparation: 0.5, delivery: 0.32, finish: 0.35,
       }),
-      seen.moved(FACE, "hit/turn", "hit/contact", { least: limbs.metre(0.1), most: limbs.metre(0.4) }), seen.past(FACE, onPart("ground", "top"), AXES.up, ["hit/turn", "hit/finish"], { most: 0.2 }), seen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.269) }), ...onGrass(),
+      seen.moved(FACE, "hit/turn", "hit/contact", { least: limbs.metre(0.1), most: limbs.metre(0.4) }), seen.past(FACE, GROUND_TOP, AXES.up, ["hit/turn", "hit/finish"], { most: 0.2 }), seen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.269) }), ...onGrass(),
     ],
   });
 }

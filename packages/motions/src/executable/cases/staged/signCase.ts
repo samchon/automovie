@@ -2,14 +2,12 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
-import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 
 /** The person `a` stands and gives a sign in the act `gesture`. A hand that takes no part is promised to stay where it hangs. */
@@ -23,7 +21,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
       id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }),
     }),
     ...SIDES.filter((one) => !moves(one)).map((one) =>
-      promised(`the ${one} hand stays`, here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", `${one}Palm`), STAGE_START), to: onPart("a", `${one}Palm`) }, { most: 0.05 })),
+      seen.moved(`${one}Palm`, STAGE_START.id, "gesture/shown", { most: 0.05 })),
     ...also,
   ]);
 }

@@ -1,5 +1,6 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -10,6 +11,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { outOf } from "../../../internal/whole-body/outOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
@@ -21,8 +23,8 @@ import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { rollWay } from "./rollWay";
-import { still } from "../../../internal/expression/still";
 import { bounded } from "../../../internal/statement/bounded";
+import { secondsOf } from "./secondsOf";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -48,7 +50,7 @@ type IArms = Partial<Record<AutoMovieBodySide, handAt.IPlace>>;
 /** From the back, with the arms somewhere, and a rest at the end. */
 function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x" | "seconds"> & { readonly arms: IArms }, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
-    seconds: roll.seconds + RESTS, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
+    seconds: roll.seconds + RESTS, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN })],
     does: () => [
       rollWay.over({ ...roll, id: "rolls", from: STAGE_START, z: 0, rests: RESTS, stays: true }), rollWay.level(["rolls/begin", "rolls/rested"], 25), ...also,
       ...SIDES.flatMap((side) => {
@@ -98,7 +100,7 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     return name === last ? beat(name, seconds, { root: tumbleWay.hipsAt({ x: 0, z: ahead }, up), named: [], sets: from })
       : beat(name, seconds, { root: tumbleWay.rootAt({ x: 0, z: ahead }, up, 0.08), turns: tumbleWay.tips(from, "x", over) });
   }), beat("kept", 0.4)];
-  const total: number = [ready!, ...others].reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
+  const total: number = secondsOf([ready!, ...others]);
   const seconds = (until: string): number => READY + states.slice(1, names.indexOf(until) + 1).reduce((sum, [, , , , arrives]) => sum + arrives, 0);
   const [tucks, opens] = forth ? [seconds("tucked"), seconds("seat")] : [seconds("crouched"), seconds("over")];
   const rolls: IAutoMovieStagingGroup = AutoMovieMotionPassage.course({
@@ -109,21 +111,20 @@ function overHead(way: "forward" | "backward"): IStagedCase {
       ]),
       ...REGIONS.map(([part, from, to]): IContact => {
         const when = span(from, to);
-        return { a: GROUND, b: onPart("a", part), hold: { ...ROUND, z: { type: "kept", at: at(`rolls/${when.from}`) } }, ...when };
+        return { a: GROUND_TOP, b: onPart("a", part), hold: { ...ROUND, z: { type: "kept", at: at(`rolls/${when.from}`) } }, ...when };
       }),
     ],
   });
   return companyCase(`floor-${way}-roll`, {
     seconds: total, persons: [{ id: "a", moves: true }],
     does: () => [
-      rolls, playRows("tucks", READY, [[0, still(TUCK)], [tucks - READY, TUCK], [opens - tucks, TUCK], [0.6, still(TUCK)]]),
+      rolls, playRows.once("tucks", READY, TUCK, [tucks - READY, opens - tucks, 0.6]),
       seen.past("hips", "crown", AXES.up, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
       seen.leans("hips", "neck", AXES.up, `rolls/${last}`, { most: 15 }),
     ],
   });
 }
 
-const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const RESTS: number = 0.5;
 const READY: number = 0.3;
 

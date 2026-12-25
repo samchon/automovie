@@ -18,6 +18,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { limbs } from "./limbs";
@@ -196,7 +197,7 @@ function proneCurl(): IStagedCase {
     }, 0.15, 180)],
     also: [
       ...curled(5, 110), ...[...LOWS, ...TOPS].map((when) => seen.leans("hips", "neck", AXES.up, when, { least: 75, most: 105 })),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past("hips", `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, when, { least: limbs.metre(0.1) })])),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past("hips", `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.1) })])),
     ],
   });
 }
@@ -214,7 +215,7 @@ function seatedCurl(): IStagedCase {
     }, 0.4, 0, [{ of: "lever", value: 5 }])],
     also: [
       ...curled(...bends), ...leaning(15),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, when, { least: limbs.metre(0.02) })])),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, AXES.up, when, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.metre(0.02) })])),
     ],
   });
 }
@@ -236,7 +237,7 @@ function curl([y, z]: IPlace, way: 1 | -1, bends: readonly [number, number], pos
   const at = (degrees: number): setCase.IPose => ({
     ...pose, feet: [...(pose.feet ?? []), ...both((side) => [
       floorWay.raised(`${side}LowerLeg`, { y, z }),
-      { ...floorWay.raised(`${side}Foot`, limbs.metres({ y: way * SHANK * Math.sin(radians(degrees)), z: -way * SHANK * Math.cos(radians(degrees)) })), in: shifted(onPart("ground", "top"), { y, z }) },
+      { ...floorWay.raised(`${side}Foot`, limbs.metres({ y: way * SHANK * Math.sin(radians(degrees)), z: -way * SHANK * Math.cos(radians(degrees)) })), in: shifted(GROUND_TOP, { y, z }) },
     ])],
   });
   return [at(bends[0]), at(bends[1])];
@@ -307,7 +308,7 @@ function handleAt(hands: number, [y, z]: IPlace, { y: seat = 0, z: back = 0 }: {
 
 /** A part of the body at a place over a seat that is some metres high. The place grows with the body. */
 function overSeat(seat: number, part: string, { y, z }: { readonly y: number; readonly z?: number }): IAutoMovieMotionPlacing {
-  return { ...floorWay.raised(part, limbs.metres({ y, ...(z === undefined ? {} : { z }) })), in: shifted(onPart("ground", "top"), { y: seat }) };
+  return { ...floorWay.raised(part, limbs.metres({ y, ...(z === undefined ? {} : { z }) })), in: shifted(GROUND_TOP, { y: seat }) };
 }
 
 /** The chest behind the hips while the trunk leans back by so many degrees. */

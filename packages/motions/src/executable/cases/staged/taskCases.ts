@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeRake, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWall, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -20,6 +21,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -123,7 +125,7 @@ function vacuums(): IStagedCase {
     things: () => [inHand.lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: -0.2, y: 0, z: 0.75 }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
-      propAct.slides({ id: "goes", from: BEGIN, on: shifted(onPart("ground", "top"), { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
+      propAct.slides({ id: "goes", from: BEGIN, on: shifted(GROUND_TOP, { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
       seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, AXES.ahead),
     ],
   });
@@ -247,7 +249,7 @@ function worksBelow(): IStagedCase {
     declaration: AutoMovieArchetypeKerb.create({ location: here(), id: `${side}Runway`, form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 }), at: { x: 0.77 * outOf(side), y: 0, z: -2.5 }, fixed: true,
   });
   return companyCase("task-work-under-car", {
-    seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } }), inCar.sedan("button", [], { x: 0, y: raised, z: 0 }), runway("left"), runway("right")],
+    seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN }), inCar.sedan("button", [], { x: 0, y: raised, z: 0 }), runway("left"), runway("right")],
     does: () => [
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),
       propAct.presses("pushes", BEGIN, "rightPalm", [[outAt({ x: -0.2, y: under, z: -0.45 }, AXES.down, AXES.ahead), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),

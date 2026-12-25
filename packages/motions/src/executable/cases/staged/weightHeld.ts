@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovi
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
@@ -71,7 +72,7 @@ export namespace weightHeld {
   /** A dumbbell without a place of its own. The hand that holds it places it. */
   export function dumbbell(hand: AutoMovieBodySide, mass: number): IPlacedModel {
     const { body: { id, location, rig }, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: { x: 0, y: 0, z: 0 },
+      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: ORIGIN,
     });
     return { ...placed, body: { id, location, rig } };
   }

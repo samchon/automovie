@@ -18,6 +18,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
@@ -135,7 +136,7 @@ function bobs(): readonly IStagedCase[] {
   return [
     standingCase("dance-head-bob", total, () => [
       nods(seconds, count, 12), taps("rightFoot.flexion", 15), nodded, ...[1, 2, 3].flatMap((n) => [
-        seen.past("rightToePads", onPart("ground", "top"), AXES.up, `dances/up${n}`, { least: limbs.leg(0.022) }), seen.past("rightToePads", onPart("ground", "top"), AXES.up, `dances/beat${n + 1}`, { most: limbs.leg(0.016) }),
+        seen.past("rightToePads", GROUND_TOP, AXES.up, `dances/up${n}`, { least: limbs.leg(0.022) }), seen.past("rightToePads", GROUND_TOP, AXES.up, `dances/beat${n + 1}`, { most: limbs.leg(0.016) }),
       ]),
       seen.moved("rightHeel", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }), ...closed(),
     ], () => [danceWay.sways({ opens: OPENS, seconds, count, free: ["rightToePads"] })]),
@@ -269,12 +270,12 @@ function celebration(pivot: AutoMovieBodySide): IStagedCase {
         ...SIDES.flatMap((side) => FOOT_PARTS.flatMap((part) => spans.map(([from, to]) => footing(`${side}${part}`, {}, { from, to, sets: null })))),
         // The ball of the foot that turns stays between the stand before and the one after.
         ...[0, 1].map((index) => ({
-          a: onPart("ground", "top"), b: onPart("a", `${pivot}ToePads`), hold: { ...keptFrom(at(`dances/turns${index}`)), turnX: OPEN, turnY: OPEN }, from: `turns${index}`, to: `closes${index}`, sets: null,
+          a: GROUND_TOP, b: onPart("a", `${pivot}ToePads`), hold: { ...keptFrom(at(`dances/turns${index}`)), turnX: OPEN, turnY: OPEN }, from: `turns${index}`, to: `closes${index}`, sets: null,
         })),
       ],
     })],
     also: [
-      ...["apex0", "top0", "apex1", "top1"].flatMap((when) => SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, `dances/${when}`, { least: limbs.leg(0.022) }))),
+      ...["apex0", "top0", "apex1", "top1"].flatMap((when) => SIDES.map((side) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, `dances/${when}`, { least: limbs.leg(0.022) }))),
       seen.past("leftPalm", "crown", AXES.up, "dances/apex0", { least: 0 }), seen.moved(`${pivot}ToePads`, "dances/turns0", "dances/closes0", { most: limbs.leg(0.053) }),
       ...SIDES.flatMap((side) => ["back0", "back1"].map((when) => seen.past(`${side}UpperArm`, `${otherOf(side)}UpperArm`, AXES[otherOf(side)], `dances/${when}`, { least: limbs.leg(0.162) }))),
       seen.past("sternum", "upperBack", AXES[pivot], "dances/beat3", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.ahead, "dances/closes1", { least: limbs.leg(0.108) }), ...closed(),

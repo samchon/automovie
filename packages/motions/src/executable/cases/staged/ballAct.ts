@@ -31,6 +31,7 @@ import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { inclined } from "./inclined";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { metBy } from "./metBy";
@@ -206,8 +207,8 @@ export namespace ballAct {
 
   /** A speed ahead that rises by so many degrees. */
   export function aimedUp(speed: number, degrees: number): IAutoMovieVector3 {
-    const angle: number = (degrees * Math.PI) / 180;
-    return { x: 0, y: speed * Math.sin(angle), z: speed * Math.cos(angle) };
+    const { y, z } = inclined(AXES.ahead, AXES.up, degrees);
+    return { x: 0, y: speed * y, z: speed * z };
   }
 
   /** The ball leaves a throw as many degrees over the level as asked: the moment `<id> soon` a twentieth of a second later. */

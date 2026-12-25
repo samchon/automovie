@@ -1,7 +1,5 @@
 import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -9,12 +7,11 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { handCase } from "./handCase";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
-import { still } from "../../../internal/expression/still";
 
 /**
  * The person `a` stands, walks some steps in a style and stands again, the last foot beside the
@@ -49,8 +46,8 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     })],
     strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { at: armAt(0, 12) }])) }],
     also: [
-      ...(Object.keys(wears).length === 0 ? [] : [playRows("carries", walkCase.BEGIN, [[0, still(wears)], [CARRIED, wears], [last - walkCase.BEGIN - 2 * CARRIED, wears], [CARRIED, still(wears)]])]),
-      promised("the body goes along", here(), at("walk/land3"), { type: "distance", from: held(onPart("a"), at("walk/land1")), to: onPart("a"), along }, { least: 0.7 * step }),
+      ...(Object.keys(wears).length === 0 ? [] : [playRows.once("carries", walkCase.BEGIN, wears, [CARRIED, last - walkCase.BEGIN - 2 * CARRIED, CARRIED])]),
+      seen.moved(onPart("a"), "walk/land1", "walk/land3", { least: 0.7 * step }, along),
       ...also,
     ],
   });

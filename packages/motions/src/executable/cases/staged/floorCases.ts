@@ -13,7 +13,9 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { BACK_PARTS } from "./BACK_PARTS";
 import { FOURS } from "./FOURS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -28,6 +30,7 @@ import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { spansTime } from "./spansTime";
 import { tumbleWay } from "./tumbleWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -66,7 +69,7 @@ function lies(name: string, way: "supine" | "prone", seconds: number): IStagedCa
 function onSide(): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
   const shown: IStagedCase = setCase("floor-lie-lateralLeft", {
-    positions: down.positions, contacts: [...down.contacts, ...ended(["seat", "lowerBack", "upperBack", "headBack", "leftHeel", "rightHeel", "leftToePads", "rightToePads"].map((part) => down.on(part, "supine")))], balanced: down.balanced,
+    positions: down.positions, contacts: [...down.contacts, ...[...BACK_PARTS, "leftHeel", "rightHeel", "leftToePads", "rightToePads"].map((part) => down.on(part, "supine")).filter(spansTime)], balanced: down.balanced,
   });
   return goesOn(shown.name, shown, {
     seconds: 2, does: () => [rollWay.over({ id: "rolls", from: at("set/supine"), turns: [0, 90], x: [0, 0.2], z: -0.5, seconds: 1, rests: 1, stays: true }), rollWay.level(["rolls/on90", "rolls/rested"], 25), rollWay.onSide("left", ["rolls/on90", "rolls/rested"])],
@@ -76,7 +79,7 @@ function onSide(): IStagedCase {
 /** From hands and knees the hips go down beside the left knee, and the left side after them. The body does not stand up in between. */
 function fromFours(): IStagedCase {
   const down: floorWay.IWay = floorWay.fours();
-  const shown: IStagedCase = setCase("floor-lie-down-from-all-fours", { positions: down.positions, contacts: [...down.contacts, ...ended(FOURS.map((part) => down.on(part, "fours")))], balanced: down.balanced });
+  const shown: IStagedCase = setCase("floor-lie-down-from-all-fours", { positions: down.positions, contacts: [...down.contacts, ...FOURS.map((part) => down.on(part, "fours")).filter(spansTime)], balanced: down.balanced });
   const kept = ["lies/down", "lies/held"] as const;
   return goesOn(shown.name, shown, {
     seconds: 2.4,
@@ -104,7 +107,7 @@ function crawlsDown(): IStagedCase {
   return setCase("floor-crawl-down", {
     positions: [...down.positions, { ...floorWay.allFours(), name: "held", arrives: 0.6 }], contacts: [...down.contacts, ...FOURS.map((part) => down.on(part, null))], balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND, AXES.up, ["set/fours", "set/held"], { least: -0.02, most: 0.03 })]),
+      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", "set/held"], { least: -0.02, most: 0.03 })]),
       rollWay.faces("down", ["set/fours", "set/held"]),
     ],
   });
@@ -171,7 +174,7 @@ function onMat(): IStagedCase {
       ...["abdomen", "sternum"].map((part) => ({ ...floorWay.lain(part, { from: "lain", to: null, sets: "palms" }), a: MAT })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "crouches" }],
-    also: [rollWay.level(kept), rollWay.faces("down", kept), ...["abdomen", "sternum"].map((part) => seen.past(part, GROUND, AXES.up, kept, { least: top - 0.01, most: top + 0.02 }))],
+    also: [rollWay.level(kept), rollWay.faces("down", kept), ...["abdomen", "sternum"].map((part) => seen.past(part, GROUND_TOP, AXES.up, kept, { least: top - 0.01, most: top + 0.02 }))],
   });
 }
 
@@ -199,30 +202,23 @@ function rises(from: string): Pick<floorWay.IWay, "positions" | "contacts" | "ba
   return {
     positions: [
       { hips: limbs.legs({ y: -0.882, z: SEAT }), chest: limbs.legs({ z: SEAT - 0.215 }), arms: HANGING, hands: onSides.FREE, name: "leans", arrives: 0.5 }, { hips: limbs.legs({ y: -0.71, z: -0.43 }), chest: limbs.legs({ z: -0.538 }), arms: HANGING, hands: onSides.FREE, name: "lifted", arrives: 0.4 },
-      { hips: limbs.legs({ y: -0.538, z: -0.215 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 5], name: "gathers", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }, { hips: {}, arms: HANGING, name: "rests", arrives: 0.3 },
+      { hips: limbs.legs({ y: -0.538, z: -0.215 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 5], name: "gathers", arrives: 0.5 }, { ...setCase.STANDS, name: "stood", arrives: 0.8 }, { ...setCase.STANDS, name: "rests", arrives: 0.3 },
     ],
     contacts: SIDES.flatMap((side) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: SEAT - 0.215 }), { from: "leans", to: "lifted", sets: from }), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "gathers" })]),
     balanced: [{ bodies: ["a"], from: "gathers", to: null }],
   };
 }
 
-/** A contact that lasts no time is none. */
-function ended(contacts: readonly IContact[]): readonly IContact[] {
-  return contacts.filter(({ from, to }) => from !== to);
-}
-
 /** A part of a limb lies on the ground however it is turned, at the place where it comes down. */
 function rests(part: string, span: Pick<IContact, "from" | "to" | "sets">, act: string): IContact {
   const kept = { type: "kept", at: at(`${act}/${span.from}`) } as const;
   const hold: IAutoMovieDirections = part.endsWith("Hip") || part.endsWith("Ribs") ? tilted(60) : { ...OPEN_TURNS };
-  return { a: GROUND, b: onPart("a", part), hold: { ...hold, x: kept, y: ZERO, z: kept }, ...span };
+  return { a: GROUND_TOP, b: onPart("a", part), hold: { ...hold, x: kept, y: ZERO, z: kept }, ...span };
 }
 
 function stands(when: string): IAutoMovieStagingStatement {
   return seen.leans("hips", "neck", AXES.up, when, { most: 15 });
 }
-
-const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 
 /** Legs ahead of the feet to where the seat comes down. */
 const SEAT: number = -0.538;

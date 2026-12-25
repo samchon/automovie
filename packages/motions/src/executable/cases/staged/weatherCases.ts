@@ -47,8 +47,8 @@ export function weatherCases(): readonly IStagedCase[] {
 }
 
 /** The hand upright round the handle, before the belly, and before the shoulder with the canopy over the head. */
-const BEFORE: handAt.IPlace = { out: limbs.arm(0.07), up: limbs.arm(-0.14), ahead: limbs.arm(0.59), fingers: AXES.ahead, palm: AXES.right };
-const ALOFT: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(0.03), ahead: limbs.arm(0.47), fingers: AXES.ahead, palm: AXES.right };
+const BEFORE: handAt.IPlace = { ...limbs.reach(0.07, -0.14, 0.59), fingers: AXES.ahead, palm: AXES.right };
+const ALOFT: handAt.IPlace = { ...limbs.reach(0.17, 0.03, 0.47), fingers: AXES.ahead, palm: AXES.right };
 const TRAVEL: number = 0.23;
 
 function umbrella(open: boolean): () => readonly IPlacedModel[] {
@@ -131,7 +131,7 @@ function carriedStanding(): IStagedCase {
 /** The furled umbrella hangs with its tip down and is jerked up three times. */
 function shakes(): IStagedCase {
   const [count, cycle] = [3, 0.4];
-  const low = (up: number): handAt.IPlace => ({ out: limbs.arm(0.45), up: limbs.arm(-0.38 + up), ahead: limbs.arm(0.56), fingers: { x: 0.1, y: -0.35, z: 0.93 }, palm: { x: -0.2, y: -0.93, z: -0.33 } });
+  const low = (up: number): handAt.IPlace => ({ ...limbs.reach(0.45, -0.38 + up, 0.56), fingers: { x: 0.1, y: -0.35, z: 0.93 }, palm: { x: -0.2, y: -0.93, z: -0.33 } });
   return companyCase("weather-umbrella-shake", {
     seconds: 3.6, things: umbrella(false),
     does: () => [
@@ -166,7 +166,7 @@ function warmsHands(): IStagedCase {
     meets: [["rightPalm", facing(shifted(onPart("a", "leftPalm"), { z })), tilted(15)]],
   });
   const each: number = rub / strokes / 2;
-  const mouth = joinedPalms(FINGERS.cupped, { from: "head", out: limbs.arm(0.03), up: limbs.arm(-0.07), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.95, z: 0.3 }, palm: AXES.right });
+  const mouth = joinedPalms(FINGERS.cupped, { from: "head", ...limbs.reach(0.03, -0.07, 0.35), fingers: { x: 0, y: 0.95, z: 0.3 }, palm: AXES.right });
   const blows: number = 0.3 + 0.6 + rub + 0.5;
   return handCase("weather-cold-hands", {
     strokes: [
@@ -207,7 +207,7 @@ function vents(): IStagedCase {
     does: () => [
       propAct.shapes("hooks", BEGIN, "right", FINGERS.pinched, 0.4, 3 * cycle),
       propAct.passes("pumps", BEGIN, [off(0.004, 0.4), ...[1, 2, 3].flatMap(() => [off(pull, cycle / 2), off(0.004, cycle / 2)])]),
-      playRows("blows", 0.3, [[0, still(hot)], [0.4, hot], [3 * cycle, hot], [0.5, still(hot)]]),
+      playRows.once("blows", 0.3, hot, [0.4, 3 * cycle, 0.5]),
       propAct.home(at("pumps/end"), "right", 0.5),
     ],
   });

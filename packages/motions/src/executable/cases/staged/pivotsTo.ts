@@ -12,6 +12,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { standsUntil } from "./standsUntil";
 
 /**
@@ -49,7 +50,7 @@ export namespace pivotsTo {
 
   /** The stand after such a turn, which is over at a moment: the acts `<person> stands` and `<person> settles`. */
   export function stays(person: string, over: IAutoMovieInstantReference): readonly IAutoMovieStagingGroup[] {
-    const lies = (part: string) => ({ a: onPart("ground", "top"), b: onPart(person, part), hold: keptFrom(over) });
+    const lies = (part: string) => ({ a: GROUND_TOP, b: onPart(person, part), hold: keptFrom(over) });
     // A heel that has risen comes down where it then is.
     const comesDown = (part: string) => ({ ...lies(part), hold: { ...keptFrom(over), y: ZERO, turnX: OPEN, turnZ: OPEN } as const });
     const stands = { location: here(), from: over, lasts: null, pose: UNSTATED } as const;

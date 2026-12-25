@@ -1,7 +1,7 @@
-import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -32,7 +32,7 @@ function burpee(): IStagedCase {
       { ...chest, name: "chest1", arrives: 1 }, { ...chest, name: "held1", arrives: 0.2 }, { ...floorWay.front(), name: "press1", arrives: 1 },
       { ...kicks(BACK / 2, 0.108), name: "draws1", arrives: 0.3 }, { ...crouch, name: "tuck1", arrives: 0.3 }, { hips: limbs.legs({ y: -0.387, z: -0.129 }), chest: limbs.legs({ z: 0.108 }), arms: [40, 10], name: "drive1", arrives: 0.12 },
       { hips: limbs.legs({ y: 0.054 }), arms: UP, name: "takeoff1", arrives: 0.3 }, { hips: null, arms: UP, feet: SIDES.map((side) => footRaised(side, { y: apex + 0.03 })), name: "apex1", arrives: flight / 2 },
-      { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.6 },
+      { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { ...setCase.STANDS, name: "stood", arrives: 0.6 },
     ],
     contacts: SIDES.flatMap((side) => [
       floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 }), { from: "palms1", to: "tuck1", sets: "still" }), footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "palms1", sets: null }),
@@ -42,8 +42,8 @@ function burpee(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "palms1" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
       ...["plank1", "press1"].flatMap((when) => [seen.leans("hips", "neck", AXES.ahead, `set/${when}`, { most: 32 }), seen.leans("leftFoot", "hips", AXES.ahead, `set/${when}`, { most: 32 })]),
-      seen.past("sternum", onPart("ground", "top"), AXES.up, "set/chest1", { least: limbs.leg(-0.01), most: limbs.leg(0.053) }), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, "set/apex1", { least: limbs.leg(0.054) })),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), AXES.up, ["set/palms1", "set/tuck1"], { least: limbs.arm(-0.034), most: limbs.arm(0.051) })),
+      seen.past("sternum", GROUND_TOP, AXES.up, "set/chest1", { least: limbs.leg(-0.01), most: limbs.leg(0.053) }), ...SIDES.map((side) => seen.past(`${side}Sole`, GROUND_TOP, AXES.up, "set/apex1", { least: limbs.leg(0.054) })),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, GROUND_TOP, AXES.up, ["set/palms1", "set/tuck1"], { least: limbs.arm(-0.034), most: limbs.arm(0.051) })),
     ],
   });
 }
@@ -57,9 +57,9 @@ function holds(kind: "plank" | "downwardDog"): IStagedCase {
   return setCase(`floor-hold-${kind}`, {
     positions: [...down.positions, { ...pose, name: "held", arrives: 2 }], contacts: [...down.contacts, ...SIDES.flatMap((side) => [down.on(`${side}Palm`, null), down.on(`${side}ToePads`, null)])], balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, held, -5, 15), seen.bent(`${side}LowerLeg`, held, -5, 15), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, held, dog ? { least: -0.02, most: 0.03 } : { least: limbs.metre(0.05) })]),
+      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, held, -5, 15), seen.bent(`${side}LowerLeg`, held, -5, 15), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, held, dog ? { least: -0.02, most: 0.03 } : { least: limbs.metre(0.05) })]),
       ...(dog ? [seen.past("hips", "neck", AXES.up, held, { least: limbs.leg(0.216) }), seen.past("hips", "leftFoot", AXES.up, held, { least: limbs.leg(0.646) })]
-        : [seen.leans("hips", "neck", AXES.ahead, held, { most: 32 }), seen.leans("leftFoot", "hips", AXES.ahead, held, { most: 32 }), seen.past("seat", onPart("ground", "top"), AXES.up, held, { least: limbs.leg(0.216), most: limbs.leg(0.698) })]),
+        : [seen.leans("hips", "neck", AXES.ahead, held, { most: 32 }), seen.leans("leftFoot", "hips", AXES.ahead, held, { most: 32 }), seen.past("seat", GROUND_TOP, AXES.up, held, { least: limbs.leg(0.216), most: limbs.leg(0.698) })]),
     ],
   });
 }

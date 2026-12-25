@@ -52,9 +52,7 @@ export function reachCases(): readonly IStagedCase[] {
               stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
             }),
             // The handle lies below a hand that hangs at the side.
-            promised("the hips sink", here(), at("takes/contact"), {
-              type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.up,
-            }, { most: limbs.leg(-0.022) }),
+            seen.moved(onPart("a"), STAGE_START.id, "takes/contact", { most: limbs.leg(-0.022) }, AXES.up),
           ],
         };
       },
@@ -80,7 +78,7 @@ export function reachCases(): readonly IStagedCase[] {
               aims: [{ frame: tip, axis: AXES.up, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
               returns: [{ end: tip, target: held(tip, STAGE_START), arrives: 0.4, stance: UNSTATED }],
             }),
-            promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: limbs.metre(0.3) }),
+            seen.moved(tip, STAGE_START.id, "points/stroke0", { least: limbs.metre(0.3) }),
             // The mark is ahead of the shoulder at about its height, so the straight arm is within 18 degrees of the way ahead.
             promised("the arm goes straight ahead", here(), at("points/stroke0"), {
               type: "angle", a: { type: "world" }, axisA: AXES.ahead, axisB: AXES.ahead,

@@ -7,6 +7,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { v } from "../../../internal/statement/v";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -136,7 +137,7 @@ function struck(name: string, stated: IBlow, lead: AutoMovieBodySide): IStagedCa
 }
 
 function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingStatement {
-  return seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, when, { least: limbs.leg(0.054) });
+  return seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.leg(0.054) });
 }
 
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */

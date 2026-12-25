@@ -18,6 +18,7 @@ import { BEGIN } from "./BEGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { placeSitter } from "./placeSitter";
+import { staysOn } from "./staysOn";
 import { withJoints } from "./withJoints";
 
 /**
@@ -92,7 +93,7 @@ function seat(side: "driver" | "passenger") {
   return { a: inCar.cushion(side), b: onPart("a", "seat"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } } as const;
 }
 function sole(side: AutoMovieBodySide) {
-  return FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
+  return FOOT_PARTS.map((part) => staysOn(onPart("car", "driverLeftRest"), `${side}${part}`));
 }
 function borne(id: string, lasts: IAutoMovieInstantReference | null, balanced: readonly string[], [first, ...others]: readonly AutoMovieMotionContact.IBear["ends"][number][]): IAutoMovieStagingGroup {
   return AutoMovieMotionContact.bear({ id, location: here(), from: STAGE_START, lasts, balanced, pose: UNSTATED, ends: [first!, ...others] });

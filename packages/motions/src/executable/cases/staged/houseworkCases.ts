@@ -22,6 +22,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -485,7 +486,7 @@ function vacuumsWay(): IStagedCase {
     things: () => [lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: across, y: 0, z: near }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right"),
-      propAct.slides({ id: "cleans", from: BEGIN, on: shifted(onPart("ground", "top"), { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),
+      propAct.slides({ id: "cleans", from: BEGIN, on: shifted(GROUND_TOP, { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),
       ...goesOut(at("cleans/contact"), out, back),
     ],
   });

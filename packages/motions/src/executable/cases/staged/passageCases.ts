@@ -5,7 +5,6 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -19,6 +18,7 @@ import { AutoMovieMotionSelectiveSetDown } from "../../../templates/interaction/
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -94,7 +94,7 @@ function drawn(name: string, loads: number): IStagedCase {
   const point = onPart("knife", "tip");
   return carried(name, 0.3 + 0.4 + loads + 0.45 + 0.4, () => [
     stays(at("takes/end")), takes(loads, null), draws(),
-    promised("the blade is out", here(), at("draws/drawn"), { type: "distance", from: held(point, STAGE_START), to: point, along: AXES.up }, { least: BLADE + CLEAR - 0.01 }),
+    seen.moved(point, STAGE_START.id, "draws/drawn", { least: BLADE + CLEAR - 0.01 }, AXES.up),
   ]);
 }
 
@@ -115,7 +115,7 @@ function notTaken(): IStagedCase {
   const palm = onPart("a", "rightPalm");
   return carried("handling-take-from-carrier-cut-before-grip", 1.6, () => [
     stays(null), propAct.passes("turns back", BEGIN, [propAct.comes(palm, shifted(onPart("knife", "grip"), { y: 0.15 }), 0.3, propAct.nearly(180)), goesHome()]),
-    promised("the knife stays", here(), at("turns back/end"), { type: "distance", from: held(point, STAGE_START), to: point }, { most: 0.002 }),
+    seen.moved(point, STAGE_START.id, "turns back/end", { most: 0.002 }),
   ]);
 }
 
@@ -161,8 +161,8 @@ function selected(side: AutoMovieBodySide, digits: NonNullable<graspOf.IHand["di
         stows: { to: { a: shifted(onPart("a", `${side}Palm`), { y: 0.02, z: 0.05 }), b: onPart("retained", "middle"), hold: propAct.nearly(30) }, overlap: 0.1, holds: null, closes: { bends: digitBends("a", side, "pinched"), arrives: 0.2 }, stance: UNSTATED },
         sets: { place: { a: worldAt(lies(0.05)), b: onPart("selected", "bottom"), clear: 0.03, hold: { turnY: OPEN } }, arrives: 0.5, releases: 0.15, opens: null, returns: { end: onPart("a", `${side}Palm`), target: handAt(side, { from: "world", out: 0.2, up: top + 0.2, ahead: 0.35, fingers: AXES.ahead, palm: AXES.down }), arrives: 0.35, stance: UNSTATED }, stays: null, stance: UNSTATED },
       }),
-      promised("the kept one is off the table", here(), at("sorts/end"), { type: "distance", from: worldAt(lies(0)), to: onPart("retained", "middle"), along: AXES.up }, { least: 0.05 }),
-      promised("the other one lies", here(), at("sorts/end"), { type: "distance", from: worldAt(lies(0.05)), to: selectedBlock, along: AXES.up }, { most: 0.02 }),
+      seen.past(onPart("retained", "middle"), worldAt(lies(0)), AXES.up, "sorts/end", { least: 0.05 }),
+      seen.past(selectedBlock, worldAt(lies(0.05)), AXES.up, "sorts/end", { most: 0.02 }),
     ],
   });
 }

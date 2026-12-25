@@ -1,15 +1,14 @@
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { stairWay } from "./stairWay";
 import { walkWay } from "./walkWay";
@@ -64,7 +63,7 @@ function traverses(glides: boolean): IStagedCase {
     goes: wayCase.walks({ steps, by: "leg", seconds: 0.6, lifts: 0.065 }),
     also: () => [
       ...steps.map(({ side, z = 0 }, index) => seen.moved(`${side}Sole`, "goes/begin", `goes/land${index + 1}`, { least: limbs.leg(z - 0.03), most: limbs.leg(z + 0.03) }, AXES.ahead)),
-      promised("the left sole on its last way", here(), at("goes/mid3"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", "leftSole"), along: AXES.up }, glides ? { most: 0.02 } : { least: limbs.leg(0.045), most: limbs.leg(0.085) }),
+      seen.past("leftSole", GROUND_TOP, AXES.up, "goes/mid3", glides ? { most: 0.02 } : { least: limbs.leg(0.045), most: limbs.leg(0.085) }),
     ],
   });
 }

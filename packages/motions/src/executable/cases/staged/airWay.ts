@@ -16,6 +16,7 @@ import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
@@ -123,7 +124,7 @@ export namespace airWay {
         return propAct.passes(`${side} arm swings`, at(STAGE_START.id, STILL), [first!, ...others]);
       })),
       sees("the body rises to its height", rises / total, { type: "distance", from: held(MASS, at("goes/takeoff")), to: MASS, along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
-      ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
+      ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: GROUND_TOP, to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
     ];
   }
 

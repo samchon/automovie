@@ -15,6 +15,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { BEGIN } from "./BEGIN";
+import { inclined } from "./inclined";
 import { workBench } from "./workBench";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -308,8 +309,7 @@ function inRightHand(lasts: IAutoMovieInstantReference | null): readonly IAutoMo
 
 /** The rear sight at a place before the person, the muzzle ahead and raised by some degrees. */
 function sighted(place: IAutoMovieVector3, rise: number): IAutoMovieFrameOffset {
-  const [up, ahead] = [Math.cos((rise * Math.PI) / 180), Math.sin((rise * Math.PI) / 180)];
-  return bodyWish.aimed("a", place, { x: 0, y: up, z: -ahead }, { x: 0, y: ahead, z: up });
+  return bodyWish.aimed("a", place, inclined(AXES.up, AXES.back, rise), inclined(AXES.ahead, AXES.up, rise));
 }
 
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */

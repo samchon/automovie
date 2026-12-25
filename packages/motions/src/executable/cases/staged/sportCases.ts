@@ -18,6 +18,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -108,7 +109,7 @@ function starts(): IStagedCase {
   const set = { hips: limbs.metres({ y: -0.1, z: -0.24 }), chest: limbs.metres({ z: 0.06 }), arms: HANGING, hands: onSides.FREE };
   const handOf = (out: number, up: number, ahead: number) => ({ out: limbs.metre(out), up: limbs.metre(up), ahead: limbs.metre(ahead) });
   const tips = (side: AutoMovieBodySide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
-    a: shifted(onPart("ground", "top"), { x: outOf(side) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
+    a: shifted(GROUND_TOP, { x: outOf(side) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
   }));
   // The ball of the foot presses the lower half of its plate, with the toes down the plate and the heel free behind.
   const presses = (side: AutoMovieBodySide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
@@ -139,8 +140,8 @@ function starts(): IStagedCase {
       AutoMovieMotionPosture.show({ id: "clamps are locked", location: here(), from: STAGE_START, bends: [{ coordinate: { body: "blocks", of: "frontSlide" }, value: 0 }, { coordinate: { body: "blocks", of: "rearSlide" }, value: 0 }], arrives: 0, lasts: null }),
       // The front knee holds a right angle and the rear one 117 degrees.
       seen.bent("leftLowerLeg", ["set/ready", "set/gun"], 80, 100), seen.bent("rightLowerLeg", ["set/ready", "set/gun"], 52, 74),
-      ...SIDES.flatMap((side) => ["Thumb", "Index"].map((digit) => seen.past(`${side}${digit}Tip`, onPart("ground", "top"), AXES.up, ["set/ready", "set/gun"], { least: -0.01, most: 0.01 }))),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), AXES.up, "set/exit", { least: limbs.metre(0.15) })), seen.moved(onPart("a"), "set/waits", "set/ready", { least: limbs.metre(0.2) }, AXES.up), seen.moved(onPart("a"), "set/gun", "set/exit", { least: limbs.metre(0.4) }, AXES.ahead),
+      ...SIDES.flatMap((side) => ["Thumb", "Index"].map((digit) => seen.past(`${side}${digit}Tip`, GROUND_TOP, AXES.up, ["set/ready", "set/gun"], { least: -0.01, most: 0.01 }))),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/exit", { least: limbs.metre(0.15) })), seen.moved(onPart("a"), "set/waits", "set/ready", { least: limbs.metre(0.2) }, AXES.up), seen.moved(onPart("a"), "set/gun", "set/exit", { least: limbs.metre(0.4) }, AXES.ahead),
     ],
   });
 }
@@ -173,8 +174,8 @@ function scoops(): IStagedCase {
     positions: [...positions, { ...low, name: "low", arrives: 0.6 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: limbs.metres({ y: -0.02 }), arms: HANGING }],
     contacts: [...contacts, ...on(null)], balanced,
     also: [
-      seen.moved(onPart("a"), "set/still", "set/ready", { most: limbs.metre(-0.17) }, AXES.up), seen.past("leftMiddleTip", onPart("ground", "top"), AXES.up, ["set/ready", "set/relax"], { least: -0.01, most: 0.02 }),
-      seen.past("leftPalm", onPart("ground", "top"), AXES.up, ["set/ready", "set/relax"], { least: 0, most: limbs.metre(0.11) }), seen.past("rightPalm", "leftPalm", AXES.up, ["set/ready", "set/relax"], { least: 0 }), seen.past("leftPalm", "chest", AXES.ahead, ["set/ready", "set/relax"], { least: 0 }),
+      seen.moved(onPart("a"), "set/still", "set/ready", { most: limbs.metre(-0.17) }, AXES.up), seen.past("leftMiddleTip", GROUND_TOP, AXES.up, ["set/ready", "set/relax"], { least: -0.01, most: 0.02 }),
+      seen.past("leftPalm", GROUND_TOP, AXES.up, ["set/ready", "set/relax"], { least: 0, most: limbs.metre(0.11) }), seen.past("rightPalm", "leftPalm", AXES.up, ["set/ready", "set/relax"], { least: 0 }), seen.past("leftPalm", "chest", AXES.ahead, ["set/ready", "set/relax"], { least: 0 }),
     ],
   });
 }
@@ -198,7 +199,7 @@ function vaults(): IStagedCase {
         footing(`right${part}`, {}, { from: "begin", to: "reaches", sets: null }), footing(`right${part}`, { x: 0.02, y: top, z: 0.56 }, { from: "stepped", to: "landed", sets: "lifts" }), footing(`right${part}`, { z: far }, { from: "closed", to: null, sets: "follows" }),
         footing(`left${part}`, {}, { from: "begin", to: "stepped", sets: null }), footing(`left${part}`, { z: far }, { from: "landed", to: null, sets: "through" }),
       ]),
-      floorWay.palm("left", { x: 0.3, z: 0.6 }, { from: "reaches", to: "through", sets: "still" }, shifted(onPart("ground", "top"), { y: top })),
+      floorWay.palm("left", { x: 0.3, z: 0.6 }, { from: "reaches", to: "through", sets: "still" }, shifted(GROUND_TOP, { y: top })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "closed", to: null }],
     beside: () => [inHand.lying(AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: top, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), { at: { x: 0, y: 0, z: 0.6 }, facing: 90, fixed: true })],
@@ -211,7 +212,7 @@ function vaults(): IStagedCase {
 
 /** A part of the skin that comes down on the ground and may slide over it. */
 function slid(part: string, from: string, sets: string): IContact {
-  return { a: onPart("ground", "top"), b: onPart("a", part), hold: { ...tilted(50), ...ON_FACE }, from, to: null, sets };
+  return { a: GROUND_TOP, b: onPart("a", part), hold: { ...tilted(50), ...ON_FACE }, from, to: null, sets };
 }
 
 /** The foot may stand up over its toes. */

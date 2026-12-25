@@ -2,8 +2,6 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -16,6 +14,8 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
@@ -44,7 +44,7 @@ function handsOn(): readonly IStagedCase[] {
   const both = (part: string): walkCase.IStyle["meets"] => SIDES.map((side) => [`${side}Palm`, facing(onPart("a", `${side}${part}`)), tilted(50)]);
   const eased = { hands: () => ({ fingers: FINGERS.eased }) } as const;
   const stays = (part: string, on: string): IAutoMovieStagingStatement =>
-    promised(`the ${part} stays on the ${on}`, here(), during(at("walk/land2"), at("walk/land4")), { type: "distance", from: onPart("a", on), to: onPart("a", part) }, { most: limbs.leg(0.053) });
+    seen.apart(part, on, ["walk/land2", "walk/land4"], { most: limbs.leg(0.053) });
   const each = (part: string): readonly IAutoMovieStagingStatement[] => SIDES.map((side) => stays(`${side}Palm`, `${side}${part}`));
   return [
     walkCase("hands-in-pockets", { step: 0.6, seconds: 0.62, ...eased, meets: both("PocketFront"), wears: { ...FACES.content, "chest.flexion": 4 }, also: each("PocketFront") }),
@@ -116,7 +116,7 @@ function brisk(): readonly IStagedCase[] {
     walkCase("runway", { step: 0.8, seconds: 0.53, wide: -0.07, passes: 0.054, ...swings([16, 12, 5]), wears: { ...FACES.smirk, "chest.flexion": -4 } }),
     walkCase("joyful-bounce", {
       step: 0.76, seconds: 0.51, lifts: 0.129, lowers: -0.074, bobs: 0.058, ...swings([22, 20, 10]), wears: { ...FACES.smile, "chest.flexion": -4 },
-      also: [promised("the hips go up between the landings", here(), at("walk/mid3"), { type: "distance", from: held(onPart("a"), at("walk/land2")), to: onPart("a"), along: AXES.up }, { least: limbs.leg(0.022) })],
+      also: [seen.moved(onPart("a"), "walk/land2", "walk/mid3", { least: limbs.leg(0.022) }, AXES.up)],
     }),
   ];
 }
@@ -138,7 +138,7 @@ function weary(): readonly IStagedCase[] {
       ...exhausted, steps: 7, shared: 0.49, lifts: 0.022, lowers: -0.068, strays: [[0.02, 0.02], [-0.02, -0.03], [0.01, 0.03], [0.02, -0.02], [-0.01, 0.02]],
       ...swings([4, 8, 0]), wears: { ...FACES.panting, "chest.flexion": 20, "neck.flexion": 12, "head.flexion": 10 },
       also: [
-        playRows("pitches", stumbles, [[0, { "spine.flexion": 0 }], [0.2, { "spine.flexion": 14 }], [0.15, { "spine.flexion": 14 }], [0.5, { "spine.flexion": 0 }]]),
+        playRows.once("pitches", stumbles, { "spine.flexion": 14 }, [0.2, 0.15, 0.5]),
         promised("the trunk pitches ahead", here(), at("pitches/key1"), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "chest"), axisB: AXES.up }, { least: 25 }),
       ],
     }),
@@ -188,7 +188,7 @@ function glances(begins: number, seconds: number, twists: readonly number[]): IA
 
 /** Neither heel comes down before the walk is over. */
 function heelsUp(): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: AXES.up }, { least: limbs.leg(0.011) }));
+  return SIDES.map((side) => seen.past(`${side}Heel`, GROUND_TOP, AXES.up, ["walk/land1", "walk/land4"], { least: limbs.leg(0.011) }));
 }
 
 const LEVEL: playRows.IShown = { "neck.twist": 0, "head.twist": 0 };

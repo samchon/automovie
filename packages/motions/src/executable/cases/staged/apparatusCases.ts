@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeClimbingRope, AutoMovieArchetypeDoubleScull, AutoMovieArchetypePlyoBox, AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -21,6 +21,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { withJoints } from "./withJoints";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -34,7 +35,6 @@ import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { placeSitter } from "./placeSitter";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softThing } from "./softThing";
@@ -71,9 +71,7 @@ function trampoline(): IStagedCase {
     beat("sunk2", 0.22, sunk(0.2, 0.12, "lands1")), beat("leaves2", 0.22, level), beat("lands2", flies(high), level),
     beat("sunk3", 0.22, sunk(0.2, 0.16, "lands2")), beat("risen", 0.35, { root: setCase.hipsAt({}), named: feet(0) }), beat("stood", 0.4, { root: setCase.hipsAt({}), named: feet(0) }),
   ] as const;
-  const rises = (jump: 1 | 2, apex: number) => promised(`the body rises in jump ${jump}`, here(), middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), {
-    type: "distance", from: held(MASS, at(`jumps/leaves${jump}`)), to: MASS, along: AXES.up,
-  }, { least: apex - 0.05, most: apex + 0.05 });
+  const rises = (jump: 1 | 2, apex: number) => seen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
   // Behind in a dip, and up with each push.
   const [back, up, down] = [armAt(-35, 10), armAt(150, 10), armAt(40, 15)];
   return companyCase("trampoline-two-jumps", {
@@ -94,7 +92,7 @@ function trampoline(): IStagedCase {
         ]);
       }),
       rises(1, low), rises(2, high),
-      ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => seen.past(onPart("bed", `${side}Foot`), onPart("ground", "top"), AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
+      ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => seen.past(onPart("bed", `${side}Foot`), GROUND_TOP, AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
       seen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", AXES.up, "jumps/stood", { most: 15 }),
     ],
   });
@@ -121,7 +119,7 @@ function ropeSwing(): IStagedCase {
   const lands: number = 2.6;
   const there = (y: number, z: number, sets: string | null = null) => ({ root: setCase.hipsAt({ y: y - high, z: lands - stands + z }), named: [setCase.chestAt({ z: lands - stands + 0.04 })], sets });
   const placed = (): IPlacedModel => withJoints(placeModel({
-    declaration: AutoMovieArchetypeClimbingRope.create({ location: here(), id: "rope", ...rope, diameter: 0.038, mass: 3.2 }), at: { x: 0, y: 0, z: 0 }, fixed: true,
+    declaration: AutoMovieArchetypeClimbingRope.create({ location: here(), id: "rope", ...rope, diameter: 0.038, mass: 3.2 }), at: ORIGIN, fixed: true,
   }), [{ of: "swing", value: first }]);
   return companyCase("rope-swing-and-land", {
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: high, z: stands }, moves: true }],
@@ -145,7 +143,7 @@ function ropeSwing(): IStagedCase {
       }),
       ...SIDES.flatMap((side) => [
         propAct.shapes(`${side} closes`, at("swings/still"), side, FINGERS.gripped, 0.6, at("swings/releases")), propAct.shapes(`${side} opens`, at("swings/releases"), side, FINGERS.eased, 0.15, 0.4),
-        seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
+        seen.past(`${side}Sole`, GROUND_TOP, AXES.up, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
       ]),
       seen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, AXES.down), seen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, AXES.up),
       seen.moved("hips", "swings/releases", "swings/lands", { least: limbs.leg(0.753) }, AXES.ahead), seen.leans("hips", "neck", AXES.up, "swings/stood", { most: 15 }),
@@ -183,7 +181,7 @@ function handOverHand(): IStagedCase {
     ],
     also: [
       seen.moved("hips", "set/hang", "set/held", { least: limbs.leg(0.699), most: limbs.leg(0.913) }, AXES.ahead), seen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes2", { least: limbs.arm(0.259) }), seen.past("leftPalm", "rightPalm", AXES.ahead, "set/takes3", { least: limbs.arm(0.259) }), seen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes4", { least: limbs.arm(0.259) }),
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, ["set/hang", "set/held"], { least: limbs.leg(0.011) })),
+      ...SIDES.map((side) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, ["set/hang", "set/held"], { least: limbs.leg(0.011) })),
     ],
   });
 }

@@ -5,7 +5,6 @@ import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -18,6 +17,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { companyCase } from "./companyCase";
@@ -28,7 +28,6 @@ import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { partnerCase } from "./partnerCase";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 import { tilted } from "../../../internal/whole-body/tilted";
 
@@ -189,7 +188,7 @@ function rested(): readonly IStagedCase[] {
     // The other one lays an arm round the far shoulder and the own cheek on the head.
     partnerCase("social-act-head-on-shoulder", {
       partner, back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [cheek, { who: "b", end: "leftPalm", on: "leftShoulderTop", tilt: 60, fingers: "eased" }, { who: "b", end: "leftCheek", on: "crown", tilt: 75 }] }],
-      also: () => [promised("the trunk leans over", here(), at("touch0/contact"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: AXES.right }, { least: limbs.leg(0.054) })],
+      also: () => [seen.moved("head", STAGE_START.id, "touch0/contact", { least: limbs.leg(0.054) }, AXES.right)],
     }),
   ];
 }

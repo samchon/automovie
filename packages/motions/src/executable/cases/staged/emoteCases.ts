@@ -3,7 +3,6 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -14,6 +13,8 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
@@ -27,8 +28,8 @@ import { hopping } from "./hopping";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { still } from "../../../internal/expression/still";
+import { staysOn } from "./staysOn";
 import { swung } from "./swung";
 import { shoulders } from "../../../internal/expression/shoulders";
 
@@ -62,8 +63,8 @@ function spun(): IStagedCase {
   return handCase("emote-victory-spinning", {
     stands: () => hopping({ still: BEGIN, sinks: crouch, dips: 0.2, pushes: push, apex, turns: 1 }), back: recover,
     strokes: [
-      { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: handAt.INWARD } }) },
-      { arrives: push, lasts: flies, hands: onSides({ at: { out: limbs.arm(0.35), up: limbs.arm(1.25), ahead: limbs.arm(0.05), fingers: AXES.up, palm: { x: -0.3, y: 0, z: 1 } } }) },
+      { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.35, -0.3, 0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: handAt.INWARD } }) },
+      { arrives: push, lasts: flies, hands: onSides({ at: { ...limbs.reach(0.35, 1.25, 0.05), fingers: AXES.up, palm: { x: -0.3, y: 0, z: 1 } } }) },
     ],
     also: [playRows("rejoices", BEGIN, [[0, still(wears)], [crouch, still(wears)], [push, wears], [flies, wears], [recover, still(wears)]]), ...over("stroke1", 0.15)],
   });
@@ -84,7 +85,7 @@ function joys(): readonly IStagedCase[] {
       ],
       also: [
         playRows("rejoices", BEGIN, [[0, still(wears)], [crouch, still(wears)], [push, wears], [flies, wears], [recover, still(wears)]]),
-        ...SIDES.map((side) => promised(`the ${side} hand is behind the hips`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { most: limbs.arm(-0.138) })),
+        ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("a"), AXES.ahead, "gesture/stroke0", { most: limbs.arm(-0.138) })),
         ...over("stroke1", 0.15),
       ],
     });
@@ -107,8 +108,7 @@ function rages(): readonly IStagedCase[] {
       back, strokes: swung({ hands: onSides({ fingers: FINGERS.fist, at: near }) }, { hands: onSides({ at: far }) }, { arrives, count, cycle, rests: load + stamps * (stamp + rest) + hold }),
       also: [
         playRows("rages", BEGIN, [[0, still(level)], [arrives, level], [count * cycle + load, level], ...each.flatMap((): readonly playRows.IRow[] => [[stamp, thrown], [rest, level]]), [hold, level], [back, still(level)]]),
-        ...each.map((index) => promised(`the head is thrown ahead at stamp ${index}`, here(), at(`stamps/tap${index}`),
-          { type: "distance", from: held(onPart("a", "head"), at(index === 0 ? "stamps/over" : `stamps/rested${index - 1}`)), to: onPart("a", "head"), along: AXES.ahead }, { least: limbs.leg(0.006) })),
+        ...each.map((index) => seen.moved("head", index === 0 ? "stamps/over" : `stamps/rested${index - 1}`, `stamps/tap${index}`, { least: limbs.leg(0.006) }, AXES.ahead)),
       ],
       stands: () => [AutoMovieMotionStance.tap({
         id: "stamps", location: here(), from: STAGE_START, body: "a", side, with: "sole", count: stamps, cycle: stamp, rests: rest, still: BEGIN + arrives + count * cycle, loads: load, settles: hold, lifts: lift,
@@ -171,7 +171,7 @@ function welcomes(): readonly IStagedCase[] {
       wears, back, strokes: [{ arrives, lasts: holds, hands: onSides({ fingers: FINGERS.eased, at: place }) }], stands: () => [stepping({ arrives, holds, back, step, share })],
       also: [
         AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, BEGIN), toward: worldAt({ x: 0, y: eyes, z: 2 }), arrives: 0.3, lasts: arrives - 0.3 + holds }),
-        promised("the body comes along", here(), at("steps/landed"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.ahead }, { least: 0.6 * share * step }),
+        seen.moved(onPart("a"), STAGE_START.id, "steps/landed", { least: 0.6 * share * step }, AXES.ahead),
       ],
     });
   const steps = { arrives: 0.6, holds: 1.2, back: 0.7, step: 0.27, share: 0.5 };
@@ -203,8 +203,8 @@ function stepping({ arrives, holds, back, step, share }: { readonly arrives: num
       ]),
     ],
     contacts: [
-      ...["rightHeel", "rightToePads"].map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: null, sets: null })),
-      ...parts.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from: "begin", to: "loaded", sets: null })),
+      ...["rightHeel", "rightToePads"].map((part) => ({ ...staysOn(GROUND_TOP, part), from: "begin", to: null, sets: null })),
+      ...parts.map((part) => ({ ...staysOn(GROUND_TOP, part), from: "begin", to: "loaded", sets: null })),
       ...parts.map((part) => footing(part, limbs.legs({ z: step }), { from: "landed", to: back === null ? null : "left", sets: null })),
       ...(back === null ? [] : parts.map((part) => footing(part, {}, { from: "home", to: null, sets: null }))),
     ],
@@ -213,7 +213,7 @@ function stepping({ arrives, holds, back, step, share }: { readonly arrives: num
 
 /** Both palms are over the head at a moment of the gesture. */
 function over(moment: string, least: number): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => promised(`the ${side} hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least }));
+  return SIDES.map((side) => seen.past(`${side}Palm`, "head", AXES.up, `gesture/${moment}`, { least }));
 }
 
 /** Seconds of standing before a gesture. */

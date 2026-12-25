@@ -37,7 +37,6 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { stageJacket } from "./stageJacket";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { bounded } from "../../../internal/statement/bounded";
 import { turnCase } from "./turnCase";
@@ -126,7 +125,7 @@ function posed(name: string, { turn, back, hips, wears, meets = [], hands = {}, 
       ] : [footing(`left${part}`, {}, { from: "begin", to: null, sets: null })]),
     ]),
     balanced: steps ? [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "posed", to: "unloads" }, { bodies: ["a"], from: "home", to: null }] : ALWAYS,
-    also: [...looks(BEGIN), playRows("wears", 0.3, [[0, still(wears)], [0.8, wears], [1.8, wears], [0.8, still(wears)]]), ...also],
+    also: [...looks(BEGIN), playRows.once("wears", 0.3, wears, [0.8, 1.8, 0.8]), ...also],
   });
 }
 
@@ -160,7 +159,7 @@ const VICTORY: handAt.IPlace = { from: "head", ...limbs.reach(0.293, 0.034, 0.20
 function plays(side: AutoMovieBodySide, place: handAt.IPlace, shape: keyof typeof FINGERS, wears: playRows.IShown): readonly IAutoMovieStagingStatement[] {
   return [
     propAct.brings("shows", BEGIN, [propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), 0.7, tilted(15))], 2), propAct.home(at("shows/end"), side, 0.6),
-    handShown({ side, shape, from: BEGIN, arrives: 0.5, lasts: 2.2 }), playRows("wears", 0.3, [[0, still(wears)], [0.7, wears], [2, wears], [0.6, still(wears)]]),
+    handShown({ side, shape, from: BEGIN, arrives: 0.5, lasts: 2.2 }), playRows.once("wears", 0.3, wears, [0.7, 2, 0.6]),
   ];
 }
 

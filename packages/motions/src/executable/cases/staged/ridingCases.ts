@@ -8,7 +8,6 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -44,6 +43,7 @@ import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { softThing } from "./softThing";
+import { staysOn } from "./staysOn";
 import { stick } from "./stick";
 import { thingStays } from "./thingStays";
 import { upright } from "./upright";
@@ -85,7 +85,7 @@ function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, cr
   const [arrives, lasts]: readonly [number, number] = [0.9, 4];
   return companyCase(name, {
     seconds: 0.3 + arrives + lasts + 0.4, persons: [],
-    things: (person) => [placeModel({ declaration: machine(), at: { x: 0, y: 0, z: 0 } }), placeOnSeat({ person, seat: saddle, ...seat, values: ASTRIDE })],
+    things: (person) => [placeModel({ declaration: machine(), at: ORIGIN }), placeOnSeat({ person, seat: saddle, ...seat, values: ASTRIDE })],
     does: () => [
       sits(saddle, null), thingStays("machine", at("rides/contact")), ...rollsOn("machine", ["frontSpin", "rearSpin"]), ...closes(),
       AutoMovieMotionPassage.ride({
@@ -98,14 +98,14 @@ function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, cr
       ...(crank === undefined ? [] : [AutoMovieMotionPosture.play({
         id: "pedals", location: here(), from: at("rides/contact"), body: "machine", pace: { type: "eased" }, keys: [{ when: 0, values: [{ of: "crank", value: 0 }] }, { when: lasts, values: [{ of: "crank", value: crank }] }],
       })]),
-      promised("the rider goes along", here(), at("rides/end"), { type: "distance", from: held(onPart("a"), at("rides/contact")), to: onPart("a"), along: AXES.ahead }, { least: 5.5 }),
+      seen.moved(onPart("a"), "rides/contact", "rides/end", { least: 5.5 }, AXES.ahead),
     ],
   });
 }
 
 /** A person stands beside a seat at rest: so many metres to its left, and ahead of it. */
 function besideSeat(person: IStagedCase.PersonName, seat: IAutoMovieFrameReference, x: number, z: number): IPlacedModel {
-  const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+  const rider: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
   return { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: { type: "projected", from: shifted(seat, { x, z }), onto: ["ground"] } } } };
 }
 
@@ -113,7 +113,7 @@ function besideSeat(person: IStagedCase.PersonName, seat: IAutoMovieFrameReferen
 function mounted(): IStagedCase {
   const seat: IAutoMovieFrameReference = onPart("machine", "seat");
   return companyCase("riding-mount-motorcycle", {
-    seconds: 3.8, persons: [], things: (person) => [placeModel({ declaration: motorcycle(), at: { x: 0, y: 0, z: 0 } }), besideSeat(person, seat, 0.36, -0.12)],
+    seconds: 3.8, persons: [], things: (person) => [placeModel({ declaration: motorcycle(), at: ORIGIN }), besideSeat(person, seat, 0.36, -0.12)],
     does: () => [
       thingStays("machine"), ...closes(),
       AutoMovieMotionMount.mount({
@@ -132,7 +132,7 @@ function horsed(): readonly IStagedCase[] {
     location: here(), body: "a", on: seat, side: "left", step: stirrup("left"), rests: stirrup("right"),
     holds: ([["left", "mane"], ["right", "pommel"]] as const).map(([side, on]) => faced(barGrip.join(side, { on: onPart("horse", on), radius: 0.015 }))),
   } as const;
-  const stands = (): IPlacedModel => placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 }, fixed: true });
+  const stands = (): IPlacedModel => placeModel({ declaration: horse(), at: ORIGIN, fixed: true });
   return [
     companyCase("riding-mount-horse", {
       seconds: 4.6, persons: [], things: (person) => [stands(), besideSeat(person, seat, 0.65, 0.05)],
@@ -167,7 +167,7 @@ function trotted(): IStagedCase {
       inHand.loose(horse()), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
     ],
     does: () => {
-      const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } }).body.start!.place;
+      const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: ORIGIN }).body.start!.place;
       return [
         goesWay("horse", { type: "world" }, [{ at: 0, place: { ...root.position, z: root.position.z - far / 2 }, turned: root.rotation, speed }, { at: seconds, place: { ...root.position, z: root.position.z + far / 2 }, turned: root.rotation, speed }]),
         AutoMovieMotionPassage.steps({
@@ -244,7 +244,7 @@ function towed(): IStagedCase {
       })),
       propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, ...OPEN_TURNS })),
       propAct.joins("rope is fast", STAGE_START, { a: onPart("rope", "car"), b: hitch, hold: propAct.ANYHOW }, null), propAct.joins("rope has the bar", STAGE_START, { a: onPart("rope", "bar"), b: onPart("bar"), hold: propAct.ANYHOW }, null),
-      promised("the rider comes along", here(), at(STAGE_START.id, seconds), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.ahead }, { least: 5.5 }),
+      seen.moved(onPart("a"), STAGE_START.id, at(STAGE_START.id, seconds), { least: 5.5 }, AXES.ahead),
     ],
   });
 }
@@ -274,7 +274,7 @@ function skated(): IStagedCase {
 
 /** Each foot stays where it is on what it stands on. */
 function stoodOn(under: (side: AutoMovieBodySide) => IAutoMovieFrameReference): IAutoMovieStagingGroup {
-  const bears = (side: AutoMovieBodySide, part: string): IAutoMovieMotionJoin => ({ a: under(side), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) });
+  const bears = (side: AutoMovieBodySide, part: string): IAutoMovieMotionJoin => staysOn(under(side), `${side}${part}`);
   return AutoMovieMotionContact.bear({
     id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: SIDES.flatMap((side) => FOOT_PARTS.map((part) => bears(side, part))) as [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]],
   });

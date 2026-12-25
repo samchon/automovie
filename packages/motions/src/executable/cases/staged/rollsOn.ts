@@ -4,6 +4,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { GROUND_TOP } from "./GROUND_TOP";
 
 /**
  * Wheels of a thing roll on what bears it, each as the act `<thing> <wheel> rolls`. How the thing
@@ -11,6 +12,6 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
  *
  * @param wheels Joints about which they turn.
  */
-export function rollsOn(thing: string, wheels: readonly string[], ground: IAutoMovieFrameReference = onPart("ground", "top")): readonly IAutoMovieStagingGroup[] {
+export function rollsOn(thing: string, wheels: readonly string[], ground: IAutoMovieFrameReference = GROUND_TOP): readonly IAutoMovieStagingGroup[] {
   return wheels.map((wheel) => AutoMovieMotionContact.roll({ id: `${thing} ${wheel} rolls`, location: here(), from: STAGE_START, a: ground, b: onPart(thing, `${wheel}#tread`), way: null, lasts: null }));
 }

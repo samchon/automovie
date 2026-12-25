@@ -14,12 +14,13 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
@@ -115,8 +116,6 @@ interface IRow {
 
 const UP: IAutoMovieVector3 = AXES.up;
 const AHEAD: IAutoMovieVector3 = AXES.ahead;
-const OWN: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const ACROSS: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
 
 /** Exercises of one side alone. The others work with both. */
 const ONE_SIDED: readonly string[] = ["arabesque", "closedHold", "legSwings", "lowBlock", "risingBlock", "thighTrap", "tricepsStretch"];
@@ -180,7 +179,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
       },
       lifts: { parts: FOOT_PARTS.map((part) => `${side}${part}`), since: "ready" },
       shows: ({ effort }) => [
-        seen.past(`${side}Foot`, onPart("ground", "top"), UP, effort, { least: limbs.leg(0.366) }), seen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, effort, { least: limbs.leg(0.431) }), seen.bent(`${side}LowerLeg`, effort, -2, 15),
+        seen.past(`${side}Foot`, GROUND_TOP, UP, effort, { least: limbs.leg(0.366) }), seen.past(`${side}UpperLeg`, `${side}Heel`, AHEAD, effort, { least: limbs.leg(0.431) }), seen.bent(`${side}LowerLeg`, effort, -2, 15),
         seen.past(`${stands}Palm`, "sternum", UP, effort, { least: limbs.arm(-0.344) }),
       ],
     };
@@ -211,7 +210,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     shows: ({ start, effort, back }) => SIDES.flatMap((side) => [seen.moved(`${side}Heel`, start, effort, { least: limbs.leg(0.054) }, UP), seen.moved(`${side}Heel`, effort, back, { most: limbs.leg(-0.054) }, UP), seen.bent(`${side}LowerLeg`, effort, -5, 12)]),
   }),
   chestStretch: () => ({
-    tempo: [1, 1, 1], start: { hips: {}, ...hands({ ...limbs.reach(0.345, 0.31, 0.948), fingers: AHEAD, palm: ACROSS }) },
+    tempo: [1, 1, 1], start: { hips: {}, ...hands({ ...limbs.reach(0.345, 0.31, 0.948), fingers: AHEAD, palm: handAt.INWARD }) },
     effort: { hips: {}, ...hands({ ...limbs.reach(1.207, 0.31, -0.379), fingers: { x: 0.9, y: 0, z: -0.4 }, palm: AHEAD }) },
     shows: ({ start, effort }) => [
       ...SIDES.flatMap((side) => [seen.past("sternum", `${side}Palm`, AHEAD, effort, { least: limbs.arm(0.432) }), seen.moved(`${side}Elbow`, start, effort, { most: limbs.arm(-0.173) }, AHEAD)]), seen.apart("leftPalm", "rightPalm", effort, { least: limbs.arm(0.863) }),
@@ -261,7 +260,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     };
   },
   gobletSquat: () => {
-    const cup = hands({ ...limbs.reach(0.103, 0.103, 0.448), fingers: { x: 0, y: 0.8, z: 0.6 }, palm: ACROSS });
+    const cup = hands({ ...limbs.reach(0.103, 0.103, 0.448), fingers: { x: 0, y: 0.8, z: 0.6 }, palm: handAt.INWARD });
     return {
       tempo: [1.5, 0.2, 1.2], start: { hips: {}, ...cup }, effort: { ...SQUAT, ...cup },
       shows: ({ start, effort }) => [...squatted(effort), seen.apart("leftPalm", "rightPalm", [start, effort], { most: limbs.arm(0.431) }), ...SIDES.map((side) => seen.apart(`${side}Palm`, "sternum", [start, effort], { most: limbs.arm(0.603) }))],
@@ -282,7 +281,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
     ],
   }),
   lateralRaise: () => ({
-    tempo: [1, 0.2, 1.2], start: setCase.STANDS, effort: { hips: {}, ...hands({ ...limbs.reach(1.31, 0.31, 0.069), fingers: OWN, palm: AXES.down }) },
+    tempo: [1, 0.2, 1.2], start: setCase.STANDS, effort: { hips: {}, ...hands({ ...limbs.reach(1.31, 0.31, 0.069), fingers: handAt.OUTWARD, palm: AXES.down }) },
     shows: (when) => SIDES.flatMap((side) => levelled(side, AXES[side], when)),
   }),
   legSwings: (side) => {

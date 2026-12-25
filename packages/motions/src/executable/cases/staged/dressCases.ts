@@ -108,7 +108,7 @@ function glasses(): IStagedCase {
 
 /** The left hand is held out with its back up for two seconds, as for somebody who takes it. */
 function presents(): IStagedCase {
-  const held = handAt("left", { out: limbs.arm(0.03), up: limbs.arm(-0.31), ahead: limbs.arm(0.73), fingers: AXES.ahead, palm: AXES.down });
+  const held = handAt("left", { ...limbs.reach(0.03, -0.31, 0.73), fingers: AXES.ahead, palm: AXES.down });
   return companyCase("dress-present-hand", {
     seconds: 3.8,
     does: () => [

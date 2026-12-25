@@ -18,6 +18,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -27,7 +28,6 @@ import { inHand } from "./inHand";
 import { pair } from "../../../internal/expression/pair";
 import { bounded } from "../../../internal/statement/bounded";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { upright } from "./upright";
 import { voiceOf } from "./voiceOf";
@@ -117,7 +117,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
       pressed(kind, 1, down(1, [0, 1])), pressed(kind, 2, down(2, [1, 3])),
       // The trunk bends back on the first beat of each bar.
       playRows("arches", lead - 0.4, [[0, arch(0)], [0.4, arch(-6)], [2 * beat, arch(0)], [2 * beat - 0.3, arch(0)], [0.3, arch(-6)], [2 * beat, arch(0)]]),
-      playRows("blows", lead - 0.2, [[0, { mouthPucker: 0, cheekPuff: 0 }], [0.2, { mouthPucker: 0.5, cheekPuff: kind === "trumpet" ? 0.3 : 0.05 }], [8 * beat, { mouthPucker: 0.5, cheekPuff: kind === "trumpet" ? 0.3 : 0.05 }], [0.3, { mouthPucker: 0, cheekPuff: 0 }]]),
+      playRows.once("blows", lead - 0.2, { mouthPucker: 0.5, cheekPuff: kind === "trumpet" ? 0.3 : 0.05 }, [0.2, 8 * beat, 0.3]),
     ],
   });
 }
@@ -185,7 +185,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),
-      promised("it is nearer at full voice", here(), at(`the ${belted === 0 ? "first" : "second"} phrase/brought`), { type: "distance", from: worldAt({ x: 0, y: height, z }), to: top, along: AXES.back }, { least: 0.13, most: 0.17 }),
+      seen.past(top, worldAt({ x: 0, y: height, z }), AXES.back, `the ${belted === 0 ? "first" : "second"} phrase/brought`, { least: 0.13, most: 0.17 }),
     ],
   });
 }

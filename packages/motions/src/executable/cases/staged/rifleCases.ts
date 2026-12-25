@@ -21,6 +21,7 @@ import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovie
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { inclined } from "./inclined";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -208,7 +209,7 @@ function carried({ side, x }: ISoldier, { up, ahead, rise }: ICarriage): IAutoMo
     x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + up + WRIST.y * level + WRIST.z * risen, z: ahead - WRIST.y * risen + WRIST.z * level,
   };
   // The site looks back along the stock, and its `+Z` to the right.
-  return shifted({ type: "world" }, position, bodyWish.turnTo({ x: 0, y: -risen, z: -level }, AXES.right));
+  return shifted({ type: "world" }, position, bodyWish.turnTo(inclined(AXES.back, AXES.down, rise), AXES.right));
 }
 
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */

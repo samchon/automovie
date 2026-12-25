@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReferenc
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -23,6 +24,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -35,7 +37,6 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
 import { upright } from "./upright";
@@ -84,7 +85,7 @@ const PLAIN: ILoad = {
 /** The fingers go under both ends of a tray and the thumbs lie on its rim. */
 const TRAY: ILoad = {
   thing: () => placeModel({ declaration: AutoMovieArchetypeServingTray.create({ location: here(), id: "load", mass: 0.7, wall: 0.012 }, 1), at: TOP }),
-  grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: { x: 0, y: 0, z: 0 }, out: AXES.up, fingers: { x: 1, y: 0, z: 0 }, before: { y: 0.006, z: 0.04 } }),
+  grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: ORIGIN, out: AXES.up, fingers: AXES.left, before: { y: 0.006, z: 0.04 } }),
 };
 
 /** Both hands take the load off the table: the act `lifts`. */
@@ -112,7 +113,7 @@ function carried(name: string, load: ILoad): IStagedCase {
         id: "walks", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf(gait), arrival: null,
         keeps: comesTo(onPart("load"), shifted(onPart("a"), { y: 0.05, z: 0.42 }), 0.4),
       }),
-      promised("the load has gone along", here(), at("walks/end"), { type: "distance", from: held(onPart("load"), at("walks/begin")), to: onPart("load"), along: AXES.back }, { least: 1.3 }),
+      seen.moved(onPart("load"), "walks/begin", "walks/end", { least: 1.3 }, AXES.back),
     ],
   });
 }
@@ -149,7 +150,7 @@ function slid(): IStagedCase {
       })),
       AutoMovieMotionCarrying.slideOnSurface({
         id: "slides", location: here(), from: at("right pushes/contact"), grips: [], surface: { a: onPart("table", "top"), b: facing(onPart("load")), hold: flat },
-        way: { points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, pace: { type: "eased" } },
+        way: { points: [{ place: ORIGIN }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, pace: { type: "eased" } },
         lasts: 1, stance: UNSTATED,
       }),
     ],
@@ -167,7 +168,7 @@ function turned(): IStagedCase {
         faces: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), facing: 90, spread: { distance: 0.05, angle: 5 } },
         pivots: SIDES.map((side) => ({ a: facing(held(onPart("a", `${side}ToePads`), STAGE_START)), b: onPart("a", `${side}ToePads`), hold: {} })),
       }),
-      promised("the load has come to the left", here(), at("turns/end"), { type: "distance", from: onPart("a"), to: onPart("load"), along: AXES.left }, { least: limbs.metre(0.3) }),
+      seen.past(onPart("load"), onPart("a"), AXES.left, "turns/end", { least: limbs.metre(0.3) }),
     ],
   });
 }
@@ -223,7 +224,7 @@ function pushed(name: string, { way, behind = false, mass = 29.5 }: { readonly w
         id: "moves", location: here(), from: BEGIN, handles: [handle("right"), handle("left")], arrives: 0.6, stance: UNSTATED, returns: [], recovers: 0.5,
         work: {
           type: "travels", steps: gaitOf(gait),
-          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
+          load: { course: { type: "points", frame: onPart("sled"), in: worldAt(place), attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }] }, points: [{ place: ORIGIN }, { place: { x: 0, y: 0, z: far } }] }, pace: { type: "eased" } },
         },
       }),
     ],
@@ -287,7 +288,7 @@ function dropped(name: string, thing: string, grip: IAutoMovieMotionJoin, there:
         id: "lets", location: here(), from: at(STAGE_START.id, 0.4), grip: { ...grip, lead: 0 }, lets: 0.1,
         opens: { bends: digitBends("a", "right", "flat"), arrives: 0.12 }, after: 0.3, stance: UNSTATED,
       }),
-      promised("it has fallen", here(), at("lets/end"), { type: "distance", from: onPart(thing), to: held(onPart(thing), at("lets/begin")), along: AXES.up }, { least: 0.2 }),
+      seen.past(held(onPart(thing), at("lets/begin")), onPart(thing), AXES.up, "lets/end", { least: 0.2 }),
     ],
   });
 }

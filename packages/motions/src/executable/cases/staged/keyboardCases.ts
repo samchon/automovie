@@ -13,12 +13,13 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { placeOnSeat } from "./placeOnSeat";
 import { placeSitter } from "./placeSitter";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { seatOf } from "./seatOf";
 import { seated } from "./seated";
@@ -66,7 +67,6 @@ function curved(): IAutoMovieStagingGroup {
 function pedalled(): IStagedCase {
   const pedal = onPart("piano", "damperPedal");
   const ball = onPart("a", "rightToePads");
-  const ground = onPart("ground", "top");
   return companyCase("handling-play-piano-pedal", {
     seconds: 3.2, persons: [],
     things: (person) => [seatOf(), placeSitter({ id: "a", person, on: { x: 0, y: seatOf.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
@@ -74,9 +74,9 @@ function pedalled(): IStagedCase {
       AutoMovieMotionContact.bear({
         id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: ["a"], pose: UNSTATED,
         ends: [
-          { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: ground }),
+          { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: GROUND_TOP }),
           // The foot tips over its heel, which stays.
-          { a: ground, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } },
+          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } },
         ],
       }),
       curved(), ...played(),
@@ -94,7 +94,7 @@ function plucked(): IStagedCase {
     things: () => [placeModel({ declaration: AutoMovieArchetypeHarp.create({ location: here(), id: "harp", ...AutoMovieArchetypeHarp.REFERENCE }), at: { x: -0.12, y: 0, z: 0.2 }, fixed: true })],
     does: () => [
       curved(), AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, voices: [first!, ...others], supports: [], stance: UNSTATED }),
-      ...NOTES.map(({ pitch, digit }) => promised(`the ${digit} is off its string`, here(), at(`plays/way/${digit}/end`, 0.15), { type: "distance", from: onPart("harp", `string${pitch}`), to: onPart("a", `right${digit}Pad`) }, { least: 0.004 })),
+      ...NOTES.map(({ pitch, digit }) => seen.apart(`right${digit}Pad`, onPart("harp", `string${pitch}`), at(`plays/way/${digit}/end`, 0.15), { least: 0.004 })),
     ],
   }));
 }

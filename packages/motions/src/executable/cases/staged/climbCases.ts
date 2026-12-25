@@ -2,6 +2,7 @@ import { AutoMovieArchetypeLadder, AutoMovieArchetypePlyoBox, AutoMovieArchetype
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { here } from "../../../internal/test/here";
@@ -47,7 +48,7 @@ const ROUND: number = 0.015;
 const AWAY: number = 0.35;
 
 function ladder(rungs: number): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeLadder.create({ location: here(), id: "ladder", kind: "fixed", rungs, spacing: SPACING, width: 0.41, rungDiameter: 2 * ROUND, mass: 1.5 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true });
+  return placeModel({ declaration: AutoMovieArchetypeLadder.create({ location: here(), id: "ladder", kind: "fixed", rungs, spacing: SPACING, width: 0.41, rungDiameter: 2 * ROUND, mass: 1.5 }, 1), at: ORIGIN, fixed: true });
 }
 
 /** Whoever faces the ladder has the own left at `-X`. */
@@ -163,7 +164,7 @@ function tree(): IPlacedModel {
   return placeModel({
     declaration: AutoMovieArchetypeTree.create({
       location: here(), id: "tree", kind: "whiteOak", dbh: 2 * TREE.trunk, branches: 2, branchHeight: TREE.branch, branchGap: TREE.gap, branchLength: TREE.long, branchDiameter: 2 * TREE.half, divergence: 137.5, seatOut: 0.45, rupture: 57e6,
-    }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true,
+    }, 1), at: ORIGIN, fixed: true,
   });
 }
 

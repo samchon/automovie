@@ -14,6 +14,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -104,7 +105,7 @@ function hangs(): IStagedCase {
   const kept = ["set/hang", "set/held"] as const;
   return setCase("climb-ledge-hang", {
     beside: () => [PIPE.thing()], balanced: BALANCED, positions: [...TAKES, { ...hung(), name: "held", arrives: 1 }], contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: null, sets: "still" }))],
-    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", AXES.up, kept, { least: limbs.metre(0.1) })]),
+    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", AXES.up, kept, { least: limbs.metre(0.1) })]),
   });
 }
 
@@ -136,7 +137,7 @@ function drops(name: string, rim: IRim): IStagedCase {
       ...stood(), ...SIDES.map((side) => holds(rim, side, { from: "reaches", to: "releases", sets: "still" })),
       ...SIDES.flatMap((side) => [footing(`${side}ToePads`, { z: 0.1 }, { from: "lands", to: null, sets: "releases" }), footing(`${side}Heel`, { z: 0.1 }, { from: "absorbed", to: null, sets: "lands" })]),
     ],
-    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, "set/releases", { least: limbs.metre(0.01) })), seen.leans("hips", "neck", AXES.up, "set/stood", { most: 15 })],
+    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "set/releases", { least: limbs.metre(0.01) })), seen.leans("hips", "neck", AXES.up, "set/stood", { most: 15 })],
   });
 }
 

@@ -97,7 +97,7 @@ function standing(): IStagedCase {
 
 /** One hand turns the palm up and back twice while the head lies over to its side. */
 function turnedOver(): IStagedCase {
-  const [side, up] = [{ x: -1, y: 0, z: 0 }, AXES.up].map((palm): handCase.IHand => ({
+  const [side, up] = [AXES.right, AXES.up].map((palm): handCase.IHand => ({
     fingers: FINGERS.five,
     at: { ...before(0, 0), palm },
   })) as [handCase.IHand, handCase.IHand];

@@ -18,6 +18,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -26,6 +27,7 @@ import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
+import { spansTime } from "./spansTime";
 import { weightHeld as weight } from "./weightHeld";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -110,7 +112,7 @@ function lateralLunge(side: AutoMovieBodySide): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "load1" }, ...setCase.TWICE.map(apartSpan), { bodies: ["a"], from: "home2", to: null }],
     also: setCase.TWICE.flatMap((n) => [
       legSeen.bent(side, `set/low${n}`, 60, 105), legSeen.bent(other, `set/low${n}`, -2, 25),
-      promised(`both soles are far apart at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a", `${side}Sole`), along: { x: out, y: 0, z: 0 } }, { least: limbs.leg(0.538) }),
+      seen.past(`${side}Sole`, held(onPart("a"), STAGE_START), AXES[side], `set/low${n}`, { least: limbs.leg(0.538) }),
     ]),
   });
 }
@@ -147,7 +149,7 @@ function walkingLunge(name: string, first: AutoMovieBodySide, { rest, pause }: {
             // The heel comes up as the hips go ahead, and the ball bears on.
             : [footing(`${foot}Heel`, place, { from: since, to: `out${n}`, sets: null }), footing(`${foot}ToePads`, place, { from: since, to: `high${n}`, sets: null })];
           [since, z] = [leads ? `apart${n}` : `home${n}`, n * STRIDE];
-          return left.filter(({ from, to }) => from !== to);
+          return left.filter(spansTime);
         }),
         ...stood(foot, limbs.legs({ z }), { from: since, to: null, sets: null }),
       ];
@@ -234,7 +236,7 @@ function stepUp(name: string, sides: readonly AutoMovieBodySide[]): IStagedCase 
     also: sides.flatMap((lead, index) => [
       legSeen.bent(lead, `set/on${index + 1}`, 50, 110), legSeen.bent(lead, `set/high${index + 1}`, -2, 25),
       // The other leg gives no push on the way.
-      promised(`the other foot hangs at ${index + 1}`, here(), at(`set/follows${index + 1}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${otherOf(lead)}ToePads`), along: AXES.up }, { least: 0.02 }),
+      seen.past(`${otherOf(lead)}ToePads`, onPart("box", "top"), AXES.up, `set/follows${index + 1}`, { least: 0.02 }),
     ]),
   });
 }
@@ -268,7 +270,7 @@ function deadlift(side: AutoMovieBodySide): IStagedCase {
       ...setCase.TWICE.flatMap((n) => [
         legSeen.bent(side, `set/low${n}`, 0, 30),
         promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AXES.ahead, toward: onPart("a", `${other}Foot`) }, axisB: AXES.ahead }, { least: 75, most: 105 }),
-        ...SIDES.map((hand) => promised(`the ${hand} weight goes down at ${n}`, here(), at(`set/low${n}`), { type: "distance", from: held(onPart("a", `${hand}Palm`), STAGE_START), to: onPart("a", `${hand}Palm`) }, { least: limbs.arm(0.432) })),
+        ...SIDES.map((hand) => seen.moved(`${hand}Palm`, STAGE_START.id, `set/low${n}`, { least: limbs.arm(0.432) })),
       ]),
     ],
   });
@@ -345,7 +347,7 @@ function lunged(front: AutoMovieBodySide, moment: string): readonly IAutoMovieSt
   const rear: AutoMovieBodySide = otherOf(front);
   return [
     legSeen.levelThigh(front, moment, 20),
-    promised(`the ${rear} knee is low at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${rear}LowerLeg`), along: AXES.up }, { least: limbs.leg(0.054), most: limbs.leg(0.268) }),
+    seen.past(`${rear}LowerLeg`, GROUND_TOP, AXES.up, moment, { least: limbs.leg(0.054), most: limbs.leg(0.268) }),
   ];
 }
 

@@ -22,6 +22,8 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -29,7 +31,6 @@ import { goesAlong } from "./goesAlong";
 import { graspOf } from "./graspOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 import { tilted } from "../../../internal/whole-body/tilted";
 
@@ -112,7 +113,7 @@ function borne(name: string, { holds, at: place, hold, bends, lift = 1, walks }:
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends, arrives: lift, lasts: up }),
       ...(walks === undefined ? [bears("a", at("lands/arrival"), null, ["a"], "a stands")] : [goesAlong({ ...walks, id: "goes", from: at("carries/arrival"), carries: ["b"] })]),
       ...landed("b", at("carries/end"), down, way),
-      promised("the other one is up", here(), at("carries/arrival"), { type: "distance", from: held(onPart("b", "leftSole"), STAGE_START), to: onPart("b", "leftSole"), along: AXES.up }, { least: limbs.metre(0.05, "b") }),
+      seen.moved(onPart("b", "leftSole"), STAGE_START.id, "carries/arrival", { least: limbs.metre(0.05, "b") }, AXES.up),
     ],
   });
 }
@@ -159,7 +160,7 @@ function seatedOnHands(): IStagedCase {
       }),
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: seat, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends: legs(90, 90), arrives: lift, lasts: up }), ...landed("b", at("carries/end"), down, 0),
-      promised("the thighs are ahead of the hips", here(), at("carries/arrival"), { type: "distance", from: onPart("b"), to: onPart("b", "leftKnee"), along: AXES.ahead }, { least: limbs.metre(0.2, "b") }),
+      seen.past(onPart("b", "leftKnee"), onPart("b"), AXES.ahead, "carries/arrival", { least: limbs.metre(0.2, "b") }),
     ],
   });
 }
@@ -177,9 +178,9 @@ function dragged(): IStagedCase {
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
       ...SIDES.map((side) => AutoMovieMotionContact.rest({
-        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: onPart("ground", "top"), b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, ...OPEN_TURNS }, stance: UNSTATED,
+        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: GROUND_TOP, b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, ...OPEN_TURNS }, stance: UNSTATED,
       })),
-      promised("the other one comes along", here(), at("drags/end"), { type: "distance", from: held(hips, STAGE_START), to: hips, along: AXES.back }, { least: 1 }),
+      seen.moved(hips, STAGE_START.id, "drags/end", { least: 1 }, AXES.back),
     ],
   });
 }

@@ -7,6 +7,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -32,7 +33,6 @@ import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { still } from "../../../internal/expression/still";
 import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { tableAt } from "./tableAt";
@@ -121,7 +121,7 @@ function clearedOnto(): IStagedCase {
 function glances(from: number, toward: IAutoMovieFrameReference, twist: playRows.IShown, lasts: number): readonly IAutoMovieStagingStatement[] {
   const glance = { location: here(), from: at(STAGE_START.id, from), toward, arrives: 0.35, lasts } as const;
   return [
-    playRows("trunk turns", from, [[0, still(twist)], [0.35, twist], [lasts, twist], [0.35, still(twist)]]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), AutoMovieMotionAttention.eyes({ ...glance, body: "a", id: "sees" }),
+    playRows.once("trunk turns", from, twist, [0.35, lasts, 0.35]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), AutoMovieMotionAttention.eyes({ ...glance, body: "a", id: "sees" }),
     // The head comes back with the trunk.
     propAct.passes("head comes back", at("head turns/end"), [propAct.comes(onPart("a", "head"), shifted(onPart("a", "chest"), { y: 0.27 }), 0.4, { x: OPEN, y: OPEN, z: OPEN, turnX: ABOUT, turnY: ABOUT, turnZ: ABOUT })]),
     seen.turned("head", "hips", "head turns/arrival", { least: -130, most: -40 }),
@@ -158,7 +158,7 @@ function turnedBack(): IStagedCase {
     back: null, steps: [["right", -75, 0.5], ["left", -100, 0.5], ["right", -180, 0.5], ["left", -180, 0.5]],
     also: [
       AutoMovieMotionReach.look({ id: "head turns", location: here(), from: STAGE_START, frame: onPart("a", "head"), axis: AXES.ahead, toward: place, within: 30, arrives: 0.45, lasts: null }), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, lasts: null }),
-      seen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: limbs.leg(0.269) }), seen.turned("chest", worldAt({ x: 0, y: 0, z: 0 }), "turns/loaded", { least: -45, most: 10 }),
+      seen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: limbs.leg(0.269) }), seen.turned("chest", worldAt(ORIGIN), "turns/loaded", { least: -45, most: 10 }),
     ],
   });
 }

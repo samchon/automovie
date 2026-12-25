@@ -4,6 +4,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IA
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -15,6 +16,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -64,7 +66,7 @@ function footOff(from: string, to: string | null): setCase.ISet["contacts"] {
 function stocking(way: "on" | "off") {
   return softThing.tube({
     id: "sock", matter: "knit", in: way === "off" ? onPart("a", "leftFoot") : shifted(onPart("a"), limbs.legs({ y: 0.2, z: 0.2 })),
-    rings: [{ at: { x: 0, y: 0.1, z: -0.02 }, breadth: 0.085, depth: 0.095, leans: 90 }, { at: { x: 0, y: 0, z: 0 }, breadth: 0.08, depth: 0.13, leans: 55 }, { at: { x: 0, y: -0.045, z: 0.1 }, breadth: 0.1, depth: 0.065, leans: 5 }, { at: { x: 0, y: -0.055, z: 0.19 }, breadth: 0.02, depth: 0.01, leans: 0 }],
+    rings: [{ at: { x: 0, y: 0.1, z: -0.02 }, breadth: 0.085, depth: 0.095, leans: 90 }, { at: ORIGIN, breadth: 0.08, depth: 0.13, leans: 55 }, { at: { x: 0, y: -0.045, z: 0.1 }, breadth: 0.1, depth: 0.065, leans: 5 }, { at: { x: 0, y: -0.055, z: 0.19 }, breadth: 0.02, depth: 0.01, leans: 0 }],
   });
 }
 
@@ -112,7 +114,7 @@ function shoe(way: "on" | "off"): IStagedCase {
   ] : [
     propAct.joins("shoe worn", STAGE_START, { a: onPart("shoe", "wear"), b: facing(heel) }, at("takes/lifts")),
     propAct.takes({ id: "takes", from: at("set/loads"), thing: "shoe", grip: propAct.worked(grip), lies: null, arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves"), carry: propAct.comes(onPart("shoe", "wear"), before, 0.7, propAct.within(30)) }),
-    propAct.puts({ id: "puts", from: at("takes/end"), thing: "shoe", on: shifted(onPart("ground", "top"), { x: -0.32, z: 0.4 }), hold: propAct.nearly(3), arrives: 0.9, clear: 0.08, returns: { arrives: 0.6 } }),
+    propAct.puts({ id: "puts", from: at("takes/end"), thing: "shoe", on: shifted(GROUND_TOP, { x: -0.32, z: 0.4 }), hold: propAct.nearly(3), arrives: 0.9, clear: 0.08, returns: { arrives: 0.6 } }),
     seen.apart(onPart("shoe", "wear"), "leftHeel", "takes/end", { least: limbs.metre(0.1) }),
   ];
   return seated(setCase(`dressing-shoe-${way}`, {
@@ -127,7 +129,7 @@ function shoe(way: "on" | "off"): IStagedCase {
 
 /** The left hand flat before the chest with its back up, until a moment. */
 function shows(until: string): readonly IAutoMovieStagingGroup[] {
-  const shown = handAt("left", { out: limbs.arm(0.09), up: limbs.arm(-0.21), ahead: limbs.arm(0.63), fingers: { x: -0.5, y: 0.2, z: 0.8 }, palm: AXES.down });
+  const shown = handAt("left", { ...limbs.reach(0.09, -0.21, 0.63), fingers: { x: -0.5, y: 0.2, z: 0.8 }, palm: AXES.down });
   return [propAct.brings("shows", BEGIN, [propAct.comes(onPart("a", "leftPalm"), shown, 0.8, propAct.within(10))], at(until)), propAct.shapes("straightens", BEGIN, "left", FINGERS.flat, 0.8, at(until)), propAct.home(at("shows/end"), "left", 0.6)];
 }
 
@@ -183,7 +185,7 @@ function band(way: "on" | "off") {
   // The first approximation of Ramanujan for the way round an oval.
   const round: number = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
   return softThing.cloth({
-    ...size, in: waist, at: { x: 0, y: 0, z: 0 },
+    ...size, in: waist, at: ORIGIN,
     // The first axis of the front of the waist runs to the right, the second one ahead and the last one up. The end lies over the begin.
     begins: (across, along) => {
       const [angle, wider] = [(2 * Math.PI * along) / round, 1 + (0.06 * along) / BELT.length];

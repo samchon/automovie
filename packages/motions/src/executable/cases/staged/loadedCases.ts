@@ -9,6 +9,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -49,7 +50,7 @@ function farmersCarry(aside: number): IStagedCase {
     ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, AXES.ahead),
     ...["walk/land3", "walk/settled"].flatMap((when) => [
       seen.leans("hips", "neck", AXES.up, when, { most: 15 }),
-      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, AXES.up, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), onPart("ground", "top"), AXES.up, when, { least: limbs.metre(0.4) })]),
+      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, AXES.up, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), GROUND_TOP, AXES.up, when, { least: limbs.metre(0.4) })]),
     ]),
   ]);
 }
@@ -90,9 +91,9 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
     also: [
       metBy(["ball"], ["ground"], { type: "solid", rebound: rises === 1 ? 0.745 : 0 }), ...counts.flatMap((n) => [
         seen.past(onPart("ball", "grip"), "crown", AXES.up, `set/overhead${n}`, { least: 0 }), seen.past("crown", onPart("ball", "grip"), AXES.ahead, `set/overhead${n}`, { least: 0 }), seen.moved("hips", `set/overhead${n}`, `set/thrown${n}`, { least: limbs.leg(-0.645), most: limbs.leg(-0.108) }, AXES.up),
-        ...SIDES.flatMap((side) => [seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, `set/overhead${n}`, { least: limbs.leg(0.033) }), seen.bent(`${side}LowerLeg`, `set/thrown${n}`, 35, 85), seen.bent(`${side}LowerLeg`, `set/overhead${n}`, -5, 15)]),
+        ...SIDES.flatMap((side) => [seen.past(`${side}Heel`, GROUND_TOP, AXES.up, `set/overhead${n}`, { least: limbs.leg(0.033) }), seen.bent(`${side}LowerLeg`, `set/thrown${n}`, 35, 85), seen.bent(`${side}LowerLeg`, `set/overhead${n}`, -5, 15)]),
         ...(rises === 1 ? SIDES.map((side) => seen.apart(`${side}Palm`, onPart("ball", "grip"), `set/top${n}`, { least: RADIUS - 0.02, most: RADIUS + 0.03 }))
-          : [seen.past(onPart("ball", "grip"), onPart("ground", "top"), AXES.up, "set/relax", { least: RADIUS - 0.03, most: RADIUS + 0.05 }), seen.leans("hips", "neck", AXES.up, "set/relax", { most: 15 })]),
+          : [seen.past(onPart("ball", "grip"), GROUND_TOP, AXES.up, "set/relax", { least: RADIUS - 0.03, most: RADIUS + 0.05 }), seen.leans("hips", "neck", AXES.up, "set/relax", { most: 15 })]),
       ]),
     ],
   });

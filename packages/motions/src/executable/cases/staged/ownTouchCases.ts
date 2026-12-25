@@ -9,13 +9,13 @@ import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoM
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -52,7 +52,7 @@ function blown(side: AutoMovieBodySide): IStagedCase {
       opens: { bends: digitBends("a", side, "flat"), arrives: 0.2 }, stays: 0.25, returns: goesHome({ side, arrives: 0.4 }), stance: UNSTATED,
     }),
     playRows("puckers", BEGIN, [[0, { mouthPucker: 0 }], [0.4, { mouthPucker: 0.7 }], [0.25, { mouthPucker: 0.5 }], [0.35, { mouthPucker: 0 }]]),
-    promised("the kiss goes ahead", here(), at("blows/sent"), { type: "distance", from: onPart("a", "mouth"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least: limbs.arm(0.345) }),
+    seen.past(`${side}Palm`, "mouth", AXES.ahead, "blows/sent", { least: limbs.arm(0.345) }),
   ]);
 }
 

@@ -15,7 +15,6 @@ import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoM
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { bounded } from "../../../internal/statement/bounded";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
@@ -94,5 +93,4 @@ const LONG: number = AutoMovieArchetypeDart.REFERENCE.pointLength + AutoMovieArc
 const FLIGHT: number = 0.4;
 const DELIVERY: number = 0.15;
 
-const SOME = bounded(20);
-const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: OPEN };
+const LEVEL: IAutoMovieDirections = { ...propAct.within(20), turnZ: OPEN };

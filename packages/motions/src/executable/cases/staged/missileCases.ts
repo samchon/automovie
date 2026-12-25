@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeJavelin, AutoMovieArchetypeStageGrenadeProp, AutoMovieArchetypeStageStoneProp } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -76,7 +77,7 @@ function javelin(side: AutoMovieBodySide): IStagedCase {
   const [tip, held] = [onPart("missile", "tip"), onPart("missile", "grip")];
   // The point leaves the hand on the side of the little finger and looks up by a third of a right angle.
   const looks = (id: string, moment: string, from: string) =>
-    bodyWish.wish(id, tip, bodyWish.aimed("a", { x: 0, y: 0, z: 0 }, { x: 0, y: 0.5, z: 0.866 }), { at: at(moment), from: at(from) }, { turnX: bounded(12), turnZ: bounded(12) });
+    bodyWish.wish(id, tip, bodyWish.aimed("a", ORIGIN, { x: 0, y: 0.5, z: 0.866 }), { at: at(moment), from: at(from) }, { turnX: bounded(12), turnZ: bounded(12) });
   return thrown(`missile-javelin-${side}`, side, {
     declaration: AutoMovieArchetypeJavelin.create({ location: here(), id: "missile", kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT }, 1),
     held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "gripped",
@@ -156,7 +157,7 @@ function inPalm(side: AutoMovieBodySide, radius: number): IAutoMovieMotionJoin {
 
 /** Metres per second in the axes of the thrower. */
 function speed(side: AutoMovieBodySide, { x, y, z }: IAutoMovieVector3): AutoMovieMotionStrike.ILaunch["leaves"] {
-  return { type: "speed", in: bodyWish.spot("a", { x: 0, y: 0, z: 0 }), velocity: { linear: { x: outOf(side) * x, y, z } }, speedTolerance: 1 };
+  return { type: "speed", in: bodyWish.spot("a", ORIGIN), velocity: { linear: { x: outOf(side) * x, y, z } }, speedTolerance: 1 };
 }
 
 const BODY = onPart("missile", "body");

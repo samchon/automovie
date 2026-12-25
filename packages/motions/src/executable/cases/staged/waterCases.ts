@@ -7,6 +7,7 @@ import { beastCase } from "./beastCase";
 import { movedCase } from "./movedCase";
 import { placeBeast } from "./placeBeast";
 import { thingMoves } from "./thingMoves";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * Animals swim and boats ride the waves.
@@ -75,7 +76,7 @@ const SWIMMERS: Readonly<Record<string, ISwimmer>> = {
 type Boat = movedCase.IRow;
 
 function ship(kind: keyof typeof SHIPS): Boat["make"] {
-  return () => placeModel({ declaration: AutoMovieArchetypeScenicShip.create({ location: STAGE_LOCATION, id: "ship", ...SHIPS[kind] }), at: { x: 0, y: 0, z: 0 } });
+  return () => placeModel({ declaration: AutoMovieArchetypeScenicShip.create({ location: STAGE_LOCATION, id: "ship", ...SHIPS[kind] }), at: ORIGIN });
 }
 
 /** Chosen sizes, metres. */
@@ -85,7 +86,7 @@ const SHIPS = {
   galley: { kind: "oared", length: 20, beam: 4.4, draft: 0.8, freeboard: 0.65 },
 } as const;
 
-const dinghy: Boat["make"] = () => placeModel({ declaration: AutoMovieArchetypeDinghy.create({ location: STAGE_LOCATION, id: "dinghy", mass: 82 }), at: { x: 0, y: 0, z: 0 } });
+const dinghy: Boat["make"] = () => placeModel({ declaration: AutoMovieArchetypeDinghy.create({ location: STAGE_LOCATION, id: "dinghy", mass: 82 }), at: ORIGIN });
 
 /** A hull that goes on over a swell: it rises, noses up before the crest and rolls with a slower beat. */
 function swell({ seconds, speed, high, period, pitch, roll }: { readonly seconds: number; readonly speed: number; readonly high: number; readonly period: number; readonly pitch: number; readonly roll: number }): readonly thingMoves.IMark[] {

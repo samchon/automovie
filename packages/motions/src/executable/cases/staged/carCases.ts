@@ -4,8 +4,6 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
@@ -20,6 +18,8 @@ import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovi
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -30,8 +30,8 @@ import { companyCase } from "./companyCase";
 import { inCar } from "./inCar";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
+import { staysOn } from "./staysOn";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -47,7 +47,7 @@ export function carCases(): readonly IStagedCase[] {
 /** Seat first through the open door, then one leg after the other as the body turns ahead. */
 function getIn(): IStagedCase {
   const rest = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("car", "driverLeftRest"), { x: side === "left" ? 0 : -0.254, z: -0.1 });
-  const waits = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const waits = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ ...staysOn(GROUND_TOP, `${side}${part}`), from: "begin", to, sets: null }));
   const lands = (side: AutoMovieBodySide, from: string, sets: string): IContact => ({ a: rest(side), b: onPart("a", `${side}Heel`), hold: propAct.nearly(25), from, to: null, sets });
   return companyCase("car-get-in", {
     seconds: 4.6, persons: [{ id: "a", at: { x: 0.75, y: 0, z: -0.2 }, facing: 90, moves: true }],
@@ -69,7 +69,7 @@ function getIn(): IStagedCase {
           ],
         },
       }),
-      promised("the head is inside", here(), at("gets in/end"), { type: "distance", from: onPart("car", "driverAperture"), to: onPart("a", "head"), along: AXES.right }, { least: limbs.metre(0.1) }),
+      seen.past("head", onPart("car", "driverAperture"), AXES.right, "gets in/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -79,7 +79,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
   const [lead, other, out]: readonly [AutoMovieBodySide, AutoMovieBodySide, 1 | -1] = door === "driver" ? ["left", "right", 1] : ["right", "left", -1];
   const shuts: boolean = door === "driver";
   const [seat, latch, hinge] = [`${door}Seat`, `${door}InteriorDoorLatch`, `${door}Door`];
-  const inside = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const inside = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ ...staysOn(onPart("car", "driverLeftRest"), `${side}${part}`), from: "begin", to, sets: null }));
   /** The ground beside the seat, metres out of the car and ahead, turned about the vertical. */
   const beside = (x: number, z: number, degrees: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(onPart("car", seat), { x: out * x, z }, turnedBy("y", degrees)), onto: ["ground"] });
   const stands = (side: AutoMovieBodySide, place: IAutoMovieFrameReference, from: string, sets: string, to: string | null): IContact => ({ a: place, b: onPart("a", `${side}Sole`), hold: LEVEL, from, to, sets });
@@ -126,8 +126,8 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
       ...(shuts ? [] : [jointKept("car", hinge, 60, { from: at("gets out/way/goes/upright") })]),
       // No contact says how far both legs are stretched.
       straight(at("gets out/way/goes/lifted"), at("gets out/way/goes/upright")),
-      promised("the breastbone comes up", here(), at("gets out/way/goes/upright"), { type: "distance", from: held(onPart("a", "sternum"), STAGE_START), to: onPart("a", "sternum"), along: AXES.up }, { least: limbs.metre(0.3) }),
-      promised("the body is out of the car", here(), at("gets out/way/goes/upright"), { type: "distance", from: onPart("car", seat), to: onPart("a", "sternum"), along: { x: out, y: 0, z: 0 } }, { least: 0.4 }),
+      seen.moved("sternum", STAGE_START.id, "gets out/way/goes/upright", { least: limbs.metre(0.3) }, AXES.up),
+      seen.past("sternum", onPart("car", seat), AXES[lead], "gets out/way/goes/upright", { least: 0.4 }),
     ],
   });
 }

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCymbal, AutoMovieArchetypeDrumKit, AutoMovieArchetypeInstrument, AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -13,12 +14,12 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { placeSitter } from "./placeSitter";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { sitsStill } from "./sitsStill";
 
@@ -48,7 +49,7 @@ function struck(name: string, site: string, drum: () => IPlacedModel): IStagedCa
     seconds: 1.4, things: () => [drum(), stick("right")],
     does: () => [
       ...held("right"), ...strokes("right", [[surface, 0.3 + 0.25 + FALL]], raised),
-      promised("the stick is off again", here(), at("right stroke0/end"), { type: "distance", from: surface, to: onPart("right", "face"), along: AXES.up }, { least: 0.05 }),
+      seen.past(onPart("right", "face"), surface, AXES.up, "right stroke0/end", { least: 0.05 }),
     ],
   });
 }
@@ -63,7 +64,7 @@ function rock(): IStagedCase {
   return companyCase("ensemble-drums-rock", {
     seconds: lead + 8 * beat + 0.6, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeDrumKit.create({ location: here(), id: "kit", ...AutoMovieArchetypeDrumKit.REFERENCE }), at: { x: 0, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypeDrumKit.create({ location: here(), id: "kit", ...AutoMovieArchetypeDrumKit.REFERENCE }), at: ORIGIN, fixed: true }),
       placeSitter({ id: "a", person, on: { x: 0, y: AutoMovieArchetypeDrumKit.REFERENCE.throneHeight, z: 0 } }), stick("left"), stick("right"),
     ],
     does: () => [

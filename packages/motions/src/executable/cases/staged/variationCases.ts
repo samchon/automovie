@@ -3,6 +3,7 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagi
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -86,7 +87,7 @@ function shownAgain(level: ILevel): IStagedCase {
 function rapped(level: ILevel): IStagedCase {
   const { place, time } = SKILLS[level];
   const [half, count] = [0.1, 5] as const;
-  const { start: _, ...plate } = placeBox({ id: "board", half: { x: half, y: 0.01, z: half }, mass: null, at: { x: 0, y: 0, z: 0 } });
+  const { start: _, ...plate } = placeBox({ id: "board", half: { x: half, y: 0.01, z: half }, mass: null, at: ORIGIN });
   const board: IAutoMovieStagingBody = { ...plate, start: { in: { type: "world" }, place: { position: { x: -0.17, y: 1.3, z: 0.5 }, rotation: turnedBy("x", -90) } } };
   const knuckles = shifted(onPart("a", "rightPalm"), { y: -0.01, z: 0.05 }, turnedBy("x", 90));
   const top = onPart("board", "top");

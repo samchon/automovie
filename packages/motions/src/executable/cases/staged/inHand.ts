@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -24,7 +25,7 @@ export namespace inHand {
   /** The declared thing without a place of its own, with its joints at some values. */
   export function loose(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
     // A state of joints belongs to a start, so the thing gets one that nothing keeps.
-    const thing: IPlacedModel = lying(declaration, { at: { x: 0, y: 0, z: 0 }, ...(values === undefined ? {} : { values }) });
+    const thing: IPlacedModel = lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
     return values === undefined ? placed(thing) : thing;
   }
 

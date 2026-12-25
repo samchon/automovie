@@ -25,6 +25,7 @@ import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { beat } from "../../../internal/whole-body/beat";
@@ -48,8 +49,8 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
+import { spansTime } from "./spansTime";
 import { stanceWay } from "./stanceWay";
-import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
@@ -88,9 +89,9 @@ function crossed(name: string, positions: readonly setCase.IPosition[], also: re
   return setCase(name, {
     positions: [...down.positions, { ...CROSSED, name: "crossed", arrives: 1 }, ...positions],
     contacts: [
-      ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => down.on(`${side}${part}`, "seated"))).filter(({ from, to }) => from !== to),
+      ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => down.on(`${side}${part}`, "seated"))).filter(spansTime),
       // The outer edge of each foot lies on the ground.
-      ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { ...propAct.ANYHOW, ...ON_FACE }, from: "crossed", to: null, sets: "seated" })), ...contacts,
+      ...SIDES.map((side): IContact => ({ a: GROUND_TOP, b: onPart("a", `${side}Heel`), hold: { ...propAct.ANYHOW, ...ON_FACE }, from: "crossed", to: null, sets: "seated" })), ...contacts,
     ],
     balanced: down.balanced, also,
   });
@@ -106,7 +107,7 @@ function meditations(): readonly IStagedCase[] {
   const onFloor = (name: string, hands: NonNullable<setCase.IPosition["hands"]>, meets: NonNullable<setCase.IPosition["meets"]>, also: readonly IAutoMovieStagingStatement[]): IStagedCase => {
     const posed: setCase.IPose = { ...CROSSED, hands, meets };
     return crossed(name, [{ ...posed, name: "posed", arrives: settles }, { ...posed, name: "kept", arrives: holds }, { ...CROSSED, name: "released", arrives: releases }], [
-      playRows("calms", SAT, [[0, still(STILLNESS)], [settles, STILLNESS], [holds, STILLNESS], [releases, still(STILLNESS)]]), ...also,
+      playRows.once("calms", SAT, STILLNESS, [settles, holds, releases]), ...also,
     ]);
   };
   const onChair = (name: string, end: "HandBack" | "Palm"): IStagedCase => seated(handCase(name, { strokes: [{ arrives: settles, lasts: holds, hands: onSides.EASED, meets: onKnees(end) }], back: releases, wears: STILLNESS }));
@@ -120,7 +121,7 @@ function meditations(): readonly IStagedCase[] {
     ]),
     onChair("ritual-meditate-chair", "HandBack"),
     // The back of one hand lies in the other palm.
-    onFloor("ritual-meditate-lap", { left: { fingers: FINGERS.eased, at: { out: 0, up: limbs.arm(-0.43), ahead: limbs.arm(0.35), fingers: { x: -1, y: 0, z: 0 }, palm: AXES.up } }, right: { fingers: FINGERS.eased } }, [["rightHandBack", facing(onPart("a", "leftPalm")), tilted(30)]], [
+    onFloor("ritual-meditate-lap", { left: { fingers: FINGERS.eased, at: { out: 0, up: limbs.arm(-0.43), ahead: limbs.arm(0.35), fingers: handAt.INWARD, palm: AXES.up } }, right: { fingers: FINGERS.eased } }, [["rightHandBack", facing(onPart("a", "leftPalm")), tilted(30)]], [
       seen.past("rightPalm", "leftPalm", AXES.up, ["set/posed", "set/kept"], { least: 0 }), seen.past("leftPalm", "abdomen", AXES.ahead, "set/posed", { least: 0 }),
     ]),
     onChair("ritual-meditate-own-hands", "Palm"),
@@ -139,9 +140,9 @@ function warrior(kind: "one" | "two", front: AutoMovieBodySide): IStagedCase {
   const turned: number = -out * 45;
   const hips: IAutoMovieMotionPlacing = { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ ...sunk, x: 0 }), facing: turned, spread: { distance: 0.04, angle: 12 } };
   const posed: setCase.IPose = kind === "one"
-    ? { hips: limbs.legs(sunk), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(0.26), up: limbs.arm(1.32), ahead: limbs.arm(0.09), fingers: AXES.up, palm: handAt.INWARD } }) }
+    ? { hips: limbs.legs(sunk), arms: HANGING, hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.26, 1.32, 0.09), fingers: AXES.up, palm: handAt.INWARD } }) }
     // The trunk turns to the side, so that one arm lies over the front leg and the other one behind.
-    : { hips: null, arms: HANGING, feet: [hips, floorWay.raised("chest", limbs.legs({ x: 0, z: sunk.z }))], hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(1.29), up: limbs.arm(0.35), ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: AXES.down } }) };
+    : { hips: null, arms: HANGING, feet: [hips, floorWay.raised("chest", limbs.legs({ x: 0, z: sunk.z }))], hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(1.29), up: limbs.arm(0.35), ahead: 0, fingers: handAt.OUTWARD, palm: AXES.down } }) };
   const back = (side: AutoMovieBodySide, z: number): readonly setCase.IPosition[] => {
     const over: number = -0.08 * outOf(side);
     return [
@@ -158,7 +159,7 @@ function warrior(kind: "one" | "two", front: AutoMovieBodySide): IStagedCase {
     also: [
       legSeen.bent(front, "set/posed", 75, 95), legSeen.bent(rear, "set/posed", -2, 20), seen.moved(`${front}Sole`, "set/begin", "set/stance", { least: limbs.leg(0.66) }, AXES.ahead),
       ...(kind === "one" ? SIDES.map((side) => seen.past(`${side}Palm`, "crown", AXES.up, HELD, { least: limbs.arm(0.17) })) : [
-        playRows("turns", spent, [[0, { "chest.twist": 0, "head.twist": 0 }], [1.2, { "chest.twist": -out * 35, "head.twist": out * 75 }], [2, { "chest.twist": -out * 35, "head.twist": out * 75 }], [1.2, { "chest.twist": 0, "head.twist": 0 }]]),
+        playRows.once("turns", spent, { "chest.twist": -out * 35, "head.twist": out * 75 }, [1.2, 2, 1.2]),
         seen.past(`${front}Palm`, `${front}ShoulderTop`, AXES.ahead, HELD, { least: limbs.arm(0.7) }), seen.past(`${rear}Palm`, `${rear}ShoulderTop`, AXES.ahead, HELD, { most: limbs.arm(-0.7) }),
       ]),
     ],
@@ -192,10 +193,10 @@ function tree(on: "thigh" | "shank"): IStagedCase {
 function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
   const mat: boolean = kind === "prostration-mat";
   const { prayerMat } = AutoMovieArchetypeRitualProps.REFERENCE;
-  const FLOOR: IAutoMovieFrameReference = mat ? onPart("mat", "top") : onPart("ground", "top");
+  const FLOOR: IAutoMovieFrameReference = mat ? onPart("mat", "top") : GROUND_TOP;
   const pose = (y: number, z: number, chest: { readonly y: number; readonly z: number }) => ({ root: setCase.hipsAt(limbs.legs({ y, z })), named: [floorWay.raised("chest", limbs.legs(chest))] });
   const [propped, folded] = mat ? [pose(-0.55, -0.55, { y: 0.6, z: -0.3 }), pose(-0.66, -0.75, { y: 0.37, z: -0.42 })] : [pose(-0.55, -0.57, { y: 0.57, z: -0.3 }), pose(-0.73, -0.84, { y: 0.34, z: -0.51 })];
-  const palm = (side: AutoMovieBodySide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: FLOOR, hold: { ...propAct.ANYHOW, ...ON_FACE } } : {}) });
+  const palm = (side: AutoMovieBodySide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, GROUND_TOP), ...(mat ? { a: FLOOR, hold: { ...propAct.ANYHOW, ...ON_FACE } } : {}) });
   const does = (from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     AutoMovieMotionPassage.course({
       id: "folds", location: here(), from, balanced: [],
@@ -221,10 +222,10 @@ function twist(): IStagedCase {
   const posed: setCase.IPose = { ...CROSSED, hands: { left: { fingers: FINGERS.eased }, right: { fingers: FINGERS.eased } }, meets: [["rightPalm", facing(onPart("a", "leftKnee")), tilted(60)]] };
   const turns: playRows.IShown = { "chest.twist": 40, "head.twist": 20 };
   return crossed("ritual-seated-twist", [{ ...posed, name: "posed", arrives: 1.2 }, { ...posed, name: "kept", arrives: 2 }, { ...CROSSED, name: "released", arrives: 1 }], [
-    playRows("turns", SAT, [[0, still(turns)], [1.2, turns], [2, turns], [1, still(turns)]]), seen.past("leftPalm", "leftHip", AXES.ahead, ["set/posed", "set/kept"], { most: limbs.arm(-0.17) }), seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, ["set/posed", "set/kept"], { least: limbs.leg(0.16) }),
+    playRows.once("turns", SAT, turns, [1.2, 2, 1]), seen.past("leftPalm", "leftHip", AXES.ahead, ["set/posed", "set/kept"], { most: limbs.arm(-0.17) }), seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, ["set/posed", "set/kept"], { least: limbs.leg(0.16) }),
   ], [
     // The fingers point away from the body.
-    { a: shifted(onPart("ground", "top"), limbs.legs({ x: 0.18, z: -0.84 }), turnedBy("y", 180)), b: onPart("a", "leftPalm"), hold: tilted(35), from: "posed", to: "kept", sets: "crossed" },
+    { a: shifted(GROUND_TOP, limbs.legs({ x: 0.18, z: -0.84 }), turnedBy("y", 180)), b: onPart("a", "leftPalm"), hold: tilted(35), from: "posed", to: "kept", sets: "crossed" },
   ]);
 }
 
@@ -235,7 +236,7 @@ function bows(): readonly IStagedCase[] {
     const sinks: number = 0.33 * (1 - Math.cos(lean));
     return bendCase(`ritual-bow-${name}`, { stands: 0.5, lowers, stays, rises, low: { hips: limbs.legs({ z: -back }), chest: limbs.legs({ z: 0.31 * Math.sin(lean) - back }), arms: HANGING, ...hands } }, {
       does: () => [
-        playRows("nods", setCase.BEGIN + 0.5, [[0, { "head.flexion": 0 }], [lowers, { "head.flexion": degrees / 3 }], [stays, { "head.flexion": degrees / 3 }], [rises, { "head.flexion": 0 }]]),
+        playRows.once("nods", setCase.BEGIN + 0.5, { "head.flexion": degrees / 3 }, [lowers, stays, rises]),
         seen.moved("sternum", "set/stood", "set/low", { most: limbs.leg(-sinks) }, AXES.up), seen.moved("sternum", "set/kept", "set/risen", { least: limbs.leg(sinks) }, AXES.up),
       ],
     });

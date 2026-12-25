@@ -17,6 +17,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
 import { BACK_PARTS } from "./BACK_PARTS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -26,6 +27,7 @@ import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
+import { spansTime } from "./spansTime";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -96,7 +98,7 @@ function sidePlank(side: AutoMovieBodySide): IStagedCase {
   const down: floorWay.IWay = floorWay.plank();
   const pose: setCase.IPose = {
     hips: null, chest: limbs.legs({ x: 0.215 * out, z: 0.333 }), arms: HANGING,
-    hands: { [side]: {}, [other]: { fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0), fingers: { x: 1, y: 0, z: 0 }, palm: AXES.ahead } } },
+    hands: { [side]: {}, [other]: { fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0), fingers: handAt.OUTWARD, palm: AXES.ahead } } },
     feet: [floorWay.raised("hips", limbs.legs({ x: 0.183 * out, y: 0.538, z: 0.011 })), floorWay.chestUp(limbs.leg(0.71)), floorWay.raised(`${side}UpperArm`, limbs.legs({ y: 0.591 })), floorWay.raised(`${other}UpperArm`, limbs.legs({ y: 1 }))],
   };
   return setCase(`mat-side-plank-${side}`, {
@@ -209,7 +211,7 @@ function bicycleCrunch(): IStagedCase {
   const turns = setCase.TWICE.flatMap((n) => SIDES.map((side) => ({ side, name: `${side}${n}` })));
   return setCase("mat-bicycleCrunch", {
     positions: [...down.positions, ...turns.map(({ side, name }, index) => ({ ...turned(side), name, arrives: index === 0 ? 0.8 : 0.6 }))],
-    contacts: [...down.contacts, ...["seat", "lowerBack"].map((part) => down.on(part, null)), ...["upperBack", "headBack", ...FEET].map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
+    contacts: [...down.contacts, ...["seat", "lowerBack"].map((part) => down.on(part, null)), ...["upperBack", "headBack", ...FEET].map((part) => down.on(part, "supine")).filter(spansTime)],
     balanced: down.balanced,
     also: turns.flatMap(({ side, name }) => {
       const other: AutoMovieBodySide = otherOf(side);
@@ -294,7 +296,7 @@ function birdDog(): IStagedCase {
         const ways = away(part);
         return [down.on(part, ways[0]![0]), ...ways.map(([, back], index) => placed(part, { from: back, to: ways[index + 1]?.[0] ?? null, sets: null }))]
           // What leaves at the moment at which it comes never bore.
-          .filter(({ from, to }) => from !== to);
+          .filter(spansTime);
       }),
     ],
     balanced: [...down.balanced, { bodies: ["a"], from: "fours", to: null }],
@@ -316,7 +318,7 @@ function risen(name: string, [up, low]: readonly [string, string], pose: setCase
       ...down.contacts, ...[...BACK_PARTS, ...FEET].filter((part) => !leaves.includes(part)).map((part) => down.on(part, null)),
       // The first repetition begins as soon as the last region lies.
       ...leaves.flatMap((part) => [
-        ...[down.on(part, "supine")].filter(({ from, to }) => from !== to), floorWay.lain(part, { from: `${low}1`, to: "rest1", sets: "held1" }), floorWay.lain(part, { from: `${low}2`, to: null, sets: "held2" }),
+        ...[down.on(part, "supine")].filter(spansTime), floorWay.lain(part, { from: `${low}1`, to: "rest1", sets: "held1" }), floorWay.lain(part, { from: `${low}2`, to: null, sets: "held2" }),
       ]),
     ],
     balanced: down.balanced, also,
@@ -337,7 +339,6 @@ function onBench(side: AutoMovieBodySide, x: number): IAutoMovieFrameReference {
 
 const HELD = ["set/sided", "set/held"] as const;
 const BEARS: readonly string[] = ["leftPalm", "rightPalm", "leftToePads", "rightToePads"];
-const GROUND_TOP: IAutoMovieFrameReference = onPart("ground", "top");
 
 /** Legs by which the feet go back into the front support, and metres from the ground to the top of the bench. */
 const BACK: number = -0.925;

@@ -5,6 +5,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -19,6 +20,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
@@ -114,7 +116,7 @@ function digs(): IStagedCase {
 /** On both knees: a hole is dug with a trowel, a plug set into it, and the soil drawn to it and firmed. */
 function plants(): IStagedCase {
   const { REFERENCE, create } = AutoMovieArchetypeGardenTool;
-  const [ground, bed, beside, pot] = [onPart("ground", "top"), 0.22, { x: -0.26, z: 0.05 }, { x: 0.3, z: 0.1 }];
+  const [ground, bed, beside, pot] = [GROUND_TOP, 0.22, { x: -0.26, z: 0.05 }, { x: 0.3, z: 0.1 }];
   const [blade, plug] = [onPart("trowel", "scoopBlade"), onPart("seedling")];
   // The inside of the scoop looks up and ahead while its tip points down.
   const scoop = (x: number, y: number, z: number, out: IAutoMovieVector3, tip: IAutoMovieVector3): IAutoMovieFrameReference => outAt({ x, y, z: bed + z }, out, tip);
@@ -192,12 +194,12 @@ const SWINGS = {
 function casts(style: keyof typeof SWINGS): IStagedCase {
   const { loaded, released, followed, hooked, open } = SWINGS[style];
   const water: IAutoMovieFrameReference = worldAt({ x: 0, y: 0.2, z: 12 });
-  const side: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+  const side: IAutoMovieVector3 = AXES.right;
   const [drop, lure] = [0.5, onPart("lure", "eye")];
   return companyCase(`outdoor-cast-${style}`, {
     seconds: 3, things: () => [rod(), loose(AutoMovieArchetypeLure.create({ location: here(), id: "lure", length: 0.06, thickness: 0.012, mass: 0.014 }))],
     boxes: [
-      softThing.cord({ id: "line", in: TIP, matter: "monofilament", from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
+      softThing.cord({ id: "line", in: TIP, matter: "monofilament", from: ORIGIN, to: { x: 0, y: -drop, z: 0 }, sites: { top: 0, end: 1 } }),
     ],
     does: () => [
       propAct.joins("line hangs", STAGE_START, { a: onPart("line", "top"), b: TIP, hold: ANYHOW }, at("casts/arrival2")), propAct.joins("lure hangs", STAGE_START, { a: lure, b: onPart("line", "end"), hold: ANYHOW }, null),
@@ -206,7 +208,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
       // The index keeps the line until the rod comes over.
       ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
       propAct.leads("casts", BEGIN, GRIP, [[loaded, 0.7], [loaded, 0.15], [released, 0.25], [followed, 0.3], [followed, 1]], within(15)),
-      playRows("turns", 0.3, [[0, { "chest.twist": 0 }], [0.7, { "chest.twist": -20 }], [0.15, { "chest.twist": -20 }], [0.55, { "chest.twist": 0 }]]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
+      playRows.once("turns", 0.3, { "chest.twist": -20 }, [0.7, 0.15, 0.55]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
       seen.past(TIP, GRIP, AXES.ahead, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, AXES.ahead, "casts/arrival3", { least: 1.6 }),
       ...["casts/arrival0", "casts/arrival2"].map((when) => (style === "overhead" ? seen.past(TIP, GRIP, AXES.up, when, { least: 0.8 }) : seen.past(TIP, GRIP, side, when, { least: 0.8 }))),
       seen.apart(GRIP, "rightTemple", ["casts/arrival0", "casts/arrival3"], { least: limbs.metre(0.15) }),

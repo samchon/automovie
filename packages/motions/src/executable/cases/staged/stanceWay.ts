@@ -6,6 +6,7 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { setCase } from "./setCase";
 import { stanceWays } from "../../../internal/whole-body/stanceWays";
 import { sized } from "../../../internal/whole-body/sized";
@@ -61,7 +62,7 @@ export namespace stanceWay {
   /** A part of a foot stays on the ground where it is at the begin of the span, while the rest may come up. */
   export function stays(part: string, span: ISpan, turns: boolean = false): IContact {
     const kept: IAutoMovieDirections = keptFrom(span.from === "begin" ? STAGE_START : at(`set/${span.from}`));
-    return { a: onPart("ground", "top"), b: onPart("a", part), hold: { ...kept, turnX: OPEN, ...(turns ? { turnY: OPEN } : {}) }, ...span };
+    return { a: GROUND_TOP, b: onPart("a", part), hold: { ...kept, turnX: OPEN, ...(turns ? { turnY: OPEN } : {}) }, ...span };
   }
 }
 

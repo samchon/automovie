@@ -21,6 +21,7 @@ import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -30,10 +31,8 @@ import { pair } from "../../../internal/expression/pair";
 import { limbs } from "./limbs";
 import { pivotsTo } from "./pivotsTo";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { pulsed } from "./pulsed";
 import { standsUntil } from "./standsUntil";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { withThings } from "./withThings";
@@ -61,7 +60,7 @@ function nodded(from: number, count: number, seconds: number): IAutoMovieStaging
 }
 
 function gone(least: number, along: IAutoMovieVector3, when: string): IAutoMovieStagingStatement {
-  return promised("the way is done", here(), at(when), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along }, { least });
+  return seen.moved(onPart("a"), STAGE_START.id, when, { least }, along);
 }
 
 /** Two who talk across the way, and somebody who goes between them with one shoulder ahead. */
@@ -104,7 +103,7 @@ function pushes(): IStagedCase {
         id: "pushes", location: here(), from: at(STAGE_START.id, 0.6), steps: gaitOf(GAIT), gaps: [], shows: [],
         parts: [{ begins: 0.6, a: onPart("b", "leftBack"), b: onPart("a", "rightPalm"), hold: tilted(60), arrives: 0.6, lasts: 0.7 }],
       }),
-      playRows("leans", 0.6, [[0, { "chest.flexion": 0 }], [0.5, { "chest.flexion": 8 }], [walk - 1, { "chest.flexion": 8 }], [0.5, { "chest.flexion": 0 }]]), gone(1.4, AXES.ahead, "pushes/end"),
+      playRows.once("leans", 0.6, { "chest.flexion": 8 }, [0.5, walk - 1, 0.5]), gone(1.4, AXES.ahead, "pushes/end"),
     ],
   });
 }
@@ -125,7 +124,7 @@ function attends(pivots: boolean): IStagedCase {
         pivot: pivots ? { ...pivotsTo.turned("a", degrees), begins: 0.25, arrives: 0.7, balanced: ["a"] } : null,
       }),
       // The lids shut for a moment as the eyes set out.
-      playRows("blinks", 0.3, [[0, pair({ eyeBlink: 0 })], [0.1, pair({ eyeBlink: 1 })], [0.15, pair({ eyeBlink: 0 })]]), playRows("wears", 0.6, [[0, still(wears)], [0.6, wears], [1, wears], [0.5, still(wears)]]),
+      playRows("blinks", 0.3, [[0, pair({ eyeBlink: 0 })], [0.1, pair({ eyeBlink: 1 })], [0.15, pair({ eyeBlink: 0 })]]), playRows.once("wears", 0.6, wears, [0.6, 1, 0.5]),
     ],
   });
 }
@@ -134,9 +133,9 @@ function attends(pivots: boolean): IStagedCase {
 function taken(): IStagedCase {
   const [glance, away, snap, holds] = [0.5, 0.5, 0.18, 0.8];
   const looks = (on: IAutoMovieFrameReference) => AutoMovieMotionAttention.parts("a", on);
-  const seen: number = 0.3 + glance + 0.15 + away + 0.25;
+  const sees: number = 0.3 + glance + 0.15 + away + 0.25;
   return companyCase("social-act-double-take", {
-    seconds: seen + snap + holds + 0.6, persons: [{ id: "a" }, { id: "b", at: { x: 0.5, y: 0, z: 1.6 }, facing: 180 }],
+    seconds: sees + snap + holds + 0.6, persons: [{ id: "a" }, { id: "b", at: { x: 0.5, y: 0, z: 1.6 }, facing: 180 }],
     does: () => [
       AutoMovieMotionSocial.doubleTake({
         id: "looks", location: here(), from: BEGIN,
@@ -146,7 +145,7 @@ function taken(): IStagedCase {
         ],
       }),
       // The trunk recoils a little with it.
-      playRows("wears", seen, [[0, still(SURPRISED)], [snap, SURPRISED], [holds, SURPRISED], [0.5, still(SURPRISED)]]),
+      playRows.once("wears", sees, SURPRISED, [snap, holds, 0.5]),
     ],
   });
 }
@@ -155,7 +154,7 @@ function taken(): IStagedCase {
 function peeks(): IStagedCase {
   const head = onPart("a", "head");
   const edge: number = 0.25;
-  const hidden = (when: string): IAutoMovieStagingStatement => promised(`the head is behind the edge at ${when}`, here(), at(when), { type: "distance", from: worldAt({ x: edge, y: 0, z: 0 }), to: onPart("a", "leftCheek"), along: AXES.right }, { least: 0 });
+  const hidden = (when: string): IAutoMovieStagingStatement => seen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.right, when, { least: 0 });
   return companyCase("social-act-peek", {
     seconds: 0.3 + 0.7 + 1.8 + 0.3 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 2.5 }, facing: 180 }], things: () => [partition({ x: edge - PARTITION / 2, y: 0, z: 0.35 })],
     does: () => [
@@ -166,7 +165,7 @@ function peeks(): IStagedCase {
         returns: [{ end: head, target: held(head, STAGE_START), arrives: 0.3, stance: UNSTATED }, goesHome({ arrives: 0.3 })],
       }),
       hidden("peeks/begin"), hidden("peeks/end"),
-      promised("half of the head is out", here(), at("peeks/out"), { type: "distance", from: worldAt({ x: edge, y: 0, z: 0 }), to: onPart("a", "leftCheek"), along: AXES.left }, { least: limbs.metre(0.05) }),
+      seen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.left, "peeks/out", { least: limbs.metre(0.05) }),
     ],
   });
 }

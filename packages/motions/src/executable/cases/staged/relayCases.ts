@@ -53,7 +53,7 @@ function baton(): readonly IAutoMovieStagingStatement[] {
     inHand.round("right", "baton", "grip", BATON, { x: -0.08 }, at("hands/leaves")),
     AutoMovieMotionExchange.handOver({
       id: "hands", location: here(), from: at(STAGE_START.id, REACHES), grip: null, dwell: DWELL, receives: UNSTATED, bearings: [], balanced: [], returns: [],
-      offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, { x: -1, y: 0, z: 0 }), ARRIVES, ALONG),
+      offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, AXES.right), ARRIVES, ALONG),
       answer: { type: "takes", grip: taken, closes: graspOf({ person: "b", side: "left", on: "baton" }), opens: { bends: digitBends("a", "right", "eased"), arrives: 0.12 }, holds: null },
     }),
     seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: limbs.metre(0.2) }),

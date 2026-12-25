@@ -14,6 +14,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -31,7 +32,7 @@ export function fightWay({ lead, kicks = null, switches = false, winds = 0.35, d
   const [front, behind]: readonly [AutoMovieBodySide, AutoMovieBodySide] = switches ? [rear, lead] : [lead, rear];
   const root = (x: number, y: number, z: number, degrees: number): IAutoMovieMotionPlacing => ({ ...setCase.hipsAt(limbs.metres({ x, y, z })), facing: Math.atan2(Math.sin(degrees * RADIANS), Math.cos(degrees * RADIANS)) / RADIANS });
   const pivots = (side: AutoMovieBodySide, from: string, to: string | null): AutoMovieMotionPassage.ICourse.IContact => ({
-    a: onPart("ground", "top"), b: onPart("a", `${side}ToePads`), hold: { ...keptFrom(from === "begin" ? STAGE_START : at(`goes/${from}`)), turnX: OPEN, turnY: OPEN }, from, to, sets: null,
+    a: GROUND_TOP, b: onPart("a", `${side}ToePads`), hold: { ...keptFrom(from === "begin" ? STAGE_START : at(`goes/${from}`)), turnX: OPEN, turnY: OPEN }, from, to, sets: null,
   });
   const middle = STANCE / 2;
   const support: AutoMovieBodySide | null = kicks === null ? null : kicks === front ? behind : front;

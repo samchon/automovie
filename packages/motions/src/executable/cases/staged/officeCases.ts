@@ -22,6 +22,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -35,7 +36,6 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
 
@@ -112,7 +112,7 @@ function computer(): IStagedCase {
       propAct.slides({ id: "glides", from: at("takes mouse/contact", 0.1), on: workBench.spot(-0.28, 0.55), end: facing(onPart("mouse")), arrives: 0.02, tilt: 1, points: [[0, 0], [0.06, 0.05, 0.5]] }),
       click("Index", "leftButton", 0, 2), click("Middle", "rightButton", 0.6, 1),
       propAct.drives({ id: "rolls", from: at("glides/end", 1), joint: ["mouse", "scrollWheel"], arrives: 0.15, values: [[-40, 0.4]], lasts: 0.05, join: { a: onPart("mouse", "scrollWheel"), b: facing(onPart("a", "rightIndexPad")), hold: { ...tilted(70), x: OPEN, y: OPEN, z: OPEN } } }),
-      propAct.home(at("rolls/end"), "right", 0.6), playRows("reads", 5.4, [[0, still(reads)], [0.6, reads], [1, reads], [0.6, still(reads)]]),
+      propAct.home(at("rolls/end"), "right", 0.6), playRows.once("reads", 5.4, reads, [0.6, 1, 0.6]),
       seen.moved(grip, "glides/contact", "glides/end", { least: 0.055 }, AXES.left), seen.moved(grip, "glides/end", "rolls/begin", { most: 0.003 }),
     ],
   });
@@ -205,7 +205,7 @@ function board(): readonly IStagedCase[] {
           inHand.pinched("marker", { site: "grip", out: AXES.down, fingers: AXES.left }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
           standsUntil("a", at("steps/begin")), goesAlong({ ...gait, id: "steps", from: at(STAGE_START.id, 1.3) }),
           propAct.slides({ id: "writes", from: BEGIN, on: surface, end: facing(facing(marker)), arrives: 0.8, tilt: 45, points: [[0, 0], [-0.1, -0.05, 0.5], [-0.25, 0, 0.7], [-0.4, -0.05, 0.7], [-0.5, 0, 0.5]] }),
-          propAct.home(at("writes/end")), playRows("looks back", 2.2, [[0, { "head.twist": 0, "neck.twist": 0 }], [0.5, { "head.twist": 35, "neck.twist": 25 }], [0.5, { "head.twist": 35, "neck.twist": 25 }], [0.5, { "head.twist": 0, "neck.twist": 0 }]]),
+          propAct.home(at("writes/end")), playRows.once("looks back", 2.2, { "head.twist": 35, "neck.twist": 25 }, [0.5, 0.5, 0.5]),
         ],
       }),
     };
@@ -329,7 +329,7 @@ function bag(): readonly IStagedCase[] {
       seconds: 3.4, things: () => [lying(tote(), { at: { x: -0.4, y: 0, z: 0.2 }, facing: 90 })],
       does: () => [
         propAct.takes({
-          id: "takes", from: BEGIN, thing: "tote", grip: barGrip.join("right", { on: onPart("tote", "strapGrip"), radius: 0.0125 }), lies: shifted(onPart("ground", "top"), { x: -0.4, z: 0.2 }, worldTurned(90)), arrives: 0.7, clear: 0.1,
+          id: "takes", from: BEGIN, thing: "tote", grip: barGrip.join("right", { on: onPart("tote", "strapGrip"), radius: 0.0125 }), lies: shifted(GROUND_TOP, { x: -0.4, z: 0.2 }, worldTurned(90)), arrives: 0.7, clear: 0.1,
           closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("slings/leaves"), carry: propAct.comes(onPart("tote", "strapGrip"), worldAt({ x: -0.35, y: 1.6, z: 0.15 }), 0.7),
         }),
         propAct.puts({ id: "slings", from: at("takes/end"), thing: "tote", base: "strapGrip", on: facing(facing(onPart("a", "rightShoulderTop"))), hold: propAct.nearly(35), arrives: 0.4, returns: { arrives: 0.4 } }),

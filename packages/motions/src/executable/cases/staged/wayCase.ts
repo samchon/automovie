@@ -1,15 +1,12 @@
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
 
@@ -69,9 +66,7 @@ export namespace wayCase {
   export function comes({ person, ends, to, by }: IGoes): readonly IAutoMovieStagingStatement[] {
     const hips = onPart(person);
     const far = (length: number) => (by === "scene" ? length : limbs.leg(length, person));
-    return ([["left", AXES.left, to.x], ["up", AXES.up, to.y], ["ahead", AXES.ahead, to.z]] as const).map(([word, along, length]) => promised(
-      `${person} comes ${word} as far as sent`, here(), at(ends), { type: "distance", from: held(hips, STAGE_START), to: hips, along }, { least: far(length - WITHIN), most: far(length + WITHIN) },
-    ));
+    return ([[AXES.left, to.x], [AXES.up, to.y], [AXES.ahead, to.z]] as const).map(([along, length]) => seen.moved(hips, STAGE_START.id, ends, { least: far(length - WITHIN), most: far(length + WITHIN) }, along));
   }
 }
 

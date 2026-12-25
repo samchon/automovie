@@ -30,6 +30,7 @@ import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { runsOut } from "./runsOut";
 import { seated } from "./seated";
+import { secondsOf } from "./secondsOf";
 import { tableAt } from "./tableAt";
 
 const { REFERENCE, create } = AutoMovieArchetypePetBowl;
@@ -121,7 +122,7 @@ function scoopsAndServes(): IStagedCase {
     comesTo(inside, cup({ x: -0.25, y: TOP + 0.44, z: 0.58 }, 60), 0.8), comesTo(inside, cup({ x: -0.25, y: TOP + 0.31, z: 0.62 }, 45), 0.4), comesTo(inside, cup({ x: -0.25, y: TOP + 0.48, z: 0.58 }, 0), 0.6),
     comesTo(inside, cup(over, 0), 0.8), comesTo(inside, cup(over, 0, 110), 0.5), comesTo(inside, cup(over, 0, 110), 0.5), comesTo(inside, cup(over, 0), 0.4),
   ] as const;
-  const emptied: number = 0.3 + 0.7 + 0.15 + strokes.reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0) + 0.8 + 0.2 + 0.4;
+  const emptied: number = 0.3 + 0.7 + 0.15 + secondsOf(strokes) + 0.8 + 0.2 + 0.4;
   return serving("animal-care-scoop-and-serve", emptied, {
     things: () => [
       bowl(0.16),

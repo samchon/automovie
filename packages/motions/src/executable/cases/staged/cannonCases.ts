@@ -2,6 +2,7 @@ import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchet
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -332,12 +333,12 @@ function hasShot(person: string, lasts: IAutoMovieInstantReference | null, burns
 
 /** The ring is between the pads, and the wire runs on beyond the fingers. */
 function hasWire(person: string): IDoes {
-  const { a, b } = gripOf({ person, on: onPart("wire", "grip"), fingers: { x: 1, y: 0, z: 0 } });
+  const { a, b } = gripOf({ person, on: onPart("wire", "grip"), fingers: AXES.left });
   return [inHand.holds("wire", { a: b, b: a }), closes("wire closes", person, "right", "pinched", STAGE_START, null)];
 }
 
 function gun(): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeCannon.create({ location: here(), id: "gun", kind: "fieldGun", recoil: RECOIL, wheelDiameter: 2 * WHEEL }, 1), { at: { x: 0, y: 0, z: 0 } });
+  return inHand.lying(AutoMovieArchetypeCannon.create({ location: here(), id: "gun", kind: "fieldGun", recoil: RECOIL, wheelDiameter: 2 * WHEEL }, 1), { at: ORIGIN });
 }
 function staff(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeStageSpongeRammer.create({ location: here(), id: "staff" }, 1));

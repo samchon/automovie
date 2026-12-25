@@ -18,6 +18,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { withJoints } from "./withJoints";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -58,7 +59,7 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
       return [
         { hips: limbs.metres({ x, y: -0.06 }), ...arms, feet: knee(-0.06), name: `loaded${n}`, arrives: 0.25 }, { hips: limbs.metres({ x, y: 0.04 }), ...arms, feet: knee(0.04), name: `takeoff${n}`, arrives: 0.13 },
         { hips: null, ...arms, feet: knee(0.04 + APEX), name: `apex${n}`, arrives: HOP / 2 }, { hips: null, ...arms, feet: knee(0.04), name: `landed${n}`, arrives: HOP / 2 },
-        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { hips: {}, arms: HANGING, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
+        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { ...setCase.STANDS, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
       ];
     }),
     contacts: turns.flatMap((side, index): readonly IContact[] => {
@@ -75,8 +76,8 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
     also: turns.flatMap((side) => {
       const [n, other]: readonly [string, AutoMovieBodySide] = [named(side), otherOf(side)];
       return [
-        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
-        seen.past(`${side}Foot`, onPart("ground", "top"), AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
+        ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, AXES.up),
+        seen.past(`${side}Foot`, GROUND_TOP, AXES.up, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, AXES.ahead, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
         seen.bent(`${side}UpperLeg`, `set/takeoff${n}`, 72, 88), seen.bent(`${side}LowerLeg`, `set/takeoff${n}`, 82, 98),
       ];
     }),
@@ -121,11 +122,11 @@ function rowing(): IStagedCase {
     ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: shifted({ type: "world" }, { z: PLATES }), place: { x: 0, z: limbs.metre(handle) }, spread: { distance: 0.03, angle: 10 } }] }),
   });
   const [caught, driven, finished, away]: readonly [setCase.IPose, setCase.IPose, setCase.IPose, setCase.IPose] = [at(-0.51, 0.13, 0.14), at(-0.93, 0.045, -0.4), at(-0.93, -0.065, -0.79), at(-0.93, 0.045, -0.42)];
-  const raised = (side: AutoMovieBodySide): setCase.IPose => ({ hips: {}, arms: HANGING, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
+  const raised = (side: AutoMovieBodySide): setCase.IPose => ({ ...setCase.STANDS, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
   const handle = onPart("machine", "leftGrip");
   return satCase("machine-rowing", { on: { x: 0, y: SEAT, z: ROWER } }, {
     positions: [
-      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { hips: {}, arms: HANGING, name: "leftOn", arrives: 0.4 }, { ...at(-0.51, 0.13, null), name: "catch1", arrives: 0.9 },
+      { ...raised("right"), name: "rightUp", arrives: 0.5 }, { ...setCase.STANDS, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { ...setCase.STANDS, name: "leftOn", arrives: 0.4 }, { ...at(-0.51, 0.13, null), name: "catch1", arrives: 0.9 },
       ...setCase.TWICE.flatMap((n) => [{ ...driven, name: `legsEnd${n}`, arrives: 0.6 }, { ...finished, name: `finish${n}`, arrives: 0.4 }, { ...away, name: `handsAway${n}`, arrives: 0.4 }, { ...caught, name: n === 1 ? "catch2" : "returned", arrives: 0.8 }]),
     ],
     contacts: [

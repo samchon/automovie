@@ -3,12 +3,11 @@ import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -25,6 +24,8 @@ import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -37,9 +38,9 @@ import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { longCane } from "./longCane";
 import { placeOnSeat } from "./placeOnSeat";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
+import { staysOn } from "./staysOn";
 import { thingStays } from "./thingStays";
 import { withJoints } from "./withJoints";
 
@@ -95,7 +96,7 @@ function propelled(name: string, { pushes, wheel }: { readonly pushes: number; r
         // A whole turn of the wheel later the same place of the rim comes under the hand.
         contacts: each.flatMap((count) => SIDES.map((side) => rim(side, -30, { from: `catch${count}`, to: `release${count}`, sets: count === 1 ? "begin" : null }, hoop))),
       }),
-      promised("the chair goes five metres", here(), at(`pushes/release${pushes}`, 0.95), { type: "distance", from: held(onPart("chair"), STAGE_START), to: onPart("chair"), along: AXES.ahead }, { least: 5 }),
+      seen.moved(onPart("chair"), STAGE_START.id, at(`pushes/release${pushes}`, 0.95), { least: 5 }, AXES.ahead),
     ],
   });
 }
@@ -115,14 +116,14 @@ function turned(): IStagedCase {
   return ridden("wheelchair-turn", {
     seconds: 3.4,
     does: () => [
-      goesWay("chair", { type: "world" }, [{ at: 0, place: { x: 0, y: 0, z: 0 }, speed: 0 }, marks[0]!, ...marks.slice(1)]),
+      goesWay("chair", { type: "world" }, [{ at: 0, place: ORIGIN, speed: 0 }, marks[0]!, ...marks.slice(1)]),
       AutoMovieMotionPassage.course({
         id: "turns", location: here(), from: BEGIN, balanced: [], beats: [beat("caught", begins - 0.3), beat("released", lasts)],
         contacts: [rim("left", 0, { from: "caught", to: null, sets: "begin" }), rim("right", -30, { from: "caught", to: "released", sets: "begin" })],
       }),
       propAct.passes("right hand rests", at("turns/released"), [propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.17, y: 0.08, z: 0.28 }), 0.6)]),
       // It goes round the wheel that is held.
-      promised("the held wheel stays", here(), at("turns/released"), { type: "distance", from: held(onPart("chair", "leftRim"), at("turns/caught")), to: onPart("chair", "leftRim") }, { most: 0.02 }),
+      seen.moved(onPart("chair", "leftRim"), "turns/caught", "turns/released", { most: 0.02 }),
     ],
   });
 }
@@ -151,7 +152,7 @@ function transferred(way: "out" | "in"): IStagedCase {
   const [leaves, comes] = way === "out" ? [CHAIR, DINING] : [DINING, CHAIR];
   /** Between both seats, where the feet stand for it. */
   const stands = (side: AutoMovieBodySide): IAutoMovieFrameReference => ({ type: "projected", from: shifted({ type: "world" }, { x: side === "left" ? 0.38 : 0.16, y: 0.1, z: 0.64 }), onto: ["ground"] });
-  const rests = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const rests = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ ...staysOn(GROUND_TOP, `${side}${part}`), from: "begin", to, sets: null }));
   const planted = (side: AutoMovieBodySide, from: string): IContact => ({ a: stands(side), b: onPart("a", `${side}Sole`), hold: LEVEL, from, to: null, sets: null });
   const raised = (side: AutoMovieBodySide): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: stands(side), place: { x: way === "out" ? -0.1 : 0.1, y: 0.05, z: 0 }, spread: { distance: 0.06, angle: 25 } });
   return companyCase(`wheelchair-transfer-${way}`, {
@@ -183,7 +184,7 @@ function transferred(way: "out" | "in"): IStagedCase {
         ],
       }),
       propAct.passes("hands hang", at("goes over/settled"), [handHangs("left"), handHangs("right", 0)]),
-      promised("the hips have gone over", here(), at("goes over/landed"), { type: "distance", from: held(onPart("a"), at("goes over/lifted")), to: onPart("a"), along: way === "out" ? AXES.left : AXES.right }, { least: 0.35 }),
+      seen.moved(onPart("a"), "goes over/lifted", "goes over/landed", { least: 0.35 }, way === "out" ? AXES.left : AXES.right),
     ],
   });
 }
@@ -198,11 +199,11 @@ function sweepsCane(): IStagedCase {
   return ridden("wheelchair-cane-sweep", {
     seconds: lasts + 0.2, free: true, things: () => [longCane()],
     does: () => [
-      goesWay("chair", { type: "world" }, [{ at: 0, place: { x: 0, y: 0, z: 0 }, speed }, { at: lasts + 0.2, place: { x: 0, y: 0, z: speed * (lasts + 0.2) }, speed }]),
+      goesWay("chair", { type: "world" }, [{ at: 0, place: ORIGIN, speed }, { at: lasts + 0.2, place: { x: 0, y: 0, z: speed * (lasts + 0.2) }, speed }]),
       inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), limbs.arms({ x: -0.14, y: 0.25, z: 0.6 })), 0.5, { ...propAct.ANYHOW, x: bounded(0.12), y: bounded(0.12), z: bounded(0.12) })),
-      propAct.slides({ id: "sweeps", from: BEGIN, on: onPart("ground", "top"), end: tip, arrives: 0.8, tilt: 75, points: [point(0), point(1), ...Array.from({ length: sweeps - 1 }, (_, index) => point(index + 2))] }),
-      ...Array.from({ length: sweeps }, (_, index) => promised(`the tip is on the other side at ${index + 1}`, here(), at("sweeps/contact", (index + 1) * sweep), { type: "distance", from: onPart("chair"), to: tip, along: index % 2 === 0 ? AXES.left : AXES.right }, { least: 0.8 * aside })),
+      propAct.slides({ id: "sweeps", from: BEGIN, on: GROUND_TOP, end: tip, arrives: 0.8, tilt: 75, points: [point(0), point(1), ...Array.from({ length: sweeps - 1 }, (_, index) => point(index + 2))] }),
+      ...Array.from({ length: sweeps }, (_, index) => seen.past(tip, onPart("chair"), index % 2 === 0 ? AXES.left : AXES.right, at("sweeps/contact", (index + 1) * sweep), { least: 0.8 * aside })),
     ],
   });
 }
@@ -265,7 +266,7 @@ function chair(fixed: boolean, wheel?: number): IPlacedModel {
     // The sheet gives two sizes of these as ranges.
     : { ...AutoMovieArchetypeWheelchair.MODELS.selfPropelled["ergo3-410-7"], model: "specimen", length: 1.02, footDrop: 0.42, wheelDiameter: 2 * wheel, rimDiameter: hoopOf(wheel) } as const;
   return placeModel({
-    declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: { x: 0, y: 0, z: 0 }, fixed,
+    declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", ...read, wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: ORIGIN, fixed,
   });
 }
 

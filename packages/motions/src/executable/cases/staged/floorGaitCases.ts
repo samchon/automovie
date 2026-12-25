@@ -1,7 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { onPart } from "../../../internal/statement/onPart";
@@ -12,6 +11,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
 import { FOURS } from "./FOURS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -20,9 +20,9 @@ import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
-import { promised } from "./promised";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
+import { spansTime } from "./spansTime";
 import { tumbleWay } from "./tumbleWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -36,8 +36,6 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 export function floorGaitCases(): readonly IStagedCase[] {
   return [crawls(), bearCrawls(), inchworm(), crabWalks()];
 }
-
-const GROUND = onPart("ground", "top");
 
 /** Legs of a stride. */
 const STRIDE: number = 0.376;
@@ -99,7 +97,7 @@ function crabWalks(): IStagedCase {
       sat.on("seat", "seated"), ...SIDES.flatMap((side) => [
         footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), sat.on(`${side}Heel`, "lifted"), sat.on(`${side}ToePads`, "lifted"), floorWay.palm(side, limbs.legs({ x: 0.237, z: palms }), { from: "props", to: "lifted", sets: "crouches" }),
       ]),
-    ].filter(({ from, to }) => from !== to),
+    ].filter(spansTime),
   };
   const bearers: readonly ILimb[] = SIDES.flatMap((side): readonly ILimb[] => [
     { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: palms + z }), SPAN)] },
@@ -108,7 +106,7 @@ function crabWalks(): IStagedCase {
   return goes("floor-crab-walk", { ...sat, ...down }, [], {
     from: "lifted", count: 1, stride: -STRIDE, bearers, hips: [[0, 0.462, -0.452], [1, 0.462, -0.452 - STRIDE]],
     also: [
-      rollWay.faces("up", ["crawls/begin", "crawls/end"]), covers("crawls", -STRIDE), seen.past("seat", GROUND, AXES.up, ["crawls/begin", "crawls/end"], { least: limbs.leg(0.054) }),
+      rollWay.faces("up", ["crawls/begin", "crawls/end"]), covers("crawls", -STRIDE), seen.past("seat", GROUND_TOP, AXES.up, ["crawls/begin", "crawls/end"], { least: limbs.leg(0.054) }),
       ...swings("crawls", 1, [["leftPalm", "rightSole"], ["rightPalm", "leftSole"]]),
     ],
   });
@@ -144,7 +142,7 @@ interface IGait {
 
 /** The way down, and the passes of the act `crawls`. */
 function goes(name: string, down: floorWay.IWay, ends: readonly string[], gait: IGait): IStagedCase {
-  const contacts = [...down.contacts, ...ends.map((part) => down.on(part, gait.from)).filter(({ from, to }) => from !== to)];
+  const contacts = [...down.contacts, ...ends.map((part) => down.on(part, gait.from)).filter(spansTime)];
   const shown: IStagedCase = setCase(name, { positions: down.positions, contacts, balanced: down.balanced });
   return goesOn(name, shown, { seconds: (gait.count + 0.5) * PERIOD + (gait.then ?? 0), does: () => [passes(gait), ...gait.also] });
 }
@@ -188,13 +186,13 @@ function covers(act: string, legs: number): IAutoMovieStagingStatement {
 }
 
 function kneesClear(until: string): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => seen.past(`${side}Knee`, GROUND, AXES.up, ["crawls/begin", until], { least: limbs.leg(0.022) }));
+  return SIDES.map((side) => seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["crawls/begin", until], { least: limbs.leg(0.022) }));
 }
 
 /** Every limb goes a stride in each pass, first the ones and then the others. */
 function swings(act: string, count: number, [first, second]: readonly [readonly string[], readonly string[]]): readonly IAutoMovieStagingStatement[] {
   const gone = (part: string, within: IAutoMovieStagingBound): IAutoMovieStagingStatement =>
-    promised(`${part} after half a pass`, here(), at(`${act}/begin`, PERIOD / 2), { type: "distance", from: held(onPart("a", part), at(`${act}/begin`)), to: onPart("a", part) }, within);
+    seen.moved(part, `${act}/begin`, at(`${act}/begin`, PERIOD / 2), within);
   // As the first ones have landed for the first time, the second ones have not left yet.
   return [
     ...second.map((part) => gone(part, { most: limbs.leg(0.053) })), ...first.map((part) => gone(part, { least: limbs.leg(STRIDE - 0.053) })),

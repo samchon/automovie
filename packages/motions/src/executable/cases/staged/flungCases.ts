@@ -8,6 +8,7 @@ import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { GROUND } from "./GROUND";
@@ -52,7 +53,7 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
     make: make(arrow, 1.5),
     marks: [
       { at: 0, pitch: -88, velocity: { x: 0, y: 1.5, z: 45 } }, { at: 0.2, y: 0.1038, z: 9, pitch: -90.6, velocity: { x: 0, y: -0.462, z: 45 } },
-      { at: 0.4, y: -0.1848, z: 18, pitch: -93, velocity: { x: 0, y: -2.424, z: 45 } }, { at: 0.42, y: -0.19, z: 18.3, pitch: -93, velocity: { x: 0, y: 0, z: 0 } }, { at: 1.2, y: -0.19, z: 18.3, pitch: -93, velocity: { x: 0, y: 0, z: 0 } },
+      { at: 0.4, y: -0.1848, z: 18, pitch: -93, velocity: { x: 0, y: -2.424, z: 45 } }, { at: 0.42, y: -0.19, z: 18.3, pitch: -93, velocity: ORIGIN }, { at: 1.2, y: -0.19, z: 18.3, pitch: -93, velocity: ORIGIN },
     ],
   },
   "coin-flipped": { make: make(coin, 1), marks: thrown({ ahead: 0.1, up: 2.4, seconds: 0.49, spins: 5 }) },
@@ -81,7 +82,7 @@ function breaks(): IStagedCase {
   const half: number = 0.15, drop: number = 1.2, falls: number = Math.sqrt((2 * drop) / STAGE_GRAVITY);
   const block: IAutoMovieStagingBody = placeBox({ id: "block", half: { x: half, y: half, z: half }, mass: 8, at: { x: 0, y: half + drop, z: 0 } });
   const pieces = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], index) => {
-    const { start: _, ...body } = placeBox({ id: `piece${index}`, half: { x: half / 2, y: half, z: half / 2 }, mass: 2, at: { x: 0, y: 0, z: 0 } });
+    const { start: _, ...body } = placeBox({ id: `piece${index}`, half: { x: half / 2, y: half, z: half / 2 }, mass: 2, at: ORIGIN });
     return { body, x: x!, z: z! };
   });
   return {

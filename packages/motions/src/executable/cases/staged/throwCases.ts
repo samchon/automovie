@@ -50,7 +50,7 @@ interface IStyle extends Pick<ballAct.IThrow, "release" | "back" | "delivery"> {
 const STYLES = {
   overarm: { release: { x: -0.25, y: 1.85, z: 0.42 }, back: { x: -0.1, y: -0.15, z: -0.72 }, delivery: 0.25, lies: { x: 0, y: -0.3, z: -1 }, flies: 0.7, chest: [-40, 10] },
   underarm: { release: { x: -0.22, y: 1.08, z: 0.38 }, back: { x: 0, y: -0.05, z: -0.68 }, delivery: 0.3, lies: { x: 0, y: -0.6, z: -0.8 }, flies: 0.62, chest: [-20, 5] },
-  toss: { release: { x: -0.2, y: 1.2, z: 0.45 }, back: { x: 0, y: -0.35, z: -0.18 }, delivery: 0.28, lies: { x: 0, y: -1, z: 0 }, flies: 0.55 },
+  toss: { release: { x: -0.2, y: 1.2, z: 0.45 }, back: { x: 0, y: -0.35, z: -0.18 }, delivery: 0.28, lies: AXES.down, flies: 0.55 },
 } as const satisfies Record<string, IStyle>;
 
 /** One man throws to another one, who takes the ball with both hands before the chest. */
@@ -72,7 +72,7 @@ function windmill(side: AutoMovieBodySide): IStagedCase {
   const passed = ({ x, y, z }: IAutoMovieVector3, arrives: number) => propAct.comes(palm, bodyWish.spot("a", { x: x * out, y, z }), arrives);
   const lies: IAutoMovieVector3 = { x: 0, y: -0.2, z: -1 };
   // The fingers point down behind the ball as it leaves.
-  const held = { a: shifted(onPart("ball", "grip"), undefined, bodyWish.turnTo(lies, { x: 0, y: -1, z: 0 })), b: ballAct.grip({ side, lies }, { radius: BALL }).b };
+  const held = { a: shifted(onPart("ball", "grip"), undefined, bodyWish.turnTo(lies, AXES.down)), b: ballAct.grip({ side, lies }, { radius: BALL }).b };
   return companyCase(`throw-object-windmill${side === "left" ? "-left" : ""}`, {
     seconds: 3.6, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("handball")],
     does: () => [
@@ -123,7 +123,7 @@ function pushed(): IStagedCase {
     seconds: 2.4, things: () => [ballAct.ball("handball")],
     does: () => [
       ...ballAct.throws({
-        kind: "handball", hands: [{ side: "right", lies: { x: 0, y: 0, z: -1 } }], release: { x: -0.2, y: 1.43, z: 0.52 }, back: { x: 0, y: -0.02, z: -0.34 }, leaves: { speed: { x: 0, y: 1, z: 5 } }, preparation: 0.6, delivery: 0.2, finish: 0.3, chest: [-15, 5],
+        kind: "handball", hands: [{ side: "right", lies: AXES.back }], release: { x: -0.2, y: 1.43, z: 0.52 }, back: { x: 0, y: -0.02, z: -0.34 }, leaves: { speed: { x: 0, y: 1, z: 5 } }, preparation: 0.6, delivery: 0.2, finish: 0.3, chest: [-15, 5],
       }),
       metBy(["ball"], ["ground"], BOUNCES),
     ],

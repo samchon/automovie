@@ -1,22 +1,24 @@
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
+import { staysOn } from "./staysOn";
 
 /** A walk on a line puts each foot down on it in turn, carries the body along and ends standing on both feet. */
 export function lineWalkCases(): readonly IStagedCase[] {
   return [{
     name: "balance-line-walk",
     stage: (person) => {
-      const placed = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+      const placed = placePerson({ id: "a", person, at: ORIGIN });
       const { height } = placed;
       // Hips that are a little lower than in standing leave both legs room for the step.
       const hips = (y: number, z: number) => ({ frame: onPart("a"), in: { type: "world" } as const, place: { y: y * height, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });
@@ -27,7 +29,7 @@ export function lineWalkCases(): readonly IStagedCase[] {
         named: [{ frame: onPart("a", foot), in: { type: "world" } as const, place: { x, y: LIFT, z }, spread: { distance: 0.01, angle: 5 } }],
       });
       const stands = (foot: Foot, z: number, from: string, to: string | null) => ({ a: worldAt({ x: 0, y: 0, z }), b: onPart("a", foot), from, to, sets: null });
-      const starts = (foot: Foot, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", foot), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
+      const starts = (foot: Foot, to: string) => ({ ...staysOn(GROUND_TOP, foot), from: "begin", to, sets: null });
       return {
         seconds: 4.6, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
@@ -45,9 +47,9 @@ export function lineWalkCases(): readonly IStagedCase[] {
             ],
           }),
           ...([["rightSole", "swing1"], ["leftSole", "swing2"], ["rightSole", "swing3"]] as const).map(([foot, swing]) =>
-            seen.past(foot, onPart("ground", "top"), AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
+            seen.past(foot, GROUND_TOP, AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
           seen.moved(onPart("a"), "walk/footfall1", "walk/footfall3", { least: 0.45 }, AXES.ahead),
-          seen.past(onPart("a"), onPart("ground", "top"), AXES.up, "walk/end", { least: 0.9 * height }),
+          seen.past(onPart("a"), GROUND_TOP, AXES.up, "walk/end", { least: 0.9 * height }),
         ],
       };
     },

@@ -90,7 +90,7 @@ function brushes(): readonly IStagedCase[] {
 function ties(): readonly IStagedCase[] {
   const TAILED = { from: "head", fingers: { x: -0.8, y: 0.5, z: -0.2 }, palm: { x: -0.4, y: -0.2, z: 1 } } as const;
   const roots = { low: { up: 0.03, ahead: -0.21 }, mid: { up: 0.17, ahead: -0.26 }, high: { up: 0.4, ahead: -0.12 } } as const;
-  const placed = (height: keyof typeof roots, out: number, up: number = 0, back: number = 0): handAt.IPlace => ({ ...TAILED, out: limbs.arm(out), up: limbs.arm(roots[height].up + up), ahead: limbs.arm(roots[height].ahead + back) });
+  const placed = (height: keyof typeof roots, out: number, up: number = 0, back: number = 0): handAt.IPlace => ({ ...TAILED, ...limbs.reach(out, roots[height].up + up, roots[height].ahead + back) });
   const wound = (height: keyof typeof roots, count: number): readonly (readonly [handAt.IPlace, number])[] => Array.from({ length: count }).flatMap(() => [
     [placed(height, 0.09, 0.09), WRAP / 4], [placed(height, -0.02, 0.03, -0.09), WRAP / 4], [placed(height, 0.09, -0.09), WRAP / 4], [placed(height, 0.16), WRAP / 4],
   ] as const);
@@ -99,7 +99,7 @@ function ties(): readonly IStagedCase[] {
     const holds = { fingers: GATHERING, at: placed(height, 0.09) };
     return handCase(`habit-tie-hair-mimed-${height}`, {
       strokes: [
-        { arrives: 0.5, hands: onSides({ fingers: FINGERS.eased, at: { from: "head", out: limbs.arm(0.16), up: limbs.arm(0.17), ahead: limbs.arm(0.05), fingers: { x: -0.1, y: 0.7, z: -0.7 }, palm: handAt.INWARD } }) },
+        { arrives: 0.5, hands: onSides({ fingers: FINGERS.eased, at: { from: "head", ...limbs.reach(0.16, 0.17, 0.05), fingers: { x: -0.1, y: 0.7, z: -0.7 }, palm: handAt.INWARD } }) },
         { arrives: 0.8, lasts: 0.3, hands: onSides(holds) }, ...wound(height, 2).map(([place, arrives]): handCase.IStroke => ({ arrives, hands: { left: holds, right: { fingers: GATHERING, at: place } } })),
         { arrives: 0.25, lasts: 0.2, hands: onSides({ fingers: GATHERING, at: placed(height, 0.23) }) },
       ],
@@ -157,12 +157,12 @@ function scarves(): readonly IStagedCase[] {
     onPart("scarf", "wear"), (y: number, z: number) => shifted(onPart("a", "neck"), limbs.arms({ y, z })),
   ];
   const worn = (until: IAutoMovieInstantReference | null) => propAct.joins("scarf is worn", STAGE_START, { a: wear, b: neck(0.1, 0) }, until);
-  const drawn = { out: limbs.arm(0.12), up: limbs.arm(0.3), ahead: limbs.arm(0.3), fingers: { x: -0.6, y: 0.75, z: 0 }, palm: AXES.back } as const;
+  const drawn = { ...limbs.reach(0.12, 0.3, 0.3), fingers: { x: -0.6, y: 0.75, z: 0 }, palm: AXES.back } as const;
   return [
     handCase("habit-wrap-scarf", {
       beside: () => [scarf()],
       strokes: [
-        { arrives: 0.4, lasts: 0.1, hands: { right: { fingers: GATHERING, at: { ...LAPEL, up: limbs.arm(0.03) } } } }, { arrives: 0.55, lasts: 0.15, hands: { right: { fingers: GATHERING, at: { out: limbs.arm(-0.28), up: limbs.arm(0.43), ahead: limbs.arm(0.3), fingers: { x: -0.9, y: 0.4, z: -0.1 }, palm: AXES.back } } } },
+        { arrives: 0.4, lasts: 0.1, hands: { right: { fingers: GATHERING, at: { ...LAPEL, up: limbs.arm(0.03) } } } }, { arrives: 0.55, lasts: 0.15, hands: { right: { fingers: GATHERING, at: { ...limbs.reach(-0.28, 0.43, 0.3), fingers: { x: -0.9, y: 0.4, z: -0.1 }, palm: AXES.back } } } },
       ],
       wears: { "head.flexion": 6 }, also: [
         worn(null), propAct.joins("hand has the end", at("gesture/stroke0"), { a: onPart("scarf", "rightTail"), b: shifted(onPart("a", "rightPalm"), gripOf.PINCH), hold: propAct.ANYHOW, closes: 0.1 }, at("gesture/stroke1", 0.1)),
@@ -193,7 +193,7 @@ function necklace(): IStagedCase {
 
 /** Each sleeve is folded twice from the wrist toward the elbow by the other hand. */
 function sleeves(): IStagedCase {
-  const shown: handAt.IPlace = { out: limbs.arm(0.12), up: limbs.arm(-0.14), ahead: limbs.arm(0.57), fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } };
+  const shown: handAt.IPlace = { ...limbs.reach(0.12, -0.14, 0.57), fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } };
   const folds = (arm: AutoMovieBodySide): readonly handCase.IStroke[] => {
     // Arms from the wrist toward the elbow, and the seconds of the way there.
     const on = ([up, arrives]: readonly [number, number]): handCase.IStroke => ({
@@ -212,8 +212,8 @@ function sleeves(): IStagedCase {
 /** Both edges of a coat pass each other, the right hand over the left one. */
 function coats(): readonly IStagedCase[] {
   const grasps = { fingers: { x: -0.8, y: 0.5, z: 0 }, palm: AXES.back } as const;
-  const open = onSides({ fingers: GATHERING, at: { ...grasps, out: limbs.arm(0.23), up: limbs.arm(0.03), ahead: limbs.arm(0.3) } });
-  const shut = { right: { fingers: GATHERING, at: { ...grasps, out: limbs.arm(-0.09), up: limbs.arm(0.14), ahead: limbs.arm(0.37) } }, left: { fingers: GATHERING, at: { ...grasps, out: limbs.arm(-0.09), up: limbs.arm(-0.03), ahead: limbs.arm(0.28) } } } as const;
+  const open = onSides({ fingers: GATHERING, at: { ...grasps, ...limbs.reach(0.23, 0.03, 0.3) } });
+  const shut = { right: { fingers: GATHERING, at: { ...grasps, ...limbs.reach(-0.09, 0.14, 0.37) } }, left: { fingers: GATHERING, at: { ...grasps, ...limbs.reach(-0.09, -0.03, 0.28) } } } as const;
   const squint: playRows.IShown = { "chest.flexion": 5, "neck.flexion": -4, ...pair({ eyeSquint: 0.6, browDown: 0.35 }) };
   const crossed = [seen.past("leftPalm", "sternum", AXES.left, "gesture/stroke1", { most: 0 }), seen.past("rightPalm", "leftPalm", AXES.ahead, "gesture/stroke1", { least: 0 })];
   const collar = (up: number) => onSides({ fingers: GATHERING, at: { ...grasps, from: "neck", out: limbs.arm(0.16), up, ahead: limbs.arm(0.09) } });
@@ -263,10 +263,10 @@ function pockets(): readonly IStagedCase[] {
   const thumbsOut: fingerBends.IFingers = { Thumb: [-10, 0, 0], Index: [10, 10, 5], Middle: [10, 10, 5], Ring: [12, 12, 5], Little: [12, 12, 5] };
   // All of them count from the joint of the chest.
   const places = {
-    trouserFront: [{ ...downIn, out: limbs.arm(0.33), up: limbs.arm(-0.42), ahead: limbs.arm(0.16) }, { ...downIn, out: limbs.arm(0.28), up: limbs.arm(-0.63), ahead: limbs.arm(0.16) }],
-    trouserBack: [{ out: limbs.arm(0.21), up: limbs.arm(-0.38), ahead: limbs.arm(-0.28), fingers: { x: -0.1, y: -1, z: 0.1 }, palm: AXES.ahead }, { out: limbs.arm(0.17), up: limbs.arm(-0.57), ahead: limbs.arm(-0.23), fingers: { x: -0.1, y: -1, z: 0.1 }, palm: AXES.ahead }],
-    coat: [{ ...downIn, out: limbs.arm(0.42), up: limbs.arm(-0.35), ahead: limbs.arm(0.17) }, { ...downIn, out: limbs.arm(0.38), up: limbs.arm(-0.56), ahead: limbs.arm(0.16) }],
-    hoodieKangaroo: [{ ...across, out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.3) }, { ...across, out: limbs.arm(0.17), up: limbs.arm(-0.33), ahead: limbs.arm(0.3) }],
+    trouserFront: [{ ...downIn, ...limbs.reach(0.33, -0.42, 0.16) }, { ...downIn, ...limbs.reach(0.28, -0.63, 0.16) }],
+    trouserBack: [{ ...limbs.reach(0.21, -0.38, -0.28), fingers: { x: -0.1, y: -1, z: 0.1 }, palm: AXES.ahead }, { ...limbs.reach(0.17, -0.57, -0.23), fingers: { x: -0.1, y: -1, z: 0.1 }, palm: AXES.ahead }],
+    coat: [{ ...downIn, ...limbs.reach(0.42, -0.35, 0.17) }, { ...downIn, ...limbs.reach(0.38, -0.56, 0.16) }],
+    hoodieKangaroo: [{ ...across, ...limbs.reach(0.35, -0.3, 0.3) }, { ...across, ...limbs.reach(0.17, -0.33, 0.3) }],
   } as const satisfies Record<string, readonly [handAt.IPlace, handAt.IPlace]>;
   const pocketed = (name: string, kind: keyof typeof places, sides: readonly AutoMovieBodySide[], inside: readonly Pick<handCase.IStroke, "arrives" | "lasts">[], more: Partial<handCase.IShown> = {}, rummages: handAt.IPlace["up"] | null = null): IStagedCase => {
     const [over, within]: readonly [handAt.IPlace, handAt.IPlace] = places[kind];
@@ -300,7 +300,7 @@ function wipes(): readonly IStagedCase[] {
         // The face of the cloth that dabs looks away from the palm.
         inHand.pinched("cloth", { site: "grip", out: AXES.down, fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),
         propAct.passes("wipes", BEGIN, [first!, ...others]), propAct.home(at("wipes/end")),
-        playRows("wears", 0.3, [[0, still(wears)], [0.5, wears], [Math.max(seconds - 0.5, 0.1), wears], [0.5, still(wears)]]),
+        playRows.once("wears", 0.3, wears, [0.5, Math.max(seconds - 0.5, 0.1), 0.5]),
       ],
     });
   };
@@ -309,7 +309,7 @@ function wipes(): readonly IStagedCase[] {
     handCase("habit-wipe-sweat", {
       strokes: [
         ...skinWay.through(back, [brow("leftTemple", 0.4), brow("forehead", 0.14), brow("rightTemple", 0.14)]),
-        { arrives: 0.2, hands: { right: { fingers: FINGERS.five, at: { out: limbs.arm(0.73), up: limbs.arm(0.43), ahead: limbs.arm(0.35), fingers: { x: 0.8, y: -0.4, z: 0.4 }, palm: { x: -0.3, y: -1, z: 0 } } } } },
+        { arrives: 0.2, hands: { right: { fingers: FINGERS.five, at: { ...limbs.reach(0.73, 0.43, 0.35), fingers: { x: 0.8, y: -0.4, z: 0.4 }, palm: { x: -0.3, y: -1, z: 0 } } } } },
       ],
       back: 0.45, wears: sweat, also: [seen.past("rightPalm", "rightShoulderTop", AXES.right, "gesture/stroke3", { least: limbs.arm(0.09) })],
     }),
@@ -333,12 +333,12 @@ function shades(): readonly IStagedCase[] {
   const squints = pair({ eyeSquint: 0.6, browDown: 0.35 });
   return [
     handCase("habit-horizon-visor", {
-      strokes: [{ arrives: 0.45, lasts: 2.4, hands: { right: { fingers: FINGERS.flat, at: { from: "head", out: limbs.arm(0.09), up: limbs.arm(0.3), ahead: limbs.arm(0.24), fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: -0.15 } } } } }], wears: squints,
+      strokes: [{ arrives: 0.45, lasts: 2.4, hands: { right: { fingers: FINGERS.flat, at: { from: "head", ...limbs.reach(0.09, 0.3, 0.24), fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: -0.15 } } } } }], wears: squints,
       // To the left and then to the right.
       also: [playRows("scans", 0.75, [[0, { "neck.twist": 0 }], [0.6, { "neck.twist": 20 }], [1.2, { "neck.twist": -20 }], [0.6, { "neck.twist": 0 }]]), seen.past("rightHandBack", "rightPalm", AXES.up, "gesture/stroke0", { least: 0 })],
     }),
     handCase("habit-blinded", {
-      strokes: [{ arrives: 0.3, lasts: 0.9, hands: { right: { fingers: FINGERS.five, at: { from: "head", out: limbs.arm(0.1), up: limbs.arm(0.23), ahead: limbs.arm(0.63), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } } } } }], wears: { ...wince, "neck.twist": 25 },
+      strokes: [{ arrives: 0.3, lasts: 0.9, hands: { right: { fingers: FINGERS.five, at: { from: "head", ...limbs.reach(0.1, 0.23, 0.63), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } } } } }], wears: { ...wince, "neck.twist": 25 },
       also: [seen.past("rightPalm", "forehead", AXES.ahead, "gesture/stroke0", { least: limbs.arm(0.26) })],
     }),
     handCase("habit-cover-ears", { strokes: skinWay.through({ sides: SIDES, end: "Palm", fingers: FINGERS.flat, tilt: 40 }, [{ on: "Ear", arrives: 0.3, lasts: 1.2 }]), back: 0.6, wears: { ...wince, "head.flexion": 12, "chest.flexion": 10, ...shoulders({ up: 8 }) } }),
@@ -376,7 +376,7 @@ function covers(): readonly IStagedCase[] {
 
 /** Bent fingers show their nails to the eyes, and are buffed on the breast. */
 function nails(): readonly IStagedCase[] {
-  const shown: handCase.IHand = { fingers: NAILED, at: { out: limbs.arm(0.12), up: limbs.arm(0.21), ahead: limbs.arm(0.56), fingers: { x: -0.4, y: 0.9, z: 0.2 }, palm: { x: 0, y: 0.2, z: -1 } } };
+  const shown: handCase.IHand = { fingers: NAILED, at: { ...limbs.reach(0.12, 0.21, 0.56), fingers: { x: -0.4, y: 0.9, z: 0.2 }, palm: { x: 0, y: 0.2, z: -1 } } };
   const bored: playRows.IShown = { ...pair({ eyeDroop: 0.45, browOuterUp: 0.15, mouthFrown: 0.2 }), "head.flexion": 14 };
   const buffed = { on: "leftChest", shift: { x: -0.02 } } as const;
   return [
@@ -386,13 +386,13 @@ function nails(): readonly IStagedCase[] {
         { arrives: 0.5, lasts: 0.6, hands: { right: shown } }, ...skinWay.through({ sides: ["right"], end: "IndexTip", fingers: NAILED, tilt: 90 }, [{ ...buffed, arrives: 0.35 }, ...skinWay.rubs(buffed, { on: "leftChest", shift: { x: 0.02 } }, 3, 0.3)]),
         { arrives: 0.35, lasts: 0.8, hands: { right: shown } },
       ],
-      wears: { "head.flexion": 14 }, also: [playRows("blows", 0.5, [[0, still(FACES.blowing)], [0.3, FACES.blowing], [0.6, FACES.blowing], [0.2, still(FACES.blowing)]])],
+      wears: { "head.flexion": 14 }, also: [playRows.once("blows", 0.5, FACES.blowing, [0.3, 0.6, 0.2])],
     }),
   ];
 }
 
 /** The hand at an edge of cloth before the breast. */
-const LAPEL = { out: limbs.arm(0.14), up: limbs.arm(0.09), ahead: limbs.arm(0.31), fingers: { x: -0.5, y: 0.8, z: 0 }, palm: AXES.back } as const satisfies handAt.IPlace;
+const LAPEL = { ...limbs.reach(0.14, 0.09, 0.31), fingers: { x: -0.5, y: 0.8, z: 0 }, palm: AXES.back } as const satisfies handAt.IPlace;
 
 /** The first two fingers out to draw a lock along. */
 const SWEEPING: fingerBends.IFingers = { Thumb: [10, 15, 10], Index: [15, 20, 10], Middle: [20, 25, 10], Ring: [45, 50, 25], Little: [50, 55, 30] };

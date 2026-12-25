@@ -16,6 +16,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
 import { BACK_PARTS } from "./BACK_PARTS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -28,6 +29,7 @@ import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { ON_FACE } from "./ON_FACE";
 import { propAct } from "./propAct";
+import { spansTime } from "./spansTime";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -41,7 +43,7 @@ function forearmPlank(): IStagedCase {
   const down: floorWay.IWay = floorWay.prone();
   const held: setCase.IPose = { hips: limbs.legs({ y: -0.758, z: 0.059 }), chest: limbs.legs({ z: 0.387 }), arms: HANGING, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.29))] };
   const onElbow = (side: AutoMovieBodySide): IContact => ({
-    ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(onPart("ground", "top"), { x: 0.2 * outOf(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS },
+    ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(GROUND_TOP, { x: 0.2 * outOf(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS },
   });
   return setCase("trunk-hold-forearm-plank", {
     positions: [
@@ -56,7 +58,7 @@ function forearmPlank(): IStagedCase {
     ],
     balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, HELD, 70, 110), seen.bent(`${side}LowerLeg`, HELD, -2, 15), seen.past(`${side}LowerLeg`, onPart("ground", "top"), AXES.up, HELD, { least: limbs.leg(0.065) })]),
+      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, HELD, 70, 110), seen.bent(`${side}LowerLeg`, HELD, -2, 15), seen.past(`${side}LowerLeg`, GROUND_TOP, AXES.up, HELD, { least: limbs.leg(0.065) })]),
       seen.leans("neck", "hips", AXES.ahead, HELD, { least: 155 }), seen.leans("hips", "leftFoot", AXES.ahead, HELD, { least: 155 }),
     ],
   });
@@ -71,12 +73,12 @@ function hollowHold(): IStagedCase {
   return setCase("trunk-hold-hollow-hold", {
     positions: [...down.positions, { ...held, name: "hollow", arrives: 1.2 }, { ...held, name: "held", arrives: 2.5 }, { ...floorWay.lying(), name: "lies", arrives: 1.2 }],
     contacts: [
-      ...down.contacts, down.on("seat", null), down.on("lowerBack", null), ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "supine"), down.on(`${side}ToePads`, "supine"), footing(`${side}Heel`, limbs.legs({ z: 0.376 }), { from: "lies", to: null, sets: "held" })]).filter(({ from, to }) => from !== to),
+      ...down.contacts, down.on("seat", null), down.on("lowerBack", null), ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "supine"), down.on(`${side}ToePads`, "supine"), footing(`${side}Heel`, limbs.legs({ z: 0.376 }), { from: "lies", to: null, sets: "held" })]).filter(spansTime),
       ...["upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "lies", to: null, sets: "held" })),
     ],
     balanced: down.balanced,
     also: SIDES.flatMap((side) => [
-      ...["Foot", "Hand"].map((part) => seen.past(`${side}${part}`, onPart("ground", "top"), AXES.up, ["set/hollow", "set/held"], { least: limbs.leg(0.087) })), seen.bent(`${side}LowerLeg`, "set/held", -2, 15), seen.bent(`${side}LowerArm`, "set/held", -2, 15),
+      ...["Foot", "Hand"].map((part) => seen.past(`${side}${part}`, GROUND_TOP, AXES.up, ["set/hollow", "set/held"], { least: limbs.leg(0.087) })), seen.bent(`${side}LowerLeg`, "set/held", -2, 15), seen.bent(`${side}LowerArm`, "set/held", -2, 15),
       seen.moved(`${side}Foot`, "set/hollow", "set/held", { most: limbs.leg(0.043) }),
     ]),
   });
@@ -98,12 +100,12 @@ function deadBug(side: AutoMovieBodySide): IStagedCase {
       ...down.positions, { ...ready, name: "ready", arrives: 1.2 },
       ...turns.flatMap(({ arm, n }) => [{ ...crossed(arm), name: `bottom${n}`, arrives: 1.4 }, { ...crossed(arm), name: `held${n}`, arrives: 0.3 }, { ...ready, name: `top${n}`, arrives: 1 }, { ...ready, name: `rest${n}`, arrives: 0.5 }]),
     ],
-    contacts: [...down.contacts, ...BACK_PARTS.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
+    contacts: [...down.contacts, ...BACK_PARTS.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine")).filter(spansTime)],
     balanced: down.balanced,
     also: turns.flatMap(({ arm, n }) => {
       const leg: AutoMovieBodySide = otherOf(arm);
       return [
-        seen.past(`${arm}Hand`, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
+        seen.past(`${arm}Hand`, GROUND_TOP, AXES.up, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, GROUND_TOP, AXES.up, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
         seen.bent(`${leg}LowerLeg`, `set/bottom${n}`, -2, 15), seen.bent(`${arm}LowerLeg`, `set/bottom${n}`, 75, 105),
         seen.leans(`${leg}UpperArm`, `${leg}Hand`, AXES.up, `set/bottom${n}`, { most: 20 }), seen.leans(`${arm}UpperLeg`, `${arm}LowerLeg`, AXES.up, `set/bottom${n}`, { most: 20 }),
         ...SIDES.flatMap((limb) => [seen.leans(`${limb}UpperArm`, `${limb}Hand`, AXES.up, `set/top${n}`, { most: 20 }), seen.leans(`${limb}UpperLeg`, `${limb}LowerLeg`, AXES.up, `set/top${n}`, { most: 20 })]),

@@ -9,12 +9,11 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
@@ -48,9 +47,8 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
   const rests: readonly AutoMovieBodySide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOfPart(end) === side)));
   return standingCase(name, BEGIN + shown + back + 0.3, () => [
     ...acts(),
-    ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [comes, wears], [shown - comes, wears], [back, still(wears)]])]),
-    ...rests.map((side) => promised(`the ${side} hand stays`, here(), at("touch0/contact"),
-      { type: "distance", from: held(onPart("a", `${side}Palm`), STAGE_START), to: onPart("a", `${side}Palm`) }, { most: 0.05 })),
+    ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
+    ...rests.map((side) => seen.moved(`${side}Palm`, STAGE_START.id, "touch0/contact", { most: 0.05 })),
     ...also,
   ], stands);
 }

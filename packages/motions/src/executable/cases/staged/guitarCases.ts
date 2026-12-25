@@ -21,7 +21,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
@@ -115,7 +114,7 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
           places: [stroke(1, 0.5, playing), stroke(-1, 1, playing)],
         }),
       ]),
-      promised("the hand is up the neck", here(), at(STAGE_START.id, barred + beat), { type: "distance", from: onPart("guitar", "fret5"), to: onPart("a", `${frets}IndexPad`) }, { most: 0.05 }),
+      seen.apart(`${frets}IndexPad`, onPart("guitar", "fret5"), at(STAGE_START.id, barred + beat), { most: 0.05 }),
     ],
   });
   return stands ? shown : seated(shown);

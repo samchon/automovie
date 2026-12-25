@@ -16,6 +16,7 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -24,7 +25,6 @@ import { gripOf } from "./gripOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { knucklesOf } from "./knucklesOf";
-import { promised } from "./promised";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
 import { propAct } from "./propAct";
@@ -77,7 +77,7 @@ function met(name: string, kind: IKind, { begin = 0.3, arrives = 0.4, dwell = 0.
           arrives, dwell, returns: everybody.map((person) => goesHome({ person, arrives: back })), stance: UNSTATED,
         }),
         ...everybody.map((person) => handShown({ person, shape: kind === "fist" ? "fist" : "flat", from: at("meets/begin"), arrives, lasts: dwell })),
-        ...(kind === "high" ? [promised("the palms meet over the chin", here(), at("meets/contact"), { type: "distance", from: onPart("a", "chin"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0 })] : []),
+        ...(kind === "high" ? [seen.past("rightPalm", "chin", AXES.up, "meets/contact", { least: 0 })] : []),
       ];
     },
   });
@@ -114,7 +114,7 @@ function toast(name: string, other: AutoMovieBodySide): IStagedCase {
         returns: glasses.map(([person, side]) => goesHome({ person, side, arrives: 0.4 })),
       }),
       ...glasses.map(([person, side]) => handShown({ person, side, shape: "rounded", from: STAGE_START, arrives: 0, lasts: null })),
-      promised("the rims meet over the hips", here(), at("meets/contact"), { type: "distance", from: onPart("a"), to: rim("a"), along: AXES.up }, { least: 0 }),
+      seen.past(rim("a"), onPart("a"), AXES.up, "meets/contact", { least: 0 }),
     ],
   });
 }

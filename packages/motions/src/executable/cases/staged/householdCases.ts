@@ -127,7 +127,7 @@ function inhales(): IStagedCase {
       }),
       propAct.brings("inhales", at("takes/end"), [propAct.comes(piece, lips, 0.8, propAct.within(12))], 1.6), propAct.leads("lowers", at("inhales/end"), onPart("inhaler"), [[worldAt({ x: -0.2, y: 1.05, z: 0.32 }), 0.7]], nearly(20)),
       AutoMovieMotionPosture.play({ id: "canister goes down", location: here(), from: STAGE_START, body: "inhaler", pace: { type: "keyed" }, keys: [pushed(0, 0), pushed(2.2, 0), pushed(0.25, travel), pushed(0.3, 0)] }),
-      playRows("presses", 2.2, [[0, { "rightIndexProximal.flexion": 20 }], [0.25, presses], [0.3, { "rightIndexProximal.flexion": 20 }]]), playRows("breathes", 2.4, [[0, still(breathes)], [0.7, breathes], [0.5, breathes], [0.6, still(breathes)]]),
+      playRows("presses", 2.2, [[0, { "rightIndexProximal.flexion": 20 }], [0.25, presses], [0.3, { "rightIndexProximal.flexion": 20 }]]), playRows.once("breathes", 2.4, breathes, [0.7, 0.5, 0.6]),
       seen.apart(piece, onPart("a", "mouth"), ["inhales/brought", "inhales/end"], { most: 0.01 }),
     ],
   });
@@ -160,7 +160,7 @@ function sips(cradled: boolean): IStagedCase {
         carry: propAct.comes(lip, atLips(0.05, 0.05), 1, nearly(6)), stays: 1.2,
       }),
       propAct.leads("sips", at("takes/end"), lip, [[atLips(0.004, 0), 0.5], [atLips(0.004, 0, 18), 0.4], [atLips(0.004, 0, 18), 0.8], [atLips(0.05, 0.05), 0.4], [atLips(0.05, 0.05), 0.6]], nearly(6)),
-      playRows("cools", 2.2, [[0, still(blowing)], [0.2, blowing], [0.9, blowing], [0.2, still(blowing)]]), playRows("swallows", 5.2, gulpRows(0.12, 0.8)),
+      playRows.once("cools", 2.2, blowing, [0.2, 0.9, 0.2]), playRows("swallows", 5.2, gulpRows(0.12, 0.8)),
       ...(cradled ? [
         propAct.shapes("cradles", BEGIN, "left", FINGERS.cupped, 0.8, null), ...steadies("holds too", "left", at("takes/contact"), { a: onPart("mug", "body"), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.8, null),
         propAct.keeps("keeps", at("sips/arrival4"), propAct.comes(lip, atLips(0.16, 0.22), 0.9, nearly(6))),

@@ -2,7 +2,6 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -17,6 +16,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
@@ -31,7 +31,6 @@ import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -91,7 +90,7 @@ function kneeRaise(side: AutoMovieBodySide): IStagedCase {
       ...each.flatMap((n) => [
         { ...hangs, name: `top${n}`, arrives: reach, feet: raised }, { ...hangs, name: `held${n}`, arrives: hold, feet: raised }, { ...hangs, name: `stood${n}`, arrives: reach }, { ...hangs, name: `ready${n}`, arrives: 0.2 },
       ]),
-      { name: "rest", arrives: 0.4, hips: {}, arms: HANGING },
+      { name: "rest", arrives: 0.4, ...setCase.STANDS },
     ],
     contacts: [
       ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
@@ -116,8 +115,8 @@ function quadStretch(side: AutoMovieBodySide): IStagedCase {
   }, {
     also: [
       legSeen.bent(side, "set/held", 130, 140),
-      promised("the heel is at the buttock", here(), at("set/held"), { type: "distance", from: onPart("a", `${side}Heel`), to: onPart("a", "seat") }, { most: limbs.leg(0.268) }),
-      promised("the hand keeps the foot", here(), during(at("set/held"), at("set/leaves")), { type: "distance", from: pad, to: instep }, { most: 0.03 }),
+      seen.apart("seat", `${side}Heel`, "set/held", { most: limbs.leg(0.268) }),
+      seen.apart(instep, pad, ["set/held", "set/leaves"], { most: 0.03 }),
     ],
   });
 }
@@ -136,8 +135,8 @@ function treePose(side: AutoMovieBodySide): IStagedCase {
   }, {
     stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
     also: [
-      promised("the knee opens to its side", here(), at("set/held"), { type: "distance", from: held(hip, STAGE_START), to: onPart("a", `${side}LowerLeg`), along: { x: out, y: 0, z: 0 } }, { least: limbs.metre(0.1) }),
-      ...SIDES.map((hand) => promised(`the ${hand} hand is over the head`, here(), at("set/held"), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${hand}Palm`), along: AXES.up }, { least: limbs.arm(0.259) })),
+      seen.past(`${side}LowerLeg`, held(hip, STAGE_START), AXES[side], "set/held", { least: limbs.metre(0.1) }),
+      ...SIDES.map((hand) => seen.past(`${hand}Palm`, "head", AXES.up, "set/held", { least: limbs.arm(0.259) })),
     ],
   });
 }
@@ -153,7 +152,7 @@ function onOneLeg(name: string, side: AutoMovieBodySide, pose: setCase.IPose, { 
   return setCase(name, {
     positions: [
       { ...hangs, name: "loaded", arrives: 0.4 }, { ...pose, name: "held", arrives: 1 }, { ...pose, name: "leaves", arrives: 2 },
-      { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, hips: {}, arms: HANGING },
+      { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, ...setCase.STANDS },
     ],
     contacts: [
       ...FOOT_PARTS.flatMap((part) => [
@@ -178,7 +177,7 @@ function shoulderStretch(side: AutoMovieBodySide): IStagedCase {
     }],
     also: ["stroke0", "left0"].flatMap((moment) => [
       promised(`the arm is straight at ${moment}`, here(), at(`gesture/${moment}`), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerArm`, axis: "flexion" } }, { most: 20 }),
-      promised(`the hand is on the other side at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "chest"), to: onPart("a", `${side}Palm`), along: AXES[otherOf(side)] }, { least: limbs.arm(0.173) }),
+      seen.past(`${side}Palm`, "chest", AXES[otherOf(side)], `gesture/${moment}`, { least: limbs.arm(0.173) }),
     ]),
   });
 }
@@ -193,8 +192,8 @@ function sideStretch(side: AutoMovieBodySide): IStagedCase {
   return handCase(`drill-sideStretch-${side}`, {
     wears: bent, back, strokes: [{ arrives: reach, lasts: hold, hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(0.103, 1.31, 0.052), fingers: { x: -0.4, y: 1, z: 0 }, palm: handAt.INWARD } } } }],
     also: ["stroke0", "left0"].flatMap((moment) => [
-      promised(`the head goes over at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: held(head, STAGE_START), to: head, along: { x: away === 1 ? -1 : 1, y: 0, z: 0 } }, { least: limbs.metre(0.1) }),
-      promised(`the hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: head, to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.metre(0.15) }),
+      seen.moved(head, STAGE_START.id, `gesture/${moment}`, { least: limbs.metre(0.1) }, AXES[otherOf(side)]),
+      seen.past(`${side}Palm`, head, AXES.up, `gesture/${moment}`, { least: limbs.metre(0.15) }),
     ]),
   });
 }
@@ -202,14 +201,14 @@ function sideStretch(side: AutoMovieBodySide): IStagedCase {
 /** The ear goes toward one shoulder, which stays down. */
 function neckStretch(side: AutoMovieBodySide): IStagedCase {
   const [reach, hold, back] = [1, 2, 1];
-  const toward: number = side === "right" ? 1 : -1;
+  const toward: number = -outOf(side);
   const bent: playRows.IShown = { "neck.abduction": 18 * toward, "head.abduction": 14 * toward };
   const shoulder = onPart("a", `${side}UpperArm`);
   return standingCase(`drill-neckStretch-${side}`, 0.3 + reach + hold + back + 0.3, () => [
-    playRows("bends", 0.3, [[0, still(bent)], [reach, bent], [hold, bent], [back, still(bent)]]),
+    playRows.once("bends", 0.3, bent, [reach, hold, back]),
     ...["key1", "key2"].flatMap((key) => [
       promised(`the head lies over at ${key}`, here(), at(`bends/${key}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "head"), axisB: AXES.up }, { least: 28 }),
-      promised(`the shoulder stays at ${key}`, here(), at(`bends/${key}`), { type: "distance", from: held(shoulder, STAGE_START), to: shoulder }, { most: 0.02 }),
+      seen.moved(shoulder, STAGE_START.id, `bends/${key}`, { most: 0.02 }),
     ]),
   ]);
 }

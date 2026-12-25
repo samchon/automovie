@@ -3,6 +3,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -23,8 +24,8 @@ function acts(what: AutoMovieMotionAnimal.IActName, kind: placeBeast.Kind): ISta
     does: ({ actor: { animal, size } }) => ({
       seconds: AutoMovieMotionAnimal.lasts(what) + 0.4,
       statements: [
-        AutoMovieMotionAnimal.does({ id: "acts", location: here(), from: STAGE_START, body: kind, trunk: levelOf(animal), ground: onPart("ground", "top"), size, what }),
-        ...(SEEN[what] ?? []).map(({ site, at: beat, least, most }) => seen.past(onPart(kind, site), onPart("ground", "top"), AXES.up, `acts/${beat}`, {
+        AutoMovieMotionAnimal.does({ id: "acts", location: here(), from: STAGE_START, body: kind, trunk: levelOf(animal), ground: GROUND_TOP, size, what }),
+        ...(SEEN[what] ?? []).map(({ site, at: beat, least, most }) => seen.past(onPart(kind, site), GROUND_TOP, AXES.up, `acts/${beat}`, {
           ...(least === undefined ? {} : { least: least * size }), ...(most === undefined ? {} : { most: most * size }),
         })),
       ],

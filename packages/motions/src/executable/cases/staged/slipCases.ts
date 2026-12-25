@@ -11,6 +11,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -124,20 +125,20 @@ function falls(side: AutoMovieBodySide, walks: boolean, brace: "palms" | "forear
   const down = (stood: number) => ({ root: hipsAt(-0.88, stood + seat), named: [trunk(stood + seat - behind)] });
   const braced = (stood: number): readonly IContact[] => SIDES.map((arm) => brace === "palms"
     ? floorWay.palm(arm, { x: limbs.leg(0.29), z: limbs.leg(stood + seat - 0.28) }, { from: "struck", to: null, sets: "slid" })
-    : { a: shifted(onPart("ground", "top"), limbs.legs({ x: 0.26 * outOf(arm), z: stood + seat - 0.47 })), b: onPart("a", `${arm}Elbow`), hold: tilted(60), from: "struck", to: null, sets: "slid" });
+    : { a: shifted(GROUND_TOP, limbs.legs({ x: 0.26 * outOf(arm), z: stood + seat - 0.47 })), b: onPart("a", `${arm}Elbow`), hold: tilted(60), from: "struck", to: null, sets: "slid" });
   return slip(brace === "palms" ? "fall" : "fall-forearms", {
     side, walks, slides, sinks: 0.41, back: 0.215, behind: 0.13, leaves: "flung", after: 1.6,
     beats: (stood) => [beat("struck", 0.25, { ...down(stood), sets: "slid" }), beat("rested", 0.6, down(stood)), beat("lies", 0.75, down(stood))],
     contacts: (stood) => [
       floorWay.lain("seat", { from: "struck", to: null, sets: "slid" }), ...braced(stood),
       // A heel comes to lie on the ground, whatever way it points.
-      { a: shifted(onPart("ground", "top"), limbs.legs({ x: 0.1 * outOf(side), z: stood + slides - 0.055 })), b: onPart("a", `${side}Heel`), hold: tilted(80), from: "rested", to: null, sets: "struck" },
+      { a: shifted(GROUND_TOP, limbs.legs({ x: 0.1 * outOf(side), z: stood + slides - 0.055 })), b: onPart("a", `${side}Heel`), hold: tilted(80), from: "rested", to: null, sets: "struck" },
       stanceWay.placed(other, { z: stood + 0.055 }, { from: "struck", to: null, sets: "slid" }, limbs.legOf("a")),
     ],
     balanced: [],
     seen: () => [
-      seen.past("seat", onPart("ground", "top"), AXES.up, "set/slid", { least: limbs.leg(0.11) }), seen.past("seat", onPart("ground", "top"), AXES.up, ["set/struck", "set/lies"], { most: limbs.leg(0.032) }),
-      ...SIDES.map((arm) => seen.past(brace === "palms" ? `${arm}Palm` : `${arm}Elbow`, onPart("ground", "top"), AXES.up, ["set/struck", "set/lies"], { most: 0.03 })),
+      seen.past("seat", GROUND_TOP, AXES.up, "set/slid", { least: limbs.leg(0.11) }), seen.past("seat", GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: limbs.leg(0.032) }),
+      ...SIDES.map((arm) => seen.past(brace === "palms" ? `${arm}Palm` : `${arm}Elbow`, GROUND_TOP, AXES.up, ["set/struck", "set/lies"], { most: 0.03 })),
       ...(brace === "palms" ? SIDES.map((arm) => seen.past(`${arm}Palm`, "sternum", AXES.ahead, "set/rested", { most: limbs.leg(-0.055) })) : []),
     ],
   });

@@ -24,7 +24,7 @@ export function barLift(name: string, begins: barLift.Begin, moves: readonly set
       ...(begins === null || begins === "thighs" ? [] : [{ hips: limbs.metres({ y: 0.03, z: 0.02 }), arms: HANGING, hands: onSides.GRIPPED, ...at(1.15, 0.18), name: "shrugs", arrives: 0.4 }, { ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "racked", arrives: 0.4 }]),
       ...(begins === "shoulders" ? [{ ...RACK, ...at(barLift.SHOULDERS, 0.15), name: "ready", arrives: 0.6 }] : []),
       ...(begins === "overhead" || begins === "back" ? [{ ...OVER, ...at(barLift.OVERHEAD, 0.01), name: "raised", arrives: 0.8 }] : []),
-      ...(begins === "back" ? [{ hips: {}, arms: HANGING, hands: onSides.GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
+      ...(begins === "back" ? [{ ...setCase.STANDS, hands: onSides.GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
       ...moves,
     ],
     contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, turn, shaft))],
@@ -72,7 +72,7 @@ export namespace barLift {
 
   /** The body bent down to the bar with a long back, upright with the bar at the thighs, on the shoulders and over the head. */
   export const FLOOR = { hips: limbs.metres({ y: -0.38, z: -0.33 }), chest: limbs.metres({ z: -0.07 }), arms: HANGING, hands: onSides.GRIPPED, feet: [weight.barAt(GRIP, weight.DISC, AHEAD)] } as const;
-  export const HANG = { hips: {}, arms: HANGING, hands: onSides.GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.86), limbs.metre(0.14))] } as const;
+  export const HANG = { ...setCase.STANDS, hands: onSides.GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.86), limbs.metre(0.14))] } as const;
   export const RACK = { hips: {}, chest: limbs.metres({ z: -0.02 }), arms: HANGING, hands: onSides.GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(SHOULDERS), limbs.metre(0.15))] } as const;
   export const OVER = { hips: {}, arms: setCase.REACHED, hands: onSides.GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(OVERHEAD), limbs.metre(0.01))] } as const;
 

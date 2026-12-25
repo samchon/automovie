@@ -16,6 +16,8 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { bodySeen as seen } from "./bodySeen";
@@ -149,14 +151,14 @@ function marching(name: string, side: AutoMovieBodySide, foot: footing.IShift, s
       return [...parts, ...stood(leg, since, null)];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "bottom3", to: null }],
-    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, onPart("ground", "top"), AXES.up, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${otherOf(raised(n))}Palm`, `${raised(n)}Palm`, AXES.ahead, `set/top${n}`, { least: limbs.arm(0.345) })]),
+    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, GROUND_TOP, AXES.up, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${otherOf(raised(n))}Palm`, `${raised(n)}Palm`, AXES.ahead, `set/top${n}`, { least: limbs.arm(0.345) })]),
   });
 }
 
 /** Three jumps with the feet apart and the arms over the head, and three back. */
 function jumpingJack(): IStagedCase {
   const overhead = onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.483, 1.259, 0.034), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: -1, y: -0.2, z: 0 } } });
-  const wide = onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0.034), fingers: { x: 1, y: 0, z: 0 }, palm: AXES.down } });
+  const wide = onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0.034), fingers: handAt.OUTWARD, palm: AXES.down } });
   const feet = (x: number, y: number) => SIDES.map((side) => footRaised(side, limbs.legs({ x: x * outOf(side), y })));
   return setCase("exercise-jumping-jack", {
     positions: [
@@ -177,7 +179,7 @@ function jumpingJack(): IStagedCase {
     also: THRICE.flatMap((n) => [
       seen.apart("leftSole", "rightSole", `set/open${n}`, { least: limbs.leg(0.431) }), seen.apart("leftSole", "rightSole", `set/top${n}`, { most: limbs.leg(0.376) }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, "crown", AXES.up, `set/open${n}`, { least: 0 }), seen.past(`${side}UpperArm`, `${side}Palm`, AXES.up, `set/top${n}`, { least: limbs.arm(0.345) }), ...["flyOut", "flyIn"].map((fly) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, `set/${fly}${n}`, { least: limbs.leg(0.006) })),
+        seen.past(`${side}Palm`, "crown", AXES.up, `set/open${n}`, { least: 0 }), seen.past(`${side}UpperArm`, `${side}Palm`, AXES.up, `set/top${n}`, { least: limbs.arm(0.345) }), ...["flyOut", "flyIn"].map((fly) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, `set/${fly}${n}`, { least: limbs.leg(0.006) })),
       ]),
     ]),
   });

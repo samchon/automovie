@@ -4,11 +4,13 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { barGrip } from "./barGrip";
@@ -137,7 +139,7 @@ function invertedRow(): IStagedCase {
     also: setCase.TWICE.flatMap((n) => [
       seen.past("sternum", onPart(APPARATUS, "bar"), AXES.up, `set/top${n}`, { least: limbs.metre(-0.15), most: limbs.metre(0.05) }), seen.moved("chest", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, AXES.up),
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, 90, 145), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 25), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 18)]),
-      ...["seat", "upperBack"].map((part) => seen.past(part, onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: 0.02 })),
+      ...["seat", "upperBack"].map((part) => seen.past(part, GROUND_TOP, AXES.up, `set/bottom${n}`, { least: 0.02 })),
     ]),
   });
 }
@@ -154,7 +156,7 @@ function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosi
   return setCase(name, {
     positions: [
       { ...setCase.TIPTOE, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...setCase.TIPTOE, name: "grips", arrives: 0.3, hands: onSides.GRIPPED }, { ...HUNG, name: "hang", arrives: 0.5 }, ...moves,
-      ...(stays ? [] : [{ ...setCase.TIPTOE, name: "lands", arrives: 0.5, hands: onSides.GRIPPED }, { ...setCase.TIPTOE, name: "lets", arrives: 0.3, hands: onSides.EASED }, { name: "rest", arrives: 0.8, hips: {}, arms: HANGING }]),
+      ...(stays ? [] : [{ ...setCase.TIPTOE, name: "lands", arrives: 0.5, hands: onSides.GRIPPED }, { ...setCase.TIPTOE, name: "lets", arrives: 0.3, hands: onSides.EASED }, { name: "rest", arrives: 0.8, ...setCase.STANDS }]),
     ],
     contacts: [
       ...SIDES.flatMap((side) => [
@@ -165,7 +167,7 @@ function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosi
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, ...(stays ? [] : [{ bodies: ["a"], from: "lets", to: null } as const])],
     beside,
     also: [
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, ["set/hang", `set/${last}`], { least: limbs.metre(0.01) })), ...also((side) => on(side).on),
+      ...SIDES.map((side) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, ["set/hang", `set/${last}`], { least: limbs.metre(0.01) })), ...also((side) => on(side).on),
     ],
   });
 }
@@ -175,8 +177,8 @@ function supported(name: string, moves: readonly setCase.IPosition[], also: setC
   const last: string = moves.at(-1)!.name;
   return setCase(name, {
     positions: [
-      { name: "reaches", arrives: 0.7, hips: {}, arms: HANGING, hands: onSides.EASED }, { name: "grips", arrives: 0.3, hips: limbs.metres({ y: -0.05, z: -0.03 }), arms: HANGING, hands: onSides.GRIPPED },
-      { ...SUPPORT, name: "support", arrives: 0.7 }, ...moves, { name: "lands", arrives: 0.6, hips: limbs.metres({ y: -0.04, z: -0.02 }), arms: HANGING, hands: onSides.GRIPPED }, { name: "stood", arrives: 0.5, hips: {}, arms: HANGING, hands: onSides.EASED }, { name: "rest", arrives: 0.5, hips: {}, arms: HANGING },
+      { name: "reaches", arrives: 0.7, ...setCase.STANDS, hands: onSides.EASED }, { name: "grips", arrives: 0.3, hips: limbs.metres({ y: -0.05, z: -0.03 }), arms: HANGING, hands: onSides.GRIPPED },
+      { ...SUPPORT, name: "support", arrives: 0.7 }, ...moves, { name: "lands", arrives: 0.6, hips: limbs.metres({ y: -0.04, z: -0.02 }), arms: HANGING, hands: onSides.GRIPPED }, { name: "stood", arrives: 0.5, ...setCase.STANDS, hands: onSides.EASED }, { name: "rest", arrives: 0.5, ...setCase.STANDS },
     ],
     contacts: SIDES.flatMap((side) => [
       footing(`${side}Heel`, {}, { from: "begin", to: "grips", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null }),
@@ -199,7 +201,7 @@ function pullUpBar(height: number, z: number): IPlacedModel {
 }
 
 function twoBars(height: number, spacing: number, diameter: number, [length, posts]: readonly [number, number]): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeParallelBars.create({ location: here(), id: APPARATUS, kind: "dipStation", spacing, upright: 0.025, mass: 30, height, diameter, length, posts }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true });
+  return placeModel({ declaration: AutoMovieArchetypeParallelBars.create({ location: here(), id: APPARATUS, kind: "dipStation", spacing, upright: 0.025, mass: 30, height, diameter, length, posts }, 1), at: ORIGIN, fixed: true });
 }
 
 /** The lower inner edge of both rings hangs as high as the gym bar. */

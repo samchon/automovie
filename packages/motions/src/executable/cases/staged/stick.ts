@@ -1,12 +1,13 @@
 import type { IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * An even square stick that stands upright with its middle at a place, for a pole, a handle or a
  * tool. Its ends are the sites `top` and `bottom` and its middle is `middle`.
  */
-export function stick({ id, radius, length, mass, at = { x: 0, y: 0, z: 0 } }: stick.ISize): IAutoMovieStagingBody {
+export function stick({ id, radius, length, mass, at = ORIGIN }: stick.ISize): IAutoMovieStagingBody {
   return placeBox({ id, half: { x: radius, y: length / 2, z: radius }, mass, at });
 }
 export namespace stick {

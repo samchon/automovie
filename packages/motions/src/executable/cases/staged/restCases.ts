@@ -18,6 +18,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -31,7 +32,6 @@ import { limbs } from "./limbs";
 import { onHip } from "./onHip";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { pulsed } from "./pulsed";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
@@ -113,7 +113,7 @@ function folding(): readonly IStagedCase[] {
         { arrives: uncross, hands: hands({ at: UNCROSSED }), meets: [tucked] },
       ],
       also: [
-        promised("one forearm is before the other", here(), during(at("gesture/stroke1"), at("gesture/left1")), { type: "distance", from: onPart("a", `${under}Forearm`), to: onPart("a", `${top}Forearm`), along: AXES.ahead }, { least: 0 }),
+        seen.past(`${top}Forearm`, `${under}Forearm`, AXES.ahead, ["gesture/stroke1", "gesture/left1"], { least: 0 }),
         ...also,
       ],
     });
@@ -161,7 +161,7 @@ function boast(): IStagedCase {
 function behind(): readonly IStagedCase[] {
   const eased: handCase.IStroke["hands"] = onSides.EASED;
   const round = (moments: readonly string[]): readonly IAutoMovieStagingStatement[] => moments.flatMap((moment) => SIDES.map((side) =>
-    promised(`the ${side} hand passes behind the hip at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("a", `${side}Hip`), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { most: 0 })));
+    seen.past(`${side}Palm`, `${side}Hip`, AXES.ahead, moment, { most: 0 })));
   return [
     handCase("rest-hands-behind-back-promenade", {
       back: 0.5, wears: { "chest.flexion": -4, ...shoulders({ ahead: -8 }), ...FACES.content },
@@ -242,12 +242,12 @@ function worn(wears: playRows.IShown, arrives: number, lasts: number, back: numb
 function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     elbowOut(side, at("set/stroke")),
-    promised(`the ${side} thumb points ${thumbs}`, here(), at("set/stroke"), { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`), along: AXES.ahead }, thumbs === "back" ? { least: 0 } : { most: 0 }),
+    seen.past(`${side}MiddleTip`, `${side}ThumbTip`, AXES.ahead, "set/stroke", thumbs === "back" ? { least: 0 } : { most: 0 }),
   ]);
 }
 
 function elbowOut(side: AutoMovieBodySide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
-  return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: AXES[side] }, { least });
+  return seen.past(`${side}Elbow`, `${side}Palm`, AXES[side], when, { least });
 }
 
 /** An end of a hand on a site of the own skin. */
@@ -271,10 +271,10 @@ const HOLD: number = 2.5;
 const TOP: number = 0.92;
 
 /** A hand beside and behind its own hip, on its way behind the back. */
-const BEHIND_HIP: handAt.IPlace = { out: limbs.arm(0.43), up: limbs.arm(-0.57), ahead: limbs.arm(-0.28), fingers: { x: 0, y: -1, z: -0.2 }, palm: handAt.INWARD };
+const BEHIND_HIP: handAt.IPlace = { ...limbs.reach(0.43, -0.57, -0.28), fingers: { x: 0, y: -1, z: -0.2 }, palm: handAt.INWARD };
 
 /** The upper hand of folded arms as it comes away. */
-const UNCROSSED: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(-0.03), ahead: limbs.arm(0.59), fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };
+const UNCROSSED: handAt.IPlace = { ...limbs.reach(0.17, -0.03, 0.59), fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };
 
 /** A palm that lies flat with its fingers about ahead. */
 const FLAT: IAutoMovieDirections = { turnX: bounded(12), turnY: bounded(50), turnZ: bounded(12) };

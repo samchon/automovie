@@ -12,6 +12,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { tumbleWay } from "./tumbleWay";
@@ -52,7 +53,7 @@ export namespace rollWay {
    * One region of the skin after the other bears the body: the moments `on<degrees>` at which a
    * region is right under it, `onto<degrees>` at which two of them bear it, and `rested` after a rest.
    */
-  export function over({ id, from, turns: [begin, end], x: [x0, x1], z, seconds, rests = 0, stays, on = onPart("ground", "top") }: IRoll): IAutoMovieStagingGroup {
+  export function over({ id, from, turns: [begin, end], x: [x0, x1], z, seconds, rests = 0, stays, on = GROUND_TOP }: IRoll): IAutoMovieStagingGroup {
     const forth: boolean = end > begin;
     const faces = [...FACES.map(([degrees, parts]) => [degrees - 360, parts] as const), ...FACES.slice(1)]
       .filter(([degrees]) => (forth ? degrees >= begin && degrees <= end : degrees >= end && degrees <= begin)).sort(([a], [b]) => (forth ? a - b : b - a));

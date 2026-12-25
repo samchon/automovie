@@ -9,6 +9,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -71,7 +72,7 @@ function calf(): IStagedCase {
   const over: setCase.IPose = { hips: limbs.legs({ y: -0.022, z: -0.108 }), arms: HANGING };
   const pose: setCase.IPose = { hips: limbs.legs({ y: -0.048, z: -0.09 }), chest: limbs.legs({ z: -0.032 }), arms: HANGING };
   return stepped("calf", { left: undefined, right: { z: -0.452 } }, over, pose, { from: "rightToePads", at: (span) => floorWay.tucked("right", limbs.leg(-0.452), span) }, [
-    seen.bent("rightLowerLeg", HELD, -2, 12), seen.bent("leftLowerLeg", HELD, 20, 55), seen.moved("hips", "set/still", HELD, { most: limbs.leg(-0.044) }, AXES.ahead), seen.past("rightHeel", onPart("ground", "top"), AXES.up, HELD, { least: limbs.leg(-0.01), most: limbs.leg(0.048) }),
+    seen.bent("rightLowerLeg", HELD, -2, 12), seen.bent("leftLowerLeg", HELD, 20, 55), seen.moved("hips", "set/still", HELD, { most: limbs.leg(-0.044) }, AXES.ahead), seen.past("rightHeel", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(-0.01), most: limbs.leg(0.048) }),
     seen.moved("rightToePads", "set/still", HELD, { most: limbs.leg(-0.431) }, AXES.ahead),
   ]);
 }
@@ -92,7 +93,7 @@ function quadriceps(): IStagedCase {
       { a: onPart("a", "rightFootTop"), b: onPart("a", "rightPalm"), hold: tilted(60), from: "posed", to: "released", sets: "shifts" },
     ],
     balanced: ALWAYS, fingers: FINGERS.eased,
-    also: [seen.bent("rightLowerLeg", HELD, 130, 180), seen.past("rightSole", onPart("ground", "top"), AXES.up, HELD, { least: limbs.leg(0.538) }), seen.bent("leftLowerLeg", HELD, -2, 15)],
+    also: [seen.bent("rightLowerLeg", HELD, 130, 180), seen.past("rightSole", GROUND_TOP, AXES.up, HELD, { least: limbs.leg(0.538) }), seen.bent("leftLowerLeg", HELD, -2, 15)],
   });
 }
 
@@ -103,7 +104,7 @@ function triangle(): IStagedCase {
   const pose: setCase.IPose = {
     hips: null, chest: limbs.legs({ z: 0.71 }), arms: HANGING,
     hands: {
-      left: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.022), up: limbs.leg(1.935), ahead: limbs.leg(0.892), fingers: AXES.up, palm: { x: 1, y: 0, z: 0 } } }, right: { fingers: FINGERS.flat, at: { from: "world", out: 0, up: limbs.leg(0.323), ahead: limbs.leg(0.86), fingers: AXES.down, palm: handAt.INWARD } },
+      left: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.022), up: limbs.leg(1.935), ahead: limbs.leg(0.892), fingers: AXES.up, palm: handAt.OUTWARD } }, right: { fingers: FINGERS.flat, at: { from: "world", out: 0, up: limbs.leg(0.323), ahead: limbs.leg(0.86), fingers: AXES.down, palm: handAt.INWARD } },
     },
     feet: [floorWay.raised("hips", limbs.legs({ x: 0, y: 0.919, z: 0.355 })), floorWay.chestUp(limbs.leg(1.032)), floorWay.raised("rightUpperArm", limbs.legs({ y: 0.892 })), floorWay.raised("leftUpperArm", limbs.legs({ y: 1.323 }))],
   };
@@ -122,7 +123,7 @@ function seatedFold(): IStagedCase {
 function hurdler(side: AutoMovieBodySide): IStagedCase {
   const [other, out]: readonly [AutoMovieBodySide, 1 | -1] = side === "left" ? ["right", -1] : ["left", 1];
   return folded(`floor-stretch-hurdler-${side}`, [side], { feet: [floorWay.raised(`${other}LowerLeg`, limbs.legs({ x: 0.452 * out, y: 0.108, z: -0.247 }))] }, [
-    seen.bent(`${other}LowerLeg`, HELD, 60, 145), seen.past(`${other}LowerLeg`, `${other}UpperLeg`, { x: out, y: 0, z: 0 }, HELD, { least: limbs.leg(0.162) }),
+    seen.bent(`${other}LowerLeg`, HELD, 60, 145), seen.past(`${other}LowerLeg`, `${other}UpperLeg`, AXES[other], HELD, { least: limbs.leg(0.162) }),
   ], [{ a: onPart("a", `${side}ThighInner`), b: onPart("a", `${other}Sole`), hold: { ...tilted(50), x: ALONG, y: ZERO, z: ALONG }, from: "long", to: null, sets: "seated" }]);
 }
 

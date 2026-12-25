@@ -15,6 +15,7 @@ import { AutoMovieMotionExchange } from "../../../templates/interaction/handling
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -24,7 +25,6 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
-import { promised } from "./promised";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 
@@ -62,7 +62,7 @@ function shaken(name: string, { one, other, side = "right", pumps = 2, seconds =
         },
         returns: [goesHome({ person: "a", side, arrives: 0.45 }), goesHome({ person: "b", side, arrives: 0.45 })],
       }),
-      promised("the hands meet between the hips and the chins", here(), at("shakes/contact"), { type: "distance", from: onPart("a"), to: palms[0]!, along: AXES.up }, { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
+      seen.past(palms[0]!, onPart("a"), AXES.up, "shakes/contact", { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
     ],
   });
 }
@@ -77,7 +77,7 @@ function refused(): IStagedCase {
         offers: { end: onPart("a", "rightPalm"), target: gripOf({ on: worldAt({ x: -0.03, y: 1, z: 0.42 }), out: AXES.right, fingers: AXES.ahead }).b, arrives: 0.45, hold: tilted(15), stance: UNSTATED },
         returns: [goesHome({ arrives: 0.45 })],
       }),
-      promised("the partner does not answer", here(), at("shakes/leaves"), { type: "distance", from: held(onPart("b", "rightPalm"), STAGE_START), to: onPart("b", "rightPalm") }, { most: 0.05 }),
+      seen.moved(onPart("b", "rightPalm"), STAGE_START.id, "shakes/leaves", { most: 0.05 }),
     ],
   });
 }
@@ -116,8 +116,8 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
         },
         returns: answer === "takes" ? [goesHome({ arrives: 0.6 })] : [comesTo(bottle, worldAt({ x: -0.15, y: 1, z: 0.3 }), 0.6)],
       }),
-      ...(answer === "takes" ? [] : [promised("the giver keeps it", here(), at("hands/end"), { type: "distance", from: onPart("a", "rightPalm"), to: shifted(bottle, { y: LOW }) }, { most: 0.05 })]),
-      ...(bows ? [promised("the giver bows", here(), at("hands/offered"), { type: "distance", from: chest, to: onPart("a", "chest"), along: AXES.ahead }, { least: limbs.metre(0.05) })] : []),
+      ...(answer === "takes" ? [] : [seen.apart(shifted(bottle, { y: LOW }), "rightPalm", "hands/end", { most: 0.05 })]),
+      ...(bows ? [seen.past("chest", chest, AXES.ahead, "hands/offered", { least: limbs.metre(0.05) })] : []),
     ],
   });
 }

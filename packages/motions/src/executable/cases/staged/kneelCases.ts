@@ -1,9 +1,9 @@
-import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { FACES } from "../../../internal/expression/FACES";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { legSeen } from "./legSeen";
 import { playRows } from "./playRows";
@@ -47,7 +47,7 @@ function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IS
   });
 }
 
-const WAYS = kneelWays({ body: "a", stood: STAGE_START, ground: onPart("ground", "top") });
+const WAYS = kneelWays({ body: "a", stood: STAGE_START, ground: GROUND_TOP });
 
 /** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
 const DEEP = [139, 140] as const;

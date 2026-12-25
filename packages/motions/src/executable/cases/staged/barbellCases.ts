@@ -1,6 +1,5 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -8,6 +7,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barLift as lift } from "./barLift";
 import { bodySeen as seen } from "./bodySeen";
@@ -66,7 +66,7 @@ function thruster(): IStagedCase {
 function dumbbellThruster(): IStagedCase {
   const rack: handAt.IPlace = { ...limbs.reach(0.414, 0.345, 0.276), fingers: AXES.up, palm: handAt.INWARD };
   const at = (place: handAt.IPlace) => onSides({ fingers: FINGERS.gripped, at: place });
-  const stands = { hips: {}, arms: HANGING, hands: at(rack) } as const;
+  const stands = { ...setCase.STANDS, hands: at(rack) } as const;
   const over = { ...stands, hands: at({ ...rack, ...limbs.reach(0.345, 1.31, 0.034) }) } as const;
   const low = { ...SQUAT, arms: HANGING, hands: at(rack) } as const;
   return setCase("barbell-thruster-dumbbells", {
@@ -85,7 +85,7 @@ function dumbbellThruster(): IStagedCase {
 /** The bar goes up close to the body, led by the elbows. */
 function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly elbow: number }, [least, most]: readonly [number, number]): IStagedCase {
   const grip: number = 0.3;
-  const top = { hips: {}, arms: HANGING, hands: onSides.GRIPPED, feet: [weight.barAt(grip, limbs.metre(bar), limbs.metre(0.17)), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.43 * outOf(side), y: elbow })))] } as const;
+  const top = { ...setCase.STANDS, hands: onSides.GRIPPED, feet: [weight.barAt(grip, limbs.metre(bar), limbs.metre(0.17)), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.43 * outOf(side), y: elbow })))] } as const;
   const low = { ...HANG, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))] } as const;
   return lift(`barbell-upright-row-${to}`, "thighs", setCase.TWICE.flatMap((n) => [
     { ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.5 }, { ...low, name: `bottom${n}`, arrives: 1.4 }, { ...low, name: `rest${n}`, arrives: 0.3 },
@@ -129,7 +129,7 @@ function sumoDeadlift(): IStagedCase {
         seen.leans("hips", "neck", AXES.up, `set/top${n}`, { most: 15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.216) }, AXES.up),
         ...SIDES.flatMap((side) => [
           seen.past(`${side}LowerLeg`, `${side}Hand`, AXES[side], `set/bottom${n}`, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 20),
-          seen.past(weight.gripAt(side), onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 }),
+          seen.past(weight.gripAt(side), GROUND_TOP, AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 }),
         ]),
       ]),
     ],
@@ -159,7 +159,7 @@ function cleanAndJerk(): IStagedCase {
     // Both feet leave the ground for a moment as the body goes down under the bar.
     feet: splitFeet(side, setCase.TWICE.map((n) => [`extended${n}`, `caught${n}`, `power${n}`])), balanced: [],
     also: setCase.TWICE.flatMap((n) => [
-      ...splitSeen(n, side), ...onShoulders(`set/caught${n}`), ...onShoulders(`set/returned${n}`), ...SIDES.map((hand) => seen.past(weight.gripAt(hand), onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 })),
+      ...splitSeen(n, side), ...onShoulders(`set/caught${n}`), ...onShoulders(`set/returned${n}`), ...SIDES.map((hand) => seen.past(weight.gripAt(hand), GROUND_TOP, AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 })),
       seen.bent(`${side}LowerLeg`, `set/caught${n}`, 50, 110),
     ]),
   });

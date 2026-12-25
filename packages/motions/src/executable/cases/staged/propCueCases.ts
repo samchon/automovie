@@ -2,6 +2,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeMotorcycle, AutoMovieArchetypePourVessel, AutoMovieArchetypeVaultingPole, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -21,6 +22,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -36,7 +38,6 @@ import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { still } from "../../../internal/expression/still";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { secondsOf } from "./secondsOf";
 
@@ -90,7 +91,7 @@ function fell(): IStagedCase {
       ],
       contacts: [...contacts, ...["seat", "lowerBack", "upperBack", "headBack", "leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => on(part, null))],
     }),
-    ...["hips", "chest", "head"].map((part) => seen.past(part, onPart("ground", "top"), AXES.up, "set/supine", { most: limbs.metre(0.3) })),
+    ...["hips", "chest", "head"].map((part) => seen.past(part, GROUND_TOP, AXES.up, "set/supine", { most: limbs.metre(0.3) })),
   ]);
 }
 
@@ -110,7 +111,7 @@ function startled(): IStagedCase {
   const latency: number = 0.15;
   const from: IAutoMovieInstantReference = at("shows/brought", latency);
   return shown("scene-prop-cue-react", SHOWN + 2.6, () => [
-    standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "grip"), arrives: 0.2, lasts: 1 }),
+    standsStill("a", here()), playRows.once("starts", SHOWN + latency, start, [0.2, 0.6, 0.7]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "grip"), arrives: 0.2, lasts: 1 }),
     AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: limbs.leg(-0.096) }),
   ]);
 }
@@ -141,7 +142,7 @@ function astride(name: string, from: number): IStagedCase {
   return companyCase(name, {
     seconds: from + RAISES + STAYS + BACK + 0.4, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeMotorcycle.create({ location: here(), id: "bike", kind: "motorcycle", model: "cb500Hornet", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: diameter, forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypeMotorcycle.create({ location: here(), id: "bike", kind: "motorcycle", model: "cb500Hornet", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: diameter, forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34 }, 1), at: ORIGIN, fixed: true }),
       placeOnSeat({ person, seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
     ],
     does: () => [
@@ -157,7 +158,7 @@ function inWheelchair(): IStagedCase {
   return companyCase("scene-seated-prop-display", {
     seconds: BEGIN + RAISES + STAYS + BACK + 0.4, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypeWheelchair.create({ location: here(), id: "chair", kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1), at: ORIGIN, fixed: true }),
       placeOnSeat({ person, seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
     ],
     does: () => [

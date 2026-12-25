@@ -5,6 +5,7 @@ import type { IAutoMovieHumanInput, IAutoMovieRig, IAutoMovieStagingValue, IAuto
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { assure } from "../../../internal/test/staging/assure";
 import { placePerson } from "../../../internal/test/staging/placePerson";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 
@@ -24,7 +25,7 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
   readonly ahead?: number;
 }): IPlacedModel {
   const { id, person, on, sole = 0, ahead = 0, facing = 0, values = [] } = props;
-  const placed: IPlacedModel = placePerson({ id, person, at: { x: 0, y: 0, z: 0 } });
+  const placed: IPlacedModel = placePerson({ id, person, at: ORIGIN });
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const read = compiler.model.product(placed.declaration as IAutoMovieHumanInput, { type: "rig" });
   compiler.close();

@@ -12,7 +12,6 @@ import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -36,7 +35,6 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
@@ -73,7 +71,7 @@ function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
 
 /** A carton that is taken, and what becomes of it when the act is left early. */
 function takes(): readonly IStagedCase[] {
-  const stays = promised("the carton stays", here(), at("way", 0.6), { type: "distance", from: held(onPart("load"), STAGE_START), to: onPart("load") }, { most: 0.001 });
+  const stays = seen.moved(onPart("load"), STAGE_START.id, at("way", 0.6), { most: 0.001 });
   return [
     companyCase("handling-pick-up-carried", { seconds: 2.4, tables: [TABLE], things: () => [carton()], does: () => [picks({ side: "right", holds: null, carried: { x: 0, y: 1, z: 0.4 } })] }),
     companyCase("handling-pick-up-cut-before-grip", {
@@ -93,7 +91,7 @@ function takes(): readonly IStagedCase[] {
       does: () => [
         picks({ side: "right", holds: null, carried: null }),
         // Nobody says more than that the hand keeps the carton off the table.
-        promised("the carton is off the table", here(), at("picks/lifts", 0.6), { type: "distance", from: onPart("table", "top"), to: onPart("load"), along: AXES.up }, { least: 0.01 }),
+        seen.past(onPart("load"), onPart("table", "top"), AXES.up, at("picks/lifts", 0.6), { least: 0.01 }),
       ],
     }),
     companyCase("handling-put-down-cut-released", {

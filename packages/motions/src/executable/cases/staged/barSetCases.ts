@@ -11,6 +11,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { barLift as lift } from "./barLift";
@@ -119,12 +120,12 @@ function fromGround(kind: string, loaded: boolean): IStagedCase {
   ]);
   const seconds = [...also, seen.moved("hips", "set/caught", "set/top", snatch ? { least: limbs.metre(0.25) } : { least: limbs.metre(0.03), most: limbs.metre(0.3) }, AXES.up)];
   if (loaded) return lift(`exercise-bar-${kind}`, null, moves, { grip, feet, balanced: [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: "power" }, { bodies: ["a", "bar"], from: "caught", to: null }], also: seconds });
-  return setCase(`exercise-row-${kind}`, { positions: [...moves, { name: "stood", arrives: 1, hips: {}, arms: HANGING }], contacts: feet, balanced: [{ bodies: ["a"], from: "begin", to: "power" }, { bodies: ["a"], from: "caught", to: null }], also: seconds });
+  return setCase(`exercise-row-${kind}`, { positions: [...moves, { name: "stood", arrives: 1, ...setCase.STANDS }], contacts: feet, balanced: [{ bodies: ["a"], from: "begin", to: "power" }, { bodies: ["a"], from: "caught", to: null }], also: seconds });
 }
 
 /** Both hands on the handle of the bell, from between the thighs up to the height of the chest. */
 function kettlebellSwing(): IStagedCase {
-  const way = stanceWay.into({ left: { x: 0.14 }, right: { x: -0.14 }, pose: { hips: {}, arms: HANGING } });
+  const way = stanceWay.into({ left: { x: 0.14 }, right: { x: -0.14 }, pose: setCase.STANDS });
   const behind: setCase.IPose = { ...at(0.55, -0.1), hips: limbs.metres({ y: -0.12, z: -0.25 }), chest: limbs.metres({ z: 0.02 }) };
   const level: setCase.IPose = { ...at(1.4, 0.56), hips: {} };
   function at(y: number, z: number): setCase.IPose {
@@ -143,7 +144,7 @@ function kettlebellSwing(): IStagedCase {
 /** Both hands on the horns of the bell, which stays before the chest. */
 function gobletSquat(): IStagedCase {
   const cup = (y: number, z: number): Pick<setCase.IPose, "arms" | "hands" | "feet"> => ({ arms: HANGING, hands: onSides.GRIPPED, feet: [bellAt(y, z)] });
-  const way = stanceWay.into({ pose: { hips: {}, arms: HANGING } });
+  const way = stanceWay.into({ pose: setCase.STANDS });
   const [first, last]: readonly [setCase.IPose, setCase.IPose] = [{ hips: {}, ...cup(1.3, 0.24) }, { ...lift.SQUAT, ...cup(0.86, 0.12) }];
   return bell("exercise-bell-gobletSquat", { way, handles: ["hornLeft", "hornRight"], high: first }, [
     { ...first, name: "starts", arrives: 0.8 }, ...setCase.TWICE.flatMap((n) => [{ ...last, name: `effort${n}`, arrives: 1.5 }, { ...last, name: `held${n}`, arrives: 0.2 }, { ...first, name: `back${n}`, arrives: 1.2 }, { ...first, name: `rest${n}`, arrives: 0.3 }]),
@@ -201,7 +202,7 @@ const SETS: Readonly<Record<string, ISet>> = {
   },
   deadlift: {
     begins: "thighs", tempo: [1.4, 0.2, 1.4], start: [setCase.STANDS, [0.86, 0.14]], effort: [{ hips: lift.FLOOR.hips, chest: lift.FLOOR.chest, arms: HANGING }, [weight.DISC, lift.AHEAD]],
-    shows: (when) => SIDES.flatMap((side) => [seen.past(weight.gripAt(side), onPart("ground", "top"), AXES.up, when, { least: weight.DISC - 0.03, most: weight.DISC + 0.03 }), seen.bent(`${side}LowerArm`, when, -2, 15)]),
+    shows: (when) => SIDES.flatMap((side) => [seen.past(weight.gripAt(side), GROUND_TOP, AXES.up, when, { least: weight.DISC - 0.03, most: weight.DISC + 0.03 }), seen.bent(`${side}LowerArm`, when, -2, 15)]),
   },
   frontRaise: {
     begins: "thighs", tempo: [1, 0.2, 1.2], start: [setCase.STANDS, [0.86, 0.14]], effort: [setCase.STANDS, [1.42, 0.54]],

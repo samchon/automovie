@@ -28,7 +28,6 @@ import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { wornOn } from "./wornOn";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -104,7 +103,7 @@ function glasses(): readonly IStagedCase[] {
     adjusted("habit-peer-over-glasses", {
       ...shared, from: wornOn.nose(), to: wornOn.nose({ up: -0.018, ahead: 0.01 }), grip: bridge, pace: [0.5, 0.35, 0.45], more: 1.2,
       also: [
-        playRows("peers", 0.95, [[0, still(peers)], [0.35, peers], [1.45, peers], [0.4, still(peers)]]),
+        playRows.once("peers", 0.95, peers, [0.35, 1.45, 0.4]),
         seen.apart(onPart("glasses", "wear"), "noseBridge", ["puts/leaves", "peers/key2"], { least: 0.015, most: 0.026 }),
       ],
     }),
@@ -145,7 +144,7 @@ function glasses(): readonly IStagedCase[] {
       does: () => [
         inHand.pinched("glasses", { site: "grip", fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
         propAct.brings("chews", BEGIN, [propAct.comes(facing(onPart("glasses", "rightTempleTip")), onPart("a", "mouth"), 0.8, tilted(90))], 1.2), propAct.home(at("chews/end"), "right", 0.6),
-        playRows("ponders", 0.3, [[0, still(ponders)], [0.8, ponders], [1.2, ponders], [0.6, still(ponders)]]),
+        playRows.once("ponders", 0.3, ponders, [0.8, 1.2, 0.6]),
       ],
     });
   }
@@ -178,7 +177,7 @@ function ties(): readonly IStagedCase[] {
       does: () => [
         wornOn.wears("tie", neck), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("slides/end")),
         propAct.drives({ id: "slides", from: BEGIN, join: worked("tie", ["knot", { x: 0.8, y: 0, z: 0.6 }]), joint: ["tie", "knotDrop"], arrives: 0.6, values, lasts: settle }),
-        propAct.home(at("slides/end"), "right", 0.6), playRows("wears", 0.3, [[0, still(wears)], [0.6, wears], [slides + settle, wears], [0.6, still(wears)]]),
+        propAct.home(at("slides/end"), "right", 0.6), playRows.once("wears", 0.3, wears, [0.6, slides + settle, 0.6]),
         ...(steady ? [
           propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, 0.6, at("slides/end")),
           ...propAct.steadies("steadies", "left", BEGIN, worked("tie", ["narrowBlade", { x: 0.6, y: 0, z: 0.8 }, AXES.down], "left"), 0.6, "slides/end", 0.6),
@@ -197,7 +196,7 @@ function ties(): readonly IStagedCase[] {
 /** The left hand before the waist with its back up, until a moment. */
 function shows(until: string, reach: number = 0.6): readonly IAutoMovieStagingStatement[] {
   return [
-    propAct.brings("shows", BEGIN, [comesTo(onPart("a", "leftPalm"), handAt("left", { out: limbs.arm(0.05), up: limbs.arm(-0.26), ahead: limbs.arm(0.4), fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 } }), reach)], at(until)),
+    propAct.brings("shows", BEGIN, [comesTo(onPart("a", "leftPalm"), handAt("left", { ...limbs.reach(0.05, -0.26, 0.4), fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 } }), reach)], at(until)),
     propAct.shapes("eases", BEGIN, "left", FINGERS.eased, reach, at(until)), propAct.home(at("shows/end"), "left", 0.6),
   ];
 }

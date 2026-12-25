@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { GROUND_TOP } from "./GROUND_TOP";
 
 /** A person who lies on the back from the first second on. */
 export namespace liesOnBack {
@@ -26,7 +27,7 @@ export namespace liesOnBack {
   }
 
   /** What lies bears the body to the end of the staging: the act `<person> lies`. */
-  export function stays(person: string, on: IAutoMovieFrameReference = onPart("ground", "top")): IAutoMovieStagingGroup {
+  export function stays(person: string, on: IAutoMovieFrameReference = GROUND_TOP): IAutoMovieStagingGroup {
     const bears = (end: string) => ({ a: on, b: onPart(person, end), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN } });
     return AutoMovieMotionContact.bear({
       id: `${person} lies`, location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,

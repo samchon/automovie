@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
-import type { AutoMovieBodySide } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
@@ -18,6 +18,8 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { inclined } from "./inclined";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -95,12 +97,11 @@ function tricepsExtension(): IStagedCase {
 
 /** A dumbbell in each hand from beside the chest to straight upright arms. */
 function dumbbellPress(incline: number): IStagedCase {
-  const [sin, cos] = [Math.sin((incline * Math.PI) / 180), Math.cos((incline * Math.PI) / 180)];
   // Upright in the world, seen from a chest that lies back.
-  const upright = { x: 0, y: sin, z: cos } as const;
-  const toFeet = { x: 0, y: -cos, z: sin } as const;
-  const top: handAt.IPlace = { out: limbs.metre(0.18), up: limbs.metre(0.2 + 0.56 * sin), ahead: limbs.metre(0.56 * cos), fingers: upright, palm: toFeet };
-  const low: handAt.IPlace = { out: limbs.metre(0.44), up: limbs.metre(0.12 + 0.2 * sin), ahead: limbs.metre(0.2 * cos), fingers: upright, palm: toFeet };
+  const upright: IAutoMovieVector3 = inclined(AXES.ahead, AXES.up, incline);
+  const toFeet: IAutoMovieVector3 = inclined(AXES.down, AXES.ahead, incline);
+  const top: handAt.IPlace = { out: limbs.metre(0.18), up: limbs.metre(0.2 + 0.56 * upright.y), ahead: limbs.metre(0.56 * upright.z), fingers: upright, palm: toFeet };
+  const low: handAt.IPlace = { out: limbs.metre(0.44), up: limbs.metre(0.12 + 0.2 * upright.y), ahead: limbs.metre(0.2 * upright.z), fingers: upright, palm: toFeet };
   return pairSet(`bench-set-dumbbell-press-${incline}`, incline, top, low, (n) => SIDES.flatMap((side) => [
     seen.leans(`${side}UpperArm`, `${side}Hand`, AXES.up, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans(`${side}LowerArm`, `${side}Hand`, AXES.up, when, { most: 25 })),
     seen.past(`${side}Palm`, "sternum", AXES[side], `set/bottom${n}`, { least: limbs.metre(0.12) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.3) }, AXES.up),
@@ -110,7 +111,7 @@ function dumbbellPress(incline: number): IStagedCase {
 /** Nearly straight arms open to the sides until they are level, and close over the chest. */
 function chestFly(): IStagedCase {
   const top: handAt.IPlace = { out: limbs.metre(0.14), up: limbs.metre(0.2), ahead: limbs.metre(0.54), fingers: AXES.ahead, palm: handAt.INWARD };
-  const low: handAt.IPlace = { out: limbs.metre(0.74), up: limbs.metre(0.18), ahead: limbs.metre(0.04), fingers: { x: 1, y: 0, z: 0 }, palm: AXES.ahead };
+  const low: handAt.IPlace = { out: limbs.metre(0.74), up: limbs.metre(0.18), ahead: limbs.metre(0.04), fingers: handAt.OUTWARD, palm: AXES.ahead };
   return pairSet("bench-set-chest-fly", 0, top, low, (n) => [
     seen.apart("leftPalm", "rightPalm", `set/top${n}`, { most: limbs.metre(0.45) }), seen.apart("leftPalm", "rightPalm", `set/bottom${n}`, { least: limbs.metre(1.1) }),
     ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 40), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 40), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, `set/bottom${n}`, { least: limbs.metre(-0.18), most: limbs.metre(0.18) })]),
@@ -215,7 +216,7 @@ function lain({ incline, grip, load, shaft }: ILain): Omit<setCase.ISet, "finger
   return {
     positions: [
       ...(grip === undefined ? [] : [
-        { ...BENT, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...BENT, feet: [weight.barAt(grip, weight.DISC, AHEAD)], name: "grips", arrives: 0.4 }, { hips: {}, arms: HANGING, hands: onSides.GRIPPED, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))], name: "stands", arrives: 1.1 },
+        { ...BENT, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...BENT, feet: [weight.barAt(grip, weight.DISC, AHEAD)], name: "grips", arrives: 0.4 }, { ...setCase.STANDS, hands: onSides.GRIPPED, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))], name: "stands", arrives: 1.1 },
       ]),
       { ...lap, name: "sits", arrives: 1.1 }, { ...lying(incline ?? 0), hands: onSides.GRIPPED, feet: [chestOn(incline ?? 0), ...onChest], name: "lies", arrives: 1.1 },
     ],
@@ -250,7 +251,7 @@ function chestOn(incline: number): IAutoMovieMotionPlacing {
 
 /** A part of the body so far up and ahead of the front end of the pad. */
 function partOver(part: string, place: Pick<sized.IPlace, "y" | "z">): IAutoMovieMotionPlacing {
-  return { ...floorWay.raised(part, limbs.metres(place)), in: shifted(onPart("ground", "top"), BENCH) };
+  return { ...floorWay.raised(part, limbs.metres(place)), in: shifted(GROUND_TOP, BENCH) };
 }
 
 /** The bar so far up and ahead of the front end of the pad. */

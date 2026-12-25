@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -15,6 +16,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -28,7 +30,6 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softThing } from "./softThing";
-import { still } from "../../../internal/expression/still";
 import { takesMatter } from "./takesMatter";
 import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -80,11 +81,11 @@ function wakes(): IStagedCase {
       // The seat slides over the mattress to its edge.
       lain("seat", { from: "begin", to: "sat", sets: null }, { ...ON_FACE, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
-      ...SIDES.map((side): IContact => ({ a: shifted(onPart("ground", "top"), { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
+      ...SIDES.map((side): IContact => ({ a: shifted(GROUND_TOP, { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [
-      playRows("wakes", setCase.BEGIN, [[0, still(groggy)], [2, groggy], [2.5, groggy], [2, still(groggy)]]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, AXES.up), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, AXES.up),
+      playRows.once("wakes", setCase.BEGIN, groggy, [2, 2.5, 2]), seen.moved("sternum", "set/begin", "set/sat", { least: limbs.leg(0.16) }, AXES.up), seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.38) }, AXES.up),
     ],
   });
   return {
@@ -125,7 +126,7 @@ interface IHeld {
 function pullsUp(): IStagedCase {
   const held = (side: AutoMovieBodySide, own: 1 | -1): IHeld => ({ site: `${side}Hem`, high: limbs.arms({ x: 0.31 * own, y: 0.45, z: -0.43 }), fingers: { x: -0.8 * own, y: 0, z: 0.6 } });
   return companyCase("bed-pull-blanket-self", {
-    seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })], boxes: [blanket()],
+    seconds: 3.4, persons: [], things: (person) => [bed(ORIGIN), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })], boxes: [blanket()],
     does: () => [liesOnBack.stays("a", SURFACE), ...draws(BEGIN, { left: held("left", 1), right: held("right", -1) })],
   });
 }

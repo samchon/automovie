@@ -21,13 +21,13 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
 export function evadeCases(): readonly IStagedCase[] {
   return [
     setCase("evade-lean-back", {
-      positions: [LEANS, BACK], contacts: stanceWay.into({ pose: { hips: {}, arms: HANGING } }).on(null), balanced: ALWAYS, also: leaned("set/still"),
+      positions: [LEANS, BACK], contacts: stanceWay.into({ pose: setCase.STANDS }).on(null), balanced: ALWAYS, also: leaned("set/still"),
     }),
     dodge("evade-dodge", "right"), dodge("evade-dodge-turning", "right", { turn: 30 }), dodge("evade-dodge-left", "left"), dodge("evade-dodge-left-turning", "left", { turn: -30 }),
     ...SIDES.map((side) => dodge(`evade-dodge-guarded-${side}`, side, { guarded: true })),
     dodge("evade-startle-to-dodge", "right", { before: [
-      { name: "startle", arrives: 0.2, hips: limbs.legs({ y: -0.054, z: -0.065 }), chest: { z: 0 }, arms: HANGING, hands: FACE }, { name: "eased", arrives: 0.4, hips: {}, arms: HANGING },
-      { name: "flinch", arrives: 0.2, hips: limbs.legs({ y: -0.032, z: -0.043 }), chest: { z: 0 }, arms: HANGING, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.207, 0.345, 0.414), fingers: UPWARD, palm: handAt.INWARD } }) }, { name: "again", arrives: 0.4, hips: {}, arms: HANGING },
+      { name: "startle", arrives: 0.2, hips: limbs.legs({ y: -0.054, z: -0.065 }), chest: { z: 0 }, arms: HANGING, hands: FACE }, { name: "eased", arrives: 0.4, ...setCase.STANDS },
+      { name: "flinch", arrives: 0.2, hips: limbs.legs({ y: -0.032, z: -0.043 }), chest: { z: 0 }, arms: HANGING, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.207, 0.345, 0.414), fingers: UPWARD, palm: handAt.INWARD } }) }, { name: "again", arrives: 0.4, ...setCase.STANDS },
       LEANS, BACK,
     ] }),
   ];
@@ -41,7 +41,7 @@ const GUARD: setCase.IPosition["hands"] = onSides({ fingers: FINGERS.fist, at: {
 
 /** The trunk leans back by 14 degrees over hips that go back a little. */
 const LEANS: setCase.IPosition = { name: "leans", arrives: 0.25, hips: limbs.legs({ y: -0.011, z: -0.065 }), chest: limbs.legs({ z: -0.151 }), arms: HANGING };
-const BACK: setCase.IPosition = { name: "upright", arrives: 0.5, hips: {}, arms: HANGING };
+const BACK: setCase.IPosition = { name: "upright", arrives: 0.5, ...setCase.STANDS };
 
 /** The head goes farther back than the hips. */
 function leaned(since: string) {
@@ -61,7 +61,7 @@ function dodge(name: string, side: AutoMovieBodySide, { turn = 0, guarded = fals
   });
   const first: string = before.at(-1)?.name ?? "still";
   return setCase(name, {
-    positions: [...(guarded ? [{ name: "raises", arrives: 0.4, hips: {}, arms: HANGING, hands: GUARD }] : []), ...before, ...way.positions], contacts: [...way.contacts, ...way.on(null)], balanced: way.balanced,
+    positions: [...(guarded ? [{ name: "raises", arrives: 0.4, ...setCase.STANDS, hands: GUARD }] : []), ...before, ...way.positions], contacts: [...way.contacts, ...way.on(null)], balanced: way.balanced,
     also: [
       seen.moved("hips", `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.053), most: limbs.leg(FAR + 0.053) }, { x: Math.sign(x), y: 0, z: 0 }), ...SIDES.map((foot) => seen.moved(`${foot}Sole`, `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.032), most: limbs.leg(FAR + 0.032) })),
       ...(turn === 0 ? [] : [seen.turned("chest", { type: "world" }, "set/stance", { least: turn - 12, most: turn + 12 })]),

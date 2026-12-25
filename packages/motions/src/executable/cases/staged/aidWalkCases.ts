@@ -4,7 +4,6 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatemen
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
-import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 
 import { here } from "../../../internal/test/here";
@@ -17,6 +16,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { aidWay } from "./aidWay";
 import { beat } from "../../../internal/whole-body/beat";
@@ -27,7 +27,6 @@ import { goesWay } from "./goesWay";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { rollsOn } from "./rollsOn";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -64,7 +63,7 @@ function caned(): IStagedCase {
     also: () => [
       aidWay.takes({ side: "right", thing: "cane", site: "grip", radius: 0.015 }, place(0)),
       aidWay.sets({ id: "sets", thing: "cane", walk, stops: ROUNDS.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6 }),
-      ...ROUNDS.map((n) => promised(`the cane stands at ${n + 1}`, here(), at(`sets/contact${n}`), { type: "distance", from: worldAt(place(n + 1)), to: onPart("cane", "tip") }, { most: 0.03 })),
+      ...ROUNDS.map((n) => seen.apart(onPart("cane", "tip"), worldAt(place(n + 1)), `sets/contact${n}`, { most: 0.03 })),
     ],
   });
 }
@@ -81,7 +80,7 @@ function framed(): IStagedCase {
       aidWay.takes({ side: "left", thing: "frame", site: "leftGrip", radius: 0.0135 }, place(0)), ...aidWay.follows({ side: "right", thing: "frame", site: "rightGrip", radius: 0.0135 }, null),
       ...["leftFold", "rightFold"].map((joint) => jointKept("frame", joint, 0)),
       aidWay.sets({ id: "sets", thing: "frame", walk, stops: rounds.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6, hold: LEVEL }),
-      ...rounds.map((n) => promised(`the frame stands at ${n + 1}`, here(), at(`sets/contact${n}`), { type: "distance", from: worldAt(place(n + 1)), to: onPart("frame", "tip") }, { most: 0.03 })),
+      ...rounds.map((n) => seen.apart(onPart("frame", "tip"), worldAt(place(n + 1)), `sets/contact${n}`, { most: 0.03 })),
       // Neither foot moves before the frame stands.
       ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/land2", "sets/contact1", { most: limbs.leg(0.032) })),
     ],
@@ -137,7 +136,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
           stanceWay.placed("right", { z: step }, { from: "footDown1", to: "footUp2", sets: null }), stanceWay.placed("right", { z: 2 * step }, { from: "footDown2", to: null, sets: null }), ...SIDES.flatMap(planted),
         ],
       }),
-      seen.past("leftSole", onPart("ground", "top"), AXES.up, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
+      seen.past("leftSole", GROUND_TOP, AXES.up, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
     ],
   });
 }
@@ -180,7 +179,7 @@ function rolled(sits: boolean): IStagedCase {
         contacts: [...walked.contacts(null), ...(sits ? [{ a: onPart("rollator", "seat"), b: onPart("a", "seat"), hold: SEATED, from: "sits", to: null, sets: null }] : [])],
         balanced: sits ? walked.balanced.slice(0, 1) : walked.balanced,
       }),
-      ...(sits ? [promised("the walker sits on it", here(), at("goes/rests"), { type: "distance", from: onPart("rollator", "seat"), to: onPart("a", "seat") }, { most: 0.12 })] : []),
+      ...(sits ? [seen.apart("seat", onPart("rollator", "seat"), "goes/rests", { most: 0.12 })] : []),
     ],
   });
 }

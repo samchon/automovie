@@ -17,6 +17,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
 import { standsStill } from "./standsStill";
@@ -93,7 +94,7 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
           AutoMovieMotionReach.look({ ...act, id: `${part}Back`, from: leaves, toward: aside(ORIGIN, 0), within: 3, arrives: 0.4, lasts: 0 }),
         ];
       };
-      const stands = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a"), along: AXES.up };
+      const stands = { type: "distance" as const, from: GROUND_TOP, to: onPart("a"), along: AXES.up };
       return {
         seconds: waits + 2.5, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
@@ -109,7 +110,7 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
             ...follows("chest", ["spine", "chest"], ["twist"], trunk, 0.7),
             // It turns to the left, so the right shoulder comes ahead of the left one.
             promised("the trunk turns with it", here(), at("chest/arrival"), {
-              type: "angle", a: { type: "world" }, axisA: AXES.left, b: onPart("a", "chest"), axisB: AXES.left, about: { x: 0, y: 1, z: 0 },
+              type: "angle", a: { type: "world" }, axisA: AXES.left, b: onPart("a", "chest"), axisB: AXES.left, about: AXES.up,
             }, { least: 10 }),
           ]),
           ...(waits === 0 ? [] : [promised("the eyes wait for the cue", here(), during(STAGE_START, from),

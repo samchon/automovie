@@ -2,7 +2,6 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
@@ -11,6 +10,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -112,5 +112,5 @@ function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStaged
 }
 
 function gone(person: string, when: string, metres: number): ReturnType<typeof promised> {
-  return promised(`${person} has gone the way`, here(), at(when), { type: "distance", from: held(onPart(person), STAGE_START), to: onPart(person), along: AXES.ahead }, { least: metres });
+  return seen.moved(onPart(person), STAGE_START.id, when, { least: metres }, AXES.ahead);
 }

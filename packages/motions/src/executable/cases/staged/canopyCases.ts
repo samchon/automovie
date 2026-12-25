@@ -1,8 +1,8 @@
 import type { AutoMovieBodySide, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -18,10 +18,11 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softThing } from "./softThing";
@@ -50,19 +51,19 @@ function lands(): IStagedCase {
           beat("absorbed", GIVES, { root: below(setCase.hipsAt(limbs.legs({ y: -0.42, z: -0.25 }))), named: [below(setCase.chestAt(limbs.legs({ z: 0.03 })))] }),
           beat("stood", RISES, { root: below(setCase.hipsAt({})) }),
         ],
-        contacts: SIDES.map((side) => ({ a: shifted(onPart("ground", "top"), { x: limbs.stance(0.5 * outOf(side)) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
+        contacts: SIDES.map((side) => ({ a: shifted(GROUND_TOP, { x: limbs.stance(0.5 * outOf(side)) }), b: onPart("a", `${side}Sole`), from: "land", to: null, sets: "nears" })),
       }),
       AutoMovieMotionForce.immerse({
         id: "air bears", location: here(), from: STAGE_START, lasts: null,
-        fluid: { on: { bodies: ["canopy"] }, surface: { type: "world" }, bounded: false, density: 1.2, viscosity: 1.8e-5, flow: { x: 0, y: 0, z: 0 } },
+        fluid: { on: { bodies: ["canopy"] }, surface: { type: "world" }, bounded: false, density: 1.2, viscosity: 1.8e-5, flow: ORIGIN },
       }),
       ...LINES.flatMap(({ id, rim, side }) => [made(`${id} is sewn on`, onPart(id, "top"), onPart("canopy", rim)), made(`${id} bears`, onPart(id, "low"), onPart("a", `${side}ShoulderTop`))]),
       ...SIDES.flatMap((side) => [
         ...propAct.steadies(`${side} hand goes to a line`, side, STAGE_START, { a: onPart(`${side}0`, "held"), b: onPart("a", `${side}Palm`), hold: propAct.ANYHOW }, 0.7, at("goes/land")),
         propAct.shapes(`${side} closes`, at(STAGE_START.id, 0.6), side, FINGERS.gripped, 0.2, at("goes/land")),
       ]),
-      promised("the canopy stays over the head", here(), { type: "interval", from, to }, { type: "distance", from: onPart("a", "crown"), to: onPart("canopy", "middle"), along: AXES.up }, { least: ABOVE - 1.5 }),
-      promised("the body goes down evenly", here(), { type: "between", from, to, share: 0.5 }, { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.down }, { least: HIGH / 2 - 0.2, most: HIGH / 2 + 0.2 }),
+      seen.past(onPart("canopy", "middle"), "crown", AXES.up, [from, to], { least: ABOVE - 1.5 }),
+      seen.moved(onPart("a"), STAGE_START.id, { type: "between", from, to, share: 0.5 }, { least: HIGH / 2 - 0.2, most: HIGH / 2 + 0.2 }, AXES.down),
     ],
   });
 }

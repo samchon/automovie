@@ -1,8 +1,5 @@
 import type { IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
-import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -12,7 +9,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
@@ -88,7 +84,7 @@ function round(name: string, solid: boolean): IStagedCase {
   return wayCase(`locomotion-${name}`, {
     goes: wayCase.walks({ steps, by: "scene", seconds: 0.6 }),
     boxes: solid ? [placeBox({ id: "solid", half: { x: 0.5, y: 0.5, z: 0.5 }, mass: null, at: { x: 0, y: 0.5, z: 2 } })] : [],
-    also: () => SIDES.map((side) => promised(`the ${side} foot stays off it`, here(), during(at("goes/begin"), null), { type: "distance", from: middle, to: onPart("a", `${side}Sole`) }, { least: 0.65 })),
+    also: () => SIDES.map((side) => seen.apart(`${side}Sole`, middle, ["goes/begin", null], { least: 0.65 })),
   });
 }
 

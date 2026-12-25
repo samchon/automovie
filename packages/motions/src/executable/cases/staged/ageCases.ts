@@ -15,6 +15,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -23,17 +24,15 @@ import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { turnCase } from "./turnCase";
@@ -97,7 +96,7 @@ function sits(): IStagedCase {
 function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const other: AutoMovieBodySide = otherOf(foot);
   const middle: number = 0.09 * outOf(foot);
-  const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: AXES.down } });
+  const arms = onSides({ at: { ...limbs.reach(0.96, 0.03, 0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: AXES.down } });
   const folded = (z: number) => footRaised(other, limbs.legs({ y: 0.38, z: z - 0.33 }));
   const over = (z: number, y: number) => ({ hips: limbs.legs({ x: middle, y, z }), chest: limbs.legs({ x: middle, z: z + 0.03 }), arms: HANGING, hands: arms });
   const each = [1, 2, 3].flatMap((n) => {
@@ -122,7 +121,7 @@ function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCas
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gather" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
-      ...[1, 2, 3].map((n) => promised(`hop ${n} leaves the ground`, here(), at(`set/leave${n}`, 0.12), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${foot}Sole`), along: AXES.up }, { least: limbs.leg(0.033) })),
+      ...[1, 2, 3].map((n) => seen.past(`${foot}Sole`, GROUND_TOP, AXES.up, at(`set/leave${n}`, 0.12), { least: limbs.leg(0.033) })),
       seen.bent(`${other}LowerLeg`, ["set/leave1", "set/land3"], 55, 130),
     ],
   }), person), name: `age-hop-${foot}` };
@@ -130,7 +129,7 @@ function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCas
 
 /** Once round to the left on small steps, with both arms out. */
 function twirl(): IStagedCase {
-  const arms = onSides({ at: { out: limbs.arm(1.13), up: limbs.arm(0.21), ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: AXES.down } });
+  const arms = onSides({ at: { out: limbs.arm(1.13), up: limbs.arm(0.21), ahead: 0, fingers: handAt.OUTWARD, palm: AXES.down } });
   return turnCase("age-twirl", { steps: [["left", 90, 0.35], ["right", 180, 0.3], ["left", 270, 0.3], ["right", 360, 0.3], ["left", 360, 0.35]], hands: arms, wears: FACES.grin, back: 0.6 });
 }
 
@@ -150,7 +149,7 @@ function tugs(): IStagedCase {
         id: "gives", location: here(), from: taken, touches: [], period: { least: cycle, most: cycle }, count,
         places: [{ end: onPart("b", "leftPalm"), target: shifted(held(onPart("b", "leftPalm"), taken), limbs.arms({ z: 0.09 }, "b")), share: 0.45, sets: 1 }, { end: onPart("b", "leftPalm"), target: held(onPart("b", "leftPalm"), taken), share: 1, sets: null }],
       }),
-      playRows("pleads", 0.9, [[0, still(FACES.imploring)], [0.3, FACES.imploring], [count * cycle, FACES.imploring], [0.5, still(FACES.imploring)]]),
+      playRows.once("pleads", 0.9, FACES.imploring, [0.3, count * cycle, 0.5]),
       propAct.home(at("takes/end"), "right", 0.6),
     ],
   });
@@ -158,14 +157,14 @@ function tugs(): IStagedCase {
 
 /** Wide and flat steps with both hands beside the ears, the trunk rolling, and one near fall. */
 function toddles(): IStagedCase {
-  const up: handAt.IPlace = { out: limbs.arm(0.56), up: limbs.arm(0.61), ahead: limbs.arm(0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: AXES.ahead };
+  const up: handAt.IPlace = { ...limbs.reach(0.56, 0.61, 0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: AXES.ahead };
   const rolls = (degrees: number): playRows.IShown => ({ "spine.abduction": degrees });
   return walkCase("toddler", {
     step: 0.22, seconds: 0.55, steps: 8, wide: 0.05, lifts: 0.065, lowers: -0.022, bobs: 0.011, shared: 0.35, wears: FACES.alert, strays: [[0, 0], [0.03, -0.02], [0, 0.03], [-0.03, 0], [0.02, 0.02]],
     hands: () => ({ at: up, fingers: FINGERS.eased }),
     also: [
       playRows("rolls", 1.2, pulsed(rolls(0), [rolls(5), rolls(-5)], { count: 6, seconds: 0.55 })),
-      playRows("totters", 1.8, [[0, { "chest.flexion": 0, "head.flexion": 0 }], [0.2, { "chest.flexion": 9, "head.flexion": -6 }], [0.1, { "chest.flexion": 9, "head.flexion": -6 }], [0.3, { "chest.flexion": 0, "head.flexion": 0 }]]),
+      playRows.once("totters", 1.8, { "chest.flexion": 9, "head.flexion": -6 }, [0.2, 0.1, 0.3]),
       ...SIDES.map((side) => seen.past(`${side}Palm`, `${side}ShoulderTop`, AXES.up, ["walk/land2", "walk/land6"], { least: 0 })),
     ],
   });

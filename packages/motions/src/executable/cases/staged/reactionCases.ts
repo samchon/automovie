@@ -20,6 +20,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -99,7 +100,7 @@ function staggers(name: string, away: IAutoMovieVector3, steps?: AutoMovieMotion
   return alone(name, BEGIN + 2.2, [
     AutoMovieMotionReaction.stagger({ ...START, id: "staggers", way: away, ...(steps === undefined ? {} : { steps }) }), seen.moved("hips", STAGE_START.id, "staggers/tipped", { least: limbs.leg(0.022) }, away),
     ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "staggers/stands", { least: limbs.leg(ends - 0.08), most: limbs.leg(ends + 0.08) }, away)),
-    ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, "staggers/stands", { most: limbs.leg(0.01) })),
+    ...SIDES.map((side) => seen.past(`${side}Sole`, GROUND_TOP, AXES.up, "staggers/stands", { most: limbs.leg(0.01) })),
   ]);
 }
 
@@ -114,7 +115,7 @@ function falls(name: string, onto: AutoMovieMotionReaction.IFall["onto"], rises:
       // The head lies behind the seat, and the face looks up.
       seen.past("head", "hips", AXES.back, "falls/supine", { least: limbs.leg(0.431) }), seen.past("noseBridge", "headBack", AXES.up, "falls/supine", { least: limbs.leg(0.108) }),
     ] : [
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), AXES.up, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", onPart("ground", "top"), AXES.up, "falls/braced", { least: limbs.leg(0.108) }),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", GROUND_TOP, AXES.up, "falls/braced", { least: limbs.leg(0.108) }),
       seen.past("head", "hips", AXES.ahead, "falls/prone", { least: limbs.leg(0.431) }), seen.past("headBack", "noseBridge", AXES.up, "falls/prone", { least: 0 }),
     ]),
     ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back" }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
@@ -127,7 +128,7 @@ function thrown(): IStagedCase {
   /** The hips some metres ahead of where they stood, and some legs up. A height that is not stated follows from what they lie on. */
   const hipsAt = (z: number, y?: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, z, ...(y === undefined ? {} : { y: limbs.leg(y) }) }, spread: { distance: 0.08, angle: 25 } });
   const [hips, chest] = [onPart("b"), onPart("b", "chest")];
-  const lain = (part: string): IContact => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: tilted(50), from: "struck", to: null, sets: "falls" });
+  const lain = (part: string): IContact => ({ a: GROUND_TOP, b: onPart("a", part), hold: tilted(50), from: "struck", to: null, sets: "falls" });
   return companyCase("reaction-thrown", {
     seconds: BEGIN + loads + over + falls + strikes + rests + 0.8,
     // The back of the thrower is before the one who is thrown.
@@ -154,8 +155,8 @@ function thrown(): IStagedCase {
           { end: chest, target: shifted(held(chest, STAGE_START), limbs.legs({ y: -0.31, z: 0.22 }, "b")), arrives: at("set/over"), stance: UNSTATED }, { end: chest, target: held(chest, STAGE_START), arrives: at("set/lies"), stance: UNSTATED },
         ],
       }),
-      seen.past("leftSole", onPart("ground", "top"), AXES.up, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, AXES.ahead, "set/lies", { least: limbs.metre(0.3) }),
-      seen.past("noseBridge", "headBack", AXES.up, "set/lies", { least: limbs.leg(0.054) }), promised("the thrower stands", here(), at("set/lies"), { type: "distance", from: held(hips, STAGE_START), to: hips }, { most: limbs.metre(0.1) }),
+      seen.past("leftSole", GROUND_TOP, AXES.up, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, AXES.ahead, "set/lies", { least: limbs.metre(0.3) }),
+      seen.past("noseBridge", "headBack", AXES.up, "set/lies", { least: limbs.leg(0.054) }), seen.moved(hips, STAGE_START.id, "set/lies", { most: limbs.metre(0.1) }),
     ],
   });
 }

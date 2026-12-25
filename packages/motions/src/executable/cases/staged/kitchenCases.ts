@@ -26,7 +26,6 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
 import { softBlock } from "./softBlock";
@@ -161,7 +160,7 @@ function dough(z: number, size: Pick<softBlock.IBlock, "width" | "height" | "dep
 
 /** A point of the dough is no higher over the bench than what pressed it, give or take 5 mm of what bulges beside it. */
 function pressed(site: string, when: IAutoMovieInstantReference, height: number): IAutoMovieStagingStatement {
-  return promised("the dough gives way", here(), when, { type: "distance", from: workBench.spot(0, 0), to: onPart("dough", site), along: AXES.up }, { most: height + 0.005 });
+  return seen.past(onPart("dough", site), workBench.spot(0, 0), AXES.up, when, { most: height + 0.005 });
 }
 
 /** Both palms push the dough away, fold it back and turn it, with the weight of the trunk behind. */
@@ -286,7 +285,7 @@ function tastes(): IStagedCase {
       propAct.brings("cools", at("raises/arrival1"), [propAct.comes(bowl, lips(0.08, 0.02), 0.5, nearly(12))], 0.9), propAct.brings("tastes", at("cools/end"), [propAct.comes(bowl, lips(0.012, 0), 0.5, nearly(12))], 0.5),
       propAct.brings("lowers", at("tastes/end"), [propAct.comes(bowl, outAt({ x: -0.08, y: 1.2, z: 0.36 }, AXES.up, toHand), 0.6, nearly(20))], 0.6), propAct.home(at("lowers/end"), "right", 0.6),
       propAct.brings("catches", at("raises/arrival0"), [propAct.comes(onPart("a", "leftPalm"), shifted(bowl, { y: -0.09 }), 0.8, nearly(30))], at("tastes/end")), propAct.home(at("catches/end"), "left", 0.6), propAct.shapes("cups", at("raises/arrival0"), "left", FINGERS.cupped, 0.6, at("catches/end")),
-      playRows("blows", 2.2, [[0, still(blows)], [0.3, blows], [0.9, blows], [0.2, still(blows)]]), playRows("judges", 4.3, [[0, still(judges)], [0.6, judges], [0.6, judges], [0.5, still(judges)]]),
+      playRows.once("blows", 2.2, blows, [0.3, 0.9, 0.2]), playRows.once("judges", 4.3, judges, [0.6, 0.6, 0.5]),
       seen.apart(bowl, mouth, ["cools/brought", "cools/end"], { least: 0.06, most: 0.1 }), seen.apart(bowl, mouth, ["tastes/brought", "tastes/end"], { most: 0.02 }),
     ],
   });

@@ -22,6 +22,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -93,7 +94,7 @@ function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z],
         leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns: (jump.step?.z ?? 0) + (jump.ahead ?? 0),
       }),
       ...(follows ? [bodyWish.looks("the wrist turns over", "a", palm, { at: at("throw/finish"), from: at("throw/release") }, v(0, -0.57, 0.82))] : []),
-      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), AXES.up, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", AXES.up, "throw/release", { least: limbs.metre(0.1) }), seen.past(palm, guides, AXES.up, "throw/finish", { least: 0 }),
+      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", AXES.up, "throw/release", { least: limbs.metre(0.1) }), seen.past(palm, guides, AXES.up, "throw/finish", { least: 0 }),
       seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: limbs.leg(0.108) }, AXES.up), ballAct.LANDS,
     ],
   });
@@ -107,7 +108,7 @@ function rebound(): IStagedCase {
     does: () => [
       jumpWay({ flight }), ...ballAct.catches({ person: "a", from: at("goes/still"), kind: "basketball", hands: ballAct.BOTH, arrives: at("goes/air"), gives: v(0, 1.4, 0.32), yields: 0.6 }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, "crown", AXES.up, "catch/contact", { least: limbs.arm(0.345) }), seen.past(`${side}Palm`, "chin", AXES.up, "catch/end", { most: limbs.arm(0.034) }), seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, "catch/contact", { least: limbs.leg(0.054) }),
+        seen.past(`${side}Palm`, "crown", AXES.up, "catch/contact", { least: limbs.arm(0.345) }), seen.past(`${side}Palm`, "chin", AXES.up, "catch/end", { most: limbs.arm(0.034) }), seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "catch/contact", { least: limbs.leg(0.054) }),
       ]),
     ],
   });

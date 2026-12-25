@@ -21,6 +21,7 @@ import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -252,7 +253,7 @@ function drags(): IStagedCase {
       ...SIDES.flatMap((side) => steadies(`${side} holds`, side, BEGIN, { a: onPart("b", `${side}Ribs`), b: facing(onPart("a", `${side}Palm`)), hold: tilted(50) }, 0.6, null)),
       // The back of the one lies against the breast of the other and goes along with it.
       AutoMovieMotionContact.hold({ id: "leans", location: here(), from: at("left holds/contact"), a: onPart("b", "upperBack"), b: facing(onPart("a", "sternum")), hold: tilted(40), arrives: 0.5, lead: 0, lasts: null, stance: UNSTATED }),
-      ...SIDES.map((side) => AutoMovieMotionContact.rest({ id: `${side} heel trails`, location: here(), from: at("leans/begin"), a: onPart("ground", "top"), b: facing(onPart("b", `${side}Heel`)), hold: trails, lasts: null, stance: UNSTATED })),
+      ...SIDES.map((side) => AutoMovieMotionContact.rest({ id: `${side} heel trails`, location: here(), from: at("leans/begin"), a: GROUND_TOP, b: facing(onPart("b", `${side}Heel`)), hold: trails, lasts: null, stance: UNSTATED })),
       playRows("strains", 0.8, [[0, still(face)], [0.5, face]]), seen.moved(onPart("b", "sternum"), "drags/begin", "drags/end", { most: -1.2 }, AXES.ahead),
     ],
   });

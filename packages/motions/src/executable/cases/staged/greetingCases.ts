@@ -9,6 +9,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionBow } from "../../../templates/expression/expressive/AutoMovieMotionBow";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
@@ -53,7 +55,7 @@ function bows(): readonly IStagedCase[] {
       ...bowed(polite), back: polite.rises,
       strokes: [{
         arrives: polite.lowers, lasts: polite.stays, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(20)]],
-        hands: { left: { fingers: FINGERS.flat, at: { out: limbs.arm(0.07), up: limbs.arm(-0.57), ahead: limbs.arm(0.29), fingers: { x: -0.8, y: -0.6, z: 0 }, palm: AXES.back } }, right: { fingers: FINGERS.flat } },
+        hands: { left: { fingers: FINGERS.flat, at: { ...limbs.reach(0.07, -0.57, 0.29), fingers: { x: -0.8, y: -0.6, z: 0 }, palm: AXES.back } }, right: { fingers: FINGERS.flat } },
       }],
     }),
     touchCase("gesture-bow-formal", {
@@ -114,13 +116,13 @@ function wavesOnTheWay(): IStagedCase {
   const [first, ...others] = swung(waving(0.431), waving(0.586), { arrives, count, cycle });
   return handCase("gesture-wave-on-the-way", {
     back: null, stands: () => [walkWay.walks(walk)], strokes: [first, ...others, { arrives: lowers, hands: onSides({ fingers: FINGERS.eased, at: armAt(0, 12) }) }],
-    also: [promised("the hand is up", here(), at("gesture/stroke1"), { type: "distance", from: onPart("a", "head"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.1) })],
+    also: [seen.past("rightPalm", "head", AXES.up, "gesture/stroke1", { least: limbs.arm(0.1) })],
   });
 }
 
 /** The hand is up for as long as stated: over the head, by the ear, for a taxi or against somebody. */
 function raised(): readonly IStagedCase[] {
-  const over = promised("the hand is over the head", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "head"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.604) });
+  const over = seen.past("rightPalm", "head", AXES.up, "gesture/shown", { least: limbs.arm(0.604) });
   return [
     signCase("gesture-raise-classroom", "raiseHand", { also: [over] }), signCase("gesture-raise-tired", "raiseTired", { side: "left" }), signCase("gesture-raise-tentative", "raiseTimid", { side: "left" }),
     signCase("gesture-raise-hailTaxi", "hail"), signCase("gesture-stop-palm", "stop", { side: "left" }),
@@ -143,9 +145,8 @@ function curtsy(depth: "light" | "formal", behind: AutoMovieBodySide): IStagedCa
   const { nods, ...sinks } = depth === "light" ? { sinks: 0.09, nods: 8, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.6 } : { sinks: 0.215, nods: 16, steps: 0.5, lowers: 0.9, stays: 0.8, rises: 1.1 };
   return handCase(`gesture-curtsy-${depth}`, {
     stands: () => [AutoMovieMotionBow.curtsy({ ...sinks, id: "curtsy", location: here(), from: STAGE_START, body: "a", behind })],
-    strokes: [{ arrives: sinks.steps + sinks.lowers, lasts: sinks.stays, hands: onSides({ fingers: FINGERS.eased, at: { out: limbs.arm(0.59), up: limbs.arm(-0.38), ahead: limbs.arm(0.16), fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
+    strokes: [{ arrives: sinks.steps + sinks.lowers, lasts: sinks.stays, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.59, -0.38, 0.16), fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
     wears: { "head.flexion": nods }, back: sinks.rises + sinks.steps + 0.3,
-    also: [promised("the swinging foot leaves the ground", here(), { type: "between", from: at("curtsy/still"), to: at("curtsy/placed"), share: 0.5 },
-      { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${behind}Heel`), along: AXES.up }, { least: limbs.leg(0.006) })],
+    also: [seen.past(`${behind}Heel`, GROUND_TOP, AXES.up, { type: "between", from: at("curtsy/still"), to: at("curtsy/placed"), share: 0.5 }, { least: limbs.leg(0.006) })],
   });
 }

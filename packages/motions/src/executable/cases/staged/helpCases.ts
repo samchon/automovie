@@ -33,7 +33,6 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { palmsMeet } from "./palmsMeet";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
@@ -173,7 +172,7 @@ function rocked(): IStagedCase {
       id: "sways", location: here(), from: at("lies/arrival"), lasts, ramp: 0.3, law: { type: "wave", period, sines: [{ amplitude: 0.04, phase: 0 }] },
       on: [onPart("infant"), onPart("a", "chest")].map((frame) => ({ type: "frame", frame, in: { type: "world" }, move: sideways })),
     }),
-    promised("it sways", here(), at("sways/begin", period / 4), { type: "distance", from: held(nape, at("sways/begin")), to: nape, along: sideways }, { least: limbs.metre(0.02) }),
+    seen.moved(nape, "sways/begin", at("sways/begin", period / 4), { least: limbs.metre(0.02) }, sideways),
   ]);
 }
 

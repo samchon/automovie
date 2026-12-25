@@ -9,6 +9,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -96,7 +97,7 @@ function splitStep(): IStagedCase {
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "absorbed", to: null }],
     also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, "set/air", { least: limbs.leg(0.006) }), seen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
+      ...SIDES.flatMap((side) => [seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "set/air", { least: limbs.leg(0.006) }), seen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
       seen.past("leftSole", "rightSole", AXES.left, ["set/land", "set/stood"], { least: limbs.leg(0.71), most: limbs.leg(0.795) }), seen.moved("hips", "set/land", "set/absorbed", { most: limbs.leg(-0.022) }, AXES.up),
     ],
   });

@@ -36,7 +36,6 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
 import { softThing } from "./softThing";
-import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { takesMatter } from "./takesMatter";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -457,7 +456,7 @@ function rinses(): IStagedCase {
     // The head hangs over the face, and the water ends on it.
     seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower({ reach: 0.38, falls: 0.3 })],
     does: () => [
-      running("shower"), propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows("tips", 0.3, [[0, still(tips)], [COMES, tips], [4, tips], [BACK, still(tips)]]),
+      running("shower"), propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows.once("tips", 0.3, tips, [COMES, 4, BACK]),
       ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: limbs.arm(0.103) })),
     ],
   });

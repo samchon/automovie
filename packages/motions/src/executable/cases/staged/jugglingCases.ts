@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -40,7 +41,7 @@ function twoBalls(): IStagedCase {
     AutoMovieMotionJuggling.juggle({
       id: "juggle", location: here(), from: BEGIN, prepares: PREPARES, lasts: null, before: [], after: SIDES.map((side) => lying(side, ballOf(side))),
       stance: {
-        ...UNSTATED, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: handAt(side, OUTER), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 12 } })),
+        ...UNSTATED, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: handAt(side, OUTER), place: ORIGIN, spread: { distance: 0.03, angle: 12 } })),
       },
       pattern: {
         period: { least: PASS, most: PASS }, count: 2,

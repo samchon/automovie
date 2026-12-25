@@ -5,6 +5,7 @@ import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -12,6 +13,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -83,7 +85,7 @@ function rises(): IStagedCase {
     contacts: [...way.contacts, ...way.on("rise"), ...SIDES.map((side) => stanceWay.stays(`${side}ToePads`, { from: "rise", to: null, sets: null }))],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
     also: SIDES.flatMap((side) => [
-      seen.past(`${side}Heel`, `${side}ToePads`, AXES.up, ["set/balance", "set/lower"], { least: limbs.leg(0.065) }), seen.past(`${side}Palm`, "crown", AXES.up, ["set/balance", "set/lower"], { least: 0 }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "set/stood", { most: limbs.leg(0.01) }),
+      seen.past(`${side}Heel`, `${side}ToePads`, AXES.up, ["set/balance", "set/lower"], { least: limbs.leg(0.065) }), seen.past(`${side}Palm`, "crown", AXES.up, ["set/balance", "set/lower"], { least: 0 }), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "set/stood", { most: limbs.leg(0.01) }),
     ]),
   });
 }
@@ -117,8 +119,8 @@ function pirouette(name: string, side: AutoMovieBodySide, turns: number): IStage
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "land", to: null }],
       beats: [
-        beat("still", begin, { root: { ...over(0, 0), place: { x: 0, y: 0, z: 0 } }, sets: "begin" }), beat("load", 0.7, { root: { ...over(-10, -0.09), place: { x: 0.03 * out, y: -0.09, z: 0.02 } }, named: [faces(0)] }), ...quarters,
-        beat("land", 0.35, { root: { ...over(0, -0.06), place: { x: 0, y: -0.06, z: 0 } }, named: [faces(0)] }), beat("stood", 0.7, { root: { ...over(0, 0), place: { x: 0, y: 0, z: 0 } } }),
+        beat("still", begin, { root: { ...over(0, 0), place: ORIGIN }, sets: "begin" }), beat("load", 0.7, { root: { ...over(-10, -0.09), place: { x: 0.03 * out, y: -0.09, z: 0.02 } }, named: [faces(0)] }), ...quarters,
+        beat("land", 0.35, { root: { ...over(0, -0.06), place: { x: 0, y: -0.06, z: 0 } }, named: [faces(0)] }), beat("stood", 0.7, { root: { ...over(0, 0), place: ORIGIN } }),
       ],
       contacts: [
         ...flat(side, "begin", "load"), ...flat(stands, "begin", "load"), stanceWay.stays(`${stands}ToePads`, { from: "load", to: "land", sets: null }, true),

@@ -159,7 +159,7 @@ function aims(lasts: AutoMovieMotionWhen): IAutoMovieStagingStatement {
 /** The shaft of the bolt points at the mark, and the second hand bears the fore-end. */
 function onMark(when: string): readonly IAutoMovieStagingStatement[] {
   return [
-    promised("the bolt points at the mark", here(), at(when), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("bolt", "nock"), axisB: { x: 0, y: 1, z: 0 } }, { most: 4 }),
+    promised("the bolt points at the mark", here(), at(when), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("bolt", "nock"), axisB: AXES.up }, { most: 4 }),
     seen.apart(FORE_END, "leftPalm", when, { most: 0.06 }),
   ];
 }

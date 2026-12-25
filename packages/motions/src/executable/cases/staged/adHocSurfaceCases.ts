@@ -4,7 +4,6 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStat
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 
 import { here } from "../../../internal/test/here";
@@ -111,7 +110,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     { ...sits, name: "contact", arrives: 0.3, meets: [], arms: [20, 10], hands: undefined }, { ...sits, name: "seated", arrives: 0.4 },
     { ...sits, name: "rested", arrives: 0.4 }, { ...sits, name: "rise", arrives: 1.4 },
     ...(stays ? [] : [
-      { ...sits, name: "gathered", arrives: 0.3, over: undefined, hips: seat, chest: limbs.metres({ z: 0.04 }), meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, hips: {}, arms: HANGING }, { name: "stood", arrives: 0.4, hips: {}, arms: HANGING },
+      { ...sits, name: "gathered", arrives: 0.3, over: undefined, hips: seat, chest: limbs.metres({ z: 0.04 }), meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, ...setCase.STANDS }, { name: "stood", arrives: 0.4, ...setCase.STANDS },
     ]),
   ];
   return setCase(`surface-perch-${name}`, {
@@ -122,7 +121,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
     beside: () => [inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 }), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
     also: [
       seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), AXES.up, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
-      ...meets.map(([end, on]) => promised(`the ${end} rests`, here(), during(at("set/rested"), at("set/rise")), { type: "distance", from: on, to: onPart("a", end) }, { most: 0.04 })),
+      ...meets.map(([end, on]) => seen.apart(end, on, ["set/rested", "set/rise"], { most: 0.04 })),
       ...(leans === undefined ? [] : [leaning(...leans)]),
       ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, AXES.left, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
     ],
@@ -146,7 +145,7 @@ function propped(foot: AutoMovieBodySide, bends: boolean): IStagedCase {
     positions: [
       { name: "loads", arrives: 0.4, hips: over, arms: HANGING }, { name: "lifts", arrives: 0.4, hips: over, arms: HANGING, feet: up }, { name: "placed", arrives: 0.3, hips: over, arms: HANGING },
       { ...rest, name: "rest", arrives: 0.5 }, { ...rest, name: "relax", arrives: 2 }, { name: "leaves", arrives: 0.5, hips: over, arms: HANGING },
-      { name: "lowers", arrives: 0.35, hips: over, arms: HANGING, feet: up }, { name: "down", arrives: 0.4, hips: over, arms: HANGING }, { name: "stood", arrives: 0.4, hips: {}, arms: HANGING },
+      { name: "lowers", arrives: 0.35, hips: over, arms: HANGING, feet: up }, { name: "down", arrives: 0.4, hips: over, arms: HANGING }, { name: "stood", arrives: 0.4, ...setCase.STANDS },
     ],
     contacts: [
       ...FOOT_PARTS.map((part) => footing(`${stands}${part}`, {}, { from: "begin", to: null, sets: null })),

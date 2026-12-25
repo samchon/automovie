@@ -12,6 +12,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
 import { armAt } from "./armAt";
@@ -22,7 +23,6 @@ import { footing } from "./footing";
 import { handAt } from "./handAt";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { tumbleWay } from "./tumbleWay";
@@ -37,8 +37,6 @@ import { secondsOf } from "./secondsOf";
 export function gymnasticsCases(): readonly IStagedCase[] {
   return [handstand(), salto("front", 1), salto("back", -0.7), dive()];
 }
-
-const GROUND = onPart("ground", "top");
 
 /** Both hands come down ahead of a foot, one leg and then the other one goes up, and the body stands on the hands for two seconds. */
 function handstand(): IStagedCase {
@@ -66,7 +64,7 @@ function handstand(): IStagedCase {
           tumbleWay.sole(lead, lead1, 0, { from: "release", to: null, sets: "held" }), tumbleWay.sole(other, aside(other, 0.1, 0.5), 0, { from: "stood", to: null, sets: "release" }),
         ],
       }),
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND, AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.02 }), seen.past(`${side}Foot`, "hips", AXES.up, ["tumbles/inverted", "tumbles/held"], { least: limbs.leg(0.753) })]),
+      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.02 }), seen.past(`${side}Foot`, "hips", AXES.up, ["tumbles/inverted", "tumbles/held"], { least: limbs.leg(0.753) })]),
       seen.moved("hips", "tumbles/inverted", ["tumbles/inverted", "tumbles/held"], { most: limbs.leg(0.064) }),
     ],
   });
@@ -121,7 +119,7 @@ function dive(): IStagedCase {
       ...SIDES.map((side) => propAct.brings(`${side} arm goes up`, at(STAGE_START.id, still), [propAct.comes(onPart("a", `${side}Palm`), handAt(side, low), sinks, propAct.nearly(35))], 0)),
       ...SIDES.map((side) => propAct.keeps(`${side} arm stays up`, at("dives/low"), propAct.comes(onPart("a", `${side}Palm`), handAt(side, over), pushes + 0.3, propAct.nearly(35)))),
       seen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), seen.past("hips", "crown", AXES.up, "enters", { least: limbs.leg(0.43) }), seen.past("leftFoot", "hips", AXES.up, "enters", { least: limbs.leg(0.54) }), seen.past("crown", "leftPalm", AXES.up, "enters", { least: limbs.arm(0.17) }),
-      promised("the water stops it below the surface", here(), at(STAGE_START.id, still + sinks + pushes + turns + stops), { type: "distance", from: surface, to: onPart("a"), along: AXES.up }, { least: -water, most: 0 }),
+      seen.past(onPart("a"), surface, AXES.up, at(STAGE_START.id, still + sinks + pushes + turns + stops), { least: -water, most: 0 }),
     ],
   });
 }

@@ -15,7 +15,7 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
  * `risen` and `ended`.
  */
 export function bendCase(name: string, { stands = 0.1, lowers, stays, rises, after = 0.3, low, flat = true }: bendCase.IBend, more: Omit<goesOn.IMore, "seconds">): IStagedCase {
-  const upright = { hips: {}, arms: HANGING, hands: onSides.FREE } as const;
+  const upright = { ...setCase.STANDS, hands: onSides.FREE } as const;
   const down = { hands: onSides.FREE, ...low } as const;
   return goesOn(name, setCase(name, {
     positions: [

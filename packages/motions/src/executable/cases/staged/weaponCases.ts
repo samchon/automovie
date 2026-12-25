@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -71,7 +72,7 @@ function dropped(): IStagedCase {
     does: () => [
       ...inHand.grips("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
       metBy(["sword"], ["ground"], { type: "solid" }), { ...after("lies", STAGE_START, 1.8), location: here() },
-      seen.past(HILT, onPart("ground", "top"), AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), onPart("ground", "top"), AXES.up, "lies", { least: -0.005, most: 0.12 }),
+      seen.past(HILT, GROUND_TOP, AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), GROUND_TOP, AXES.up, "lies", { least: -0.005, most: 0.12 }),
     ],
   });
 }

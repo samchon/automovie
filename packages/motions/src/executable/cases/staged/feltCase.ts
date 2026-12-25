@@ -4,7 +4,6 @@ import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
 import { standingCase } from "./standingCase";
-import { still } from "../../../internal/expression/still";
 import { touchCase } from "./touchCase";
 
 /**
@@ -14,7 +13,7 @@ import { touchCase } from "./touchCase";
 export function feltCase(name: string, { approach, lasts, recover, wears, touches, fingers, also = [] }: feltCase.IFelt): IStagedCase {
   if (touches !== undefined) return touchCase(name, { touches: [{ arrives: approach, lasts, ends: touches, ...(fingers === undefined ? {} : { fingers }) }], wears, back: recover, also });
   return standingCase(name, feltCase.BEGIN + approach + lasts + recover + 0.3, () => [
-    playRows("wears", feltCase.BEGIN, [[0, still(wears)], [approach, wears], [lasts, wears], [recover, still(wears)]]), ...also,
+    playRows.once("wears", feltCase.BEGIN, wears, [approach, lasts, recover]), ...also,
   ]);
 }
 export namespace feltCase {

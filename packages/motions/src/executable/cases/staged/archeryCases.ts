@@ -191,12 +191,12 @@ const FAR: number = 10;
 const MARK = worldAt({ x: -LINE.z, y: LINE.y, z: FAR });
 
 /** Along the line to the archer, and out before the archer, as the archer counts directions. */
-const TO_ARCHER: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
-const OUT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const TO_ARCHER: IAutoMovieVector3 = AXES.right;
+const OUT: IAutoMovieVector3 = AXES.ahead;
 
 /** At the nock of the arrow and at that of the string: to the point, and to the palm that lies beside the shaft. */
-const TO_POINT: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-const OUT_OF_SHAFT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const TO_POINT: IAutoMovieVector3 = AXES.down;
+const OUT_OF_SHAFT: IAutoMovieVector3 = AXES.ahead;
 
 /** Metres of the quiver from its bottom to its mouth. */
 const TUBE: number = 0.5;

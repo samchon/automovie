@@ -23,7 +23,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
 
-const LEVEL = { blade: AXES.ahead, edge: { x: 0, y: -1, z: 0 } } as const;
+const LEVEL = { blade: AXES.ahead, edge: AXES.down } as const;
 
 /** Swords, knives and clubs in one hand: guards, cuts and thrusts. Places and directions are those of the person who holds the thing, as `bodyWish` counts them. */
 export namespace bladeAct {
@@ -142,7 +142,7 @@ export namespace bladeAct {
     const moments = [{ at: turn, from: blow.from }, { at: contact, from: turn }, { at: over, from: contact }] as const;
     return [
       ...fightAct.blows({ ...blow, id, person, end: onPart(name, site), striker: { bodies: [name] }, struck: { bodies: [struck] }, preparation, delivery, returns: returns === null ? [] : [ballAct.hangs(person, side, returns)] }),
-      ...stands.map((stood, index) => bodyWish.wish(`${id} stands ${["back", "at the contact", "through"][index]!}`, grip, bodyWish.spot(person, { x: 0, y: 1, z: 0 }, turned(stood, reverse)), moments[index]!, propAct.nearly(12))),
+      ...stands.map((stood, index) => bodyWish.wish(`${id} stands ${["back", "at the contact", "through"][index]!}`, grip, bodyWish.spot(person, AXES.up, turned(stood, reverse)), moments[index]!, propAct.nearly(12))),
     ];
   }
 

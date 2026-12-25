@@ -16,6 +16,7 @@ import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieSt
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -71,7 +72,7 @@ function landingsFollow(): IStagedCase {
           // The rails of the shaft leave the car its way up and down.
           ...doors.map((door): IAutoMovieStagingStatement => ({
             type: "relation", id: `rails at ${door.body.id}`, location: here(), during: during(STAGE_START, null), meet: "frames",
-            a: riding(door, door.shaft), b: riding(car, { x: 0, y: 0, z: 0 }), hold: { y: OPEN },
+            a: riding(door, door.shaft), b: riding(car, ORIGIN), hold: { y: OPEN },
           })),
           AutoMovieMotionPosture.follow({
             id: "landings", location: here(), from: STAGE_START, lasts: null, couplings,
@@ -93,7 +94,7 @@ function placed(declaration: IAutoMovieModelDeclaration, y: number = 0): IPlaced
 }
 
 function standing(declaration: IAutoMovieModelDeclaration): IPlacedModel {
-  return placeModel({ declaration, at: { x: 0, y: 0, z: 0 }, fixed: true });
+  return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 
 /** Eight values for each swing about a middle, whose angle shrinks by a share from one swing to the next. */

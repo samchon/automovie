@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeElevator, AutoMovieArchetypeMovingWalkway, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -22,6 +23,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -31,7 +33,6 @@ import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
@@ -143,7 +144,7 @@ function lift(): IStagedCase {
       jointKept("lift", "leftDoor", 0, { from: at("doors/end") }), jointKept("lift", "rightDoor", 0, { from: at("doors/end") }),
       ...pressed("chooses", at("enters/end"), "left", "floorButton3"),
       // The passenger faces the door they came in by, so the right foot is where the left one was on the way in.
-      promised("the passenger has turned about", here(), at("enters/end"), { type: "distance", from: onPart("a", "leftSole"), to: onPart("a", "rightSole"), along: AXES.left }, { least: limbs.metre(0.15) }),
+      seen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
@@ -178,12 +179,12 @@ function movingFloor(): IStagedCase {
   return companyCase("transit-step-onto-moving-walkway", {
     seconds, persons: [{ id: "a", at: { x: 0, y: 0, z: -0.15 }, moves: true }],
     things: () => [withJoints(placeModel({
-      declaration: AutoMovieArchetypeMovingWalkway.create({ location: here(), id: "walkway", length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 }), at: { x: 0, y: 0, z: 0 }, fixed: true,
+      declaration: AutoMovieArchetypeMovingWalkway.create({ location: here(), id: "walkway", length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 }), at: ORIGIN, fixed: true,
     }), [{ of: "run", value: run(0)[0].value }])],
     does: () => [
       standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
       AutoMovieMotionPosture.play({ id: "band runs", location: here(), from: STAGE_START, body: "walkway", pace: { type: "keyed" }, keys: [{ when: 0, values: run(0) }, { when: seconds, values: run(seconds) }] }),
-      promised("the person goes along", here(), at(STAGE_START.id, seconds), { type: "distance", from: held(onPart("a"), at("steps on/end")), to: onPart("a"), along: AXES.ahead }, { least: 0.5 }),
+      seen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
     ],
   });
 }

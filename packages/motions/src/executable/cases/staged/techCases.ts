@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -158,7 +159,7 @@ function earbuds(way: "on" | "off"): IStagedCase {
 
 /** The inside of the band, whose `+Y` looks down and whose `+Z` looks to the left, and the same place with the axes of the head that wears it. */
 const TOP: IAutoMovieFrameReference = onPart("headphones", "headWear");
-const BAND: IAutoMovieFrameReference = outAt({ x: 0, y: 0, z: 0 }, AXES.down, AXES.left, TOP);
+const BAND: IAutoMovieFrameReference = outAt(ORIGIN, AXES.down, AXES.left, TOP);
 
 /** Metres up and ahead of the crown. */
 function over(up: number, ahead: number = 0): IAutoMovieFrameReference {

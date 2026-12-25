@@ -12,6 +12,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { placeSitter } from "./placeSitter";
+import { staysOn } from "./staysOn";
 
 /**
  * The person `a` who begins on a seat of a thing and faces the way the seat faces. A thing that
@@ -45,7 +46,7 @@ export namespace placeOnSeat {
   export function soles(floors: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
     return SIDES.flatMap((side) => {
       const floor: IAutoMovieFrameReference | undefined = floors[side];
-      return floor === undefined ? [] : FOOT_PARTS.map((part) => ({ a: floor, b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
+      return floor === undefined ? [] : FOOT_PARTS.map((part) => staysOn(floor, `${side}${part}`));
     });
   }
 

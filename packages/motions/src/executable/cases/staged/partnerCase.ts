@@ -16,7 +16,6 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import type { laidOn } from "./laidOn";
 import { playRows } from "./playRows";
-import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { ON_FACE } from "./ON_FACE";
 
@@ -42,7 +41,7 @@ export function partnerCase(name: string, { partner = {}, touches, wears, back =
         }));
         return AutoMovieMotionTouch.touch({ id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`), ends: [first!, ...others], arrives, lasts, stance: UNSTATED });
       }),
-      ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [comes, wears], [shown - comes, wears], [back, still(wears)]])]),
+      ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
       ...also(),
     ],
   });

@@ -52,7 +52,7 @@ function moods(): readonly IStagedCase[] {
       { id: "sighs", rest: chestLifted(6, 0), stirs: stir(chestLifted(6, 0), chestLifted(2, 8), [2.6, 0.8, 0.2, 0.9]) },
     ],
   } as const satisfies idleCase.IIdle;
-  const ready = onSides({ fingers: FINGERS.eased, at: { out: limbs.arm(0.31), up: limbs.arm(-0.17), ahead: limbs.arm(0.56), fingers: { x: -0.2, y: 0.3, z: 1 }, palm: { x: -1, y: -0.3, z: 0 } } });
+  const ready = onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.31, -0.17, 0.56), fingers: { x: -0.2, y: 0.3, z: 1 }, palm: { x: -1, y: -0.3, z: 0 } } });
   /** Heavy breaths, 26 in a minute, over a back that hangs. */
   const exhausted = (name: string, lasts: number, count: number): IStagedCase => idleCase(`idle-standing-${name}`, {
     settles: 0.7, leaves: 0.6, lasts, pose: { hips: limbs.legs({ z: -0.05 }), chest: limbs.legs({ z: 0.02 }), arms: [16, 5] },
@@ -77,7 +77,7 @@ function moods(): readonly IStagedCase[] {
       moves: [
         { name: "stands", arrives: 0.3 }, { name: "shifted", arrives: 0.5, hips: limbs.legs({ x: 0.05 }) }, { name: "shifts", arrives: 0.6, hips: limbs.legs({ x: 0.05 }) }, { name: "back", arrives: 0.5 },
         ...(["watched", "watches"] as const).map((name): idleCase.IMove => ({
-          name, arrives: name === "watched" ? 0.5 : 0.7, hands: { left: { fingers: FINGERS.eased, at: { out: limbs.arm(-0.03), up: limbs.arm(-0.09), ahead: limbs.arm(0.52), fingers: { x: -1, y: 0, z: 0.2 }, palm: AXES.down } } },
+          name, arrives: name === "watched" ? 0.5 : 0.7, hands: { left: { fingers: FINGERS.eased, at: { ...limbs.reach(-0.03, -0.09, 0.52), fingers: { x: -1, y: 0, z: 0.2 }, palm: AXES.down } } },
         })),
         { name: "lowered", arrives: 0.5 },
       ],
@@ -112,7 +112,7 @@ function moods(): readonly IStagedCase[] {
       ...bored,
       moves: [
         { name: "waits", arrives: 1 },
-        ...(["points", "pointed"] as const).map((name): idleCase.IMove => ({ name, arrives: 0.8, hands: { right: { fingers: FINGERS.one, at: { surface: "IndexTip", out: limbs.arm(0.21), up: limbs.arm(0.21), ahead: limbs.arm(1.04), fingers: AXES.ahead, palm: AXES.down } } } })),
+        ...(["points", "pointed"] as const).map((name): idleCase.IMove => ({ name, arrives: 0.8, hands: { right: { fingers: FINGERS.one, at: { surface: "IndexTip", ...limbs.reach(0.21, 0.21, 1.04), fingers: AXES.ahead, palm: AXES.down } } } })),
         { name: "lowered", arrives: 0.8 },
       ],
       also: [seen.past("rightIndexTip", "sternum", AXES.ahead, ["set/points", "set/pointed"], { least: limbs.arm(0.52) })],

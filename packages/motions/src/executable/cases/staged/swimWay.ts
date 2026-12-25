@@ -40,7 +40,7 @@ export namespace swimWay {
 
   /** The person with the hips so many metres below the surface. */
   export function placed(person: Parameters<typeof placePerson>[0]["person"], lying: ILying, deep: number, values: readonly IAutoMovieStagingValue[] = []): IPlacedModel {
-    const { body, ...model } = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 }, values });
+    const { body, ...model } = placePerson({ id: "a", person, at: ORIGIN, values });
     return { ...model, body: { ...body, start: { in: { type: "world" }, place: { position: { x: 0, y: WATER - deep, z: 0 }, rotation: turned(lying) }, values } } };
   }
 

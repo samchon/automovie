@@ -5,7 +5,6 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -21,16 +20,18 @@ import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
 import { goesWay } from "./goesWay";
 import { jointKept } from "./jointKept";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { standsUntil } from "./standsUntil";
+import { staysOn } from "./staysOn";
 import { stepsTo } from "./stepsTo";
 import { tableAt } from "./tableAt";
 import { thingStays } from "./thingStays";
@@ -73,7 +74,7 @@ function bent(): IStagedCase {
       },
       stepsTo({ id: "walks", from: at("pushes/contact"), ...way }),
       // It has come round: its basket is on the left of its bar now, which was behind it.
-      promised("the trolley has come round", here(), at("walks/end"), { type: "distance", from: onPart("trolley", "grip"), to: onPart("trolley", "load"), along: AXES.left }, { least: 0.15 }),
+      seen.past(onPart("trolley", "load"), onPart("trolley", "grip"), AXES.left, "walks/end", { least: 0.15 }),
     ],
   });
 }
@@ -135,8 +136,8 @@ function climbed(): IStagedCase {
           { side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.95 }), waits: 0.6 },
         ],
       }),
-      promised("the bar goes down as the front comes up", here(), at(STAGE_START.id, 2.2), { type: "distance", from: held(onPart("pram", "grip"), STAGE_START), to: onPart("pram", "grip"), along: AXES.down }, { least: 0.05 }),
-      promised("the whole pram is on the kerb", here(), at(STAGE_START.id, 4.9), { type: "distance", from: held(onPart("pram", "grip"), STAGE_START), to: onPart("pram", "grip"), along: AXES.up }, { least: 0.098, most: 0.102 }),
+      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 2.2), { least: 0.05 }, AXES.down),
+      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 4.9), { least: 0.098, most: 0.102 }, AXES.up),
     ],
   });
 }
@@ -161,7 +162,7 @@ function parked(): IStagedCase {
 }
 
 function bears(part: string): IAutoMovieMotionJoin {
-  return { a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
+  return staysOn(GROUND_TOP, part);
 }
 
 /** A hand comes to the bar of the pram and keeps it to the end. */

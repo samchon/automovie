@@ -21,6 +21,7 @@ import { HORSE_INPUTS } from "../../../internal/test/staging/HORSE_INPUTS";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * An animal that stands, lies or swims in a staging, and the length that its moves are shares of.
@@ -28,7 +29,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
  * An animal on four legs counts by the height of its trunk, which its own rig says, and any other
  * one by the length that its model declares. So one table of moves serves a horse and its foal.
  */
-export function placeBeast(kind: placeBeast.Kind, { id = kind, at = { x: 0, y: 0, z: 0 }, facing = 0 }: placeBeast.IPlace = {}): placeBeast.IBeast {
+export function placeBeast(kind: placeBeast.Kind, { id = kind, at = ORIGIN, facing = 0 }: placeBeast.IPlace = {}): placeBeast.IBeast {
   const { declaration, size } = KINDS[kind](id);
   const animal: IPlacedModel = placeModel({ declaration, at, facing });
   return { animal, size: size ?? animal.height };

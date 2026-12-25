@@ -12,9 +12,11 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { signCase } from "./signCase";
@@ -48,8 +50,7 @@ function snaps(): readonly IStagedCase[] {
     ]).flat();
     return handCase(`gesture-snap-${manner}`, {
       strokes: [first!, ...others], wears,
-      also: Array.from({ length: count }, (_, index) => promised(`the finger has left the thumb at snap ${index}`, here(), at(`gesture/stroke${2 * index + 1}`),
-        { type: "distance", from: onPart("a", `${side}ThumbTip`), to: onPart("a", `${side}MiddleTip`) }, { least: limbs.arm(0.052) })),
+      also: Array.from({ length: count }, (_, index) => seen.apart(`${side}MiddleTip`, `${side}ThumbTip`, `gesture/stroke${2 * index + 1}`, { least: limbs.arm(0.052) })),
     });
   };
   const near = limbs.reach(0.33, 0.16, 0.4);
@@ -64,9 +65,9 @@ function snaps(): readonly IStagedCase[] {
 /** The weight goes over to one foot, and the other one taps with its ball over a heel that stays. */
 function taps(side: AutoMovieBodySide): IStagedCase {
   const [count, cycle, loads] = [6, 0.5, 0.5];
-  const lifts = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up };
+  const lifts = { type: "distance" as const, from: GROUND_TOP, to: onPart("a", `${side}ToePads`), along: AXES.up };
   return standingCase("gesture-tap-foot-standing", 0.3 + loads + count * cycle + 0.8, () => [
-    playRows("wears", 0.3, [[0, still(FACES.impatient)], [loads, FACES.impatient], [count * cycle, FACES.impatient], [0.5, still(FACES.impatient)]]),
+    playRows.once("wears", 0.3, FACES.impatient, [loads, count * cycle, 0.5]),
     ...["up0", `up${count - 1}`].map((up) => promised(`the toes are up at ${up}`, here(), at(`taps/${up}`), lifts, { least: limbs.metre(0.02) })),
     promised("the toes are down between", here(), at("taps/tap0"), lifts, { most: 0.01 }),
   ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", count, cycle, loads })]);
@@ -79,7 +80,7 @@ function stretches(): readonly IStagedCase[] {
     return signCase(`gesture-stretch-${name}`, "stretch", {
       times, face, also: [
         playRows("sways", 0.3 + 0.6 + cycle / 2, [[0, { "spine.abduction": 0 }], [lasts / 4, { "spine.abduction": 5 }], [lasts / 2, { "spine.abduction": -5 }], [lasts / 4, { "spine.abduction": 0 }]]),
-        ...SIDES.map((side) => promised(`the ${side} palm is over the head`, here(), at("gesture/leaves"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.518) })),
+        ...SIDES.map((side) => seen.past(`${side}Palm`, held(onPart("a", "head"), STAGE_START), AXES.up, "gesture/leaves", { least: limbs.arm(0.518) })),
       ],
     });
   };
@@ -96,7 +97,7 @@ function rolls(): readonly IStagedCase[] {
       const abduction: number = (-tilt * outOf(way)) * Math.sin(2 * Math.PI * turn);
       return { "neck.flexion": flexion / 2, "head.flexion": flexion / 2, "neck.abduction": abduction / 2, "head.abduction": abduction / 2, ...wears };
     };
-    const looksDown = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: ACROSS_LEFT } as const;
+    const looksDown = { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead, about: AXES.left } as const;
     const lies = { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "head"), axisB: AXES.up, about: AXES.ahead } as const;
     return standingCase(`gesture-stretch-${name}`, 0.3 + arrives + count * cycle + returns + 0.3, () => [
       playRows("rolls", 0.3, [
@@ -132,7 +133,7 @@ function shoulderRolls(): readonly IStagedCase[] {
 /** Laced hands are pushed out until the knuckles crack, the palms away from the body, or one hand presses the fist of the other one. */
 function cracks(): readonly IStagedCase[] {
   const { near, ...push } = SIGNS.crackKnuckles;
-  const ahead = (least: number) => SIDES.map((side) => promised(`the ${side} palm is far ahead`, here(), at("gesture/leaves"), { type: "distance", from: held(onPart("a", "chest"), STAGE_START), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least }));
+  const ahead = (least: number) => SIDES.map((side) => seen.past(`${side}Palm`, held(onPart("a", "chest"), STAGE_START), AXES.ahead, "gesture/leaves", { least }));
   return [
     signCase("gesture-crack-knuckles-fist", {
       near: {
@@ -141,15 +142,9 @@ function cracks(): readonly IStagedCase[] {
       times: { arrives: 0.5, lasts: 0.9, back: 0.6 }, face: FACES.determined,
     }),
     signCase("gesture-crack-knuckles-push", "crackKnuckles", { also: ahead(0.4) }),
-    signCase("gesture-crack-knuckles-push-low", { ...push, near, far: { lead: { at: { out: 0.07, up: -0.28, ahead: 0.62, fingers: ACROSS, palm: { x: 0, y: -0.5, z: 1 } } } } }, { also: ahead(0.3) }),
+    signCase("gesture-crack-knuckles-push-low", { ...push, near, far: { lead: { at: { out: 0.07, up: -0.28, ahead: 0.62, fingers: handAt.INWARD, palm: { x: 0, y: -0.5, z: 1 } } } } }, { also: ahead(0.3) }),
   ];
 }
-
-/** To the other side of the body, as a place of a hand states it. */
-const ACROSS = { x: -1, y: 0, z: 0 };
-
-/** To the left in the world. A positive turn about it looks down. */
-const ACROSS_LEFT = { x: 1, y: 0, z: 0 };
 
 /** Rows of one circle of the head. */
 const PARTS: number = 8;

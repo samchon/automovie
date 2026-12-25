@@ -13,6 +13,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -108,7 +109,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
         ],
       }),
       seen.past("hips", level, AXES.up, "jumps/clears", { least: limbs.leg(0.1) }),
-      ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("ground", "top"), AXES.up, "jumps/clears", { least: limbs.leg(0.3) })),
+      ...SIDES.map((side) => seen.past(`${side}Sole`, GROUND_TOP, AXES.up, "jumps/clears", { least: limbs.leg(0.3) })),
       // The back comes down first, with the breast up and the heels in the air.
       ...["clears", "lands"].map((when) => promised(`the breast looks up as it ${when}`, here(), at(`jumps/${when}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a"), axisB: AXES.ahead }, { most: 60 })),
       ...SIDES.map((side) => seen.past(`${side}Heel`, mat, AXES.up, "jumps/lands", { least: limbs.leg(0.2) })),

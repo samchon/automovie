@@ -11,6 +11,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -43,7 +44,7 @@ function pointing(): readonly IStagedCase[] {
   return [
     ...(["right", "left"] as const).flatMap((side) => ([["index", "index"], ["openPalm", "palm"]] as const).map(([form, by]) => standingCase(`co-speech-deictic-${form}-${side}`, 2.1, () => [
       AutoMovieMotionSign.point({ id: "gesture", location: here(), from: BEGIN, body: "a", side, with: by, toward: worldAt({ x: 2 * outOf(side), y: 1.4, z: 2 }), stood: STAGE_START }),
-      promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", `${side}Palm`), along: AXES.up }, { least: limbs.arm(0.345) }),
+      seen.past(`${side}Palm`, onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) }),
     ]))),
     // Oneself is the breastbone or the heart.
     signCase("co-speech-deictic-self", "pointAtSelf", { side: "left" }), signCase("co-speech-deictic-self-heart", "handOnHeart"),
@@ -64,7 +65,7 @@ function shapes(): readonly IStagedCase[] {
     sized("iconic-small-ball", { metres: 0.12, fingers: "rounded" }), sized("iconic-span", { metres: 0.4 }), sized("iconic-sphere", { metres: 0.4, fingers: "cupped" }),
     handCase("co-speech-iconic-height", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.247), up: limbs.leg(1.183), ahead: limbs.leg(0.28), fingers: AXES.ahead, palm: AXES.down } } } }] }),
     signCase("co-speech-iconic-tiny", "tiny", {
-      also: [promised("a small gap is left", here(), at("gesture/shown"), { type: "distance", from: onPart("a", "rightThumbTip"), to: onPart("a", "rightIndexTip") }, { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
+      also: [seen.apart("rightIndexTip", "rightThumbTip", "gesture/shown", { least: limbs.arm(0.007), most: limbs.arm(0.094) })],
     }),
     // The fingertip draws a corner in the air.
     handCase("co-speech-iconic-path", {
@@ -79,7 +80,7 @@ function thoughts(): readonly IStagedCase[] {
   const steps = (count: number, from: number, apart: number, move: number, rest: number, side: AutoMovieBodySide): handCase.IShown["strokes"] => {
     const [first, ...others] = Array.from({ length: count }, (_, index): handCase.IStroke => ({
       arrives: index === 0 ? 0.5 : move, lasts: rest,
-      hands: { [side]: { fingers: FINGERS.flat, at: { out: limbs.arm(from + index * apart), up: limbs.arm(-0.16), ahead: limbs.arm(0.47), fingers: { x: 0, y: 0.15, z: 1 }, palm: handAt.INWARD } } },
+      hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(from + index * apart, -0.16, 0.47), fingers: { x: 0, y: 0.15, z: 1 }, palm: handAt.INWARD } } },
     }));
     return [first!, ...others];
   };
@@ -133,7 +134,7 @@ function counting(): readonly IStagedCase[] {
 }
 
 function framing(): readonly IStagedCase[] {
-  const side: handCase.IHand = { fingers: FINGERS.flat, at: { out: limbs.arm(0.38), up: limbs.arm(-0.16), ahead: limbs.arm(0.5), fingers: { x: 0, y: 0.1, z: 1 }, palm: handAt.INWARD } };
+  const side: handCase.IHand = { fingers: FINGERS.flat, at: { ...limbs.reach(0.38, -0.16, 0.5), fingers: { x: 0, y: 0.1, z: 1 }, palm: handAt.INWARD } };
   return [
     sized("frame-bracket", { metres: 0.3 }), sized("frame-narrow", { metres: 0.45, to: 0.12 }), sized("frame-expand", { metres: 0.12, to: 0.45 }),
     // One side is set and stays while the other one is set.

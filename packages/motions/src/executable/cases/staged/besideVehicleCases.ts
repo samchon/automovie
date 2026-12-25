@@ -22,6 +22,8 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -75,7 +77,7 @@ function wheeled(): IStagedCase {
         AutoMovieMotionContact.hold({
           ...barGrip.join("right", { on: onPart("bicycle", "leftGrip"), radius: GRIP }), id: "holds the grip", location: here(), from: BEGIN, arrives: CLOSES, lasts: null, stance: UNSTATED,
         }),
-        promised("the walker stays beside it", here(), during(at("holds the grip/contact"), null), { type: "distance", from: onPart("bicycle", "saddle"), to: onPart("a"), along: AXES.left }, { least: limbs.metre(0.3) }),
+        seen.past(onPart("a"), onPart("bicycle", "saddle"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
       ];
     },
   });
@@ -100,7 +102,7 @@ function glided(): IStagedCase {
         beats: [beat("held", 0.8, { root: hips(0) }), beat("off", 1, { root: hips(0.45) }), beat("reached", coast - 0.4), beat("caught", 0.4), beat("stopped", 1.2, { root: hips(apart) })],
         contacts: [grip("first", { from: "held", to: "off", sets: "begin" }), grip("second", { from: "caught", to: null, sets: "off" })],
       }),
-      promised("the body glides on", here(), at("glides/caught"), { type: "distance", from: held(onPart("a"), at("glides/off")), to: onPart("a"), along: AXES.ahead }, { least: 1 }),
+      seen.moved(onPart("a"), "glides/off", "glides/caught", { least: 1 }, AXES.ahead),
     ],
   });
 }
@@ -117,8 +119,8 @@ function struck(): IStagedCase {
     does: () => [
       touch, standsUntil("a", at("struck")), ...comes([{ at: 0, z: -9, speed: 7 }, { at: 1, z: -2, speed: 7 }, { at: 3, z: 5, speed: 0 }, { at: 4, z: 5, speed: 0 }]),
       metBy(["car"], ["a"], { type: "solid", moves: "b" }), metBy(["a"], ["ground"], { type: "solid" }),
-      promised("the body goes along with the car", here(), at("struck", 1.5), { type: "distance", from: held(onPart("a"), at("struck")), to: onPart("a"), along: AXES.ahead }, { least: 1 }),
-      promised("the body comes down", here(), at(STAGE_START.id, 4), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { most: limbs.metre(0.4) }),
+      seen.moved(onPart("a"), "struck", at("struck", 1.5), { least: 1 }, AXES.ahead),
+      seen.past(onPart("a"), GROUND_TOP, AXES.up, at(STAGE_START.id, 4), { most: limbs.metre(0.4) }),
     ],
   });
 }
@@ -126,9 +128,9 @@ function struck(): IStagedCase {
 /** Both feet push off, both palms come down first, and the front of the body after them. The car goes past behind the feet. */
 function dodged(): IStagedCase {
   /** A place on the ground so many metres ahead of the person, who looks to the left of the car, and to their left. */
-  const floor = (ahead: number, left: number = 0): IAutoMovieFrameReference => shifted(onPart("ground", "top"), { x: 0.6 + ahead, z: -left }, turnedBy("y", 90));
+  const floor = (ahead: number, left: number = 0): IAutoMovieFrameReference => shifted(GROUND_TOP, { x: 0.6 + ahead, z: -left }, turnedBy("y", 90));
   const hips = (ahead: number, y: number) => ({ frame: onPart("a"), in: floor(ahead), place: { x: 0, y, z: 0 }, spread: { distance: 0.12, angle: 40 } });
-  const stands = (side: AutoMovieBodySide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
+  const stands = (side: AutoMovieBodySide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: GROUND_TOP, b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
   const lies = (part: string, ahead: number, from: string): IContact => ({ a: floor(ahead), b: onPart("a", part), hold: LYING, from, to: null, sets: null });
   return companyCase("beside-car-dodged", {
     seconds: 3.4, persons: [{ id: "a", at: { x: 0.6, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],

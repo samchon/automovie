@@ -3,11 +3,11 @@ import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArc
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -29,6 +29,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -45,12 +46,12 @@ import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { pivotsTo } from "./pivotsTo";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { softMatter } from "./softMatter";
 import { softThing } from "./softThing";
 import { standsUntil } from "./standsUntil";
+import { staysOn } from "./staysOn";
 import { tableAt } from "./tableAt";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -95,7 +96,7 @@ function passedAlong(): IStagedCase {
           stacks: { place: { a: tableAt.spot({}, 180, "stack"), b: facing(onPart("pail")), clear: 0.05 }, arrives: 0.9, releases: 0.2, opens: null, returns: goesHome({ person: "c", side: "left" }), stays: null, pose: UNSTATED },
         }],
       }),
-      promised("it has gone down the line", here(), at("goes/end"), { type: "distance", from: held(onPart("pail"), STAGE_START), to: onPart("pail"), along: AXES.right }, { least: 1 }),
+      seen.moved(onPart("pail"), STAGE_START.id, "goes/end", { least: 1 }, AXES.right),
     ],
   });
 }
@@ -124,7 +125,7 @@ function throughDoor(): IStagedCase {
   const lies = (x: number) => ({ a: worldAt({ x, y: 0, z: 0 }), b: facing(onPart("table")), clear: 0.05 });
   return companyCase("collaboration-furniture-move", {
     seconds: 0.3 + 1.2 + 0.2 + 1.2 + walks + 1.2 + 0.6, persons: [{ id: "a", at: { x: stands, y: 0, z: 0 }, facing: -90, moves: true }, { id: "b", at: { x: -stands, y: 0, z: 0 }, facing: 90, moves: true }],
-    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length, depth, top, mass: 20 }, 1), at: { x: 0, y: 0, z: 0 } })],
+    things: () => [beside("one wall", -1), beside("other wall", 1), placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length, depth, top, mass: 20 }, 1), at: ORIGIN })],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("goes/begin"))),
       AutoMovieMotionCarrying.lift({
@@ -141,7 +142,7 @@ function throughDoor(): IStagedCase {
       AutoMovieMotionCarrying.setDown({
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: lies(far), arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, others: [], stance: UNSTATED,
       }),
-      promised("one long edge is higher between the jambs", here(), at("goes/begin", 0.7 * walks), { type: "distance", from: onPart("table", "face"), to: onPart("table", "back"), along: AXES.up }, { least: 0.1 }),
+      seen.past(onPart("table", "back"), onPart("table", "face"), AXES.up, at("goes/begin", 0.7 * walks), { least: 0.1 }),
     ],
   });
 }
@@ -220,7 +221,7 @@ function hauledUp(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "stood", to: null }],
     beside: (person) => [
-      placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: BAR, kind: "gym", height: EDGE, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: BAR, kind: "gym", height: EDGE, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5 }), at: ORIGIN, fixed: true }),
       placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: LANDING, kind: "low", height: 0.2, length: 2, thickness: 1.2, mass: 1150 }), at: { x: 0, y: EDGE - 0.2, z: 0.66 }, fixed: true }),
       placePerson({ id: "b", person, at: { x: 0.4, y: EDGE, z: 0.45 }, facing: 180 }),
     ],
@@ -240,8 +241,8 @@ function hauledUp(): IStagedCase {
 }
 
 /** A part of a sole of `b` on the landing where it stood at the begin. */
-function bears(part: string): { readonly a: IAutoMovieFrameOffset; readonly b: ReturnType<typeof onPart>; readonly hold: ReturnType<typeof keptFrom> } {
-  return { a: worldAt({ x: 0, y: EDGE, z: 0 }), b: onPart("b", part), hold: keptFrom(STAGE_START) };
+function bears(part: string): ReturnType<typeof staysOn> {
+  return staysOn(worldAt({ x: 0, y: EDGE, z: 0 }), part, "b");
 }
 
 /**
@@ -275,7 +276,7 @@ function tugged(): IStagedCase {
         holds: [holds("a", "left"), holds("a", "right"), holds("b", "left"), holds("b", "right")],
         heaves: [drawn(0.05, 0.4), drawn(-lost, gaitOf.lasts(gait) - 0.4)], steps: [gaitOf({ ...gait, person: "a", way: -1 }), gaitOf({ ...gait, person: "b" })], returns: [],
       }),
-      promised("one side has the rope", here(), at("pulls/leaves"), { type: "distance", from: held(middle, STAGE_START), to: middle, along: AXES.back }, { least: lost - 0.05 }),
+      seen.moved(middle, STAGE_START.id, "pulls/leaves", { least: lost - 0.05 }, AXES.back),
     ],
   });
 }
@@ -296,7 +297,7 @@ function shielded(crouch: number): IStagedCase {
         stance: crouch === 0 ? UNSTATED : { ...UNSTATED, named: [{ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.12 }, spread: { distance: 0.04, angle: 20 } }] },
         returns: [goesHome({ side: "left", arrives: 0.6 }), goesHome({ arrives: 0.6 }), goesHome({ person: "b", arrives: 0.6 })],
       }),
-      promised("the protector is between", here(), at("shields/contact"), { type: "distance", from: onPart("b", "sternum"), to: onPart("a", "upperBack"), along: AXES.back }, { least: limbs.metre(0.02) }),
+      seen.past("upperBack", onPart("b", "sternum"), AXES.back, "shields/contact", { least: limbs.metre(0.02) }),
     ],
   });
 }

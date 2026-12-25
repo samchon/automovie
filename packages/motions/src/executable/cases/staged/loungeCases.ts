@@ -22,6 +22,7 @@ import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { chestLifted } from "./chestLifted";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -199,7 +200,7 @@ function curls(): IStagedCase {
 function hugsKnees(chin: boolean): IStagedCase {
   const inward = (side: AutoMovieBodySide) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
   return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: ORIGIN, ahead: 48 }, idleCase.setOf({
-    settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart("ground", "top"))],
+    settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, GROUND_TOP)],
     pose: {
       chest: limbs.legs({ z: chin ? 0.15 : 0.09 }), hands: onSides.EASED,
       meets: [lies("leftPalm", "rightShin", 60), lies("rightPalm", "leftShin", 60), ...(chin ? [lies("chin", "leftKnee", 80)] : [])],
@@ -217,7 +218,7 @@ function lying(): readonly IStagedCase[] {
   const seconds = { settles: 0.5, between: 5, leaves: 0.5 } as const;
   const [rest, sleeps] = [turned(0, 0), { ...pair({ eyeBlink: 1 }), jawOpen: 0.05 }];
   const lain = (name: string, plays: readonly idleCase.IPlay[], also: readonly IAutoMovieStagingStatement[]): IStagedCase => companyCase(`idle-lying-${name}`, {
-    seconds: 6.6, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })], does: () => [stays([]), ...plays.map((play) => idleCase.played(play, seconds)), ...also],
+    seconds: 6.6, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN })], does: () => [stays([]), ...plays.map((play) => idleCase.played(play, seconds)), ...also],
   });
   return [
     // The head rolls once to the side and back.
@@ -234,17 +235,17 @@ function lying(): readonly IStagedCase[] {
 /** On the ground on the back. A head that rolls takes the place that bears it along, and a part that is left out may come up. */
 function stays(free: readonly string[]): IAutoMovieStagingGroup {
   const [first, ...others] = ["seat", "upperBack", "headBack", "leftHeel", "rightHeel"].filter((part) => !free.includes(part)).map((part) => ({
-    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...OPEN_TURNS, ...ON_FACE } : LAIN,
+    a: GROUND_TOP, b: onPart("a", part), hold: part === "headBack" ? { ...OPEN_TURNS, ...ON_FACE } : LAIN,
   }));
   return AutoMovieMotionContact.bear({ id: "a lies", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first!, ...others] });
 }
 
 /** Both hands go behind the head, and the left ankle goes over the right one. */
 function lounges(): IStagedCase {
-  const [ankle, ground] = [shifted(onPart("a", "leftCalf"), limbs.legs({ z: -0.15 })), onPart("ground", "top")];
+  const [ankle, ground] = [shifted(onPart("a", "leftCalf"), limbs.legs({ z: -0.15 })), GROUND_TOP];
   const until: IAutoMovieInstantReference = at("reclines/end");
   return companyCase("idle-lying-lounging", {
-    seconds: 6.8, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
+    seconds: 6.8, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN })],
     does: () => [
       stays(["leftHeel", "headBack"]),
       propAct.brings("reclines", BEGIN, [behind("left", 0.9), behind("right", 0.9)], 4.2),
@@ -265,13 +266,13 @@ function behind(side: AutoMovieBodySide, arrives: number) {
 function turnsOn(name: string, seconds: number, { swivel, recline, does }: { readonly swivel: readonly (readonly [when: number, degrees: number])[]; readonly recline: number; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = swivel.map(([when, value]) => ({ when, values: [{ of: "swivel", value }] as const }));
   const toes = ([side, ...rest]: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]]) => {
-    const ball = (one: AutoMovieBodySide) => ({ a: onPart("ground", "top"), b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), ...OPEN_TURNS } });
+    const ball = (one: AutoMovieBodySide) => ({ a: GROUND_TOP, b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), ...OPEN_TURNS } });
     return [ball(side), ...rest.map(ball)] as const;
   };
   return companyCase(name, {
     seconds, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, seatWidth: 0.48 }, 1), at: { x: 0, y: 0, z: 0 }, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: 0.45 }),
+      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, seatWidth: 0.48 }, 1), at: ORIGIN, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: 0.45 }),
     ],
     does: () => [
       placeOnSeat.stays(onPart(SEAT, "seat"), {}), AutoMovieMotionContact.bear({ id: "feet stand", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: toes(["left", "right"]) }),

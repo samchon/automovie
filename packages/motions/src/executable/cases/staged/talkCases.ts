@@ -6,6 +6,7 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -104,7 +105,7 @@ function moves({ ease, lasts = 3, lean, tilt, nod, beat, face = {} }: IAttitude,
   const nodded = (degrees: number): playRows.IShown => ({ "head.flexion": degrees });
   const beaten = (degrees: number, sides: readonly AutoMovieBodySide[]): playRows.IShown => Object.fromEntries(sides.map((side) => [`${side}LowerArm.flexion`, degrees]));
   return [
-    playRows("bearing", from, [[0, still(bearing)], [ease, bearing], [lasts, bearing], [ease, still(bearing)]]),
+    playRows.once("bearing", from, bearing, [ease, lasts, ease]),
     ...(nod === undefined ? [] : [playRows("nods", from + ease, pulsed(nodded(0), [nodded(nod[0])], { count: nod[1], seconds: lasts / nod[1] }))]),
     ...(beat === undefined ? [] : [playRows("beats", from + ease, pulsed(beaten(0, beat[2]), [beaten(beat[0], beat[2])], { count: beat[1], seconds: lasts / beat[1] }))]),
   ];
@@ -178,7 +179,7 @@ interface ITurn {
 }
 
 const PLACES = {
-  a: { at: { x: 0, y: 0, z: 0 } },
+  a: { at: ORIGIN },
   b: { at: { x: 0.7, y: 0, z: 1.2 }, facing: 210 },
   c: { at: { x: -0.7, y: 0, z: 1.2 }, facing: 150 },
 } as const;

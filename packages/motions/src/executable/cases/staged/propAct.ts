@@ -1,6 +1,7 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -291,7 +292,7 @@ export namespace propAct {
     const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
     const [first, second, ...others] = points.map(([x, z], index) => ({
       place: { x, y: 0, z }, at: at("contact", points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
-      ...(index === 0 || index === points.length - 1 ? { velocity: { x: 0, y: 0, z: 0 } } : {}),
+      ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
     }));
     return AutoMovieMotionContact.slide({
       id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), ...ON_FACE },

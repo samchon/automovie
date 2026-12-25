@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -18,7 +19,6 @@ import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
 
@@ -66,7 +66,7 @@ function mixed(): IStagedCase {
         id: "scratches", from: at(STAGE_START.id, bar(1) - 0.35), join: { a: onPart("deck", "rightPlatter"), b: facing(onPart("a", "rightMiddlePad")), hold: propAct.nearly(50) }, joint: ["deck", "rightPlatter"], arrives: 0.35, lasts: 0.05, values: [[20, 0.1], ...back.slice(0, 7)],
       }),
       works("right", "channelFaderRight", bar(2) + beat, [[-0.02, 0.1], [0.02, 1.5 * beat], [0.02, 0.5 * beat]]), propAct.home(at("left works crossfader/end"), "left"), pumps(at("right works channelFaderRight/end"), 4, beat),
-      promised("the hand is up on the drop", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.259) }),
+      seen.past("rightPalm", "rightShoulderTop", AXES.up, "pumps/arrival2", { least: limbs.arm(0.259) }),
     ],
   });
 }
@@ -87,7 +87,7 @@ function listens(): IStagedCase {
       }),
       propAct.puts({ id: "puts", from: at("takes/way/carries/end"), thing: "headphones", on: facing(worn), arrives: 0.8 * beat, releases: 0.15, returns: { side: "left" } }),
       works("right", "rightPlatter", lead + beat, [[-20, beat], [20, beat], [0, beat]]),
-      promised("the cup is at the ear", here(), at("takes/end"), { type: "distance", from: onPart("a", "leftEar"), to: seat }, { most: 0.02 }),
+      seen.apart(seat, "leftEar", "takes/end", { most: 0.02 }),
     ],
   });
 }
@@ -99,7 +99,7 @@ function ownStage(): IStagedCase {
     seconds: lead + 4 * beat + 1, things: () => [deck()],
     does: () => [
       nods(lead, 4, beat), works("left", "eqMidRight", lead + beat, [[-60, beat], [0, beat]]), propAct.home(at("left works eqMidRight/end"), "left"), pumps(at(STAGE_START.id, lead), 3, beat),
-      promised("the hand is up", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: limbs.arm(0.259) }),
+      seen.past("rightPalm", "rightShoulderTop", AXES.up, "pumps/arrival2", { least: limbs.arm(0.259) }),
     ],
   });
 }

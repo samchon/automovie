@@ -11,12 +11,12 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
@@ -36,7 +36,6 @@ export function tumblingCases(): readonly IStagedCase[] {
 }
 
 const MOVES = [{ id: "a", moves: true }] as const;
-const GROUND = onPart("ground", "top");
 
 function wheels(lead: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.cartwheel({ x: 0, z: 0, lead });
@@ -46,7 +45,7 @@ function wheels(lead: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedC
     does: () => [
       tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...looks("tumbles/stood", AXES.ahead),
       // One foot stands while the other one is still in the air.
-      seen.past(`${lead}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
+      seen.past(`${lead}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
     ],
   });
 }
@@ -122,7 +121,7 @@ function inverted(when: string): readonly IAutoMovieStagingStatement[] {
 /** Nothing bears the body half way between two beats. */
 function flies(from: string, to: string): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]).map((part) =>
-    promised(`${part} is in the air after ${from}`, here(), { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { type: "distance", from: GROUND, to: onPart("a", part), along: AXES.up }, { least: limbs.metre(0.02) }));
+    seen.past(part, GROUND_TOP, AXES.up, { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { least: limbs.metre(0.02) }));
 }
 
 /** The toes point along a direction from the heels. */

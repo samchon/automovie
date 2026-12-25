@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatemen
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -22,6 +23,7 @@ import { ballGrip } from "./ballGrip";
 import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
@@ -37,10 +39,10 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
   const [ball, palm] = [onPart("ball", "grip"), onPart("a", `${side}Palm`)];
   const on: ballGrip.IPlace = { on: ball, radius: ballAct.RADIUS.basketball, up: 90 };
   const palmAt = (share: number, y: number): AutoMovieMotionReach.IRepeat.IPlace =>
-    ({ end: palm, target: bodyWish.aimed("a", { x: 0.34 * out, y, z: 0.32 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }), hold: LEVEL, share, sets: null });
+    ({ end: palm, target: bodyWish.aimed("a", { x: 0.34 * out, y, z: 0.32 }, AXES.down, AXES.ahead), hold: LEVEL, share, sets: null });
   const { a, b, hold } = ballGrip.touch(side, on, { from: "begin", to: null, sets: null });
   const lies: IAutoMovieMotionJoin = { a, b, ...(hold === undefined ? {} : { hold }) };
-  const grounds: IAutoMovieMotionJoin = { a: shifted(onPart("ground", "top"), limbs.metres({ x: 0.34 * out, z: 0.32 })), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
+  const grounds: IAutoMovieMotionJoin = { a: shifted(GROUND_TOP, limbs.metres({ x: 0.34 * out, z: 0.32 })), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
   return [
     inHand.holds("ball", ballGrip.join(side, on), at("dribble/thrown")), propAct.shapes("the hand opens", STAGE_START, side, FINGERS.cupped, 0.3, null),
     AutoMovieMotionJuggling.juggle({
@@ -49,12 +51,12 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
         period: { least: BOUNCE, most: BOUNCE }, count, places: [palmAt(CATCH, 0.98), palmAt((1 + CATCH) / 2, 1.04), palmAt(1, 0.92)],
         touches: [{ ...grounds, from: GROUND, to: GROUND + 0.0125, sets: null }, { ...lies, from: CATCH, to: 1, sets: null }],
       },
-      stance: { ...UNSTATED, named: [{ frame: palm, in: bodyWish.aimed("a", { x: 0.34 * out, y: 0.92, z: 0.32 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 15 } }] },
+      stance: { ...UNSTATED, named: [{ frame: palm, in: bodyWish.aimed("a", { x: 0.34 * out, y: 0.92, z: 0.32 }, AXES.down, AXES.ahead), place: ORIGIN, spread: { distance: 0.03, angle: 15 } }] },
     }),
     bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: BEGIN }, { y: 0.84, z: -0.06 }), ballAct.LANDS,
-    ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", { x: out, y: 0, z: 0 }, "dribble/thrown", { least: limbs.metre(0.25) }),
+    ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", AXES[side], "dribble/thrown", { least: limbs.metre(0.25) }),
     // It never sinks into the ground and comes back to the hand.
-    seen.past(ball, onPart("ground", "top"), AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
+    seen.past(ball, GROUND_TOP, AXES.up, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
   ];
 }
 export namespace dribbles {

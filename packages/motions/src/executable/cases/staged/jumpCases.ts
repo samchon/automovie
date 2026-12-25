@@ -3,7 +3,7 @@ import type { IAutoMovieFrameMass, IAutoMovieFrameReference, IAutoMovieInstantRe
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -20,10 +20,12 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { bodySeen as seen } from "./bodySeen";
+import { staysOn } from "./staysOn";
 
 /** A leap leaves one foot, rises to its height and lands with both on its mark. */
 export function jumpCases(): readonly IStagedCase[] {
@@ -39,7 +41,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
   return {
     name: `jump-${name}`,
     stage: (person) => {
-      const placed: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+      const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const target: IPlacedModel | null = box ? placeModel({
         declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
         at: MARK, fixed: true,
@@ -54,7 +56,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
       const beat = (id: string, arrives: number, root: IAutoMovieMotionPlacing | null = null, sets: string | null = null, named: readonly IAutoMovieMotionPlacing[] = []) =>
         ({ name: id, arrives, sets, turns: null, root, named, joints: [], free: [] });
       const lifted = (side: "left" | "right", y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { y }, spread: { distance: 0.05, angle: 5 } });
-      const stood = (end: string, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", end), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
+      const stood = (end: string, to: string) => ({ ...staysOn(GROUND_TOP, end), from: "begin", to, sets: null });
       const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };
       const rises = (from: IAutoMovieInstantReference, to: IAutoMovieFrameReference) => ({ type: "distance" as const, from: held(to, from), to, along: AXES.up });
       return {
@@ -76,11 +78,10 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
               ...SIDES.map((side) => ({ a: mark(0.1 * outOf(side)), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
             ],
           }),
-          promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
-            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: AXES.up }, { least: limbs.leg(0.006) }),
+          seen.past(`${free}Sole`, GROUND_TOP, AXES.up, { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
-          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => seen.past(part, onPart("ground", "top"), AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
-          seen.past(onPart("a"), onPart("ground", "top"), AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
+          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => seen.past(part, GROUND_TOP, AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
+          seen.past(onPart("a"), GROUND_TOP, AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
         ],
       };
     },

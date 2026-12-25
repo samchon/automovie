@@ -2,6 +2,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard, AutoMovieArchetypeTablet } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { eyesTurned } from "../../../internal/expression/eyesTurned";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
@@ -65,7 +66,7 @@ export function everydayCases(): readonly IStagedCase[] {
 function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
   const over = { hips: limbs.legs({ x: 0.11 * outOf(side) }), arms: HANGING } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
-    positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: HANGING } as const] : [])],
+    positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, ...setCase.STANDS } as const] : [])],
     contacts: seatWay.feet(), balanced: ALWAYS, also: [seen.moved(onPart("a"), "set/begin", "set/shifted", side === "left" ? { least: limbs.leg(0.1), most: limbs.leg(0.12) } : { least: limbs.leg(-0.12), most: limbs.leg(-0.1) }, AXES.left)],
   });
 }
@@ -73,7 +74,7 @@ function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
 /** Seconds there, of the stay, and back. */
 function tilts(): readonly IStagedCase[] {
   const tilt = (name: string, degrees: number, [rise, hold, fall]: readonly [number, number, number]): IStagedCase => standingCase(`everyday-head-tilt-${name}`, 0.3 + rise + hold + fall + 0.3, () => [
-    playRows("tilts", 0.3, [[0, { "head.abduction": 0 }], [rise, { "head.abduction": degrees }], [hold, { "head.abduction": degrees }], [fall, { "head.abduction": 0 }]]),
+    playRows.once("tilts", 0.3, { "head.abduction": degrees }, [rise, hold, fall]),
     seen.past("crown", "chin", AXES.left, ["tilts/key1", "tilts/key2"], degrees > 0 ? { most: limbs.metre(-0.03) } : { least: limbs.metre(0.03) }), seen.past("crown", "chin", AXES.left, "tilts/key3", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
   ]);
   return [tilt("left", -15, [0.4, 0.4, 0.4]), tilt("right", 15, [0.4, 0.4, 0.4]), tilt("long-look", 15, [0.3, 1, 0.6])];
@@ -94,7 +95,7 @@ function sits(): IStagedCase {
 function turnsSeated(): IStagedCase {
   const turned: playRows.IShown = { "chest.twist": 20, "head.abduction": -12 };
   return seated(standingCase("everyday-seated-hold", 2.5, () => [
-    playRows("turns", 0.3, [[0, still(turned)], [0.5, turned], [0.8, turned], [0.6, still(turned)]]),
+    playRows.once("turns", 0.3, turned, [0.5, 0.8, 0.6]),
     AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: worldAt({ x: 1.2, y: 1.2, z: 2 }), arrives: 0.5, lasts: 0.8 }),
     seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, ["turns/key1", "turns/key2"], { least: limbs.leg(0.09) }), seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, "turns/key3", { least: limbs.leg(-0.021), most: limbs.leg(0.021) }),
   ]));
@@ -160,7 +161,7 @@ function leansBack(): IStagedCase {
   const [wall, leans] = [0.24, { hips: limbs.legs({ z: -0.08 }), chest: limbs.legs({ z: -0.14 }), arms: HANGING }] as const;
   const face = shifted(worldAt({ x: 0, y: 1.3, z: -wall }), undefined, turnedBy("x", 90));
   return setCase("everyday-lean-back", {
-    beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }],
+    beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { ...setCase.STANDS, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), ...ON_FACE }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { most: limbs.leg(-0.033) }), seen.moved("sternum", "set/begin", "set/stood", { most: limbs.leg(0.021) })],
@@ -171,7 +172,7 @@ function leansBack(): IStagedCase {
 function leansForearm(): IStagedCase {
   const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: HANGING, hands: { left: { fingers: FINGERS.eased } } } as const;
   return goesOn("everyday-lean-forearm", setCase("everyday-lean-forearm", {
-    positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }],
+    positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { ...setCase.STANDS, name: "stood", arrives: 0.8 }],
     contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: ZERO, z: SOME }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { least: limbs.leg(0.033) })],
   }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.05, z: 0.36 }, { kind: "counter" })], does: () => [] });
@@ -197,7 +198,7 @@ function layers(): readonly IStagedCase[] {
   const breathes = (id: string, from: IAutoMovieInstantReference, period: number, amplitude: number, ramp: number, lasts: number | null): IAutoMovieStagingGroup =>
     AutoMovieMotionPosture.layOver({ id, location: here(), from, lasts, ramp, law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] }, on: [chest] });
   const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...shoulders({ up: -5, ahead: 8 }), ...FACES.defeated };
-  const looks = (left: number, down: number): playRows.IShown => ({ "leftEye.twist": left, "rightEye.twist": left, "leftEye.flexion": down, "rightEye.flexion": down });
+  const looks = (left: number, down: number): playRows.IShown => eyesTurned({ left, down });
   const drifts = (name: string, places: readonly (readonly [x: number, z: number])[], each: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => setCase(`layer-${name}`, {
     positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: HANGING })), contacts: seatWay.feet(), balanced: ALWAYS, also,
   });
@@ -235,7 +236,7 @@ function laughs(): IStagedCase {
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "rightGrip"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
         closes: { side: "right", ...propAct.WHOLE_HAND }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
       }),
-      playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows("grins", 1.3, [[0, still(FACES.grin)], [0.3, FACES.grin], [1, FACES.grin], [0.4, still(FACES.grin)]]),
+      playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows.once("grins", 1.3, FACES.grin, [0.3, 1, 0.4]),
       seen.bent("chest", "laughs/key1", 6, 10),
     ],
   });

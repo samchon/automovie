@@ -9,6 +9,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
 import { bodySeen as seen } from "./bodySeen";
@@ -69,8 +70,8 @@ function lands(side: AutoMovieBodySide): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
-    seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
-    seen.past(`${other}Sole`, onPart("ground", "top"), AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
+    seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    seen.past(`${other}Sole`, GROUND_TOP, AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
 }
 
 /** The hips go far down on both feet and come up again. */

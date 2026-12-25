@@ -4,6 +4,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantRefe
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
@@ -18,6 +19,7 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -63,10 +65,10 @@ function webbing(tongue: keyof typeof DRAWN): IAutoMovieStagingBody {
   const [length, up] = [1.7, 0.75];
   const down = { x: 0.02, y: -0.01, z: 0.05 } as const;
   return softThing.cord({
-    id: "webbing", in: LOW, matter: "seatWebbing", from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: length }, sites: { low: 0, slot: 0.3, guide: 0.5 },
+    id: "webbing", in: LOW, matter: "seatWebbing", from: ORIGIN, to: { x: 0, y: 0, z: length }, sites: { low: 0, slot: 0.3, guide: 0.5 },
     begins: tongue === "hangs"
-      ? [[0, { x: 0, y: 0, z: 0 }], [up / length, { x: 0, y: 0, z: up }], [1, down]]
-      : [[0, { x: 0, y: 0, z: 0 }], [0.3, { x: -0.1, y: 0.45, z: 0.1 }], [0.6, { x: -0.25, y: 0.2, z: 0.5 }], [0.8, { x: 0, y: 0, z: up }], [1, { ...down, z: 0.4 }]],
+      ? [[0, ORIGIN], [up / length, { x: 0, y: 0, z: up }], [1, down]]
+      : [[0, ORIGIN], [0.3, { x: -0.1, y: 0.45, z: 0.1 }], [0.6, { x: -0.25, y: 0.2, z: 0.5 }], [0.8, { x: 0, y: 0, z: up }], [1, { ...down, z: 0.4 }]],
   });
 }
 
@@ -95,7 +97,7 @@ function belts(): readonly IStagedCase[] {
   const puts = (place: AutoMovieMotionHandling.IRest, arrives: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.putDownAperture({
     id: "puts", location: here(), from: at("takes/end"), grip: null, place, through: [across], arrives, releases: 0.25, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
   });
-  const passes = promised("the tongue passes before the breastbone", here(), at("puts/way/passes/arrival0"), { type: "distance", from: onPart("a", "sternum"), to: tip, along: AXES.ahead }, { least: 0.03 });
+  const passes = seen.past(tip, "sternum", AXES.ahead, "puts/way/passes/arrival0", { least: 0.03 });
   const belted = (shown: IStagedCase, from: keyof typeof DRAWN, to: keyof typeof DRAWN): IStagedCase => goesOn(shown.name, shown, { seconds: 0, boxes: [webbing(from)], does: () => runs(from, to) });
   return [
     belted(inCar("cabin-belt-fasten", {

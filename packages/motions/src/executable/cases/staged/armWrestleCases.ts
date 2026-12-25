@@ -2,17 +2,20 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -20,7 +23,6 @@ import { graspOf } from "./graspOf";
 import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { placeSitter } from "./placeSitter";
-import { promised } from "./promised";
 import { seatOf } from "./seatOf";
 import { sitsStill } from "./sitsStill";
 import { tableAt } from "./tableAt";
@@ -45,7 +47,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase
   const goes = (x: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => ({ end: palm, target: worldAt({ x, y: CLASP, z: 0 }), arrives, stance: UNSTATED });
   const sways: readonly AutoMovieMotionReach.IThrough.IPlace[] = [goes(ahead("one") * SWAY, 1), goes(ahead("other") * SWAY, 1), goes(ahead(winner) * SWAY, 1)];
   const [arrives, loads, pins, stays, back] = [1.25, 0.3, 0.6, 0.5, 1];
-  const outward: number = side === "right" ? 1 : -1;
+  const outward: number = -outOf(side);
   return companyCase(`social-arm-wrestle-${winner}-wins${side === "left" ? "-left-handed" : ""}`, {
     seconds: 0.3 + arrives + loads + 3 + pins + stays + back + 0.3, persons: [],
     things: (person) => people.flatMap(({ id, z, facing: turned }) => [placeSitter({ id, person, on: { x: 0, y: seatOf.HEIGHT, z }, facing: turned }), seatOf({ id: `stool-${id}`, z })]),
@@ -62,7 +64,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase
         swings: sways, pin: { a: onPart("table", "top"), b: onPart(loser, `${side}HandBack`), hold: { ...tilted(50), x: OPEN, z: OPEN } }, pins, stays, returns: people.map(({ id }) => goesHome({ person: id, side, arrives: back })),
       }),
       AutoMovieMotionClosing.close({ ...graspOf({ person: "b", side, on: "a", open: "eased" }), id: "answers", location: here(), from: at("bout/begin"), arrives: at("bout/contact"), closes: at("bout/closed"), lasts: at("bout/leaves") }),
-      promised("the clasp goes to the winner", here(), at("bout/pinned"), { type: "distance", from: worldAt({ x: 0, y: 0, z: 0 }), to: palm, along: ahead(winner) === 1 ? AXES.left : AXES.right }, { least: limbs.metre(0.1) }),
+      seen.past(palm, worldAt(ORIGIN), ahead(winner) === 1 ? AXES.left : AXES.right, "bout/pinned", { least: limbs.metre(0.1) }),
     ],
   });
 }

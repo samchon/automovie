@@ -12,6 +12,7 @@ import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { placeBeast } from "./placeBeast";
 import { thingMoves } from "./thingMoves";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * Birds, insects, aircraft and spacecraft fly.
@@ -89,9 +90,9 @@ const WINGED: Readonly<Record<string, Winged>> = {
 };
 
 const CRAFTS = {
-  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ location: STAGE_LOCATION, id: "craft", ...AIRCRAFT_FORM }, 1), at: { x: 0, y: 0, z: 0 } }),
-  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ location: STAGE_LOCATION, id: "craft", ...HELICOPTER_FORM }, 1), at: { x: 0, y: 0, z: 0 } }),
-  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ location: STAGE_LOCATION, id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: { x: 0, y: 0, z: 0 } }),
+  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ location: STAGE_LOCATION, id: "craft", ...AIRCRAFT_FORM }, 1), at: ORIGIN }),
+  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ location: STAGE_LOCATION, id: "craft", ...HELICOPTER_FORM }, 1), at: ORIGIN }),
+  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ location: STAGE_LOCATION, id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: ORIGIN }),
 } as const;
 
 /** Turns of a part in a minute, in degrees per second. */

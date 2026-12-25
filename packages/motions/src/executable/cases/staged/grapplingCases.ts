@@ -15,6 +15,7 @@ import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappli
 import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -24,7 +25,6 @@ import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
 import { pivotsTo } from "./pivotsTo";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 
 /**
@@ -142,7 +142,7 @@ function blockings(): readonly IStagedCase[] {
           id: "throws", location: here(), from: BEGIN, holds: [grabs("right", "leftUpperArmOuter")], arrives: 0.5, loads: 0.1, stance: UNSTATED, returns: [],
           outcome: first === undefined ? { type: "denied", lasts: 0.8 } : { type: "moves", places: [first, ...others], stays: 0.8 },
         }),
-        ...(first === undefined ? [promised("nobody gives way", here(), at("throws/leaves"), { type: "distance", from: held(onPart("b"), STAGE_START), to: onPart("b") }, { most: 0.05 })] : []),
+        ...(first === undefined ? [seen.moved(onPart("b"), STAGE_START.id, "throws/leaves", { most: 0.05 })] : []),
       ],
     });
   };
@@ -167,7 +167,7 @@ function led(armed: boolean): IStagedCase {
         moves: { type: "walks", steps: [gaitOf(gait), gaitOf({ ...gait, person: "b" })] },
         points: armed ? { end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), stance: UNSTATED } : null,
       }),
-      promised("they have gone along", here(), at("leads/leaves"), { type: "distance", from: held(onPart("b"), STAGE_START), to: onPart("b"), along: AXES.ahead }, { least: 0.25 }),
+      seen.moved(onPart("b"), STAGE_START.id, "leads/leaves", { least: 0.25 }, AXES.ahead),
     ],
   });
 }
@@ -188,7 +188,7 @@ function disarmed(taken: boolean): IStagedCase {
           ? { type: "taken", grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife" }), reaches: 0.35, overlap: 0.15, keeps: null, stance: UNSTATED }
           : { type: "denied" },
       }),
-      promised("who has it", here(), at("disarms/end"), { type: "distance", from: onPart(taken ? "a" : "b", "rightPalm"), to: onPart("knife", "grip") }, { most: 0.09 }),
+      seen.apart(onPart("knife", "grip"), onPart(taken ? "a" : "b", "rightPalm"), "disarms/end", { most: 0.09 }),
     ],
   });
 }
