@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";

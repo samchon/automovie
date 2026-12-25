@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { SanitaryDimension, SanitaryKind } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
+import type { SanitaryKind } from "./SanitaryKind";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";

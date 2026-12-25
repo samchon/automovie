@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 
 /** Units of the recorded sanitary dimensions. */
 export const SANITARY_UNITS: Readonly<

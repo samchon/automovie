@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { createCrowdBarrierArchetype } from "../../../internal/street-fixtures/createCrowdBarrierArchetype";
 

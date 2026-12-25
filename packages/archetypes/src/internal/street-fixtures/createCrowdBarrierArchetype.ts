@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";

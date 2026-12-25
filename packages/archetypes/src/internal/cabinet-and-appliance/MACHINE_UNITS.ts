@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineTypes";
+import type { MachineDimension } from "./MachineDimension";
 
 /** Units of the recorded machine dimensions. */
 export const MACHINE_UNITS: Readonly<

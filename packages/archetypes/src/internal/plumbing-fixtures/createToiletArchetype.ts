@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

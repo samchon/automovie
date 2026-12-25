@@ -3,7 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";

@@ -7,7 +7,7 @@ import type {
 
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
-import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
 
 /** Declares a fire hydrant with its operating nut and its outlets. */

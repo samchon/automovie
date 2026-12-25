@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { scaled } from "../authored-measures/scaled";
 
 type Dimension = SanitaryDimension;

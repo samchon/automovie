@@ -1,4 +1,5 @@
-import type { MachineDimension, MachineKind } from "./MachineTypes";
+import type { MachineDimension } from "./MachineDimension";
+import type { MachineKind } from "./MachineKind";
 
 /*
  * The shared measured rectangular cabinet and its two exterior contact frames.

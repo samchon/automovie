@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { ApplianceDimension, ApplianceKind } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
+import type { ApplianceKind } from "./ApplianceKind";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "./APPLIANCE_UNITS";

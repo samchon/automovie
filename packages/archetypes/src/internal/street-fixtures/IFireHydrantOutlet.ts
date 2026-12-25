@@ -1,4 +1,4 @@
-import type { StreetFixtureDimension } from "./StreetFixtureTypes";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /** Where an outlet of a hydrant points and which sizes it reads. */
 export interface IFireHydrantOutlet {

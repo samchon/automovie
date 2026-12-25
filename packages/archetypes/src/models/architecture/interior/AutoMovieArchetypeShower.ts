@@ -10,7 +10,7 @@ import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BAN
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { SHOWER_BUILD } from "../../../internal/plumbing-fixtures/SHOWER_BUILD";
-import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryTypes";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 

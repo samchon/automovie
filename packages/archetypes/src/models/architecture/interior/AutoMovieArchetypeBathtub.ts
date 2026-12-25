@@ -9,7 +9,7 @@ import type {
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
-import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryTypes";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
 
 /** A bath built in between walls, with an apron and a well to sit in. */

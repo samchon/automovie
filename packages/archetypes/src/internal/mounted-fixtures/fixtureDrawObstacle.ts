@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { ObstacleDimension } from "./ObstacleTypes";
+import type { ObstacleDimension } from "./ObstacleDimension";
 
 /**
  * Units of the recorded obstacle dimensions.

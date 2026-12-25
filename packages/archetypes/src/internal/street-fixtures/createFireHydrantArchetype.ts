@@ -1,7 +1,7 @@
 import type { IAutoMovieModelConstraint, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { StreetFixtureDimension } from "./StreetFixtureTypes";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { pickSizes } from "../authored-measures/pickSizes";

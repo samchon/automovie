@@ -7,7 +7,7 @@ import type {
 
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
-import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
 
 /** Declares a lamp post with a luminaire on its top. */

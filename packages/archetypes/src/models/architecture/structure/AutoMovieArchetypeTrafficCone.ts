@@ -8,7 +8,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
-import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureTypes";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 

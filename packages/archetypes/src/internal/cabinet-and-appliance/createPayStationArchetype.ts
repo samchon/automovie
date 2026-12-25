@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineTypes";
+import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";

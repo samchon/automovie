@@ -1,4 +1,4 @@
-import type { SanitaryColored } from "./SanitaryTypes";
+import type { SanitaryColored } from "./SanitaryColored";
 
 /** Authored colors of a bathroom fixture, which its author may replace. */
 export const SANITARY_COLORS: Readonly<

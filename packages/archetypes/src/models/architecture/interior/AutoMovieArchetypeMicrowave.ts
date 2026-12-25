@@ -8,7 +8,7 @@ import type {
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
-import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
 import { MICROWAVE_COLORS } from "../../../internal/cabinet-and-appliance/MICROWAVE_COLORS";
 import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";

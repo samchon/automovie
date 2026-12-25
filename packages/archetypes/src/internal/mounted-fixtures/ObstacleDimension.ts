@@ -4,14 +4,6 @@ import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
 
-/** The five obstacle families that share the obstacle draw namespace. */
-export type ObstacleKind =
-  | "crosstie"
-  | "sandbag"
-  | "jerseyBarrier"
-  | "crowdBarrier"
-  | "ropeAndPosts";
-
 /** The dimensions across the five obstacle families. */
 export type ObstacleDimension =
   | AutoMovieArchetypeCrosstie.Dimension

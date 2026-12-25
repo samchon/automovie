@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";

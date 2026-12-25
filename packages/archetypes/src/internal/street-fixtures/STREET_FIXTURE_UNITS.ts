@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { StreetFixtureDimension } from "./StreetFixtureTypes";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /** Metres for every length, kilograms for `mass` and degrees for `nutTurn`. */
 export const STREET_FIXTURE_UNITS: Readonly<

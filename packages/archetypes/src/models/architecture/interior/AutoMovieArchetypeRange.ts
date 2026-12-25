@@ -8,7 +8,7 @@ import type {
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
-import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD";
 import { RANGE_COLORS } from "../../../internal/cabinet-and-appliance/RANGE_COLORS";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";

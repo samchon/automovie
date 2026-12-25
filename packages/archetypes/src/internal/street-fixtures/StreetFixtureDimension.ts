@@ -4,14 +4,6 @@ import type { AutoMovieArchetypeLampPost } from "../../models/architecture/struc
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 
-/** The five street-fixture families that share the street-fixture draw namespace. */
-export type StreetFixtureKind =
-  | "trafficCone"
-  | "bollard"
-  | "hydrant"
-  | "lampPost"
-  | "signPost";
-
 /** The dimensions across the five street-fixture families. */
 export type StreetFixtureDimension =
   | AutoMovieArchetypeTrafficCone.Dimension

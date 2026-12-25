@@ -11,7 +11,8 @@ import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";
 import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";
 import { APPLIANCE_MICROWAVE } from "./APPLIANCE_MICROWAVE";
 import { APPLIANCE_WASHER } from "./APPLIANCE_WASHER";
-import type { ApplianceDimension, ApplianceKind } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
+import type { ApplianceKind } from "./ApplianceKind";
 
 const DRUM: IAutoMovieModelSource = {
   type: "web",

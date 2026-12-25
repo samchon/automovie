@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

@@ -7,7 +7,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
-import type { MachineModel } from "../../../internal/cabinet-and-appliance/MachineTypes";
+import type { MachineModel } from "../../../internal/cabinet-and-appliance/MachineModel";
 import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";

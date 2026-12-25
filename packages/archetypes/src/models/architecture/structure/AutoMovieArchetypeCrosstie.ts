@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";

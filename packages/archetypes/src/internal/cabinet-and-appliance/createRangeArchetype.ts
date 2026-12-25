@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

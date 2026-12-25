@@ -9,7 +9,7 @@ import type {
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
-import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryTypes";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { TOILET_FLUSH } from "../../../internal/plumbing-fixtures/TOILET_FLUSH";
 import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
 

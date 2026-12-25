@@ -6,7 +6,8 @@ import type {
 
 import { GUITAR_LAWS } from "./GUITAR_LAWS";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
-import type { InstrumentDimension, InstrumentKind } from "./InstrumentDimension";
+import type { InstrumentDimension } from "./InstrumentDimension";
+import type { InstrumentKind } from "./InstrumentKind";
 
 const lengthLimit: IAutoMovieModelLimit<never> = {
   unit: "m",

@@ -4,7 +4,9 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { MachineDimension, MachineKind, MachineModel } from "./MachineTypes";
+import type { MachineDimension } from "./MachineDimension";
+import type { MachineKind } from "./MachineKind";
+import type { MachineModel } from "./MachineModel";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MACHINE_UNITS } from "./MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";

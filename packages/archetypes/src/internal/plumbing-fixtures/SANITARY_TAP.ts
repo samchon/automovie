@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { TAP_BANDS } from "./TAP_BANDS";
 
 /** The bands of a basin's mixer: those of the mixer tap. */

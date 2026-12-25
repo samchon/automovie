@@ -4,7 +4,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { SanitaryDimension, SanitaryKind } from "./SanitaryTypes";
+import type { SanitaryDimension } from "./SanitaryDimension";
+import type { SanitaryKind } from "./SanitaryKind";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { noted } from "../authored-measures/noted";

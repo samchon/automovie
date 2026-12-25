@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
 

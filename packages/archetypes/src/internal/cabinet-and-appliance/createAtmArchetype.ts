@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineTypes";
+import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

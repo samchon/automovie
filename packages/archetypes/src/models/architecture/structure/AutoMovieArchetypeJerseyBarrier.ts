@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
 import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";

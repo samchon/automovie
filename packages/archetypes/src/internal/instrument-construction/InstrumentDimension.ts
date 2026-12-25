@@ -4,14 +4,6 @@ import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArc
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 
-/** The five instrument families that share the instrument draw namespace. */
-export type InstrumentKind =
-  | "uprightPiano"
-  | "guitar"
-  | "violin"
-  | "sideDrum"
-  | "bugle";
-
 /** The dimensions across the five instrument families. */
 export type InstrumentDimension =
   | AutoMovieArchetypeUprightPiano.Dimension

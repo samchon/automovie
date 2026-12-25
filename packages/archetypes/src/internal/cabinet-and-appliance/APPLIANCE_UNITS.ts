@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
 
 /** Units of the recorded appliance dimensions. */
 export const APPLIANCE_UNITS: Readonly<

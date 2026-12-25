@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceTypes";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { touching } from "../contact-surfaces/touching";
 import { WASHER_BUILD } from "./WASHER_BUILD";

@@ -6,7 +6,8 @@ import { INSTRUMENT_D28_SOURCE } from "./INSTRUMENT_D28_SOURCE";
 import { INSTRUMENT_LUTHIER_SOURCE } from "./INSTRUMENT_LUTHIER_SOURCE";
 import { INSTRUMENT_SONOR_SOURCE } from "./INSTRUMENT_SONOR_SOURCE";
 import { INSTRUMENT_VIOLIN_SOURCE } from "./INSTRUMENT_VIOLIN_SOURCE";
-import type { InstrumentDimension, InstrumentKind } from "./InstrumentDimension";
+import type { InstrumentDimension } from "./InstrumentDimension";
+import type { InstrumentKind } from "./InstrumentKind";
 
 /**
  * The published figures of the instrument families, by kind.

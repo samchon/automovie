@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleTypes";
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";

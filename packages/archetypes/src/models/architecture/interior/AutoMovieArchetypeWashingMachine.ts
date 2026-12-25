@@ -8,7 +8,7 @@ import type {
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
-import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceTypes";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";

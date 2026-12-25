@@ -1,6 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { StreetFixtureDimension, StreetFixtureKind } from "./StreetFixtureTypes";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
+import type { StreetFixtureKind } from "./StreetFixtureKind";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 const measured = {
