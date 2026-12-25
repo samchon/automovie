@@ -27,4 +27,12 @@ export interface IAutoMovieRenderSceneObject {
    * initial frame.
    */
   softProps?: IAutoMovieRenderSceneSoftProps;
+
+  /**
+   * Explicitly owned light-pattern texture array and slot bindings for the
+   * scene's point and spot lights; call `dispose()` when retiring the scene.
+   */
+  readonly lightPatterns?: {
+    readonly dispose: () => void;
+  };
 }

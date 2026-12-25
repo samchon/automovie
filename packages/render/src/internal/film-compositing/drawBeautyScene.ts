@@ -3,6 +3,8 @@ import type * as THREE from "three";
 
 import { SCENE_CARTOONS } from "../cartoon-drawing/SCENE_CARTOONS";
 import { drawCartoonScene } from "../cartoon-drawing/drawCartoonScene";
+import { readSceneLightPatterns } from "../light-kinds/readSceneLightPatterns";
+import { withLightPatternStore } from "../light-kinds/withLightPatternStore";
 import { drawWithMaskEdges } from "../mask-coverage/drawWithMaskEdges";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { drawWithSubsurface } from "../subsurface-scattering/drawWithSubsurface";
@@ -31,12 +33,14 @@ export function drawBeautyScene(
     march?.();
     return;
   }
-  drawWithStrands(scene, (): void =>
-    drawWithMaskEdges(renderer, scene, (): void =>
-      drawWithSubsurface(renderer, scene, camera, (): void => {
-        if (march === undefined) renderer.render(scene, camera);
-        else drawThroughMedium(renderer, scene, camera, march);
-      }),
-    ),
-  );
+  withLightPatternStore(readSceneLightPatterns(scene), (): void => {
+    drawWithStrands(scene, (): void =>
+      drawWithMaskEdges(renderer, scene, (): void =>
+        drawWithSubsurface(renderer, scene, camera, (): void => {
+          if (march === undefined) renderer.render(scene, camera);
+          else drawThroughMedium(renderer, scene, camera, march);
+        }),
+      ),
+    );
+  });
 }

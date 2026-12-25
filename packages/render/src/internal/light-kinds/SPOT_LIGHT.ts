@@ -4,14 +4,18 @@ import * as THREE from "three";
 import { aimLight } from "../environment-lighting/aimLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { IMediumShading } from "../volumetric-lighting/IMediumShading";
+import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightKind } from "./ILightKind";
-import { LIGHT_PATTERNS } from "./LIGHT_PATTERNS";
+import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_GLSL } from "./LIGHT_PATTERN_GLSL";
 import { LIGHT_REACH_GLSL } from "./LIGHT_REACH_GLSL";
 import { LIGHT_WINDOW_GLSL } from "./LIGHT_WINDOW_GLSL";
+import { SCENE_LIGHT_PATTERNS_KEY } from "./SCENE_LIGHT_PATTERNS_KEY";
 import { bindLightPattern } from "./bindLightPattern";
+import { createLightPatternStore } from "./createLightPatternStore";
 import { installLightPatterns } from "./installLightPatterns";
 import { readLightRay } from "./readLightRay";
+import { readSceneLightPatterns } from "./readSceneLightPatterns";
 
 /**
  * Light from one place within a cone, candela, times its pattern.
@@ -30,12 +34,32 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
     installLightPatterns();
     return aimLight(new THREE.SpotLight());
   },
-  write: (light: THREE.SpotLight, declared: IAutoMovieSpotLight): void => {
+  write: (
+    light: THREE.SpotLight,
+    declared: IAutoMovieSpotLight,
+    patterns?: ILightPatternStore,
+  ): void => {
     const inner: number = Math.min(declared.innerConeAngle ?? declared.coneAngle, declared.coneAngle);
     light.distance = declared.range;
     light.angle = (declared.coneAngle * Math.PI) / 180;
     light.penumbra = 1 - inner / declared.coneAngle;
-    bindLightPattern(light, declared, light.angle);
+    let store: ILightPatternStore | undefined =
+      patterns ?? readSceneLightPatterns(light);
+    if (store === undefined) {
+      if (declared.distribution === undefined && declared.picture === undefined)
+        return;
+      const ownStore: ILightPatternStore = createLightPatternStore();
+      light.userData[SCENE_LIGHT_PATTERNS_KEY] = ownStore;
+      const baseDispose: () => void = light.dispose.bind(light);
+      light.dispose = (): void => {
+        delete light.userData[SCENE_LIGHT_PATTERNS_KEY];
+        ownStore.dispose();
+        baseDispose();
+      };
+      installLightPatterns(ownStore);
+      store = ownStore;
+    }
+    bindLightPattern(store, light, declared, light.angle);
   },
   caster: (light: THREE.SpotLight): THREE.SpotLight => light,
   frameShadow: (): boolean => false,
@@ -50,8 +74,8 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
       "uniform float uDecay#;",
     ].join("\n"),
     shared: {
-      uLightMaps: LIGHT_PATTERNS.texture,
-      uLightPlaces: LIGHT_PATTERNS.places,
+      uLightMaps: EMPTY_LIGHT_PATTERN_UNIFORMS.texture,
+      uLightPlaces: EMPTY_LIGHT_PATTERN_UNIFORMS.places,
     },
     reach:
       "reachSphere(origin, ray, uPosition#, uRange#, near, far);" +

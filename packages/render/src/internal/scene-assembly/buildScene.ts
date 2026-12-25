@@ -14,6 +14,9 @@ import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { buildLight } from "../environment-lighting/buildLight";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
+import { SCENE_LIGHT_PATTERNS_KEY } from "../light-kinds/SCENE_LIGHT_PATTERNS_KEY";
+import { createLightPatternStore } from "../light-kinds/createLightPatternStore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -82,9 +85,17 @@ export function buildScene(
   }
 
   // A shot's `lightMotions` finds a light by its id.
+  const lightPatternStore: ILightPatternStore = createLightPatternStore();
+  root.userData[SCENE_LIGHT_PATTERNS_KEY] = lightPatternStore;
+  const lightPatterns: { readonly dispose: () => void } = {
+    dispose: (): void => {
+      delete root.userData[SCENE_LIGHT_PATTERNS_KEY];
+      lightPatternStore.dispose();
+    },
+  };
   const lights: Map<string, THREE.Light> = new Map<string, THREE.Light>();
   for (const light of scene.lights) {
-    const object: THREE.Light = buildLight(light);
+    const object: THREE.Light = buildLight(light, lightPatternStore);
     root.add(object);
     lights.set(light.id, object);
   }
@@ -105,12 +116,13 @@ export function buildScene(
   applyShadowParticipation(root);
 
   const cameras: THREE.Camera[] = scene.cameras.map(buildCamera);
-  if (softFrame === undefined) return { scene: root, cameras, lights };
+  if (softFrame === undefined)
+    return { scene: root, cameras, lights, lightPatterns };
   const softProps: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {
     softProps.update(softFrame);
   } catch (error) {
-    restoreRenderModeState([softProps.dispose], { error });
+    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], { error });
   }
-  return { scene: root, cameras, lights, softProps };
+  return { scene: root, cameras, lights, softProps, lightPatterns };
 }

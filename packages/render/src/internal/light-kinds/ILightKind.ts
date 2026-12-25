@@ -5,6 +5,7 @@ import type {
 import type * as THREE from "three";
 
 import type { IMediumShading } from "../volumetric-lighting/IMediumShading";
+import type { ILightPatternStore } from "./ILightPatternStore";
 
 /**
  * What drawing knows of one kind of light. Building, moving, shadows, their
@@ -25,7 +26,11 @@ export interface ILightKind<
   create(): Light;
 
   /** Write what this kind has beyond placement, colour, intensity and shadow. */
-  write(light: Light, declared: Declared): void;
+  write(
+    light: Light,
+    declared: Declared,
+    patterns?: ILightPatternStore,
+  ): void;
 
   /**
    * The light of three.js that casts this light's shadow: the light itself, or

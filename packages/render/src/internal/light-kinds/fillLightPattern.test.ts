@@ -56,4 +56,113 @@ describe("fillLightPattern", (): void => {
     for (const [turn, color] of corners) near(read(polar, turn), color, 0.05);
     near(read(48, 0), [0, 0, 0], 0);
   });
+
+  test("produces bit-identical half-float texels to reference linear search across distributions and pictures", (): void => {
+    function fillReference(
+      texels: Uint16Array,
+      { distribution, picture }: IAutoMovieLightPattern,
+      reach: number,
+    ): void {
+      const one: number = THREE.DataUtils.toHalfFloat(1);
+      for (let row: number = 0; row < LIGHT_PATTERN_EDGE; ++row) {
+        for (let col: number = 0; col < LIGHT_PATTERN_EDGE; ++col) {
+          const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
+          const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
+          const polar: number = Math.min(Math.hypot(x, y) * reach, Math.PI);
+          const turn: number = Math.atan2(y, x);
+          let share: number = 1;
+          if (distribution !== undefined) {
+            const degrees: number = THREE.MathUtils.radToDeg(polar);
+            if (degrees > distribution.polar.at(-1)!) {
+              share = 0;
+            } else {
+              const azimuth: readonly number[] = distribution.azimuth ?? [0];
+              const around: number = (THREE.MathUtils.radToDeg(turn) + 360) % 360;
+              const next: number = azimuth.findIndex((a: number): boolean => a > around);
+              const after: number = next < 0 ? 0 : next;
+              const before: number = (after + azimuth.length - 1) % azimuth.length;
+              const span: number = (azimuth[after]! - azimuth[before]! + 360) % 360;
+              const way: number = (around - azimuth[before]! + 360) % 360;
+              const readRowRef = (rowIdx: number): number => {
+                const values: readonly number[] = distribution.shares[rowIdx] ?? [];
+                const idx: number = distribution.polar.findIndex((p: number): boolean => p >= degrees);
+                if (idx <= 0) return values[0] ?? 0;
+                const from: number = distribution.polar[idx - 1]!;
+                const to: number = distribution.polar[idx]!;
+                const low: number = values[idx - 1] ?? 0;
+                const high: number = values[idx] ?? 0;
+                return low + ((high - low) * (degrees - from)) / (to - from);
+              };
+              const low: number = readRowRef(before);
+              const high: number = readRowRef(after);
+              share = span === 0 ? low : low + ((high - low) * way) / span;
+            }
+          }
+          let color: [number, number, number] = [1, 1, 1];
+          if (picture !== undefined) {
+            if (polar >= Math.PI / 2) {
+              color = [0, 0, 0];
+            } else {
+              const rows: number = Math.ceil(picture.colors.length / picture.columns);
+              const out: number =
+                ((Math.tan(polar) / Math.tan(THREE.MathUtils.degToRad(picture.halfAngle))) * rows) / 2;
+              const px: number = picture.columns / 2 + out * Math.cos(turn);
+              const py: number = rows / 2 - out * Math.sin(turn);
+              if (px < 0 || px > picture.columns || py < 0 || py > rows) {
+                color = [0, 0, 0];
+              } else {
+                const sum: [number, number, number] = [0, 0, 0];
+                const left: number = Math.floor(px - 0.5);
+                const top: number = Math.floor(py - 0.5);
+                for (const [c, across] of [[left, left + 1.5 - px], [left + 1, px - 0.5 - left]] as const)
+                  for (const [r, down] of [[top, top + 1.5 - py], [top + 1, py - 0.5 - top]] as const) {
+                    const entry: IAutoMovieColor | undefined =
+                      picture.colors[
+                        Math.min(Math.max(r, 0), rows - 1) * picture.columns +
+                          Math.min(Math.max(c, 0), picture.columns - 1)
+                      ];
+                    if (entry === undefined) continue;
+                    sum[0] += across * down * entry.r;
+                    sum[1] += across * down * entry.g;
+                    sum[2] += across * down * entry.b;
+                  }
+                color = sum;
+              }
+            }
+          }
+          const at: number = 4 * (row * LIGHT_PATTERN_EDGE + col);
+          texels[at] = THREE.DataUtils.toHalfFloat(Math.min(share * color[0], 65504));
+          texels[at + 1] = THREE.DataUtils.toHalfFloat(Math.min(share * color[1], 65504));
+          texels[at + 2] = THREE.DataUtils.toHalfFloat(Math.min(share * color[2], 65504));
+          texels[at + 3] = one;
+        }
+      }
+    }
+
+    const palette: IAutoMovieColor[] = [
+      { r: 1, g: 0.2, b: 0.1, a: null, hex: null },
+      { r: 0.3, g: 0.9, b: 0.4, a: null, hex: null },
+      { r: 0.2, g: 0.4, b: 1, a: null, hex: null },
+      { r: 0.8, g: 0.8, b: 0.2, a: null, hex: null },
+    ];
+    const cases: readonly (readonly [IAutoMovieLightPattern, number])[] = [
+      [{ distribution: { polar: [0, 30, 60, 120, 180], shares: [[1, 0.8, 0.5, 0.2, 0]] } }, Math.PI],
+      [{ distribution: { polar: [0, 45, 90, 150], azimuth: [0, 60, 150, 270], shares: [[1, 0.7, 0.3, 0], [0.5, 1, 0.4, 0], [0.8, 0.2, 0.9, 0], [1.2, 0.6, 0.1, 0]] } }, Math.PI],
+      [{ picture: { halfAngle: 40, columns: 2, colors: palette } }, Math.PI / 3],
+      [
+        {
+          distribution: { polar: [0, 30, 60, 90], azimuth: [0, 120, 240], shares: [[1, 0.8, 0.3, 0], [0.6, 0.9, 0.2, 0], [0.9, 0.4, 0.5, 0]] },
+          picture: { halfAngle: 35, columns: 2, colors: palette },
+        },
+        Math.PI / 2,
+      ],
+    ];
+    const actual: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE ** 2 * 4);
+    const expected: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE ** 2 * 4);
+    for (const [spec, reach] of cases) {
+      fillLightPattern(actual, spec, reach);
+      fillReference(expected, spec, reach);
+      assert.deepEqual(actual, expected);
+    }
+  });
 });

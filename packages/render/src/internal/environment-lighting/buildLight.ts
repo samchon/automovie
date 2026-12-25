@@ -1,6 +1,7 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
 import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { applySceneLightState } from "./applySceneLightState";
 
@@ -14,8 +15,11 @@ import { applySceneLightState } from "./applySceneLightState";
  * A host that assembles its own scene graph lights it with this from
  * `scene.lights`: a page with lights of its own proves nothing about the film.
  */
-export function buildLight(light: IAutoMovieLight): THREE.Light {
+export function buildLight(
+  light: IAutoMovieLight,
+  patterns?: ILightPatternStore,
+): THREE.Light {
   const built: THREE.Light = LIGHT_KINDS[light.type].create();
-  applySceneLightState(built, light);
+  applySceneLightState(built, light, patterns);
   return built;
 }

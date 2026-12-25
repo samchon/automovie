@@ -1,6 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { readSceneLightPatterns } from "../light-kinds/readSceneLightPatterns";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IFilmHaze } from "./IFilmHaze";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
@@ -48,7 +49,12 @@ export function applyFilmMediumPass(
     pass,
     lights,
     media.length,
-    buildFilmMediumUniforms(props, media, lights),
+    buildFilmMediumUniforms(
+      props,
+      media,
+      lights,
+      readSceneLightPatterns(props.scene),
+    ),
   );
   const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
     pass,
