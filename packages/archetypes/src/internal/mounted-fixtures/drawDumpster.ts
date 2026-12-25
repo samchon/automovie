@@ -27,14 +27,8 @@ export function drawDumpster(
     limits: {
       wall: authoredLimit("m", "The body is a shell."),
       lidThickness: authoredLimit("m", "The lid is a sheet."),
-      pocketWidth: {
-        ...authoredLimit("m", "A fork pocket is open between its walls."),
-        minimum: "wall",
-      },
-      pocketHeight: {
-        ...authoredLimit("m", "A fork pocket is open between its walls."),
-        minimum: "wall",
-      },
+      pocketWidth: authoredLimit("m", "A fork pocket has a width."),
+      pocketHeight: authoredLimit("m", "A fork pocket has a height."),
       lidTravel: {
         ...authoredLimit("degrees", "The opened lid hangs down behind the back."),
         maximum: 270,
@@ -45,6 +39,18 @@ export function drawDumpster(
         terms: { width: 1, pocketWidth: -2, wall: -4 },
         minimum: 0,
         reason: "The body stands between its two fork pockets.",
+      },
+      {
+        terms: { pocketWidth: 1, wall: -2 },
+        minimum: 0,
+        open: "minimum",
+        reason: "A fork pocket is open between its two sides.",
+      },
+      {
+        terms: { pocketHeight: 1, wall: -2 },
+        minimum: 0,
+        open: "minimum",
+        reason: "A fork pocket is open between its top and its bottom.",
       },
       {
         terms: { depth: 1, baseDepth: -1 },
