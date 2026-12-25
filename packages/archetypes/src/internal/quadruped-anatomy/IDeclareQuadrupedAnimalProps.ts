@@ -67,7 +67,6 @@ export namespace IDeclareQuadrupedAnimalProps {
 
     /** The ids of the humps the row's fragments lay, which a pack clears. */
     humps?: readonly string[];
-    choices?: IAutoMovieModelOption["choices"];
 
     /** What the row carries beside its body, laid on the body as built. */
     fragments: (animal: Readonly<IAnimal>) => readonly IQuadrupedFragment<Id>[];

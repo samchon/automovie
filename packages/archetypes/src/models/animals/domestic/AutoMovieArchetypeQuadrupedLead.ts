@@ -54,6 +54,15 @@ export namespace AutoMovieArchetypeQuadrupedLead {
     leadCord?: ICord;
 
     /**
+     * Where the collar's middle lies along the neck, a share from its root to the
+     * poll; 0.5 when absent.
+     */
+    along?: number;
+
+    /** The animal's own side that the lead leaves on; its left when absent. */
+    side?: "left" | "right";
+
+    /**
      * Height above the floor of the hand that holds the middle of the lead. Absent,
      * the lead runs level.
      */

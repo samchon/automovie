@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import { DOG_SPECIES } from "./DOG_SPECIES";
 import { declareDogEars } from "./declareDogEars";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
@@ -22,14 +21,9 @@ export function createDogArchetype(
       ...DOG_SPECIES.cohorts[key],
       key,
       ears: true,
-      fragments: ({ body, withers, scale }) => body.head.ears !== undefined
+      fragments: ({ body, scale }) => body.head.ears !== undefined
         ? []
-        : [declareDogEars(
-            key,
-            (typeof body.head.radius === "number" ? body.head.radius : DOG_SKELETON_SITES.headRadius) * withers,
-            scale,
-            body.colors.coat,
-          )],
+        : [declareDogEars(key, scale, body.colors.coat)],
     })),
   });
 }

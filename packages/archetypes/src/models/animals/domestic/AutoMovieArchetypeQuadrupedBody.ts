@@ -348,7 +348,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
 
     /**
      * The proportions that replace the species' own, each as a whole: a head
-     * stated here is the complete head.
+     * stated here is the complete head. A `buttock` without a `croup` takes the
+     * place of the species' own croup.
      */
     body?: Readonly<Partial<Omit<IPitchedBody, "mass" | "colors">>>;
 

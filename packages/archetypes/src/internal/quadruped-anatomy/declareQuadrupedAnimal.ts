@@ -90,7 +90,6 @@ export function declareQuadrupedAnimal<Id extends string>(
     const fore = radiusOf("fore", quantity("foreRadius"), withers, scaledGirth(row.girths?.fore, scale));
     const when = { axis: "cohort", option: key };
     const option: IAutoMovieModelOption = {
-      choices: row.choices,
       figures: {
         ...(build?.withers === undefined ? { withersHeight: withers } : {}),
         ...(build?.girth === undefined ? { girth: row.girth * scale } : {}),
@@ -213,8 +212,8 @@ function neckOf(
 }
 
 /**
- * What decides a round bar's radius: the radius itself where the body states a
- * number, and otherwise the girth measured round it.
+ * What decides a round bar's radius: the number the body states, the girth
+ * measured round the bar, or the body's own expression where nobody measured one.
  */
 function radiusOf(
   bar: "neck" | "head" | "fore",
@@ -224,7 +223,13 @@ function radiusOf(
 ): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
   if (typeof radius === "number")
     return { figures: { [`${bar}Radius`]: radius * withers }, laws: {} };
-  if (girth === undefined) return { figures: {}, laws: {} };
+  if (girth === undefined)
+    return {
+      figures: {},
+      laws: "dimension" in radius && radius.dimension === `${bar}Radius`
+        ? {}
+        : { [`${bar}Radius`]: scaled(1, radius) },
+    };
   return {
     figures: { [`${bar}Girth`]: girth },
     laws: {

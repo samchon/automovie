@@ -48,7 +48,7 @@ describe("a deer", (): void => {
     assert.ok(!shed.model.parts.some(({ id }) => id.includes("Antler")));
   });
 
-  test("reports antlers on a female and a lead without authored mass together", (): void => {
+  test("reports a lead without authored mass and nothing of a female's antlers", (): void => {
     assert.deepEqual(
       paths(
         compiler.model.compile(AutoMovieArchetypeDeer.create({
@@ -62,7 +62,7 @@ describe("a deer", (): void => {
           },
         })),
       ),
-      ["antlers.value", "fixed.mass"],
+      ["fixed.mass"],
     );
   });
 });
@@ -163,6 +163,13 @@ describe("a fitted lead", () => {
       assert.ok(Math.abs(grasp.frame.translation.y - 0.95) < 1e-6);
     assert.ok(short.frame.translation.x > 0);
     assert.ok(long.frame.translation.x > short.frame.translation.x);
+  });
+
+  test("leaves on the side and reaches down to the hand its author states", () => {
+    const { model } = requireArchetypeFixture(led({ leadLength: 1.2, side: "right", handHeight: 0.4 }));
+    const site = model.affordances.find(({ id }) => id === "lead");
+    assert.ok(site && site.frame.translation.x < 0);
+    assert.ok(Math.abs(site.frame.translation.y - 0.4) < 1e-6);
   });
 
   test("reports a collar wider than the measured neck", () => {

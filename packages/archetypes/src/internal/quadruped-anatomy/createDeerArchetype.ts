@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -12,7 +9,10 @@ import type { DeerCohortsName } from "./DeerCohortsName";
 import { declareDeerAntlers } from "./declareDeerAntlers";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
-/** Only the male row has measured antlers. A lead requires complete mass. */
+/**
+ * A deer of either sex, with the stag's measured antlers where it bears any. A
+ * lead requires complete mass.
+ */
 export function createDeerArchetype(
   params: AutoMovieArchetypeDeer.IParams,
   seed?: number,
@@ -26,18 +26,12 @@ export function createDeerArchetype(
     ...DEER_SPECIES,
     seed,
     rows: cohorts.map((key) => {
-      const male = key === "boso-adult-male";
-      const options: Record<string, IAutoMovieModelOption> = male
-        ? { false: {}, true: {} }
-        : { false: {} };
+      const { antlers = key === "boso-adult-male" } = params;
       return {
         ...DEER_SPECIES.cohorts[key],
         key,
-        ...(params.antlers === undefined
-          ? {}
-          : { choices: { antlers: { value: String(params.antlers), options } } }),
         // The stock antlers grow with the animal.
-        fragments: ({ scale }) => male && params.antlers !== false
+        fragments: ({ scale }) => antlers
           ? [declareDeerAntlers({
               ...DEER_ANTLER_FORM,
               curve: DEER_ANTLER_FORM.curve * scale,

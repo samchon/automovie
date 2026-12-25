@@ -58,8 +58,7 @@ export namespace AutoMovieArchetypeDeer {
     mass?: number;
     /**
      * Whether the deer bears antlers. Absent, it bears what its sex bears: a
-     * male has them and a female none. True with an explicit female cohort is
-     * reported.
+     * male has them and a female none. True without a `cohort` makes it the male.
      */
     antlers?: boolean;
 
@@ -100,8 +99,8 @@ export namespace AutoMovieArchetypeDeer {
   export const ANTLERS: Readonly<IAntlers> = DEER_ANTLERS;
 
   /**
-   * Authored tines per beam and their length/main-beam and radius/main-beam
-   * ratios.
+   * Authored lean of the beams' roots, tines per beam, their length/main-beam and
+   * radius/main-beam ratios and their own lean.
    */
   export const CONSTRUCTION: Readonly<IConstruction> = DEER_CONSTRUCTION;
 
@@ -122,6 +121,12 @@ export namespace AutoMovieArchetypeDeer {
 
   /** The antlers' authored tine layout, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
+    /**
+     * How far each beam's root lies out on the skull from straight above the poll,
+     * degrees.
+     */
+    rootLean: number;
+
     /** How many tines branch from each main beam. */
     tines: number;
 
@@ -130,5 +135,8 @@ export namespace AutoMovieArchetypeDeer {
 
     /** Each tine's radius over the main beam's radius, a ratio. */
     tineRadius: number;
+
+    /** How far each tine leans forward from straight up, degrees. */
+    tineLean: number;
   }
 }

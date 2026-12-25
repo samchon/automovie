@@ -5,23 +5,26 @@ import type {
 
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { weighedCordOf } from "../yielding-parts/weighedCordOf";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { QUADRUPED_LEAD_COLORS } from "./QUADRUPED_LEAD_COLORS";
 
 /**
- * A collar round the middle of the neck and a straight lead from its left side.
+ * A collar round the neck and a straight lead from one side of it.
  *
  * The neck's radius is the `neckRadius` of the animal's draw. The inner wall lies
  * on the neck at the middle of each of its flat faces. The lead keeps its length
- * and runs to the animal's left, level or up to a hand. With its author's
+ * and runs aside, level or up or down to a hand. With its author's
  * `leadCord` it is a limp cord, fast to the collar.
  */
 export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
 ): IQuadrupedFragment<"lead" | "leadRing"> {
-  const { handHeight: hand } = lead;
+  const { handHeight: hand, along = 0.5, side = "left" } = lead;
+  const across: 1 | -1 = side === "left" ? 1 : -1;
+  const place = { y: { share: along } } as const;
   const colors = { ...QUADRUPED_LEAD_COLORS, ...lead.colors };
   const neckRadius = quantity("neckRadius");
   const outer = sum(neckRadius, lead.thickness);
@@ -29,9 +32,9 @@ export function declareQuadrupedLead(
   const behind: number = -half;
   const from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> = {
     part: "neck",
-    align: { y: "center" },
+    align: place,
     axes: "model",
-    offset: { x: outer },
+    offset: { x: scaled(across, outer) },
   };
   return {
     parts: [
@@ -61,24 +64,24 @@ export function declareQuadrupedLead(
               ? {}
               : {
                   until: {
-                    about: { x: 0, y: 0, z: 1 },
+                    about: { x: 0, y: 0, z: across },
                     point: {
-                      x: 0.5 * lead.leadLength,
+                      x: 0.5 * across * lead.leadLength,
                       y: 0,
                       z: 0,
                     },
                     plane: { part: null, offset: { y: hand } },
-                    within: { min: 0, max: 90 },
+                    within: { min: -90, max: 90 },
                   },
                 }),
-            reach: { x: lead.leadLength },
+            reach: { x: across * lead.leadLength },
           },
         },
       },
     ],
     connections: [
       {
-        parent: { part: "neck", align: { y: "center" } },
+        parent: { part: "neck", align: place },
         child: { part: "collar" },
       },
     ],

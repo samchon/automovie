@@ -5,22 +5,22 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
  * A stag's antlers: each a straight beam of the stated curve length from the
- * skull to half the stated tip-to-tip width, with its tines leaning up and
- * forward at 45 degrees.
+ * skull to half the stated tip-to-tip width, with its tines leaning forward.
  *
- * Each beam is rooted inside the skull, 45 degrees out from the poll, by the
+ * Each beam is rooted its own radius inside the skull, whose radius is the
  * `headRadius` of the animal's draw.
  */
 export function declareDeerAntlers(
   antlers: Readonly<AutoMovieArchetypeDeer.IAntlerForm>,
   color: string,
 ): IQuadrupedFragment<never> {
-  const { curve, tipWidth, baseLong, baseShort, tines, tineLength, tineRadius } = antlers;
+  const { curve, tipWidth, baseLong, baseShort, rootLean, tines, tineLength, tineRadius, tineLean } = antlers;
   const headRadius = quantity("headRadius");
   const radius: number = (baseLong + baseShort) / 4;
   const beams = [
@@ -34,19 +34,10 @@ export function declareDeerAntlers(
   };
   const parts: Part[] = beams.flatMap(
     ([id, side]): Part[] => {
-      // The beam's root lies its radius inside the skull: a head's radius from
-      // the point that far behind the poll on the same line.
-      const out = { x: side, y: 1, z: 0 } as const;
       const root: Anchor = {
-        part: "head",
-        cast: {
-          from: poll,
-          toward: out,
-          stop: {
-            distance: headRadius,
-            from: { ...poll, facing: { out }, reach: { y: -radius } },
-          },
-        },
+        ...poll,
+        turn: { z: -rootLean * side },
+        reach: { y: difference(headRadius, radius) },
       };
       return [
         {
@@ -82,15 +73,10 @@ export function declareDeerAntlers(
                 radius: radius * tineRadius,
                 from,
                 to: {
-                  part: id,
-                  cast: {
-                    from,
-                    toward: { x: 0, y: 1, z: 1 },
-                    stop: {
-                      distance: curve * tineLength,
-                      from,
-                    },
-                  },
+                  ...from,
+                  axes: "model",
+                  turn: { x: tineLean },
+                  reach: { y: curve * tineLength },
                 },
               },
             };

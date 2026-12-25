@@ -213,13 +213,21 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeDeer.create({ ...AutoMovieArchetypeDeer.REFERENCE, mass: 60.4, lead: LEAD }, 73),
     promises: [GROUND],
   },
-  "deer-doe-with-antlers-faulty": {
+  "deer-doe-with-antlers": {
     create: () =>
       AutoMovieArchetypeDeer.create({
         cohort: "boso-adult-female",
         antlers: true,
       }),
-    faults: "Unknown option on antlers",
+    promises: [
+      GROUND,
+      {
+        name: "the right antler is as tall as the left",
+        read: { type: "extent", parts: ["rightAntler"], along: "y" },
+        equals: { read: { type: "extent", parts: ["leftAntler"], along: "y" } },
+        within: 1e-9,
+      },
+    ],
   },
   "camel-hump-behind-the-back-centre": {
     create: () =>
