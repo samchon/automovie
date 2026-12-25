@@ -15,10 +15,17 @@ import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
-/** Read each photo in order. An unreadable one stays in its place without marks. */
+/**
+ * Read each photo in order. An unreadable one stays in its place without marks.
+ *
+ * @returns The observations with their findings, and the places of the unreadable photos.
+ */
 export async function observePhotoImages(
   request: Omit<IPhotoRequest, "baseline" | "appearance">,
-): Promise<IAutoMovieResult<IPhotoObservation[], IAutoMovieRecoveryError.IAdmission>> {
+): Promise<{
+  readonly observed: IAutoMovieResult<IPhotoObservation[], IAutoMovieRecoveryError.IAdmission>;
+  readonly unread: ReadonlySet<number>;
+}> {
   const { images, portrait, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (images.length === 0)
@@ -31,6 +38,7 @@ export async function observePhotoImages(
   if (stature !== undefined && stature <= 0)
     errors.push(refusePhotoInput("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
   const views: IPhotoObservation[] = [];
+  const unread: Set<number> = new Set();
   if (images.length > 0) {
     const signal: AbortSignal = request.signal ?? new AbortController().signal;
     let owned: AutoMovieRecoveryPhotoSession | undefined;
@@ -55,6 +63,7 @@ export async function observePhotoImages(
               found.message,
             ),
           );
+          unread.add(index);
           views.push({ type, face: null, marks: { levels: {}, spans: {} } });
           continue;
         }
@@ -69,7 +78,10 @@ export async function observePhotoImages(
       owned?.close();
     }
   }
-  return errors.length === 0
-    ? { success: true, value: views }
-    : { success: false, value: views, errors };
+  return {
+    observed: errors.length === 0
+      ? { success: true, value: views }
+      : { success: false, value: views, errors },
+    unread,
+  };
 }

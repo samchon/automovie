@@ -103,6 +103,26 @@ test("one unreadable photo keeps its place and the next one is measured", async 
   assert.equal(result.value.parameters.head.faceWidth, request.baseline.head.faceWidth);
 });
 
+test("an unreadable portrait beside a readable one is told once, as the photo that it is", async () => {
+  const request: Photo.IPhotoRequest = fixture();
+  const [front]: readonly Photo.IPhotoRequest["images"][number][] = request.images;
+  const { region } = request.portrait!;
+  let reads: number = 0;
+  const result = await Photo.recover({
+    ...request,
+    images: [front!, front!],
+    portrait: { index: 0, region, neutral: { tolerance: 1, views: [{ index: 1, region }] } },
+    reader: { async read(...args) {
+      return reads++ === 1
+        ? { success: false, reason: "decode", message: "Image unavailable." }
+        : request.reader!.read(...args);
+    } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.path), ["$input.images[1].image"]);
+  assert.ok(nclose(result.value.parameters.head.faceWidth, 150, 1e-9));
+});
+
 test("aborting confirmation prevents later reads and incomplete references cannot silently change scale", async () => {
   const controller: AbortController = new AbortController();
   const request: Photo.IPhotoRequest = fixture();

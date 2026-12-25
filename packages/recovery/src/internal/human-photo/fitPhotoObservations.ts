@@ -29,13 +29,18 @@ import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
  * With additional neutral views only comparable portraits shape the head. One
  * that is not comparable, or whose estimate spreads beyond the tolerance, is
  * named, and the preferred portrait's estimate stands.
+ *
+ * @param request The observations and what is known of the person.
+ * @param unread Places of the photos that could not be read, when the observations come
+ *   from photos. Whoever read them has told about these and about a lack of any photo.
  */
 export function fitPhotoObservations(
   request: IPhotoFitRequest,
+  unread?: ReadonlySet<number>,
 ): IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission> {
   const { views, portrait, baseline, appearance, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  if (!views.length)
+  if (!views.length && !unread)
     errors.push(refusePhotoInput("$input.views", 0, "at least one view", "Supply a marked photo."));
   const crops: Map<number, IPhotoRegion | null> = admitPhotoPortraits(
     views,
@@ -91,7 +96,7 @@ export function fitPhotoObservations(
       const fit: IPhotoFaceFit | undefined = fits.get(index);
       const path: string = `$input.views[${index}].face`;
       if (!fit || !comparable(fit)) {
-        errors.push(
+        if (!unread?.has(index)) errors.push(
           refusePhotoInput(
             path,
             index,
