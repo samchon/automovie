@@ -258,7 +258,9 @@ export namespace AutoMovieHumanParameters {
   /**
    * Read a raw neutral JSON document under the same rules as admit. Choose
    * `auto` to also accept a saved identity. A schema or parameters key marks
-   * its versioned envelope.
+   * its versioned envelope. A schema version 1 identity maps its legacy
+   * `appearance.skin.{freckles,moles,acne}` and flat `head.face.eyeGlobe` to
+   * their version 2 fields beside the `$.schema` finding.
    *
    * Reports invalid JSON, missing required fields, undeclared keys and values
    * outside the field grammar. A failure has the mended admission of
@@ -271,7 +273,12 @@ export namespace AutoMovieHumanParameters {
     return decodeHumanParameters(text, format);
   }
 
-  /** Restore matching neutral observations and survey estimates, applying the survey once. */
+  /**
+   * Restore matching neutral observations and survey estimates, applying the
+   * survey once. Requires the current schema and inference policy; to upgrade
+   * an older saved person, open it with {@link decode} (`"auto"`) and run
+   * {@link resolve}.
+   */
   export function replay(
     authorIdentity: string,
     estimateIdentity: string,
