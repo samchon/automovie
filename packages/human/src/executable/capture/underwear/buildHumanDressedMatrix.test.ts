@@ -13,7 +13,7 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { afterAll, beforeAll, test, vi, type MockInstance } from "vitest";
+import { beforeAll, test, vi, type MockInstance } from "vitest";
 
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
@@ -85,16 +85,15 @@ const PROFILE: IHumanAppearanceProfile = {
 };
 
 /** A finished person and compiler session, shared read-only across tests. */
-const sharedStore = useHumanTestSharedStore();
 let wearer: IAutoMovieHumanPreparedSkin;
-let compiler: AutoMovieCompiler;
+let compiler: AutoMovieCompiler | undefined;
+const sharedStore = useHumanTestSharedStore((): void => {
+  compiler?.close();
+});
 beforeAll((): void => {
   compiler = new AutoMovieCompiler({ shared: sharedStore.store() });
   wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
 }, 900_000);
-afterAll((): void => {
-  compiler?.close();
-});
 
 /**
  * A prepared wearer with unit linear RGB factors on its body and a single small

@@ -7,11 +7,12 @@ import { humanTestSharedStore } from "./humanTestSharedStore";
  * Own one ref-counted {@link humanTestSharedStore} lease for the enclosing
  * Vitest suite (`beforeAll` through `afterAll`) in the same bundled test graph.
  *
- * Registers `beforeAll` and `afterAll` inside the calling test module so
+ * Registers `beforeAll` and one `afterAll` inside the calling test module so
  * Vitest's bundled test chunks share the same `humanTestSharedStore` instance
- * and close the store deterministically when the final lease releases.
+ * and always release the lease in `finally` even if optional suite `teardown`
+ * throws.
  */
-export function useHumanTestSharedStore(): {
+export function useHumanTestSharedStore(teardown?: () => void): {
   readonly store: () => IAutoMovieCompilerSharedStore;
 } {
   let acquired: IAutoMovieCompilerSharedStore | undefined;
@@ -21,9 +22,14 @@ export function useHumanTestSharedStore(): {
   });
 
   afterAll((): void => {
-    if (acquired === undefined) return;
-    acquired = undefined;
-    humanTestSharedStore.release();
+    try {
+      teardown?.();
+    } finally {
+      if (acquired !== undefined) {
+        acquired = undefined;
+        humanTestSharedStore.release();
+      }
+    }
   });
 
   return {

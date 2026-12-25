@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
@@ -14,13 +14,12 @@ import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
 const { smallWoman, largeWoman, averageMan } = HUMAN_TEST_PEOPLE;
 
-const sharedStore = useHumanTestSharedStore();
-let compiler: AutoMovieCompiler;
+let compiler: AutoMovieCompiler | undefined;
+const sharedStore = useHumanTestSharedStore((): void => {
+  compiler?.close();
+});
 beforeAll((): void => {
   compiler = new AutoMovieCompiler({ shared: sharedStore.store() });
-});
-afterAll((): void => {
-  compiler?.close();
 });
 
 /**
