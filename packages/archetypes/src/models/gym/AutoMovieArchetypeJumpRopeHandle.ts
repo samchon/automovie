@@ -29,4 +29,7 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
   ): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
     return createJumpRopeHandleArchetype(params, seed);
   }
+
+  /** Reference handle mass in kilograms. */
+  export const REFERENCE = { mass: 0.05 } as const;
 }

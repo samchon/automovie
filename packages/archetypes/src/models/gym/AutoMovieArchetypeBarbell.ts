@@ -135,4 +135,7 @@ export namespace AutoMovieArchetypeBarbell {
       womens: true,
     }),
   } as const;
+
+  /** Reference grip spacing, hand width and load in metres and kilograms. */
+  export const REFERENCE = { grip: 0.6, hand: 0.1, load: 0 } as const;
 }

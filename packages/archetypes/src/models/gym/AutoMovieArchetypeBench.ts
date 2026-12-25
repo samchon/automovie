@@ -214,4 +214,14 @@ export namespace AutoMovieArchetypeBench {
   export const BANDS: Readonly<
     Record<"flat" | "adjustable", Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BENCH_BANDS;
+
+  /** Reference flat bench measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 1.25,
+    mass: 30,
+    pad: 0.05,
+    leg: 0.03,
+    inset: 0.15,
+    seat: 0.3,
+  } as const;
 }

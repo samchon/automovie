@@ -117,4 +117,11 @@ export namespace AutoMovieArchetypeTrampoline {
   /** The band of each free dimension. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     TRAMPOLINE_BANDS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    mass: 125,
+    railRadius: 0.035,
+    bedThickness: 0.01,
+  } as const;
 }

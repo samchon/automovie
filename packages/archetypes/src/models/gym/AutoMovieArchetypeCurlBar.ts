@@ -99,4 +99,18 @@ export namespace AutoMovieArchetypeCurlBar {
     /** How far the bend between the two grips lies under the sleeves' axis. */
     camber: number;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    between: 0.8001,
+    collar: 0.0254,
+    loadable: 0.2667,
+    sleeve: 0.0498,
+    diameter: 0.0285,
+    mass: 13.6,
+    middle: 0.1,
+    inner: 0.13,
+    outer: 0.13,
+    camber: 0.045,
+  } as const;
 }

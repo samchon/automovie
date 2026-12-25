@@ -103,4 +103,16 @@ export namespace AutoMovieArchetypeWristRoller {
     /** The whole roller without a load, kilograms. */
     mass: number;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 0.3937,
+    diameter: 0.0508,
+    hand: 0.1524,
+    core: 0.04,
+    strap: 1.4859,
+    cord: 0.01,
+    clip: 0.06,
+    mass: 3.18,
+  } as const;
 }

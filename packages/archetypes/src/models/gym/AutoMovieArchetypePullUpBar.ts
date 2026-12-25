@@ -118,4 +118,21 @@ export namespace AutoMovieArchetypePullUpBar {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = PULL_UP_BAR_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: ["gym", "horizontalBar"] as readonly Kind[],
+  } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    gym: {
+      height: 2.2,
+      length: 1.15,
+      diameter: 0.031,
+      upright: 0.03,
+      mass: 27.5,
+    },
+    horizontalBar: { upright: 0.04, mass: 60 },
+  } as const;
 }

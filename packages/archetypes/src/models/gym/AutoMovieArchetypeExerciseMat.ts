@@ -140,4 +140,9 @@ export namespace AutoMovieArchetypeExerciseMat {
 
   /** No rule bounds a mat. */
   export const BANDS = {} as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: ["yoga", "gym"] as readonly Kind[],
+  } as const;
 }

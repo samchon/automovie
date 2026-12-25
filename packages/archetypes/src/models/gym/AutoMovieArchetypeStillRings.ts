@@ -147,4 +147,12 @@ export namespace AutoMovieArchetypeStillRings {
   /** Competition dimensions only. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     STILL_RINGS_BANDS;
+
+  /** Reference masses in kilograms. */
+  export const REFERENCE = {
+    mass: 147,
+    ringMass: 0.3,
+    strapMass: 0.15,
+    cableMass: 0.3,
+  } as const;
 }

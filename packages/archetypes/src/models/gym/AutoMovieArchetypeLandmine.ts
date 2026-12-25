@@ -115,4 +115,20 @@ export namespace AutoMovieArchetypeLandmine {
     /** The whole landmine, kilograms. */
     mass: number;
   }
+
+  /** Reference measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    plate: 0.3,
+    plateThickness: 0.01,
+    pivot: 0.09,
+    stem: 0.03,
+    arm: 0.06,
+    bore: 0.0508,
+    outer: 0.06,
+    depth: 0.254,
+    swing: 80,
+    raise: 90,
+    lower: 5,
+    mass: 4.08,
+  } as const;
 }

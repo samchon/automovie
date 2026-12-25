@@ -122,4 +122,18 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
     /** The whole trainer, kilograms. */
     mass: number;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 2.4,
+    anchor: 0.25,
+    length: 1.2,
+    spread: 0.3,
+    webbing: 0.03,
+    yoke: 0.12,
+    handleLength: 0.135,
+    handleDiameter: 0.032,
+    cradle: 0.16,
+    mass: 1,
+  } as const;
 }

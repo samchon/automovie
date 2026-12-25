@@ -128,4 +128,18 @@ export namespace AutoMovieArchetypeParallelBars {
       parallelBars: true,
     }),
   } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    parallelBars: { spacing: 0.5, upright: 0.025, mass: 150 },
+    dipStation: {
+      spacing: 0.55,
+      upright: 0.025,
+      mass: 30,
+      height: 1.3,
+      diameter: 0.04,
+      length: 0.6,
+      posts: 0.4,
+    },
+  } as const;
 }

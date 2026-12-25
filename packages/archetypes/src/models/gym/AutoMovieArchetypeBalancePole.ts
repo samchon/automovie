@@ -77,4 +77,13 @@ export namespace AutoMovieArchetypeBalancePole {
 
   /** This apparatus has no measured sampling bands. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 6,
+    grip: 0.6,
+    hand: 0.12,
+    diameter: 0.03,
+    mass: 8,
+  } as const;
 }

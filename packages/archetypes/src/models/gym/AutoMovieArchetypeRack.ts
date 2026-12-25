@@ -139,4 +139,15 @@ export namespace AutoMovieArchetypeRack {
 
   /** The band of the pin that a bar rests on. */
   export const BANDS: Readonly<Record<"pin", IAutoMovieModelBand>> = RACK_BANDS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    width: 1.1,
+    height: 2,
+    post: 0.06,
+    hook: 0.08,
+    lip: 0.02,
+    barDiameter: 0.028,
+    mass: 54,
+  } as const;
 }

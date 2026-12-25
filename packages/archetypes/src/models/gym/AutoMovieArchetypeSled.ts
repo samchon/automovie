@@ -130,4 +130,13 @@ export namespace AutoMovieArchetypeSled {
   export const CHOICES = {
     model: kindsOf<Model>(SLED_MODELS),
   } as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    spacing: 0.5,
+    base: 0.1,
+    hand: 0.12,
+    pole: 0.04,
+    poleMass: 2.3,
+  } as const;
 }

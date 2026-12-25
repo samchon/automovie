@@ -75,4 +75,12 @@ export namespace AutoMovieArchetypePlyoBox {
 
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 0.6,
+    width: 0.7,
+    depth: 0.55,
+    mass: 19,
+  } as const;
 }

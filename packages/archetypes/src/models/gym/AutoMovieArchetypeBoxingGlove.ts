@@ -133,4 +133,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   export const CHOICES = {
     weight: kindsOf<Weight>(BOXING_GLOVE_WEIGHTS),
   } as const;
+
+  /** Reference glove width in metres. */
+  export const REFERENCE = { width: 0.13 } as const;
 }

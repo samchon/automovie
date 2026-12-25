@@ -121,4 +121,7 @@ export namespace AutoMovieArchetypeRing {
 
   /** Every size is stated or the guide's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /** Reference post diameter and mass in metres and kilograms. */
+  export const REFERENCE = { postDiameter: 0.1, mass: 1100 } as const;
 }

@@ -116,4 +116,14 @@ export namespace AutoMovieArchetypeWeightPlate {
     /** Angle of its middle above level, degrees. */
     rise: number;
   }
+
+  /** Reference competition plate measurements in metres and kilograms. */
+  export const REFERENCE = {
+    diameter: 0.45,
+    thickness: 0.058,
+    bore: 0.0505,
+    mass: 25,
+    material: "rubber",
+    color: "#b3262e",
+  } as const;
 }

@@ -167,4 +167,7 @@ export namespace AutoMovieArchetypeJumpRope {
       "SR-1L": true,
     }),
   } as const;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 0.15 } as const;
 }

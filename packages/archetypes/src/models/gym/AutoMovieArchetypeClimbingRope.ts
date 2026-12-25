@@ -89,4 +89,12 @@ export namespace AutoMovieArchetypeClimbingRope {
 
   /** This apparatus has no measured sampling bands. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    anchor: 5,
+    length: 4,
+    mass: 3.6,
+    diameter: 0.04,
+  } as const;
 }

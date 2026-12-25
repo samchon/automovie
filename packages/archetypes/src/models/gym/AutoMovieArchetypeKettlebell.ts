@@ -90,4 +90,11 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** Every size is stated or the reference bell's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres. */
+  export const REFERENCE = {
+    diameter: 0.21,
+    window: 0.12,
+    base: 0.11,
+  } as const;
 }

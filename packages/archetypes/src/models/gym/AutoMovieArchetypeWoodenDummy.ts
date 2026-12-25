@@ -153,4 +153,30 @@ export namespace AutoMovieArchetypeWoodenDummy {
 
   /** The band of each free dimension. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    height: 1.45,
+    diameter: 0.21,
+    shoulder: 1.3,
+    arm: 0.3,
+    leg: 0.635,
+    mass: 35,
+    upperDrop: 0.24,
+    lowerDrop: 0.33,
+    armRadius: 0.025,
+    legRadius: 0.035,
+    root: 0.06,
+    tip: 0.12,
+    kneeReach: 0.28,
+    mount: {
+      span: 1.1,
+      upper: 1.75,
+      lower: 0.9,
+      slat: 0.06,
+      slatDepth: 0.03,
+      post: 0.09,
+    },
+    play: 3,
+  } as const;
 }

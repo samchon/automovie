@@ -189,4 +189,37 @@ export namespace AutoMovieArchetypeExerciseBike {
 
   /** Every size is stated or the reference bike's, so no dimension has a band. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    saddleHeight: 0.925,
+    handlebarHeight: 1.075,
+    handlebarWidth: 0.5,
+    saddleWidth: 0.16,
+    crank: 0.17,
+    bracket: 0.3,
+    reach: 0.45,
+    setback: 0.2,
+    stance: 0.16,
+    grip: 0.03,
+    hand: 0.12,
+    pedalWidth: 0.09,
+    pedalDepth: 0.08,
+    pedalThickness: 0.02,
+    saddleDepth: 0.26,
+    saddleThickness: 0.03,
+    baseHeight: 0.06,
+    tube: 0.025,
+    crankRadius: 0.01,
+    flywheel: {
+      diameter: 0.4,
+      thickness: 0.02,
+      ahead: 0.22,
+      ratio: 4,
+      mass: 17,
+      stay: 0.01,
+    },
+    saddleSlide: { rise: 0.2, shift: 0.05 },
+    barSlide: { rise: 0.15, shift: 0.04 },
+  } as const;
 }
