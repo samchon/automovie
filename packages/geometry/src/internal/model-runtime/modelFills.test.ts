@@ -113,6 +113,59 @@ describe("What lies in the rooms of a model", (): void => {
     assert.equal(conflictIssues.errors.length, 1);
   });
 
+  test("rejects contradictory multi-channel room declarations and is invariant to channel order", (): void => {
+    const chA: IAutoMovieModelOutput = {
+      channel: "pour",
+      factor: -1,
+      to: { type: "fill", part: "drink", share: 0.5, mass: 4, repose: 15 },
+    };
+    const chB: IAutoMovieModelOutput = {
+      channel: "refill",
+      factor: 1,
+      to: { type: "fill", part: "drink", share: 0.5 },
+    };
+    const issuesAB = new ModelIssues();
+    const issuesBA = new ModelIssues();
+    const [fillAB] = modelFills({ parts: [room], outputs: [chA, chB] }, issuesAB);
+    const [fillBA] = modelFills({ parts: [room], outputs: [chB, chA] }, issuesBA);
+    assert.equal(issuesAB.errors.length, 0);
+    assert.equal(issuesBA.errors.length, 0);
+    assert.equal(fillAB!.share, fillBA!.share);
+    assert.deepEqual(fillAB!.rows, fillBA!.rows);
+
+    // Contradictory masses, densities, resting shares, and repose angles are all rejected in either order.
+    const contradictions: readonly (readonly [IAutoMovieModelOutput, IAutoMovieModelOutput])[] = [
+      [
+        { channel: "a", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 1 } },
+        { channel: "b", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 2 } },
+      ],
+      [
+        { channel: "a", factor: 1, to: { type: "fill", part: "drink", share: 0.5, density: 800 } },
+        { channel: "b", factor: 1, to: { type: "fill", part: "drink", share: 0.5, density: 1000 } },
+      ],
+      [
+        { channel: "a", factor: 1, to: { type: "fill", part: "drink", share: 0.25, mass: 2 } },
+        { channel: "b", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 2 } },
+      ],
+      [
+        { channel: "a", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 4, repose: 10 } },
+        { channel: "b", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 4, repose: 25 } },
+      ],
+      [
+        { channel: "a", factor: 1, to: { type: "fill", part: "drink", share: 0.5, density: 1000 } },
+        { channel: "b", factor: 1, to: { type: "fill", part: "drink", share: 0.5, mass: 4 } },
+      ],
+    ];
+    for (const [first, second] of contradictions) {
+      const fwd = new ModelIssues();
+      assert.deepEqual(modelFills({ parts: [room], outputs: [first, second] }, fwd), []);
+      assert.equal(fwd.errors.length, 1);
+      const rev = new ModelIssues();
+      assert.deepEqual(modelFills({ parts: [room], outputs: [second, first] }, rev), []);
+      assert.equal(rev.errors.length, 1);
+    }
+  });
+
   test("resolves fill depth into volume share and weighs a tapered bottle room without manual frustum math", (): void => {
     // Tapered body (y = 0..0.15, r = 0.03 -> 0.06), shoulder (0.15..0.20, r = 0.06 -> 0.02),
     // and straight neck (0.20..0.25, r = 0.02).

@@ -370,4 +370,34 @@ describe("checkModelRelations", () => {
     assert.equal(findings(slider, [{ type: "clear", things: ["block"], normal: { x: 0, y: 1, z: 0 }, distance: -0.1 }]).length, 1);
     assert.equal(findings(slider, [{ type: "clear", things: ["block"], of: "ghost", normal: { x: 0, y: 1, z: 0 } }]).length, 1);
   });
+
+  it("is invariant to subnormal and large positive scalings of the plane normal", () => {
+    // Sphere of radius 0.1 centered at (1, 1, 0) has signed projection sqrt(2) - 0.1 along (1, 1, 0)/sqrt(2).
+    // With offset 1.6, true clearance is sqrt(2) - 0.1 - 1.6 < 0 (missing = 1.7 - sqrt(2)).
+    const ball: Layout = {
+      parts: [{ id: "orb", shape: { type: "sphere", radius: 0.1 } }],
+      connections: [{ parent: { part: null, offset: { x: 1, y: 1, z: 0 } }, child: { part: "orb" } }],
+    };
+    const expectedMissing: number = 1.6 + 0.1 - Math.SQRT2;
+    const scales: readonly number[] = [Number.MIN_VALUE, 1e-300, 1, 1e300];
+    for (const s of scales) {
+      const found: readonly Finding[] = findings(ball, [{
+        type: "clear",
+        things: ["orb"],
+        normal: { x: s, y: s, z: 0 },
+        offset: 1.6,
+      }]);
+      refused(found, expectedMissing, "orb", "past", "the plane");
+      // Passing offset just below sqrt(2) - 0.1 clears identically at every scale.
+      assert.deepEqual(
+        findings(ball, [{
+          type: "clear",
+          things: ["orb"],
+          normal: { x: s, y: s, z: 0 },
+          offset: Math.SQRT2 - 0.15,
+        }]),
+        [],
+      );
+    }
+  });
 });

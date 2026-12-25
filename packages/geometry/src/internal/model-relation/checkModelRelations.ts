@@ -356,10 +356,16 @@ function unitNormal(normal: IAutoMovieVector3): IAutoMovieVector3 {
   const { x, y, z } = normal;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
     throw new RangeError("A plane relation requires a finite nonzero normal");
-  const length: number = hypotBinary64(x, hypotBinary64(y, z));
+  const scale: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  if (!(scale > 0))
+    throw new RangeError("A plane relation requires a finite nonzero normal");
+  const sx: number = x / scale;
+  const sy: number = y / scale;
+  const sz: number = z / scale;
+  const length: number = hypotBinary64(sx, sy, sz);
   if (!(length > 0) || !Number.isFinite(length))
     throw new RangeError("A plane relation requires a finite nonzero normal");
-  return { x: x / length, y: y / length, z: z / length };
+  return { x: sx / length, y: sy / length, z: sz / length };
 }
 
 function singleCarrierBody(thing: IRelationThing): IRelationBody {
