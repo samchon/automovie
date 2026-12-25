@@ -286,6 +286,7 @@ export function createOverheadBinArchetype(
         child: { part: "latch", align: { z: "min" } },
       },
     ],
+    fits: [{ parts: ["door", "latch"], depth: sunk }],
     joints: [
       {
         id: "doorHinge",

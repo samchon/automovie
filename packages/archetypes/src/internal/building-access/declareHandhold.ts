@@ -151,6 +151,15 @@ export function declareHandhold(
         child: { part: "strap", align: { y: "max" } },
       },
     ],
+    fits: [
+      // The clamp wraps the rail, and the strap meets both on the rail's axis.
+      { parts: ["rail", "clamp", "strap"], depth: sum(radius, build.clamp) },
+      // The two sides of the loop meet the strap and the round grip on their ends.
+      {
+        parts: ["strap", "loop-left", "loop-right", "grip"],
+        depth: scaled(0.5, tape),
+      },
+    ],
     joints: [
       {
         id: "swing",

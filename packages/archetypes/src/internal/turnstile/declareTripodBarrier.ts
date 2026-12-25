@@ -89,6 +89,22 @@ export function declareTripodBarrier(
       ),
     ],
     connections: [{ parent: hubEnd, child: { part: "head" } }],
+    fits: [
+      // The leaning hub enters the cabinet so its end leaves no gap.
+      {
+        parts: ["cabinet-right", "hub"],
+        depth: scaled(1 + Math.SQRT1_2, hubRadius),
+      },
+      // The hub and its three arms meet at the round head's centre.
+      {
+        parts: ["hub", "head", ...ARMS],
+        depth: {
+          operator: "max",
+          left: hubRadius,
+          right: scaled(0.5, armDiameter),
+        },
+      },
+    ],
     joints: [
       {
         id: "barrierArm",

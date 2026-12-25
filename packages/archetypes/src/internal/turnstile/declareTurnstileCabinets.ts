@@ -148,6 +148,7 @@ export function declareTurnstileCabinets(
         child: { part: "reader", align: { y: "min", z: "min" } },
       },
     ],
+    fits: [],
     joints: [],
     sites: [
       {

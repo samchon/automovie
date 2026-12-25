@@ -100,6 +100,11 @@ export function declarePaddleLeaves(
         },
       ],
     ),
+    // Each leaf is mounted on its post's axis.
+    fits: SIDES.map(({ name }) => ({
+      parts: [`post-${name}`, `leaf-${name}`],
+      depth: postRadius,
+    })),
     joints: SIDES.map(
       ({ name, joint, sign }): ITurnstileAssembly["joints"][number] => ({
         id: joint,

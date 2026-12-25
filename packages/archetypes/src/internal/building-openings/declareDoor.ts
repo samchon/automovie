@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -234,6 +235,7 @@ export function declareDoor(
   const fixed: string[] = ["leaf"];
   const latched: string[] = [];
   const deadbolted: string[] = [];
+  const fits: Node<IAutoMovieModelFit>[] = [];
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
@@ -279,6 +281,13 @@ export function declareDoor(
           child: { part: `${face}-grip` },
         });
       }
+      fits.push({
+        parts: [`${face}-stem`, `${face}-grip`],
+        depth:
+          hardware === "lever"
+            ? BAR
+            : { operator: "max", left: BAR, right: scaled(0.5, grip) },
+      });
       sites.push({
         id: face,
         symmetry: "none",
@@ -436,6 +445,14 @@ export function declareDoor(
       }),
       child: { part: "deadbolt-keyway" },
     });
+    fits.push(
+      // A drawn deadbolt lies inside the solid leaf.
+      { parts: ["leaf", "deadbolt-bolt"], depth: bolt.sunk + bolt.throw },
+      {
+        parts: ["deadbolt-cylinder", "deadbolt-keyway"],
+        depth: bolt.keywayDepth / 2,
+      },
+    );
     parts.push({
       id: "deadbolt-rose",
       color: colors.bolt,
@@ -522,6 +539,7 @@ export function declareDoor(
     draw,
     parts,
     connections,
+    ...(fits.length > 0 ? { fits } : {}),
     sites: touching(sites),
     // The deadbolt's cylinder and rose lie on the leaf, clear of its hardware.
     ...(deadbolt === undefined

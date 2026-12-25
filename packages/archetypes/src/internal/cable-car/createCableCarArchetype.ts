@@ -238,6 +238,16 @@ export function createCableCarArchetype(
         ),
       ),
     ],
+    // The hanger bar starts at the grip block's centre.
+    fits: [
+      {
+        parts: ["grip", "hangerBar"],
+        depth: scaled(
+          Math.max(0.5, 0.5 * Math.min(grip.width, grip.height, grip.depth)),
+          hangerDiameter,
+        ),
+      },
+    ],
     joints: [
       {
         id: "hanger",

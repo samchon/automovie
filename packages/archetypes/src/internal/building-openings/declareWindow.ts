@@ -196,6 +196,13 @@ export function declareWindow(
       ...seat("sash", "pane", moving, track),
       ...(paired ? seat("fixed-sash", "fixed-pane", fixed, -track) : []),
     ],
+    // Each handle mount ends in the handle bar's axis.
+    fits: [
+      {
+        parts: ["handle", ...mounts.map((mount) => mount.id)],
+        depth: Math.max(handle.radius, handle.mount),
+      },
+    ],
     // A sash that slides stays between the sill, the head and the jambs.
     ...(paired
       ? {
