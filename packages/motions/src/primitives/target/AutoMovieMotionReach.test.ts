@@ -67,25 +67,49 @@ describe("An end that comes to targets", (): void => {
   });
 
   // The feet stand in a square whose front edge is 0.25 m ahead. All mass is in the trunk.
-  test.each<[string, readonly string[], readonly [number, number]]>([
-    ["goes past its feet where its balance may be lost", [], [0.279, 0.281]],
-    ["stops over its feet where it is kept", ["walker"], [0.1, 0.251]],
-  ])("a trunk %s", (_, balanced, [least, most]): void => {
+  // Under gravity the staged engine keeps every weighed mass-led body inside its support polygon
+  // unconditionally; `stance.balanced` controls whether a declared `support` goal is emitted, while
+  // under zero gravity the same leg geometry reaches past the 0.25 m foot edge to 0.28 m.
+  test.each<[string, readonly string[], number | undefined, readonly [number, number]]>([
+    ["goes past its feet without gravity load", [], 0, [0.275, 0.281]],
+    ["stops over its feet under gravity even without a support goal", [], undefined, [0.1, 0.251]],
+    ["stops over its feet and reports a met support goal when balanced", ["walker"], undefined, [0.1, 0.251]],
+  ])("a trunk %s", (_, balanced, gravity, [least, most]): void => {
     const height: number = 0.52;
     const end: IAutoMovieInstantReference = { type: "instant", id: "leans/end" };
-    const played = playActs({
-      seconds: 1.5, bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
-      statements: [AutoMovieMotionReach.bring({
-        id: "leans", from: STAGE_START, end: onPart("walker"), target: worldAt({ x: 0, y: height, z: 0.28 }), arrives: 1, stays: 0.5,
-        stance: {
-          ...UNSTATED, balanced,
-          bearings: walkerHips(4).map((hip, leg) => ({
-            type: "on" as const, end: onPart("walker", `foot${leg}`), since: STAGE_START, until: end,
-            on: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-          })),
-        },
-      })],
+    const lean = AutoMovieMotionReach.bring({
+      id: "leans", from: STAGE_START, end: onPart("walker"), target: worldAt({ x: 0, y: height, z: 0.28 }), arrives: 1, stays: 0.5,
+      stance: {
+        ...UNSTATED, balanced,
+        bearings: walkerHips(4).map((hip, leg) => ({
+          type: "on" as const, end: onPart("walker", `foot${leg}`), since: STAGE_START, until: end,
+          on: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        })),
+      },
     });
+    const supportGoal = lean.statements.find(
+      (one) => one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support",
+    );
+    if (balanced.length === 0) assert.equal(supportGoal, undefined);
+    else {
+      assert.ok(supportGoal !== undefined && supportGoal.type === "goal" && supportGoal.aim.type === "measure" && supportGoal.aim.measure.type === "support");
+      assert.deepEqual(supportGoal.aim.measure.bodies, balanced);
+      assert.deepEqual(supportGoal.aim.within, { least: 0 });
+    }
+    const played = playActs({
+      seconds: 1.5, ...(gravity === undefined ? {} : { gravity }),
+      bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
+      statements: [lean],
+    });
+    const balanceReport = played.report.statements.find(
+      ({ statement }) => statement.path.join("/") === "leans/balance",
+    );
+    if (balanced.length === 0) assert.equal(balanceReport, undefined);
+    else assert.ok(
+      balanceReport !== undefined
+      && balanceReport.answers.some(({ interval, outcome }) => interval.start <= 1.2 && 1.2 <= interval.end && outcome.type === "met"),
+      "balanced stance must report leans/balance met during the stay",
+    );
     const { z } = played.frame("walker", null, 1.2).position;
     assert.ok(z >= least && z <= most, `the trunk is at ${z}`);
   });
