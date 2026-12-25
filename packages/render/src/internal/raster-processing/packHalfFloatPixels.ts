@@ -41,6 +41,25 @@ export function packHalfFloatPixels(
   const outBytes: number = outWidth * outHeight * 8;
   const target: Uint8Array =
     out !== undefined && out.length === outBytes ? out : new Uint8Array(outBytes);
+
+  // Fast path for GPU-downsampled, already top-down straight-alpha frames.
+  if (factor === 1 && !flipY && !premultiplied) {
+    const pixelCount: number = outWidth * outHeight;
+    for (let i: number = 0; i < pixelCount; ++i) {
+      const src: number = i * 4;
+      encodeDeepTransfer(
+        THREE.DataUtils.fromHalfFloat(halves[src]!),
+        THREE.DataUtils.fromHalfFloat(halves[src + 1]!),
+        THREE.DataUtils.fromHalfFloat(halves[src + 2]!),
+        THREE.DataUtils.fromHalfFloat(halves[src + 3]!),
+        encoding,
+        target,
+        i * 8,
+      );
+    }
+    return target;
+  }
+
   const blockCount: number = factor * factor;
   const rowStride: number = width * 4;
 

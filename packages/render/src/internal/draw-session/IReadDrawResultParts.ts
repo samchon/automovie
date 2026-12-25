@@ -10,4 +10,7 @@ export interface IReadDrawResultParts {
 
   /** Reused `gl.readPixels` buffer for the next draw call, when CPU readback ran. */
   readonly readBuffer?: Uint8Array;
+
+  /** Reused half-float `gl.readPixels` buffer when synchronous deep readback ran. */
+  readonly deepReadBuffer?: Uint16Array;
 }

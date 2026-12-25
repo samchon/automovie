@@ -41,6 +41,37 @@ export interface IDrawDownsampler {
   /** Half-float target height currently allocated. */
   deepHeight?: number;
 
+  /** Downsampled top-down half-float output target (`deepOutWidth x deepOutHeight`). */
+  deepOutTarget?: THREE.WebGLRenderTarget;
+
+  /** Downsampled half-float output target width currently allocated. */
+  deepOutWidth?: number;
+
+  /** Downsampled half-float output target height currently allocated. */
+  deepOutHeight?: number;
+
+  /** Full-screen quad geometry for half-float downsampling, allocated lazily. */
+  deepGeometry?: THREE.PlaneGeometry;
+
+  /** GLSL3 half-float area filter and optional unpremultiply shader. */
+  deepMaterial?: THREE.RawShaderMaterial;
+
+  /** Scene holding the half-float downsampling quad. */
+  deepScene?: THREE.Scene;
+
+  /** Orthographic camera framing clip space for half-float downsampling. */
+  deepCamera?: THREE.OrthographicCamera;
+
+  /**
+   * Idle half-float CPU readback buffers of `deepReadLength` elements each. A
+   * deep readback takes one and returns it once `packHalfFloatPixels` finishes
+   * reading it, so overlapping async readbacks never share one.
+   */
+  deepReadBuffers?: Uint16Array[];
+
+  /** Element length of every pooled half-float readback buffer, `0` before first use. */
+  deepReadLength?: number;
+
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 

@@ -63,6 +63,9 @@ export interface ILoaded {
   /** Reusable `gl.readPixels` buffer sized to the drawn supersampled raster. */
   readBuffer?: Uint8Array;
 
+  /** Reusable half-float `gl.readPixels` buffer for synchronous deep fallback. */
+  deepReadBuffer?: Uint16Array;
+
   /**
    * Downsampled top-down RGBA buffers sized to the output raster that no call
    * in flight holds: a call takes one for its readback and returns it once its

@@ -6,14 +6,20 @@ import type {
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieRenderFramebufferContext } from "../../scene/viewer/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { packDrawPixels } from "../raster-processing/packDrawPixels";
+import { packHalfFloatPixels } from "../raster-processing/packHalfFloatPixels";
 import { packSrgbBytesToDeep } from "../raster-processing/packSrgbBytesToDeep";
+import type { IDrawDownsampler } from "./IDrawDownsampler";
+import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
+import { createDrawDownsampler } from "./createDrawDownsampler";
+import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { readDrawResultParts } from "./readDrawResultParts";
 
 describe("readDrawResultParts", (): void => {
@@ -146,5 +152,197 @@ describe("readDrawResultParts", (): void => {
       assert.ok(whiteR > 37_000 && whiteR < 39_000, `unexpected PQ white ${whiteR}`);
       assert.equal(readU16LE(result.rawPixels, 6), 65_535);
     }
+  });
+
+  test("uses GPU deep downsampling and pools Uint16Array readback buffers across HDR frames", async (): Promise<void> => {
+    // 2x1 output from 4x2 supersampled deep target (factor = 2): GPU reads 2x1 half-floats instead of 4x2.
+    const downsampledHalves: Uint16Array = Uint16Array.from(
+      [1, 1, 1, 1, 5, 2.5, 0.5, 1],
+      (v: number): number => THREE.DataUtils.toHalfFloat(v),
+    );
+    const readDims: string[] = [];
+    const seenBuffers: Uint16Array[] = [];
+    let currentTarget: THREE.WebGLRenderTarget | null = null;
+    const viewport: THREE.Vector4 = new THREE.Vector4(0, 0, 4, 2);
+    const scissor: THREE.Vector4 = new THREE.Vector4(0, 0, 4, 2);
+    let scissorTest: boolean = false;
+    const pack: IDrawPixelPackContext & IAutoMovieRenderFramebufferContext = {
+      SCISSOR_BOX: 0x0c10,
+      SCISSOR_TEST: 0x0c11,
+      getParameter: (): number[] => [0, 0, 4, 2],
+      isEnabled: (): boolean => scissorTest,
+      PIXEL_PACK_BUFFER: 0x88eb,
+      STREAM_READ: 0x88e1,
+      RGBA: 0x1908,
+      UNSIGNED_BYTE: 0x1401,
+      HALF_FLOAT: 0x140b,
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      SYNC_FLUSH_COMMANDS_BIT: 0x1,
+      TIMEOUT_EXPIRED: 0x911b,
+      WAIT_FAILED: 0x911d,
+      createBuffer: (): WebGLBuffer => ({}) as WebGLBuffer,
+      deleteBuffer: (): void => undefined,
+      bindBuffer: (): void => undefined,
+      bufferData: (): void => undefined,
+      readPixels: ((
+        _x: number,
+        _y: number,
+        width: number,
+        height: number,
+      ): void => {
+        readDims.push(`${width}x${height}`);
+      }) as IDrawPixelPackContext["readPixels"],
+      getBufferSubData: (
+        _target: number,
+        _offset: number,
+        out: ArrayBufferView,
+      ): void => {
+        if (out instanceof Uint16Array) {
+          seenBuffers.push(out);
+          out.set(downsampledHalves);
+        }
+      },
+      fenceSync: (): WebGLSync => ({}) as WebGLSync,
+      clientWaitSync: (): number => 0x911c,
+      deleteSync: (): void => undefined,
+      flush: (): void => undefined,
+    } as unknown as IDrawPixelPackContext & IAutoMovieRenderFramebufferContext;
+
+    const renderer: THREE.WebGLRenderer = {
+      capabilities: { isWebGL2: true },
+      autoClear: true,
+      toneMapping: THREE.NoToneMapping,
+      toneMappingExposure: 1,
+      getRenderTarget: (): THREE.WebGLRenderTarget | null => currentTarget,
+      getActiveCubeFace: (): number => 0,
+      getActiveMipmapLevel: (): number => 0,
+      setRenderTarget: (target: THREE.WebGLRenderTarget | null): void => {
+        currentTarget = target;
+      },
+      getViewport: (target: THREE.Vector4): THREE.Vector4 => target.copy(viewport),
+      getCurrentViewport: (target: THREE.Vector4): THREE.Vector4 =>
+        target.copy(viewport),
+      setViewport: (
+        x: number | THREE.Vector4,
+        y?: number,
+        w?: number,
+        h?: number,
+      ): void => {
+        if (x instanceof THREE.Vector4) viewport.copy(x);
+        else viewport.set(x, y ?? 0, w ?? 0, h ?? 0);
+      },
+      getScissor: (target: THREE.Vector4): THREE.Vector4 => target.copy(scissor),
+      setScissor: (
+        x: number | THREE.Vector4,
+        y?: number,
+        w?: number,
+        h?: number,
+      ): void => {
+        if (x instanceof THREE.Vector4) scissor.copy(x);
+        else scissor.set(x, y ?? 0, w ?? 0, h ?? 0);
+      },
+      getScissorTest: (): boolean => scissorTest,
+      setScissorTest: (value: boolean): void => {
+        scissorTest = value;
+      },
+      getContext: () => pack,
+      copyFramebufferToTexture: (): void => undefined,
+      render: (): void => undefined,
+    } as unknown as THREE.WebGLRenderer;
+
+    const downsampler: IDrawDownsampler = createDrawDownsampler(renderer);
+    downsampler.deepTarget = new THREE.WebGLRenderTarget(4, 2, {
+      format: THREE.RGBAFormat,
+      type: THREE.HalfFloatType,
+    });
+    downsampler.deepWidth = 4;
+    downsampler.deepHeight = 2;
+    currentTarget = downsampler.deepTarget;
+
+    try {
+      const pqExpected: Uint8Array = packHalfFloatPixels(
+        downsampledHalves,
+        2,
+        1,
+        1,
+        "pq",
+        false,
+      );
+      const hlgExpected: Uint8Array = packHalfFloatPixels(
+        downsampledHalves,
+        2,
+        1,
+        1,
+        "hlg",
+        false,
+      );
+      const baseProps: IReadDrawResultProps = makeProps(new Uint8Array(0), [], {
+        renderer,
+        width: 4,
+        height: 2,
+        factor: 2,
+        deep: "pq",
+        halfFloatBound: true,
+        downsampler,
+      });
+
+      const first: IReadDrawResultParts = await readDrawResultParts(baseProps);
+      assert.deepEqual(first.rawPixels, pqExpected);
+      assert.deepEqual(readDims, ["2x1"]);
+      assert.equal(downsampler.deepReadBuffers?.length, 1);
+
+      const second: IReadDrawResultParts = await readDrawResultParts({
+        ...baseProps,
+        deep: "hlg",
+      });
+      assert.deepEqual(second.rawPixels, hlgExpected);
+      assert.deepEqual(readDims, ["2x1", "2x1"]);
+      // The exact same pooled Uint16Array is reused on the second frame.
+      assert.equal(seenBuffers.length, 2);
+      assert.equal(seenBuffers[1], seenBuffers[0]);
+      assert.equal(downsampler.deepReadBuffers?.length, 1);
+    } finally {
+      disposeDrawDownsampler(downsampler);
+    }
+    assert.equal(downsampler.deepReadBuffers?.length, 0);
+  });
+
+  test("reuses supplied deepReadBuffer in synchronous half-float fallback", async (): Promise<void> => {
+    const halves: Uint16Array = Uint16Array.from(
+      [1, 1, 1, 1, 3, 1.5, 0.5, 1],
+      (v: number): number => THREE.DataUtils.toHalfFloat(v),
+    );
+    const readTypes: number[] = [];
+    const props: IReadDrawResultProps = makeProps(new Uint8Array(0), readTypes, {
+      deep: "pq",
+      halfFloatBound: true,
+    });
+    const origContext: WebGL2RenderingContext =
+      props.renderer.getContext() as WebGL2RenderingContext;
+    origContext.readPixels = ((
+      _x: number,
+      _y: number,
+      _w: number,
+      _h: number,
+      _f: number,
+      type: number,
+      dst: ArrayBufferView | number | null,
+    ): void => {
+      readTypes.push(type);
+      if (dst instanceof Uint16Array) dst.set(halves);
+    }) as WebGL2RenderingContext["readPixels"];
+
+    const first: IReadDrawResultParts = await readDrawResultParts(props);
+    assert.ok(first.deepReadBuffer instanceof Uint16Array);
+    assert.deepEqual(readTypes, [0x140b]);
+    const second: IReadDrawResultParts = await readDrawResultParts({
+      ...props,
+      deepReadBuffer: first.deepReadBuffer,
+    });
+    assert.equal(second.deepReadBuffer, first.deepReadBuffer);
+    assert.deepEqual(
+      second.rawPixels,
+      packHalfFloatPixels(halves, 2, 1, 1, "pq", true),
+    );
   });
 });

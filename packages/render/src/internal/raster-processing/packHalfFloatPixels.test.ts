@@ -125,4 +125,33 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
     assert.equal(readU16LE(premul, 1), 65_535);
     assert.ok(Math.abs(readU16LE(premul, 3) / 65_535 - 0.5) < 0.002);
   });
+
+  test("matches CPU factor-2 flipY packing bit-for-bit on GPU-downsampled factor-1 top-down inputs", (): void => {
+    // 2x2 bottom-up block: bottom row (y=0) is [0.25, 0.5, 1.0, 1.0], top row (y=1) is [1.75, 3.5, 5.0, 1.0].
+    // Exact mean is [1.0, 2.0, 3.0, 1.0].
+    const superSampled: Uint16Array = halvesOf([
+      0.25, 0.5, 1.0, 1.0, 0.25, 0.5, 1.0, 1.0,
+      1.75, 3.5, 5.0, 1.0, 1.75, 3.5, 5.0, 1.0,
+    ]);
+    const gpuDownsampled: Uint16Array = halvesOf([1.0, 2.0, 3.0, 1.0]);
+    for (const encoding of ["pq", "hlg", "srgb"] as const) {
+      const cpuPacked: Uint8Array = packHalfFloatPixels(
+        superSampled,
+        2,
+        2,
+        2,
+        encoding,
+        true,
+      );
+      const fastPacked: Uint8Array = packHalfFloatPixels(
+        gpuDownsampled,
+        1,
+        1,
+        1,
+        encoding,
+        false,
+      );
+      assert.deepEqual(fastPacked, cpuPacked, encoding);
+    }
+  });
 });

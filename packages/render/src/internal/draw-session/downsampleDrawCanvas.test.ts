@@ -7,6 +7,7 @@ import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import { createDrawDownsampler } from "./createDrawDownsampler";
 import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
+import { downsampleDeepTarget } from "./downsampleDeepTarget";
 import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
 import { readDrawTargetPixels } from "./readDrawTargetPixels";
 
@@ -244,6 +245,103 @@ describe("downsampleDrawCanvas", (): void => {
       disposeDrawDownsampler(downsampler);
     }
     assert.equal(pack.deleted(), 2);
+  });
+
+  test("downsamples RGBA16F targets on the GPU into outWidth x outHeight half-float readbacks and disposes resources", async (): Promise<void> => {
+    const events: string[] = [];
+    const pack = packContext(events);
+    const types: number[] = [];
+    const origRead: IDrawPixelPackContext["readPixels"] = pack.context.readPixels;
+    pack.context.readPixels = ((
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      format: number,
+      type: number,
+      offset: number,
+    ): void => {
+      types.push(type);
+      origRead(x, y, width, height, format, type, offset);
+    }) as IDrawPixelPackContext["readPixels"];
+    const origCopy: IDrawPixelPackContext["getBufferSubData"] =
+      pack.context.getBufferSubData;
+    pack.context.getBufferSubData = (
+      target: number,
+      offset: number,
+      out: ArrayBufferView,
+    ): void => {
+      if (out instanceof Uint16Array) out.fill(0x3c00);
+      else origCopy(target, offset, out);
+    };
+    const state = rendererState(events, pack.context);
+    const downsampler: IDrawDownsampler = createDrawDownsampler(state.renderer);
+    const source: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4, {
+      format: THREE.RGBAFormat,
+      type: THREE.HalfFloatType,
+    });
+    state.target = source;
+    try {
+      const readBuffer: Uint16Array = new Uint16Array(2 * 2 * 4);
+      const pending: Promise<Uint16Array> | undefined = downsampleDeepTarget(
+        downsampler,
+        state.renderer,
+        source,
+        4,
+        4,
+        2,
+        false,
+        readBuffer,
+      );
+      assert.ok(pending !== undefined);
+      // Renderer state (including the active deep render target) is restored before awaiting the fence.
+      assert.equal(state.target, source);
+      assert.equal(state.autoClear, true);
+      assert.equal(state.toneMapping, THREE.ACESFilmicToneMapping);
+      assert.equal(state.exposure, 1.25);
+      assert.equal(downsampler.deepOutTarget?.width, 2);
+      assert.equal(downsampler.deepOutTarget?.height, 2);
+      assert.equal(downsampler.deepOutTarget?.texture.type, THREE.HalfFloatType);
+      assert.equal(downsampler.deepMaterial?.uniforms.factor?.value, 2);
+      assert.equal(downsampler.deepMaterial?.uniforms.premultiplied?.value, 0);
+      assert.deepEqual(types, [0x140b]);
+      assert.ok(events.includes("read 2x2"), events.join(","));
+
+      pack.signal();
+      const first: Uint16Array = await pending;
+      assert.equal(first, readBuffer);
+      assert.equal(first[0], 0x3c00);
+
+      // Second call at the same output dimensions reuses deepOutTarget, deepMaterial, and deep PBO.
+      const outTarget: THREE.WebGLRenderTarget | undefined = downsampler.deepOutTarget;
+      const material: THREE.RawShaderMaterial | undefined = downsampler.deepMaterial;
+      const again: Promise<Uint16Array> | undefined = downsampleDeepTarget(
+        downsampler,
+        state.renderer,
+        source,
+        4,
+        4,
+        2,
+        true,
+        readBuffer,
+      );
+      assert.ok(again !== undefined);
+      assert.equal(downsampler.deepOutTarget, outTarget);
+      assert.equal(downsampler.deepMaterial, material);
+      assert.equal(downsampler.deepMaterial?.uniforms.premultiplied?.value, 1);
+      assert.equal(pack.created(), 1);
+      pack.signal();
+      await again;
+    } finally {
+      disposeDrawDownsampler(downsampler);
+      source.dispose();
+    }
+    assert.equal(downsampler.deepOutTarget, undefined);
+    assert.equal(downsampler.deepMaterial, undefined);
+    assert.equal(downsampler.deepGeometry, undefined);
+    assert.equal(downsampler.deepReadBuffers?.length, 0);
+    assert.equal(downsampler.deepReadLength, 0);
+    assert.equal(pack.deleted(), 1);
   });
 });
 

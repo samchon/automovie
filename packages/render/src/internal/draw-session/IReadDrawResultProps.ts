@@ -102,6 +102,12 @@ export interface IReadDrawResultProps extends IInstanceInspection {
   readBuffer?: Uint8Array;
 
   /**
+   * Optional reusable half-float `gl.readPixels` scratch buffer for synchronous
+   * deep fallback (`width * height * 4`).
+   */
+  deepReadBuffer?: Uint16Array;
+
+  /**
    * Optional reusable downsampled RGBA scratch buffer (`call.width * call.height * 4`).
    */
   packedBuffer?: Uint8Array;

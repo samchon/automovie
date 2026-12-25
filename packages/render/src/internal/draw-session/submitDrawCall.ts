@@ -369,12 +369,17 @@ export async function submitDrawCall(
       ...(loaded.readBuffer === undefined
         ? {}
         : { readBuffer: loaded.readBuffer }),
+      ...(loaded.deepReadBuffer === undefined
+        ? {}
+        : { deepReadBuffer: loaded.deepReadBuffer }),
       ...(packedBuffer === undefined ? {} : { packedBuffer }),
       ...(loaded.downsampler === undefined
         ? {}
         : { downsampler: loaded.downsampler }),
     }).then(async (read: IReadDrawResultParts): Promise<IReadDrawResultParts> => {
       if (read.readBuffer !== undefined) loaded.readBuffer = read.readBuffer;
+      if (read.deepReadBuffer !== undefined)
+        loaded.deepReadBuffer = read.deepReadBuffer;
       if (budget === undefined) return read;
       return {
         ...read,
