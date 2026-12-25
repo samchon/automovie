@@ -6,7 +6,9 @@ import type {
 import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { quantity } from "../authored-measures/quantity";
 import { ruleLimit } from "../authored-measures/ruleLimit";
+import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { CRICKET_WICKET_REFERENCE } from "./CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "./CRICKET_WICKET_SIZES";
@@ -33,6 +35,17 @@ const BAILS: Readonly<
   specimen: [],
 };
 
+/** Degrees from X at which the groove cuts a round of the dome this wide. */
+const cutBy = (across: "diameter" | "crown") =>
+  ({
+    function: "asin",
+    of: {
+      operator: "/",
+      left: quantity<Dimension>("grooveWidth"),
+      right: quantity<Dimension>(across),
+    },
+  }) as const;
+
 /** Declare a cricket wicket, the Law's own or its author's. */
 export function createCricketWicketArchetype(
   params: AutoMovieArchetypeCricketWicket.IParams,
@@ -52,6 +65,8 @@ export function createCricketWicketArchetype(
         limits: {
           ...authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
             mass: "Weigh the stumps and bails.",
+            crown: "The dome has a top.",
+            grooveWidth: "A bail lies in the groove.",
           }),
           ...(params.buried === undefined
             ? {}
@@ -59,7 +74,24 @@ export function createCricketWicketArchetype(
                 buried: "The stumps go into the ground.",
               })),
         },
+        // The Law gives neither share of a stump, so both are authored.
+        laws: {
+          crown: scaled(0.8, quantity<Dimension>("diameter")),
+          grooveWidth: scaled(0.34, quantity<Dimension>("diameter")),
+          grooveFoot: cutBy("diameter"),
+          grooveTop: cutBy("crown"),
+        },
         constraints: [
+          {
+            terms: { diameter: 1, crown: -1 },
+            minimum: 0,
+            reason: "The dome gets no wider toward its top.",
+          },
+          {
+            terms: { crown: 1, grooveWidth: -1 },
+            minimum: 0,
+            reason: "Wood stands on both sides of the groove.",
+          },
           {
             // Half a barrel and its shorter spigot, past half the gap.
             terms: { barrelLength: 2, shortSpigot: 4, width: -1, diameter: 3 },

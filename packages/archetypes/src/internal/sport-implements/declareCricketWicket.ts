@@ -21,26 +21,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
- * One side of a stump's domed top beside the groove, as shares of the stump's
- * radius: five points of the circle, at its foot and at the authored smaller
- * outline it rounds to. Each keeps clear of the groove by 0.342 of the radius.
- */
-const DOME_FOOT: readonly (readonly [x: number, z: number])[] = [
-  [0.94, 0.342],
-  [0.643, 0.766],
-  [0, 1],
-  [-0.643, 0.766],
-  [-0.94, 0.342],
-];
-const DOME_TOP: readonly (readonly [x: number, z: number])[] = [
-  [0.658, 0.342],
-  [0.45, 0.639],
-  [0, 0.803],
-  [-0.45, 0.639],
-  [-0.658, 0.342],
-];
-
-/**
  * Three stumps across X about the origin, their domed tops grooved along X, and
  * two bails that lie in the grooves and leave when they are knocked off.
  */
@@ -65,9 +45,10 @@ export function declareCricketWicket(
     { name: "middleStump", x: 0 },
     { name: "rightStump", x: offset(1) },
   ] as const;
+  // What the groove leaves of a stump's top, in front of it and behind.
   const cheeks = [
-    { name: "Front", sign: 1 },
-    { name: "Back", sign: -1 },
+    { name: "Front", from: 0 },
+    { name: "Back", from: 180 },
   ] as const;
   // A bail lies on two neighbouring stumps, midway between them, its longer
   // spigot on the outer one.
@@ -122,18 +103,24 @@ export function declareCricketWicket(
           },
         },
         ...cheeks.map(
-          ({ name: side, sign }): Node<IAutoMovieModelElement> => ({
+          ({ name: side, from }): Node<IAutoMovieModelElement> => ({
             id: name + side,
             color: colors.wood,
             shape: {
               type: "loft",
-              outer: [DOME_FOOT, DOME_TOP].map((section, level) =>
-                section.map(([along, across]) => ({
-                  x: scaled(sign * along, radius),
-                  y: level === 0 ? 0 : groove,
-                  z: scaled(sign * across, radius),
-                })),
-              ),
+              outer: (
+                [
+                  { y: 0, radius, cut: quantity<Dimension>("grooveFoot") },
+                  {
+                    y: groove,
+                    radius: scaled(0.5, quantity<Dimension>("crown")),
+                    cut: quantity<Dimension>("grooveTop"),
+                  },
+                ] as const
+              ).map(({ cut, ...round }) => ({
+                ...round,
+                arc: { from: sum(from, cut), to: difference(from + 180, cut) },
+              })),
             },
           }),
         ),

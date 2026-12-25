@@ -452,12 +452,15 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         barrelLength: 0.047,
         longSpigot: 0.03,
         shortSpigot: 0.017,
+        crown: 0.026,
+        grooveWidth: 0.012,
       }),
     promises: [
       partReaches("leftStump", "x", "min", -0.1016),
       partReaches("rightStump", "x", "max", 0.1016),
       partReaches("middleStump", "y", "min", -0.15),
       partReaches("rightStumpBack", "y", "max", 0.6858),
+      partReaches("rightStumpBack", "z", "max", -0.006),
       // Midway between two stumps, half a spigot above the 6 mm groove's floor.
       ...placedAt("leftBail", { x: -0.0428, y: 0.6838, z: 0 }),
       partReaches("leftBail", "x", "max", -0.0193),

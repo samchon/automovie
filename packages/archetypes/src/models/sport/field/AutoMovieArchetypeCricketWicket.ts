@@ -69,7 +69,12 @@ export namespace AutoMovieArchetypeCricketWicket {
    * - `width`: over the outer edges of the stumps.
    * - `diameter`: a stump's.
    * - `buried`: a stump's length in the ground; none of it when absent.
-   * - `groove`: how deep the groove lies below the domed top.
+   * - `groove`, `grooveWidth`: how deep the groove lies below the domed top, and how
+   *   wide it is; 0.34 of a stump's diameter when absent.
+   * - `crown`: how wide the dome still is at its top; 0.8 of a stump's diameter when
+   *   absent.
+   * - `grooveFoot`, `grooveTop`: at which angle from `X` the groove cuts the stump's
+   *   round and the dome's top, degrees, which follow from the others.
    * - `barrelLength`, `barrelDiameter`: a bail's thick middle.
    * - `longSpigot`, `shortSpigot`: a bail's thin ends, the longer one outward.
    * - `spigotDiameter`: both spigots'.
@@ -81,6 +86,10 @@ export namespace AutoMovieArchetypeCricketWicket {
     | "diameter"
     | "buried"
     | "groove"
+    | "grooveWidth"
+    | "crown"
+    | "grooveFoot"
+    | "grooveTop"
     | "barrelLength"
     | "barrelDiameter"
     | "longSpigot"
@@ -111,7 +120,9 @@ export namespace AutoMovieArchetypeCricketWicket {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketWicket;
 
   /** The parameters: the kind, and any dimension that kind leaves open. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>
+  > {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
