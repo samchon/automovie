@@ -156,6 +156,9 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
       links: [link("board", scaledPlate)],
       frames,
     });
-    assert.ok(nclose(baseNorm[0]!.flow!.drag, scaledNorm[0]!.flow!.drag, 1e-9));
+    const baseDrag: number | undefined = baseNorm[0]?.flow?.drag;
+    const scaledDrag: number | undefined = scaledNorm[0]?.flow?.drag;
+    assert.ok(baseDrag !== undefined && scaledDrag !== undefined);
+    assert.ok(nclose(baseDrag, scaledDrag, 1e-9));
   });
 });
