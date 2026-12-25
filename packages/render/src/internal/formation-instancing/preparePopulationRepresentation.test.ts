@@ -358,6 +358,7 @@ describe("preparePopulationRepresentation", (): void => {
     };
     const borrowed: IAutoMovieRenderModelObject = {
       ...loaded,
+      rig: { ...loaded.rig!, rig: looseRig.rig },
       outputs: [output],
       materials: new Map([
         [
