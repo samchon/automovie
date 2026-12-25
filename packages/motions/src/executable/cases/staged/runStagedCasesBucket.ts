@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { afterAll, describe, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
@@ -78,6 +79,7 @@ export namespace runStagedCasesBucket {
    * accessors), while checking small fields first to short-circuit without serializing statements.
    */
   export function sameStage(a: IStagedCase.IStage, b: IStagedCase.IStage): boolean {
+    if (isExoticObject(a) || isExoticObject(b)) return false;
     const proto: unknown = Object.getPrototypeOf(a);
     if (proto !== Object.getPrototypeOf(b) || (proto !== Object.prototype && proto !== null)) return false;
     const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
@@ -89,38 +91,62 @@ export namespace runStagedCasesBucket {
       const leftDesc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(a, key);
       const rightDesc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(b, key);
       if ((leftDesc === undefined) !== (rightDesc === undefined)) return false;
-      if (leftDesc !== undefined && !samePlainDescriptor(leftDesc, rightDesc, seenLeft, seenRight)) return false;
+      if (leftDesc !== undefined && !samePlainDescriptor(leftDesc, rightDesc, seenLeft, seenRight, 1)) return false;
     }
     for (const key of leftKeys) {
       if (typeof key === "symbol") return false;
       if (PRIORITY_KEYS.includes(key)) continue;
-      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key), seenLeft, seenRight)) return false;
+      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key), seenLeft, seenRight, 1)) return false;
     }
     return true;
   }
 }
 
 const PRIORITY_KEYS: readonly string[] = ["seconds", "misses", "declarations", "bodies", "report", "statements"];
+const MAX_DEPTH: number = 64;
 
-/** Canonical typed-array prototypes mapped to their element byte width (checked without reading `.constructor`). */
-const PLAIN_TYPED_ARRAY_PROTOS: ReadonlyMap<object, number> = new Map<object, number>([
-  [Int8Array.prototype, 1],
-  [Uint8Array.prototype, 1],
-  [Uint8ClampedArray.prototype, 1],
-  [Int16Array.prototype, 2],
-  [Uint16Array.prototype, 2],
-  [Int32Array.prototype, 4],
-  [Uint32Array.prototype, 4],
-  [Float32Array.prototype, 4],
-  [Float64Array.prototype, 8],
-  [BigInt64Array.prototype, 8],
-  [BigUint64Array.prototype, 8],
+/** Canonical typed-array prototypes mapped to their intrinsic `%TypedArray%.prototype[Symbol.toStringTag]` brand. */
+const PLAIN_TYPED_ARRAY_PROTOS: ReadonlyMap<object, string> = new Map<object, string>([
+  [Int8Array.prototype, "Int8Array"],
+  [Uint8Array.prototype, "Uint8Array"],
+  [Uint8ClampedArray.prototype, "Uint8ClampedArray"],
+  [Int16Array.prototype, "Int16Array"],
+  [Uint16Array.prototype, "Uint16Array"],
+  [Int32Array.prototype, "Int32Array"],
+  [Uint32Array.prototype, "Uint32Array"],
+  [Float32Array.prototype, "Float32Array"],
+  [Float64Array.prototype, "Float64Array"],
+  [BigInt64Array.prototype, "BigInt64Array"],
+  [BigUint64Array.prototype, "BigUint64Array"],
 ]);
 
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype) as object;
+const typedArrayTag = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, Symbol.toStringTag)!.get as (this: ArrayBufferView) => string | undefined;
+const typedArrayLength = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "length")!.get as (this: ArrayBufferView) => number;
 const typedArrayByteLength = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteLength")!.get as (this: ArrayBufferView) => number;
 const typedArrayByteOffset = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteOffset")!.get as (this: ArrayBufferView) => number;
 const typedArrayBuffer = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")!.get as (this: ArrayBufferView) => ArrayBufferLike;
+
+/** Whether an object carries exotic internal slots (even if its prototype was mutated to `null` or `Object.prototype`). */
+function isExoticObject(value: object): boolean {
+  return (
+    types.isProxy(value) ||
+    types.isDate(value) ||
+    types.isRegExp(value) ||
+    types.isMap(value) ||
+    types.isSet(value) ||
+    types.isWeakMap(value) ||
+    types.isWeakSet(value) ||
+    types.isPromise(value) ||
+    types.isBoxedPrimitive(value) ||
+    types.isAnyArrayBuffer(value) ||
+    types.isDataView(value) ||
+    types.isNativeError(value) ||
+    types.isArgumentsObject(value) ||
+    types.isExternal(value) ||
+    types.isModuleNamespaceObject(value)
+  );
+}
 
 /** Compare two own data descriptors on a plain object/array, declining deduplication on accessors or non-enumerable keys. */
 function samePlainDescriptor(
@@ -128,18 +154,21 @@ function samePlainDescriptor(
   right: PropertyDescriptor | undefined,
   seenLeft: Set<object>,
   seenRight: Set<object>,
+  depth: number,
 ): boolean {
   if (left === undefined || right === undefined) return false;
   if (!left.enumerable || !right.enumerable) return false;
   if ("get" in left || "set" in left || "get" in right || "set" in right) return false;
   if (left.configurable !== right.configurable || left.writable !== right.writable) return false;
-  return sameData(left.value, right.value, seenLeft, seenRight);
+  return sameData(left.value, right.value, seenLeft, seenRight, depth);
 }
 
-/** Exact structural equality on acyclic plain data using `Object.is` for primitives and strict prototype/descriptor checks. */
-function sameData(a: unknown, b: unknown, seenLeft: Set<object>, seenRight: Set<object>): boolean {
+/** Exact structural equality on acyclic bounded-depth plain data using `Object.is` for primitives and strict slot/descriptor checks. */
+function sameData(a: unknown, b: unknown, seenLeft: Set<object>, seenRight: Set<object>, depth: number): boolean {
+  if (depth > MAX_DEPTH) return false;
   if (typeof a === "function" || typeof b === "function" || typeof a === "symbol" || typeof b === "symbol") return false;
   if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b);
+  if (isExoticObject(a) || isExoticObject(b)) return false;
   if (seenLeft.has(a) || seenRight.has(b)) return false;
   seenLeft.add(a);
   seenRight.add(b);
@@ -156,20 +185,29 @@ function sameData(a: unknown, b: unknown, seenLeft: Set<object>, seenRight: Set<
       // Decline deduplication on sparse arrays, extra own array keys, or symbol keys.
       if (leftKeys.length !== length + 1 || rightKeys.length !== length + 1) return false;
       for (let index: number = 0; index < length; ++index) {
-        if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, index), Object.getOwnPropertyDescriptor(b, index), seenLeft, seenRight)) return false;
+        if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, index), Object.getOwnPropertyDescriptor(b, index), seenLeft, seenRight, depth + 1)) return false;
       }
       return true;
     }
     if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
       if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) return false;
       const proto: unknown = Object.getPrototypeOf(a);
-      const bytesPerElement: number | undefined = typeof proto === "object" && proto !== null ? PLAIN_TYPED_ARRAY_PROTOS.get(proto) : undefined;
-      if (bytesPerElement === undefined || Object.getPrototypeOf(b) !== proto) return false;
+      const expectedTag: string | undefined = typeof proto === "object" && proto !== null ? PLAIN_TYPED_ARRAY_PROTOS.get(proto) : undefined;
+      if (expectedTag === undefined || Object.getPrototypeOf(b) !== proto) return false;
+      if (typedArrayTag.call(a) !== expectedTag || typedArrayTag.call(b) !== expectedTag) return false;
+      const leftLen: number = typedArrayLength.call(a);
+      const rightLen: number = typedArrayLength.call(b);
+      if (leftLen !== rightLen) return false;
+      const leftKeys: readonly (string | symbol)[] = Reflect.ownKeys(a);
+      const rightKeys: readonly (string | symbol)[] = Reflect.ownKeys(b);
+      if (leftKeys.length !== leftLen || rightKeys.length !== rightLen) return false;
+      for (let index: number = 0; index < leftLen; ++index) {
+        const expectedKey: string = String(index);
+        if (leftKeys[index] !== expectedKey || rightKeys[index] !== expectedKey) return false;
+      }
       const leftBytes: number = typedArrayByteLength.call(a);
       const rightBytes: number = typedArrayByteLength.call(b);
       if (leftBytes !== rightBytes) return false;
-      const expectedKeys: number = leftBytes / bytesPerElement;
-      if (Reflect.ownKeys(a).length !== expectedKeys || Reflect.ownKeys(b).length !== expectedKeys) return false;
       const left = new Uint8Array(typedArrayBuffer.call(a), typedArrayByteOffset.call(a), leftBytes);
       const right = new Uint8Array(typedArrayBuffer.call(b), typedArrayByteOffset.call(b), rightBytes);
       for (let index: number = 0; index < left.length; ++index)
@@ -183,7 +221,7 @@ function sameData(a: unknown, b: unknown, seenLeft: Set<object>, seenRight: Set<
     if (leftKeys.length !== rightKeys.length) return false;
     for (const key of leftKeys) {
       if (typeof key === "symbol") return false;
-      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key), seenLeft, seenRight)) return false;
+      if (!samePlainDescriptor(Object.getOwnPropertyDescriptor(a, key), Object.getOwnPropertyDescriptor(b, key), seenLeft, seenRight, depth + 1)) return false;
     }
     return true;
   } finally {

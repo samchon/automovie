@@ -123,5 +123,30 @@ describe("Staged case stage equality", (): void => {
     Object.defineProperty(getterTyped, "constructor", { enumerable: false, configurable: true, get: () => (++ctorReads, Float64Array) });
     assert.equal(runStagedCasesBucket.sameStage(withValue(getterTyped), withValue(getterTyped)), false);
     assert.equal(ctorReads, 0);
+
+    // Mutated TypedArray prototype with a shadowing getter must be declined by intrinsic brand check.
+    let tagReads: number = 0;
+    const spoofedTyped = Object.setPrototypeOf(new Uint16Array(1), Uint8Array.prototype);
+    Object.defineProperty(spoofedTyped, "tag", { enumerable: true, configurable: true, get: () => ++tagReads });
+    assert.equal(runStagedCasesBucket.sameStage(withValue(spoofedTyped), withValue(spoofedTyped)), false);
+    assert.equal(tagReads, 0);
+
+    // Exotic internal slots remain declined even after mutating prototype to null.
+    const nullDate0 = Object.setPrototypeOf(new Date(0), null);
+    const nullDate1 = Object.setPrototypeOf(new Date(1), null);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(nullDate0), withValue(nullDate1)), false);
+    assert.equal(runStagedCasesBucket.sameStage(withValue(nullDate0), withValue(nullDate0)), false);
+
+    // Deep chain/ring exceeding MAX_DEPTH declines cleanly without overflowing the call stack.
+    let deepA: Record<string, unknown> = { leaf: 1 };
+    let deepB: Record<string, unknown> = { leaf: 1 };
+    const tailA = deepA;
+    for (let step: number = 0; step < 200; ++step) {
+      deepA = { next: deepA };
+      deepB = { next: deepB };
+    }
+    assert.equal(runStagedCasesBucket.sameStage(withValue(deepA), withValue(deepB)), false);
+    tailA.next = deepA;
+    assert.equal(runStagedCasesBucket.sameStage(withValue(deepA), withValue(deepA)), false);
   });
 });
