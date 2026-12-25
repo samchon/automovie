@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -68,8 +69,8 @@ describe("fillLightPattern", (): void => {
         for (let col: number = 0; col < LIGHT_PATTERN_EDGE; ++col) {
           const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
           const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
-          const polar: number = Math.min(Math.hypot(x, y) * reach, Math.PI);
-          const turn: number = Math.atan2(y, x);
+          const polar: number = Math.min(AutoMovieGeometryMath.hypot(x, y) * reach, Math.PI);
+          const turn: number = AutoMovieGeometryMath.atan2(y, x);
           let share: number = 1;
           if (distribution !== undefined) {
             const degrees: number = THREE.MathUtils.radToDeg(polar);
@@ -105,9 +106,9 @@ describe("fillLightPattern", (): void => {
             } else {
               const rows: number = Math.ceil(picture.colors.length / picture.columns);
               const out: number =
-                ((Math.tan(polar) / Math.tan(THREE.MathUtils.degToRad(picture.halfAngle))) * rows) / 2;
-              const px: number = picture.columns / 2 + out * Math.cos(turn);
-              const py: number = rows / 2 - out * Math.sin(turn);
+                ((AutoMovieGeometryMath.tan(polar) / AutoMovieGeometryMath.tan((picture.halfAngle * Math.PI) / 180)) * rows) / 2;
+              const px: number = picture.columns / 2 + out * AutoMovieGeometryMath.cos(turn);
+              const py: number = rows / 2 - out * AutoMovieGeometryMath.sin(turn);
               if (px < 0 || px > picture.columns || py < 0 || py > rows) {
                 color = [0, 0, 0];
               } else {
@@ -156,6 +157,9 @@ describe("fillLightPattern", (): void => {
         },
         Math.PI / 2,
       ],
+      // Negative zero preservation (-0 -> 0x8000) and degenerate empty polar parity (shares: [[1]] -> 1).
+      [{ distribution: { polar: [180], shares: [[-0]] } }, Math.PI],
+      [{ distribution: { polar: [], shares: [[1]] } }, Math.PI],
     ];
     const actual: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE ** 2 * 4);
     const expected: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE ** 2 * 4);
@@ -164,5 +168,11 @@ describe("fillLightPattern", (): void => {
       fillReference(expected, spec, reach);
       assert.deepEqual(actual, expected);
     }
+    // Verify negative zero explicitly emitted 0x8000 (not +0 = 0x0000).
+    fillLightPattern(actual, { distribution: { polar: [180], shares: [[-0]] } }, Math.PI);
+    assert.equal(actual[0], 0x8000);
+    // Verify empty polar array emitted 1.0 (0x3c00), not 0.
+    fillLightPattern(actual, { distribution: { polar: [], shares: [[1]] } }, Math.PI);
+    assert.equal(actual[0], THREE.DataUtils.toHalfFloat(1));
   });
 });

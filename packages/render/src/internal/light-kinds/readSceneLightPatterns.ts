@@ -12,8 +12,9 @@ export function readSceneLightPatterns(
 ): ILightPatternStore | undefined {
   let cursor: THREE.Object3D | null = object;
   while (cursor !== null) {
-    const store: ILightPatternStore | undefined =
-      cursor.userData[SCENE_LIGHT_PATTERNS_KEY];
+    const store: ILightPatternStore | undefined = (
+      cursor as THREE.Object3D & { [SCENE_LIGHT_PATTERNS_KEY]?: ILightPatternStore }
+    )[SCENE_LIGHT_PATTERNS_KEY];
     if (store !== undefined) return store;
     cursor = cursor.parent;
   }

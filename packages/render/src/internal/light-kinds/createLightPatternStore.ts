@@ -16,13 +16,26 @@ import { fillLightPattern } from "./fillLightPattern";
 const FAULT: string = "light-pattern";
 const LAYER_SIZE: number = LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4;
 
+/** Immutable value snapshot of the inputs last successfully written to a slot. */
+interface IFilledSnapshot {
+  readonly reach: number;
+  readonly distribution: null | {
+    readonly polar: Float64Array;
+    readonly azimuth: Float64Array | null;
+    readonly shares: readonly Float64Array[];
+  };
+  readonly picture: null | {
+    readonly halfAngle: number;
+    readonly columns: number;
+    readonly rgb: Float64Array;
+  };
+}
+
 /** What a light with a pattern holds inside its owning store. */
 interface IBound {
   readonly slot: number;
   readonly release: () => void;
-  distribution?: IAutoMovieLightDistribution;
-  picture?: IAutoMovieLightPicture;
-  reach?: number;
+  filled?: IFilledSnapshot;
 }
 
 /**
@@ -113,16 +126,13 @@ export function createLightPatternStore(): ILightPatternStore {
       }
       bound = hold(light, slot);
     }
-    if (
-      bound.distribution === distribution &&
-      bound.picture === picture &&
-      bound.reach === reach
-    )
+    if (bound.filled !== undefined && matchesSnapshot(bound.filled, pattern, reach))
       return;
-    bound.distribution = distribution;
-    bound.picture = picture;
-    bound.reach = reach;
-    fillLightPattern(layer(bound.slot), pattern, reach);
+    const target: Uint16Array = layer(bound.slot);
+    fillLightPattern(target, pattern, reach);
+    // Commit snapshot only after fill succeeds so a failed fill never suppresses retry,
+    // and copy values so in-place mutations on caller objects trigger recomputation.
+    bound.filled = captureSnapshot(pattern, reach);
   }
 
   function dispose(): void {
@@ -176,4 +186,106 @@ function createPlaceholderTexture(): THREE.DataArrayTexture {
   texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
+}
+
+function captureSnapshot(
+  { distribution, picture }: IAutoMovieLightPattern,
+  reach: number,
+): IFilledSnapshot {
+  return {
+    reach,
+    distribution:
+      distribution === undefined
+        ? null
+        : {
+            polar: Float64Array.from(distribution.polar),
+            azimuth:
+              distribution.azimuth === undefined
+                ? null
+                : Float64Array.from(distribution.azimuth),
+            shares: distribution.shares.map(
+              (row: readonly number[]): Float64Array => Float64Array.from(row),
+            ),
+          },
+    picture:
+      picture === undefined
+        ? null
+        : {
+            halfAngle: picture.halfAngle,
+            columns: picture.columns,
+            rgb: packPictureRgb(picture),
+          },
+  };
+}
+
+function packPictureRgb(picture: IAutoMovieLightPicture): Float64Array {
+  const { colors }: IAutoMovieLightPicture = picture;
+  const out: Float64Array = new Float64Array(colors.length * 3);
+  for (let i: number = 0; i < colors.length; ++i) {
+    const color = colors[i]!;
+    out[3 * i] = color.r;
+    out[3 * i + 1] = color.g;
+    out[3 * i + 2] = color.b;
+  }
+  return out;
+}
+
+function matchesSnapshot(
+  snapshot: IFilledSnapshot,
+  { distribution, picture }: IAutoMovieLightPattern,
+  reach: number,
+): boolean {
+  if (!Object.is(snapshot.reach, reach)) return false;
+  if (!matchesDistribution(snapshot.distribution, distribution)) return false;
+  return matchesPicture(snapshot.picture, picture);
+}
+
+function matchesDistribution(
+  saved: IFilledSnapshot["distribution"],
+  current: IAutoMovieLightDistribution | undefined,
+): boolean {
+  if (saved === null) return current === undefined;
+  if (current === undefined) return false;
+  if (!sameNumbers(saved.polar, current.polar)) return false;
+  if (saved.azimuth === null) {
+    if (current.azimuth !== undefined) return false;
+  } else {
+    if (current.azimuth === undefined || !sameNumbers(saved.azimuth, current.azimuth))
+      return false;
+  }
+  if (saved.shares.length !== current.shares.length) return false;
+  for (let i: number = 0; i < saved.shares.length; ++i)
+    if (!sameNumbers(saved.shares[i]!, current.shares[i]!)) return false;
+  return true;
+}
+
+function matchesPicture(
+  saved: IFilledSnapshot["picture"],
+  current: IAutoMovieLightPicture | undefined,
+): boolean {
+  if (saved === null) return current === undefined;
+  if (current === undefined) return false;
+  if (
+    !Object.is(saved.halfAngle, current.halfAngle) ||
+    !Object.is(saved.columns, current.columns) ||
+    saved.rgb.length !== current.colors.length * 3
+  )
+    return false;
+  for (let i: number = 0; i < current.colors.length; ++i) {
+    const color = current.colors[i]!;
+    if (
+      !Object.is(saved.rgb[3 * i], color.r) ||
+      !Object.is(saved.rgb[3 * i + 1], color.g) ||
+      !Object.is(saved.rgb[3 * i + 2], color.b)
+    )
+      return false;
+  }
+  return true;
+}
+
+function sameNumbers(a: Float64Array, b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (!Object.is(a[i], b[i])) return false;
+  return true;
 }

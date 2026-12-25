@@ -1,6 +1,9 @@
 import type * as THREE from "three";
 
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
+import { SCENE_LIGHT_PATTERNS_KEY } from "../light-kinds/SCENE_LIGHT_PATTERNS_KEY";
+import { attachSceneLightPatterns } from "../light-kinds/attachSceneLightPatterns";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IOwnedResource } from "./IOwnedResource";
@@ -37,7 +40,20 @@ export function collectOwnedResources(
   const textures: Set<THREE.Texture<unknown, THREE.TextureEventMap>> =
     new Set<THREE.Texture>();
   const skeletons: Set<THREE.Skeleton> = new Set<THREE.Skeleton>();
+  const lightPatterns: Set<IOwnedResource> = new Set<IOwnedResource>();
   group.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
+    const patternStore: ILightPatternStore | undefined = (
+      object as THREE.Object3D & {
+        [SCENE_LIGHT_PATTERNS_KEY]?: ILightPatternStore;
+      }
+    )[SCENE_LIGHT_PATTERNS_KEY];
+    if (patternStore !== undefined)
+      lightPatterns.add({
+        dispose: (): void => {
+          attachSceneLightPatterns(object, undefined);
+          patternStore.dispose();
+        },
+      });
     // A skinned mesh's skeleton owns the bone texture the renderer uploads its
     // bone matrices into; it is retired with the subtree that bound it.
     if (isSkinnedMesh(object)) skeletons.add(object.skeleton);
@@ -63,5 +79,5 @@ export function collectOwnedResources(
     for (const material of materials)
       for (const value of Object.values(material))
         if (value?.isTexture === true) textures.add(value);
-  return [...geometries, ...materials, ...textures, ...skeletons];
+  return [...geometries, ...materials, ...textures, ...skeletons, ...lightPatterns];
 }

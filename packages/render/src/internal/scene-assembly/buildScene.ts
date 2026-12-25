@@ -15,8 +15,9 @@ import { applyShadowParticipation } from "../environment-lighting/applyShadowPar
 import { buildLight } from "../environment-lighting/buildLight";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
-import { SCENE_LIGHT_PATTERNS_KEY } from "../light-kinds/SCENE_LIGHT_PATTERNS_KEY";
+import { attachSceneLightPatterns } from "../light-kinds/attachSceneLightPatterns";
 import { createLightPatternStore } from "../light-kinds/createLightPatternStore";
+import { syncSceneLightPatterns } from "../light-kinds/syncSceneLightPatterns";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -84,12 +85,12 @@ export function buildScene(
     root.add(nodeGroup);
   }
 
-  // A shot's `lightMotions` finds a light by its id.
+  // One owned light-pattern store serves both scene lights and model-mounted lights.
   const lightPatternStore: ILightPatternStore = createLightPatternStore();
-  root.userData[SCENE_LIGHT_PATTERNS_KEY] = lightPatternStore;
+  attachSceneLightPatterns(root, lightPatternStore);
   const lightPatterns: { readonly dispose: () => void } = {
     dispose: (): void => {
-      delete root.userData[SCENE_LIGHT_PATTERNS_KEY];
+      attachSceneLightPatterns(root, undefined);
       lightPatternStore.dispose();
     },
   };
@@ -99,6 +100,8 @@ export function buildScene(
     root.add(object);
     lights.set(light.id, object);
   }
+  // Bind any model-mounted patterned lights into the same scene slot table.
+  syncSceneLightPatterns(root, lightPatternStore);
   nameUndrawnShadows(root, scene.environment?.shadows ?? null);
 
   const space: IAutoMovieSpace | null = scene.space ?? null;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieColor,
   IAutoMovieLightPattern,
@@ -10,13 +11,15 @@ const DEFAULT_AZIMUTH: readonly number[] = [0];
 const EMPTY_ROW: readonly number[] = [];
 const HALF_PI: number = Math.PI / 2;
 const RAD_TO_DEG: number = 180 / Math.PI;
+const DEG_TO_RAD: number = Math.PI / 180;
 
 /**
  * Write a light's pattern into its map: the distribution times the picture in the
  * direction of each texel, as `writeLightPattern` reads it.
  *
  * Uses zero per-pixel allocations, O(log P) / O(log A) binary index lookups,
- * and a single half-float conversion per monochrome texel.
+ * cross-host deterministic `AutoMovieGeometryMath` trig/hypot, and a single
+ * half-float conversion per monochrome texel while preserving signed zero.
  *
  * @param reach Half-angle that the light reaches, radians.
  */
@@ -27,12 +30,12 @@ export function fillLightPattern(
 ): void {
   const edge: number = LIGHT_PATTERN_EDGE;
   const oneHalf: number = THREE.DataUtils.toHalfFloat(1);
-  const zeroHalf: number = THREE.DataUtils.toHalfFloat(0);
 
   const hasDist: boolean = distribution !== undefined;
   const polarAngles: readonly number[] = hasDist ? distribution!.polar : EMPTY_ROW;
   const polarLen: number = polarAngles.length;
-  const polarLast: number = polarLen > 0 ? polarAngles[polarLen - 1]! : -1;
+  // Empty `polar` matches `degrees > undefined` (false) and falls through to `row[0] ?? 0`.
+  const polarLast: number = polarLen > 0 ? polarAngles[polarLen - 1]! : Infinity;
   const azimuthAngles: readonly number[] = hasDist
     ? (distribution!.azimuth ?? DEFAULT_AZIMUTH)
     : DEFAULT_AZIMUTH;
@@ -50,7 +53,7 @@ export function fillLightPattern(
   const picColors: readonly IAutoMovieColor[] = hasPic ? picture!.colors : [];
   const picRows: number = hasPic ? Math.ceil(picColors.length / picCols) : 0;
   const picTanHalf: number = hasPic
-    ? Math.tan(THREE.MathUtils.degToRad(picture!.halfAngle))
+    ? AutoMovieGeometryMath.tan(picture!.halfAngle * DEG_TO_RAD)
     : 1;
   const picHalfCols: number = picCols * 0.5;
   const picHalfRows: number = picRows * 0.5;
@@ -64,8 +67,11 @@ export function fillLightPattern(
     for (let column: number = 0; column < edge; ++column) {
       const x: number = (2 * column + 1) / edge - 1;
       // The corners lie outside the disc; the filter at its rim still reads them.
-      const polar: number = Math.min(Math.hypot(x, y) * reach, Math.PI);
-      const turn: number = needsTurn ? Math.atan2(y, x) : 0;
+      const polar: number = Math.min(
+        AutoMovieGeometryMath.hypot(x, y) * reach,
+        Math.PI,
+      );
+      const turn: number = needsTurn ? AutoMovieGeometryMath.atan2(y, x) : 0;
 
       let share: number = 1;
       if (hasDist) {
@@ -82,7 +88,7 @@ export function fillLightPattern(
             else lo = mid + 1;
           }
           if (symmetricDist) {
-            if (lo <= 0) {
+            if (lo <= 0 || lo === polarLen) {
               share = row0Shares[0] ?? 0;
             } else {
               const from: number = polarAngles[lo - 1]!;
@@ -111,7 +117,7 @@ export function fillLightPattern(
             const afterRow: readonly number[] = distShares[after] ?? EMPTY_ROW;
             let lowShare: number;
             let highShare: number;
-            if (lo <= 0) {
+            if (lo <= 0 || lo === polarLen) {
               lowShare = beforeRow[0] ?? 0;
               highShare = afterRow[0] ?? 0;
             } else {
@@ -135,10 +141,9 @@ export function fillLightPattern(
       }
 
       if (!hasPic) {
-        const encoded: number =
-          share === 0
-            ? zeroHalf
-            : THREE.DataUtils.toHalfFloat(share < 65504 ? share : 65504);
+        const encoded: number = THREE.DataUtils.toHalfFloat(
+          Math.min(share, 65504),
+        );
         texels[at] = encoded;
         texels[at + 1] = encoded;
         texels[at + 2] = encoded;
@@ -147,22 +152,25 @@ export function fillLightPattern(
         continue;
       }
 
-      if (share === 0 || polar >= HALF_PI) {
-        texels[at] = zeroHalf;
-        texels[at + 1] = zeroHalf;
-        texels[at + 2] = zeroHalf;
+      if (polar >= HALF_PI) {
+        const dark: number = THREE.DataUtils.toHalfFloat(share * 0);
+        texels[at] = dark;
+        texels[at + 1] = dark;
+        texels[at + 2] = dark;
         texels[at + 3] = oneHalf;
         at += 4;
         continue;
       }
 
-      const out: number = ((Math.tan(polar) / picTanHalf) * picRows) / 2;
-      const px: number = picHalfCols + out * Math.cos(turn);
-      const py: number = picHalfRows - out * Math.sin(turn);
+      const out: number =
+        ((AutoMovieGeometryMath.tan(polar) / picTanHalf) * picRows) / 2;
+      const px: number = picHalfCols + out * AutoMovieGeometryMath.cos(turn);
+      const py: number = picHalfRows - out * AutoMovieGeometryMath.sin(turn);
       if (px < 0 || px > picCols || py < 0 || py > picRows) {
-        texels[at] = zeroHalf;
-        texels[at + 1] = zeroHalf;
-        texels[at + 2] = zeroHalf;
+        const dark: number = THREE.DataUtils.toHalfFloat(share * 0);
+        texels[at] = dark;
+        texels[at + 1] = dark;
+        texels[at + 2] = dark;
         texels[at + 3] = oneHalf;
         at += 4;
         continue;
@@ -213,12 +221,9 @@ export function fillLightPattern(
         sb += w * col11.b;
       }
 
-      const vr: number = share * sr;
-      const vg: number = share * sg;
-      const vb: number = share * sb;
-      texels[at] = THREE.DataUtils.toHalfFloat(vr < 65504 ? vr : 65504);
-      texels[at + 1] = THREE.DataUtils.toHalfFloat(vg < 65504 ? vg : 65504);
-      texels[at + 2] = THREE.DataUtils.toHalfFloat(vb < 65504 ? vb : 65504);
+      texels[at] = THREE.DataUtils.toHalfFloat(Math.min(share * sr, 65504));
+      texels[at + 1] = THREE.DataUtils.toHalfFloat(Math.min(share * sg, 65504));
+      texels[at + 2] = THREE.DataUtils.toHalfFloat(Math.min(share * sb, 65504));
       texels[at + 3] = oneHalf;
       at += 4;
     }

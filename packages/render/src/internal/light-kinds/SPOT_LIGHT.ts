@@ -10,12 +10,11 @@ import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_GLSL } from "./LIGHT_PATTERN_GLSL";
 import { LIGHT_REACH_GLSL } from "./LIGHT_REACH_GLSL";
 import { LIGHT_WINDOW_GLSL } from "./LIGHT_WINDOW_GLSL";
-import { SCENE_LIGHT_PATTERNS_KEY } from "./SCENE_LIGHT_PATTERNS_KEY";
 import { bindLightPattern } from "./bindLightPattern";
-import { createLightPatternStore } from "./createLightPatternStore";
 import { installLightPatterns } from "./installLightPatterns";
 import { readLightRay } from "./readLightRay";
 import { readSceneLightPatterns } from "./readSceneLightPatterns";
+import { writeLightPatternSpec } from "./writeLightPatternSpec";
 
 /**
  * Light from one place within a cone, candela, times its pattern.
@@ -43,23 +42,11 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
     light.distance = declared.range;
     light.angle = (declared.coneAngle * Math.PI) / 180;
     light.penumbra = 1 - inner / declared.coneAngle;
-    let store: ILightPatternStore | undefined =
+    writeLightPatternSpec(light, declared, light.angle);
+    const store: ILightPatternStore | undefined =
       patterns ?? readSceneLightPatterns(light);
-    if (store === undefined) {
-      if (declared.distribution === undefined && declared.picture === undefined)
-        return;
-      const ownStore: ILightPatternStore = createLightPatternStore();
-      light.userData[SCENE_LIGHT_PATTERNS_KEY] = ownStore;
-      const baseDispose: () => void = light.dispose.bind(light);
-      light.dispose = (): void => {
-        delete light.userData[SCENE_LIGHT_PATTERNS_KEY];
-        ownStore.dispose();
-        baseDispose();
-      };
-      installLightPatterns(ownStore);
-      store = ownStore;
-    }
-    bindLightPattern(store, light, declared, light.angle);
+    if (store !== undefined)
+      bindLightPattern(store, light, declared, light.angle);
   },
   caster: (light: THREE.SpotLight): THREE.SpotLight => light,
   frameShadow: (): boolean => false,
