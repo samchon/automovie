@@ -50,8 +50,8 @@ const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
  *
  * The floor of a hole drilled into a plate is seen from in front, as an
  * opening of a body or a barrel is, and compared with traced rays at every
- * depth. A film that shows one states the most steps, so the hole is drawn with
- * them.
+ * depth. A film that shows one from near states the most steps, so the hole is
+ * drawn with them, and once with the film's own.
  */
 export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -308,7 +308,6 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       });
     }
     occlusion.uniforms.uRadius!.value = RADIUS;
-    occlusion.uniforms.uSteps!.value = REFINEMENT.at(-1)!;
     const holes: IFilmOcclusionReport.IHole[] = HOLES.map((share: number): IFilmOcclusionReport.IHole => {
       const depth: number = share * HOLE;
       const outline: THREE.Shape = new THREE.Shape().moveTo(-1, -1).lineTo(1, -1).lineTo(1, 1).lineTo(-1, 1);
@@ -330,20 +329,25 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       );
       eye.position.set(0, 0, height);
       eye.lookAt(0, 0, 0);
-      const drawn: Float32Array = draw(drilled, eye);
+      const [own, drawn] = [STEPS, REFINEMENT.at(-1)!].map((steps: number): Float32Array => {
+        occlusion.uniforms.uSteps!.value = steps;
+        return draw(drilled, eye);
+      }) as [Float32Array, Float32Array];
       plate.dispose();
       const half: number = height * Math.tan(Math.PI / 12);
       const errors: number[] = [];
       const visible: number[] = [];
+      const film: number[] = [];
       for (let column: number = 0; column < SIZE; ++column) {
         const offset: number = Math.abs(((2 * column + 1) / SIZE - 1) * half);
         // The blur mixes the last pixels of the floor with the wall.
         if (offset > HOLE - (2 * BLUR * 2 * half) / SIZE) continue;
         const value: number = drawn[4 * ((SIZE / 2) * SIZE + column)]!;
         visible.push(value);
+        film.push(own[4 * ((SIZE / 2) * SIZE + column)]!);
         errors.push(Math.abs(value - traceHole(offset, HOLE, depth)));
       }
-      return { depth: share, visible: mean(visible), error: mean(errors) };
+      return { depth: share, film: mean(film), visible: mean(visible), error: mean(errors) };
     });
     let glErrors: number = 0;
     while (gl.getError() !== gl.NO_ERROR) ++glErrors;

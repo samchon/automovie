@@ -44,10 +44,13 @@ export namespace IFilmOcclusionReport {
     /** Its depth, in radii of the hole. */
     readonly depth: number;
 
-    /** Mean visibility that the shader draws on its floor. */
+    /** Mean visibility on its floor in a film that states only its radius. */
+    readonly film: number;
+
+    /** Mean visibility on its floor in a film that states the most steps. */
     readonly visible: number;
 
-    /** Mean difference from traced rays, absolute. */
+    /** Mean difference of the latter from traced rays, absolute. */
     readonly error: number;
   }
 

@@ -30,10 +30,10 @@ export async function test_e2e_film_occlusion(): Promise<void> {
       assert.ok(error < DARK, `A corner ${distance} m away is off its traced rays by ${error}`);
 
     assert.equal(report.holes.length, 4);
-    for (const [index, { depth, visible, error }] of report.holes.entries()) {
+    for (const [index, { depth, film, visible, error }] of report.holes.entries()) {
       assert.ok(error < DARK, `The floor of a hole ${depth} radii deep is off its traced rays by ${error}`);
       assert.ok(
-        index === 0 || visible < report.holes[index - 1]!.visible,
+        index === 0 || (visible < report.holes[index - 1]!.visible && film < report.holes[index - 1]!.film),
         `The floor of a hole ${depth} radii deep is no darker than that of a shallower one`,
       );
     }
