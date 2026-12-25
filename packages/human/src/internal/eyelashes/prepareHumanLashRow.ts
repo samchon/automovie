@@ -51,9 +51,17 @@ export function prepareHumanLashRow(
     prepareHumanLashAnchor(surface, rim, 2 * law.margin);
   const front: AutoMovieVector3Tuple[] = rim.map((
     vertex: number,
-  ): AutoMovieVector3Tuple => anchor([
-    positions[3 * vertex]! + law.margin, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!,
-  ]).point);
+  ): AutoMovieVector3Tuple => {
+    const px: number = positions[3 * vertex]!;
+    const py: number = positions[3 * vertex + 1]!;
+    const pz: number = positions[3 * vertex + 2]!;
+    const rx: number = Math.max(0, px - eye[0]);
+    const rz: number = pz - eye[2];
+    const rLen: number = Math.hypot(rx, rz);
+    const ox: number = rLen > 1e-9 ? rx / rLen : 1;
+    const oz: number = rLen > 1e-9 ? rz / rLen : 0;
+    return anchor([px + law.margin * ox, py, pz + law.margin * oz]).point;
+  });
   const arcs: number[] = [0];
   for (let i: number = 1; i < front.length; ++i)
     arcs.push(arcs[i - 1]! + V.distance(front[i]!, front[i - 1]!));
@@ -88,7 +96,7 @@ export function prepareHumanLashRow(
       ranks) +
       0.28 +
       0.44 * random.next()) / ranks *
-      0.42;
+      0.22;
     const long: number = length * (0.5 +
       0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
       clamp(1 + 0.135 * normal(), 0.56, 1.25);
@@ -97,7 +105,7 @@ export function prepareHumanLashRow(
       0.1 * normal() +
       0.105 * Math.sin(51 * s);
     const lean: number = angle + angleSpread * normal();
-    const turn: number = curl + 0.17 * normal();
+    const turn: number = Math.max(0.05, curl * (0.55 + 0.45 * Math.sin(Math.PI * s)) + 0.17 * normal());
     const thick: number = clamp(
       diameter + 0.000011 * normal(),
       0.000035,
@@ -115,10 +123,18 @@ export function prepareHumanLashRow(
       1]!);
     const from: AutoMovieVector3Tuple = front[segment - 1]!;
     const to: AutoMovieVector3Tuple = front[segment]!;
+    const fx: number = from[0] + t * (to[0] - from[0]);
+    const fy: number = from[1] + t * (to[1] - from[1]);
+    const fz: number = from[2] + t * (to[2] - from[2]);
+    const rx: number = Math.max(0, fx - eye[0]);
+    const rz: number = fz - eye[2];
+    const rLen: number = Math.hypot(rx, rz);
+    const ox: number = rLen > 1e-9 ? rx / rLen : 1;
+    const oz: number = rLen > 1e-9 ? rz / rLen : 0;
     const { corners, weights }: IHumanLashAnchor = anchor([
-      from[0] + t * (to[0] - from[0]) - law.margin * depth,
-      from[1] + t * (to[1] - from[1]),
-      from[2] + t * (to[2] - from[2]),
+      fx - law.margin * depth * ox,
+      fy,
+      fz - law.margin * depth * oz,
     ]);
     const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, { corners, weights });
     const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
@@ -131,11 +147,21 @@ export function prepareHumanLashRow(
       const aside: number = fan * (0.4 +
         1.08 * u) +
         0.14 * Math.sin(62 * s) * u;
-      const step: number = long / law.segments / Math.hypot(1, aside);
+      const segLen: number = long / law.segments;
+      const step: number = segLen / Math.hypot(1, aside);
       const way: AutoMovieVector3Tuple = [step * Math.cos(a), step * away * Math.sin(a), step * lateral * aside];
-      const short: number = Math.max(0, CLEAR * long / law.segments - V.dot(way, out));
-      const bent: AutoMovieVector3Tuple = V.add(way, V.scale(out, short));
-      const [dx, dy, dz]: AutoMovieVector3Tuple = V.scale(bent, long / law.segments / Math.hypot(...bent));
+      const outDot: number = V.dot(way, out);
+      let [dx, dy, dz]: AutoMovieVector3Tuple = way;
+      if (outDot < CLEAR * segLen) {
+        // Project onto the clearance cone dot(u, out) = CLEAR while keeping exact segment length.
+        const tan: AutoMovieVector3Tuple = V.sub(way, V.scale(out, outDot));
+        const tanLen: number = Math.hypot(...tan);
+        const tangentShare: number = Math.sqrt(Math.max(0, 1 - CLEAR * CLEAR)) * segLen;
+        const projected: AutoMovieVector3Tuple = tanLen > 1e-12
+          ? V.add(V.scale(out, CLEAR * segLen), V.scale(tan, tangentShare / tanLen))
+          : V.scale(out, segLen);
+        [dx, dy, dz] = projected;
+      }
       x += dx;
       y += dy;
       z += dz;
@@ -156,8 +182,8 @@ export function prepareHumanLashRow(
   return { side, row, eye, span, roots };
 }
 
-/** ESTIMATE: share of its way by which a lash goes out from the ball at least, 20 degrees over the lid. */
-const CLEAR: number = 0.34;
+/** ESTIMATE: share of its way by which a lash goes out from the ball at least, 38 degrees over the lid. */
+const CLEAR: number = 0.62;
 
 /** One stream per row, so that no row moves another. */
 const SEEDS: Readonly<Record<"left" | "right", Readonly<Record<"upper" | "lower", number>>>> = {

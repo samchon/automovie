@@ -244,11 +244,11 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
         const shares: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
           p.reduce((sum: number, value: number, axis: number): number =>
             sum + (value - way[k]![axis]!) * (on![axis]! - row.eye[axis]!), 0) / distance(p, way[k]!) / distance(on!, row.eye));
-        assert.ok(shares.every((share: number): boolean => share > 0.3), `${set.side} ${row.row} ${order}`);
+        assert.ok(shares.every((share: number): boolean => share > 0.6), `${set.side} ${row.row} ${order}`);
         const rises: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
           Math.atan2(away * (p[1] - way[k]![1]), p[0] - way[k]![0]));
         const step: number = rises[1]! - rises[0]!;
-        if (shares.every((share: number): boolean => share > 0.35)) {
+        if (shares.every((share: number): boolean => share > 0.65)) {
           assert.ok(step > 0);
           for (let k: number = 2; k < rises.length; ++k)
             assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
@@ -423,8 +423,13 @@ test("closing lids carry their own lashes, which turn down with the lid", (): vo
         const lean = (points: ArrayLike<number>): number => {
           const base: AutoMovieVector3Tuple = point(points, rings * lash);
           const end: AutoMovieVector3Tuple = point(points, rings * lash + set.segments);
-          return base.reduce((sum: number, value: number, k: number): number =>
-            sum + (value - fixture.centres[set.side][k]!) * (end[k]! - value), 0);
+          const radial: AutoMovieVector3Tuple = [
+            base[0] - fixture.centres[set.side][0],
+            base[1] - fixture.centres[set.side][1],
+            base[2] - fixture.centres[set.side][2],
+          ];
+          const radius: number = Math.hypot(radial[0], radial[1], radial[2]) || 1;
+          return (radial[0] * (end[0] - base[0]) + radial[1] * (end[1] - base[1]) + radial[2] * (end[2] - base[2])) / radius;
         };
         assert.ok(nclose(lean(shafts.points), lean(still[index]!.points), 1e-12), `${set.side} ${lash} ${weight}`);
       }
